@@ -7,6 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
+import { CircleHelp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { safeParseAskUserQuestionData } from "@shared/ai-coach-schema";
 import { useCoachThread } from "./coach-chat-provider";
 import { coachInteractionIndex, runSnapshot } from "./coach-run-view-model";
@@ -15,6 +19,7 @@ import { useCoachThreadReceipts } from "./coach-thread-receipts";
 type QuestionFlow = {
   activeId?: string;
   eligibleIds: ReadonlySet<string>;
+  dismissed: boolean;
   target: HTMLDivElement | null;
   setTarget: (target: HTMLDivElement | null) => void;
   open: (id: string) => void;
@@ -24,7 +29,10 @@ const Context = createContext<QuestionFlow | null>(null);
 export const coachQuestionIdentity = (messageId: string, toolCallId: string) =>
   `${messageId}:${toolCallId}`;
 
-/** Only the question the user engages with can cover the composer. */
+/** One answering surface per thread; domain submission stays in the source card.
+ * A portal preserves card state, message identity and receipt context when the
+ * user closes/reopens the dock or scrolls the transcript.
+ */
 export function CoachQuestionFlowProvider({
   children,
 }: {
@@ -32,7 +40,8 @@ export function CoachQuestionFlowProvider({
 }) {
   const views = useCoachThread((state) => state.messages);
   const receipts = useCoachThreadReceipts();
-  const [selectedId, setSelectedId] = useState<string>();
+  const [preferredId, setPreferredId] = useState<string>();
+  const [dismissedId, setDismissedId] = useState<string>();
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
   const eligibleIds = useMemo(() => {
     const messages = views.map((view) => view.ui);
@@ -79,17 +88,29 @@ export function CoachQuestionFlowProvider({
     }
     return ids;
   }, [views, receipts.questionReplies]);
-  const activeId = selectedId && eligibleIds.has(selectedId) ? selectedId : undefined;
+  const activeId =
+    preferredId && eligibleIds.has(preferredId)
+      ? preferredId
+      : [...eligibleIds].at(-1);
   return (
     <Context.Provider
       value={{
         activeId,
         eligibleIds,
+        dismissed: activeId === dismissedId,
         target,
         setTarget,
-        open: setSelectedId,
+        open: (id) => {
+          setPreferredId(id);
+          setDismissedId(undefined);
+          requestAnimationFrame(() =>
+            target
+              ?.querySelector<HTMLElement>("[data-coach-question] h3")
+              ?.focus({ preventScroll: true }),
+          );
+        },
         dismiss: () => {
-          setSelectedId(undefined);
+          setDismissedId(activeId);
           requestAnimationFrame(() =>
             target
               ?.closest("[data-coach-question-anchor]")
@@ -117,7 +138,7 @@ export function CoachQuestionDock({
   embedded?: boolean;
 }) {
   const flow = useContext(Context);
-  const open = Boolean(flow?.activeId);
+  const open = Boolean(flow?.activeId && !flow.dismissed);
   return (
     <div className="relative" data-coach-question-anchor>
       <div
@@ -151,20 +172,29 @@ export function CoachQuestionSurface({
   children,
 }: {
   id: string;
-  children: (options: {
-    inactive?: boolean;
-    target?: HTMLDivElement | null;
-    onActivate?: () => void;
-    onDismiss?: () => void;
-  }) => ReactNode;
+  children: (dismiss?: () => void, inactive?: boolean) => ReactNode;
 }) {
   const flow = useContext(Context);
-  if (!flow) return children({});
-  if (!flow.eligibleIds.has(id)) return children({ inactive: true });
+  const t = useTranslations("AiCoachPage.questions");
+  if (!flow) return children();
+  if (!flow.eligibleIds.has(id)) return children(undefined, true);
   const active = flow.activeId === id;
-  return children({
-    onActivate: () => flow.open(id),
-    target: active ? flow.target : undefined,
-    onDismiss: active ? flow.dismiss : undefined,
-  });
+  return (
+    <>
+      {active && flow.target
+        ? createPortal(children(flow.dismiss), flow.target, id)
+        : null}
+      {!active || flow.dismissed ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => flow.open(id)}
+        >
+          <CircleHelp aria-hidden className="size-4" />
+          {t("resumeAnswering")}
+        </Button>
+      ) : null}
+    </>
+  );
 }

@@ -407,9 +407,9 @@ function CoachV2AssistantCardsInner({
             question.tool.toolCallId,
           )}
         >
-          {({ inactive, ...presentation }) => (
+          {(dismiss, inactive) => (
             <CoachQuestionCard
-              {...presentation}
+              onDismiss={dismiss}
               prompt={question.prompt}
               disabled={isRunning || questionDisabled || inactive}
               onSubmit={submitQuestionAnswers}

@@ -6,7 +6,6 @@ import {
   CoachQuestionFlowProvider,
   CoachQuestionSurface,
 } from "./coach-question-flow";
-import { CoachQuestionCard } from "./coach-question-card";
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import messages from "../../../../../../../packages/messages/client-core/zh.json";
 
@@ -69,20 +68,6 @@ function pending(id: string, runId = id, attemptId = id): CoachUiMessage {
     ],
   };
 }
-const prompt = {
-  questions: [{
-    id: "goal",
-    header: "目标",
-    question: "你的目标？",
-    multiSelect: false,
-    options: [
-      { value: "a", label: "提升体能", description: "循序渐进" },
-      { value: "b", label: "恢复", description: "保持轻松" },
-    ],
-  }],
-};
-const submit = vi.fn();
-
 function Fixture() {
   return (
     <NextIntlClientProvider locale="zh" messages={messages}>
@@ -90,8 +75,13 @@ function Fixture() {
         <section data-testid="transcript">
           {runtime.messages.map(({ ui }) => (
             <CoachQuestionSurface key={ui.id} id={`${ui.id}:q`}>
-              {({ inactive, ...presentation }) => (
-                <CoachQuestionCard {...presentation} prompt={prompt} disabled={inactive} onSubmit={submit} onSkip={() => {}} />
+              {(dismiss, inactive) => (
+                <div>
+                  <input aria-label={`answer-${ui.id}`} disabled={inactive} />
+                  {dismiss ? (
+                    <button onClick={dismiss}>close-{ui.id}</button>
+                  ) : null}
+                </div>
               )}
             </CoachQuestionSurface>
           ))}
@@ -103,45 +93,60 @@ function Fixture() {
     </NextIntlClientProvider>
   );
 }
-
-describe("Coach question preview and answer dock", () => {
-  it("opens the dock from an unselected transcript option and covers the draft until dismissal", () => {
-    submit.mockClear();
-    runtime.messages = [{ ui: pending("m1") }];
-    const { container } = render(<Fixture />);
-    const transcript = within(screen.getByTestId("transcript"));
+describe("bottom question flow", () => {
+  it("keeps the ordinary composer and its draft mounted underneath the overlay", () => {
+    runtime.messages = [];
+    const view = render(<Fixture />);
     const composer = screen.getByRole("textbox", { name: "composer" });
     fireEvent.change(composer, { target: { value: "还没发出的消息" } });
-    const preview = screen.getByTestId("transcript").querySelector("[data-coach-question-preview]");
-    expect(preview).not.toBeNull();
-    expect(transcript.getAllByRole("radio")).toHaveLength(2);
-    expect(transcript.getAllByRole("radio").every((option) => !(option as HTMLInputElement).checked)).toBe(true);
-    expect(composer.closest("[data-coach-composer-layer]")).not.toHaveAttribute("inert");
-
-    fireEvent.click(transcript.getByRole("radio", { name: /提升体能/ }));
-    const dock = within(container.querySelector<HTMLElement>("[data-coach-question-dock]")!);
-    expect(dock.getByRole("radio", { name: /提升体能/ })).toBeChecked();
-    expect(transcript.queryByRole("radio")).toBeNull();
-    expect(screen.getByTestId("transcript").querySelector("[data-coach-question-preview]")).toBe(preview);
-    expect(preview).toHaveClass("invisible");
-    expect(composer.closest("[data-coach-composer-layer]")).toHaveAttribute("inert");
+    runtime.messages = [{ ui: pending("m1") }];
+    view.rerender(<Fixture />);
+    expect(screen.getByLabelText("composer")).toBe(composer);
     expect(composer).toHaveValue("还没发出的消息");
-    expect(submit).not.toHaveBeenCalled();
-
-    fireEvent.click(dock.getByRole("button", { name: /收起|关闭/ }));
-    expect(transcript.getByRole("radio", { name: /提升体能/ })).not.toBeChecked();
+    expect(composer.closest("[data-coach-composer-layer]")).toHaveAttribute(
+      "inert",
+    );
+    fireEvent.click(screen.getByText("close-m1"));
     expect(screen.getByRole("textbox", { name: "composer" })).toBe(composer);
     expect(composer).toHaveValue("还没发出的消息");
   });
-
+  it("moves answers outside the transcript and preserves drafts across dismissal", () => {
+    runtime.messages = [{ ui: pending("m1") }];
+    render(<Fixture />);
+    expect(
+      within(screen.getByTestId("transcript")).queryByRole("textbox"),
+    ).toBeNull();
+    const composer = screen.getByLabelText("composer");
+    expect(composer).toBeInTheDocument();
+    expect(composer.closest("[data-coach-composer-layer]")).toHaveAttribute(
+      "inert",
+    );
+    expect(composer.closest("[data-coach-composer-layer]")).not.toHaveAttribute(
+      "hidden",
+    );
+    fireEvent.change(screen.getByLabelText("answer-m1"), {
+      target: { value: "my draft" },
+    });
+    fireEvent.click(screen.getByText("close-m1"));
+    expect(screen.getByRole("textbox", { name: "composer" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "继续回答" }));
+    expect(screen.getByLabelText("answer-m1")).toHaveValue("my draft");
+  });
+  it("defaults to the latest pending question and lets an earlier task resume in place", () => {
+    runtime.messages = [{ ui: pending("m1") }, { ui: pending("m2") }];
+    render(<Fixture />);
+    expect(screen.getByRole("textbox", { name: "answer-m2" })).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "answer-m1" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "继续回答" }));
+    expect(screen.getByRole("textbox", { name: "answer-m1" })).toBeVisible();
+  });
   it("never enables a stale attempt's question after the same run advances", () => {
     runtime.messages = [
       { ui: pending("m1", "r", "attempt1") },
       { ui: pending("m2", "r", "attempt2") },
     ];
     render(<Fixture />);
-    const [stale, current] = screen.getAllByRole("radio", { name: /提升体能/ });
-    expect(stale).toBeDisabled();
-    expect(current).not.toBeDisabled();
+    expect(screen.getByLabelText("answer-m1")).toBeDisabled();
+    expect(screen.getByLabelText("answer-m2")).not.toBeDisabled();
   });
 });
