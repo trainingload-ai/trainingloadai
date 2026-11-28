@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Check, ChevronLeft, X } from "lucide-react";
 
@@ -29,6 +30,8 @@ type CoachQuestionCardProps = {
     skippedQuestionIds: string[];
   }) => void;
   onSkip: () => void;
+  target?: HTMLDivElement | null;
+  onActivate?: () => void;
   onDismiss?: () => void;
 };
 
@@ -49,6 +52,8 @@ export function CoachQuestionCard({
   disabled,
   onSubmit,
   onSkip,
+  target,
+  onActivate,
   onDismiss,
 }: CoachQuestionCardProps) {
   const t = useTranslations("AiCoachPage.questions");
@@ -59,12 +64,14 @@ export function CoachQuestionCard({
   const [activeIndex, setActiveIndex] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousIndex = useRef(activeIndex);
+  const previousTarget = useRef(target);
   useEffect(() => {
-    if (previousIndex.current !== activeIndex) {
+    if (previousIndex.current !== activeIndex || (target && previousTarget.current !== target)) {
       headingRef.current?.focus({ preventScroll: true });
-      previousIndex.current = activeIndex;
     }
-  }, [activeIndex]);
+    previousIndex.current = activeIndex;
+    previousTarget.current = target;
+  }, [activeIndex, target]);
   const [selections, setSelections] = useState<Record<string, string[]>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [skippedQuestionIds, setSkippedQuestionIds] = useState<string[]>([]);
@@ -93,17 +100,18 @@ export function CoachQuestionCard({
     : false;
   const canSubmit = questions.length > 0 && completedCount === questions.length;
 
-  const toggleOption = (
+  const selectOption = (
     questionId: string,
     value: string,
     multiSelect: boolean,
+    toggle: boolean,
   ) => {
     setSkippedQuestionIds((prev) => prev.filter((id) => id !== questionId));
     setSelections((prev) => {
       const current = prev[questionId] ?? [];
       if (!multiSelect) return { ...prev, [questionId]: [value] };
       const next = current.includes(value)
-        ? current.filter((item) => item !== value)
+        ? (toggle ? current.filter((item) => item !== value) : current)
         : [...current, value];
       return { ...prev, [questionId]: next };
     });
@@ -152,64 +160,74 @@ export function CoachQuestionCard({
 
   if (!activeQuestion) return null;
 
-  const activeSelections = selections[activeQuestion.id] ?? [];
-
-  return (
-    <section
-      data-coach-question
-      aria-labelledby={`${instanceId}-question-title`}
-      className={cn(
-        "not-prose w-full bg-muted/45 text-foreground",
-        !onDismiss && "rounded-md",
-      )}
-    >
-      <header className="flex items-start gap-3 px-4 pb-2 pt-4 sm:px-5">
-        <div className="min-w-0 flex-1">
-          <h3
-            ref={headingRef}
-            id={`${instanceId}-question-title`}
-            tabIndex={-1}
-            className="m-0 text-sm font-normal leading-6 text-foreground outline-none"
-          >
-            {activeQuestion.question}
-          </h3>
-          {activeQuestion.multiSelect ? (
-            <p className="m-0 text-xs leading-5 text-muted-foreground">
-              {t("multiHint")}
-            </p>
+  const renderCard = (preview: boolean) => {
+    const question = preview ? questions[0] : activeQuestion;
+    const selection = preview ? [] : (selections[question.id] ?? []);
+    const formId = `${instanceId}-${preview ? "preview" : "answer"}`;
+    const coveredPreview = preview && Boolean(target);
+    return (
+      <article
+        data-coach-question
+        data-coach-question-preview={preview || undefined}
+        aria-hidden={coveredPreview || undefined}
+        inert={coveredPreview}
+        className={cn(
+          "not-prose w-full overflow-hidden bg-muted/45 text-foreground",
+          preview && "rounded-md pb-3",
+          coveredPreview && "invisible",
+          !preview && !target && "rounded-md",
+        )}
+      >
+        <header className="flex items-start gap-3 px-4 pb-2 pt-4 sm:px-5">
+          <div className="min-w-0 flex-1">
+            <h3
+              ref={coveredPreview ? undefined : headingRef}
+              id={`${formId}-question-title`}
+              tabIndex={-1}
+              className="m-0 text-sm font-normal leading-6 text-foreground outline-none"
+            >
+              {question.question}
+            </h3>
+            {question.multiSelect ? (
+              <p className="m-0 text-xs leading-5 text-muted-foreground">
+                {t("multiHint")}
+              </p>
+            ) : null}
+          </div>
+          <span className="shrink-0 pt-0.5 text-mobile-caption pc:text-xs tabular-nums text-muted-foreground">
+            {preview ? 1 : activeIndex + 1} / {questions.length}
+          </span>
+          {!preview && onDismiss ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              aria-label={t("dismissAnswering")}
+              className="-mr-1 -mt-0.5 size-7 shrink-0 rounded-full"
+              onClick={onDismiss}
+            >
+              <X aria-hidden className="size-4" />
+            </Button>
           ) : null}
-        </div>
-        <span className="shrink-0 pt-0.5 text-mobile-caption pc:text-xs tabular-nums text-muted-foreground">
-          {activeIndex + 1} / {questions.length}
-        </span>
-        {onDismiss ? (
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            aria-label={t("dismissAnswering")}
-            title={t("dismissAnswering")}
-            className="-mr-1 -mt-0.5 size-7 shrink-0 rounded-full"
-            onClick={onDismiss}
-          >
-            <X aria-hidden className="size-4" />
-          </Button>
-        ) : null}
-      </header>
+        </header>
 
-      <div className="px-4 sm:px-5">
-        <ul
-          aria-label={activeQuestion.question}
-          className="m-0 list-none space-y-0.5 p-0"
+        <form
+          aria-labelledby={`${formId}-question-title`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!preview && isLastQuestion) handleSubmit();
+          }}
         >
-          {activeQuestion.options.map((option, optionIndex) => {
-            const checked = activeSelections.includes(option.value);
-            const id = `${instanceId}-coach-q-${activeQuestion.id}-${option.value}`;
-            const inputType = activeQuestion.multiSelect ? "checkbox" : "radio";
+          <fieldset className="m-0 min-w-0 space-y-0.5 border-0 px-4 sm:px-5">
+            <legend className="sr-only">{question.question}</legend>
+            {question.options.map((option, optionIndex) => {
+              const checked = selection.includes(option.value);
+              const id = `${formId}-coach-q-${question.id}-${option.value}`;
+              const inputType = question.multiSelect ? "checkbox" : "radio";
 
-            return (
-              <li key={option.value}>
+              return (
                 <Label
+                  key={option.value}
                   htmlFor={id}
                   className={cn(
                     "group relative flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 py-2 text-sm font-normal transition-colors focus-within:bg-background/70 dark:focus-within:bg-background/45",
@@ -222,16 +240,17 @@ export function CoachQuestionCard({
                   <input
                     id={id}
                     type={inputType}
-                    name={`${instanceId}-coach-q-${activeQuestion.id}`}
+                    name={`${formId}-coach-q-${question.id}`}
                     checked={checked}
+                    value={option.value}
                     disabled={disabled}
-                    onChange={() =>
-                      toggleOption(
-                        activeQuestion.id,
-                        option.value,
-                        Boolean(activeQuestion.multiSelect),
-                      )
-                    }
+                    onChange={() => {
+                      selectOption(question.id, option.value, Boolean(question.multiSelect), !preview);
+                      if (preview && onActivate) {
+                        setActiveIndex(0);
+                        onActivate();
+                      }
+                    }}
                     className="peer sr-only"
                   />
                   <span
@@ -241,7 +260,7 @@ export function CoachQuestionCard({
                       checked
                         ? "bg-foreground text-background"
                         : "bg-background/80 text-muted-foreground dark:bg-background/50",
-                      activeQuestion.multiSelect && "rounded-sm",
+                      question.multiSelect && "rounded-sm",
                     )}
                   >
                     {checked ? (
@@ -261,85 +280,91 @@ export function CoachQuestionCard({
                     ) : null}
                   </span>
                 </Label>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      <footer className="mx-4 flex flex-wrap items-end gap-x-2 gap-y-1 py-2 sm:mx-5">
-        <div className="min-w-36 flex-1">
-          <Label htmlFor={`${instanceId}-coach-q-${activeQuestion.id}-note`} className="sr-only">
-            {t("noteLabel")}
-          </Label>
-          <Textarea
-            id={`${instanceId}-coach-q-${activeQuestion.id}-note`}
-            name={activeQuestion.id}
-            value={notes[activeQuestion.id] ?? ""}
-            disabled={disabled}
-            rows={1}
-            onChange={(event) => {
-              setSkippedQuestionIds((prev) =>
-                prev.filter((id) => id !== activeQuestion.id),
               );
-              setNotes((prev) => ({
-                ...prev,
-                [activeQuestion.id]: event.target.value,
-              }));
-            }}
-            placeholder={t("notePlaceholder")}
-            className="min-h-11 max-h-32 resize-y leading-5 sm:min-h-9"
-          />
-        </div>
-        <div className="ml-auto flex min-h-9 items-center gap-2">
-          {multi && !isFirstQuestion ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("back")}
-              title={t("back")}
-              className="rounded-full text-muted-foreground"
-              disabled={disabled}
-              onClick={() => setActiveIndex((current) => current - 1)}
-            >
-              <ChevronLeft aria-hidden className="size-3.5" />
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled}
-            onClick={handleSkipCurrent}
-            className="rounded-full bg-background/80 px-3.5 text-xs font-normal shadow-none dark:bg-background/45"
-          >
-            {t("skip")}
-          </Button>
+            })}
+          </fieldset>
 
-          {multi && !isLastQuestion ? (
-            <Button
-              type="button"
-              size="sm"
-              className="rounded-full px-3.5 text-xs font-normal"
-              disabled={disabled || !canAdvance}
-              onClick={() => setActiveIndex((current) => current + 1)}
-            >
-              {t("next")}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              className="rounded-full px-3.5 text-xs font-normal"
-              disabled={disabled || !canSubmit}
-              onClick={handleSubmit}
-            >
-              {multi ? t("submitAll") : t("submit")}
-            </Button>
-          )}
-        </div>
-      </footer>
-    </section>
+          {preview ? null : <footer className="mx-4 flex flex-wrap items-end gap-x-2 gap-y-1 py-2 sm:mx-5">
+            <div className="min-w-36 flex-1">
+              <Label htmlFor={`${formId}-coach-q-${question.id}-note`} className="sr-only">
+                {t("noteLabel")}
+              </Label>
+              <Textarea
+                id={`${formId}-coach-q-${question.id}-note`}
+                name={question.id}
+                value={notes[question.id] ?? ""}
+                disabled={disabled}
+                rows={1}
+                onChange={(event) => {
+                  setSkippedQuestionIds((prev) =>
+                    prev.filter((id) => id !== question.id),
+                  );
+                  setNotes((prev) => ({
+                    ...prev,
+                    [question.id]: event.target.value,
+                  }));
+                }}
+                placeholder={t("notePlaceholder")}
+                className="min-h-11 max-h-32 resize-y leading-5 sm:min-h-9"
+              />
+            </div>
+            <div className="ml-auto flex min-h-9 items-center gap-2">
+              {multi && !isFirstQuestion ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("back")}
+                  title={t("back")}
+                  className="rounded-full text-muted-foreground"
+                  disabled={disabled}
+                  onClick={() => setActiveIndex((current) => current - 1)}
+                >
+                  <ChevronLeft aria-hidden className="size-3.5" />
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={disabled}
+                onClick={handleSkipCurrent}
+                className="rounded-full bg-background/80 px-3.5 text-xs font-normal shadow-none dark:bg-background/45"
+              >
+                {t("skip")}
+              </Button>
+
+              {multi && !isLastQuestion ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="rounded-full px-3.5 text-xs font-normal"
+                  disabled={disabled || !canAdvance}
+                  onClick={() => setActiveIndex((current) => current + 1)}
+                >
+                  {t("next")}
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="rounded-full px-3.5 text-xs font-normal"
+                  disabled={disabled || !canSubmit}
+                >
+                  {multi ? t("submitAll") : t("submit")}
+                </Button>
+              )}
+            </div>
+          </footer>}
+        </form>
+      </article>
+    );
+  };
+  if (!onActivate) return renderCard(false);
+  return (
+    <>
+      {renderCard(true)}
+      {target ? createPortal(renderCard(false), target) : null}
+    </>
   );
 }

@@ -1,12 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { listNotifications, type NotificationItem } from "@/api/notifications";
 
 import { NotificationDrawer } from "./NotificationDrawer";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "zh",
   useTranslations: (namespace: string) => (key: string) =>
     `${namespace}:${key}`,
+}));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push }),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -24,12 +31,9 @@ vi.mock("@/api/notifications", () => ({
   markNotificationRead: vi.fn(),
 }));
 
-vi.mock("@/components/notifications/NotificationDetailModal", () => ({
-  NotificationDetailModal: () => null,
-}));
-
 vi.mock("@/components/notifications/NotificationListRow", () => ({
-  NotificationListRow: () => null,
+  NotificationListRow: ({ item, onClick }: { item: NotificationItem; onClick: () => void }) =>
+    <button type="button" onClick={onClick}>{item.title}</button>,
   NotificationUnreadDot: () => null,
 }));
 
@@ -64,5 +68,25 @@ describe("NotificationDrawer", () => {
       "overflow-y-auto",
       "overscroll-contain",
     );
+  });
+
+  it("closes the details and notification list when opening the review conversation", async () => {
+    vi.mocked(listNotifications).mockResolvedValue({
+      items: [{ id: "review-1", kind: "REVIEW_DIGEST", title: "Daily review", createdAt: "2026-11-28T00:00:00Z", digestId: "digest-1" }],
+      total: 1, unreadCount: 1, limit: 50, offset: 0,
+    });
+    const queryClient = new QueryClient();
+    render(<QueryClientProvider client={queryClient}><NotificationDrawer /></QueryClientProvider>);
+
+    fireEvent.click(screen.getByRole("button", { name: "notifications:title" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Daily review" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "SharedUI:close" }).at(-1)!);
+    expect(await screen.findByRole("dialog", { name: "notifications:title" })).toBeVisible();
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Daily review" }));
+    fireEvent.click(await screen.findByRole("button", { name: "notifications:openReview" }));
+
+    expect(push).toHaveBeenCalledWith("/zh/ai-coach?sid=review-digest-digest-1");
+    await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument());
   });
 });
