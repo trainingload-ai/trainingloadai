@@ -763,7 +763,8 @@ export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Inpu
       };
     });
     const message = [...new Set(feedback.map((issue) => issue.message))].join(' ');
-    const repair = formatPlanDraftRepair(feedback, assessment?.weekTargets, parsed.data.qualityContract, repairableWeeks, stage);
+    const repair = formatPlanDraftRepair(feedback, assessment?.weekTargets, parsed.data.qualityContract, repairableWeeks,
+      stage && ctx.planWeekTask ? { ...stage, canPatchTemplates: false, submissionTool: 'submit_plan_week' } : stage);
     return {
       ...aiToolError(message, workoutFeedback.length ? 'INVALID_INPUT' : 'PLAN_QUALITY_INVALID'),
       modelRepair: repair,

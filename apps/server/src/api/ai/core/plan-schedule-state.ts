@@ -67,7 +67,7 @@ export function planScheduleProgress(ctx: AiToolContext) {
     periodWeeks: assessment.constraints.periodWeeks,
     completedThroughWeek,
     complete: completedThroughWeek === assessment.constraints.periodWeeks,
-    blocked: Boolean(ctx.planScheduling.failure),
+    blocked: ctx.planScheduling.failure?.status === 'NEEDS_DECISION',
   };
 }
 

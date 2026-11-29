@@ -356,6 +356,64 @@ it('preserves accepted weeks and the original date across a failed attempt and a
   ).toBe(startDate);
 });
 
+it('returns repair instructions that match the complete-week submission interface', async () => {
+  const ctx = context(1);
+  ctx.planScheduling!.binding = { assessmentId, startDate };
+  let calls = 0;
+  model = new MockLanguageModelV3({
+    doStream: async ({ prompt }) => {
+      calls++;
+      if (calls > 1) {
+        const feedback = JSON.stringify(prompt.filter((entry) => entry.role === 'tool'));
+        expect(feedback).toContain('submit_plan_week');
+        expect(feedback).not.toContain('plan.stage_phase');
+        expect(feedback).not.toContain('omit workouts');
+        expect(feedback).toContain('complete');
+      }
+      return response('submit_plan_week', {
+        sessionTemplates: [{
+          id: 'easy', structureKind: 'ENDURANCE', sportType: 'RUN',
+          text: `work ${calls === 1 ? 40 : 30}m`, plannedSessionRpe: 4,
+          name: 'Easy run', notes: 'Run at conversational effort.',
+        }],
+        workouts: [{ weekIndex: 1, dayIndex: 1, templateId: 'easy' }],
+      });
+    },
+  });
+  expect(await runPlanWeekPlanner({ ctx, weekIndex: 1, tools: [], onUsage: () => undefined }))
+    .toMatchObject({ status: 'READY' });
+  expect(calls).toBe(2);
+});
+
+it('retries an ordinary weekly failure without reassessing or regenerating accepted weeks', async () => {
+  const ctx = context(2);
+  let failedWeekCalls = 0;
+  let parentCalls = 0;
+  const generatedWeeks: number[] = [];
+  model = new MockLanguageModelV3({
+    doStream: async ({ tools, prompt, toolChoice }) => {
+      if (tools?.some((tool) => tool.name === 'submit_plan_week')) {
+        const message = prompt.find((entry) => entry.role === 'user')!;
+        const task = JSON.parse((message.content[0] as { text: string }).text);
+        const index = task.weekTarget.weekIndex;
+        generatedWeeks.push(index);
+        return response('submit_plan_week', week(index, index === 2 && ++failedWeekCalls <= 3 ? 40 : 30));
+      }
+      parentCalls++;
+      if (parentCalls === 2) expect(toolChoice).toMatchObject({ type: 'tool', toolName: 'plan_build_schedule' });
+      if (parentCalls <= 2) return response('plan_build_schedule', {
+        assessmentId, ...(parentCalls === 1 ? { startDate } : {}),
+      });
+      if (parentCalls === 3) return response('present_coach_plan_draft', { assessmentId, title: 'Aerobic habit' });
+      return response();
+    },
+  });
+  const events = await collect(ctx);
+  expect(events.at(-1)).toMatchObject({ is_error: false });
+  expect(generatedWeeks).toEqual([1, 2, 2, 2, 2]);
+  expect(ctx.planSuitability?.latest?.assessmentId).toBe(assessmentId);
+});
+
 it('checks recovery against the preceding accepted week instead of validating weeks in isolation', async () => {
   const ctx = context();
   ctx.planSuitability!.latest!.weekTargets![1] = {
