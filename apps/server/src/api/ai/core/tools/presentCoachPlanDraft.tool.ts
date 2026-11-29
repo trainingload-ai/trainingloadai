@@ -20,6 +20,7 @@ import type { EndurancePlanBlock } from '../../../../../../../packages/shared/en
 import { formatPlanDraftRepair, PLAN_DRAFT_RESULT_BUDGET, timedIntervalBreakdown } from './plan-draft-repair-feedback';
 import { asRecord } from '../ai-common.util';
 import { planPhaseProgress } from './plan-draft-phase-progress';
+import { planScheduleProgress, planScheduleEvidenceIsCurrent } from '../plan-schedule-state';
 import type {
   CompetitionEventImpactAssessment,
   CompetitionImpactResult,
@@ -465,6 +466,15 @@ function resolveDraftWorkout(
 }
 
 function presentationInput(ctx: AiToolContext, input: Input) {
+  if (ctx.planScheduling) {
+    const scheduling = planScheduleProgress(ctx);
+    const staged = ctx.planSuitability?.stagedPhases;
+    if (!scheduling?.complete || !staged || input.assessmentId !== scheduling.assessmentId)
+      return aiToolError('Generate and validate every week with plan.build_schedule before presenting this plan.', 'PLAN_PHASE_REQUIRED');
+    if (Object.keys(input).some((key) => !['assessmentId', 'title', 'description'].includes(key)))
+      return aiToolError('Present the assembled artifact by assessmentId, title and description.', 'PLAN_PHASE_ALREADY_ASSEMBLED');
+    return { ok: true as const, input: { ...staged.draft, assessmentId: scheduling.assessmentId, title: input.title, description: input.description } };
+  }
   const progress = planPhaseProgress(ctx);
   if (!progress) return { ok: true as const, input };
   if (progress.next || !ctx.planSuitability?.stagedPhases || input.assessmentId !== progress.assessmentId) {
@@ -973,6 +983,8 @@ export const presentCoachPlanDraftTool: AiToolDef<Input, Output> = buildAiTool({
   isConcurrencySafe: false,
   parameters: compactCoachPlanDraftToolParametersSchema,
   validateInput: async (ctx, input) => {
+    if (!await planScheduleEvidenceIsCurrent(ctx))
+      return aiToolError('Athlete evidence changed before delivery. Read the current evidence and reassess the plan.', 'PLAN_EVIDENCE_CHANGED');
     const candidate = presentationInput(ctx, input);
     return candidate.ok ? validateCoachPlanCandidate(ctx, candidate.input) : candidate;
   },

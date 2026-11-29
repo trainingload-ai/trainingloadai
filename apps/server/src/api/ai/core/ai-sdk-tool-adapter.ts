@@ -39,6 +39,8 @@ const logger = new Logger('CoachAiSdkTools');
 const UI_SURFACE_TOOL_NAMES = new Set([
   'ask_user_question',
   'plan_stage_phase',
+  'submit_plan_week',
+  'plan_build_schedule',
   'present_coach_plan_draft',
   'present_plan_workout_adjustment_draft',
   'present_training_visualization',
@@ -48,6 +50,8 @@ const UI_SURFACE_VALIDATION_LOG_PREVIEW_CHARS = 8_000;
 const AUDITED_PLAN_TOOLS = new Set([
   'plan_suitability_assess',
   'plan_stage_phase',
+  'submit_plan_week',
+  'plan_build_schedule',
   'present_coach_plan_draft',
   'present_plan_workout_adjustment_draft',
   'present_independent_workout_draft',

@@ -113,7 +113,7 @@ describe('AiService continuation ownership', () => {
     Object.assign(f.service, {
       userService: { getPreferredTimezone: async () => 'UTC' },
       factContext: { build },
-      coachRuns: { bindFactScope },
+      coachRuns: { bindFactScope, loadPlanSchedule: jest.fn(async () => undefined) },
     });
     const question = {
       id: 'baseline',

@@ -43,6 +43,7 @@ import {
 import { buildCoachSystemPrompt } from './coach.prompt';
 import { coachPlanCalendarBlock } from './coach-plan-calendar';
 import { planPhaseProgress } from './tools/plan-draft-phase-progress';
+import { planScheduleProgress } from './plan-schedule-state';
 import {
   scopeToolsByActiveSkill,
   sortToolsBySkillPreference,
@@ -182,11 +183,13 @@ export async function nextStreamPartWithTimeouts<T>(args: {
   step: number;
   streamIdleTimeoutMs: number;
   stepTimeoutMs: number;
+  isWaitingForModelTask?: () => boolean;
+  getStepDeadlineAt?: () => number | null;
   onTimeout: (kind: CoachModelTimeoutKind) => void;
 }): Promise<IteratorResult<T>> {
-  const stepRemainingMs =
-    args.stepDeadlineAt == null ? null : args.stepDeadlineAt - Date.now();
-  if (stepRemainingMs != null && stepRemainingMs <= 0) {
+  const deadline = () => args.getStepDeadlineAt ? args.getStepDeadlineAt() : args.stepDeadlineAt;
+  const stepRemainingMs = deadline() == null ? null : deadline()! - Date.now();
+  if (!args.isWaitingForModelTask?.() && stepRemainingMs != null && stepRemainingMs <= 0) {
     args.onTimeout('step');
     throw new CoachStepTimeoutError(args.step, args.stepTimeoutMs);
   }
@@ -197,7 +200,11 @@ export async function nextStreamPartWithTimeouts<T>(args: {
     return await Promise.race([
       args.iterator.next(),
       new Promise<never>((_resolve, reject) => {
-        idleTimer = setTimeout(() => {
+        const checkIdle = () => {
+          if (args.isWaitingForModelTask?.()) {
+            idleTimer = setTimeout(checkIdle, args.streamIdleTimeoutMs);
+            return;
+          }
           args.onTimeout('stream_idle');
           reject(
             new CoachStreamIdleTimeoutError(
@@ -205,18 +212,30 @@ export async function nextStreamPartWithTimeouts<T>(args: {
               args.streamIdleTimeoutMs,
             ),
           );
-        }, args.streamIdleTimeoutMs);
+        };
+        idleTimer = setTimeout(checkIdle, args.streamIdleTimeoutMs);
       }),
       ...(stepRemainingMs == null
         ? []
         : [
             new Promise<never>((_resolve, reject) => {
-              stepTimer = setTimeout(() => {
+              const checkStep = () => {
+                if (args.isWaitingForModelTask?.()) {
+                  stepTimer = setTimeout(checkStep, 1_000);
+                  return;
+                }
+                const remaining = deadline() == null ? null : deadline()! - Date.now();
+                if (remaining == null) return;
+                if (remaining > 0) {
+                  stepTimer = setTimeout(checkStep, remaining);
+                  return;
+                }
                 args.onTimeout('step');
                 reject(
                   new CoachStepTimeoutError(args.step, args.stepTimeoutMs),
                 );
-              }, stepRemainingMs);
+              };
+              stepTimer = setTimeout(checkStep, Math.max(1, stepRemainingMs));
             }),
           ]),
     ]);
@@ -890,6 +909,9 @@ type UiSurfacePayloadError = {
 const UI_SURFACE_PAYLOAD_TOOLS = new Set([
   'ask_user_question',
   'plan_stage_phase',
+  'plan_build_schedule',
+  'submit_plan_week',
+  'report_plan_week_conflict',
   'present_coach_plan_draft',
   'present_plan_workout_adjustment_draft',
   'present_training_visualization',
@@ -928,6 +950,11 @@ function isSuccessfulUiSurfaceToolOutput(
       return obj.kind === 'ask_user_question';
     case 'plan_stage_phase':
       return obj.kind === 'plan_phase_staged';
+    case 'plan_build_schedule':
+      return obj.kind === 'plan_schedule_ready' || obj.kind === 'plan_schedule_needs_decision';
+    case 'submit_plan_week':
+    case 'report_plan_week_conflict':
+      return obj.kind === 'coach_task_result_accepted';
     case 'present_coach_plan_draft':
       return obj.kind === 'coach_plan_draft';
     case 'present_plan_workout_adjustment_draft':
@@ -980,7 +1007,8 @@ export function detectUiSurfacePayloadError(args: {
   if (
     args.result.ok !== false ||
     !UI_SURFACE_PAYLOAD_TOOLS.has(args.result.name) ||
-    (stage !== 'validate_input' && stage !== 'parse_arguments')
+    (stage !== 'validate_input' && stage !== 'parse_arguments' &&
+      !(args.result.name === 'plan_build_schedule' && stage === 'execute'))
   ) {
     return null;
   }
@@ -1282,13 +1310,30 @@ export async function* streamCoachAnswer(args: {
     modelAttempt += 1;
     let deliveryOnly = false;
     const attemptAbort = new AbortController();
+    let stepDeadlineAt: number | null = null;
+    const activeModelTasks = new Set<string>();
+    let modelTaskStartedAt: number | null = null;
+    const finishModelTask = (key: string) => {
+      activeModelTasks.delete(key);
+      if (activeModelTasks.size === 0 && modelTaskStartedAt != null) {
+        if (stepDeadlineAt != null) stepDeadlineAt += Date.now() - modelTaskStartedAt;
+        modelTaskStartedAt = null;
+      }
+    };
     const sdkContext: AiToolContext = {
       ...ctx,
       signal: mergeCoachAbortSignals(ctx.signal, attemptAbort.signal) ?? attemptAbort.signal,
       onActivity: async (activity) => {
+        const delegated = activity.kind === 'tool' && findAiToolByName(allTools, activity.toolName ?? '')?.executesModelTask;
+        const key = activity.toolCallId ?? activity.key;
+        if (delegated && ['completed', 'failed', 'cancelled', 'interrupted', 'skipped'].includes(activity.status)) finishModelTask(key);
         if (activity.mutation && activity.status === 'running')
           mutationStarted = true;
         await ctx.onActivity?.(activity);
+        if (delegated && activity.status === 'running') {
+          if (activeModelTasks.size === 0) modelTaskStartedAt = Date.now();
+          activeModelTasks.add(key);
+        }
       },
     };
     const allAiSdkTools = createAiSdkCoachTools({
@@ -1352,9 +1397,15 @@ export async function* streamCoachAnswer(args: {
           );
           const review = ctx.planQuestionReview;
           const requireQuestionReview = review && !review.decisions && !deliveryOnly;
-          const progress = deliveryOnly ? undefined : planPhaseProgress(ctx);
+          const progress = deliveryOnly || ctx.planWeekTask ? undefined : planPhaseProgress(ctx);
+          const scheduling = deliveryOnly ? undefined : planScheduleProgress(ctx);
+          const requirePlanReassessment = !deliveryOnly && !ctx.planQuestionReview &&
+            activeSkillName === 'plan-builder' && ctx.planScheduling?.needsReassessment;
           const nextTool = requireQuestionReview ? 'plan_suitability_assess'
-            : progress ? (progress.next ? 'plan_stage_phase' : 'present_coach_plan_draft') : undefined;
+            : requirePlanReassessment ? 'plan_suitability_assess'
+            : scheduling && !scheduling.blocked
+              ? (scheduling.complete ? 'present_coach_plan_draft' : 'plan_build_schedule')
+              : progress ? (progress.next ? 'plan_stage_phase' : 'present_coach_plan_draft') : undefined;
           const rejectedCurrentPhase = Boolean(
             progress?.next &&
             ctx.planSuitability?.rejectedPhase &&
@@ -1364,8 +1415,8 @@ export async function* streamCoachAnswer(args: {
           );
           const allowReassessEscape = Boolean(
             !requireQuestionReview &&
-            progress &&
-            (rejectedCurrentPhase || (!progress.next && runtimeState.uiSurfacePayloadError)) &&
+            ((progress && (rejectedCurrentPhase || (!progress.next && runtimeState.uiSurfacePayloadError))) ||
+              scheduling?.complete) &&
             activeTools.includes('plan_suitability_assess'),
           );
           const constrainedTools = nextTool
@@ -1392,6 +1443,12 @@ export async function* streamCoachAnswer(args: {
             ? systemPrompt + COACH_DELIVERY_SUMMARY_INSTRUCTION
             : requireQuestionReview
               ? systemPrompt + `\nBefore replying, call plan_suitability_assess and complete its questionReview. Use these exact question IDs: ${review.questions.map(({ id }) => id).join(', ')}.`
+              : requirePlanReassessment
+                ? systemPrompt + '\nReview the refreshed evidence returned by the previous assessment and reassess the goal before scheduling or replying. Do not reuse the rejected strategy unchanged without judging those facts.'
+              : scheduling && !scheduling.blocked
+                ? systemPrompt + (scheduling.complete
+                  ? '\nReview the actual course summaries against the agreed direction. Present the assembled draft by assessmentId, title and description, or reassess a material strategy conflict.'
+                  : `\nDelegate executable scheduling to plan_build_schedule for assessmentId ${scheduling.assessmentId}. Supply the agreed startDate once and preserve the original date on retries.`)
               : phaseSchedulePrompt
                 ? `${systemPrompt}\n\n${phaseSchedulePrompt}`
                 : progress
@@ -1485,7 +1542,8 @@ export async function* streamCoachAnswer(args: {
       let stepCalls: ProviderToolCall[] = [];
       let stepResults: ProviderToolResult[] = [];
       let planDraftDelivered = false;
-      const awaitingPlanDraft = () => !planDraftDelivered && Boolean(planPhaseProgress(ctx));
+      const awaitingPlanDraft = () => !ctx.planWeekTask && !planDraftDelivered && Boolean(ctx.planScheduling?.needsReassessment || planPhaseProgress(ctx) ||
+        (planScheduleProgress(ctx) && !ctx.planScheduling?.failure));
       const finalizeUiDelivery = () => {
         if (awaitingPlanDraft()) {
           runtimeState.uiSurfacePayloadError ??= { toolName: 'present_coach_plan_draft' };
@@ -1523,7 +1581,6 @@ export async function* streamCoachAnswer(args: {
       const deliveredUiCardCallIds = new Set<string>();
       let lastUsage: unknown = undefined;
       let orderedToolsForStep = initialOrderedTools;
-      let stepDeadlineAt: number | null = null;
       const fullStreamIterator = (
         stream.fullStream as AsyncIterable<TextStreamPart<ToolSet>>
       )[Symbol.asyncIterator]();
@@ -1535,6 +1592,8 @@ export async function* streamCoachAnswer(args: {
           step: Math.max(1, currentStep),
           streamIdleTimeoutMs,
           stepTimeoutMs,
+          isWaitingForModelTask: () => activeModelTasks.size > 0,
+          getStepDeadlineAt: () => stepDeadlineAt,
           onTimeout: (kind) => {
             timedOut = { kind, step: Math.max(1, currentStep) };
             attemptAbort.abort(`${kind}_timeout`);
@@ -1668,6 +1727,7 @@ export async function* streamCoachAnswer(args: {
         }
 
         if (part.type === 'tool-result') {
+          finishModelTask(part.toolCallId);
           const result: ProviderToolResult = {
             id: part.toolCallId,
             name: part.toolName,
@@ -1693,7 +1753,7 @@ export async function* streamCoachAnswer(args: {
 
           const uiAssistant = uiSurfaceAssistantForToolResult(result);
           if (uiAssistant && result.name === 'present_coach_plan_draft' &&
-            planDraftDelivered && planPhaseProgress(ctx)) {
+            planDraftDelivered && (planPhaseProgress(ctx) || planScheduleProgress(ctx))) {
             deliveredUiSurfaceCallIds.add(toolCallIdentity(result));
             continue;
           }
@@ -1734,6 +1794,7 @@ export async function* streamCoachAnswer(args: {
         }
 
         if (part.type === 'tool-error') {
+          finishModelTask(part.toolCallId);
           const invalidInput = invalidInputCallIds.delete(part.toolCallId);
           const result: ProviderToolResult = {
             id: part.toolCallId,

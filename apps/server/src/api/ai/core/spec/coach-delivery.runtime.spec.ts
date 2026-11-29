@@ -364,6 +364,7 @@ describe('real AI SDK delivery loop', () => {
         blueprint: {
           designSummary: 'Easy running', sports: ['RUN'],
           weeklyTrainingDays: { min: 2, max: 2 }, longestPlannedSessionMinutes: 25,
+          weekTargets: [{ weekIndex: 1, phase: 'BASE', focus: 'Easy running', trainingDays: { min: 2, max: 2 }, durationMinutes: { min: 45, max: 55 } }],
           phases: [{ name: 'Base', startWeek: 1, endWeek: 1, purpose: 'Build consistency' }],
         },
       } },
@@ -401,7 +402,8 @@ describe('real AI SDK delivery loop', () => {
       'plan_suitability_assess', 'present_coach_plan_draft',
     ]));
     expect(JSON.stringify(planning.prompt)).toContain('# Active skill: plan-builder');
-    expect(JSON.stringify(planning.prompt)).toContain('# Plan draft payload contract');
+    expect(JSON.stringify(planning.prompt)).not.toContain('# Plan draft payload contract');
+    expect(JSON.stringify(planning.prompt)).toContain('plan.build_schedule');
     expect(context.planSuitability?.latest).toMatchObject({ status: 'READY', skillName: 'plan-builder' });
     expect(events).toEqual(expect.arrayContaining([expect.objectContaining({
       type: 'assistant', message: expect.objectContaining({ content: expect.arrayContaining([

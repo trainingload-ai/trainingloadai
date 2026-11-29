@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { planDailyMinuteLimit, planQualityContractSchema, planWeekTargetsSchema, validPlanPhaseTargets, validPlanWeekTargets, type PlanQualityContract, type PlanPhaseTarget, type PlanWeekTarget } from '@shared/plan-quality';
 import type { PlanQuestionReview, PlanQuestionReviewDecision } from '../coach-plan-question-review';
 import { planPhaseProgress } from './plan-draft-phase-progress';
+import { checkpointPlanSchedule } from '../plan-schedule-state';
 import {
   aiToolError,
   buildAiTool,
@@ -46,6 +47,7 @@ type Input = {
   }>;
   blueprint?: {
     designSummary: string;
+    executionNotes?: string[];
     sports: Sport[];
     weeklyTrainingDays: { min: number; max: number };
     longestPlannedSessionMinutes: number;
@@ -65,9 +67,12 @@ type Input = {
   }>;
 };
 
-type Output = Input & {
+type AssessmentOutput = Input & {
   kind: 'plan_suitability_assessment';
   assessmentId: string;
+};
+type Output = AssessmentOutput | {
+  error: string; code: 'PLAN_EVIDENCE_CHANGED'; stage: 'execute'; refreshedFacts: unknown;
 };
 
 const evidenceItemSchema = {
@@ -155,7 +160,7 @@ function validateReady(input: Input, newPlan: boolean) {
       'PLAN_SUITABILITY_CONSTRAINT_CONFLICT',
     );
   }
-  if (input.constraints.periodWeeks > 1 || blueprint.weekTargets !== undefined) {
+  if (newPlan || input.constraints.periodWeeks > 1 || blueprint.weekTargets !== undefined) {
     if (!validPlanWeekTargets(blueprint.weekTargets, input.constraints.periodWeeks)) {
       return aiToolError(
         'Set the goal of every week before scheduling workouts. List weekTargets in order, once per week, with phase, focus, training-day and total-minute ranges.',
@@ -348,6 +353,11 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         ],
         properties: {
           designSummary: { type: 'string', minLength: 1 },
+          executionNotes: {
+            type: 'array', maxItems: 16,
+            items: { type: 'string', minLength: 1, maxLength: 500 },
+            description: 'Carry all material athlete constraints to the weekly planner: equipment, surfaces, chosen strength exercises, recovery restrictions, and relevant user preferences or training evidence not captured by the typed fields. Facts and constraints only; do not include workout DSL.',
+          },
           sports: {
             type: 'array',
             minItems: 1,
@@ -375,7 +385,7 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
           },
           weekTargets: {
             ...planWeekTargetsSchema,
-            description: 'Required for multi-week READY. Set one target per week in phase order. Describe executable key sessions and recovery in focus. An undated distance goal may end without a test. If the final effort is timed, state its time in focus and phase purpose; leave the distance as the broader goal. Use RACE for a scheduled goal test and TAPER for a taper. A rest week may have zero days and minutes.',
+            description: 'Required for new-plan READY, including a single starter week. Set one target per week in phase order. Describe key-session intent and recovery in focus. An undated distance goal may end without a test. If the final effort is timed, state its time in focus and phase purpose; leave the distance as the broader goal. Use RACE for a scheduled goal test and TAPER for a taper. A rest week may have zero days and minutes.',
           },
           exactWeeklyMinutesEvidenceIndex: {
             type: 'integer',
@@ -528,6 +538,7 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
     return validateAdjustment(input);
   },
   summarizeForModel: ({ ctx, output }) => {
+    if ('error' in output) return output;
     const progress = planPhaseProgress(ctx);
     if (!progress || output.assessmentId !== progress.assessmentId) return output;
     return {
@@ -539,8 +550,13 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
   },
   execute: async (ctx, input) => {
     const assessmentId = randomUUID();
+    const scheduling = ctx.activeSkillName === 'plan-builder' && !ctx.planQuestionReview ? ctx.planScheduling : undefined;
     if (ctx.planQuestionReview) ctx.planQuestionReview.decisions = input.questionReview;
     if (ctx.planSuitability) {
+      if (ctx.planScheduling) {
+        delete ctx.planScheduling.binding;
+        delete ctx.planScheduling.failure;
+      }
       delete ctx.planSuitability.stagedPhases;
       delete ctx.planSuitability.rejectedPhase;
       delete ctx.planSuitability.rejectedDraft;
@@ -549,7 +565,10 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         assessmentId,
         skillName: ctx.activeSkillName,
         goalSummary: input.goalSummary,
-        status: input.status,
+        designSummary: input.blueprint?.designSummary,
+        executionNotes: input.blueprint?.executionNotes,
+        evidence: input.evidence,
+        status: scheduling?.readEvidence ? 'NEEDS_ADJUSTMENT' : input.status,
         weekTargets: input.status === 'READY' ? input.blueprint?.weekTargets : undefined,
         phases: input.status === 'READY' ? [...input.blueprint!.phases].sort((a, b) => a.startWeek - b.startWeek) : undefined,
         constraints: {
@@ -562,6 +581,22 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
           requiredSports: [...input.constraints.requiredSports],
           strengthPreference: input.constraints.strengthPreference,
         },
+      };
+    }
+    await checkpointPlanSchedule(ctx);
+    const currentEvidence = scheduling?.readEvidence
+      ? await scheduling.readEvidence(input.constraints.requiredSports) : undefined;
+    const evidenceChanged = currentEvidence && currentEvidence.revision !== scheduling?.evidenceRevision;
+    if (scheduling && currentEvidence) {
+      scheduling.evidenceRevision = currentEvidence.revision;
+      scheduling.needsReassessment = Boolean(evidenceChanged);
+    }
+    if (!evidenceChanged && ctx.planSuitability?.latest) ctx.planSuitability.latest.status = input.status;
+    if (currentEvidence) await checkpointPlanSchedule(ctx);
+    if (evidenceChanged) {
+      return {
+        error: 'Planning evidence changed. Review the refreshed facts below and resubmit the assessment using them. This candidate was not accepted; do not generate courses yet.',
+        code: 'PLAN_EVIDENCE_CHANGED', stage: 'execute', refreshedFacts: currentEvidence.facts,
       };
     }
     return {

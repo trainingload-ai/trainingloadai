@@ -1,5 +1,6 @@
 import { PlanStartService } from '../plan/application/plan-start.service';
 import type { PlanValidationRejection } from './core/tool.types';
+import { readPlanScheduleCheckpoint, type PlanScheduleCheckpoint } from './core/plan-schedule-state';
 import { validCoachTimezone } from './core/coach-fact-scope.port';
 import { Inject } from '@nestjs/common';
 import {
@@ -1075,6 +1076,34 @@ export class CoachRunStore {
     runResult?: { resultType: string; resultRef: unknown },
   ) {
     return this.persistCheckpoint(handle, terminal, legacyMessage, runResult);
+  }
+
+  /** Retain validated partial artifacts privately across attempts of this conversation run. */
+  async loadPlanSchedule(userId: string, sessionId: string, runId: string) {
+    const run = await this.prisma.coachRun.findFirst({
+      where: { id: runId, userId, sessionId, taskKind: 'CONVERSATION', resultType: 'PLAN_SCHEDULE_CHECKPOINT' },
+      select: { resultRef: true },
+    });
+    return readPlanScheduleCheckpoint(run?.resultRef);
+  }
+
+  async savePlanSchedule(args: {
+    userId: string; runId: string; attemptId: string; checkpoint: PlanScheduleCheckpoint;
+  }) {
+    const stored = json(args.checkpoint);
+    const updated = await this.prisma.coachRun.updateMany({
+      where: {
+        id: args.runId, userId: args.userId, taskKind: 'CONVERSATION',
+        status: 'running', activeAttemptId: args.attemptId,
+        attempts: { some: {
+          id: args.attemptId, userId: args.userId, ownerId: this.ownerId,
+          status: 'running', cancelRequestedAt: null,
+          heartbeatAt: { gte: new Date(Date.now() - LEASE_MS) },
+        } },
+      },
+      data: { resultType: 'PLAN_SCHEDULE_CHECKPOINT', resultRef: stored },
+    });
+    if (updated.count !== 1) throw new ConflictException('Coach weekly planning ownership changed');
   }
 
   private async persistCheckpoint(

@@ -412,6 +412,8 @@ function summarizeVisiblePlanDraft(input: unknown): string | null {
       name?: unknown;
       text?: unknown;
       notes?: unknown;
+      summary?: { durationSeconds?: number; hardSession?: boolean };
+      plannedSessionRpe?: unknown;
     };
     const label = [
       `W${Number(w.weekIndex) || '?'}`,
@@ -424,7 +426,8 @@ function summarizeVisiblePlanDraft(input: unknown): string | null {
     return [
       `- ${label}:`,
       compactString(w.name, 80),
-      compactString(w.text, 220),
+      w.summary?.durationSeconds != null ? `${w.summary.durationSeconds / 60} min total` : '',
+      w.plannedSessionRpe != null ? `session RPE ${w.plannedSessionRpe}` : '',
       compactString(w.notes, 180),
     ]
       .filter(Boolean)

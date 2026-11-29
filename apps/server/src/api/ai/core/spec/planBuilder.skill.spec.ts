@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { buildCoachSystemPrompt } from '../coach.prompt';
 import { planBuilderSkill } from '../skills/planBuilder.skill';
 import { compactCoachPlanDraftToolParametersSchema } from '../tools/presentCoachPlanDraft.tool';
+import { buildPlanWeekPlannerPrompt } from '../prompt-contracts/plan-week-planner.contract';
 
 const activePlanBuilderSkill = {
   ...planBuilderSkill,
@@ -17,8 +18,9 @@ describe('plan-builder prompt architecture', () => {
     expect(buildCoachSystemPrompt('zh')).toContain('currentVo2Max:true');
   });
 
-  it('gives the active coach the schedule, recovery and repair contracts', () => {
+  it('keeps course representation and repair rules in the internal weekly planner', () => {
     const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill);
+    const weekly = buildPlanWeekPlannerPrompt('zh', { athleteLocalToday: '2026-11-29', timezone: 'UTC' } as never);
     for (const term of [
       'isoWeekday',
       'durationMinutes',
@@ -26,12 +28,12 @@ describe('plan-builder prompt architecture', () => {
       'RECOVERY',
       'TAPER',
       'RACE',
-      'repairWeeks',
-      'assessmentId',
-      'templateId',
-    ]) expect(active).toContain(term);
-    expect(active).toMatch(/weekly total/i);
-    expect(active).toMatch(/timed benchmark/i);
+    ]) expect(weekly).toContain(term);
+    for (const term of ['plannedSessionRpe', 'templateId', 'repeat until <condition>'])
+      expect(active).not.toContain(term);
+    expect(active).toContain('plan.build_schedule');
+    expect(active).toContain('executionNotes');
+    expect(weekly).toMatch(/timed benchmark/i);
   });
 
   it('publishes the endurance and strength grammar once for templates and inline workouts', () => {
@@ -48,7 +50,6 @@ describe('plan-builder prompt architecture', () => {
     expect(planBuilderSkill.suggestedTools).toEqual(expect.arrayContaining([
       'ask_user_question',
       'training.plan_context',
-      'workout.intensity_strategy',
       'plan.suitability_assess',
       'present_coach_plan_draft',
     ]));
@@ -60,14 +61,16 @@ describe('plan-builder prompt architecture', () => {
     expect(active).toMatch(/fixed plan.*phases.*every week/i);
   });
 
-  it('injects the heavy plan contract only for plan-builder and only once', () => {
+  it('delegates both long and short schedules through a narrow planning capability', () => {
     const generic = buildCoachSystemPrompt('zh');
     const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill);
     expect(generic).not.toContain('# Plan draft payload contract');
     expect(generic).not.toContain('work 25m hr <150bpm');
-    expect(active.match(/# Plan draft payload contract/g)).toHaveLength(1);
+    expect(active).not.toContain('# Plan draft payload contract');
     expect(active).not.toContain('work 25m hr <150bpm');
     expect(active).toContain('present_coach_plan_draft');
+    expect(active).toContain('including for a one-week or continuous starter plan');
+    expect(planBuilderSkill.suggestedTools).not.toContain('plan.stage_phase');
   });
 
   it('keeps prompt size bounded after skill activation', () => {

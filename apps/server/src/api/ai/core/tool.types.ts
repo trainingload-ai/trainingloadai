@@ -51,6 +51,9 @@ export type JsonSchemaObject = {
 };
 
 export type AiToolContext = {
+  planScheduling?: import('./plan-schedule-state').PlanScheduleState;
+  /** The internal planner submits exactly one original plan week. */
+  planWeekTask?: { weekIndex: number };
   calendarScheduleOnly?: boolean;
   planQuestionReview?: import('./coach-plan-question-review').PlanQuestionReview;
   healthData?: HealthDataQueryService;
@@ -97,6 +100,9 @@ export type AiToolContext = {
       assessmentId: string;
       skillName?: string;
       goalSummary?: string;
+      designSummary?: string;
+      executionNotes?: string[];
+      evidence?: Array<{ source: string; summary: string }>;
       status: 'READY' | 'NEEDS_INPUT' | 'NEEDS_ADJUSTMENT';
       weekTargets?: PlanWeekTarget[];
       phases?: PlanPhaseTarget[];
@@ -362,6 +368,8 @@ export type AiToolDef<Input extends object = object, Output = unknown> = {
    * 成本等级：用于后续做权限/预算控制（例如高成本工具限制调用频率）
    */
   cost: 'low' | 'medium' | 'high';
+  /** The tool owns a bounded model task; its execution is outside the parent model's time budget. */
+  executesModelTask?: boolean;
   /**
    * 工具分类（read/draft/mutation）。
    * 默认推断：未声明时按 isReadOnly 推断（true → read，false → mutation）。
