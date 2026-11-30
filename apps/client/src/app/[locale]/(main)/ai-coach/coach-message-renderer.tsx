@@ -22,7 +22,15 @@ import {
 } from "./coach-turn-error-model";
 import { CoachTurnErrorCard } from "./coach-turn-error-card";
 import { coachActivityResults } from "./coach-run-view-model";
-import { readCoachPublishedCalendar } from "./coach-calendar-artifact";
+import {
+  latestPublishedCalendarId,
+  readCoachPublishedCalendars,
+  type CoachPublishedCalendarArtifact,
+} from "./coach-calendar-artifact";
+import {
+  calendarSaveFromMessage,
+  CoachCalendarSaveMessage,
+} from "./coach-calendar-save-message";
 import { CoachSchedulePreviewContext } from "./coach-preview-panel";
 
 function isOnlyStreamingPunctuation(text: string) {
@@ -180,6 +188,15 @@ function UserMessageText() {
 }
 
 function CoachUserMessage() {
+  const saved = useCoachMessage(calendarSaveFromMessage);
+  if (saved)
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[82%]">
+          <CoachCalendarSaveMessage saved={saved} />
+        </div>
+      </div>
+    );
   return (
     <div className="group flex justify-end gap-3 [contain-intrinsic-size:auto_72px] [content-visibility:auto]">
       <div className="ml-auto max-w-[82%] space-y-2">
@@ -200,7 +217,7 @@ function CoachAssistantMessage({
     message.ui.parts.some((part) => part.type === "data-coach-run"),
   );
   const ordered = useOrderedAssistantContent();
-  const calendar = useCoachMessage(readCoachPublishedCalendar);
+  const calendars = useCoachMessage(readCoachPublishedCalendars);
   const openPublishedCalendar = useContext(
     CoachSchedulePreviewContext,
   )?.openPublishedCalendar;
@@ -218,8 +235,8 @@ function CoachAssistantMessage({
     !hasRun &&
     !turnError &&
     shouldShowTrailingCoachWaiting(ordered.content, isStreaming);
-  const showCalendar = calendar && openPublishedCalendar && !ordered.turnError;
-  const showCards = !isStreaming && (cardGroups.length > 0 || showCalendar);
+  const showCalendar = calendars.length > 0 && Boolean(openPublishedCalendar);
+  const showCards = (!isStreaming && cardGroups.length > 0) || showCalendar;
   if (!textBlocks.length && !showTrailingWaiting && !turnError && !showCards)
     return null;
 
@@ -245,19 +262,45 @@ function CoachAssistantMessage({
         ) : null}
         {showCards ? (
           <div className="space-y-2">
-            {cardGroups.map((part) => (
-              <CoachV2AssistantCards key={part.id} toolsOverride={part.tools} />
-            ))}
-            {showCalendar ? (
-              <CoachPublishedCalendarCard
-                calendar={calendar}
-                onOpen={() => openPublishedCalendar(calendar.id)}
-              />
-            ) : null}
+            {!isStreaming &&
+              cardGroups.map((part) => (
+                <CoachV2AssistantCards
+                  key={part.id}
+                  toolsOverride={part.tools}
+                />
+              ))}
+            {showCalendar && openPublishedCalendar
+              ? calendars.map((calendar) => (
+                  <CoachPublishedCalendarMessageCard
+                    key={calendar.id}
+                    calendar={calendar}
+                    onOpen={() => openPublishedCalendar(calendar.id)}
+                  />
+                ))
+              : null}
           </div>
         ) : null}
       </div>
     </div>
+  );
+}
+
+function CoachPublishedCalendarMessageCard({
+  calendar,
+  onOpen,
+}: {
+  calendar: CoachPublishedCalendarArtifact;
+  onOpen: () => void;
+}) {
+  const currentId = useCoachThread((state) =>
+    latestPublishedCalendarId(state.messages, calendar.planId),
+  );
+  return (
+    <CoachPublishedCalendarCard
+      calendar={calendar}
+      onOpen={onOpen}
+      expired={calendar.id !== currentId}
+    />
   );
 }
 

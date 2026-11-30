@@ -4,13 +4,23 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
 import type { PlanWorkout } from "@/api/plans";
+
 import { MobilePlanWorkoutRow } from "@/components/plan/mobile-plan-workout-row";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CalendarWorkoutPreview } from "./CalendarWorkoutPreview";
-import { canMoveCalendarWorkout, type CalendarProposalMark } from "./calendar-move-model";
+import {
+  canMoveCalendarWorkout,
+  type CalendarProposalMark,
+} from "./calendar-move-model";
+import { calendarChangeLabel } from "./calendar-change-label";
 import { calendarProposalStyle } from "./calendar-proposal-appearance";
 import { MobileCalendarDraggableWorkout } from "./mobile-calendar-workout-drag";
+
+export type CalendarCompactWorkoutActions = {
+  disabled: boolean;
+  undo?: (workout: PlanWorkout) => void;
+};
 
 export function MobileCalendarWorkoutList({
   selectedDate,
@@ -19,7 +29,9 @@ export function MobileCalendarWorkoutList({
   onSelect,
   onRequestMove,
   getMoveWorkout,
+  actions,
 }: {
+  actions?: CalendarCompactWorkoutActions;
   selectedDate: string;
   workoutsByDate: Record<string, PlanWorkout[]>;
   marks?: ReadonlyMap<string, CalendarProposalMark>;
@@ -30,11 +42,16 @@ export function MobileCalendarWorkoutList({
   const t = useTranslations("CalendarMove");
   const tc = useTranslations("MobileCalendarTimeline");
   const selected = workoutsByDate[selectedDate] ?? [];
-  const numbers = new Set(selected.flatMap(({ id }) => {
-    const mark = marks?.get(id);
-    return mark ? [mark.number] : [];
-  }));
-  const comparisons = new Map<number, Partial<Record<CalendarProposalMark["side"], PlanWorkout>>>();
+  const numbers = new Set(
+    selected.flatMap(({ id }) => {
+      const mark = marks?.get(id);
+      return mark ? [mark.number] : [];
+    }),
+  );
+  const comparisons = new Map<
+    number,
+    Partial<Record<CalendarProposalMark["side"], PlanWorkout>>
+  >();
   if (numbers.size) {
     for (const day of Object.values(workoutsByDate)) {
       for (const workout of day) {
@@ -47,25 +64,64 @@ export function MobileCalendarWorkoutList({
     }
   }
 
-  const draggable = (workout: PlanWorkout, renderCard: (canDrag: boolean) => ReactNode) => {
+  const draggable = (
+    workout: PlanWorkout,
+    renderCard: (canDrag: boolean) => ReactNode,
+  ) => {
     const source = getMoveWorkout ? getMoveWorkout(workout) : workout;
     const canDrag = Boolean(onRequestMove) && canMoveCalendarWorkout(source);
     const content = renderCard(canDrag);
     return canDrag ? (
-      <MobileCalendarDraggableWorkout cardId={workout.id} workout={source} onRequestMove={onRequestMove}>
+      <MobileCalendarDraggableWorkout
+        cardId={workout.id}
+        workout={source}
+        onRequestMove={onRequestMove}
+      >
         {content}
       </MobileCalendarDraggableWorkout>
-    ) : content;
+    ) : (
+      content
+    );
   };
-  const changeCard = (workout: PlanWorkout, side: CalendarProposalMark["side"], number: number) => {
-    const status = `${t(side)} · ${number}`;
+  const controls = (workout: PlanWorkout, mark?: CalendarProposalMark) => {
+    const showUndo =
+      mark &&
+      actions?.undo &&
+      (mark.side === "after" || !comparisons.get(mark.number)?.after);
+    if (!showUndo) return null;
+    return (
+      <div className="flex items-center justify-between gap-1 px-1 pb-1">
+        {showUndo ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={actions?.disabled}
+            onClick={() => actions?.undo?.(workout)}
+          >
+            {t("workingDraft.undo")}
+          </Button>
+        ) : (
+          <span />
+        )}
+      </div>
+    );
+  };
+  const changeCard = (
+    workout: PlanWorkout,
+    side: CalendarProposalMark["side"],
+    number: number,
+  ) => {
+    const mark = marks?.get(workout.id) ?? { side, number };
+    const status = calendarChangeLabel(mark, t);
     const date = workout.scheduledDate?.slice(5);
     const title = workout.name || tc("plannedWorkout");
     return (
       <article
         data-calendar-change-side={side}
+        data-calendar-change={side}
+        data-calendar-action={mark.action}
         className="min-w-0 rounded-md"
-        style={calendarProposalStyle({ side, number }, "card")}
+        style={calendarProposalStyle(mark, "card")}
       >
         {draggable(workout, (canDrag) => (
           <Button
@@ -86,46 +142,64 @@ export function MobileCalendarWorkoutList({
             />
           </Button>
         ))}
+        {controls(workout, mark)}
       </article>
     );
   };
 
   return (
-    <>
+    <div className="@container flex flex-col gap-2">
       {Array.from(comparisons, ([number, { before, after }]) => {
-        const afterFirst = after?.scheduledDate === selectedDate && before?.scheduledDate !== selectedDate;
-        if (!before || !after) return (
-          <Fragment key={number}>
-            {before ? changeCard(before, "before", number) : after ? changeCard(after, "after", number) : null}
-          </Fragment>
-        );
+        const afterFirst =
+          after?.scheduledDate === selectedDate &&
+          before?.scheduledDate !== selectedDate;
+        if (!before || !after)
+          return (
+            <Fragment key={number}>
+              {before
+                ? changeCard(before, "before", number)
+                : after
+                  ? changeCard(after, "after", number)
+                  : null}
+            </Fragment>
+          );
         const Arrow = afterFirst ? ArrowLeft : ArrowRight;
         return (
           <div
             key={number}
             data-calendar-comparison={afterFirst ? "after" : "before"}
-            className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1"
+            className="grid grid-cols-1 items-center gap-1 @min-[28rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
           >
-            {afterFirst ? changeCard(after, "after", number) : changeCard(before, "before", number)}
-            <Arrow className="size-4 text-muted-foreground" aria-hidden />
-            {afterFirst ? changeCard(before, "before", number) : changeCard(after, "after", number)}
+            {afterFirst
+              ? changeCard(after, "after", number)
+              : changeCard(before, "before", number)}
+            <Arrow
+              className="size-4 justify-self-center rotate-90 text-muted-foreground @min-[28rem]:rotate-0"
+              aria-hidden
+            />
+            {afterFirst
+              ? changeCard(before, "before", number)
+              : changeCard(after, "after", number)}
           </div>
         );
       })}
-      {selected.filter(({ id }) => !marks?.has(id)).map((workout) => (
-        <Fragment key={workout.id}>
-          {draggable(workout, (canDrag) => (
-            <MobilePlanWorkoutRow
-              workout={workout}
-              emptyTitle={tc("plannedWorkout")}
-              emptyDetail={tc("restHint")}
-              onClick={onSelect}
-              showDateBlock={false}
-              headerClassName={canDrag ? "pe-6" : undefined}
-            />
-          ))}
-        </Fragment>
-      ))}
-    </>
+      {selected
+        .filter(({ id }) => !marks?.has(id))
+        .map((workout) => (
+          <div key={workout.id} className="grid gap-1">
+            {draggable(workout, (canDrag) => (
+              <MobilePlanWorkoutRow
+                workout={workout}
+                emptyTitle={tc("plannedWorkout")}
+                emptyDetail={tc("restHint")}
+                onClick={onSelect}
+                showDateBlock={false}
+                headerClassName={canDrag ? "pe-6" : undefined}
+              />
+            ))}
+            {controls(workout)}
+          </div>
+        ))}
+    </div>
   );
 }

@@ -188,12 +188,16 @@ export function CoachThread({
   );
   const isEmpty = useCoachThread((state) => state.messages.length === 0);
   const hasCalendarRecovery = useCoachThread((state) =>
-    isCalendarMoveRecoveryError(readCoachTurnError(state.messages.at(-1)?.content ?? [])),
+    isCalendarMoveRecoveryError(
+      readCoachTurnError(state.messages.at(-1)?.content ?? []),
+    ),
   );
   const running = useCoachThread((state) => state.isRunning);
   const { data: calendarMove } = useCoachCalendarMovePreview(sessionId);
-  const displayCalendarMove = sessionId?.startsWith("calendar-move:") &&
-    (hasCalendarRecovery || calendarMove?.state === PlanCalendarMoveState.Expired ||
+  const displayCalendarMove =
+    sessionId?.startsWith("calendar-move:") &&
+    (hasCalendarRecovery ||
+      calendarMove?.state === PlanCalendarMoveState.Expired ||
       calendarMove?.state === PlanCalendarMoveState.Invalidated ||
       calendarMove?.requiresCoachConfirmation);
   const isMobile = useIsMobile();
@@ -274,7 +278,9 @@ export function CoachThread({
                   ) : null}
                 </ConversationContent>
                 <ConversationScrollButton
-                  className={!embedded ? "desktop-coach-scroll-button" : undefined}
+                  className={
+                    !embedded ? "desktop-coach-scroll-button" : undefined
+                  }
                   aria-label={t("timeline.scrollToBottom")}
                 />
               </Conversation>

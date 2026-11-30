@@ -19,6 +19,7 @@ import { sanitizeStoredCoachMessageForClient } from './coach-history-messages';
 import { COACH_RUN_PART_TYPES } from '@shared/ai-coach-run-contract';
 import { coachTurnErrorRecoveryReason } from '@shared/coach-turn-error';
 import { sanitizeCoachPublicSummary } from './coach-public-summary';
+import { COACH_MUTATION_ACTIVITY_PREFIX } from './coach-mutation-receipt';
 import {
   buildCoachFailureReceipt,
   type StoredCoachFailureReceipt,
@@ -166,17 +167,20 @@ export class CoachRunProjector {
       this.toolNameByCallId.set(event.toolCallId, event.toolName);
     }
     // Repeated status snapshots must not manufacture duplicate work.
-    if (previous?.status === event.status) return;
+    if (previous?.status === event.status && JSON.stringify(previous.planning) === JSON.stringify(event.planning)) return;
     const terminal = !['queued', 'running', 'waiting'].includes(event.status);
-    if (previous && !['queued', 'running', 'waiting'].includes(previous.status))
+    const mutationInvocation = event.key.startsWith(COACH_MUTATION_ACTIVITY_PREFIX);
+    const retrying = mutationInvocation && previous?.status === 'failed' && event.status === 'running';
+    if (previous && !['queued', 'running', 'waiting'].includes(previous.status) && !retrying)
       return;
+    if (retrying) this.deferredFailures.delete(id);
     this.activityAudit.push({ ...event, at: now });
     const publicSummary =
       event.kind === 'analysis'
         ? sanitizeCoachPublicSummary(event.publicSummary)
         : undefined;
     const item: CoachActivity = {
-      ...previous,
+      ...(retrying ? {} : previous),
       activityId: id,
       runId: this.run.runId,
       attemptId: this.run.attemptId,
@@ -184,6 +188,8 @@ export class CoachRunProjector {
       revision: (previous?.revision ?? 0) + 1,
       kind: event.kind,
       labelKey: event.labelKey,
+      ...(event.planning ? { planning: event.planning } : {}),
+      ...(event.calendarEdit ? { calendarEdit: event.calendarEdit } : {}),
       status: event.status,
       ...(publicSummary ? { publicSummary } : {}),
       ...(event.toolName ? { toolName: event.toolName } : {}),
@@ -218,11 +224,31 @@ export class CoachRunProjector {
       });
     }
     if (event.mutation && event.toolCallId) {
+      const unresolvedId = mutationInvocation ? event.key : event.toolCallId;
       if (event.status === 'running') {
         this.mutationStarted = true;
-        this.unresolvedTools.add(event.toolCallId);
-      } else if (terminal) this.unresolvedTools.delete(event.toolCallId);
+        this.unresolvedTools.add(unresolvedId);
+      } else if (terminal) this.unresolvedTools.delete(unresolvedId);
     }
+  }
+
+  stageMutationStart(activity: CoachActivityEvent) {
+    // Copy the state an activity can change so a failed checkpoint cannot
+    // publish a tool start that never reached execution.
+    const projector = new CoachRunProjector({ run: this.run });
+    Object.assign(projector, this, {
+      run: { ...this.run },
+      message: { ...this.message, parts: [...this.message.parts] },
+      activities: new Map(this.activities),
+      toolNameByCallId: new Map(this.toolNameByCallId),
+      activityAudit: [...this.activityAudit],
+      deferredFailures: new Map(this.deferredFailures),
+      unresolvedTools: new Set(this.unresolvedTools),
+    });
+    return {
+      projector,
+      chunks: projector.consume({ type: 'activity', activity }),
+    };
   }
 
   consume(
@@ -230,6 +256,8 @@ export class CoachRunProjector {
     now = new Date().toISOString(),
   ): CoachUiChunk[] {
     this.out = [];
+    if (event.type === 'plan_generation')
+      this.upsert('coach-plan-generation', `${this.run.runId}:calendar`, event.generation);
     if (
       event.type === 'user' ||
       (event.type === 'assistant' &&

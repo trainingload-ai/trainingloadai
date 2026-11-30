@@ -46,6 +46,9 @@ importers:
       trackswap:
         specifier: 0.2.7
         version: 0.2.7
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
       yaml:
         specifier: 2.9.0
         version: 2.9.0
@@ -419,6 +422,9 @@ importers:
       '@icons-pack/react-simple-icons':
         specifier: ^13.8.0
         version: 13.13.0(react@19.2.6)
+      '@microsoft/clarity':
+        specifier: 1.0.2
+        version: 1.0.2
       '@next/third-parties':
         specifier: ^16.3.2
         version: 16.3.2(next@16.3.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@24.9.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(react@19.2.6)
@@ -929,6 +935,9 @@ importers:
         version: 26.18.0(electron-builder-squirrel-windows@26.18.0(dmg-builder@26.18.0))
 
 packages:
+
+  '@microsoft/clarity@1.0.2':
+    resolution: {integrity: sha512-9EZYROFpJxEGmQpHvUFqvD3ZJ7QQSqnibYSWmS+1xusoZfG1QQ1/Al9yVBBc11DWMbJrs1pe1hLT273it/skJg==}
 
   '@acemir/cssom@0.9.31':
     resolution: {integrity: sha512-ZnR3GSaH+/vJ0YlHau21FjfLYjMpYVIzTD8M8vIEQvIGxeOXyXdzCI140rrCY862p/C/BbzWsjc1dgnM9mkoTA==}
@@ -11951,6 +11960,8 @@ packages:
       node: ">=10"
 
 snapshots:
+
+  '@microsoft/clarity@1.0.2': {}
 
   '@acemir/cssom@0.9.31': {}
 

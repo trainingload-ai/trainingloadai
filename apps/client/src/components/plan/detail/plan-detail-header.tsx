@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { TrainingPlanDetail } from "@/api/plans";
 import { PlanDescriptionRich } from "@/components/plan/plan-description-rich";
+import { ExpandablePlanDescription } from "@/components/plan/expandable-plan-description";
 import {
   getPlanStatusClass,
   getPlanStatusLabel,
@@ -65,13 +66,17 @@ export function PlanDetailHeader({
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays className="size-3.5" aria-hidden="true" />
                 {plan.startDate
-                  ? t("header.startOn", { date: dayjs(plan.startDate).format("YYYY-MM-DD") })
+                  ? t("header.startOn", {
+                      date: dayjs(plan.startDate).format("YYYY-MM-DD"),
+                    })
                   : t("header.notActivated")}
               </span>
               {isRollingPlan(plan) ? <RollingPlanCoverage plan={plan} /> : null}
             </div>
           </div>
-          <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs ${getPlanStatusClass(plan.status)}`}>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs ${getPlanStatusClass(plan.status)}`}
+          >
             <StatusIcon className="size-3.5" aria-hidden="true" />
             {getPlanStatusLabel(t, plan.status)}
           </span>
@@ -89,14 +94,7 @@ export function PlanDetailHeader({
               </div>
             ) : null}
             {descTrim ? (
-              <details>
-                <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
-                  {t("notes.descriptionLabel")}
-                </summary>
-                <div className="mt-2 max-w-prose text-sm">
-                  <PlanDescriptionRich markdown={descTrim} variant="detail" />
-                </div>
-              </details>
+              <ExpandablePlanDescription key={plan.id} description={descTrim} />
             ) : null}
           </div>
         ) : (

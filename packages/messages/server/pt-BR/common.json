@@ -1,5 +1,8 @@
 {
   "coach_plan_quality": {
+    "WEEK_TARGET_DURATION": "O tempo semanal difere da estimativa. Revise os objetivos das sessões, o trabalho principal e a recuperação.",
+    "PHASE_TARGET_DURATION": "O tempo da fase difere da estimativa. Revise os objetivos das semanas concluídas.",
+    "DAILY_TIME_BUDGET_REVIEW": "Alguns dias ultrapassam ligeiramente o limite de tempo combinado. Confira se aquecimento, recuperações e desaquecimento estão incluídos no total diário.",
     "WEEK_TARGET_LOAD_UNVERIFIED": "A carga semanal estimada não pode ser totalmente verificada em relação à faixa alvo. Revise os dados disponíveis das sessões.",
     "POST_RECOVERY_LOAD_JUMP_REVIEW": "A carga estimada supera consideravelmente a de antes da recuperação. Revise a retomada do treino.",
     "RECOVERY_LOAD_UNVERIFIED": "Faltam estimativas de carga para a semana de recuperação ou redução. Revise as sessões e o esforço planejados.",
@@ -33,7 +36,23 @@
     "monthlyFallbackKeep": "A execução e a recuperação permitem manter a próxima sessão como está.",
     "cycleFallbackPlanTitle": "ciclo anterior",
     "cycleRationale": "“{planTitle}” está concluído. Conclusão {completionRate}%. Comece o próximo plano a partir deste resumo do ciclo.",
-    "cycleNextPlanPrompt": "Comece o próximo plano a partir do resumo do ciclo “{planTitle}”. Conclusão {completionRate}. Leia o resumo primeiro e depois pergunte sobre metas e restrições."
+    "cycleNextPlanPrompt": "Comece o próximo plano a partir do resumo do ciclo “{planTitle}”. Conclusão {completionRate}. Leia o resumo primeiro e depois pergunte sobre metas e restrições.",
+    "planScheduleConflictFallback": "Foram planejadas {completedWeeks} semanas. A semana {week} ainda tem um conflito nos treinos, e o rascunho completo não está pronto. Seu progresso foi preservado; tente novamente para continuar. Não há nenhuma pergunta aguardando sua confirmação.",
+    "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
+    "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+  },
+  "planReplacementRules": {
+    "restDays": "Dias de descanso",
+    "unavailableDates": "Datas indisponíveis",
+    "availableDates": "Exceções de disponibilidade",
+    "dailyLimit": "Limite diário de treino",
+    "weekdayLimits": "Limites de treino por dia da semana",
+    "weeklyLimit": "Máximo de dias de treino por semana",
+    "relativeDays": "Dias permitidos na semana do plano",
+    "weekPhases": "Fases do treino",
+    "requiredSports": "Esportes obrigatórios",
+    "raceDiscipline": "Modalidade da prova"
   },
   "error": {
     "track_file_output_invalid": "O arquivo convertido não passou na validação e seu download foi bloqueado. Guarde o original e tente outro formato ou entre em contato com o suporte.",
@@ -50,12 +69,14 @@
     "unauthorized": "É necessário entrar na conta",
     "forbidden": "Você não tem permissão para realizar esta ação",
     "not_found": "O recurso solicitado não foi encontrado",
+    "plan_scheduled_activation_pending": "O início de outro plano já está agendado. Cancele o plano agendado antes de ativar este.",
     "conflict": "A solicitação entra em conflito com o estado atual",
     "invalid_idempotency_key": "O identificador da solicitação de exclusão é inválido. Tente novamente.",
     "idempotency_key_already_used": "Este identificador de solicitação de exclusão já foi usado. Reinicie o processo.",
     "account_not_found": "Esta conta não foi encontrada.",
     "account_deletion_in_progress": "A solicitação de exclusão da sua conta já está sendo processada.",
     "account_deletion_confirmations_required": "Confirme todos os avisos sobre a exclusão da conta antes de continuar.",
+    "plan_schedule_invalid": "Revise o calendário do plano e ajuste os treinos em conflito.",
     "unprocessable_entity": "Não foi possível processar a solicitação",
     "workout_definition_invalid": "A definição do treino é inválida",
     "workout_definitions_invalid": "Uma ou mais definições de treino são inválidas",
@@ -236,6 +257,7 @@
     "polar_webhook_signature_invalid": "Invalid Polar webhook signature",
     "polar_webhook_secret_missing": "Polar webhook secret is not configured",
     "polar_webhook_raw_body_missing": "Unable to read raw request body for webhook signature verification",
+    "import_activity_start_in_future": "A atividade começa em mais de 24 horas. Confira o horário de início e importe novamente.",
     "import_identity_conflict": "Conflito de propriedade da atividade. Entre em contato com o suporte para resolver a importação.",
     "intervals_icu_athlete_identity_missing": "Não foi possível verificar a identidade da conta Intervals.icu. Autorize novamente."
   },
@@ -428,6 +450,7 @@
     "importBatch": {
       "titleCompleted": "Lote de importação concluído",
       "titleCompletedWithFailures": "Lote de importação concluído com falhas",
+      "bodyPostProcessingFailed": "\n\nNão foi possível concluir a análise das atividades. As atividades já prontas continuam disponíveis.",
       "bodyBatchSummary": "Processados {totalCount} objetos de origem.\n\n- Sucesso: {successCount}\n- Falha: {failedCount}\n- Ignorados: {skippedCount}",
       "bodyThirdPartyExportFailures": "\n\nO envio para {providers} falhou em {failedCount} atividades. Verifique as configurações da conexão ou tente novamente pela atividade."
     }

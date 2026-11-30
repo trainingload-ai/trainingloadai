@@ -526,7 +526,7 @@ const WorkoutPlanChartComponent: React.FC<{
       values: (_u, ticks) => ticks.map((v) => (Number(v) / 100).toFixed(1)),
     };
 
-    // Reserve space for centered time labels at both ends of the axis.
+    // The visible y-axis already reserves the first centered time label's room.
     const timeLabelPadding = 24;
     const padding: [number, number, number, number] = hideAxes
       ? [4, 4, 4, 4]
@@ -540,8 +540,8 @@ const WorkoutPlanChartComponent: React.FC<{
         : [
             DEFAULT_PADDING[0],
             timeLabelPadding,
-            Math.max(DEFAULT_PADDING[2], 28),
-            timeLabelPadding,
+            4,
+            schematic ? timeLabelPadding : 4,
           ];
 
     return {

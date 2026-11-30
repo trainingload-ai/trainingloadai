@@ -7,6 +7,7 @@ export type PlanLoadPoint = {
   load: number;
   ctl: number;
   atl: number;
+  tsb: number;
 };
 
 export function normalizeDay(date: Date) {
@@ -152,7 +153,7 @@ export function buildPlanLoadPoints(
     const load = loadsByDate.get(key) ?? 0;
     ctl += (load - ctl) / 42;
     atl += (load - atl) / 7;
-    points.push({ key, load, ctl, atl });
+    points.push({ key, load, ctl, atl, tsb: ctl - atl });
   }
   return points;
 }

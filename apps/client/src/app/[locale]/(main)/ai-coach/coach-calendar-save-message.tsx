@@ -1,0 +1,122 @@
+"use client";
+
+import { Check, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import {
+  readCalendarDraftSaved,
+  type CalendarDraftSaved,
+} from "@shared/plan-calendar-draft";
+import {
+  useCoachMessage,
+  useCoachThread,
+  type CoachMessageView,
+} from "./coach-chat-provider";
+import { readCoachTurnError } from "./coach-turn-error-model";
+
+export function calendarSaveFromMessage(message: CoachMessageView) {
+  for (const part of message.ui.parts) {
+    if (
+      part.type !== "data-coach-user-tool-result" ||
+      part.data.toolUseId !== "client:calendar_draft_saved"
+    )
+      continue;
+    const saved = readCalendarDraftSaved(part.data.content);
+    if (saved) return saved;
+  }
+  return null;
+}
+
+export function calendarSaveAssessment(
+  saved: CalendarDraftSaved,
+  replies: readonly CoachMessageView[],
+  running: boolean,
+) {
+  const latest = replies.at(-1);
+  const latestRun = latest?.ui.parts.find(
+    (part) => part.type === "data-coach-run",
+  );
+  const currentReplies =
+    latestRun?.type === "data-coach-run"
+      ? replies.filter((message) =>
+          message.ui.parts.some(
+            (part) =>
+              part.type === "data-coach-run" &&
+              part.data.attemptId === latestRun.data.attemptId,
+          ),
+        )
+      : latest
+        ? [latest]
+        : [];
+  const review = currentReplies
+    .flatMap((message) => message.ui.parts)
+    .findLast((part) => {
+      if (
+        part.type !== "data-coach-tool" ||
+        part.data.name !== "PlanCalendarEdit"
+      )
+        return false;
+      const draft = part.data.input as {
+        id?: string;
+        revision?: number;
+        stage?: string;
+      } | null;
+      return (
+        draft?.id === saved.draftId &&
+        (draft.revision ?? 0) >= saved.revision &&
+        ["READY", "NEEDS_ATTENTION", "APPLIED"].includes(draft.stage ?? "")
+      );
+    });
+  if (running) return "evaluating";
+  if (currentReplies.some((message) => readCoachTurnError(message.content)))
+    return "reviewIncomplete";
+  if (
+    latestRun?.type === "data-coach-run" &&
+    latestRun.data.status !== "completed"
+  )
+    return "reviewIncomplete";
+  if (review) return "evaluated";
+  if (currentReplies.length) return "reviewIncomplete";
+  return "waitingForCoach";
+}
+
+export function CoachCalendarSaveMessage({
+  saved,
+}: {
+  saved: CalendarDraftSaved;
+}) {
+  const t = useTranslations("CalendarMove.workingDraft");
+  const id = useCoachMessage((message) => message.id);
+  const state = useCoachThread((thread) => {
+    const index = thread.messages.findIndex((message) => message.id === id);
+    const after = thread.messages.slice(index + 1);
+    const nextUser = after.findIndex((message) => message.role === "user");
+    const replies = (nextUser < 0 ? after : after.slice(0, nextUser)).filter(
+      (message) => message.role === "assistant",
+    );
+    if (nextUser < 0 && thread.status === "submitted") return "waitingForCoach";
+    return calendarSaveAssessment(
+      saved,
+      replies,
+      nextUser < 0 && thread.isRunning,
+    );
+  });
+  return (
+    <div
+      className="flex items-start gap-2 rounded-control bg-muted px-3 py-2 text-sm"
+      data-calendar-save-receipt
+    >
+      {state === "evaluating" ? (
+        <Loader2
+          aria-hidden
+          className="mt-0.5 size-4 shrink-0 motion-safe:animate-spin"
+        />
+      ) : (
+        <Check aria-hidden className="mt-0.5 size-4 shrink-0" />
+      )}
+      <div className="min-w-0">
+        <p className="truncate font-medium">{saved.title}</p>
+        <p className="text-muted-foreground">{t(state)}</p>
+      </div>
+    </div>
+  );
+}

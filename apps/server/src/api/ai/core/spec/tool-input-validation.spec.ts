@@ -94,7 +94,7 @@ describe('model and runtime tool contracts', () => {
     expect(validate(question).success).toBe(true);
     expect(validate({ questions: [] }).success).toBe(false);
     expect(
-      validate({ questions: Array(5).fill(question.questions[0]) }).success,
+      validate({ questions: Array(9).fill(question.questions[0]) }).success,
     ).toBe(false);
     expect(
       validate({

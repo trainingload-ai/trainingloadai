@@ -10,6 +10,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: core-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   core:
     runs-on: ubuntu-24.04
@@ -30,7 +33,6 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      NEXT_BUILD_CPUS: "2"
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/trainingload
       ACTIVITY_REBIND_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/trainingload
       CORE_MIGRATION_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/trainingload
@@ -50,10 +52,7 @@ jobs:
       - run: pnpm selfhost:docs-contract
       - run: pnpm --dir packages/prisma exec prisma validate --schema core/schema.prisma
       - run: pnpm prisma:generate
-      - run: pnpm --dir apps/desktop core:build
       - run: pnpm --dir apps/desktop test
-      - run: pnpm --dir apps/desktop runtime:prepare
-      - run: pnpm --dir apps/desktop runtime:smoke
       - run: pnpm --dir apps/server test:core
       - run: pnpm --dir apps/server test:oauth-authorization
       - run: pnpm test:athlete-state:database

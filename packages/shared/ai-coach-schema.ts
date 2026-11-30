@@ -182,6 +182,8 @@ export const COACH_PLAN_DRAFT_SAVED_KIND = "coach_plan_draft_saved" as const;
 export const PLAN_WORKOUT_ADJUSTMENT_APPLIED_KIND =
   "plan_workout_adjustment_applied" as const;
 
+export const COACH_QUESTION_MAX_ITEMS = 8;
+
 export type AskUserQuestionMetadata = {
   source?: string;
   skill?: string;
@@ -440,8 +442,8 @@ export function parseAskUserQuestionData(
 
   const questionsRaw = obj.questions;
   if (!Array.isArray(questionsRaw)) return err("questions must be an array");
-  if (questionsRaw.length < 1 || questionsRaw.length > 4) {
-    return err("questions must contain 1-4 items");
+  if (questionsRaw.length < 1 || questionsRaw.length > COACH_QUESTION_MAX_ITEMS) {
+    return err(`questions must contain 1-${COACH_QUESTION_MAX_ITEMS} items`);
   }
 
   const seenQuestionIds = new Set<string>();
@@ -1079,9 +1081,9 @@ export const askUserQuestionToolParametersSchema = {
     questions: {
       type: "array",
       minItems: 1,
-      maxItems: 4,
+      maxItems: COACH_QUESTION_MAX_ITEMS,
       description:
-        "Questions to ask the user. Use 1-4 questions. Each question must have a stable id, a short header, and 2-4 options.",
+        "Collect all decision-critical gaps in one round, using only as many questions as necessary (up to 8). Each question must have a stable id, a short header, and 2-4 options.",
       items: {
         type: "object",
         additionalProperties: false,
@@ -1342,6 +1344,18 @@ export function buildCoachUserToolResultPayloadJsonSchema(): Record<
       "User-side structured AI coach payload stored in tool_result.content for replies, skips, and draft-saved acknowledgements.",
     oneOf: [
       ...fitnessUserActionSchemas(),
+      {
+        type: "object", additionalProperties: false,
+        required: ["kind", "planId", "draftId", "revision", "title", "changes"],
+        properties: {
+          kind: { const: "calendar_draft_saved" },
+          planId: { type: "string", minLength: 1, maxLength: 159 },
+          draftId: { type: "string", minLength: 1, maxLength: 159 },
+          revision: { type: "integer", minimum: 1 },
+          title: { type: "string", maxLength: 499 },
+          changes: { type: "integer", minimum: 1 },
+        },
+      },
       {
         type: "object",
         additionalProperties: false,

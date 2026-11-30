@@ -50,6 +50,10 @@ import { MutationAppliedCard } from "./cards/MutationAppliedCard";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 import { COACH_READ_TOOL_CARD_NAMES } from "./coach-conversation-items";
 import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
+import {
+  CoachPlanSavedDialog,
+  type SavedCoachPlan,
+} from "./coach-plan-saved-dialog";
 import { CoachPlanDraftPreviewContext } from "./coach-preview-panel";
 import { CoachQuestionCard } from "./coach-question-card";
 import {
@@ -135,6 +139,8 @@ function CoachV2AssistantCardsInner({
     CoachPlanSaveErrorKind | "receipt" | null
   >(null);
   const [createdPlanId, setCreatedPlanId] = useState<string | null>(null);
+  const [savedPlan, setSavedPlan] = useState<SavedCoachPlan | null>(null);
+  const [savedDialogOpen, setSavedDialogOpen] = useState(false);
   const tq = useTranslations("AiCoachPage.questions");
   const tpd = useTranslations("AiCoachPage.planDraft");
   const locale = useLocale();
@@ -192,8 +198,9 @@ function CoachV2AssistantCardsInner({
       ? safeParsePlanWorkoutAdjustmentDraftToolUseInput(tool.input)
       : null;
   }, [tools]);
-  const independentWorkoutDraft = tools.find((tool) => tool.name === "PresentIndependentWorkoutDraft")
-    ?.input as { draftId?: unknown } | undefined;
+  const independentWorkoutDraft = tools.find(
+    (tool) => tool.name === "PresentIndependentWorkoutDraft",
+  )?.input as { draftId?: unknown } | undefined;
 
   const invalidStructuredCardCount = useMemo(
     () =>
@@ -318,30 +325,32 @@ function CoachV2AssistantCardsInner({
 
   const createPlanFromDraft = useCallback(
     (draft: CoachPlanDraft) => {
-      if (isRunning) return;
+      if (isRunning || createCoachPlan.isPending || createdPlanId) return;
       setPlanSaveError(null);
       createCoachPlan.mutate(draft, {
         onSuccess: async (result) => {
           setCreatedPlanId(String(result.id));
+          setSavedPlan({
+            id: String(result.id),
+            title: draft.title,
+            weeks: draft.periodWeeks,
+            sessions: draft.workouts.filter((workout) => workout.text.trim())
+              .length,
+            startDate: draft.qualityContract?.startDate,
+          });
+          setSavedDialogOpen(true);
           try {
             await notifyPlanDraftSaved(String(result.id));
           } catch {
             setPlanSaveError("receipt");
-            return;
           }
-          toast.success(tpd("createSuccess"));
-          router.push(
-            draft.planningMode === "ROLLING"
-              ? `/plans/${result.id}`
-              : getPlanLibraryHref(isMobile),
-          );
         },
         onError: (err) => {
           setPlanSaveError(coachPlanSaveErrorKind(err));
         },
       });
     },
-    [createCoachPlan, isMobile, isRunning, notifyPlanDraftSaved, router, tpd],
+    [createCoachPlan, createdPlanId, isRunning, notifyPlanDraftSaved],
   );
 
   const notifyWorkoutAdjustmentApplied = useCallback(
@@ -395,6 +404,13 @@ function CoachV2AssistantCardsInner({
 
   return (
     <div className="space-y-2">
+      {savedPlan ? (
+        <CoachPlanSavedDialog
+          plan={savedPlan}
+          open={savedDialogOpen}
+          onOpenChange={setSavedDialogOpen}
+        />
+      ) : null}
       {question && questionReply ? (
         <CoachQuestionAnsweredView
           prompt={question.prompt}
@@ -431,7 +447,10 @@ function CoachV2AssistantCardsInner({
               )}
               name={tool.name}
               input={tool.input}
-              chartRef={{ messageId: assistantMessageId, deliveryId: tool.toolCallId }}
+              chartRef={{
+                messageId: assistantMessageId,
+                deliveryId: tool.toolCallId,
+              }}
               disabled={isRunning}
               onAction={(text, content) =>
                 appendCoachToolResult(thread, text, {
@@ -470,23 +489,44 @@ function CoachV2AssistantCardsInner({
             {openDraftPreview && planDraftTool ? (
               <CoachPreviewCard
                 title={planDraft.title}
-                subtitle={tpd("summary", { weeks: planDraft.periodWeeks, sessions: planDraft.workouts.length })}
+                subtitle={tpd("summary", {
+                  weeks: planDraft.periodWeeks,
+                  sessions: planDraft.workouts.length,
+                })}
                 icon={CalendarDays}
                 actionLabel={tPreview("openCalendar")}
-                onOpen={() => openDraftPreview(`${assistantMessageId}:tool:${planDraftTool.toolCallId}`)}
+                onOpen={() =>
+                  openDraftPreview(
+                    `${assistantMessageId}:tool:${planDraftTool.toolCallId}`,
+                  )
+                }
               >
-                {planDraft.description ? <p className="line-clamp-2 text-sm leading-5 text-muted-foreground">
-                  {planDraft.description}
-                </p> : null}
+                {planDraft.description ? (
+                  <p className="line-clamp-2 text-sm leading-5 text-muted-foreground">
+                    {planDraft.description}
+                  </p>
+                ) : null}
                 {openingWeek?.workouts.length ? (
                   <div className="space-y-1.5 border-t border-border/70 pt-2">
-                    <p className="text-xs text-muted-foreground">{tpd("weekLabel", { week: openingWeek.week })}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {tpd("weekLabel", { week: openingWeek.week })}
+                    </p>
                     <ul className="flex flex-wrap gap-1.5">
                       {openingWeek.workouts.map((workout, index) => (
-                        <li key={index} className="max-w-full rounded-control bg-background/70 px-2 py-1 text-xs [overflow-wrap:anywhere]">
-                          {workout.name?.trim() || getSportDisplayName([], {
-                            sportType: workout.sportType, sportDefinitionCode: workout.sportDefinitionCode,
-                          }, sports)}
+                        <li
+                          key={index}
+                          className="max-w-full rounded-control bg-background/70 px-2 py-1 text-xs [overflow-wrap:anywhere]"
+                        >
+                          {workout.name?.trim() ||
+                            getSportDisplayName(
+                              [],
+                              {
+                                sportType: workout.sportType,
+                                sportDefinitionCode:
+                                  workout.sportDefinitionCode,
+                              },
+                              sports,
+                            )}
                         </li>
                       ))}
                     </ul>
@@ -517,14 +557,25 @@ function CoachV2AssistantCardsInner({
                   : tpd(`saveErrors.${planSaveError}`)}
               </p>
             ) : null}
-            {planSaveError === "network" || planSaveError === "receipt" ? (
+            {createdPlanId || planSaveError === "network" ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => router.push(getPlanLibraryHref(isMobile))}
+                id={
+                  createdPlanId ? `view-saved-plan-${createdPlanId}` : undefined
+                }
+                onClick={() =>
+                  router.push(
+                    createdPlanId
+                      ? `/plans/${createdPlanId}`
+                      : getPlanLibraryHref(isMobile),
+                  )
+                }
               >
-                {tpd("saveErrors.checkLibrary")}
+                {createdPlanId
+                  ? tpd("savedDialog.view")
+                  : tpd("saveErrors.checkLibrary")}
               </Button>
             ) : null}
             <Button
@@ -553,7 +604,9 @@ function CoachV2AssistantCardsInner({
       ) : null}
 
       {typeof independentWorkoutDraft?.draftId === "string" && (
-        <CoachIndependentWorkoutDraftCard id={independentWorkoutDraft.draftId} />
+        <CoachIndependentWorkoutDraftCard
+          id={independentWorkoutDraft.draftId}
+        />
       )}
       {workoutAdjustmentDraft ? (
         <PlanWorkoutAdjustmentDraftCard

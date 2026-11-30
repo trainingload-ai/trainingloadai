@@ -113,7 +113,6 @@ export const workoutIntensityStrategyTool: AiToolDef<Input, Output> =
     searchHint:
       'workout intensity strategy zones fixed values pace heart-rate power recent data coverage',
     applicableSkills: [
-      'plan-builder',
       'plan-followup',
       'plan-start',
       'plan-day-review',

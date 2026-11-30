@@ -68,6 +68,7 @@ export type CoachStreamEvent =
  * - result: 回合收尾
  */
 export type CoachQueryYield =
+  | { type: 'plan_generation'; generation: import('@shared/coach-plan-generation').CoachPlanGeneration }
   | { type: 'activity'; activity: CoachActivityEvent }
   | {
       type: 'stream_event';

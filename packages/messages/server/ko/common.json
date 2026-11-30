@@ -1,5 +1,8 @@
 {
   "coach_plan_quality": {
+    "WEEK_TARGET_DURATION": "실제 주간 시간이 코치의 예상과 다릅니다. 세션 목적, 핵심 훈련량과 회복을 검토하세요.",
+    "PHASE_TARGET_DURATION": "실제 단계 시간이 코치의 예상과 다릅니다. 완료한 주의 훈련 목적을 검토하세요.",
+    "DAILY_TIME_BUDGET_REVIEW": "일부 훈련일의 총시간이 합의한 상한을 조금 넘습니다. 준비운동, 회복 구간, 정리운동이 하루 총시간에 포함되었는지 확인하세요.",
     "WEEK_TARGET_LOAD_UNVERIFIED": "예상 주간 부하가 목표 범위에 속하는지 충분히 확인할 수 없습니다. 이용 가능한 운동 근거를 검토하세요.",
     "POST_RECOVERY_LOAD_JUMP_REVIEW": "예상 부하가 회복 주 전보다 크게 높습니다. 훈련 복귀 일정을 확인하세요.",
     "RECOVERY_LOAD_UNVERIFIED": "회복 또는 테이퍼 주간의 부하 추정치가 불완전합니다. 예정된 세션과 운동 강도를 확인하세요.",
@@ -33,7 +36,23 @@
     "monthlyFallbackKeep": "이번 기간의 수행과 회복 상태가 다음 세션을 그대로 유지해도 된다고 지지합니다.",
     "cycleFallbackPlanTitle": "이전 주기",
     "cycleRationale": "「{planTitle}」이(가) 완료되었습니다. 완료율 {completionRate}%. 이 주기 요약을 바탕으로 다음 계획을 시작하세요.",
-    "cycleNextPlanPrompt": "이전 주기 「{planTitle}」 요약을 바탕으로 다음 계획을 시작합니다. 완료율 {completionRate}%. 먼저 요약을 읽고, 그다음 목표와 제약을 물어보세요."
+    "cycleNextPlanPrompt": "이전 주기 「{planTitle}」 요약을 바탕으로 다음 계획을 시작합니다. 완료율 {completionRate}%. 먼저 요약을 읽고, 그다음 목표와 제약을 물어보세요.",
+    "planScheduleConflictFallback": "{completedWeeks}주까지 일정이 작성되었습니다. {week}주차 운동 구성에 충돌이 남아 있어 전체 초안은 아직 완성되지 않았습니다. 진행 상황은 보존되었습니다. 다시 시도하여 계속할 수 있습니다. 확인을 기다리는 질문은 없습니다.",
+    "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
+    "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+  },
+  "planReplacementRules": {
+    "restDays": "휴식일",
+    "unavailableDates": "훈련 불가 날짜",
+    "availableDates": "훈련 가능 예외 날짜",
+    "dailyLimit": "일일 훈련 시간 상한",
+    "weekdayLimits": "요일별 훈련 시간 상한",
+    "weeklyLimit": "주간 최대 훈련 일수",
+    "relativeDays": "계획 주차 내 훈련 가능 요일",
+    "weekPhases": "훈련 단계",
+    "requiredSports": "필수 스포츠",
+    "raceDiscipline": "대회 종목"
   },
   "error": {
     "track_file_output_invalid": "변환 결과가 검증을 통과하지 못해 다운로드를 차단했습니다. 원본 파일을 보관하고 다른 형식을 시도하거나 지원팀에 문의하세요.",
@@ -50,12 +69,14 @@
     "unauthorized": "로그인이 필요합니다",
     "forbidden": "이 작업을 수행할 권한이 없습니다",
     "not_found": "요청한 항목을 찾을 수 없습니다",
+    "plan_scheduled_activation_pending": "이미 시작이 예정된 다른 계획이 있습니다. 해당 계획의 일정을 취소한 후 이 계획을 활성화하세요.",
     "conflict": "요청이 현재 상태와 충돌합니다",
     "invalid_idempotency_key": "삭제 요청 식별자가 올바르지 않습니다. 다시 시도해 주세요.",
     "idempotency_key_already_used": "이 삭제 요청 식별자는 이미 사용되었습니다. 삭제 절차를 다시 시작해 주세요.",
     "account_not_found": "이 계정을 찾을 수 없습니다.",
     "account_deletion_in_progress": "계정 삭제 요청을 이미 처리 중입니다.",
     "account_deletion_confirmations_required": "계속하기 전에 계정 삭제 관련 확인 사항에 모두 동의해 주세요.",
+    "plan_schedule_invalid": "계획 일정을 확인하고 충돌하는 운동을 조정하세요.",
     "unprocessable_entity": "요청을 처리할 수 없습니다",
     "workout_definition_invalid": "운동 정의가 올바르지 않습니다",
     "workout_definitions_invalid": "하나 이상의 운동 정의가 올바르지 않습니다",
@@ -236,6 +257,7 @@
     "polar_webhook_signature_invalid": "Invalid Polar webhook signature",
     "polar_webhook_secret_missing": "Polar webhook secret is not configured",
     "polar_webhook_raw_body_missing": "Unable to read raw request body for webhook signature verification",
+    "import_activity_start_in_future": "활동 시작 시간이 현재보다 24시간 넘게 앞서 있습니다. 활동 시간을 확인한 후 다시 가져오세요.",
     "import_identity_conflict": "활동 소유권이 충돌합니다. 가져오기 문제를 해결하려면 지원팀에 문의하세요.",
     "intervals_icu_athlete_identity_missing": "Intervals.icu 계정 신원을 확인할 수 없습니다. 다시 인증해 주세요."
   },
@@ -428,6 +450,7 @@
     "importBatch": {
       "titleCompleted": "가져오기 배치가 완료되었습니다",
       "titleCompletedWithFailures": "가져오기 배치가 완료되었지만 실패한 항목이 있습니다",
+      "bodyPostProcessingFailed": "\n\n활동 분석을 완료하지 못했습니다. 이미 준비된 활동은 계속 확인할 수 있습니다.",
       "bodyBatchSummary": "소스 객체 {totalCount}개를 처리했습니다.\n\n- 성공: {successCount}\n- 실패: {failedCount}\n- 건너뜀: {skippedCount}",
       "bodyThirdPartyExportFailures": "\n\n{providers} 업로드가 {failedCount}개 활동에서 실패했습니다. 연결 설정을 확인하거나 활동 화면에서 다시 시도하세요."
     }

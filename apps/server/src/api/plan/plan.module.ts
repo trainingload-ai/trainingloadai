@@ -1,3 +1,5 @@
+import { PlanCalendarDraftService } from './application/plan-calendar-draft.service';
+import { CalendarWorkingDraftListController, PlanCalendarDraftController } from './controllers/plan-calendar-draft.controller';
 import { RollingPlanAutomationService } from './application/rolling-plan-automation.service';
 import { RollingPlanAuthorizationService } from './application/rolling-plan-authorization.service';
 import { AiDataConsentModule } from '@/ai-data-consent/ai-data-consent.module';
@@ -52,7 +54,7 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
 
 /**
  * 计划模块。不要在这里 import ReviewModule。
- * 计划完成后的周期 Runtime 通过 plan.finalized 事件解耦。
+ * The durable cycle-review job keeps ReviewModule outside PlanModule.
  */
 @Module({
   imports: [
@@ -73,6 +75,8 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
   ],
   controllers: [
     PlanController,
+    PlanCalendarDraftController,
+    CalendarWorkingDraftListController,
     PlanImportDraftController,
     PublicPlanImportDraftController,
     PublicPlanShareController,
@@ -102,6 +106,7 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanWorkoutMutabilityPolicy,
     RollingPlanAuthorizationService,
     PlanStartService,
+    PlanCalendarDraftService,
     CalendarAdjustmentSyncWorker,
     RollingPlanService,
     RollingPlanAutomationService,
@@ -126,6 +131,7 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanExecutionContextService,
     WorkoutPersistenceService,
     PlanStartService,
+    PlanCalendarDraftService,
     RollingPlanService,
     RollingPlanAutomationService,
     PlanProposalService,

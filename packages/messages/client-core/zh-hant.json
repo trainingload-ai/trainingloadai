@@ -253,7 +253,8 @@
         "trainingDataCoverage": "訓練資料覆蓋",
         "coachTaskResult": "後台任務結果",
         "metricForecast": "讀取四週最大攝氧量預測",
-        "pmcProjection": "Read four-week PMC outlook"
+        "pmcProjection": "Read four-week PMC outlook",
+        "calendarEdit": "調整課程安排"
       },
       "skills": {
         "integrationSupport": "裝置連接與同步",
@@ -311,7 +312,19 @@
         "cancelled": "已停止",
         "interrupted": "已中斷",
         "skipped": "已略過"
-      }
+      },
+      "planStages": {
+        "conditions": "整理訓練條件",
+        "direction": "規劃總體方向",
+        "feasibility": "教練評估計畫可行性",
+        "reassessment": "訓練依據變更，重新評估",
+        "weekly": "週規劃中",
+        "draft": "產生計畫草稿",
+        "explanation": "整理計畫說明",
+        "adjusting": "調整計畫參數",
+        "weekProgress": "第 {current}/{total} 週"
+      },
+      "calendarEditing": "調整課程安排"
     },
     "emptyChatHint": "直接提問，或從下面的建議開始。",
     "recentActions": "近期操作",
@@ -522,7 +535,17 @@
       "workoutDialogSessionFallback": "第 {ordinal} 節",
       "workoutDialogClose": "關閉",
       "workoutDialogBackToCalendar": "返回課表",
-      "scheduleConflict": "與可訓練時間衝突"
+      "scheduleConflict": "與可訓練時間衝突",
+      "savedDialog": {
+        "title": "計畫已成功儲存",
+        "description": "現在就開始執行，或先查看完整計畫。",
+        "summary": "{weeks} 週 · {sessions} 次訓練",
+        "startDate": "開始日期：{date}",
+        "startFailed": "計畫已儲存，但暫時無法開始。請重試，或查看計畫詳情後開始。",
+        "view": "查看計畫",
+        "start": "立即開始計畫",
+        "starting": "正在開始…"
+      }
     },
     "readCards": {
       "competitionEvents": {
@@ -964,6 +987,12 @@
       }
     },
     "trainingVisualization": {
+      "activityStream": "活動流",
+      "noActivities": "這個時間範圍內暫無活動",
+      "moreActivities": "載入更多活動",
+      "dailyRecords": "每日記錄",
+      "changePreviousDay": "較前一天",
+      "allDays": "返回趨勢",
       "metricSource": "指標來源",
       "byActivity": "按活動查看",
       "backToChart": "返回圖表",
@@ -991,7 +1020,7 @@
       "previousPage": "上一頁",
       "nextPage": "下一頁",
       "partialData": "目前結果已達資料讀取上限，僅顯示已讀取的部分。請縮小時間範圍後重新查看完整結果。",
-      "sampledData": "圖表抽樣顯示 {shown}/{total} 個資料點；資料表保留本次回傳的全部列。",
+      "sampledData": "圖表抽樣顯示 {shown}/{total} 個資料點。",
       "measures": {
         "AVG_PACE_SEC_PER_KM": "平均配速",
         "AVG_DURATION_MIN": "平均時長",
@@ -1133,6 +1162,18 @@
       "opening": "正在開啟…",
       "openFailed": "無法開啟預設瀏覽器，請重試或複製連結後開啟。",
       "copyFailed": "無法複製連結，請重試。"
+    },
+    "planGeneration": {
+      "title": "排課進度",
+      "scheduled": "已排 {completed}/{total} 週",
+      "planning": "正在安排第 {week} 週",
+      "paused": "已暫停，待繼續第 {week} 週",
+      "ready": "排課已完成",
+      "draftOnly": "產生中的草稿，尚未儲存。已排好的課程會保留。",
+      "pending": "待安排",
+      "pauseMotion": "暫停動畫",
+      "resumeMotion": "播放動畫",
+      "latest": "回到最新排課"
     }
   },
   "login": {
@@ -2814,6 +2855,7 @@
     "uploadFailed": "上載失敗",
     "unknownError": "未知錯誤",
     "importProgress": {
+      "activityStartInFuture": "活動開始時間比目前時間晚了超過 24 小時。請核對開始時間後重新匯入。",
       "processingFailed": "系統暫時無法完成此檔案的處理，請稍後重試。若仍失敗，請聯絡技術支援。",
       "title": "匯入中",
       "description": "你嘅檔案已排入匯入隊列。我哋會喺背景處理，你可以繼續瀏覽。",
@@ -6569,6 +6611,51 @@
     }
   },
   "HealthOverview": {
+    "overview": {
+      "title": "全天健康",
+      "description": "查看最新紀錄或多日趨勢",
+      "hrv": "HRV",
+      "restingHeartRate": "靜息心率",
+      "stress": "壓力",
+      "bodyBattery": "身體電量",
+      "spo2": "血氧",
+      "steps": "步數",
+      "score": "睡眠分數",
+      "timeAsleep": "總睡眠時間",
+      "averageTimeAsleep": "平均睡眠時間",
+      "average": "平均值",
+      "sleepScoreShort": "分數",
+      "latest": "最新紀錄",
+      "noRecentData": "近 3 天暫無資料",
+      "noPeriodData": "所選時段暫無資料",
+      "noComparison": "暫無比較資料",
+      "comparison": "與前期相比",
+      "withinBaseline": "基準範圍內",
+      "aboveBaseline": "高於基準",
+      "belowBaseline": "低於基準",
+      "buildingBaseline": "正在建立基準",
+      "rangeDays": "{count}天"
+    },
+    "chart": {
+      "current": "本期",
+      "previous": "上期",
+      "range": "範圍",
+      "baseline": "個人基準",
+      "sleepDuration": "睡眠時間",
+      "core": "核心睡眠",
+      "deep": "深層睡眠",
+      "awake": "清醒",
+      "noIntraday": "當天暫無詳細資料",
+      "light": "淺層睡眠",
+      "sleep": "睡眠",
+      "unmeasurable": "無法測量",
+      "noPreviousDay": "暫無前一天的資料",
+      "comparison": "與前期相比 {value} {unit}",
+      "buildingBaseline": "正在建立個人基準",
+      "withinBaseline": "目前讀數在個人基準範圍內",
+      "aboveBaseline": "目前讀數高於個人基準",
+      "belowBaseline": "目前讀數低於個人基準"
+    },
     "timeInBed": "臥床時間",
     "unclassifiedSleep": "未分期睡眠",
     "unclassified": "未分期"
@@ -6849,7 +6936,89 @@
     "expired": "預覽已過期。你可以重新發起調課，或繼續教練對話。",
     "cancel": "取消",
     "moveOnly": "確認調整",
-    "askCoach": "請教練一起調整"
+    "askCoach": "請教練一起調整",
+    "workingDraft": {
+      "progress": "課程變更進度",
+      "retained": "草稿會跨對話保留。確認後，才會更新正式課表。",
+      "discard": "放棄草稿",
+      "discardTitle": "放棄這些課程變更？",
+      "discardDescription": "將移除草稿中的 {count} 項變更，正式課表保持原樣。",
+      "continue": "繼續編輯",
+      "resume": "繼續未完成的變更",
+      "retry": "重試",
+      "loadFailed": "暫時無法載入編輯草稿。",
+      "failed": "暫時無法更新草稿，已儲存的變更仍會保留。",
+      "changed": "草稿已在其他位置更新，已載入最新版本。",
+      "applied": "課程變更已生效",
+      "weeklyImpact": "查看週影響",
+      "latest": "跟隨最新變更",
+      "confirm": "Confirm",
+      "review": "核對課程與週影響",
+      "needsCorrection": "以下變更需要調整後才能確認，可以繼續修改這份草稿。",
+      "issueFallback": "課程可用時間或訓練銜接需要重新核對。",
+      "stages": {
+        "EDITING": "草稿中已有 {count} 項變更",
+        "ARRANGING": "正在安排課程 · {completed}/{total}",
+        "CHECKING": "正在核對前後課程與週影響",
+        "READY": "核對完成，可以確認變更",
+        "NEEDS_ATTENTION": "草稿已保留，部分變更需要調整",
+        "APPLIED": "課程變更已生效",
+        "DISCARDED": "已放棄草稿"
+      },
+      "issues": {
+        "FIXED_REST_DAY": "仍有課程落在固定休息日。",
+        "UNAVAILABLE_DATE": "課程落在無法訓練的日期。",
+        "DAILY_TIME_BUDGET": "當天課程總時長超過可用時間。",
+        "DAILY_TIME_UNVERIFIED": "當天課程總時長暫時無法核實。",
+        "CALENDAR_REVIEW_FAILED": "計畫可能已有變化，請檢查受影響課程後重新核對。",
+        "DUPLICATE_POSITION": "Courses share the same calendar slot. Adjust their date or order.",
+        "EMPTY_PLAN": "No executable training courses remain. Retain at least one course.",
+        "EMPTY_TRAINING_WEEK": "No training remains this week. Check whether a full rest week is intended.",
+        "INVALID_PERIOD": "Check the plan duration.",
+        "INVALID_SCHEDULE": "A course has an invalid week or day.",
+        "LONG_SESSION_NOT_REDUCED": "Check the long session reduction in the recovery week.",
+        "MISSING_DISCIPLINE": "Courses for a required sport are missing.",
+        "PHASE_COVERAGE": "Training phases do not cover the whole plan.",
+        "PHASE_TARGET_DURATION": "Phase duration is outside the agreed target range.",
+        "PHASE_TARGET_MISMATCH": "Course phases differ from the agreed overall plan.",
+        "POST_RECOVERY_LOAD_JUMP_REVIEW": "Check the load increase after the recovery week.",
+        "RECOVERY_LOAD_UNVERIFIED": "Recovery week load could not be verified.",
+        "RECOVERY_NOT_REDUCED": "Recovery week volume has not been reduced. Adjust the affected courses.",
+        "REPEATED_WEEKS_REVIEW": "Repeated weekly structure needs a progression review.",
+        "UNAVAILABLE_DAY": "A course falls on an unavailable weekday.",
+        "UNBOUNDED_DISTANCE_SESSION": "A distance-based course needs a duration range.",
+        "UNKNOWN_DURATION": "Unknown course durations prevent a complete weekly total.",
+        "VOLUME_JUMP_REVIEW": "Check the increase in weekly training volume.",
+        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "Confirm the plan start date to check daily time limits.",
+        "WEEKLY_DAY_BUDGET": "Training days exceed weekly availability.",
+        "WEEK_TARGET_COVERAGE": "Some weeks are missing training targets.",
+        "WEEK_TARGET_DURATION": "Weekly course duration is outside the plan target range.",
+        "WEEK_TARGET_LOAD": "Weekly load is outside the plan target range.",
+        "WEEK_TARGET_LOAD_UNVERIFIED": "Weekly load could not be fully verified.",
+        "WEEK_TARGET_TRAINING_DAYS": "Training days differ from the weekly target range.",
+        "DAILY_TIME_BUDGET_REVIEW": "The combined daily duration needs a review."
+      },
+      "week": "第 {week} 週",
+      "pendingDelete": "待刪除",
+      "pendingSkip": "待略過",
+      "postponeBefore": "延後前",
+      "postponeAfter": "延後後",
+      "skip": "略過課程",
+      "expired": "Expired · Use the latest card below",
+      "legendMove": "移課 / 延後：前後對應",
+      "legendDelete": "刪除：原位標記待刪除",
+      "legendSkip": "略過：保留課程與日期",
+      "undo": "復原這項變更",
+      "courseDay": "Week {week} · day {day}",
+      "block": "Weeks {from}–{to}",
+      "save": "保存",
+      "reviewPrompt": "已儲存《{title}》的 {count} 項課程調整，請評估，等我確認後再套用。",
+      "reviewFailed": "調整已保留，暫時無法開始教練評估，請重試。",
+      "waitingForCoach": "已儲存，等待教練評估",
+      "evaluating": "已儲存，教練評估中",
+      "evaluated": "已儲存，教練評估完成",
+      "reviewIncomplete": "已儲存，評估未完成"
+    }
   },
   "RollingPlan": {
     "shortTitle": "持續計畫",

@@ -1,6 +1,6 @@
 {
   "name": "@trainingloadai/shared",
-  "version": "1.1.27",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -11,6 +11,7 @@
     "./activity-weather": "./activity-weather.ts",
     "./ai-coach-activity-catalog": "./ai-coach-activity-catalog.ts",
     "./ai-coach-run-contract": "./ai-coach-run-contract.ts",
+    "./coach-plan-timeline": "./coach-plan-timeline.ts",
     "./ai-coach-schema": "./ai-coach-schema.ts",
     "./ai-model": "./ai-model.ts",
     "./ai-operation-errors": "./ai-operation-errors.ts",
@@ -68,6 +69,8 @@
     "./workout-matching": "./workout-matching.ts",
     "./plan-calendar": "./plan-calendar.ts",
     "./plan-proposal-receipt": "./plan-proposal-receipt.ts",
-    "./rolling-plan": "./rolling-plan.ts"
+    "./rolling-plan": "./rolling-plan.ts",
+    "./coach-plan-generation": "./coach-plan-generation.ts",
+    "./plan-calendar-draft": "./plan-calendar-draft.ts"
   }
 }

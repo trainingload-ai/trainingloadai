@@ -1,3 +1,4 @@
+import { planScheduleInvalid, readPlanScheduleIssues } from './plan-schedule-error';
 import { findConsumedTemplatePlan } from '@/api/plan-template/persistence/plan-template-preview.repository';
 import type { WorkoutStructure } from '@shared/workout-structure';
 import { RollingPlanAuthorizationService } from './rolling-plan-authorization.service';
@@ -146,6 +147,8 @@ type CalendarAdjustmentIntent = {
     edits: CalendarEdit[];
     mutationHash?: string;
     validateOnly?: boolean;
+    skippedWorkoutIds?: string[];
+    rules?: Pick<PlanSchedulePreviewRequest, 'scheduleConstraints' | 'qualityContractTransition'>;
   };
 };
 const calendarEditKey = (edit: CalendarEdit) =>
@@ -247,6 +250,7 @@ export type CanonicalStartProposal = {
   calendarMoveManuallyRevised?: true;
   calendarEditHash?: string;
   calendarAdjustmentEdits?: CalendarEdit[];
+  calendarAdjustmentSkippedIds?: string[];
   calendarAdjustmentMutationHash?: string;
   calendarAdjustmentReadRange?: { from: string; to: string };
   calendarAdjustmentFingerprint?: string;
@@ -906,7 +910,7 @@ export class PlanStartService {
         periodWeeks: source.periodWeeks, constraints, qualityContract, projectDates: true,
       });
       if (!schedule.valid)
-        throw new UnprocessableEntityException({ code: 'PLAN_SCHEDULE_INVALID', data: { issues: schedule.issues } });
+        throw planScheduleInvalid(schedule.issues);
 
       const activated = await this.plans.activatePlan(
         userId, planId, startDate, { source: 'manual', action: 'official_template_start' },
@@ -1318,15 +1322,11 @@ export class PlanStartService {
           tx,
         );
       } catch (err) {
-        const response =
-          err instanceof UnprocessableEntityException
-            ? (err.getResponse() as {
-                message?: string;
-                issues?: Array<{ date?: string; code?: string; message?: string }>;
-              })
-            : null;
-        if (response?.issues?.length) {
-          for (const issue of response.issues) {
+        const issues = err instanceof UnprocessableEntityException
+          ? readPlanScheduleIssues(err.getResponse()) as Array<{ date?: string; code?: string; message?: string }> | undefined
+          : undefined;
+        if (issues?.length) {
+          for (const issue of issues) {
             conflicts.push({
               date: issue.date,
               code: issue.code ?? 'PLAN_SCHEDULE_INVALID',
@@ -2062,8 +2062,25 @@ export class PlanStartService {
     });
   }
 
-  async confirmCalendarAdjustment(userId: string, planId: string, id: string, versionId: string) {
-    const result = await this.calendarTransaction(userId, async (tx) => {
+  async reviewWorkingCalendarDraft(
+    userId: string, planId: string, id: string, versionId: string, number: number,
+    edits: import('@shared/plan-proposal').PlanCalendarEdit[], rules: CalendarAdjustmentIntent['adjustment']['rules'], tx: PlanDb, skippedWorkoutIds: string[] = [],
+  ) {
+    await this.preparePreview(userId, { planId, adjustment: { id, versionId, number, edits: edits as CalendarEdit[], rules, skippedWorkoutIds } }, undefined, undefined, tx);
+    const row = await tx.planProposalPreview.findUniqueOrThrow({ where: { id: versionId } });
+    return this.calendarAdjustmentView(id, row, row, tx);
+  }
+
+  async notifyCalendarDraftConfirmed(versionId: string, userId: string, planId: string) {
+    if (this.adjustmentSync) void this.adjustmentSync.dispatch(versionId, userId, planId);
+    else await this.plans.notifyWorkoutChanges(userId, planId);
+  }
+
+  async confirmCalendarAdjustment(userId: string, planId: string, id: string, versionId: string, transaction?: PlanDb) {
+    if (!transaction && await this.prisma.planCalendarDraft.findFirst({where:{id,userId,planId,current:true},select:{id:true}}))
+      throw new ConflictException('Confirm the current calendar working draft instead');
+    const run = (operation: (tx: PlanDb) => Promise<{ receipt: CalendarAdjustmentReceipt; applied?: boolean }>) => transaction ? operation(transaction) : this.calendarTransaction(userId, operation);
+    const result = await run(async (tx) => {
       const head = await this.calendarAdjustmentHead(userId, planId, id, tx);
       if (!head) throw new NotFoundException('Calendar adjustment not found');
       const row = head.id === versionId ? head : await tx.planProposalPreview.findFirst({
@@ -2082,6 +2099,8 @@ export class PlanStartService {
           adjustment: {
             id, versionId, number: head.calendarVersion!,
             edits: this.proposalEdits(stored), validateOnly: true,
+            skippedWorkoutIds: stored.calendarAdjustmentSkippedIds,
+            rules: { scheduleConstraints: stored.request.scheduleConstraints, qualityContractTransition: stored.request.qualityContractTransition },
           },
         }, undefined, undefined, tx);
         proposal = checked.calendarAdjustmentProposal!;
@@ -2095,6 +2114,7 @@ export class PlanStartService {
         changedWorkoutCount: applied.changedWorkoutCount,
         addedWorkoutCount: applied.addedWorkoutCount,
         deletedWorkoutCount: applied.deletedWorkoutCount,
+        skippedWorkoutCount: applied.skippedWorkoutCount,
       };
       await tx.planProposalPreview.update({
         where: { id: versionId },
@@ -2108,8 +2128,7 @@ export class PlanStartService {
       }
       return { receipt, applied: true };
     });
-    if (this.adjustmentSync) void this.adjustmentSync.dispatch(versionId, userId, planId);
-    else if (result.applied) await this.plans.notifyWorkoutChanges(userId, planId);
+    if (!transaction && result.applied) await this.notifyCalendarDraftConfirmed(versionId, userId, planId);
     return result.receipt;
   }
 
@@ -2989,11 +3008,11 @@ export class PlanStartService {
           const resolved = restoration.kind === 'expired' ? restoration : input;
           const { request: proposedRequest, calendarMove } =
             revised ?? ('adjustment' in resolved
-              ? { request: await this.calendarEditRequest(userId, {
+              ? { request: { ...await this.calendarEditRequest(userId, {
                   planId: resolved.planId,
                   edits: resolved.adjustment.edits,
                   omitUnchanged: !resolved.adjustment.validateOnly,
-                }, tx), calendarMove: null }
+                }, tx), ...resolved.adjustment.rules }, calendarMove: null }
               : 'mode' in resolved
               ? { request: resolved, calendarMove: null }
               : 'targetDate' in resolved
@@ -3318,8 +3337,9 @@ export class PlanStartService {
               workout: json(addition.workout),
             });
           }
+          const emptySkippedSchedule = Boolean(adjustment?.skippedWorkoutIds?.length && !candidate.length && source.workouts.every(w=>adjustment.skippedWorkoutIds!.includes(w.id)) && request.deletions.every(d=>adjustment.skippedWorkoutIds!.includes(d.sourceWorkoutId)));
           if (
-            (!candidate.length && source.planningMode !== 'ROLLING') ||
+            (!candidate.length && source.planningMode !== 'ROLLING' && !emptySkippedSchedule) ||
             candidate.length > 10000
           )
             fail(
@@ -3519,7 +3539,7 @@ export class PlanStartService {
                   tx,
                   parsePlanAssessment(candidateMetadata.planAssessment, candidateWeeks),
                 );
-          if (!quality.valid)
+          if (!quality.valid && !emptySkippedSchedule)
             throw new UnprocessableEntityException({
               code: 'PLAN_QUALITY_INVALID',
               issues: quality.issues,
@@ -3578,10 +3598,7 @@ export class PlanStartService {
               tx,
             );
           if (!report.valid)
-            throw new UnprocessableEntityException({
-              code: 'PLAN_SCHEDULE_INVALID',
-              issues: report.issues,
-            });
+            throw planScheduleInvalid(report.issues);
           const calendarDraftStartDate =
             source.planningMode === 'ROLLING'
               ? (range?.from ?? startDate)
@@ -3661,12 +3678,12 @@ export class PlanStartService {
               total: candidate.length,
               changed: request.changes.length,
               preserved: preserved.length,
-              skipped: 0,
+              skipped: adjustment?.skippedWorkoutIds?.length ?? 0,
               protected: preserved.filter(
                 (p) => !!protectedReason(byId.get(p.sourceWorkoutId)!),
               ).length,
               added: request.additions.length,
-              deleted: request.deletions.length,
+              deleted: request.deletions.length - (adjustment?.skippedWorkoutIds?.length ?? 0),
             },
             syncImpact: '',
             rows: [
@@ -3749,6 +3766,7 @@ export class PlanStartService {
                   scheduledDate: date.toISOString().slice(0, 10),
                   disposition: 'APPLY' as const,
                   changeKind: 'DELETED' as const,
+                  calendarAction: adjustment?.skippedWorkoutIds?.includes(item.sourceWorkoutId) ? 'SKIP' as const : 'DELETE' as const,
                   before: w.text,
                   after: '—',
                   rationale: request.rationale,
@@ -3823,6 +3841,7 @@ export class PlanStartService {
               ? { calendarMove }
               : adjustment
                 ? {
+                    calendarAdjustmentSkippedIds: adjustment.skippedWorkoutIds ?? [],
                     calendarAdjustmentEdits: adjustment.edits.filter((edit) => adjustmentKeys!.has(calendarEditKey(edit))),
                     calendarAdjustmentMutationHash: adjustment.mutationHash,
                     calendarEditHash: hash(adjustment.edits),
@@ -4379,6 +4398,8 @@ export class PlanStartService {
           changed.delete(candidate.sourceWorkoutId);
       }
     }
+    const skippedIds=new Set(proposal.calendarAdjustmentSkippedIds ?? []);
+    for(const workoutId of skippedIds) await this.plans.updateWorkoutStatus(args.userId,source.id,workoutId,'SKIPPED',meta,{tx});
     const input: UpdatePlanDto = {
       workouts: proposal.candidate
         .filter((c) => c.candidateKey || changed.has(c.sourceWorkoutId!))
@@ -4386,7 +4407,7 @@ export class PlanStartService {
           ...c.workout,
           id: c.sourceWorkoutId,
         })) as UpdatePlanDto['workouts'],
-      deletedWorkoutIds: proposal.request.deletions.map(
+      deletedWorkoutIds: proposal.request.deletions.filter(d=>!skippedIds.has(d.sourceWorkoutId)).map(
         (d) => d.sourceWorkoutId,
       ),
       scheduleConstraints: proposal.request.scheduleConstraints,
@@ -4420,15 +4441,21 @@ export class PlanStartService {
       (!schedule &&
         readback.activationTimezone !== proposal.calendarTimeZone) ||
       readback.startDate?.toISOString().slice(0, 10) !== proposal.startDate ||
-      readback.workouts.length !== proposal.candidate.length
+      readback.workouts.length !== proposal.candidate.length + skippedIds.size
     )
       fail('Start readback failed');
     if (
-      proposal.request.deletions.some((d) =>
+      proposal.request.deletions.filter(d=>!skippedIds.has(d.sourceWorkoutId)).some((d) =>
         readback.workouts.some((w) => w.id === d.sourceWorkoutId),
       )
     )
       fail('Deleted workout readback failed');
+    for(const id of skippedIds) {
+      const skipped=readback.workouts.find(w=>w.id===id);
+      const prior=source.workouts.find(w=>w.id===id);
+      if(!skipped || !prior || skipped.status!=='SKIPPED' || skipped.revision!==prior.revision+1 || skipped.dayOffset!==prior.dayOffset || !skipped.skippedAt)
+        fail('Skipped workout readback failed');
+    }
     const normalizedReadback = normalizePlanRow(readback, {
       workoutService: this.workout,
       workoutDefinitionService: this.definitions,
@@ -4543,7 +4570,8 @@ export class PlanStartService {
       createdPlanId: null as string | null,
       changedWorkoutCount: changed.size,
       addedWorkoutCount: proposal.request.additions.length,
-      deletedWorkoutCount: proposal.request.deletions.length,
+      deletedWorkoutCount: proposal.request.deletions.length-skippedIds.size,
+      skippedWorkoutCount: skippedIds.size,
       preservedWorkoutCount: proposal.preserved.length,
       workoutIds: readback.workouts.map((w) => w.id),
       startDate: proposal.startDate,
@@ -4551,7 +4579,7 @@ export class PlanStartService {
       identityMap,
       readbackVerified: true,
       changed: Boolean(
-        input.workouts?.length || input.deletedWorkoutIds?.length,
+        input.workouts?.length || input.deletedWorkoutIds?.length || skippedIds.size,
       ),
       executionSource: automation ? 'AUTOMATION_POLICY' : 'USER_CONFIRMATION',
       qualityContract: expectedContract ?? null,

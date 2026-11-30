@@ -248,6 +248,25 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
     expect(timeoutKind).toBe('step');
   });
 
+  it('excludes a bounded delegated task from the parent model idle and step deadlines', async () => {
+    let waiting = true;
+    let deadline = Date.now() + 5;
+    const iterator: AsyncIterator<string> = { next: async () => {
+      const started = Date.now();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      deadline += Date.now() - started;
+      waiting = false;
+      return { done: false, value: 'weekly task completed' };
+    } };
+    const onTimeout = jest.fn();
+    await expect(nextStreamPartWithTimeouts({
+      iterator, stepDeadlineAt: deadline, getStepDeadlineAt: () => deadline,
+      isWaitingForModelTask: () => waiting,
+      step: 1, streamIdleTimeoutMs: 5, stepTimeoutMs: 5, onTimeout,
+    })).resolves.toEqual({ done: false, value: 'weekly task completed' });
+    expect(onTimeout).not.toHaveBeenCalled();
+  });
+
   it('resets stream-idle detection after every received part', async () => {
     let part = 0;
     const iterator: AsyncIterator<number> = {
