@@ -1,8 +1,7 @@
 "use client";
-import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
+import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
-
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { TrainingPlanDetail } from "@/api/plans";
 import {
@@ -17,6 +16,7 @@ const CHART_HEIGHT = 168;
 const CTL_COLOR = tokenPalette["sky-500"];
 const ATL_COLOR = tokenPalette["violet-500"];
 const LOAD_COLOR = tokenPalette["green-600"];
+const TSB_COLOR = "var(--foreground)";
 
 function formatPointDate(key: string, locale: string) {
   const [year, month, day] = key.split("-").map(Number);
@@ -28,16 +28,18 @@ function formatPointDate(key: string, locale: string) {
 
 function chartPath(
   points: PlanLoadPoint[],
-  valueKey: "ctl" | "atl",
+  valueKey: "ctl" | "atl" | "tsb",
   dayWidth: number,
   yMax: number,
+  yMin: number,
   plotHeight: number,
   topPad: number,
 ) {
   return points
     .map((point, index) => {
       const x = index * dayWidth + dayWidth / 2;
-      const y = topPad + ((yMax - point[valueKey]) / yMax) * plotHeight;
+      const y =
+        topPad + ((yMax - point[valueKey]) / (yMax - yMin)) * plotHeight;
       return `${index === 0 ? "M" : "L"} ${x} ${y}`;
     })
     .join(" ");
@@ -72,6 +74,8 @@ function LegendItem({
 export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
   const t = useTranslations("V2PlanDetailPage.mobile");
   const locale = useLocale();
+  const formT = useTranslations("PMC.form");
+  const patternId = useId();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(336);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -101,7 +105,13 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
   const bottomPad = 36;
   const plotHeight = CHART_HEIGHT - topPad - bottomPad;
   const yMax = planLoadAxisMax(points);
-  const yTicks = [yMax, (yMax / 3) * 2, yMax / 3, 0];
+  const yMin = Math.min(
+    0,
+    -Math.ceil(Math.max(0, ...points.map((point) => -point.tsb)) / 10) * 10,
+  );
+  const yRange = yMax - yMin;
+  const zeroY = topPad + (yMax / yRange) * plotHeight;
+  const yTicks = [...new Set([yMax, yMax / 2, 0, yMin])];
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -140,6 +150,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
           />
           <LegendItem color={CTL_COLOR} label={t("loadChart.fitness")} />
           <LegendItem color={ATL_COLOR} label={t("loadChart.fatigue")} />
+          <LegendItem color={TSB_COLOR} label={`${formT("title")} (TSB)`} />
         </div>
         {selectedPoint ? (
           <div className="mb-2 flex items-center justify-between gap-3 text-mobile-caption pc:text-xs">
@@ -165,6 +176,12 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                 </span>
                 {Math.round(selectedPoint.atl)}
               </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="text-muted-foreground">
+                  {formT("title")} (TSB)
+                </span>
+                {Math.round(selectedPoint.tsb)}
+              </span>
             </span>
           </div>
         ) : null}
@@ -182,7 +199,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
             >
               <defs>
                 <pattern
-                  id="mobile-plan-load-stripes"
+                  id={patternId}
                   width="6"
                   height="6"
                   patternUnits="userSpaceOnUse"
@@ -192,7 +209,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                 </pattern>
               </defs>
               {yTicks.map((tick) => {
-                const y = topPad + ((yMax - tick) / yMax) * plotHeight;
+                const y = topPad + ((yMax - tick) / yRange) * plotHeight;
                 return (
                   <line
                     key={`grid-${tick}`}
@@ -204,31 +221,21 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                   />
                 );
               })}
-              {todayIndex >= 0 ? (
-                <rect
-                  x={todayIndex * dayWidth + 4}
-                  y="0"
-                  width={Math.max(1, dayWidth - 8)}
-                  height={CHART_HEIGHT - bottomPad + 4}
-                  rx="16"
-                  className="fill-emerald-500/10"
-                />
-              ) : null}
               {points.map((point, index) => {
                 const height = Math.max(
                   point.load > 0 ? 2 : 0,
-                  (point.load / yMax) * plotHeight,
+                  (point.load / yRange) * plotHeight,
                 );
                 const width = Math.max(6, Math.min(14, dayWidth * 0.34));
                 return (
                   <rect
                     key={`load-${point.key}`}
                     x={index * dayWidth + dayWidth / 2 - width / 2}
-                    y={topPad + plotHeight - height}
+                    y={zeroY - height}
                     width={width}
                     height={height}
                     rx="2"
-                    fill="url(#mobile-plan-load-stripes)"
+                    fill={`url(#${patternId})`}
                     stroke={LOAD_COLOR}
                     strokeOpacity="0.35"
                   />
@@ -242,6 +249,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                       "ctl",
                       dayWidth,
                       yMax,
+                      yMin,
                       plotHeight,
                       topPad,
                     )}
@@ -256,6 +264,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                       "atl",
                       dayWidth,
                       yMax,
+                      yMin,
                       plotHeight,
                       topPad,
                     )}
@@ -264,17 +273,38 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                     strokeWidth="2"
                     strokeLinejoin="round"
                   />
+                  <path
+                    d={chartPath(
+                      points,
+                      "tsb",
+                      dayWidth,
+                      yMax,
+                      yMin,
+                      plotHeight,
+                      topPad,
+                    )}
+                    fill="none"
+                    stroke={TSB_COLOR}
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
                 </>
               ) : null}
               {points.flatMap((point, index) =>
-                (["ctl", "atl"] as const).map((valueKey) => {
-                  const color = valueKey === "ctl" ? CTL_COLOR : ATL_COLOR;
+                (["ctl", "atl", "tsb"] as const).map((valueKey) => {
+                  const color =
+                    valueKey === "ctl"
+                      ? CTL_COLOR
+                      : valueKey === "atl"
+                        ? ATL_COLOR
+                        : TSB_COLOR;
                   return (
                     <circle
                       key={`${valueKey}-${point.key}`}
                       cx={index * dayWidth + dayWidth / 2}
                       cy={
-                        topPad + ((yMax - point[valueKey]) / yMax) * plotHeight
+                        topPad +
+                        ((yMax - point[valueKey]) / (yMax - yMin)) * plotHeight
                       }
                       r="2.5"
                       fill={color}
@@ -326,7 +356,9 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                       fill="transparent"
                       role="button"
                       tabIndex={0}
-                      aria-label={`${point.key}, ${t("loadChart.plannedLoad")} ${Math.round(point.load)}, CTL ${Math.round(point.ctl)}, ATL ${Math.round(point.atl)}`}
+                      aria-label={`${point.key}, ${t("loadChart.plannedLoad")} ${Math.round(point.load)}, CTL ${Math.round(point.ctl)}, ATL ${Math.round(point.atl)}, TSB ${Math.round(point.tsb)}`}
+                      style={{ outline: "none" }}
+                      onFocus={() => setSelectedIndex(index)}
                       onClick={() => setSelectedIndex(index)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
@@ -342,7 +374,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
           </div>
           <div className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-neutral-100 via-neutral-100/85 to-transparent dark:from-muted dark:via-muted/85">
             {yTicks.map((tick) => {
-              const y = topPad + ((yMax - tick) / yMax) * plotHeight;
+              const y = topPad + ((yMax - tick) / yRange) * plotHeight;
               return (
                 <span
                   key={`axis-${tick}`}

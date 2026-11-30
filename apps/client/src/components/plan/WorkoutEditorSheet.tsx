@@ -80,6 +80,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { useSidebarActionBarSpacing } from "@/hooks/use-sidebar-action-bar-spacing";
 
 export type PlanSportType = ApiPlanSportType;
 
@@ -167,6 +168,7 @@ export function WorkoutEditorSheet({
   showNameField = false,
 }: WorkoutEditorSheetProps) {
   const isMobile = useIsMobile();
+  const { actionBarRef, paddingBottom } = useSidebarActionBarSpacing();
   const mobilePlanLayout = useMobilePlanLayout && !inline;
   const t = useTranslations("WorkoutEditor");
   const tSports = useTranslations("SportCatalog");
@@ -548,6 +550,13 @@ export function WorkoutEditorSheet({
   const Header = inline ? DialogHeader : AdaptiveDialogHeader;
   const Footer = inline ? DialogFooter : AdaptiveDialogFooter;
   const Title = inline ? "h2" : AdaptiveDialogTitle;
+  const errorMessage = error ? (
+    <div role="alert" aria-live="polite" className={inline
+      ? "basis-full px-2 py-1 text-sm text-destructive"
+      : "shrink-0 border-t border-border/60 bg-destructive/5 px-5 py-2 text-sm text-destructive"}>
+      {error}
+    </div>
+  ) : null;
   const content = (
     <>
         {!inline && <AdaptiveDialogDescription className="sr-only">
@@ -884,6 +893,7 @@ export function WorkoutEditorSheet({
             "min-h-0 flex-1 overflow-y-auto pc:grid pc:grid-cols-5 pc:items-stretch pc:overflow-hidden",
             mobilePlanLayout && "hidden pc:grid",
           )}
+          style={inline ? { paddingBottom } : undefined}
         >
           <div className="flex min-h-0 min-w-0 flex-col gap-0 px-4 py-4 pc:col-span-2 pc:h-full pc:border-r pc:border-border/60 pc:px-4 pc:py-3">
             <div className="shrink-0 space-y-2">
@@ -1009,23 +1019,18 @@ export function WorkoutEditorSheet({
           </div>
         </div>
 
-        {error ? (
-          <div
-            role="alert"
-            aria-live="polite"
-            className="shrink-0 border-t border-border/60 bg-destructive/5 px-5 py-2 text-sm text-destructive"
-          >
-            {error}
-          </div>
-        ) : null}
+        {!inline ? errorMessage : null}
 
-        <Footer className={cn(
-          "shrink-0 gap-2 border-t border-border/60 px-4 py-3 pc:px-4 pc:py-2.5",
+        <Footer ref={inline ? actionBarRef : undefined} className={cn(
+          inline
+            ? "absolute inset-x-0 bottom-1 z-10 mx-auto flex w-fit max-w-[calc(100%-1rem)] flex-row flex-wrap items-center justify-center gap-2 rounded-control bg-background/95 p-1 shadow-sm"
+            : "shrink-0 gap-2 border-t border-border/60 px-4 py-3 pc:px-4 pc:py-2.5",
           readOnly && footerActions && "flex-row flex-wrap items-center justify-between sm:justify-between",
         )}>
+          {inline ? errorMessage : null}
           {readOnly ? footerActions : null}
           <Button
-            size={readOnly ? "touch-sm" : "sm"}
+            size={readOnly && !inline ? "touch-sm" : "sm"}
             variant="outline"
             onClick={() => onOpenChange(false)}
             className={
@@ -1121,10 +1126,10 @@ export function WorkoutEditorSheet({
                 {validating ? t("buttons.validating") : t("buttons.validate")}
               </Button>
               <Button
-                size="touch-sm"
+                size={inline ? "sm" : "touch-sm"}
                 onClick={handleSave}
                 disabled={validating}
-                className="w-full pc:w-auto"
+                className={inline ? "w-auto" : "w-full pc:w-auto"}
               >
                 {saveLabel ?? t("buttons.saveDraft")}
               </Button>
@@ -1138,7 +1143,7 @@ export function WorkoutEditorSheet({
       ref={inlinePanel}
       tabIndex={-1}
       aria-labelledby={titleId}
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-md border bg-background"
+      className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background"
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.defaultPrevented) {
           event.stopPropagation();

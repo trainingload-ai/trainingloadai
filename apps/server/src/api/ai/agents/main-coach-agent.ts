@@ -1,5 +1,6 @@
 import type { CoachQueryYield } from '../core/coach-query-yield';
 import { streamCoachAnswer } from '../core/tool-loop-agent.runtime';
+import { streamPlanBuilderCoach } from './plan-builder-agent';
 import { buildAiTool, requireSignedInUser } from '../core/tool.types';
 import {
   runCoachExplainer,
@@ -31,6 +32,7 @@ export async function* runMainCoachAgent(
       : 'Delegate a metric methodology or personal metric interpretation that needs evidence to the read-only explanation Agent. Preserve the athlete’s question, dates and scope, and use the resulting evidence and limits as delivered. Answer simple definitions directly. For a mixed request, delegate only the metric question and handle the training decision separately. Do not use for changing metrics, drawing charts or creating plans.',
     kind: 'read',
     cost: 'high',
+    executesModelTask: true,
     isReadOnly: true,
     isConcurrencySafe: false,
     applicableSkills: review ? undefined : ['metric-explainer'],
@@ -75,7 +77,7 @@ export async function* runMainCoachAgent(
     },
   });
   try {
-    const stream = streamCoachAnswer({
+    const stream = streamPlanBuilderCoach({
       ...args,
       tools: [...args.tools, delegateExplanation],
     });

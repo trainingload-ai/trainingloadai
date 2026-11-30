@@ -1,3 +1,4 @@
+import { reviewGeneratedPlanQuality } from '../plan-generation-policy';
 import {
   addCalendarDays,
   scheduleConstraintsSchema,
@@ -20,6 +21,7 @@ import type { EndurancePlanBlock } from '../../../../../../../packages/shared/en
 import { formatPlanDraftRepair, PLAN_DRAFT_RESULT_BUDGET, timedIntervalBreakdown } from './plan-draft-repair-feedback';
 import { asRecord } from '../ai-common.util';
 import { planPhaseProgress } from './plan-draft-phase-progress';
+import { planScheduleProgress, planScheduleEvidenceIsCurrent } from '../plan-schedule-state';
 import type {
   CompetitionEventImpactAssessment,
   CompetitionImpactResult,
@@ -277,15 +279,16 @@ export function expandAssessedDraft(ctx: AiToolContext, input: Input, templateId
   };
 }
 
-function assessDraftQuality(
+async function assessDraftQuality(
   ctx: AiToolContext,
   draft: CoachPlanDraftData,
   workouts: PlanQualityWorkout[],
 ) {
   const userId = ctx.session?.user?.id;
-  return userId && ctx.planLoadEstimator
+  const quality = await (userId && ctx.planLoadEstimator
     ? ctx.planLoadEstimator.assessPlanQualityForViewer(userId, draft.periodWeeks, workouts, draft.qualityContract, undefined, draft.planAssessment)
-    : assessPlanQuality(draft.periodWeeks, workouts, draft.qualityContract, draft.planAssessment);
+    : assessPlanQuality(draft.periodWeeks, workouts, draft.qualityContract, draft.planAssessment));
+  return reviewGeneratedPlanQuality(ctx, quality);
 }
 
 function recoveryPrescriptions(workouts: PlanQualityWorkout[], weekIndex: number): string {
@@ -465,6 +468,15 @@ function resolveDraftWorkout(
 }
 
 function presentationInput(ctx: AiToolContext, input: Input) {
+  if (ctx.planScheduling) {
+    const scheduling = planScheduleProgress(ctx);
+    const staged = ctx.planSuitability?.stagedPhases;
+    if (!scheduling?.complete || !staged || input.assessmentId !== scheduling.assessmentId)
+      return aiToolError('Generate and validate every week with plan.build_schedule before presenting this plan.', 'PLAN_PHASE_REQUIRED');
+    if (Object.keys(input).some((key) => !['assessmentId', 'title', 'description'].includes(key)))
+      return aiToolError('Present the assembled artifact by assessmentId, title and description.', 'PLAN_PHASE_ALREADY_ASSEMBLED');
+    return { ok: true as const, input: { ...staged.draft, assessmentId: scheduling.assessmentId, title: input.title, description: input.description } };
+  }
   const progress = planPhaseProgress(ctx);
   if (!progress) return { ok: true as const, input };
   if (progress.next || !ctx.planSuitability?.stagedPhases || input.assessmentId !== progress.assessmentId) {
@@ -651,7 +663,7 @@ export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Inpu
   });
   const quality = await assessDraftQuality(ctx, parsed.data, qualityInput);
   const loadEstimates = 'workoutLoadEstimates' in quality ? quality.workoutLoadEstimates ?? [] : [];
-  if (ctx.planSuitability) {
+  if (ctx.planSuitability && !ctx.planGenerationFirst) {
     const rejected = ctx.planSuitability.rejectedRecoveryPrescriptions ??= new Map();
     for (const [weekIndex, previous] of rejected) {
       if (previous === recoveryPrescriptions(qualityInput, weekIndex) &&
@@ -682,7 +694,7 @@ export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Inpu
   if (stage && parsed.data.planAssessment) {
     const { phases, weekTargets } = parsed.data.planAssessment;
     const phase = phases?.find(({ startWeek, endWeek }) => startWeek <= stage.startWeek && stage.endWeek < endWeek);
-    if (phase?.durationMinutes) {
+    if (!ctx.planGenerationFirst && phase?.durationMinutes && !weekTargets.slice(phase.startWeek - 1, phase.endWeek).every(week => week.durationPolicy === 'GUIDANCE')) {
       const submitted = quality.weeks.slice(phase.startWeek - 1, stage.endWeek);
       const known = submitted.reduce((sum, week) => sum + week.knownDurationSeconds, 0) / 60;
       const remaining = weekTargets.slice(stage.endWeek, phase.endWeek);
@@ -753,7 +765,8 @@ export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Inpu
       };
     });
     const message = [...new Set(feedback.map((issue) => issue.message))].join(' ');
-    const repair = formatPlanDraftRepair(feedback, assessment?.weekTargets, parsed.data.qualityContract, repairableWeeks, stage);
+    const repair = formatPlanDraftRepair(feedback, assessment?.weekTargets, parsed.data.qualityContract, repairableWeeks,
+      stage && ctx.planWeekTask ? { ...stage, canPatchTemplates: false, submissionTool: 'submit_plan_week' } : stage);
     return {
       ...aiToolError(message, workoutFeedback.length ? 'INVALID_INPUT' : 'PLAN_QUALITY_INVALID'),
       modelRepair: repair,
@@ -973,6 +986,8 @@ export const presentCoachPlanDraftTool: AiToolDef<Input, Output> = buildAiTool({
   isConcurrencySafe: false,
   parameters: compactCoachPlanDraftToolParametersSchema,
   validateInput: async (ctx, input) => {
+    if (!await planScheduleEvidenceIsCurrent(ctx))
+      return aiToolError('Athlete evidence changed before delivery. Read the current evidence and reassess the plan.', 'PLAN_EVIDENCE_CHANGED');
     const candidate = presentationInput(ctx, input);
     return candidate.ok ? validateCoachPlanCandidate(ctx, candidate.input) : candidate;
   },

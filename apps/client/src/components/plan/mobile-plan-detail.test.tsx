@@ -6,6 +6,7 @@ import type {
   TrainingPlanSummary,
 } from "@/api/plans";
 import {
+  MobilePlanLifecycleActions,
   MobilePlanDetailContent,
   MobilePlanLibraryItem,
 } from "./mobile-plan-detail";
@@ -119,4 +120,16 @@ describe("mobile plan experience", () => {
       expect.objectContaining({ id: "workout-2" }),
     );
   });
+});
+
+it("offers the three lifecycle requests in a floating group and prevents duplicate pending requests", () => {
+  const onAction=vi.fn();
+  const {rerender}=render(<MobilePlanLifecycleActions floating status="ACTIVE" pendingAction={null} onAction={onAction}/>);
+  expect(screen.getByRole("region",{name:"lifecycle.title"})).toBeVisible();
+  expect(screen.queryByRole("heading",{name:"lifecycle.title"})).toBeNull();
+  expect(screen.getAllByRole("button")).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button",{name:"lifecycle.actions.cancel"}));
+  expect(onAction).toHaveBeenCalledWith("cancel");
+  rerender(<MobilePlanLifecycleActions floating status="ACTIVE" pendingAction="cancel" onAction={onAction}/>);
+  for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
 });

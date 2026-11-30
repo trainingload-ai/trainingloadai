@@ -10,7 +10,7 @@ import { RollingPlanAutomation } from "@/components/plan/rolling-plan-automation
 import { PlanStartConversationDialog } from "./plan-start-conversation-dialog";
 
 import { useGuestAccessText } from "@deployment/managed-ui";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 import dayjs from "dayjs";
 import {
@@ -50,8 +50,13 @@ import {
   type PlanLifecycleAction,
 } from "@/components/plan/detail/plan-detail-utils";
 import { MobilePlanLoadChart } from "@/components/plan/mobile-plan-load-chart";
+import { ExpandablePlanDescription } from "@/components/plan/expandable-plan-description";
 import { PlanDetailWorkoutEditor } from "@/components/plan/plan-detail-workout-editor";
-import { getPlanFocusWorkouts, localDateKey, normalizeDay } from "@/components/plan/mobile-plan-load-model";
+import {
+  getPlanFocusWorkouts,
+  localDateKey,
+  normalizeDay,
+} from "@/components/plan/mobile-plan-load-model";
 import { MobilePlanWorkoutRow } from "@/components/plan/mobile-plan-workout-row";
 import { ViewWorkoutDialog } from "@/components/plan/view-workout-dialog";
 import { buildWorkoutListTitle } from "@/components/plan/detail/plan-detail-utils";
@@ -181,10 +186,14 @@ export function MobilePlanLibraryItem({
             {plan.title}
           </span>
           <span className="mt-1 block truncate text-mobile-caption pc:text-xs text-muted-foreground">
-            {isRollingPlan(plan) ? <RollingPlanCoverage plan={plan} /> : plansT("recent.itemMeta", {
-              weeks: plan.periodWeeks ?? 1,
-              sessions: plan.workoutCount,
-            })}
+            {isRollingPlan(plan) ? (
+              <RollingPlanCoverage plan={plan} />
+            ) : (
+              plansT("recent.itemMeta", {
+                weeks: plan.periodWeeks ?? 1,
+                sessions: plan.workoutCount,
+              })
+            )}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
@@ -252,7 +261,10 @@ export function MobilePlanDetailContent({
   const openCount = workouts.filter(isOpenWorkout).length;
   const execution = useMemo(() => rollupPlanDetailExecution(plan), [plan]);
   const rollingT = useTranslations("RollingPlan");
-  const todayNotGenerated = isPlanDateNotGenerated(plan, localDateKey(normalizeDay(new Date())));
+  const todayNotGenerated = isPlanDateNotGenerated(
+    plan,
+    localDateKey(normalizeDay(new Date())),
+  );
   const { currentWorkout, nextWorkout } = useMemo(
     () => getPlanFocusWorkouts(plan),
     [plan],
@@ -267,32 +279,34 @@ export function MobilePlanDetailContent({
   useEffect(() => setExpanded(false), [plan.id]);
 
   return (
-    <div className="space-y-4 pb-2">
+    <div className="@container space-y-4 pb-2">
       <section className="space-y-3 px-1">
         <h1 className="min-w-0 text-[30px] font-semibold leading-tight tracking-tight text-foreground">
           {plan.title}
         </h1>
         {isRollingPlan(plan) ? <RollingPlanCoverage plan={plan} /> : null}
-        {plan.goal ? <p className="text-sm text-muted-foreground">{plan.goal}</p> : null}
+        {plan.goal ? (
+          <p className="text-sm text-muted-foreground">{plan.goal}</p>
+        ) : null}
         {plan.description && plan.description !== plan.goal ? (
-          <details>
-            <summary className="cursor-pointer text-sm text-muted-foreground">
-              {t("notes.descriptionLabel")}
-            </summary>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-              {plan.description}
-            </p>
-          </details>
+          <ExpandablePlanDescription
+            key={plan.id}
+            description={plan.description}
+          />
         ) : null}
       </section>
 
-      <section className="grid grid-cols-2 gap-3">
+      <section className="grid grid-cols-2 gap-3 @min-[40rem]:grid-cols-4">
         <PlanMetric
           label={mobileT("currentWeek")}
-          value={isRollingPlan(plan) ? rollingT("currentWeek", { week: plan.currentWeekIndex ?? 1 }) : plansT("planProgress.active", {
-            current: plan.currentWeekIndex ?? 1,
-            total: plan.periodWeeks ?? 1,
-          })}
+          value={
+            isRollingPlan(plan)
+              ? rollingT("currentWeek", { week: plan.currentWeekIndex ?? 1 })
+              : plansT("planProgress.active", {
+                  current: plan.currentWeekIndex ?? 1,
+                  total: plan.periodWeeks ?? 1,
+                })
+          }
         />
         <PlanMetric
           label={t("execution.incomplete")}
@@ -331,8 +345,16 @@ export function MobilePlanDetailContent({
             <MobilePlanWorkoutRow
               plan={plan}
               workout={currentWorkout}
-              emptyTitle={todayNotGenerated ? rollingT("notGenerated") : mobileT("restDay")}
-              emptyDetail={todayNotGenerated ? rollingT("notGenerated") : mobileT("noPlannedWorkout")}
+              emptyTitle={
+                todayNotGenerated
+                  ? rollingT("notGenerated")
+                  : mobileT("restDay")
+              }
+              emptyDetail={
+                todayNotGenerated
+                  ? rollingT("notGenerated")
+                  : mobileT("noPlannedWorkout")
+              }
               onClick={onWorkoutClick}
             />
             <MobilePlanWorkoutRow
@@ -350,7 +372,11 @@ export function MobilePlanDetailContent({
                     workout={workout}
                     onClick={onWorkoutClick}
                     emptyTitle={mobileT("plannedWorkout")}
-                    emptyDetail={todayNotGenerated ? rollingT("notGenerated") : mobileT("noPlannedWorkout")}
+                    emptyDetail={
+                      todayNotGenerated
+                        ? rollingT("notGenerated")
+                        : mobileT("noPlannedWorkout")
+                    }
                   />
                 ))
               : null}
@@ -377,47 +403,63 @@ export function MobilePlanLifecycleActions({
   capabilities,
   pendingAction,
   onAction,
+  floating = false,
 }: {
   status: PlanStatus;
   capabilities?: { delete?: boolean } | null;
   pendingAction: PlanLifecycleAction | null;
   onAction: (action: PlanLifecycleAction) => void;
+  floating?: boolean;
 }) {
   const t = useTranslations("V2PlanDetailPage");
   const demoText = useGuestAccessText();
   const publicDemo = usePublicDemo();
   const actions = getLifecycleActions(status, capabilities);
-
+  if (!actions.length) return null;
   return (
-    <section className="space-y-2 border-t border-border/70 pt-4">
-      <h2 className="px-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-        {t("lifecycle.title")}
-      </h2>
-      <div className="flex flex-wrap gap-2">
+    <section
+      aria-label={floating ? t("lifecycle.title") : undefined}
+      data-plan-lifecycle-floating={floating || undefined}
+      className={
+        floating
+          ? "pointer-events-auto w-fit rounded-control bg-background/95 p-1 shadow-sm"
+          : "space-y-2 border-t border-border/70 pt-4"
+      }
+    >
+      {!floating ? (
+        <h2 className="px-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground">
+          {t("lifecycle.title")}
+        </h2>
+      ) : null}
+      <div className="flex flex-wrap justify-center gap-2">
         {actions.map(({ action, tone }) => (
-          <button
+          <Button
             key={action}
             type="button"
+            size={floating ? "sm" : "touch"}
+            variant={
+              tone === "brand"
+                ? "brand"
+                : tone === "primary"
+                  ? "default"
+                  : tone === "destructive"
+                    ? "ghost"
+                    : "secondary"
+            }
+            className={
+              tone === "destructive"
+                ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                : undefined
+            }
             disabled={pendingAction !== null || publicDemo.active}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
             onClick={() => onAction(action)}
-            className={cn(
-              tone === "brand" && buttonVariants({ variant: "brand", size: "auto" }),
-              "flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-opacity active:opacity-70 disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              tone === "brand" && "border-transparent",
-              tone === "primary" &&
-                "border-foreground bg-foreground text-background",
-              tone === "neutral" &&
-                "border-border bg-neutral-100 text-foreground dark:bg-muted/45",
-              tone === "destructive" &&
-                "border-red-500/25 bg-red-500/10 text-red-500",
-            )}
           >
             <LifecycleIcon action={action} />
             {pendingAction === action
               ? t("lifecycle.pending")
               : t(`lifecycle.actions.${action}`)}
-          </button>
+          </Button>
         ))}
       </div>
     </section>
@@ -441,7 +483,9 @@ export function MobilePlanDetailSheet({
   const publicDemo = usePublicDemo();
   const plansT = useTranslations("V2PlansPage");
   const navigationT = useTranslations("MobileApp.planNavigation");
-  const detail = usePlanDetail(plan?.id, open && Boolean(plan), { errorSurface: "inline" });
+  const detail = usePlanDetail(plan?.id, open && Boolean(plan), {
+    errorSurface: "inline",
+  });
   const activate = useActivatePlan();
   const pause = usePausePlan();
   const complete = useCompletePlan();
@@ -526,47 +570,56 @@ export function MobilePlanDetailSheet({
     detail.data &&
     isPlanContentEditable(detail.data.status),
   );
-  const viewingWorkout = Boolean(selectedWorkout) && !editingWorkout;
+  const viewingWorkout =
+    Boolean(selectedWorkout) && !editingWorkout && !embedded;
+
+  const lifecycleActions =
+    detail.data && !viewingWorkout ? (
+      <MobilePlanLifecycleActions
+        capabilities={detail.data.capabilities}
+        status={detail.data.status}
+        pendingAction={pendingAction}
+        onAction={requestAction}
+        floating={embedded}
+      />
+    ) : null;
 
   const content = (
     <>
-        {viewingWorkout && selectedWorkout ? (
-          <ViewWorkoutDialog
-            open
-            mobile
-            mobileEmbedded
-            planId={selectedWorkout.planId ?? undefined}
-            workoutId={selectedWorkout.id}
-            workout={selectedWorkout}
-            onOpenChange={(next) => {
-              if (!next) setSelectedWorkout(null);
-            }}
+      {viewingWorkout && selectedWorkout ? (
+        <ViewWorkoutDialog
+          open
+          mobile
+          mobileEmbedded
+          planId={selectedWorkout.planId ?? undefined}
+          workoutId={selectedWorkout.id}
+          workout={selectedWorkout}
+          onOpenChange={(next) => {
+            if (!next) setSelectedWorkout(null);
+          }}
+        />
+      ) : detail.isLoading ? (
+        <p className="py-12 text-center text-sm text-muted-foreground">
+          {navigationT("loading")}
+        </p>
+      ) : detail.isError ? (
+        <LoadErrorState
+          retrying={detail.isFetching}
+          onRetry={() => void detail.refetch({ cancelRefetch: false })}
+        />
+      ) : detail.data ? (
+        <div className="space-y-4">
+          <MobilePlanDetailContent
+            plan={detail.data}
+            onWorkoutClick={setSelectedWorkout}
           />
-        ) : detail.isLoading ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            {navigationT("loading")}
-          </p>
-        ) : detail.isError ? (
-          <LoadErrorState retrying={detail.isFetching}
-            onRetry={() => void detail.refetch({ cancelRefetch: false })} />
-        ) : detail.data ? (
-          <div className="space-y-4">
-            <MobilePlanDetailContent
-              plan={detail.data}
-              onWorkoutClick={setSelectedWorkout}
-            />
-            <MobilePlanLifecycleActions
-              capabilities={detail.data.capabilities}
-              status={detail.data.status}
-              pendingAction={pendingAction}
-              onAction={requestAction}
-            />
-          </div>
-        ) : (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            {t("notFound.title")}
-          </p>
-        )}
+          {!embedded ? lifecycleActions : null}
+        </div>
+      ) : (
+        <p className="py-12 text-center text-sm text-muted-foreground">
+          {t("notFound.title")}
+        </p>
+      )}
     </>
   );
 
@@ -575,55 +628,78 @@ export function MobilePlanDetailSheet({
       <PlanStartConversationDialog
         open={startOpen}
         planId={plan?.id ?? null}
-        officialTitle={isOfficialPlanDraft(detail.data) ? detail.data?.title : undefined}
+        officialTitle={
+          isOfficialPlanDraft(detail.data) ? detail.data?.title : undefined
+        }
         onOpenChange={setStartOpen}
       />
       {embedded ? (
-        <div className="min-w-0 space-y-2">
+        <div className="relative flex h-full min-h-0 min-w-0 flex-col">
           {viewingWorkout ? (
-            <MobileTopBarAction onClick={() => setSelectedWorkout(null)} aria-label={navigationT("title")}>
-              <ChevronLeft className="size-5" aria-hidden="true" />
-            </MobileTopBarAction>
-          ) : null}
-          {content}
-        </div>
-      ) : (<MobileSheet
-        open={open && Boolean(plan) && !startOpen}
-        onOpenChange={onOpenChange}
-        viewportScope="below-pc"
-        title={
-          viewingWorkout && selectedWorkout
-            ? buildWorkoutListTitle(t, selectedWorkout)
-            : t("defaultPageTitle")
-        }
-        description={
-          viewingWorkout
-            ? undefined
-            : plan && "periodWeeks" in plan
-              ? isRollingPlan(plan) ? undefined : plansT("recent.itemMeta", {
-                  weeks: plan.periodWeeks ?? 1,
-                  sessions: plan.workoutCount,
-                })
-              : undefined
-        }
-        leading={
-          viewingWorkout ? (
             <MobileTopBarAction
               onClick={() => setSelectedWorkout(null)}
               aria-label={navigationT("title")}
             >
               <ChevronLeft className="size-5" aria-hidden="true" />
             </MobileTopBarAction>
-          ) : undefined
-        }
-        fullScreen
-        backgroundVariant={viewingWorkout ? "grouped" : "default"}
-        contentClassName={
-          viewingWorkout ? "flex overflow-hidden p-0" : undefined
-        }
-      >
-        {content}
-      </MobileSheet>)}
+          ) : null}
+          <div
+            className={cn(
+              "min-h-0 flex-1",
+              viewingWorkout
+                ? "flex overflow-hidden"
+                : "overflow-y-auto overscroll-contain pb-16",
+            )}
+          >
+            {content}
+          </div>
+          {lifecycleActions ? (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center pb-1">
+              {lifecycleActions}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <MobileSheet
+          open={open && Boolean(plan) && !startOpen}
+          onOpenChange={onOpenChange}
+          viewportScope="below-pc"
+          title={
+            viewingWorkout && selectedWorkout
+              ? buildWorkoutListTitle(t, selectedWorkout)
+              : t("defaultPageTitle")
+          }
+          description={
+            viewingWorkout
+              ? undefined
+              : plan && "periodWeeks" in plan
+                ? isRollingPlan(plan)
+                  ? undefined
+                  : plansT("recent.itemMeta", {
+                      weeks: plan.periodWeeks ?? 1,
+                      sessions: plan.workoutCount,
+                    })
+                : undefined
+          }
+          leading={
+            viewingWorkout ? (
+              <MobileTopBarAction
+                onClick={() => setSelectedWorkout(null)}
+                aria-label={navigationT("title")}
+              >
+                <ChevronLeft className="size-5" aria-hidden="true" />
+              </MobileTopBarAction>
+            ) : undefined
+          }
+          fullScreen
+          backgroundVariant={viewingWorkout ? "grouped" : "default"}
+          contentClassName={
+            viewingWorkout ? "flex overflow-hidden p-0" : undefined
+          }
+        >
+          {content}
+        </MobileSheet>
+      )}
 
       {editingWorkout && selectedWorkout && detail.data ? (
         <PlanDetailWorkoutEditor
@@ -633,6 +709,19 @@ export function MobilePlanDetailSheet({
           }}
           planId={detail.data.id}
           workout={selectedWorkout}
+        />
+      ) : null}
+
+      {embedded && selectedWorkout && !editingWorkout ? (
+        <ViewWorkoutDialog
+          open
+          mobile={false}
+          planId={selectedWorkout.planId ?? undefined}
+          workoutId={selectedWorkout.id}
+          workout={selectedWorkout}
+          onOpenChange={(next) => {
+            if (!next) setSelectedWorkout(null);
+          }}
         />
       ) : null}
 

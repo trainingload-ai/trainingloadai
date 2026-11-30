@@ -6,6 +6,8 @@ import {
 import {
   coachStepBudgetReached,
   needsCoachDeliverySummary,
+  isCoachDraftDelivery,
+  describeDeliveredCalendarDraft,
 } from '../coach-delivery';
 import {
   buildCoachUiCardToolUseBlocks,
@@ -14,6 +16,12 @@ import {
 import { planByIdTool } from '../tools/planById.tool';
 
 describe('evidence projection and final delivery', () => {
+  it('keeps tools available after reading an assessed draft so chat confirmation can continue', () => {
+    expect(isCoachDraftDelivery({toolName:'plan.calendar_edit',output:{stage:'READY',requestedAction:'READ'}})).toBe(false);
+    expect(isCoachDraftDelivery({toolName:'plan.calendar_edit',output:{stage:'READY'}})).toBe(true);
+    expect(isCoachDraftDelivery({toolName:'plan.calendar_edit',output:{stage:'APPLIED'}})).toBe(true);
+  });
+
   const range = { startDate: '2026-10-01', endDate: '2026-12-31' };
   it('projects a calendar only when a successful plan read requests one', () => {
     const input = { planId: 'plan', calendarFrom: '2026-11-16', showCalendar: true };
@@ -121,6 +129,13 @@ describe('evidence projection and final delivery', () => {
       expect(needsCoachDeliverySummary([...steps, {}])).toBe(false);
     },
   );
+  it.each(['READY','NEEDS_ATTENTION'])('reserves one final explanation for a %s calendar draft',stage=>{
+    const steps=[{toolResults:[{toolName:'plan_calendar_edit',output:{stage}}]}];
+    expect(needsCoachDeliverySummary(steps)).toBe(true);expect(stopAfterUiSurfaceTool({steps})).toBe(false);
+    const keys:string[]=[];const ctx={lang:'zh',i18n:{t:(key:string)=>{keys.push(key);return 'Calendar draft retained';}}} as never;
+    expect(describeDeliveredCalendarDraft(ctx,{stage,edits:[]} as never)).toBe('Calendar draft retained');
+    expect(keys[0]).toBe(stage==='READY'?'common.coachRuntime.calendarEditReadyFallback':'common.coachRuntime.calendarEditAttentionFallback');
+  });
   it('pauses at questions, and never grants repair steps beyond the normal budget', () => {
     const steps = [
       {
@@ -145,5 +160,10 @@ describe('evidence projection and final delivery', () => {
       },
     ];
     expect(coachStepBudgetReached(invalid, 1)).toBe(true);
+  });
+  it('reserves only one conflict reply step and never extends another conflict', () => {
+    const conflict = { toolResults: [{ toolName: 'plan_build_schedule', output: { kind: 'plan_schedule_needs_decision' } }] };
+    expect(coachStepBudgetReached([conflict], 1)).toBe(false);
+    expect(coachStepBudgetReached([conflict, conflict], 1)).toBe(true);
   });
 });

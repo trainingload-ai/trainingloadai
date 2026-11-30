@@ -13,6 +13,26 @@ import type {
 } from '../coach-query-yield';
 
 describe('coach history UIMessage-first persistence', () => {
+  it('resumes manual calendar saving as an assessment request, not application approval', () => {
+    const history = buildHistoryMessages({ provider:'deepseek', thinking:false, rows:[], currentUserMessage:{content:[
+      {type:'text',text:'Please assess my saved changes.'},
+      {type:'tool_result',tool_use_id:'client:calendar_draft_saved',content:{kind:'calendar_draft_saved',planId:'owned-plan',draftId:'saved-draft',revision:7,title:'Base plan',changes:2}},
+    ]} });
+    const context = JSON.stringify(history);
+    expect(context).toContain('saved-draft');
+    expect(context).toContain('not approval to apply');
+    expect(history.some(message => message.role === 'tool')).toBe(false);
+  });
+
+  it('localizes historical plan warning keys on read without changing the stored draft', () => {
+    const stored = { content: [{ type: 'tool_use', id: 'draft', name: 'PresentCoachPlanDraft', input: {
+      description: 'A training draft. common.coach_plan_quality.DAILY_TIME_BUDGET_REVIEW',
+    } }] };
+    const localized = sanitizeStoredCoachMessageForClient(stored, 'zh', true, () => '请复核当天总时长');
+    expect(JSON.stringify(localized)).toContain('请复核当天总时长');
+    expect(JSON.stringify(localized)).not.toContain('common.coach_plan_quality');
+    expect(stored.content[0].input.description).toContain('common.coach_plan_quality');
+  });
   it('shows the current card confirmation to the model using the actual reply shape', () => {
     const confirmation = (assistantId: string, decisionId: string): CoachUserMessageBody => ({
       content: [
@@ -532,6 +552,35 @@ describe('coach history UIMessage-first persistence', () => {
       'Do not ask another structured question in this resumed run',
     );
     expect(messages[1]).toEqual({ role: 'user', content: '跳过' });
+  });
+
+  it('binds settled answers to their displayed option meaning instead of replaying opaque values alone', () => {
+    const messages = buildHistoryMessages({
+      provider: 'deepseek', thinking: false,
+      rows: [{ role: AiCoachMessageRole.ASSISTANT, content: '', message: {
+        content: [{ type: 'tool_use', id: 'planning-question', name: 'AskUserQuestion', input: {
+          questions: [
+            { id: 'availability', header: '长跑上限', question: '长跑能安排多久？', options: [
+              { value: 'choice_a', label: '不设时间上限', description: '由教练按当前能力安排时长' },
+              { value: 'choice_b', label: '最多 70 分钟' },
+            ] },
+            { id: 'weekdays', header: '训练日', question: '每周五天训练安排在哪几天？', options: [
+              { value: 'delegated', label: '由你安排', description: '由教练决定训练日和休息日' },
+            ] },
+          ],
+        } }],
+      } }],
+      currentUserMessage: { content: [{ type: 'tool_result', tool_use_id: 'planning-question', content: {
+        kind: 'coach_question_reply', repliesToAssistantMessageId: 'planning-message', questionToolUseId: 'planning-question',
+        answers: { availability: 'choice_a', weekdays: 'delegated' }, notes: {},
+      } }] },
+    });
+    const settled = messages.find((message) => typeof message.content === 'string' && message.content.includes('settled_question_answers'));
+    expect(String(settled?.content)).toContain('长跑能安排多久');
+    expect(String(settled?.content)).toContain('不设时间上限');
+    expect(String(settled?.content)).toContain('由你安排');
+    expect(String(settled?.content)).toContain('Do not ask equivalent');
+    expect(String(settled?.content)).toContain('override earlier');
   });
 
   it('preserves partial answers and explicitly skipped question keys', () => {

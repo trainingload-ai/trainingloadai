@@ -319,7 +319,8 @@
         "trainingDataCoverage": "训练数据覆盖",
         "coachTaskResult": "后台任务结果",
         "metricForecast": "读取四周最大摄氧量预测",
-        "pmcProjection": "读取四周体能负荷预测"
+        "pmcProjection": "读取四周体能负荷预测",
+        "calendarEdit": "调整课程安排"
       },
       "skills": {
         "integrationSupport": "设备连接与同步",
@@ -377,7 +378,19 @@
         "cancelled": "已停止",
         "interrupted": "已中断",
         "skipped": "已跳过"
-      }
+      },
+      "planStages": {
+        "conditions": "整理训练条件",
+        "direction": "规划总体方向",
+        "feasibility": "教练评估计划可行性",
+        "reassessment": "训练依据变化，重新评估",
+        "weekly": "周规划中",
+        "draft": "生成计划草稿",
+        "explanation": "整理计划说明",
+        "adjusting": "调整计划参数",
+        "weekProgress": "第 {current}/{total} 周"
+      },
+      "calendarEditing": "调整课程安排"
     },
     "emptyChatHint": "直接提问，或从下面的建议开始。",
     "recentActions": "近期操作",
@@ -588,7 +601,17 @@
       "workoutDialogSessionFallback": "第 {ordinal} 节",
       "workoutDialogClose": "关闭",
       "workoutDialogBackToCalendar": "返回课表",
-      "scheduleConflict": "与可训练时间冲突"
+      "scheduleConflict": "与可训练时间冲突",
+      "savedDialog": {
+        "title": "计划已成功保存",
+        "description": "现在就开始执行，或先查看完整计划。",
+        "summary": "{weeks} 周 · {sessions} 次训练",
+        "startDate": "开始日期：{date}",
+        "startFailed": "计划已保存，但暂时无法开始。请重试，或查看计划详情后开始。",
+        "view": "查看计划",
+        "start": "立即开始计划",
+        "starting": "正在开始…"
+      }
     },
     "readCards": {
       "competitionEvents": {
@@ -1038,6 +1061,12 @@
       }
     },
     "trainingVisualization": {
+      "activityStream": "活动流",
+      "noActivities": "这个时间范围内暂无活动",
+      "moreActivities": "加载更多活动",
+      "dailyRecords": "每日记录",
+      "changePreviousDay": "较前一天",
+      "allDays": "返回趋势",
       "metricSource": "指标来源",
       "byActivity": "按活动查看",
       "backToChart": "返回图表",
@@ -1065,7 +1094,7 @@
       "previousPage": "上一页",
       "nextPage": "下一页",
       "partialData": "当前结果达到数据读取上限，仅展示已读取部分。请缩小时间范围后重新查看完整结果。",
-      "sampledData": "图表抽样显示 {shown}/{total} 个数据点；数据表保留此次返回的全部行。",
+      "sampledData": "图表抽样显示 {shown}/{total} 个数据点。",
       "measures": {
         "AVG_PACE_SEC_PER_KM": "平均配速",
         "AVG_DURATION_MIN": "平均时长",
@@ -1207,6 +1236,18 @@
       "opening": "正在打开…",
       "openFailed": "无法打开默认浏览器，请重试或复制链接后打开。",
       "copyFailed": "未能复制链接，请重试。"
+    },
+    "planGeneration": {
+      "title": "排课进度",
+      "scheduled": "已排 {completed}/{total} 周",
+      "planning": "正在安排第 {week} 周",
+      "paused": "已暂停，待继续第 {week} 周",
+      "ready": "排课已完成",
+      "draftOnly": "生成中的草稿，尚未保存。已排好的课程会保留。",
+      "pending": "待安排",
+      "pauseMotion": "暂停动画",
+      "resumeMotion": "播放动画",
+      "latest": "回到最新排课"
     }
   },
   "AuthError": {
@@ -7454,7 +7495,89 @@
     "expired": "预览已过期。你可以重新发起调课，或继续教练对话。",
     "cancel": "取消",
     "moveOnly": "确定调课",
-    "askCoach": "请教练一起调整"
+    "askCoach": "请教练一起调整",
+    "workingDraft": {
+      "progress": "课程变更进度",
+      "retained": "草稿会跨对话保留。确认后，才会更新正式课表。",
+      "discard": "放弃草稿",
+      "discardTitle": "放弃这些课程变更？",
+      "discardDescription": "将移除草稿中的 {count} 项变更，正式课表保持原样。",
+      "continue": "继续编辑",
+      "resume": "继续未完成的变更",
+      "retry": "重试",
+      "loadFailed": "暂时无法加载编辑草稿。",
+      "failed": "暂时无法更新草稿，已保存的变更仍会保留。",
+      "changed": "草稿已在其他位置更新，已加载最新版本。",
+      "applied": "课程变更已生效",
+      "weeklyImpact": "查看周影响",
+      "latest": "跟随最新变更",
+      "confirm": "确认",
+      "review": "核对课程与周影响",
+      "needsCorrection": "以下变更需要调整后才能确认，可以继续修改这份草稿。",
+      "issueFallback": "课程可用时间或训练衔接需要重新核对。",
+      "stages": {
+        "EDITING": "草稿中已有 {count} 项变更",
+        "ARRANGING": "正在安排课程 · {completed}/{total}",
+        "CHECKING": "正在核对前后课程与周影响",
+        "READY": "核对完成，可以确认变更",
+        "NEEDS_ATTENTION": "草稿已保留，部分变更需要调整",
+        "APPLIED": "课程变更已生效",
+        "DISCARDED": "已放弃草稿"
+      },
+      "issues": {
+        "FIXED_REST_DAY": "仍有课程落在固定休息日。",
+        "UNAVAILABLE_DATE": "课程落在不可训练的日期。",
+        "DAILY_TIME_BUDGET": "当天课程总时长超过可用时间。",
+        "DAILY_TIME_UNVERIFIED": "当天课程总时长暂时无法核实。",
+        "CALENDAR_REVIEW_FAILED": "计划可能已有变化，请检查受影响课程后重新核对。",
+        "DUPLICATE_POSITION": "多节课程占用了相同课位，请调整日期或顺序。",
+        "EMPTY_PLAN": "当前没有可执行的训练课程，请保留至少一节训练。",
+        "EMPTY_TRAINING_WEEK": "本周没有训练课程，请核对是否需要整周休息。",
+        "INVALID_PERIOD": "计划周期无效，请核对周数。",
+        "INVALID_SCHEDULE": "课程的周次或训练日期无效。",
+        "LONG_SESSION_NOT_REDUCED": "恢复周的长课没有相应缩短，请核对恢复安排。",
+        "MISSING_DISCIPLINE": "缺少目标运动项目的课程，请核对项目安排。",
+        "PHASE_COVERAGE": "训练阶段没有覆盖完整周期。",
+        "PHASE_TARGET_DURATION": "本阶段训练总时长与目标范围不一致。",
+        "PHASE_TARGET_MISMATCH": "课程阶段与已确认的总体规划不一致。",
+        "POST_RECOVERY_LOAD_JUMP_REVIEW": "恢复周后负荷增加较多，请核对衔接。",
+        "RECOVERY_LOAD_UNVERIFIED": "恢复周的负荷暂时无法核实。",
+        "RECOVERY_NOT_REDUCED": "恢复周的训练量没有降低，请调整受影响课程。",
+        "REPEATED_WEEKS_REVIEW": "连续多周的训练结构重复，请核对进阶安排。",
+        "UNAVAILABLE_DAY": "课程落在不可训练的星期。",
+        "UNBOUNDED_DISTANCE_SESSION": "按距离的课程缺少可核对的时长范围。",
+        "UNKNOWN_DURATION": "部分课程时长未知，无法完整计算周训练量。",
+        "VOLUME_JUMP_REVIEW": "周训练量增加较多，请核对递增幅度。",
+        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "需要确认计划开始日期，才能核对每日时间。",
+        "WEEKLY_DAY_BUDGET": "本周训练天数超过可训练天数。",
+        "WEEK_TARGET_COVERAGE": "部分周缺少训练目标。",
+        "WEEK_TARGET_DURATION": "本周课程总时长与计划目标范围不一致。",
+        "WEEK_TARGET_LOAD": "本周训练负荷与计划目标范围不一致。",
+        "WEEK_TARGET_LOAD_UNVERIFIED": "本周训练负荷暂时无法完整核实。",
+        "WEEK_TARGET_TRAINING_DAYS": "本周训练天数与计划目标范围不一致。",
+        "DAILY_TIME_BUDGET_REVIEW": "当天课程总时长需要重新核对。"
+      },
+      "week": "第 {week} 周",
+      "pendingDelete": "待删除",
+      "pendingSkip": "待跳过",
+      "postponeBefore": "推迟前",
+      "postponeAfter": "推迟后",
+      "skip": "跳过课程",
+      "expired": "已过期 · 请使用下方最新卡片",
+      "legendMove": "挪课 / 推迟：前后对应",
+      "legendDelete": "删除：原位标记待删除",
+      "legendSkip": "跳过：保留课程与日期",
+      "undo": "撤销这项变更",
+      "courseDay": "第 {week} 周 · 第 {day} 天",
+      "block": "第 {from}–{to} 周",
+      "save": "保存",
+      "reviewPrompt": "已保存《{title}》的 {count} 项课程调整，请评估这些调整，等我确认后再应用。",
+      "reviewFailed": "调整已保留，暂时无法发起教练评估，请重试。",
+      "waitingForCoach": "已保存，等待教练评估",
+      "evaluating": "已保存，教练评估中",
+      "evaluated": "已保存，教练评估完成",
+      "reviewIncomplete": "已保存，评估未完成"
+    }
   },
   "RollingPlan": {
     "shortTitle": "持续计划",

@@ -89,7 +89,7 @@ export function useCoachReadTabs(
     },
     tabs: workspace.openedIds.flatMap((id) => {
       const tab = entries[id];
-      return tab ? [{ id, label: tab.label, lazy: true, content: content(id, tab) }] : [];
+      return tab ? [{ id, label: tab.label, lazy: true, fillHeight: tab.view.kind === "plan_detail", content: content(id, tab) }] : [];
     }),
   };
 }

@@ -69,6 +69,8 @@ describe("mobile plan load model", () => {
     expect(aug11?.load).toBe(30);
     expect(aug11?.ctl).toBeCloseTo(30 / 42);
     expect(aug11?.atl).toBeCloseTo(30 / 7);
+    expect(aug11?.tsb).toBeCloseTo(30 / 42 - 30 / 7);
+    expect(points.every((point) => point.tsb === point.ctl - point.atl)).toBe(true);
     expect(planLoadAxisMax(points)).toBeGreaterThanOrEqual(30);
   });
 

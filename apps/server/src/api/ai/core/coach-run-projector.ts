@@ -167,7 +167,7 @@ export class CoachRunProjector {
       this.toolNameByCallId.set(event.toolCallId, event.toolName);
     }
     // Repeated status snapshots must not manufacture duplicate work.
-    if (previous?.status === event.status) return;
+    if (previous?.status === event.status && JSON.stringify(previous.planning) === JSON.stringify(event.planning)) return;
     const terminal = !['queued', 'running', 'waiting'].includes(event.status);
     const mutationInvocation = event.key.startsWith(COACH_MUTATION_ACTIVITY_PREFIX);
     const retrying = mutationInvocation && previous?.status === 'failed' && event.status === 'running';
@@ -188,6 +188,8 @@ export class CoachRunProjector {
       revision: (previous?.revision ?? 0) + 1,
       kind: event.kind,
       labelKey: event.labelKey,
+      ...(event.planning ? { planning: event.planning } : {}),
+      ...(event.calendarEdit ? { calendarEdit: event.calendarEdit } : {}),
       status: event.status,
       ...(publicSummary ? { publicSummary } : {}),
       ...(event.toolName ? { toolName: event.toolName } : {}),
@@ -254,6 +256,8 @@ export class CoachRunProjector {
     now = new Date().toISOString(),
   ): CoachUiChunk[] {
     this.out = [];
+    if (event.type === 'plan_generation')
+      this.upsert('coach-plan-generation', `${this.run.runId}:calendar`, event.generation);
     if (
       event.type === 'user' ||
       (event.type === 'assistant' &&

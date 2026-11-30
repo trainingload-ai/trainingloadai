@@ -38,6 +38,7 @@ import { FreeformWorkoutCodec } from '@/api/workout/codecs/freeform-workout.code
 import { WorkoutService } from '@/api/workout/workout.service';
 import { PlanLoadEstimatorService } from '@/api/plan/plan-load-estimator.service';
 import type { AiToolContext } from '../tool.types';
+import type { PlanScheduleCheckpoint } from '../plan-schedule-state';
 import {
   buildHistoryMessages,
   sanitizeStoredCoachMessageForClient,
@@ -1175,6 +1176,62 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
       }),
     ).rejects.toThrow('safely retried');
     expect(await prisma.coachRunAttempt.count()).toBe(2);
+  });
+
+  it('retains a private weekly checkpoint across retry and fences stale or cancelled attempts', async () => {
+    const handle = (await store.begin(startArgs())).handle!;
+    const { runId, attemptId } = handle.projector.run;
+    const checkpoint: PlanScheduleCheckpoint = {
+      version: 1, evidenceRevision: 'facts-v1', calendarBound: true,
+      binding: { assessmentId: 'assessment', startDate: '2099-11-23' },
+      assessment: {
+        assessmentId: 'assessment', skillName: 'plan-builder', status: 'READY',
+        goalSummary: 'A private training goal',
+        constraints: { periodWeeks: 1, maxTrainingDaysPerWeek: 1, maxDailyMinutes: 45, requiredSports: ['RUN'], strengthPreference: 'EXCLUDE' },
+        weekTargets: [{ weekIndex: 1, phase: 'BASE', focus: 'Easy training', trainingDays: { min: 1, max: 1 }, durationMinutes: { min: 25, max: 35 } }],
+        phases: [{ name: 'Base', startWeek: 1, endWeek: 1, purpose: 'Build consistency' }],
+      },
+    };
+    await store.savePlanSchedule({ userId: 'athlete', runId, attemptId, checkpoint });
+    expect(await store.loadPlanSchedule('athlete', handle.sessionId, runId)).toEqual(checkpoint);
+    expect(await store.loadPlanSchedule('intruder', handle.sessionId, runId)).toBeUndefined();
+    expect(await store.loadPlanSchedule('athlete', 'other-session', runId)).toBeUndefined();
+    handle.projector.finish('failed');
+    await store.checkpoint(handle, 'failed');
+    const resumed = (await store.begin({
+      ...startArgs(),
+      command: { kind: 'retry', runId, attemptId, requestId: randomUUID() },
+    })).handle!;
+    expect(await store.loadPlanSchedule('athlete', handle.sessionId, runId)).toEqual(checkpoint);
+    await expect(store.savePlanSchedule({ userId: 'athlete', runId, attemptId, checkpoint })).rejects.toThrow('ownership changed');
+    await store.cancel('athlete', runId, resumed.projector.run.attemptId);
+    await expect(store.savePlanSchedule({ userId: 'athlete', runId, attemptId: resumed.projector.run.attemptId, checkpoint })).rejects.toThrow('ownership changed');
+  });
+
+  it('restores only the immediate same-owner conversation plan and projects accepted courses without private evidence', async () => {
+    const first=(await store.begin(startArgs())).handle!;
+    const checkpoint: PlanScheduleCheckpoint={version:1,evidenceRevision:'facts-v1',calendarBound:true,
+      binding:{assessmentId:'assessment',startDate:'2099-11-23',calendarTimeZone:'Asia/Shanghai'},
+      assessment:{assessmentId:'assessment',skillName:'plan-builder',status:'READY',goalSummary:'Goal',executionNotes:['PRIVATE_EVIDENCE'],
+        constraints:{periodWeeks:1,maxTrainingDaysPerWeek:1,maxDailyMinutes:45,requiredSports:['RUN'],strengthPreference:'EXCLUDE'},
+        weekTargets:[{weekIndex:1,phase:'BASE',focus:'Easy',trainingDays:{min:1,max:1},durationMinutes:{min:25,max:35}}],
+      },
+    };
+    await store.savePlanSchedule({userId:'athlete',runId:first.projector.run.runId,attemptId:first.projector.run.attemptId,checkpoint});
+    first.projector.finish('failed');await store.checkpoint(first,'failed');
+    await prisma.coachRun.update({where:{id:first.projector.run.runId},data:{startedAt:new Date(Date.now()-1000)}});
+    const next=(await store.begin(startArgs())).handle!;
+    expect(await store.loadPreviousPlanSchedule('athlete','session',next.projector.run.runId)).toEqual(checkpoint);
+    expect(await store.loadPreviousPlanSchedule('intruder','session',next.projector.run.runId)).toBeUndefined();
+    expect(await store.loadPreviousPlanSchedule('athlete','other-session',next.projector.run.runId)).toBeUndefined();
+    const history=await store.planGenerationHistory('athlete','session');
+    expect(history.get(first.projector.run.messageId)).toMatchObject({completedThroughWeek:0,calendarTimeZone:'Asia/Shanghai'});
+    expect(JSON.stringify([...history.values()])).not.toContain('PRIVATE_EVIDENCE');
+    expect((await store.planGenerationHistory('intruder','session')).size).toBe(0);
+    next.projector.finish('completed');await store.checkpoint(next,'completed');
+    await prisma.coachRun.update({where:{id:next.projector.run.runId},data:{startedAt:new Date(Date.now()-500)}});
+    const third=(await store.begin(startArgs())).handle!;
+    expect(await store.loadPreviousPlanSchedule('athlete','session',third.projector.run.runId)).toBeUndefined();
   });
 
   it('reconciles a legacy cancelled run and its still-running attempt to the same terminal state', async () => {

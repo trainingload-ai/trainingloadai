@@ -51,6 +51,10 @@ export type JsonSchemaObject = {
 };
 
 export type AiToolContext = {
+  planScheduling?: import('./plan-schedule-state').PlanScheduleState;
+  /** The internal planner submits exactly one original plan week. */
+  planWeekTask?: { weekIndex: number };
+  planGenerationFirst?: boolean;
   calendarScheduleOnly?: boolean;
   planQuestionReview?: import('./coach-plan-question-review').PlanQuestionReview;
   healthData?: HealthDataQueryService;
@@ -84,6 +88,7 @@ export type AiToolContext = {
       completedWindows: number;
       draft: CoachPlanDraftData;
       templates: Record<string, unknown>[];
+      reviews?: Record<number, { review: string; durationReview?: string }>;
     };
     rejectedRecoveryPrescriptions?: Map<number, string>;
     rejectedDraft?: {
@@ -97,13 +102,16 @@ export type AiToolContext = {
       assessmentId: string;
       skillName?: string;
       goalSummary?: string;
+      designSummary?: string;
+      executionNotes?: string[];
+      evidence?: Array<{ source: string; summary: string }>;
       status: 'READY' | 'NEEDS_INPUT' | 'NEEDS_ADJUSTMENT';
       weekTargets?: PlanWeekTarget[];
       phases?: PlanPhaseTarget[];
       constraints: {
         periodWeeks: number;
         maxTrainingDaysPerWeek: number;
-        maxDailyMinutes: number;
+        maxDailyMinutes?: number;
         maxMinutesByIsoWeekday?: PlanQualityContract['maxMinutesByIsoWeekday'];
         fixedTrainingWeekdays?: number[];
         raceDiscipline?: 'RUN' | 'TRIATHLON' | 'CYCLING' | 'SWIM';
@@ -182,6 +190,8 @@ export type AiToolContext = {
    * 训练计划写路径（关联活动 ↔ 计划课；mutation 工具使用）
    */
   planService: PlanService;
+  calendarDrafts?: import('@/api/plan/application/plan-calendar-draft.service').PlanCalendarDraftService;
+  calendarPreviewFailures?: Map<string, number>;
   /**
    * 计划表只读查询（禁止 tool 直读 Plan 表）
    */
@@ -242,6 +252,7 @@ export type AiToolContext = {
   onActivity?: (
     event: import('@shared/ai-coach-run-contract').CoachActivityEvent,
   ) => Promise<void>;
+  onPlanGeneration?: (generation: import('@shared/coach-plan-generation').CoachPlanGeneration) => Promise<void>;
   /**
    * 当前执行的 OpenAI `tool_calls[].id`（orchestrator 在每次 `execute` 前浅拷贝 ctx 时写入；供 mutation 入账关联 messageId）
    */
@@ -362,6 +373,8 @@ export type AiToolDef<Input extends object = object, Output = unknown> = {
    * 成本等级：用于后续做权限/预算控制（例如高成本工具限制调用频率）
    */
   cost: 'low' | 'medium' | 'high';
+  /** The tool owns a bounded model task; its execution is outside the parent model's time budget. */
+  executesModelTask?: boolean;
   /**
    * 工具分类（read/draft/mutation）。
    * 默认推断：未声明时按 isReadOnly 推断（true → read，false → mutation）。

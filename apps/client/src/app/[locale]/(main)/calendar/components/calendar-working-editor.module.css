@@ -1,0 +1,29 @@
+.calendar [data-calendar-change="after"] {
+  animation: calendar-edit-enter 280ms ease-out both;
+}
+@keyframes calendar-edit-enter {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar [data-calendar-change="after"] {
+    animation: none;
+  }
+}
+
+.calendar [data-calendar-action="delete"] {
+  opacity: 0.55;
+}
+.calendar [data-calendar-action="delete"] [data-calendar-workout-title] {
+  text-decoration: line-through;
+}
+.calendar [data-calendar-action="skip"] {
+  opacity: 0.7;
+  filter: grayscale(0.35);
+}

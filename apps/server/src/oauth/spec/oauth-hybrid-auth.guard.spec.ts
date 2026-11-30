@@ -364,6 +364,13 @@ describe('OAuthHybridAuthGuard', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('requires plan read scope for the cross-conversation working draft list', async () => {
+    const { auth, bearer, guard } = createGuard();
+    auth.api.getSession.mockResolvedValueOnce(null);
+    bearer.verifyRequest.mockResolvedValueOnce({user:{id:'user-1',name:null,email:null,emailVerified:false},clientId:null,audience:null,scopes:['activity:read']});
+    await expect(guard.canActivate(context({headers:{authorization:'Bearer token'},method:'GET',path:'/calendar-working-drafts'}))).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('throws unauthorized when neither session nor bearer identity exists', async () => {
     const { auth, bearer, guard } = createGuard();
     auth.api.getSession.mockResolvedValueOnce(null);

@@ -242,6 +242,7 @@ describe('START card history readback', () => {
     };
     const service = Object.create(AiService.prototype) as AiService;
     Object.assign(service, {
+      coachRuns: { planGenerationHistory: async () => new Map() },
       prisma: {
         aiCoachSession: { findUnique: async () => ({ lang: 'en' }) },
         aiCoachMessage: {

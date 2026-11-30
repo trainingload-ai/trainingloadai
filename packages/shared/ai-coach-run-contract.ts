@@ -1,3 +1,6 @@
+import { isCalendarDraftActivity, type CalendarDraftActivity } from './plan-calendar-draft';
+import { isCoachPlanGeneration, type CoachPlanGeneration } from './coach-plan-generation';
+
 /** Public execution history. Never put provider reasoning or raw tool output here. */
 export type CoachRunStatus =
   | "running"
@@ -23,6 +26,23 @@ export type CoachActivityKind =
   | "narration"
   | "artifact"
   | "recovery";
+
+export type CoachPlanStage = "conditions" | "direction" | "feasibility" | "reassessment" | "weekly" | "draft" | "explanation";
+export type CoachPlanProgress = {
+  stage: CoachPlanStage;
+  currentWeek?: number;
+  totalWeeks?: number;
+  outcome?: "ready" | "needs_input" | "needs_adjustment";
+  adjusting?: boolean;
+};
+
+export function isCoachPlanProgress(value: unknown): value is CoachPlanProgress {
+  return isRecord(value) && ["conditions", "direction", "feasibility", "reassessment", "weekly", "draft", "explanation"].includes(String(value.stage)) &&
+    [value.currentWeek, value.totalWeeks].every((v) => v === undefined || (typeof v === "number" && Number.isInteger(v) && v > 0)) &&
+    (value.currentWeek === undefined || value.totalWeeks === undefined || Number(value.currentWeek) <= Number(value.totalWeeks)) &&
+    (value.outcome === undefined || ["ready", "needs_input", "needs_adjustment"].includes(String(value.outcome))) &&
+    (value.adjusting === undefined || typeof value.adjusting === "boolean");
+}
 
 export type CoachRunMetadata = {
   schemaVersion: 2;
@@ -55,6 +75,8 @@ export type CoachActivity = {
   kind: CoachActivityKind;
   status: CoachActivityStatus;
   labelKey: string;
+  planning?: CoachPlanProgress;
+  calendarEdit?: CalendarDraftActivity;
   toolName?: string;
   /** Canonical registry name only; never skill prompts or model arguments. */
   skillName?: string;
@@ -111,6 +133,7 @@ export type CoachTextSegment = {
 };
 
 export type CoachRunDataParts = {
+  "coach-plan-generation": CoachPlanGeneration;
   "coach-run": CoachRunSnapshot;
   "coach-activity": CoachActivity;
   "coach-interaction": CoachInteractionSnapshot;
@@ -123,6 +146,8 @@ export type CoachActivityEvent = {
   kind: CoachActivityKind;
   status: CoachActivityStatus;
   labelKey: string;
+  planning?: CoachPlanProgress;
+  calendarEdit?: CalendarDraftActivity;
   toolName?: string;
   skillName?: string;
   toolCallId?: string;
@@ -249,6 +274,8 @@ export function isCoachActivity(value: unknown): value is CoachActivity {
       "skipped",
     ].includes(String(value.status)) &&
     typeof value.labelKey === "string" &&
+    optional(value.planning, isCoachPlanProgress) &&
+    optional(value.calendarEdit, isCalendarDraftActivity) &&
     optional(value.display, (v) => v === "hidden") &&
     optional(
       value.publicSummary,
@@ -315,6 +342,7 @@ export function isCoachTextSegment(value: unknown): value is CoachTextSegment {
 }
 
 export const coachRunPartValidators = {
+  "data-coach-plan-generation": isCoachPlanGeneration,
   "data-coach-run": isCoachRunSnapshot,
   "data-coach-activity": isCoachActivity,
   "data-coach-interaction": isCoachInteraction,
@@ -329,6 +357,7 @@ export function isValidCoachRunPart(part: unknown): boolean {
 }
 
 export const COACH_RUN_PART_TYPES = new Set([
+  "data-coach-plan-generation",
   "data-coach-run",
   "data-coach-activity",
   "data-coach-interaction",

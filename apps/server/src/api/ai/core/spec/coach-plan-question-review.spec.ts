@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import type { AskUserQuestionItem } from '@shared/ai-coach-schema';
 import {
   changedPlanQuestionEvidence,
+  reviewRemainingQuestions,
   reviewPlanQuestionsBeforeDelivery,
   type PlanQuestionReview,
 } from '../coach-plan-question-review';
@@ -96,6 +97,13 @@ async function collect(stream: AsyncIterable<CoachQueryYield>) {
 }
 
 describe('plan question review', () => {
+  it('keeps a complete eight-question batch after the fact refresh', () => {
+    const questions = Array.from({ length: 8 }, (_, index) => ({ ...baseline, id: `gap-${index}` }));
+    expect(reviewRemainingQuestions({
+      questions,
+      decisions: questions.map(({ id }) => ({ id, outcome: 'KEEP', reason: 'Still needed.' })),
+    }, questions)).toEqual(questions);
+  });
   it('reassesses the original set and delivers only the still-needed preference with its original wording and options', async () => {
     const ctx = context();
     const review = {

@@ -111,6 +111,29 @@
 [data-desktop-self-host="true"] .desktop-coach-question-dock {
   padding-bottom: 20px;
 }
+.desktop-coach-conversation {
+  --coach-message-top-fade-height: 16px;
+  padding-top: 0;
+}
+.desktop-coach-message-viewport {
+  /* Mask the content itself so the edge follows the current surface in either theme. */
+  --desktop-coach-message-mask: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--coach-message-top-fade-height)
+  );
+  -webkit-mask-image: var(--desktop-coach-message-mask);
+  mask-image: var(--desktop-coach-message-mask);
+  scroll-padding-top: var(--coach-message-top-fade-height);
+}
+.desktop-coach-message-content {
+  padding-top: var(--coach-message-top-fade-height);
+}
+@media (min-width: 640px) {
+  .desktop-coach-conversation {
+    --coach-message-top-fade-height: 24px;
+  }
+}
 [data-desktop-self-host="true"] .desktop-coach-conversation {
   --desktop-coach-fade-height: 32px;
   padding-bottom: 0;
@@ -119,6 +142,10 @@
   /* Ease both ends of the fade so text does not meet a visible horizontal edge. */
   --desktop-coach-message-mask: linear-gradient(
     to bottom,
+    transparent,
+    hsl(var(--black) / 0.23) calc(var(--coach-message-top-fade-height) * 0.3),
+    hsl(var(--black) / 0.77) calc(var(--coach-message-top-fade-height) * 0.7),
+    hsl(var(--black)) var(--coach-message-top-fade-height),
     hsl(var(--black)) calc(100% - var(--desktop-coach-fade-height)),
     hsl(var(--black) / 0.96) calc(100% - 28px),
     hsl(var(--black) / 0.77) calc(100% - 22px),

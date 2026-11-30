@@ -25,6 +25,37 @@ function fixture() {
 }
 
 describe('Coach run projection', () => {
+  it('streams and replays one latest accepted calendar without adding provider history', async () => {
+    const p = fixture();
+    const generation = {version:1 as const,assessmentId:'assessment',startDate:'2026-11-30',calendarTimeZone:'Asia/Shanghai',
+      periodWeeks:44,completedThroughWeek:0,draft:{title:'Plan',periodWeeks:44,workouts:[]}};
+    const chunks = [...p.start(), ...p.consume({type:'plan_generation',generation}),
+      ...p.consume({type:'plan_generation',generation:{...generation,completedThroughWeek:2}}), ...p.finish('failed')];
+    let last: CoachUiMessage;
+    for await (const message of readUIMessageStream<CoachUiMessage>({stream:new ReadableStream({
+      start(controller) {chunks.forEach(chunk=>controller.enqueue(chunk));controller.close();},
+    })})) last=message;
+    expect(last!.parts.filter(part=>part.type==='data-coach-plan-generation')).toEqual([
+      expect.objectContaining({id:'run-1:calendar',data:expect.objectContaining({completedThroughWeek:2})}),
+    ]);
+    const envelope=p.envelope().message;
+    expect(coachSnapshotChunks(p.message.id,envelope)).toContainEqual(expect.objectContaining({
+      type:'data-coach-plan-generation',data:expect.objectContaining({completedThroughWeek:2}),
+    }));
+    expect(sanitizeStoredCoachMessageForClient(envelope)).toMatchObject(last!);
+    expect(envelope.providerHistory).toEqual([]);
+  });
+  it('updates weekly progress on a running activity without changing its start time', () => {
+    const projector=fixture();
+    const base={key:'tool:weekly',kind:'tool' as const,status:'running' as const,labelKey:'tool',toolName:'plan.build_schedule'};
+    projector.consume({type:'activity',activity:{...base,planning:{stage:'weekly',currentWeek:1,totalWeeks:16}}});
+    const before=[...projector.activities.values()][0];
+    projector.consume({type:'activity',activity:{...base,planning:{stage:'weekly',currentWeek:6,totalWeeks:16}}});
+    const after=[...projector.activities.values()][0];
+    expect(after.planning?.currentWeek).toBe(6);
+    expect(after.startedAt).toBe(before.startedAt);
+    expect(projector.activities.size).toBe(1);
+  });
   it.each(['completed', 'failed'] as const)(
     'keeps physical failures private until the final %s outcome, including replay',
     async (outcome) => {

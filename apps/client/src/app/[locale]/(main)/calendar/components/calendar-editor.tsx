@@ -1,4 +1,5 @@
 "use client";
+import { CalendarWorkingEditor } from "./calendar-working-editor";
 
 import {
   useImperativeHandle,
@@ -44,7 +45,11 @@ import {
   useCalendarAdjustment,
   usePublishCalendarAdjustment,
 } from "./use-calendar-adjustments";
-import { CalendarAdjustmentControls, CalendarAdjustmentRecoveryOverlay, CalendarAdjustmentUnavailableNotice } from "./calendar-adjustment-controls";
+import {
+  CalendarAdjustmentControls,
+  CalendarAdjustmentRecoveryOverlay,
+  CalendarAdjustmentUnavailableNotice,
+} from "./calendar-adjustment-controls";
 import { CalendarScheduleReloadOverlay } from "./calendar-schedule-reload-overlay";
 import {
   calendarDraftEdits,
@@ -53,7 +58,7 @@ import {
   type CalendarEditDraft,
 } from "./calendar-edit-draft";
 
-export function CalendarEditor({
+function VersionedCalendarEditor({
   planId,
   initialDate,
   presentation: originalPresentation,
@@ -96,9 +101,11 @@ export function CalendarEditor({
   const recoveryKeys = versioned && calendarAdjustmentRecoveryKeys(versioned);
   const recoveryBlocked = recoveryKeys?.length === 0;
   const [reloadedVersionId, setReloadedVersionId] = useState<string>();
-  const needsScheduleReload = recoveryBlocked && versioned?.versionId !== reloadedVersionId;
+  const needsScheduleReload =
+    recoveryBlocked && versioned?.versionId !== reloadedVersionId;
   const showAdjustmentControls = Boolean(
-    versioned && !recoveryBlocked &&
+    versioned &&
+    !recoveryBlocked &&
     (showInitialControls ||
       versioned.isVersioned ||
       versioned.state !== CalendarAdjustmentState.Ready),
@@ -120,7 +127,8 @@ export function CalendarEditor({
     conflicts: ReturnType<typeof refreshCalendarEditDraft>["conflicts"];
     versionChanged?: true;
   }>();
-  const showReloadOverlay = needsScheduleReload || Boolean(recoveryKeys?.length) || reloadPrompt;
+  const showReloadOverlay =
+    needsScheduleReload || Boolean(recoveryKeys?.length) || reloadPrompt;
   const [confirmClose, setConfirmClose] = useState(false);
   const mutationKey = ["calendar-edits", planId, versionedId];
   const editing = useIsMutating({ mutationKey });
@@ -183,15 +191,30 @@ export function CalendarEditor({
       ? (await adjustmentQuery.refetch({ throwOnError: true })).data
       : undefined;
     if (draft) {
-      const versionChanged = draft.baseVersionId && next &&
-        (next.versionId !== draft.baseVersionId || next.state !== CalendarAdjustmentState.Ready);
+      const versionChanged =
+        draft.baseVersionId &&
+        next &&
+        (next.versionId !== draft.baseVersionId ||
+          next.state !== CalendarAdjustmentState.Ready);
       if (versionChanged) {
-        onDraftChange((current) => current?.batchId === draft.batchId ? null : current);
+        onDraftChange((current) =>
+          current?.batchId === draft.batchId ? null : current,
+        );
         setRollback({ conflicts: [], versionChanged: true });
       } else {
-        const refreshed = refreshCalendarEditDraft(draft, workouts, crypto.randomUUID());
-        onDraftChange((current) => current?.batchId === draft.batchId ? refreshed.draft : current);
-        setRollback(refreshed.conflicts.length ? { conflicts: refreshed.conflicts } : undefined);
+        const refreshed = refreshCalendarEditDraft(
+          draft,
+          workouts,
+          crypto.randomUUID(),
+        );
+        onDraftChange((current) =>
+          current?.batchId === draft.batchId ? refreshed.draft : current,
+        );
+        setRollback(
+          refreshed.conflicts.length
+            ? { conflicts: refreshed.conflicts }
+            : undefined,
+        );
       }
     }
     mutation.reset();
@@ -259,11 +282,18 @@ export function CalendarEditor({
         {rollback && (
           <div className="mb-2 space-y-1 rounded-md bg-muted/60 px-3 py-2 text-sm">
             <p>{t("recovery.localDraftRolledBack")}</p>
-            {rollback.versionChanged && <p className="text-muted-foreground">{t("adjustmentStates.SUPERSEDED")}</p>}
+            {rollback.versionChanged && (
+              <p className="text-muted-foreground">
+                {t("adjustmentStates.SUPERSEDED")}
+              </p>
+            )}
             {rollback.conflicts.length > 0 && (
               <ul className="max-h-24 space-y-1 overflow-y-auto text-muted-foreground">
                 {rollback.conflicts.map(({ key, name, reason }) => (
-                  <li key={key}>{name || tCalendar("plannedTraining")} · {t(`adjustmentConflicts.${reason}`)}</li>
+                  <li key={key}>
+                    {name || tCalendar("plannedTraining")} ·{" "}
+                    {t(`adjustmentConflicts.${reason}`)}
+                  </li>
                 ))}
               </ul>
             )}
@@ -296,39 +326,55 @@ export function CalendarEditor({
           planId={planId}
           inlineWorkoutEditor={inlineWorkoutEditor}
           presentation={presentation}
-          renderScheduleOverlay={showReloadOverlay ? (reloadSchedule) => {
-            if (needsScheduleReload && versioned) return (
-              <CalendarScheduleReloadOverlay
-                onReload={reloadSchedule}
-                onReloaded={() => {
-                  if (draft) onDraftChange((current) => current?.batchId === draft.batchId ? null : current);
-                  setReloadedVersionId(versioned.versionId);
-                  setReloadPrompt(false);
-                }}
-              >
-                <CalendarAdjustmentUnavailableNotice adjustment={versioned} className="space-y-2" />
-                {draft && <p>{t("recovery.localDraftWillBeRolledBack")}</p>}
-              </CalendarScheduleReloadOverlay>
-            );
-            if (recoveryKeys?.length && versioned) return (
-              <CalendarAdjustmentRecoveryOverlay
-                key={versioned.versionId}
-                adjustment={versioned}
-                reloadSchedule={reloadSchedule}
-                onReloaded={() => setReloadPrompt(Boolean(draft))}
-              />
-            );
-            return (
-              <CalendarScheduleReloadOverlay
-                title={t("adjustmentStates.STALE")}
-                retryDraft
-                onReload={() => loadLatestSchedule(reloadSchedule)}
-                onReloaded={() => setReloadPrompt(false)}
-              >
-                <p>{t("batchConflict")}</p>
-              </CalendarScheduleReloadOverlay>
-            );
-          } : undefined}
+          renderScheduleOverlay={
+            showReloadOverlay
+              ? (reloadSchedule) => {
+                  if (needsScheduleReload && versioned)
+                    return (
+                      <CalendarScheduleReloadOverlay
+                        onReload={reloadSchedule}
+                        onReloaded={() => {
+                          if (draft)
+                            onDraftChange((current) =>
+                              current?.batchId === draft.batchId
+                                ? null
+                                : current,
+                            );
+                          setReloadedVersionId(versioned.versionId);
+                          setReloadPrompt(false);
+                        }}
+                      >
+                        <CalendarAdjustmentUnavailableNotice
+                          adjustment={versioned}
+                          className="space-y-2"
+                        />
+                        {draft && (
+                          <p>{t("recovery.localDraftWillBeRolledBack")}</p>
+                        )}
+                      </CalendarScheduleReloadOverlay>
+                    );
+                  if (recoveryKeys?.length && versioned)
+                    return (
+                      <CalendarAdjustmentRecoveryOverlay
+                        key={versioned.versionId}
+                        adjustment={versioned}
+                        reloadSchedule={reloadSchedule}
+                        onReloaded={() => setReloadPrompt(Boolean(draft))}
+                      />
+                    );
+                  return (
+                    <CalendarScheduleReloadOverlay
+                      title={t("adjustmentStates.STALE")}
+                      retryDraft
+                      onReload={() => loadLatestSchedule(reloadSchedule)}
+                      onReloaded={() => setReloadPrompt(false)}
+                    >
+                      <p>{t("batchConflict")}</p>
+                    </CalendarScheduleReloadOverlay>
+                  );
+                }
+              : undefined
+          }
           canEdit={canEdit}
           onEdit={async (workout, payload) => {
             if (canEdit(workout))
@@ -368,7 +414,10 @@ export function CalendarEditor({
             },
           }}
           renderActions={
-            !showReloadOverlay && ((!recoveryBlocked && draft) || showAdjustmentControls || legacyActions)
+            !showReloadOverlay &&
+            ((!recoveryBlocked && draft) ||
+              showAdjustmentControls ||
+              legacyActions)
               ? () => (
                   <>
                     {draft && !recoveryBlocked ? (
@@ -406,7 +455,8 @@ export function CalendarEditor({
                         <CalendarAdjustmentControls
                           adjustment={versioned}
                           onOpenRecovery={(state) => {
-                            if (state === CalendarAdjustmentState.Ready) setReloadPrompt(true);
+                            if (state === CalendarAdjustmentState.Ready)
+                              setReloadPrompt(true);
                           }}
                         />
                       </div>
@@ -474,4 +524,18 @@ export function CalendarEditor({
       </AlertDialog>
     </div>
   );
+}
+
+export function CalendarEditor(
+  props: Parameters<typeof VersionedCalendarEditor>[0] & {
+    showStatus?: boolean;
+    onSaveDraft?: (
+      draft: import("@shared/plan-calendar-draft").CalendarWorkingDraft,
+    ) => Promise<void>;
+    coachRunning?: boolean;
+  },
+) {
+  if (!props.adjustmentId && !props.presentation)
+    return <CalendarWorkingEditor {...props} />;
+  return <VersionedCalendarEditor {...props} />;
 }

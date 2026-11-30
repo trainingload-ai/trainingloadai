@@ -1,3 +1,4 @@
+import { coachPlanToolProgress } from './coach-plan-progress';
 import { readPlanScheduleIssues } from '@/api/plan/application/plan-schedule-error';
 import {
   jsonSchema,
@@ -39,6 +40,8 @@ const logger = new Logger('CoachAiSdkTools');
 const UI_SURFACE_TOOL_NAMES = new Set([
   'ask_user_question',
   'plan_stage_phase',
+  'submit_plan_week',
+  'plan_build_schedule',
   'present_coach_plan_draft',
   'present_plan_workout_adjustment_draft',
   'present_training_visualization',
@@ -48,6 +51,8 @@ const UI_SURFACE_VALIDATION_LOG_PREVIEW_CHARS = 8_000;
 const AUDITED_PLAN_TOOLS = new Set([
   'plan_suitability_assess',
   'plan_stage_phase',
+  'submit_plan_week',
+  'plan_build_schedule',
   'present_coach_plan_draft',
   'present_plan_workout_adjustment_draft',
   'present_independent_workout_draft',
@@ -576,7 +581,7 @@ async function executeCoachTool(args: {
 export function createAiSdkCoachTools(args: {
   tools: AiToolDef[];
   ctx: AiToolContext;
-  canExecute?: () => boolean;
+  canExecute?: (providerToolName: string) => boolean;
 }): ToolSet {
   const { tools, ctx } = args;
   let unsafeQueue: Promise<unknown> = Promise.resolve();
@@ -625,7 +630,7 @@ export function createAiSdkCoachTools(args: {
       },
       execute: async (input: unknown, options: ToolExecutionOptions) => {
         // Defense in depth: a provider may hallucinate a disabled tool call.
-        if (args.canExecute?.() === false)
+        if (args.canExecute?.(providerToolName) === false)
           return {
             error: 'Tools are disabled during final delivery',
             stage: 'delivery',
@@ -654,6 +659,7 @@ export function createAiSdkCoachTools(args: {
           labelKey: toolDef.name === 'skill.activate' ? 'skill' : 'tool',
           toolCallId: options.toolCallId,
           toolName: toolDef.name,
+          planning: coachPlanToolProgress(ctx, toolDef.name),
           ...skillIdentity(toolDef.name, inputRecord),
           mutation: toolDef.isReadOnly === false || toolDef.kind === 'mutation',
         };
@@ -700,6 +706,7 @@ export function createAiSdkCoachTools(args: {
           await ctx.onActivity?.({
             ...event,
             status: failed ? 'failed' : 'completed',
+            planning: coachPlanToolProgress(ctx, toolDef.name, !failed),
             ...(failed
               ? {
                   failure: {

@@ -1,11 +1,35 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as testingRender,
+  screen,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { TrainingVisualizationV1 } from "@shared/training-visualization";
 import zhMessages from "../../../../../../../packages/messages/client-core/zh.json";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TrainingVisualizationCard } from "./training-visualization-card";
 import { CoachChartPreviewContext } from "./coach-preview-panel";
+
+vi.mock("@/api/v2-activities", () => ({
+  getActivityTimeline: vi.fn(async () => ({
+    items: [],
+    nextCursor: null,
+    totalActivities: 0,
+  })),
+}));
+function render(ui: ReactElement) {
+  return testingRender(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      {ui}
+    </QueryClientProvider>,
+  );
+}
 
 vi.mock("recharts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("recharts")>();
@@ -116,30 +140,52 @@ describe("TrainingVisualizationCard", () => {
   it("shows the measured duration and opens the selected measure from a historical card", () => {
     const openChart = vi.fn();
     const card: TrainingVisualizationV1 = {
-      ...fixture(), rows: [], observedAt: "2026-09-30T12:00:00Z", detail: {},
-      series: [{ key: "AVG_HEART_RATE", unit: "bpm" }, { key: "AVG_POWER", unit: "W" }],
+      ...fixture(),
+      rows: [],
+      observedAt: "2026-09-30T12:00:00Z",
+      detail: {},
+      series: [
+        { key: "AVG_HEART_RATE", unit: "bpm" },
+        { key: "AVG_POWER", unit: "W" },
+      ],
       summary: { AVG_HEART_RATE: 142.5, AVG_POWER: null },
       provenance: {
         ...fixture().provenance,
         coverage: { AVG_HEART_RATE: 0.667, AVG_POWER: 0 },
-        coverageDetails: { AVG_HEART_RATE: { known: 40, total: 60, unit: "min" } },
+        coverageDetails: {
+          AVG_HEART_RATE: { known: 40, total: 60, unit: "min" },
+        },
       },
     };
     render(
-      <NextIntlClientProvider locale="zh" messages={zhMessages} timeZone="Asia/Shanghai">
+      <NextIntlClientProvider
+        locale="zh"
+        messages={zhMessages}
+        timeZone="Asia/Shanghai"
+      >
         <CoachChartPreviewContext.Provider value={openChart}>
-          <TrainingVisualizationCard payload={card} chartRef={{ messageId: "message", deliveryId: "delivery" }} />
+          <TrainingVisualizationCard
+            payload={card}
+            chartRef={{ messageId: "message", deliveryId: "delivery" }}
+          />
         </CoachChartPreviewContext.Provider>
       </NextIntlClientProvider>,
     );
     expect(screen.getByText(/40\/60.*覆盖率 67%/)).toBeVisible();
-    const heartRate = screen.getByRole("button", { name: /查看图表 · 平均心率/ });
+    const heartRate = screen.getByRole("button", {
+      name: /查看图表 · 平均心率/,
+    });
     expect(heartRate).toHaveTextContent("142.5 bpm");
     expect(screen.queryByRole("button", { name: /平均功率/ })).toBeNull();
     fireEvent.click(heartRate);
-    expect(openChart).toHaveBeenCalledWith(expect.objectContaining({
-      deliveryId: "delivery", messageId: "message", measure: "AVG_HEART_RATE",
-    }), card.title);
+    expect(openChart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deliveryId: "delivery",
+        messageId: "message",
+        measure: "AVG_HEART_RATE",
+      }),
+      card.title,
+    );
   });
 
   it("rejects an unversioned arbitrary chart payload", () => {
@@ -251,7 +297,7 @@ describe("TrainingVisualizationCard", () => {
     ).toBeVisible();
   });
 
-  it("samples dense chart geometry while retaining every returned table row", () => {
+  it("samples dense chart geometry while retaining metric history rows", () => {
     const rows = Array.from({ length: 200 }, (_, index) => ({
       key: `day-${index + 1}`,
       label: `D${index + 1}`,
@@ -264,6 +310,7 @@ describe("TrainingVisualizationCard", () => {
       series: [{ key: "DAILY_LOAD", unit: "load" }],
       rows,
       summary: { DAILY_LOAD: 200 },
+      provenance: { ...fixture().provenance, source: "METRICS" },
     };
     render(
       <NextIntlClientProvider
@@ -277,7 +324,7 @@ describe("TrainingVisualizationCard", () => {
 
     expect(
       screen.getByText(
-        "图表抽样显示 160/200 个数据点；数据表保留此次返回的全部行。",
+        "图表抽样显示 160/200 个数据点。",
       ),
     ).toBeVisible();
     expect(screen.getByText("1–20 / 共 200 条")).toBeInTheDocument();

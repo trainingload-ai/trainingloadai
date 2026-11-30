@@ -57,9 +57,11 @@ import {
   CoachConversationDialogContent,
   CoachConversationLayout,
   CoachPlanDraftPreviewContext,
+  CoachPlanGenerationPreviewContext,
   CoachPreviewPanel,
   CoachSchedulePreviewContext,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import { CoachPlanGenerationCalendar } from "@/app/[locale]/(main)/ai-coach/coach-plan-generation-calendar";
 import { CoachDraftCalendar, CoachEditableCalendar } from "@/app/[locale]/(main)/ai-coach/coach-conversation-workspace";
 import { CoachReadViewProvider, useCoachReadTabs } from "@/app/[locale]/(main)/ai-coach/coach-read-workspace";
 import {
@@ -688,6 +690,7 @@ export function CalendarMoveWorkspace({
   return (
     <CoachReadViewProvider read={read}>
     <CoachSchedulePreviewContext.Provider value={previewContext}>
+      <CoachPlanGenerationPreviewContext.Provider value={id => workspace.openFromCard("plan-generation-calendar", id)}>
       <CoachPlanDraftPreviewContext.Provider
         value={(id) => workspace.openFromCard("plan-draft-calendar", id)}
       >
@@ -882,6 +885,10 @@ export function CalendarMoveWorkspace({
                               />
                             ),
                           };
+                        if (artifact.kind === "plan-generation-calendar") return {
+                          id:key,kind:artifact.kind,fillHeight:true,label:artifact.generation.draft.title,
+                          content:<CoachPlanGenerationCalendar generation={artifact.generation} status={artifact.status} />,
+                        };
                         const isDraft = artifact.kind === "plan-draft-calendar";
                         const label = isDraft
                           ? artifact.draft.title
@@ -1097,6 +1104,7 @@ export function CalendarMoveWorkspace({
         </Dialog>
         {recovery.overlay}
       </CoachPlanDraftPreviewContext.Provider>
+      </CoachPlanGenerationPreviewContext.Provider>
     </CoachSchedulePreviewContext.Provider>
     </CoachReadViewProvider>
   );

@@ -1,0 +1,22 @@
+.day {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    transition:
+      opacity 220ms ease-out,
+      transform 220ms ease-out;
+    transition-delay: var(--day-delay, 0ms);
+  }
+}
+
+@starting-style {
+  @media (prefers-reduced-motion: no-preference) {
+    .enter {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}

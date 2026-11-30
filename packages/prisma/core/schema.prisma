@@ -1203,6 +1203,7 @@ model T_user {
   pmcData                           PMCData[]
   plans                             Plan[]
   planWorkoutChangeRevision         PlanWorkoutChangeRevision?
+  calendarWorkingDrafts PlanCalendarDraft[]
   planProposalPreviews              PlanProposalPreview[]
   independentWorkoutCreations       IndependentWorkoutCreation[]
   planTemplatePreviews              PlanTemplatePreview[]
@@ -5402,6 +5403,7 @@ model Plan {
   coachSummary        CoachSummary?
   shareVersions       PlanShare[]
   templatePreview     PlanTemplatePreview?
+  calendarWorkingDrafts PlanCalendarDraft[]
   proposalPreviews    PlanProposalPreview[]     @relation("PlanProposalSource")
   createdFromProposal PlanProposalPreview?      @relation("PlanProposalCreatedPlan")
 
@@ -5437,7 +5439,23 @@ model PlanWorkoutChangeRevision {
   @@map("t_plan_workout_change_revision")
 }
 
-/// 用户确认前的服务端规范化计划提案。提案不可由模型在确认阶段改写，且短期过期。
+/// A durable, conversation-independent calendar workspace. Null current allows closed history.
+model PlanCalendarDraft {
+  id String @id @default(uuid())
+  userId String @map("user_id")
+  user T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId String @map("plan_id")
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  current Boolean? @default(true)
+  revision Int @default(1)
+  data Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([userId, planId, current])
+  @@map("t_plan_calendar_draft")
+}
+
+/// An immutable, short-lived proposal awaiting user confirmation.
 model PlanProposalPreview {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now()) @map("created_at")

@@ -1352,3 +1352,39 @@ describe('AI coach client output contract through the controller', () => {
     ]);
   });
 });
+
+
+describe('long plan progress deadline', () => {
+  it.each([[2, false], [1, true]] as const)('renews the deadline only for advancing accepted weeks (next=%s, aborted=%s)', async (next, aborted) => {
+    jest.useFakeTimers();
+    const previous = process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+    process.env.AI_COACH_TOTAL_TIMEOUT_MS = '750';
+    const f = setup([]);
+    const opened = deferred<Parameters<AiService['coachStream']>[0]>();
+    const release = deferred<void>();
+    f.aiService.coachStream.mockImplementationOnce(async (input) => (async function* () {
+      opened.resolve(input);
+      await release.promise;
+      yield success;
+    })());
+    const completed = f.run({protocolVersion:2,runCommand:{kind:'start',requestId:'weekly-deadline'}});
+    try {
+      const input = await opened.promise;
+      const progress = (currentWeek: number) => input.onActivity?.({
+        key:'weekly',kind:'tool',status:'running',labelKey:'tool',toolName:'plan.build_schedule',
+        planning:{stage:'weekly',currentWeek,totalWeeks:44},
+      });
+      await progress(1);
+      await jest.advanceTimersByTimeAsync(500);
+      await progress(next);
+      await jest.advanceTimersByTimeAsync(500);
+      expect(input.signal.aborted).toBe(aborted);
+    } finally {
+      release.resolve();
+      await completed;
+      if (previous === undefined) delete process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+      else process.env.AI_COACH_TOTAL_TIMEOUT_MS = previous;
+      jest.useRealTimers();
+    }
+  });
+});

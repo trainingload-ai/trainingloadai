@@ -47,6 +47,7 @@ type AuthenticatedRequest = Request & {
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const RESOURCE_SCOPE_RULES: ResourceScopeRule[] = [
+  { prefix: '/calendar-working-drafts', readScope: 'plan:read', writeScope: 'plan:write' },
   { prefix: '/plans', readScope: 'plan:read', writeScope: 'plan:write' },
   {
     prefix: '/plan-templates',
