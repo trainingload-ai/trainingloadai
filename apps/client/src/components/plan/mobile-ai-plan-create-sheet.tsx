@@ -2,17 +2,24 @@
 
 import {
   Bike,
-  Check,
+  CheckCircle2,
   ChevronLeft,
-  ChevronRight,
   Dumbbell,
   Footprints,
   Minus,
   Plus,
   Waves,
+  X,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useTranslations } from "next-intl";
 import {
   Drawer,
@@ -27,11 +34,14 @@ import type {
   AiPlanSeedRaceDiscipline,
   AiPlanSeedRaceDistance,
   AiPlanSeedSport,
+  AiPlanSeedStrengthPreference,
 } from "@/lib/ai-plan-seed-prompt";
+import {
+  STRENGTH_EQUIPMENT_OPTIONS,
+  type StrengthEquipmentKey,
+} from "@/lib/strength-catalog";
 import { cn } from "@/lib/utils";
 import { useMobileOnlyOpen } from "@/hooks/use-mobile";
-
-type SheetPage = "form" | "intent" | "discipline" | "distance";
 
 type Option<T extends string> = {
   value: T;
@@ -39,43 +49,104 @@ type Option<T extends string> = {
   description?: string;
 };
 
-function SettingRow({
-  label,
+function ChoiceCard({
+  name,
   value,
-  detail,
-  onClick,
+  title,
+  description,
+  icon,
+  selected,
+  multiple = false,
+  layout = "row",
+  onChange,
 }: {
-  label: string;
+  name: string;
   value: string;
-  detail?: string;
-  onClick: () => void;
+  title: string;
+  description?: string;
+  icon?: ReactNode;
+  selected: boolean;
+  multiple?: boolean;
+  layout?: "row" | "tile" | "compact";
+  onChange: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-16 w-full items-center gap-3 rounded-surface bg-neutral-100 px-4 py-3 text-left transition-colors active:bg-neutral-200 dark:bg-muted/45 dark:active:bg-muted"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-mobile-caption pc:text-xs text-muted-foreground">{label}</span>
-        <span className="mt-1 block truncate text-sm font-semibold text-foreground">
-          {value}
-        </span>
-        {detail ? (
-          <span className="mt-0.5 block line-clamp-1 text-mobile-caption pc:text-xs text-muted-foreground">
-            {detail}
+    <label className="relative block h-full min-w-0 cursor-pointer">
+      <input
+        className="peer sr-only"
+        type={multiple ? "checkbox" : "radio"}
+        name={name}
+        value={value}
+        checked={selected}
+        onChange={onChange}
+      />
+      <span
+        className={cn(
+          "relative flex h-full min-w-0 rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background",
+          layout === "tile"
+            ? cn(
+                "flex-col items-start p-4 text-left",
+                icon ? "min-h-32 justify-between gap-5" : "min-h-[120px] gap-2",
+              )
+            : layout === "compact"
+              ? "min-h-12 flex-col items-center justify-center px-1.5 pb-2 pt-4 text-center"
+              : "min-h-14 items-start gap-3 px-3 py-3 text-left",
+          selected ? "bg-accent" : "bg-muted/55",
+        )}
+      >
+        {icon ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "mt-0.5 shrink-0 text-muted-foreground",
+              layout === "tile" ? "[&_svg]:size-7" : "[&_svg]:size-5",
+            )}
+          >
+            {icon}
           </span>
         ) : null}
+        <span className={cn("min-w-0", layout === "row" ? "flex-1" : "w-full")}>
+          <span
+            className={cn(
+              "block break-words text-foreground",
+              layout === "compact"
+                ? "text-xs font-medium"
+                : icon && layout === "tile"
+                  ? "text-[15px] font-semibold"
+                  : "text-sm font-semibold",
+              layout === "tile" && !icon && "pe-5",
+            )}
+          >
+            {title}
+          </span>
+          {description ? (
+            <span className="mt-1 block text-xs leading-[18px] text-muted-foreground">
+              {description}
+            </span>
+          ) : null}
+        </span>
+        {selected ? (
+          <CheckCircle2
+            aria-hidden="true"
+            className={cn(
+              "shrink-0 text-foreground",
+              layout === "row"
+                ? "mt-0.5 size-4"
+                : layout === "compact"
+                  ? "absolute end-1 top-1 size-2.5"
+                  : "absolute end-3 top-3 size-4",
+            )}
+          />
+        ) : null}
       </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-    </button>
+    </label>
   );
 }
 
 function StepperRow({
   label,
   value,
-  unit,
+  unit = "",
   min,
   max,
   step,
@@ -83,85 +154,44 @@ function StepperRow({
 }: {
   label: string;
   value: number;
-  unit: string;
+  unit?: string;
   min: number;
   max: number;
   step: number;
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="flex min-h-16 items-center gap-3 rounded-surface bg-neutral-100 px-4 py-3 dark:bg-muted/45">
-      <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+    <div className="space-y-1.5">
+      <span className="block text-xs font-medium text-muted-foreground">
         {label}
       </span>
-      <div className="flex items-center gap-2">
+      <div
+        role="group"
+        aria-label={label}
+        className="flex min-h-14 items-center rounded-md bg-muted/55 px-3"
+      >
+        <span className="min-w-0 flex-1 text-base font-semibold tabular-nums">
+          {value} {unit}
+        </span>
         <button
           type="button"
-          aria-label={`${label} -`}
+          aria-label={`${label} −`}
           disabled={value <= min}
           onClick={() => onChange(Math.max(min, value - step))}
-          className="grid size-9 place-items-center rounded-control bg-background text-foreground disabled:opacity-35 dark:bg-black/20"
+          className="grid size-12 place-items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-30"
         >
           <Minus className="size-4" />
         </button>
-        <span className="min-w-16 text-center text-sm font-semibold tabular-nums">
-          {value} {unit}
-        </span>
         <button
           type="button"
           aria-label={`${label} +`}
           disabled={value >= max}
           onClick={() => onChange(Math.min(max, value + step))}
-          className="grid size-9 place-items-center rounded-control bg-background text-foreground disabled:opacity-35 dark:bg-black/20"
+          className="grid size-12 place-items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-30"
         >
           <Plus className="size-4" />
         </button>
       </div>
-    </div>
-  );
-}
-
-function SelectionList<T extends string>({
-  options,
-  value,
-  onSelect,
-}: {
-  options: Array<Option<T>>;
-  value: T;
-  onSelect: (value: T) => void;
-}) {
-  return (
-    <div className="space-y-2 px-safe-or-4 py-4">
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => onSelect(option.value)}
-            className={cn(
-              "flex min-h-16 w-full items-center gap-3 rounded-surface px-4 py-3 text-left transition-colors",
-              selected
-                ? "bg-emerald-500/10 ring-1 ring-emerald-500/30"
-                : "bg-neutral-100 active:bg-neutral-200 dark:bg-muted/45 dark:active:bg-muted",
-            )}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-foreground">
-                {option.title}
-              </span>
-              {option.description ? (
-                <span className="mt-0.5 block text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
-                  {option.description}
-                </span>
-              ) : null}
-            </span>
-            {selected ? (
-              <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            ) : null}
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -179,11 +209,15 @@ export function MobileAiPlanCreateSheet({
   onBackToMode: () => void;
   onGenerate: (params: URLSearchParams) => void;
 }) {
-  const t = useTranslations("V2PlanCreatePage");
-  const rollingT = useTranslations("RollingPlan");
-  const [page, setPage] = useState<SheetPage>("form");
+  const t = useTranslations("V2PlanCreatePage.wizard.copy");
+  const wizardT = useTranslations("V2PlanCreatePage.wizard");
+  const rollingT = useTranslations("V2PlanCreatePage.wizard.rolling");
+  const tEquipment = useTranslations("StrengthCatalog.equipment");
+  const [step, setStep] = useState(0);
   const [sportTypes, setSportTypes] = useState<AiPlanSeedSport[]>(["run"]);
-  const [intent, setIntent] = useState<AiPlanSeedIntent>(rolling ? "fitnessBuild" : "racePrep");
+  const [intent, setIntent] = useState<AiPlanSeedIntent>(
+    rolling ? "fitnessBuild" : "racePrep",
+  );
   const [raceDiscipline, setRaceDiscipline] =
     useState<AiPlanSeedRaceDiscipline>("run");
   const [raceDistance, setRaceDistance] =
@@ -191,15 +225,35 @@ export function MobileAiPlanCreateSheet({
   const [cycleWeeks, setCycleWeeks] = useState(12);
   const [weeklyDays, setWeeklyDays] = useState(5);
   const [dailyMinutes, setDailyMinutes] = useState(70);
+  const [strengthPreference, setStrengthPreference] =
+    useState<AiPlanSeedStrengthPreference>("AUTO");
+  const [strengthDays, setStrengthDays] = useState(2);
+  const [strengthMinutes, setStrengthMinutes] = useState(40);
+  const [equipment, setEquipment] = useState<StrengthEquipmentKey[]>([
+    "bodyweight",
+    "dumbbell",
+  ]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const body = useRef<HTMLFormElement>(null);
+  const submitted = useRef(false);
+  const id = useId();
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
-      if (!nextOpen) setPage("form");
+      if (!nextOpen) {
+        setStep(0);
+        submitted.current = false;
+      }
       onOpenChange(nextOpen);
     },
     [onOpenChange],
   );
   const mobileOpen = useMobileOnlyOpen(open, handleOpenChange);
-
+  useEffect(() => {
+    if (mobileOpen) {
+      heading.current?.focus();
+      body.current?.scrollTo?.(0, 0);
+    }
+  }, [step, mobileOpen]);
   const sports = useMemo<Array<Option<AiPlanSeedSport> & { icon: ReactNode }>>(
     () => [
       { value: "run", title: t("sport.run"), icon: <Footprints /> },
@@ -249,17 +303,17 @@ export function MobileAiPlanCreateSheet({
         { value: "full", title: t("raceDistance.run.full") },
       ],
       tri: [
-        { value: "sprint", title: "Sprint" },
-        { value: "olympic", title: "Olympic" },
-        { value: "halfIron", title: "Half Iron" },
-        { value: "fullIron", title: "Full Iron" },
+        { value: "sprint", title: wizardT("raceDistance.sprint") },
+        { value: "olympic", title: wizardT("raceDistance.olympic") },
+        { value: "halfIron", title: wizardT("raceDistance.halfIron") },
+        { value: "fullIron", title: wizardT("raceDistance.fullIron") },
       ],
       cycle: [
         { value: "criterium", title: t("raceDistance.cycle.criterium") },
         { value: "road", title: t("raceDistance.cycle.road") },
       ],
     }),
-    [t],
+    [t, wizardT],
   );
 
   const intentOption = intents.find((option) => option.value === intent);
@@ -270,28 +324,59 @@ export function MobileAiPlanCreateSheet({
   const distanceOption = distanceOptions.find(
     (option) => option.value === raceDistance,
   );
+  const stepTitles = [
+    t("mainSport.title"),
+    t("trainingIntent.title"),
+    t("cycleConstraints.title"),
+    t("strength.title"),
+    t("brief.title"),
+  ];
 
-  const toggleSport = (sport: AiPlanSeedSport) => {
-    setSportTypes((current) => {
-      if (current.includes(sport)) {
-        return current.length === 1
+  function toggleSport(sport: AiPlanSeedSport) {
+    const next = sportTypes.includes(sport)
+      ? sportTypes.length === 1
+        ? sportTypes
+        : sportTypes.filter((value) => value !== sport)
+      : [...sportTypes, sport];
+    setSportTypes(next);
+    if (sport === "strength")
+      setStrengthPreference(next.includes("strength") ? "INCLUDE" : "AUTO");
+  }
+  function selectStrength(preference: AiPlanSeedStrengthPreference) {
+    setStrengthPreference(preference);
+    setSportTypes((current) =>
+      preference === "INCLUDE"
+        ? current.includes("strength")
           ? current
-          : current.filter((value) => value !== sport);
-      }
-      return [...current, sport];
-    });
-  };
-
-  const submit = () => {
+          : [...current, "strength"]
+        : current.includes("strength")
+          ? current.length > 1
+            ? current.filter((sport) => sport !== "strength")
+            : ["run"]
+          : current,
+    );
+  }
+  function toggleEquipment(value: StrengthEquipmentKey) {
+    setEquipment((current) =>
+      current.includes(value)
+        ? current.length === 1
+          ? current
+          : current.filter((item) => item !== value)
+        : [...current, value],
+    );
+  }
+  function submit() {
+    if (step !== 4 || submitted.current) return;
+    submitted.current = true;
     const params = new URLSearchParams({
       planIntent: intent,
       sports: sportTypes.join(","),
       days: String(weeklyDays),
       mins: String(dailyMinutes),
-      strength: sportTypes.includes("strength") ? "include" : "auto",
-      strengthDays: "2",
-      strengthMins: "40",
-      equipment: "bodyweight,dumbbell",
+      strength: strengthPreference.toLowerCase(),
+      strengthDays: String(strengthDays),
+      strengthMins: String(strengthMinutes),
+      equipment: equipment.join(","),
     });
     if (rolling) params.set("planMode", "rolling");
     else params.set("weeks", String(cycleWeeks));
@@ -300,24 +385,42 @@ export function MobileAiPlanCreateSheet({
       params.set("raceDist", raceDistance);
     }
     onGenerate(params);
-  };
-
-  const goBack = () => {
-    if (page !== "form") {
-      setPage("form");
-      return;
-    }
-    onBackToMode();
-  };
-
-  const title =
-    page === "intent"
-      ? t("trainingIntent.title")
-      : page === "discipline"
-        ? t("raceInfo.discipline")
-        : page === "distance"
-          ? t("raceInfo.distance")
-          : rolling ? rollingT("title") : t("header.title");
+  }
+  const brief = [
+    t("brief.sports", {
+      value: sports
+        .filter((option) => sportTypes.includes(option.value))
+        .map((option) => option.title)
+        .join(t("common.joiner")),
+    }),
+    t("brief.intent", { value: intentOption?.title ?? "" }),
+    rolling
+      ? rollingT("availability", { weeklyDays, dailyMinutes })
+      : t("brief.cycle", { weeks: cycleWeeks, weeklyDays, dailyMinutes }),
+    ...(intent === "racePrep"
+      ? [
+          t("brief.race", {
+            discipline: disciplineOption?.title ?? "",
+            distance: distanceOption?.title ?? "",
+          }),
+        ]
+      : []),
+    t("brief.strength", {
+      value: t(`strength.preference.${strengthPreference}`),
+    }),
+    ...(strengthPreference !== "EXCLUDE"
+      ? [
+          `${t("strength.sessionsPerWeek")}: ${strengthDays}`,
+          `${t("strength.minutesPerSession")}: ${strengthMinutes}`,
+          t("brief.equipment", {
+            value: equipment
+              .map((value) => tEquipment(value))
+              .join(t("common.joiner")),
+          }),
+        ]
+      : []),
+  ];
+  const goBack = () => (step > 0 ? setStep(step - 1) : onBackToMode());
 
   return (
     <Drawer
@@ -327,139 +430,156 @@ export function MobileAiPlanCreateSheet({
     >
       <DrawerContent
         data-testid="mobile-ai-plan-create-sheet"
-        className="h-[96dvh] max-h-[96dvh] rounded-t-overlay border-0 bg-background"
+        aria-labelledby={`${id}-title`}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          heading.current?.focus();
+        }}
+        className="flex h-[96dvh] max-h-[96dvh] flex-col rounded-t-overlay border-0 bg-background"
       >
-        <DrawerHeader className="shrink-0 border-b border-border/60 px-3 pb-3 pt-2 text-left">
-          <div className="grid min-h-11 grid-cols-[44px_minmax(0,1fr)_44px] items-center">
+        <DrawerHeader className="shrink-0 border-b border-border/60 px-3 pb-3 pt-2">
+          <div className="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center">
             <button
               type="button"
+              aria-label={wizardT("previous")}
               onClick={goBack}
-              className="grid size-11 place-items-center rounded-full text-emerald-600 transition-colors active:bg-muted"
+              className="grid size-12 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
               <ChevronLeft className="size-5" />
             </button>
-            <DrawerTitle className="truncate text-center text-[17px] font-semibold">
-              {title}
+            <DrawerTitle
+              id={`${id}-title`}
+              className="text-center text-[17px] font-semibold"
+            >
+              {rolling ? rollingT("title") : t("header.title")}
             </DrawerTitle>
-            {page === "form" ? (
-              <button
-                type="button"
-                onClick={submit}
-                aria-label={t("brief.start")}
-                className="grid size-11 place-items-center rounded-full bg-emerald-600 text-white transition-colors active:bg-emerald-700"
-              >
-                <Check className="size-5" />
-              </button>
-            ) : (
-              <span />
-            )}
+            <button
+              type="button"
+              aria-label={wizardT("close")}
+              onClick={() => handleOpenChange(false)}
+              className="grid size-12 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <X className="size-5" />
+            </button>
           </div>
-          <DrawerDescription className="sr-only">
-            {t("header.description")}
+          <DrawerDescription>
+            {wizardT("stepCount", { current: step + 1, total: 5 })}
           </DrawerDescription>
+          <progress
+            aria-label={wizardT("stepCount", { current: step + 1, total: 5 })}
+            value={step + 1}
+            max={5}
+            className="sr-only"
+          />
         </DrawerHeader>
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {page === "intent" ? (
-            <SelectionList
-              options={intents}
-              value={intent}
-              onSelect={(value) => {
-                setIntent(value);
-                setPage("form");
-              }}
-            />
-          ) : page === "discipline" ? (
-            <SelectionList
-              options={disciplines}
-              value={raceDiscipline}
-              onSelect={(value) => {
-                setRaceDiscipline(value);
-                setRaceDistance(distancesByDiscipline[value][0].value);
-                setPage("form");
-              }}
-            />
-          ) : page === "distance" ? (
-            <SelectionList
-              options={distanceOptions}
-              value={raceDistance}
-              onSelect={(value) => {
-                setRaceDistance(value);
-                setPage("form");
-              }}
-            />
-          ) : (
-            <div className="space-y-6 px-safe-or-4 py-4">
-              <section>
-                <h2 className="mb-2 px-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-                  {t("mainSport.title")}
-                </h2>
-                <div className="grid grid-cols-4 gap-2">
-                  {sports.map((sport) => {
-                    const selected = sportTypes.includes(sport.value);
-                    return (
-                      <button
-                        key={sport.value}
-                        type="button"
-                        onClick={() => toggleSport(sport.value)}
-                        className={cn(
-                          "flex min-w-0 flex-col items-center gap-2 rounded-control-lg px-2 py-3 text-center transition-colors [&_svg]:size-5",
-                          selected
-                            ? "bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300"
-                            : "bg-neutral-100 text-muted-foreground active:bg-neutral-200 dark:bg-muted/45 dark:active:bg-muted",
-                        )}
-                      >
-                        {sport.icon}
-                        <span className="w-full truncate text-mobile-caption pc:text-xs font-semibold">
-                          {sport.title}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-2 px-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+        <form
+          id={id}
+          ref={body}
+          aria-labelledby={`${id}-heading`}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-safe-or-4 py-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (step < 4) setStep(step + 1);
+            else submit();
+          }}
+        >
+          <h2
+            id={`${id}-heading`}
+            ref={heading}
+            tabIndex={-1}
+            className="text-sm font-semibold text-foreground outline-none"
+          >
+            {stepTitles[step]}
+          </h2>
+          <fieldset className="min-w-0 space-y-2">
+            <legend className="sr-only">{stepTitles[step]}</legend>
+            {step === 0 ? (
+              <>
+                <p className="mb-3 text-xs leading-5 text-muted-foreground">
                   {t("mainSport.description")}
                 </p>
-              </section>
-
-              <section>
-                <h2 className="mb-2 px-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-                  {t("trainingIntent.title")}
-                </h2>
-                <SettingRow
-                  label={t("trainingIntent.title")}
-                  value={intentOption?.title ?? ""}
-                  detail={intentOption?.description}
-                  onClick={() => setPage("intent")}
-                />
-              </section>
-
-              {intent === "racePrep" ? (
-                <section>
-                  <h2 className="mb-2 px-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-                    {t("raceInfo.title")}
-                  </h2>
-                  <div className="grid grid-cols-2 gap-2">
-                    <SettingRow
-                      label={t("raceInfo.discipline")}
-                      value={disciplineOption?.title ?? ""}
-                      onClick={() => setPage("discipline")}
+                <div className="grid grid-cols-2 gap-2">
+                  {sports.map((sport) => (
+                    <ChoiceCard
+                      key={sport.value}
+                      name={`${id}-sports`}
+                      value={sport.value}
+                      title={sport.title}
+                      icon={sport.icon}
+                      layout="tile"
+                      multiple
+                      selected={sportTypes.includes(sport.value)}
+                      onChange={() => toggleSport(sport.value)}
                     />
-                    <SettingRow
-                      label={t("raceInfo.distance")}
-                      value={distanceOption?.title ?? ""}
-                      onClick={() => setPage("distance")}
-                    />
-                  </div>
-                </section>
-              ) : null}
-
-              <section>
-                <h2 className="mb-2 px-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-                  {rolling ? rollingT("availabilityTitle") : t("cycleConstraints.title")}
-                </h2>
-                <div className="space-y-2">
-                  {!rolling ? <StepperRow
+                  ))}
+                </div>
+              </>
+            ) : step === 1 ? (
+              <div className="grid grid-cols-2 gap-2">
+                {intents.map((option) => (
+                  <ChoiceCard
+                    key={option.value}
+                    name={`${id}-intent`}
+                    value={option.value}
+                    title={option.title}
+                    description={option.description}
+                    layout="tile"
+                    selected={intent === option.value}
+                    onChange={() => setIntent(option.value)}
+                  />
+                ))}
+              </div>
+            ) : step === 2 ? (
+              <div className="space-y-4">
+                {intent === "racePrep" ? (
+                  <>
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {t("raceInfo.discipline")}
+                      </span>
+                      <select
+                        name="raceD"
+                        value={raceDiscipline}
+                        onChange={(event) => {
+                          const next = event.target
+                            .value as AiPlanSeedRaceDiscipline;
+                          setRaceDiscipline(next);
+                          setRaceDistance(distancesByDiscipline[next][0].value);
+                        }}
+                        className="min-h-12 w-full rounded-md border-0 bg-muted/55 px-3 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {disciplines.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {t("raceInfo.distance")}
+                      </span>
+                      <select
+                        name="raceDist"
+                        value={raceDistance}
+                        onChange={(event) =>
+                          setRaceDistance(
+                            event.target.value as AiPlanSeedRaceDistance,
+                          )
+                        }
+                        className="min-h-12 w-full rounded-md border-0 bg-muted/55 px-3 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {distanceOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                ) : null}
+                {!rolling ? (
+                  <StepperRow
                     label={t("cycleConstraints.cycleLength")}
                     value={cycleWeeks}
                     unit={t("cycleConstraints.weekOption", {
@@ -469,49 +589,112 @@ export function MobileAiPlanCreateSheet({
                     max={24}
                     step={1}
                     onChange={setCycleWeeks}
-                  /> : null}
-                  <StepperRow
-                    label={t("cycleConstraints.daysPerWeek")}
-                    value={weeklyDays}
-                    unit=""
-                    min={2}
-                    max={7}
-                    step={1}
-                    onChange={setWeeklyDays}
                   />
-                  <StepperRow
-                    label={t("cycleConstraints.dailyMinutes")}
-                    value={dailyMinutes}
-                    unit="min"
-                    min={30}
-                    max={180}
-                    step={5}
-                    onChange={setDailyMinutes}
-                  />
+                ) : null}
+                <StepperRow
+                  label={t("cycleConstraints.daysPerWeek")}
+                  value={weeklyDays}
+                  unit={wizardT("daysUnit")}
+                  min={2}
+                  max={7}
+                  step={1}
+                  onChange={setWeeklyDays}
+                />
+                <StepperRow
+                  label={t("cycleConstraints.dailyMinutes")}
+                  value={dailyMinutes}
+                  unit={wizardT("minutesUnit")}
+                  min={30}
+                  max={180}
+                  step={5}
+                  onChange={setDailyMinutes}
+                />
+              </div>
+            ) : step === 3 ? (
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  {(["AUTO", "INCLUDE", "EXCLUDE"] as const).map((value) => (
+                    <ChoiceCard
+                      key={value}
+                      name={`${id}-strength`}
+                      value={value}
+                      title={t(`strength.preference.${value}`)}
+                      icon={<Dumbbell />}
+                      selected={strengthPreference === value}
+                      onChange={() => selectStrength(value)}
+                    />
+                  ))}
                 </div>
-              </section>
-
-              {!rolling ? (
-                <p className="px-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+                {strengthPreference !== "EXCLUDE" ? (
+                  <>
+                    <StepperRow
+                      label={t("strength.sessionsPerWeek")}
+                      value={strengthDays}
+                      min={1}
+                      max={7}
+                      step={1}
+                      onChange={setStrengthDays}
+                    />
+                    <StepperRow
+                      label={t("strength.minutesPerSession")}
+                      value={strengthMinutes}
+                      unit={wizardT("minutesUnit")}
+                      min={15}
+                      max={180}
+                      step={5}
+                      onChange={setStrengthMinutes}
+                    />
+                    <fieldset className="space-y-2">
+                      <legend className="mb-2 text-xs font-medium text-muted-foreground">
+                        {t("strength.availableEquipment")}
+                      </legend>
+                      <div className="grid grid-cols-4 gap-2">
+                        {STRENGTH_EQUIPMENT_OPTIONS.map((value) => (
+                          <ChoiceCard
+                            key={value}
+                            name={`${id}-equipment`}
+                            value={value}
+                            title={tEquipment(value)}
+                            layout="compact"
+                            multiple
+                            selected={equipment.includes(value)}
+                            onChange={() => toggleEquipment(value)}
+                          />
+                        ))}
+                      </div>
+                    </fieldset>
+                  </>
+                ) : null}
+              </div>
+            ) : (
+              <>
+                {brief.map((line, index) => (
+                  <p
+                    key={index}
+                    className="rounded-md bg-muted/55 px-3 py-3 text-sm"
+                  >
+                    {line}
+                  </p>
+                ))}
+                <p className="pt-2 text-xs leading-5 text-muted-foreground">
                   {t("brief.handoff")}
                 </p>
-              ) : null}
-            </div>
-          )}
-        </div>
-
-        {page === "form" ? (
-          <DrawerFooter className="shrink-0 border-t border-border/60 bg-background px-safe-or-4 py-3">
-            <button
-              type="button"
-              data-testid="mobile-ai-plan-generate"
-              onClick={submit}
-              className="min-h-11 w-full rounded-control-lg bg-foreground px-4 text-sm font-semibold text-background transition-opacity active:opacity-80"
-            >
-              {t("brief.start")}
-            </button>
-          </DrawerFooter>
-        ) : null}
+              </>
+            )}
+          </fieldset>
+        </form>
+        <DrawerFooter className="shrink-0 border-t border-border/60 bg-background px-safe-or-4 py-3">
+          <button
+            type="submit"
+            form={id}
+            data-testid={
+              step === 4 ? "mobile-ai-plan-generate" : "mobile-ai-plan-next"
+            }
+            className="min-h-12 w-full rounded-control-lg bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-80"
+          >
+            {step === 4 ? t("brief.start") : wizardT("next")}
+          </button>
+        </DrawerFooter>
       </DrawerContent>
     </Drawer>
   );

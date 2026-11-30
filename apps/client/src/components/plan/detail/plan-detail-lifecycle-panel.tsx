@@ -16,10 +16,7 @@ import {
   type PlanLifecycleAction,
   type TranslateFn,
 } from "@/components/plan/detail/plan-detail-utils";
-import {
-  Panel,
-  SectionTitle,
-} from "@/components/plan/detail/plan-detail-panel";
+import { Panel } from "@/components/plan/detail/plan-detail-panel";
 import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
@@ -72,7 +69,6 @@ export function PlanDetailLifecyclePanel({
 
   return (
     <Panel className="space-y-3">
-      <SectionTitle title={t("lifecycle.title")} />
       <div className="space-y-3 rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
         <p className="text-mobile-caption leading-5 text-muted-foreground pc:text-xs">
           {getLifecycleDescription(t, plan.status)}

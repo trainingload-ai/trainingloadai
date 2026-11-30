@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export type CreatePlanMode = "template" | "ai" | "manual" | "rolling";
 
@@ -113,8 +114,13 @@ const OptionCard = ({
 
 export function CreatePlanModeDialog(props: CreatePlanModeDialogProps) {
   const { open, onOpenChange, onSelect, aiDisabled, className } = props;
-  const t = useTranslations("CreatePlanDialog");
-  const rollingT = useTranslations("RollingPlan");
+  const isMobile = useIsMobile();
+  const t = useTranslations(
+    isMobile ? "CreatePlanDialog.mobile" : "CreatePlanDialog",
+  );
+  const rollingT = useTranslations(
+    isMobile ? "V2PlanCreatePage.wizard.rolling" : "RollingPlan",
+  );
 
   return (
     <AdaptiveDialog

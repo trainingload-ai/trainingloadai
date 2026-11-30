@@ -4151,6 +4151,47 @@
     },
     "buttons": {
       "cancel": "取消"
+    },
+    "mobile": {
+      "badge": "建立計劃",
+      "title": "建立訓練計畫",
+      "description": "選擇最適合你的建立方式",
+      "options": {
+        "template": {
+          "title": "官方訓練",
+          "desc": "先選擇訓練目標，再預覽完整結構化計畫",
+          "badge": "無需 AI 對話",
+          "feature1": "依訓練目標挑選",
+          "feature2": "預覽完整週期與課程",
+          "action": "瀏覽官方訓練"
+        },
+        "ai": {
+          "title": "AI 教練",
+          "desc": "告訴教練目標和時間，由 AI 起草完整訓練週期。",
+          "badge": "AI 教練",
+          "eyebrow": "固定週期",
+          "feature1": "結合既有訓練紀錄",
+          "feature2": "一次擬定完整週期",
+          "action": "與教練制定計畫"
+        },
+        "manual": {
+          "title": "手動編排",
+          "desc": "按週安排每一節耐力或力量訓練，完全由你控制。",
+          "eyebrow": "按週編排",
+          "feature1": "搭配耐力與肌力訓練",
+          "feature2": "自訂訓練日與休息日",
+          "action": "開始手動編排"
+        },
+        "rolling": {
+          "eyebrow": "自動滾動",
+          "feature1": "每月規劃訓練方向",
+          "feature2": "逐週產生，隨近況調整",
+          "action": "設定持續計畫"
+        }
+      },
+      "buttons": {
+        "cancel": "取消"
+      }
     }
   },
   "PlanEditorBase": {
@@ -4736,6 +4777,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "今日建議",
       "title": "智能教練 今日建議",
       "fallbackTitle": "今日訓練提示",
       "loadFailed": "今日建議暫時無法載入，請稍後重試。",
@@ -6108,6 +6150,118 @@
     "alternative": {
       "title": "还没想好？",
       "backToPlans": "先回到计划列表"
+    },
+    "wizard": {
+      "next": "下一步",
+      "previous": "上一步",
+      "stepCount": "第 {current} / {total} 步",
+      "close": "關閉",
+      "daysUnit": "天",
+      "minutesUnit": "分鐘",
+      "raceDistance": {
+        "sprint": "短距離",
+        "olympic": "奧運距離",
+        "halfIron": "半鐵",
+        "fullIron": "大鐵"
+      },
+      "copy": {
+        "sport": {
+          "run": "跑步",
+          "cycle": "騎乘",
+          "swim": "游泳",
+          "strength": "力量訓練"
+        },
+        "intent": {
+          "racePrep": {
+            "title": "比賽備戰",
+            "description": "圍繞目標賽事安排週期與高峰。"
+          },
+          "fitnessBuild": {
+            "title": "綜合體能",
+            "description": "提升有氧基礎與整體訓練容量。"
+          },
+          "skillFocus": {
+            "title": "專項強化",
+            "description": "針對配速、功率或技術短板專項訓練。"
+          },
+          "returnToTraining": {
+            "title": "恢復回歸",
+            "description": "傷病或停訓後循序漸進恢復。"
+          },
+          "healthFatLoss": {
+            "title": "健康減脂",
+            "description": "在可控負荷下提升活動量與體能。"
+          }
+        },
+        "raceDistance": {
+          "run": {
+            "half": "半程馬拉松",
+            "full": "全程馬拉松"
+          },
+          "cycle": {
+            "criterium": "繞圈賽",
+            "road": "公路賽"
+          }
+        },
+        "common": {
+          "joiner": "、"
+        },
+        "raceDiscipline": {
+          "run": "跑步",
+          "tri": "鐵三",
+          "cycle": "騎乘"
+        },
+        "header": {
+          "title": "AI 建立計畫",
+          "description": "填寫訓練偏好後，交給教練產生完整計畫。"
+        },
+        "mainSport": {
+          "title": "主要運動",
+          "description": "至少選擇一種，可多選；力量訓練也可以作為輔助。"
+        },
+        "trainingIntent": {
+          "title": "訓練目標"
+        },
+        "raceInfo": {
+          "title": "比賽資訊",
+          "discipline": "比賽項目",
+          "distance": "距離"
+        },
+        "cycleConstraints": {
+          "title": "訓練安排",
+          "cycleLength": "計畫週期",
+          "weekOption": "{value} 週",
+          "daysPerWeek": "每週訓練天數",
+          "dailyMinutes": "單次訓練時長"
+        },
+        "strength": {
+          "title": "輔助力量訓練",
+          "preference": {
+            "AUTO": "由教練建議",
+            "INCLUDE": "包含力量訓練",
+            "EXCLUDE": "不包含力量訓練"
+          },
+          "sessionsPerWeek": "每週力量課",
+          "minutesPerSession": "每節分鐘",
+          "availableEquipment": "可用器械"
+        },
+        "brief": {
+          "title": "計畫簡報",
+          "sports": "項目：{value}",
+          "intent": "目的：{value}",
+          "cycle": "週期：{weeks} 週 · 每週 {weeklyDays} 天 · 單次 {dailyMinutes} 分鐘",
+          "race": "比賽：{discipline} · {distance}",
+          "strength": "力量訓練：{value}",
+          "equipment": "可用器械：{value}",
+          "start": "交給教練產生",
+          "handoff": "接下來會開啟 AI 教練，並根據這些資訊產生完整計畫。"
+        }
+      },
+      "rolling": {
+        "title": "持續訓練計畫",
+        "description": "根據你的目標、時間和訓練情況，自動規劃並持續調整。",
+        "availability": "每週 {weeklyDays} 天 · 每天最多 {dailyMinutes} 分鐘"
+      }
     }
   },
   "V2MetricsPage": {

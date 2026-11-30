@@ -4058,6 +4058,47 @@
     },
     "buttons": {
       "cancel": "Abbrechen"
+    },
+    "mobile": {
+      "badge": "Plan erstellen",
+      "title": "Erstellen Sie einen Trainingsplan",
+      "description": "Wählen Sie die Erstellungsmethode, die am besten zu Ihnen passt",
+      "options": {
+        "template": {
+          "title": "Offizielle Trainingsvorlagen",
+          "desc": "Sieh dir einen geprüften Plan vollständig an und füge ihn ohne KI-Guthaben hinzu.",
+          "badge": "Kein KI-Chat",
+          "feature1": "Passendes Trainingsziel wählen",
+          "feature2": "Zyklus und Einheiten vorab ansehen",
+          "action": "Pläne ansehen"
+        },
+        "ai": {
+          "title": "Mit dem KI-Coach erstellen",
+          "desc": "Geben Sie Ziele und Verfügbarkeit an, damit die KI einen Trainingszyklus entwirft.",
+          "badge": "KI-Coach",
+          "eyebrow": "Fester Trainingszyklus",
+          "feature1": "Berücksichtigt Ihr bisheriges Training",
+          "feature2": "Entwirft einen vollständigen Zyklus",
+          "action": "Mit dem Coach planen"
+        },
+        "manual": {
+          "title": "Manuell erstellen",
+          "desc": "Plane jede Ausdauer- oder Krafteinheit Woche für Woche.",
+          "eyebrow": "Wochenplanung",
+          "feature1": "Ausdauer und Kraft kombinieren",
+          "feature2": "Trainings- und Ruhetage festlegen",
+          "action": "Eigenen Plan erstellen"
+        },
+        "rolling": {
+          "eyebrow": "Automatische Anpassung",
+          "feature1": "Monatliche Trainingsausrichtung",
+          "feature2": "Wöchentlich passende Einheiten",
+          "action": "Training einrichten"
+        }
+      },
+      "buttons": {
+        "cancel": "Abbrechen"
+      }
     }
   },
   "PlanEditorBase": {
@@ -4643,6 +4684,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "Heutiger Rat",
       "title": "Intelligenter Coach · Empfehlung des Tages",
       "fallbackTitle": "Heutiger Trainingshinweis",
       "loadFailed": "Die heutige Empfehlung ist vorübergehend nicht verfügbar. Versuche es später erneut.",
@@ -6054,6 +6096,118 @@
     "alternative": {
       "title": "Noch nicht sicher?",
       "backToPlans": "Zuerst zurück zu den Plänen"
+    },
+    "wizard": {
+      "next": "Weiter",
+      "previous": "Zurück",
+      "stepCount": "Schritt {current} von {total}",
+      "close": "Schließen",
+      "daysUnit": "Tage",
+      "minutesUnit": "Min.",
+      "raceDistance": {
+        "sprint": "Sprintdistanz",
+        "olympic": "Olympische Distanz",
+        "halfIron": "Half Ironman",
+        "fullIron": "Ironman"
+      },
+      "copy": {
+        "sport": {
+          "run": "Laufen",
+          "cycle": "Radfahren",
+          "swim": "Schwimmen",
+          "strength": "Krafttraining"
+        },
+        "intent": {
+          "racePrep": {
+            "title": "Rennvorbereitung",
+            "description": "Bauen Sie auf einen Renntermin hin"
+          },
+          "fitnessBuild": {
+            "title": "Bauen Sie Fitness auf",
+            "description": "Erhöhen Sie die aerobe Kapazität und belasten Sie sie gleichmäßig"
+          },
+          "skillFocus": {
+            "title": "Kompetenzfokus",
+            "description": "Konzentrieren Sie sich auf Geschwindigkeit, Kraft oder Technik"
+          },
+          "returnToTraining": {
+            "title": "Zurück zum Training",
+            "description": "Starten Sie mit geringerem Risiko neu"
+          },
+          "healthFatLoss": {
+            "title": "Gesundheit und Fettabbau",
+            "description": "Bauen Sie eine nachhaltige Routine auf"
+          }
+        },
+        "raceDistance": {
+          "run": {
+            "half": "Halbmarathon",
+            "full": "Marathon"
+          },
+          "cycle": {
+            "criterium": "Kriterium",
+            "road": "Straßenrennen"
+          }
+        },
+        "common": {
+          "joiner": ", "
+        },
+        "raceDiscipline": {
+          "run": "Laufen",
+          "tri": "Triathlon",
+          "cycle": "Radfahren"
+        },
+        "header": {
+          "title": "Erstellen Sie einen Trainingsplan mit KI",
+          "description": "Wählen Sie Ihr Ziel, Ihren Zyklus und Ihre Einschränkungen, bevor Sie mit dem AI Coach fortfahren."
+        },
+        "mainSport": {
+          "title": "Sportarten im Plan",
+          "description": "Wählen Sie eine oder mehrere Disziplinen; Krafttraining kann das Hauptziel unterstützen."
+        },
+        "trainingIntent": {
+          "title": "Trainingsziel"
+        },
+        "raceInfo": {
+          "title": "Renninfo",
+          "discipline": "Disziplin",
+          "distance": "Distanz"
+        },
+        "cycleConstraints": {
+          "title": "Trainingsplanung",
+          "cycleLength": "Zykluslänge",
+          "weekOption": "{value} Wochen",
+          "daysPerWeek": "Tage pro Woche",
+          "dailyMinutes": "Minuten pro Sitzung"
+        },
+        "strength": {
+          "title": "Ergänzendes Krafttraining",
+          "preference": {
+            "AUTO": "Vom Coach empfohlen",
+            "INCLUDE": "Krafttraining einplanen",
+            "EXCLUDE": "Krafttraining ausschließen"
+          },
+          "sessionsPerWeek": "Einheiten pro Woche",
+          "minutesPerSession": "Minuten pro Einheit",
+          "availableEquipment": "Verfügbare Ausrüstung"
+        },
+        "brief": {
+          "title": "Zusammenfassung des Plans",
+          "sports": "Sport: {value}",
+          "intent": "Absicht: {value}",
+          "cycle": "Zyklus: {weeks} Wochen · {weeklyDays} Tage/Woche · {dailyMinutes} Min./Sitzung",
+          "race": "Rennen: {discipline} · {distance}",
+          "strength": "Krafttraining: {value}",
+          "equipment": "Verfügbare Ausrüstung: {value}",
+          "start": "Plan erstellen",
+          "handoff": "Anschließend wechseln Sie zum KI-Coach, der anhand Ihrer Präferenzen einen vollständigen Plan erstellt."
+        }
+      },
+      "rolling": {
+        "title": "Fortlaufender Trainingsplan",
+        "description": "Automatische Planung und Anpassung an deine Ziele, Zeit und dein Training.",
+        "availability": "{weeklyDays} Tage pro Woche · bis zu {dailyMinutes} Minuten pro Tag"
+      }
     }
   },
   "V2MetricsPage": {
