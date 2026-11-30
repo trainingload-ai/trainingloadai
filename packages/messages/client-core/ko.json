@@ -4642,6 +4642,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "오늘의 제안",
       "title": "스마트 코치 · 오늘의 제안",
       "fallbackTitle": "오늘의 훈련 안내",
       "loadFailed": "오늘의 조언을 일시적으로 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",

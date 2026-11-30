@@ -4643,6 +4643,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "Heutiger Rat",
       "title": "Intelligenter Coach · Empfehlung des Tages",
       "fallbackTitle": "Heutiger Trainingshinweis",
       "loadFailed": "Die heutige Empfehlung ist vorübergehend nicht verfügbar. Versuche es später erneut.",

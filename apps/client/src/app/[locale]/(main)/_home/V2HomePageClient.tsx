@@ -333,6 +333,8 @@ function LoadComparisonChart({
   plannedWorkouts?: V2HomePlanWorkout[];
 }) {
   const locale = useLocale();
+  const isMobileViewport = useMobileViewport();
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const todayKey = String(homeData.today.isoDate).slice(0, 10);
   const { startDate, endDate, dateKeys } = useMemo(
     () => getHomeWeekRange(dayjs(todayKey)),
@@ -390,7 +392,17 @@ function LoadComparisonChart({
           ),
         )
       : 0;
-  const todayPoint = chartPoints.find((point) => point.key === todayKey);
+  const selectedPoint = chartPoints.find(
+    (point) => point.key === (isMobileViewport ? selectedDate ?? todayKey : todayKey),
+  ) ?? chartPoints.find((point) => point.key === todayKey);
+  const chartDateFormat = new Intl.DateTimeFormat(locale, {
+    month: "numeric",
+    day: "numeric",
+  });
+  const mobileChartPoints = chartPoints.map((point) => ({
+    ...point,
+    label: chartDateFormat.format(dayjs(point.key).toDate()),
+  }));
   const formatLoad = (value: number | undefined) =>
     isLoading || value == null
       ? "—"
@@ -402,7 +414,7 @@ function LoadComparisonChart({
     <SoftPanel className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold">{t("load.chartTitle")}</h2>
       <div className="grid grid-cols-2 gap-2">
-        <div className="flex min-w-0 flex-col rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+        <div className="flex min-w-0 flex-col rounded-surface bg-surface-strong px-3 py-2.5 md:rounded-md md:bg-neutral-100 md:dark:bg-muted/45">
           <div className="truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
             {t("load.weeklyTrainingLoad")}
           </div>
@@ -448,7 +460,7 @@ function LoadComparisonChart({
           ) : null}
         </div>
 
-        <div className="flex min-w-0 flex-col rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+        <div className="flex min-w-0 flex-col rounded-surface bg-surface-strong px-3 py-2.5 md:rounded-md md:bg-neutral-100 md:dark:bg-muted/45">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1 truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
               {t("load.weeklySessionCount")}
@@ -509,8 +521,8 @@ function LoadComparisonChart({
           </div>
         </div>
       </div>
-      <div className="overflow-hidden rounded-xl bg-neutral-100 pb-2 pt-4 dark:bg-muted/45">
-        <div className="mb-2 flex items-center justify-between gap-3 px-4 text-xs text-muted-foreground">
+      <div className="rounded-surface bg-surface-strong px-2 pb-2 pt-2.5 md:rounded-xl md:bg-neutral-100 md:px-0 md:pt-4 md:dark:bg-muted/45">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[11px] text-muted-foreground md:mb-2 md:gap-3 md:px-4 md:text-xs">
           <div className="flex min-w-0 items-center gap-3">
             <span className="inline-flex items-center gap-1.5">
               <span className="block h-[3px] w-3 shrink-0 rounded-full bg-palette-violet-600 dark:bg-palette-violet-400" />
@@ -545,24 +557,33 @@ function LoadComparisonChart({
             </span>
           </div>
           <span className="shrink-0 tabular-nums text-muted-foreground">
-            {t("load.todayValues", {
-              planned: formatLoad(todayPoint?.planned),
-              actual: formatLoad(todayPoint?.actual),
-            })}
+            {isMobileViewport ? (
+              <>
+                {t("load.actual")} <strong className="font-semibold text-foreground">{formatLoad(selectedPoint?.actual)}</strong>
+                {" · "}{t("load.expected")} <strong className="font-semibold text-foreground">{formatLoad(selectedPoint?.planned)}</strong>
+              </>
+            ) : t("load.todayValues", {
+                planned: formatLoad(selectedPoint?.planned),
+                actual: formatLoad(selectedPoint?.actual),
+              })}
           </span>
         </div>
         {isLoading ? (
-          <div className="mx-4 h-44 animate-pulse rounded-lg bg-background/70" />
+          <Skeleton className="h-[130px] w-full md:h-44" />
         ) : hasData ? (
           <HomeWeeklyLoadChart
-            data={chartPoints}
+            data={isMobileViewport ? mobileChartPoints : chartPoints}
+            className="h-[130px] max-md:[&_.recharts-cartesian-axis-tick_text]:text-[10px] md:h-44"
+            xAxisHeight={isMobileViewport ? 24 : 30}
+            selectedKey={isMobileViewport ? selectedPoint?.key : undefined}
+            onPointSelect={isMobileViewport ? setSelectedDate : undefined}
             actualLabel={t("load.actual")}
             plannedLabel={t("load.expected")}
             ariaLabel={t("load.chartAria")}
             activityCountLabel={(count) => t("load.activityCount", { count })}
           />
         ) : (
-          <div className="mx-4 grid h-44 place-items-center text-sm text-muted-foreground">
+          <div className="grid h-[130px] place-items-center text-sm text-muted-foreground md:mx-4 md:h-44">
             {t("load.noData")}
           </div>
         )}
@@ -777,9 +798,9 @@ function TodayExecutionPanel({
 
   return (
     <>
-      <SoftPanel className="flex flex-col gap-3 pc:gap-1.5">
+      <SoftPanel className="flex flex-col gap-2 pc:gap-1.5">
         <div className="flex min-h-8 items-center justify-between gap-3 pc:min-h-7">
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex min-w-0 items-baseline gap-3 pc:gap-1.5">
             <h2 className="text-sm font-semibold text-foreground">
               <span className="pc:hidden">
                 {t("todayExecution.mobileTitle")}
@@ -788,7 +809,7 @@ function TodayExecutionPanel({
                 {t("todayExecution.title")}
               </span>
             </h2>
-            <p className="text-mobile-caption pc:text-xs text-muted-foreground">
+            <p className="min-w-0 truncate text-xs text-muted-foreground">
               <span className="pc:hidden">
                 {t("todayExecution.mobileMeta", {
                   weekday: homeData.today.weekday,
@@ -818,7 +839,7 @@ function TodayExecutionPanel({
         </div>
         <div className="space-y-1.5">
           {homeData.today.plannedWorkouts.length === 0 ? (
-            <div className="rounded-surface border border-dashed border-border/70 bg-neutral-100 px-4 py-6 text-sm text-muted-foreground dark:bg-muted/45">
+            <div className="rounded-surface bg-surface-strong px-3 py-2.5 text-sm text-muted-foreground pc:border pc:border-dashed pc:border-border/70 pc:bg-neutral-100 pc:px-4 pc:py-6 pc:dark:bg-muted/45">
               {t("todayExecution.empty")}
             </div>
           ) : null}
@@ -1242,10 +1263,10 @@ function EmptyHomePage({
                 <PlanCreateLauncher
                   variant="default"
                   size="sm"
-                  className="bg-foreground text-background hover:bg-foreground/90"
+                  className="w-8 px-0 pc:w-auto pc:px-3"
                 >
-                  <Plus className="h-4 w-4" />
-                  {t("empty.createPlan")}
+                  <Plus data-icon="inline-start" aria-hidden />
+                  <span className="sr-only pc:not-sr-only">{t("empty.createPlan")}</span>
                 </PlanCreateLauncher>
               </>
             }
@@ -1826,7 +1847,7 @@ export default function V2HomePageClient({
       <V2HomeDialogs />
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 pb-2 pc:gap-2">
         <AiDataConsentReminder />
-        <header className="px-1 py-1 pc:py-0">
+        <header className="pc:px-1">
           <div className="grid gap-2 pc:grid-cols-[3fr_2fr] pc:gap-2">
             <section className="relative">
               <HomeSuggestionCardStack

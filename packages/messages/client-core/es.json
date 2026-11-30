@@ -4643,6 +4643,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "Consejo de hoy",
       "title": "Entrenador inteligente · Recomendación de hoy",
       "fallbackTitle": "Orientación de entrenamiento para hoy",
       "loadFailed": "Las recomendaciones de hoy no están disponibles temporalmente. Inténtalo más tarde.",

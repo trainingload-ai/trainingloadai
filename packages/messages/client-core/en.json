@@ -5090,6 +5090,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "Today’s advice",
       "title": "AI Coach · Today's Suggestion",
       "fallbackTitle": "Today's training guidance",
       "loadFailed": "Today's advice is temporarily unavailable. Please try again shortly.",

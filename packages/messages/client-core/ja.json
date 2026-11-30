@@ -4642,6 +4642,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "今日の提案",
       "title": "スマートコーチ · 今日の提案",
       "fallbackTitle": "今日のトレーニングヒント",
       "loadFailed": "今日のアドバイスを読み込めません。しばらくしてから再度お試しください。",

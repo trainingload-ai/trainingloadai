@@ -5071,6 +5071,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "今日建议",
       "title": "智能教练 今日建议",
       "fallbackTitle": "今日训练提示",
       "loadFailed": "今日建议暂时无法加载，请稍后重试。",

@@ -4736,6 +4736,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "今日建議",
       "title": "智能教練 今日建議",
       "fallbackTitle": "今日訓練提示",
       "loadFailed": "今日建議暫時無法載入，請稍後重試。",
