@@ -14,10 +14,16 @@ import {
   restorePgliteBackup,
   readDesktopCredentialState,
 } from "./pglite-service.js";
-import { resolveDesktopRuntimeEntries } from "./runtime-entry.js";
+import {
+  readCoreSource,
+  resolveCoreMigrationRunner,
+} from "./core-source.mjs";
 
-const { databaseRunner } = await resolveDesktopRuntimeEntries(
+const coreSource = readCoreSource(
   resolve(dirname(fileURLToPath(import.meta.url)), "../.."),
+);
+const databaseRunner = resolveCoreMigrationRunner(
+  resolve(coreSource.directory, "packages/prisma"),
 );
 
 test("backs up and restores PGlite in paths with spaces and Unicode only into an empty database directory", async () => {
