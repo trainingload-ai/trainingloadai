@@ -4057,6 +4057,47 @@
     },
     "buttons": {
       "cancel": "キャンセル"
+    },
+    "mobile": {
+      "badge": "プラン作成",
+      "title": "トレーニング計画を作成する",
+      "description": "自分に合った作成方法を選択してください",
+      "options": {
+        "template": {
+          "title": "公式トレーニングテンプレート",
+          "desc": "レビュー済みの全プランを確認してから、AI クレジットを使わずに追加できます。",
+          "badge": "AIチャット不要",
+          "feature1": "トレーニング目標から選択",
+          "feature2": "全期間のメニューを事前に確認",
+          "action": "公式トレーニングを見る"
+        },
+        "ai": {
+          "title": "AIコーチで生成",
+          "desc": "目標と可能な日程を入力すると、AI がトレーニングサイクルを作成します。",
+          "badge": "AIコーチ",
+          "eyebrow": "期間を決めて計画",
+          "feature1": "これまでのトレーニングを考慮",
+          "feature2": "全期間のプランをまとめて作成",
+          "action": "コーチとプランを作成"
+        },
+        "manual": {
+          "title": "手動で作成",
+          "desc": "持久系または筋力トレーニングを週ごとに組み立てます。",
+          "eyebrow": "週ごとに自由に編成",
+          "feature1": "持久系と筋力トレーニングを組み合わせ",
+          "feature2": "トレーニング日と休養日を設定",
+          "action": "手動でプランを作成"
+        },
+        "rolling": {
+          "eyebrow": "自動で調整",
+          "feature1": "月ごとにトレーニング方針を計画",
+          "feature2": "毎週のメニューを状況に合わせて更新",
+          "action": "継続プランを設定"
+        }
+      },
+      "buttons": {
+        "cancel": "キャンセル"
+      }
     }
   },
   "PlanEditorBase": {
@@ -6015,6 +6056,118 @@
     "alternative": {
       "title": "まだ迷っていますか？",
       "backToPlans": "先にプランへ戻る"
+    },
+    "wizard": {
+      "next": "次へ",
+      "previous": "戻る",
+      "stepCount": "ステップ {current} / {total}",
+      "close": "閉じる",
+      "daysUnit": "日",
+      "minutesUnit": "分",
+      "raceDistance": {
+        "sprint": "スプリント",
+        "olympic": "オリンピックディスタンス",
+        "halfIron": "ハーフアイアンマン",
+        "fullIron": "アイアンマン"
+      },
+      "copy": {
+        "sport": {
+          "run": "ランニング",
+          "cycle": "サイクリング",
+          "swim": "水泳",
+          "strength": "筋力"
+        },
+        "intent": {
+          "racePrep": {
+            "title": "レース準備",
+            "description": "レース日に向けて組み立てる"
+          },
+          "fitnessBuild": {
+            "title": "体力向上",
+            "description": "有酸素能力と負荷を着実に高める"
+          },
+          "skillFocus": {
+            "title": "スキル重視",
+            "description": "スピード、筋力、技術に集中する"
+          },
+          "returnToTraining": {
+            "title": "トレーニング復帰",
+            "description": "低リスクで再開する"
+          },
+          "healthFatLoss": {
+            "title": "健康と減量",
+            "description": "継続できる習慣を作る"
+          }
+        },
+        "raceDistance": {
+          "run": {
+            "half": "ハーフマラソン",
+            "full": "マラソン"
+          },
+          "cycle": {
+            "criterium": "クリテリウム",
+            "road": "ロードレース"
+          }
+        },
+        "common": {
+          "joiner": "、"
+        },
+        "raceDiscipline": {
+          "run": "ラン",
+          "tri": "トライアスロン",
+          "cycle": "サイクリング"
+        },
+        "header": {
+          "title": "AIでトレーニングプランを生成",
+          "description": "目標、周期、制約を選んでからAIコーチへ進みます。"
+        },
+        "mainSport": {
+          "title": "プランの種目",
+          "description": "1つ以上の種目を選択できます。筋力トレーニングは主目標を補助します。"
+        },
+        "trainingIntent": {
+          "title": "トレーニング目的"
+        },
+        "raceInfo": {
+          "title": "レース情報",
+          "discipline": "種目",
+          "distance": "距離"
+        },
+        "cycleConstraints": {
+          "title": "トレーニング日程",
+          "cycleLength": "周期の長さ",
+          "weekOption": "{value} 週",
+          "daysPerWeek": "週あたりの日数",
+          "dailyMinutes": "1回あたりの分数"
+        },
+        "strength": {
+          "title": "補助筋力トレーニング",
+          "preference": {
+            "AUTO": "コーチの提案",
+            "INCLUDE": "筋力トレーニングを含める",
+            "EXCLUDE": "筋力トレーニングを除外"
+          },
+          "sessionsPerWeek": "週あたりの回数",
+          "minutesPerSession": "1回あたりの分数",
+          "availableEquipment": "利用可能な器具"
+        },
+        "brief": {
+          "title": "プラン概要",
+          "sports": "種目：{value}",
+          "intent": "目的：{value}",
+          "cycle": "周期：{weeks} 週 · 週 {weeklyDays} 日 · 1回 {dailyMinutes} 分",
+          "race": "レース：{discipline} · {distance}",
+          "strength": "筋力トレーニング：{value}",
+          "equipment": "利用可能な器具：{value}",
+          "start": "プラン生成",
+          "handoff": "上の種目、目的、周期を引き継いでAIコーチを開きます。"
+        }
+      },
+      "rolling": {
+        "title": "継続トレーニング計画",
+        "description": "目標、時間、トレーニング状況に応じて自動で計画し、継続的に調整します。",
+        "availability": "週 {weeklyDays} 日・1 日最大 {dailyMinutes} 分"
+      }
     }
   },
   "V2MetricsPage": {

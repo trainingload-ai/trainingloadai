@@ -4501,6 +4501,47 @@
     },
     "buttons": {
       "cancel": "Cancel"
+    },
+    "mobile": {
+      "badge": "Create plan",
+      "title": "Create Training Plan",
+      "description": "Choose how you want to get started",
+      "options": {
+        "template": {
+          "title": "Official Training Templates",
+          "desc": "Preview a complete coach-reviewed plan and add it without using AI credits.",
+          "badge": "No AI chat",
+          "feature1": "Choose a training goal",
+          "feature2": "Preview the full cycle and sessions",
+          "action": "Explore official plans"
+        },
+        "ai": {
+          "title": "Generate with AI Coach",
+          "desc": "Share your goals and availability, then let the coach draft the cycle.",
+          "badge": "AI Coach",
+          "eyebrow": "Fixed training cycle",
+          "feature1": "Uses your training history",
+          "feature2": "Drafts a complete training cycle",
+          "action": "Plan with your coach"
+        },
+        "manual": {
+          "title": "Build Manually",
+          "desc": "Schedule each endurance or strength workout week by week.",
+          "eyebrow": "Build week by week",
+          "feature1": "Mix endurance and strength",
+          "feature2": "Choose training and rest days",
+          "action": "Build your own plan"
+        },
+        "rolling": {
+          "eyebrow": "Automatically adapts",
+          "feature1": "Monthly training direction",
+          "feature2": "Weekly sessions that adapt",
+          "action": "Set up continuous training"
+        }
+      },
+      "buttons": {
+        "cancel": "Cancel"
+      }
     }
   },
   "PlanEditorBase": {
@@ -6552,6 +6593,118 @@
     "alternative": {
       "title": "Not sure yet?",
       "backToPlans": "Back to plans first"
+    },
+    "wizard": {
+      "next": "Next",
+      "previous": "Back",
+      "stepCount": "Step {current} of {total}",
+      "close": "Close",
+      "daysUnit": "days",
+      "minutesUnit": "min",
+      "raceDistance": {
+        "sprint": "Sprint",
+        "olympic": "Olympic",
+        "halfIron": "Half Ironman",
+        "fullIron": "Ironman"
+      },
+      "copy": {
+        "sport": {
+          "run": "Running",
+          "cycle": "Cycling",
+          "swim": "Swimming",
+          "strength": "Strength"
+        },
+        "intent": {
+          "racePrep": {
+            "title": "Race prep",
+            "description": "Build toward a race date"
+          },
+          "fitnessBuild": {
+            "title": "Build fitness",
+            "description": "Raise aerobic capacity and load steadily"
+          },
+          "skillFocus": {
+            "title": "Skill focus",
+            "description": "Focus on speed, strength, or technique"
+          },
+          "returnToTraining": {
+            "title": "Return to training",
+            "description": "Restart with lower risk"
+          },
+          "healthFatLoss": {
+            "title": "Health and fat loss",
+            "description": "Build a sustainable routine"
+          }
+        },
+        "raceDistance": {
+          "run": {
+            "half": "Half marathon",
+            "full": "Marathon"
+          },
+          "cycle": {
+            "criterium": "Criterium",
+            "road": "Road race"
+          }
+        },
+        "common": {
+          "joiner": ", "
+        },
+        "raceDiscipline": {
+          "run": "Run",
+          "tri": "Triathlon",
+          "cycle": "Cycling"
+        },
+        "header": {
+          "title": "Generate a training plan with AI",
+          "description": "Choose your goal, cycle, and constraints before continuing with the AI coach."
+        },
+        "mainSport": {
+          "title": "Plan sports",
+          "description": "Select one or more disciplines; strength can support the primary goal."
+        },
+        "trainingIntent": {
+          "title": "Training intent"
+        },
+        "raceInfo": {
+          "title": "Race info",
+          "discipline": "Discipline",
+          "distance": "Distance"
+        },
+        "cycleConstraints": {
+          "title": "Cycle constraints",
+          "cycleLength": "Cycle length",
+          "weekOption": "{value} weeks",
+          "daysPerWeek": "Days per week",
+          "dailyMinutes": "Minutes per session"
+        },
+        "strength": {
+          "title": "Strength support",
+          "preference": {
+            "AUTO": "Coach recommendation",
+            "INCLUDE": "Include strength",
+            "EXCLUDE": "Exclude strength"
+          },
+          "sessionsPerWeek": "Sessions per week",
+          "minutesPerSession": "Minutes per session",
+          "availableEquipment": "Available equipment"
+        },
+        "brief": {
+          "title": "Plan brief",
+          "sports": "Sports: {value}",
+          "intent": "Intent: {value}",
+          "cycle": "Cycle: {weeks} weeks · {weeklyDays} days/week · {dailyMinutes} min/session",
+          "race": "Race: {discipline} · {distance}",
+          "strength": "Strength training: {value}",
+          "equipment": "Available equipment: {value}",
+          "start": "Generate plan",
+          "handoff": "AI Coach will open with the sport, intent, and cycle above."
+        }
+      },
+      "rolling": {
+        "title": "Continuous training plan",
+        "description": "Automatically plan and keep adjusting to your goals, time and training.",
+        "availability": "{weeklyDays} days per week · up to {dailyMinutes} minutes per day"
+      }
     }
   },
   "V2MetricsPage": {

@@ -4058,6 +4058,47 @@
     },
     "buttons": {
       "cancel": "Cancelar"
+    },
+    "mobile": {
+      "badge": "Criar plano",
+      "title": "Crie um plano de treinamento",
+      "description": "Escolha o método de criação que melhor se adapta a você",
+      "options": {
+        "template": {
+          "title": "Modelos oficiais de treino",
+          "desc": "Veja um plano revisado por completo e adicione-o sem usar créditos de IA.",
+          "badge": "Sem chat de IA",
+          "feature1": "Escolha seu objetivo",
+          "feature2": "Confira o ciclo e todas as sessões",
+          "action": "Explorar planos oficiais"
+        },
+        "ai": {
+          "title": "Gerar com o treinador de IA",
+          "desc": "Informe seus objetivos e sua disponibilidade para a IA elaborar o ciclo de treino.",
+          "badge": "Coach de IA",
+          "eyebrow": "Ciclo com duração definida",
+          "feature1": "Considera seu histórico de treinos",
+          "feature2": "Cria um ciclo completo",
+          "action": "Planejar com seu treinador"
+        },
+        "manual": {
+          "title": "Criar manualmente",
+          "desc": "Planeje cada treino de resistência ou força semana a semana.",
+          "eyebrow": "Organize cada semana",
+          "feature1": "Combine resistência e força",
+          "feature2": "Escolha dias de treino e descanso",
+          "action": "Criar meu próprio plano"
+        },
+        "rolling": {
+          "eyebrow": "Adaptação automática",
+          "feature1": "Direção mensal do treinamento",
+          "feature2": "Sessões semanais que se adaptam",
+          "action": "Configurar treinamento contínuo"
+        }
+      },
+      "buttons": {
+        "cancel": "Cancelar"
+      }
     }
   },
   "PlanEditorBase": {
@@ -6055,6 +6096,118 @@
     "alternative": {
       "title": "Ainda não tem certeza?",
       "backToPlans": "De volta aos planos primeiro"
+    },
+    "wizard": {
+      "next": "Próximo",
+      "previous": "Voltar",
+      "stepCount": "Etapa {current} de {total}",
+      "close": "Fechar",
+      "daysUnit": "dias",
+      "minutesUnit": "min",
+      "raceDistance": {
+        "sprint": "Sprint",
+        "olympic": "Distância olímpica",
+        "halfIron": "Meio Ironman",
+        "fullIron": "Ironman"
+      },
+      "copy": {
+        "sport": {
+          "run": "Corrida",
+          "cycle": "Ciclismo",
+          "swim": "Natação",
+          "strength": "força"
+        },
+        "intent": {
+          "racePrep": {
+            "title": "Preparação para corrida",
+            "description": "Construa em direção a uma data de corrida"
+          },
+          "fitnessBuild": {
+            "title": "Construir condicionamento físico",
+            "description": "Aumente a capacidade aeróbica e carregue de forma constante"
+          },
+          "skillFocus": {
+            "title": "Foco em habilidades",
+            "description": "Concentre-se na velocidade, força ou técnica"
+          },
+          "returnToTraining": {
+            "title": "Voltar ao treinamento",
+            "description": "Reinicie com menor risco"
+          },
+          "healthFatLoss": {
+            "title": "Saúde e perda de gordura",
+            "description": "Construa uma rotina sustentável"
+          }
+        },
+        "raceDistance": {
+          "run": {
+            "half": "Meia maratona",
+            "full": "Maratona"
+          },
+          "cycle": {
+            "criterium": "Critério",
+            "road": "Corrida de estrada"
+          }
+        },
+        "common": {
+          "joiner": ", "
+        },
+        "raceDiscipline": {
+          "run": "Correr",
+          "tri": "Triatlo",
+          "cycle": "Ciclismo"
+        },
+        "header": {
+          "title": "Gere um plano de treinamento com IA",
+          "description": "Escolha seu objetivo, ciclo e restrições antes de continuar com o treinador de IA."
+        },
+        "mainSport": {
+          "title": "Esportes do plano",
+          "description": "Escolha uma ou mais modalidades; a força pode apoiar o objetivo principal."
+        },
+        "trainingIntent": {
+          "title": "Intenção de treinamento"
+        },
+        "raceInfo": {
+          "title": "Informações sobre a corrida",
+          "discipline": "Disciplina",
+          "distance": "Distância"
+        },
+        "cycleConstraints": {
+          "title": "Restrições de ciclo",
+          "cycleLength": "Duração do ciclo",
+          "weekOption": "{value} semanas",
+          "daysPerWeek": "Dias por semana",
+          "dailyMinutes": "Minutos por sessão"
+        },
+        "strength": {
+          "title": "Suporte de força",
+          "preference": {
+            "AUTO": "Sugestão do treinador",
+            "INCLUDE": "Incluir força",
+            "EXCLUDE": "Excluir força"
+          },
+          "sessionsPerWeek": "Sessões por semana",
+          "minutesPerSession": "Minutos por sessão",
+          "availableEquipment": "Equipamento disponível"
+        },
+        "brief": {
+          "title": "Resumo do plano",
+          "sports": "Esportes: {value}",
+          "intent": "Intenção: {value}",
+          "cycle": "Ciclo: {weeks} semanas · {weeklyDays} dias/semana · {dailyMinutes} min/sessão",
+          "race": "Corrida: {discipline} · {distance}",
+          "strength": "Treino de força: {value}",
+          "equipment": "Equipamento disponível: {value}",
+          "start": "Gerar plano",
+          "handoff": "O AI Coach abrirá com o esporte, a intenção e o ciclo acima."
+        }
+      },
+      "rolling": {
+        "title": "Plano de treinamento contínuo",
+        "description": "Planeje e ajuste automaticamente conforme seus objetivos, tempo e treinamento.",
+        "availability": "{weeklyDays} dias por semana · até {dailyMinutes} minutos por dia"
+      }
     }
   },
   "V2MetricsPage": {

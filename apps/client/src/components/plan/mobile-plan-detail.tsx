@@ -426,11 +426,6 @@ export function MobilePlanLifecycleActions({
           : "space-y-2 border-t border-border/70 pt-4"
       }
     >
-      {!floating ? (
-        <h2 className="px-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-          {t("lifecycle.title")}
-        </h2>
-      ) : null}
       <div className="flex flex-wrap justify-center gap-2">
         {actions.map(({ action, tone }) => (
           <Button

@@ -4057,6 +4057,47 @@
     },
     "buttons": {
       "cancel": "취소"
+    },
+    "mobile": {
+      "badge": "계획 만들기",
+      "title": "훈련 계획 만들기",
+      "description": "자신에게 가장 적합한 생성 방법을 선택하세요.",
+      "options": {
+        "template": {
+          "title": "공식 훈련 템플릿",
+          "desc": "검토된 전체 계획을 미리 보고 AI 크레딧 없이 추가하세요.",
+          "badge": "AI 채팅 불필요",
+          "feature1": "훈련 목표에 따라 선택",
+          "feature2": "전체 기간과 훈련을 미리 확인",
+          "action": "공식 계획 둘러보기"
+        },
+        "ai": {
+          "title": "AI 코치로 생성",
+          "desc": "목표와 가능한 일정을 입력하면 AI가 훈련 주기를 작성합니다.",
+          "badge": "AI 코치",
+          "eyebrow": "정해진 훈련 주기",
+          "feature1": "기존 훈련 기록 반영",
+          "feature2": "전체 훈련 주기를 한 번에 작성",
+          "action": "코치와 계획 세우기"
+        },
+        "manual": {
+          "title": "직접 만들기",
+          "desc": "지구력 또는 근력 훈련을 주 단위로 직접 구성하세요.",
+          "eyebrow": "주별로 직접 구성",
+          "feature1": "지구력과 근력 훈련 조합",
+          "feature2": "훈련일과 휴식일 직접 지정",
+          "action": "직접 계획 만들기"
+        },
+        "rolling": {
+          "eyebrow": "자동 조정",
+          "feature1": "월별 훈련 방향 계획",
+          "feature2": "상태에 맞춰 매주 훈련 업데이트",
+          "action": "지속 훈련 설정"
+        }
+      },
+      "buttons": {
+        "cancel": "취소"
+      }
     }
   },
   "PlanEditorBase": {
@@ -6054,6 +6095,118 @@
     "alternative": {
       "title": "아직 확실하지 않나요?",
       "backToPlans": "먼저 계획으로 돌아가기"
+    },
+    "wizard": {
+      "next": "다음",
+      "previous": "이전",
+      "stepCount": "{current} / {total}단계",
+      "close": "닫기",
+      "daysUnit": "일",
+      "minutesUnit": "분",
+      "raceDistance": {
+        "sprint": "스프린트",
+        "olympic": "올림픽 거리",
+        "halfIron": "하프 아이언맨",
+        "fullIron": "아이언맨"
+      },
+      "copy": {
+        "sport": {
+          "run": "달리기",
+          "cycle": "사이클링",
+          "swim": "수영",
+          "strength": "근력 운동"
+        },
+        "intent": {
+          "racePrep": {
+            "title": "경주 준비",
+            "description": "경주 날짜를 향해 나아가세요"
+          },
+          "fitnessBuild": {
+            "title": "체력 단련",
+            "description": "유산소 능력을 높이고 꾸준히 부하를 증가시키세요"
+          },
+          "skillFocus": {
+            "title": "스킬 포커스",
+            "description": "속도, 힘 또는 기술에 중점을 둡니다."
+          },
+          "returnToTraining": {
+            "title": "훈련으로 돌아가기",
+            "description": "낮은 위험으로 다시 시작"
+          },
+          "healthFatLoss": {
+            "title": "건강과 체지방 감소",
+            "description": "지속 가능한 루틴 구축"
+          }
+        },
+        "raceDistance": {
+          "run": {
+            "half": "하프 마라톤",
+            "full": "마라톤"
+          },
+          "cycle": {
+            "criterium": "크리테리움",
+            "road": "로드 레이스"
+          }
+        },
+        "common": {
+          "joiner": ", "
+        },
+        "raceDiscipline": {
+          "run": "달리다",
+          "tri": "트라이애슬론",
+          "cycle": "사이클링"
+        },
+        "header": {
+          "title": "AI로 훈련 계획 생성",
+          "description": "AI 코치를 계속하기 전에 목표, 주기, 제약 조건을 선택하세요."
+        },
+        "mainSport": {
+          "title": "계획 운동 구성",
+          "description": "하나 이상의 종목을 선택할 수 있으며 근력 운동은 주 목표를 보조합니다."
+        },
+        "trainingIntent": {
+          "title": "훈련 목표"
+        },
+        "raceInfo": {
+          "title": "경주 정보",
+          "discipline": "대회 종목",
+          "distance": "거리"
+        },
+        "cycleConstraints": {
+          "title": "훈련 일정",
+          "cycleLength": "주기 길이",
+          "weekOption": "{value}주",
+          "daysPerWeek": "주당 일수",
+          "dailyMinutes": "세션당 시간(분)"
+        },
+        "strength": {
+          "title": "보조 근력 운동",
+          "preference": {
+            "AUTO": "코치 추천",
+            "INCLUDE": "근력 운동 포함",
+            "EXCLUDE": "근력 운동 제외"
+          },
+          "sessionsPerWeek": "주당 세션 수",
+          "minutesPerSession": "세션당 시간(분)",
+          "availableEquipment": "사용 가능한 장비"
+        },
+        "brief": {
+          "title": "계획 개요",
+          "sports": "스포츠: {value}",
+          "intent": "목표: {value}",
+          "cycle": "주기: {weeks}주 · {weeklyDays}일/주 · {dailyMinutes}분/세션",
+          "race": "경주: {discipline} · {distance}",
+          "strength": "근력 운동: {value}",
+          "equipment": "사용 가능한 장비: {value}",
+          "start": "계획 생성",
+          "handoff": "계속하면 AI 코치로 이동해 선호 사항에 맞는 전체 계획을 작성합니다."
+        }
+      },
+      "rolling": {
+        "title": "지속 훈련 계획",
+        "description": "목표, 시간, 훈련 상태에 따라 자동으로 계획하고 지속적으로 조정합니다.",
+        "availability": "주 {weeklyDays}일 · 하루 최대 {dailyMinutes}분"
+      }
     }
   },
   "V2MetricsPage": {

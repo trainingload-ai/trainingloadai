@@ -20,7 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { MOBILE_MEDIA_QUERY, useIsMobile } from "@/hooks/use-mobile";
 import {
   Popover,
   PopoverContent,
@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/command";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { MobileAiPlanCreateSheet } from "@/components/plan/mobile-ai-plan-create-sheet";
 import { getPlanLibraryHref } from "@/lib/plan-navigation";
 import {
   getStrengthEquipmentKey,
@@ -309,6 +310,20 @@ function PlanCreateForm({ rolling }: { rolling: boolean }) {
 
     router.push(`/ai-coach?${params.toString()}`);
   };
+
+  if (isMobile) {
+    return (
+      <MobileAiPlanCreateSheet
+        open
+        rolling={rolling}
+        onOpenChange={(open) => {
+          if (!open && window.matchMedia(MOBILE_MEDIA_QUERY).matches) router.push(planLibraryHref);
+        }}
+        onBackToMode={() => router.push(planLibraryHref)}
+        onGenerate={(params) => router.push(`/ai-coach?${params.toString()}`)}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 pb-2 pc:gap-3">
