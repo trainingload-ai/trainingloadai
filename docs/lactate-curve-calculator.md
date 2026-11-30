@@ -104,6 +104,11 @@ code locations. Existing PostHog disables autocapture and session recording.
 Existing telemetry/environment controls continue to apply. No new visitor ID,
 replay, cloud save or share-by-input-URL is introduced.
 
+The optional website Clarity integration excludes this and all other
+input-driven tools. A transition from public content stops its recorder before
+the tool renders, and recording stays off for the rest of that document.
+Text masking alone does not protect chart geometry, CSS, or shared input URLs.
+
 CTA URLs contain only `from=docs-tool`, `tool=lactate_curve_calculator`,
 `cta=result|tool_footer`. App entry reports `source_tool_id`; registration
 attribution uses `tool_name`. Existing once-per-session and cross-domain identity

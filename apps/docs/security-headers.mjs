@@ -3,6 +3,7 @@ export function createSiteSecurityHeaders({
   allowDevelopmentEval = false,
   allowManagedApi = true,
   allowTelemetry = true,
+  allowClarity = false,
   demoFrameOrigin = "https://demo.trainingload.ai",
 } = {}) {
   const normalizedDemoFrameOrigin = (() => {
@@ -28,6 +29,7 @@ export function createSiteSecurityHeaders({
     "'unsafe-inline'",
     ...(allowDevelopmentEval ? ["'unsafe-eval'"] : []),
     ...(allowTelemetry ? ["https://www.googletagmanager.com"] : []),
+    ...(allowTelemetry && allowClarity ? ["https://*.clarity.ms"] : []),
   ];
   const connectSources = [
     "connect-src 'self'",
@@ -40,6 +42,7 @@ export function createSiteSecurityHeaders({
           "https://stats.g.doubleclick.net",
           "https://*.posthog.com",
           "https://*.sentry.io",
+          ...(allowClarity ? ["https://*.clarity.ms"] : []),
         ]
       : []),
   ];
