@@ -4643,6 +4643,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "Sugestão de hoje",
       "title": "Treinador inteligente · Sugestão de hoje",
       "fallbackTitle": "Orientação de treino de hoje",
       "loadFailed": "As recomendações de hoje estão temporariamente indisponíveis. Tente novamente mais tarde.",

@@ -4643,6 +4643,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "Consiglio di oggi",
       "title": "Coach intelligente · Consiglio di oggi",
       "fallbackTitle": "Indicazione di allenamento di oggi",
       "loadFailed": "I consigli di oggi non sono temporaneamente disponibili. Riprova più tardi.",

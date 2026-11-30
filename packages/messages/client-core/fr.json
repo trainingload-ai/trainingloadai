@@ -4643,6 +4643,7 @@
   },
   "V2HomePage": {
     "aiTodaySuggestion": {
+      "mobileTitle": "Conseil du jour",
       "title": "Coach intelligent · Conseil du jour",
       "fallbackTitle": "Conseil d’entraînement du jour",
       "loadFailed": "Les conseils du jour sont temporairement indisponibles. Réessayez plus tard.",

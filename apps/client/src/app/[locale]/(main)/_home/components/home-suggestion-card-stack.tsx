@@ -1,6 +1,12 @@
 "use client";
 
-import { Bell, CalendarDays, Loader2, MessageCircle } from "lucide-react";
+import {
+  ArrowRightCircle,
+  Bell,
+  CalendarDays,
+  Loader2,
+  MessageCircle,
+} from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -27,6 +33,7 @@ import { useRouter } from "@/i18n/navigation";
 import type { V2HomeTodayAdvice } from "@/api/v2-home";
 import { AccessGuardedLink } from "@deployment/managed-ui";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   ResponsiveModal,
   ResponsiveModalContent,
@@ -140,6 +147,7 @@ export function HomeSuggestionCardStack({
   const quickIntent = availableIntents.find(
     (intent) => intent.type !== "ASK_COACH",
   );
+  const previewTags = (details ? evidenceLabels : suggestion.tags).slice(0, 2);
   const workoutMeta = workoutIntent
     ? (() => {
         const preview = workoutIntent.preview;
@@ -479,7 +487,12 @@ export function HomeSuggestionCardStack({
       <div className="flex min-h-8 min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-mobile-caption text-muted-foreground pc:text-xs">
           <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 truncate">{suggestion.title}</span>
+          <span className="min-w-0 truncate">
+            <span className="pc:hidden">
+              {t("aiTodaySuggestion.mobileTitle")} · {suggestion.date} {suggestion.weekday}
+            </span>
+            <span className="hidden pc:inline">{suggestion.title}</span>
+          </span>
         </div>
         <div className="flex shrink-0 items-center justify-end gap-1.5">
           <AccessGuardedLink
@@ -489,10 +502,10 @@ export function HomeSuggestionCardStack({
                 : "/ai-coach"
             }
             aria-label={t("header.askCoach")}
-            className="pointer-events-auto inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pc:h-8 pc:w-auto pc:gap-1.5 pc:px-3"
+            className="pointer-events-auto inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-control bg-primary px-2.5 text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pc:rounded-md pc:px-3"
           >
             <MessageCircle className="h-4 w-4" aria-hidden />
-            <span className="hidden text-mobile-caption font-semibold pc:inline pc:text-[11px]">
+            <span className="text-xs font-semibold pc:text-[11px]">
               {t("header.askCoach")}
             </span>
           </AccessGuardedLink>
@@ -500,29 +513,39 @@ export function HomeSuggestionCardStack({
           <HomeAccessExtension />
         </div>
       </div>
-      <div className="flex min-w-0 flex-1 flex-wrap items-stretch gap-2">
+      <div className="flex min-w-0 flex-1 items-stretch gap-2">
         {suggestionPreviewLeading}
-        <div className="flex min-w-0 grow basis-64">
+        <div className="flex min-w-0 flex-1">
           <article
-            className="relative isolate flex min-w-0 flex-1 flex-col rounded-xl bg-neutral-100 p-4 transition-colors hover:bg-neutral-200 dark:bg-surface-strong dark:hover:bg-muted pc:rounded-surface pc:py-3 pc:pb-2"
+            className="relative isolate flex min-h-[150px] min-w-0 flex-1 flex-col rounded-surface bg-surface-strong p-3 transition-colors hover:bg-surface-pressed pc:min-h-0 pc:bg-neutral-100 pc:px-4 pc:py-3 pc:pb-2 pc:hover:bg-neutral-200 pc:dark:bg-surface-strong pc:dark:hover:bg-muted"
             data-testid="today-advice"
           >
-            <h2 className="text-sm font-semibold leading-5">
+            <h2 className="truncate text-base font-semibold leading-[22px] pc:overflow-visible pc:whitespace-normal pc:text-sm pc:leading-5">
               {details?.headline || suggestion.title}
             </h2>
-            <p className="mt-2 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
+            <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-5 text-muted-foreground pc:mt-2 pc:leading-6">
               {details?.summary || suggestion.summary}
             </p>
-            <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 pc:pt-2">
+            <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 pt-3 pc:justify-start pc:pt-2">
+              {previewTags.length > 0 ? (
+                <div className="flex min-w-0 flex-1 basis-24 gap-1.5 pc:hidden">
+                  {previewTags.map((tag) => (
+                    <Badge key={tag} variant="outline" className="min-w-0 shrink border-transparent bg-card text-muted-foreground">
+                      <span className="truncate">{tag}</span>
+                    </Badge>
+                  ))}
+                </div>
+              ) : null}
               {quickIntent ? (
                 <Button
                   type="button"
                   size="xs"
                   variant="ghost"
-                  className="relative z-10 h-auto min-h-8 max-w-full whitespace-normal break-words text-left disabled:pointer-events-auto"
+                  className="relative z-10 ms-auto h-auto min-h-8 min-w-0 max-w-full shrink-0 whitespace-normal break-words text-left disabled:pointer-events-auto pc:ms-0"
                   disabled={busy || publicDemo.active}
                   onClick={() => void handleIntent(quickIntent)}
                 >
+                  <ArrowRightCircle data-icon="inline-start" className="pc:hidden" aria-hidden />
                   {quickIntent.label}
                 </Button>
               ) : null}
@@ -530,12 +553,12 @@ export function HomeSuggestionCardStack({
                 type="button"
                 size="xs"
                 variant="ghost"
-                className="h-auto min-h-8 max-w-full scale-none! whitespace-normal break-words text-left after:absolute after:inset-0"
+                className="absolute inset-0 h-full w-full scale-none! rounded-surface hover:bg-transparent pc:static pc:h-auto pc:min-h-8 pc:w-auto pc:max-w-full pc:whitespace-normal pc:break-words pc:text-left pc:hover:bg-muted after:absolute after:inset-0"
                 aria-haspopup="dialog"
                 data-front="true"
                 onClick={openSuggestionDetails}
               >
-                {t("todaySuggestionActions.viewSuggestion")}
+                <span className="sr-only pc:not-sr-only">{t("todaySuggestionActions.viewSuggestion")}</span>
               </Button>
             </div>
           </article>
