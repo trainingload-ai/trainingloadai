@@ -41,6 +41,8 @@ const siteSecurityHeaders = createSiteSecurityHeaders({
   allowDevelopmentEval: process.env.NODE_ENV === "development",
   allowManagedApi: !selfHosted,
   allowTelemetry: telemetryEnabled,
+  allowClarity:
+    !selfHosted && Boolean(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID?.trim()),
   demoFrameOrigin: `${demoFrameProtocol}://${validDemoHost}`,
 });
 

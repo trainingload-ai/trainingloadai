@@ -1,0 +1,123 @@
+import type {
+  PlanCalendarEdit,
+  PlanSchedulePreviewRequest,
+  CalendarAdjustmentReceipt,
+} from "./plan-proposal";
+
+export type CalendarWorkingEdit =
+  | (PlanCalendarEdit & { intent?: "MOVE" | "POSTPONE" })
+  | { kind: "SKIP"; workoutId: string; expectedRevision: number };
+
+export type CalendarDraftStage =
+  | "EDITING"
+  | "ARRANGING"
+  | "CHECKING"
+  | "READY"
+  | "NEEDS_ATTENTION"
+  | "APPLIED"
+  | "DISCARDED";
+export type CalendarDraftOperation = {
+  kind: "MOVE" | "DELETE" | "POSTPONE" | "SKIP";
+  selection: {
+    workoutIds?: string[];
+    from?: string;
+    to?: string;
+    weekdays?: number[];
+    sportTypes?: string[];
+  };
+  targetDate?: string;
+  targetWeekdays?: number[];
+  days?: number;
+  fixedRestWeekdays?: number[];
+};
+export type CalendarDraftRules = Pick<
+  PlanSchedulePreviewRequest,
+  "scheduleConstraints" | "qualityContractTransition"
+>;
+export type CalendarWorkingDraft = {
+  id: string;
+  planId: string;
+  title: string;
+  revision: number;
+  stage: CalendarDraftStage;
+  edits: CalendarWorkingEdit[];
+  /** Transport snapshots of the original courses, using the calendar workout mapper. */
+  workouts: Record<string, unknown>;
+  afterWorkouts?: Record<string, unknown>;
+  rules?: CalendarDraftRules;
+  progress: { completed: number; total: number };
+  operation?: {
+    key: string;
+    fingerprint: string;
+    edits: CalendarWorkingEdit[];
+    completed: number;
+  };
+  operationHistory?: Array<{ key: string; fingerprint: string }>;
+  review?: {
+    adjustmentId: string;
+    versionId: string;
+    revision: number;
+    coaching?: { runId: string; attemptId: string };
+    coachAssessmentComplete?: boolean;
+  };
+  checkingCoach?: { runId: string; attemptId: string };
+  issues?: Array<{
+    code: string;
+    date?: string;
+    weekIndex?: number;
+    message?: string;
+    target?: import("./plan-quality").PlanRepairTarget;
+  }>;
+  receipt?: CalendarAdjustmentReceipt;
+  updatedAt: string;
+};
+export type CalendarDraftActivity = {
+  planId: string;
+  title: string;
+  initialDate: string;
+};
+
+/** A user saved calendar edits for coaching, without authorizing application. */
+export type CalendarDraftSaved = {
+  kind: "calendar_draft_saved";
+  planId: string;
+  draftId: string;
+  revision: number;
+  title: string;
+  changes: number;
+};
+export function readCalendarDraftSaved(
+  value: unknown,
+): CalendarDraftSaved | null {
+  if (!value || typeof value !== "object") return null;
+  const v = value as CalendarDraftSaved;
+  return v.kind === "calendar_draft_saved" &&
+    typeof v.planId === "string" &&
+    v.planId.length > 0 &&
+    v.planId.length < 160 &&
+    typeof v.draftId === "string" &&
+    v.draftId.length > 0 &&
+    v.draftId.length < 160 &&
+    Number.isInteger(v.revision) &&
+    v.revision > 0 &&
+    typeof v.title === "string" &&
+    v.title.length < 500 &&
+    Number.isInteger(v.changes) &&
+    v.changes > 0
+    ? v
+    : null;
+}
+export function isCalendarDraftActivity(
+  value: unknown,
+): value is CalendarDraftActivity {
+  if (!value || typeof value !== "object") return false;
+  const v = value as CalendarDraftActivity;
+  return (
+    typeof v.planId === "string" &&
+    v.planId.length > 0 &&
+    v.planId.length < 160 &&
+    typeof v.title === "string" &&
+    v.title.length < 500 &&
+    /^\d{4}-\d{2}-\d{2}$/.test(v.initialDate)
+  );
+}

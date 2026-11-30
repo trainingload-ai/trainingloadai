@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ComponentPropsWithoutRef, MouseEvent } from "react";
 import { trackMarketingEvent } from "@/lib/analytics";
+import { isClarityDocumentNavigation } from "@/lib/clarity-client";
 import {
   blogLinkTrackingProperties,
   normalizeBlogLinkText,
@@ -23,7 +24,11 @@ export function BlogArticleLink({
 }: BlogArticleLinkProps) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
-    if (event.defaultPrevented) return;
+    if (
+      event.defaultPrevented &&
+      !isClarityDocumentNavigation(event.nativeEvent)
+    )
+      return;
 
     trackMarketingEvent("blog_link_clicked", {
       ...blogLinkTrackingProperties({

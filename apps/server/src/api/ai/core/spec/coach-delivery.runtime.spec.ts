@@ -238,6 +238,14 @@ describe('real AI SDK delivery loop', () => {
       expect(new Set(phaseIds).size).toBe(2);
       expect(context.planSuitability.stagedPhases).toMatchObject({ assessmentId: phaseIds[1], completedThroughWeek: 12 });
       expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false, model: 'test-fallback' });
+      const systemPrompts = model.doStreamCalls.flatMap(({ prompt }) =>
+        prompt.flatMap((message) => message.role === 'system' ? [message.content] : []),
+      );
+      const secondWindowPrompt = systemPrompts.find((system) => system.includes('Schedule weeks 5–8'));
+      expect(secondWindowPrompt).toContain(JSON.stringify(weekTargets.slice(4, 8)));
+      expect(secondWindowPrompt).not.toContain(JSON.stringify(weekTargets[0]));
+      expect(secondWindowPrompt).toContain('Omit startDate to keep the original date.');
+      expect(systemPrompts.at(-1)).not.toContain('Assessed weekly targets for this window');
     } finally {
       env.restore();
     }
@@ -271,6 +279,9 @@ describe('real AI SDK delivery loop', () => {
 
   it('withholds a final answer if the model stops before delivering the assembled plan', async () => {
     const context = longPlanContext();
+    const weekTargets = context.planSuitability!.latest!.weekTargets!;
+    weekTargets[2].durationMinutes = { min: 30, max: 40 };
+    weekTargets[2].loadTarget = { sport: 'RUN', method: 'SESSION_RPE', range: { min: 100, max: 125 } };
     model = new MockLanguageModelV3({
       doStream: async () => ({ stream: convertArrayToReadableStream<StreamChunk>([
         { type: 'stream-start', warnings: [] },
@@ -287,6 +298,10 @@ describe('real AI SDK delivery loop', () => {
       messages: [{ role: 'user', content: '给我十二周的训练计划' }],
     })) events.push(event);
     expect(model.doStreamCalls[0].tools?.map(({ name }) => name)).toEqual(['plan_stage_phase']);
+    const system = model.doStreamCalls[0].prompt.find(({ role }) => role === 'system')?.content;
+    expect(system).toContain(JSON.stringify(weekTargets.slice(0, 4)));
+    expect(system).not.toContain(JSON.stringify(weekTargets[4]));
+    expect(system).toContain('with the agreed startDate');
     expect(events.at(-1)).toMatchObject({ type: 'result', is_error: true });
     expect(events.filter((event) => event.type === 'stream_event')).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ event: expect.objectContaining({ type: 'text_delta' }) })]),
@@ -324,6 +339,9 @@ describe('real AI SDK delivery loop', () => {
       'plan_suitability_assess',
     ]);
     expect(model.doStreamCalls[0].toolChoice).toEqual({ type: 'required' });
+    const system = model.doStreamCalls[0].prompt.find(({ role }) => role === 'system')?.content;
+    expect(system).toContain(JSON.stringify(context.planSuitability!.latest!.weekTargets!.slice(0, 4)));
+    expect(system).toContain('Omit startDate to keep the original date.');
   });
 
   it('loads plan-builder before exposing the new-plan workflow in ordinary chat', async () => {
@@ -346,6 +364,7 @@ describe('real AI SDK delivery loop', () => {
         blueprint: {
           designSummary: 'Easy running', sports: ['RUN'],
           weeklyTrainingDays: { min: 2, max: 2 }, longestPlannedSessionMinutes: 25,
+          weekTargets: [{ weekIndex: 1, phase: 'BASE', focus: 'Easy running', trainingDays: { min: 2, max: 2 }, durationMinutes: { min: 45, max: 55 } }],
           phases: [{ name: 'Base', startWeek: 1, endWeek: 1, purpose: 'Build consistency' }],
         },
       } },
@@ -383,7 +402,8 @@ describe('real AI SDK delivery loop', () => {
       'plan_suitability_assess', 'present_coach_plan_draft',
     ]));
     expect(JSON.stringify(planning.prompt)).toContain('# Active skill: plan-builder');
-    expect(JSON.stringify(planning.prompt)).toContain('# Plan draft payload contract');
+    expect(JSON.stringify(planning.prompt)).not.toContain('# Plan draft payload contract');
+    expect(JSON.stringify(planning.prompt)).toContain('plan.build_schedule');
     expect(context.planSuitability?.latest).toMatchObject({ status: 'READY', skillName: 'plan-builder' });
     expect(events).toEqual(expect.arrayContaining([expect.objectContaining({
       type: 'assistant', message: expect.objectContaining({ content: expect.arrayContaining([

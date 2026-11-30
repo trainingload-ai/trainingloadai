@@ -267,6 +267,38 @@ it('retains the opening date and confirmed exceptions when a template-only repai
   });
 });
 
+it('inherits the opening date when the model replaces the rejected first schedule', async () => {
+  const ctx = context();
+  const { startDate, ...first } = windowInput(1, 4);
+  expect(await validateAiToolInput(planStagePhaseTool, ctx, first)).toMatchObject({
+    ok: false, code: 'PLAN_PHASE_DATE_INVALID',
+  });
+  expect(await validateAiToolInput(planStagePhaseTool, ctx, {
+    ...first, startDate, workouts: [{ ...session, weekIndexes: [1, 2, 3, 4], text: 'work 40m' }],
+  })).toMatchObject({ ok: false, code: 'PLAN_QUALITY_INVALID' });
+
+  await accept(ctx, first);
+  expect(ctx.planSuitability!.stagedPhases!.draft.qualityContract?.startDate).toBe(startDate);
+});
+
+it('rejects shifting the opening date on a retry and scopes inheritance to its assessment', async () => {
+  const ctx = context();
+  const { startDate, ...first } = windowInput(1, 4);
+  expect(await validateAiToolInput(planStagePhaseTool, ctx, {
+    ...first, startDate, workouts: [{ ...session, weekIndexes: [1, 2, 3, 4], text: 'work 40m' }],
+  })).toMatchObject({ ok: false, code: 'PLAN_QUALITY_INVALID' });
+  expect(await validateAiToolInput(planStagePhaseTool, ctx, {
+    ...first, startDate: '2026-12-01',
+  })).toMatchObject({ ok: false, code: 'PLAN_PHASE_DATE_INVALID' });
+
+  const newAssessmentId = '3edd8590-af13-4829-8af0-70785a3cc616';
+  ctx.planSuitability!.latest!.assessmentId = newAssessmentId;
+  expect(await validateAiToolInput(planStagePhaseTool, ctx, {
+    ...first, assessmentId: newAssessmentId,
+  })).toMatchObject({ ok: false, code: 'PLAN_PHASE_DATE_INVALID' });
+  await accept(ctx, { ...first, assessmentId: newAssessmentId, startDate: '2026-12-01' });
+});
+
 it('explains all eight swim sessions from the rejected first phase, including both over-budget days', async () => {
   const ctx = context();
   const assessment = ctx.planSuitability!.latest!;

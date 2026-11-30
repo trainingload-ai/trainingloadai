@@ -1,4 +1,5 @@
 import {
+  COACH_QUESTION_MAX_ITEMS,
   safeParseAskUserQuestionData,
   type AskUserQuestionItem,
 } from '@shared/ai-coach-schema';
@@ -73,7 +74,7 @@ export function reviewRemainingQuestions(
   for (const question of proposed) {
     if (!decisions.has(question.id)) remaining.push(question);
   }
-  return remaining.length > 0 && remaining.length <= 4 ? remaining : null;
+  return remaining.length > 0 && remaining.length <= COACH_QUESTION_MAX_ITEMS ? remaining : null;
 }
 
 export function isPlanClarification(raw: unknown): boolean {

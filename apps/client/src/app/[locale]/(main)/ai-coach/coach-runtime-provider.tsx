@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 import { useChat, type UseChatHelpers } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { z } from "zod";
+import { isCoachPlanGeneration } from "@shared/coach-plan-generation";
 import {
   isCoachRunMetadata,
   isCoachRunSnapshot,
@@ -449,6 +450,7 @@ export function CoachRuntimeProvider({
     transport,
     messageMetadataSchema: z.custom(isCoachRunMetadata).optional(),
     dataPartSchemas: {
+      "coach-plan-generation": z.custom(isCoachPlanGeneration),
       "coach-run": z.custom(isCoachRunSnapshot),
       "coach-activity": z.custom(isCoachActivity),
       "coach-interaction": z.custom(isCoachInteraction),

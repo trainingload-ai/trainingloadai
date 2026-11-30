@@ -414,20 +414,14 @@ export function CoachPlanDraftWorkoutDialog({
                         </div>
                       ) : null}
 
-                      <div className="grid min-h-0 grid-cols-1 gap-3 md:grid-cols-5 md:items-stretch">
-                        <div className="flex min-h-0 flex-col gap-3 border-border/60 md:col-span-2 md:border-r md:border-border/60">
+                      <div className="grid min-h-0 grid-cols-1 gap-5 p-4 md:grid-cols-5 md:items-stretch md:p-5">
+                        <div className="flex min-h-0 min-w-0 flex-col gap-3 md:col-span-2 md:border-r md:border-border/60 md:pr-5">
                           <div className="text-sm font-medium">
                             {t("workoutDialogNotes")}
                           </div>
-                          <div className="h-[200px] overflow-hidden rounded-md border border-border/60 bg-background md:h-[240px]">
-                            <Textarea
-                              value={workout.notes?.trim() || ""}
-                              readOnly
-                              disabled
-                              placeholder={t("workoutDialogNotesEmpty")}
-                              className="h-full min-h-0 w-full resize-none overflow-y-auto border-0 bg-transparent p-3 text-sm focus-visible:ring-0"
-                            />
-                          </div>
+                          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+                            {workout.notes?.trim() || t("workoutDialogNotesEmpty")}
+                          </p>
                         </div>
 
                         <div className="flex min-h-0 min-w-0 flex-col gap-3 md:col-span-3">

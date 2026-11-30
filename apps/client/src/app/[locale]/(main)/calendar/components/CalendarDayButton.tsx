@@ -113,6 +113,7 @@ export function CalendarDayButton({
         {...interaction}
         type="button"
         data-calendar-change={mark?.side}
+        data-calendar-action={mark?.action}
         style={calendarProposalStyle(mark, "card")}
         aria-label={presentation?.caption ? `${title} · ${presentation.caption}` : title}
         aria-description={mark ? undefined : getPlanWorkoutStatusLabel(tPlan, status)}

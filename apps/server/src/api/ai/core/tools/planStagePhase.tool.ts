@@ -41,12 +41,15 @@ function phaseCandidate(ctx: AiToolContext, input: Input) {
     return aiToolError('Provide the complete schedule. Only a rejected schedule for this same window can be repaired by template ID.', 'INVALID_INPUT');
   }
   if (patch && (input.startDate !== undefined || input.scheduleConstraints !== undefined)) {
-    return aiToolError('A template-only repair retains the rejected calendar. To change the calendar, submit the complete window.', 'INVALID_INPUT');
+    return aiToolError('A template-only repair retains the rejected calendar. To change schedule constraints, submit the complete window.', 'INVALID_INPUT');
   }
-  const startDate = patch ? rejected?.startDate : input.startDate ?? previous?.draft.qualityContract?.startDate;
-  if (typeof startDate !== 'string' || !isCalendarDate(startDate) ||
-    (previous && previous.draft.qualityContract?.startDate !== startDate)) {
-    return aiToolError('Set the agreed calendar startDate on the first window and retain it for the plan.', 'PLAN_PHASE_DATE_INVALID');
+  const retainedStartDate = previous?.draft.qualityContract?.startDate ?? rejected?.startDate;
+  const startDate = input.startDate ?? retainedStartDate;
+  if (retainedStartDate && startDate !== retainedStartDate) {
+    return aiToolError(`Use the original plan startDate ${retainedStartDate} or omit startDate to inherit it.`, 'PLAN_PHASE_DATE_INVALID');
+  }
+  if (typeof startDate !== 'string' || !isCalendarDate(startDate)) {
+    return aiToolError('Set the agreed calendar startDate on the first window.', 'PLAN_PHASE_DATE_INVALID');
   }
   if (previous && input.scheduleConstraints !== undefined) {
     const accepted = previous.draft.scheduleConstraints;
@@ -110,10 +113,10 @@ function phaseCandidate(ctx: AiToolContext, input: Input) {
   if (patch && !anyPatchedFieldChanged) {
     return aiToolError('Change at least one field used by a scheduled occurrence of the rejected window. Its submitted fields do not change the rejected schedule.', 'INVALID_INPUT');
   }
-  const { maxTrainingDaysPerWeek, maxDailyMinutes, requiredSports, raceDiscipline } = assessment.constraints;
+  const { maxTrainingDaysPerWeek, maxDailyMinutes, maxMinutesByIsoWeekday, requiredSports, raceDiscipline } = assessment.constraints;
   const candidate = {
     assessmentId: progress.assessmentId, title: assessment.goalSummary || next.name,
-    periodWeeks: progress.periodWeeks, qualityContract: { startDate, maxTrainingDaysPerWeek, maxDailyMinutes, requiredSports, raceDiscipline },
+    periodWeeks: progress.periodWeeks, qualityContract: { startDate, maxTrainingDaysPerWeek, maxDailyMinutes, maxMinutesByIsoWeekday, requiredSports, raceDiscipline },
     scheduleConstraints: patch ? rejected?.scheduleConstraints : previous?.draft.scheduleConstraints ?? input.scheduleConstraints,
     sessionTemplates: [...templates.values()], workouts: [...(previous?.draft.workouts ?? []), ...workouts],
   };
@@ -134,7 +137,7 @@ export const planStagePhaseTool: AiToolDef<Input> = buildAiTool({
       assessmentId: draftSchema.properties.assessmentId,
       startWeek: { type: 'integer', minimum: 1 },
       endWeek: { type: 'integer', minimum: 1 },
-      startDate: { type: 'string', description: 'Agreed calendar date YYYY-MM-DD for day 1 of week 1. Required on the first submission.' },
+      startDate: { type: 'string', description: 'Agreed calendar date YYYY-MM-DD for day 1 of week 1. Provide it on the first submission. Omit it on retries and later windows to retain the original date.' },
       scheduleConstraints: draftSchema.properties.scheduleConstraints,
       sessionTemplates: { ...draftSchema.properties.sessionTemplates,
         description: 'For a complete schedule, include id, structureKind and text in each new definition. After a rejected window, omit workouts to keep its exact schedule and send only changed fields of its referenced template IDs; update notes (and name if it states duration or reps) whenever text changes.',

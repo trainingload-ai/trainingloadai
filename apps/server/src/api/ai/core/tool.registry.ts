@@ -1,3 +1,4 @@
+import { planCalendarEditTool } from './tools/planCalendarEdit.tool';
 import { pmcProjectionTool } from './tools/pmcProjection.tool';
 import {
   fitnessMethodsTool,
@@ -41,6 +42,7 @@ import { athleteStateAnswerTool } from './tools/athleteStateAnswer.tool';
 import { askUserQuestionTool } from './tools/askUserQuestion.tool';
 import { presentCoachPlanDraftTool } from './tools/presentCoachPlanDraft.tool';
 import { planStagePhaseTool } from './tools/planStagePhase.tool';
+import { planBuildScheduleTool } from './tools/planBuildSchedule.tool';
 import { presentIndependentWorkoutDraftTool } from './tools/presentIndependentWorkoutDraft.tool';
 import { planActiveTool } from './tools/planActive.tool';
 import { planByIdTool } from './tools/planById.tool';
@@ -159,12 +161,14 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   fitnessTrackTool,
   presentCoachPlanDraftTool,
   planStagePhaseTool,
+  planBuildScheduleTool,
   presentIndependentWorkoutDraftTool,
   planSuitabilityAssessTool,
   presentPlanWorkoutAdjustmentDraftTool,
   coachDecisionDraftTool,
   coachDecisionApplyTool,
   planProposalPreviewTool,
+  planCalendarEditTool,
   planActiveTool,
   planByIdTool,
   planRecentTool,

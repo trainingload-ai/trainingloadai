@@ -1,3 +1,11 @@
+import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
+import { calendarWorkingDraftKey } from "../calendar/components/use-calendar-working-draft";
+import { listCalendarWorkingDrafts } from "@/api/calendar-working-draft";
+import {
+  isCoachPlanGeneration,
+  type CoachPlanGeneration,
+} from "@shared/coach-plan-generation";
+import type { CoachRunStatus } from "@shared/ai-coach-run-contract";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,6 +22,7 @@ import {
 } from "@/lib/coach-plan-draft";
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import { useCoachThread, type CoachMessageView } from "./coach-chat-provider";
+import { readCoachTurnError } from "./coach-turn-error-model";
 import { normalizeCoachRenderableToolName } from "./coach-conversation-items";
 import type { CalendarEditDraft } from "../calendar/components/calendar-edit-draft";
 
@@ -31,6 +40,15 @@ export type CoachPlanDraftArtifact = {
   kind: "plan-draft-calendar";
   id: string;
   draft: CoachPlanDraft;
+  runId?: string;
+};
+
+export type CoachPlanGenerationArtifact = {
+  kind: "plan-generation-calendar";
+  id: string;
+  generation: CoachPlanGeneration;
+  status: CoachRunStatus;
+  attemptId: string;
 };
 
 export type CoachCalendarAdjustmentArtifact = {
@@ -45,19 +63,26 @@ export type CoachCalendarAdjustmentArtifact = {
 export type CoachCalendarArtifact =
   | CoachScheduleArtifact
   | CoachPlanDraftArtifact
+  | CoachPlanGenerationArtifact
   | CoachCalendarAdjustmentArtifact
   | CoachPublishedCalendarArtifact;
 
 export type CoachPublishedCalendarArtifact = CoachPlanCalendar & {
   kind: "published-calendar";
   id: string;
+  workingDraft?: boolean;
+  editRunId?: string;
 };
 
 export function calendarAdjustmentArtifact(
   preview: PlanCalendarMovePreview | undefined,
 ): CoachCalendarAdjustmentArtifact | null {
-  if (!preview?.planId || !preview.confirmationId ||
-      preview.state === "CANCELLED" || preview.state === "APPLIED")
+  if (
+    !preview?.planId ||
+    !preview.confirmationId ||
+    preview.state === "CANCELLED" ||
+    preview.state === "APPLIED"
+  )
     return null;
   return {
     kind: "calendar-adjustment",
@@ -81,15 +106,46 @@ function readCoachCalendarArtifacts(
   const cached = artifactCache.get(message.ui);
   if (cached) return cached;
   const artifacts: CoachCalendarArtifact[] = [];
+  const turnFailed = Boolean(readCoachTurnError(message.content));
+  const run = message.ui.parts.find(
+    (part) => part.type === "data-coach-run",
+  )?.data;
+  const generation = message.ui.parts
+    .flatMap((part) =>
+      part.type === "data-coach-plan-generation" &&
+      isCoachPlanGeneration(part.data)
+        ? [part.data]
+        : [],
+    )
+    .at(-1);
+  if (run && generation)
+    artifacts.push({
+      kind: "plan-generation-calendar",
+      id: run.runId,
+      generation,
+      status: run.status,
+      attemptId: run.attemptId,
+    });
   for (const part of message.ui.parts) {
+    if (part.type === "data-coach-activity" && part.data.calendarEdit) {
+      artifacts.push({
+        ...part.data.calendarEdit,
+        kind: "published-calendar",
+        id: `${message.id}:working:${part.data.calendarEdit.planId}`,
+        workingDraft: true,
+        editRunId: part.data.runId,
+      });
+    }
     if (part.type !== "data-coach-tool") continue;
     if (part.data.name === "PlanCalendarView") {
+      if (turnFailed) continue;
       const view = readCoachPlanCalendar(part.data.input);
-      if (view) artifacts.push({
-        ...view,
-        kind: "published-calendar",
-        id: `${message.id}:tool:${part.data.toolCallId}`,
-      });
+      if (view)
+        artifacts.push({
+          ...view,
+          kind: "published-calendar",
+          id: `${message.id}:tool:${part.data.toolCallId}`,
+        });
       continue;
     }
     const name = normalizeCoachRenderableToolName(part.data.name);
@@ -100,6 +156,7 @@ function readCoachCalendarArtifacts(
           kind: "plan-draft-calendar",
           id: `${message.id}:tool:${part.data.toolCallId}`,
           draft,
+          runId: run?.runId,
         });
     }
     if (name !== "CoachDecisionDraft") continue;
@@ -107,7 +164,11 @@ function readCoachCalendarArtifacts(
       decisionId?: string;
       decisionType?: string;
       state?: string;
-      payload?: { planId?: string; calendarAdjustmentId?: string; presentation?: PlanProposalPresentation };
+      payload?: {
+        planId?: string;
+        calendarAdjustmentId?: string;
+        presentation?: PlanProposalPresentation;
+      };
     } | null;
     const presentation = result?.payload?.presentation;
     const targetPlan = result?.payload?.planId;
@@ -137,30 +198,135 @@ function readCoachCalendarArtifacts(
   return artifacts;
 }
 
+const publishedCalendarCache = new WeakMap<
+  CoachUiMessage,
+  CoachPublishedCalendarArtifact[]
+>();
+export function readCoachPublishedCalendars(message: CoachMessageView) {
+  const cached = publishedCalendarCache.get(message.ui);
+  if (cached) return cached;
+  const calendars = readCoachCalendarArtifacts(message)
+    .filter(
+      (artifact): artifact is CoachPublishedCalendarArtifact =>
+        artifact.kind === "published-calendar",
+    )
+    .filter(
+      (artifact, index, all) =>
+        all.findLastIndex((other) => other.planId === artifact.planId) ===
+        index,
+    );
+  publishedCalendarCache.set(message.ui, calendars);
+  return calendars;
+}
 export function readCoachPublishedCalendar(message: CoachMessageView) {
-  return readCoachCalendarArtifacts(message).findLast(
-    (artifact) => artifact.kind === "published-calendar",
-  );
+  return readCoachPublishedCalendars(message).at(-1);
+}
+
+export function latestPublishedCalendarId(
+  messages: readonly CoachMessageView[],
+  planId?: string,
+) {
+  if (!planId) return undefined;
+  for (let index = messages.length - 1; index >= 0; index--) {
+    const calendar = readCoachPublishedCalendars(messages[index]).findLast(
+      (calendar) => calendar.planId === planId,
+    );
+    if (calendar) return calendar.id;
+  }
+  return undefined;
 }
 
 export function useCoachCalendarArtifacts(planId?: string) {
   const messages = useCoachThread((state) => state.messages);
+  const queryClient = useQueryClient();
+  const applied = useRef(new Set<string>());
+  useEffect(() => {
+    for (const message of messages)
+      for (const part of message.ui.parts) {
+        if (
+          part.type !== "data-coach-tool" ||
+          part.data.name !== "PlanCalendarEdit"
+        )
+          continue;
+        const result = part.data.input as {
+          id?: string;
+          planId?: string;
+          revision?: number;
+          stage?: string;
+        } | null;
+        if (result?.stage !== "APPLIED" || !result.id || !result.planId)
+          continue;
+        const key = `${result.id}:${result.revision}`;
+        if (applied.current.has(key)) continue;
+        applied.current.add(key);
+        void queryClient.invalidateQueries({
+          queryKey: calendarWorkingDraftKey(result.planId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["calendar-working-drafts"],
+        });
+        void invalidateAfterPlanMutation(queryClient, {
+          planId: result.planId,
+        });
+      }
+  }, [messages, queryClient]);
+  const { data: working = [] } = useQuery({
+    queryKey: ["calendar-working-drafts"],
+    queryFn: listCalendarWorkingDrafts,
+    retry: false,
+    refetchInterval: 2000,
+  });
   return useMemo(
     () =>
-      messages
-        .flatMap(readCoachCalendarArtifacts)
+      [
+        ...working.toReversed().map((d) => ({
+          kind: "published-calendar" as const,
+          id: `working:${d.planId}`,
+          planId: d.planId,
+          title: d.title,
+          initialDate: d.updatedAt.slice(0, 10),
+          workingDraft: true,
+        })),
+        ...messages
+          .flatMap(readCoachCalendarArtifacts)
+          .map((a) =>
+            a.kind === "published-calendar" &&
+            working.some((d) => d.planId === a.planId)
+              ? { ...a, workingDraft: true }
+              : a,
+          ),
+      ]
+        .filter(
+          (artifact, index, all) =>
+            all.findLastIndex(
+              (a) => calendarArtifactKey(a) === calendarArtifactKey(artifact),
+            ) === index,
+        )
+        .filter(
+          (artifact, _, all) =>
+            artifact.kind !== "plan-generation-calendar" ||
+            !all.some(
+              (other) =>
+                other.kind === "plan-draft-calendar" &&
+                other.runId === artifact.id,
+            ),
+        )
         .filter(
           (artifact) =>
             !planId ||
             artifact.kind !== "schedule-calendar" ||
             artifact.planId === planId,
         ),
-    [messages, planId],
+    [messages, planId, working],
   );
 }
 
 export const calendarDraftKey = (artifact: CoachCalendarArtifact) =>
-  artifact.kind === "schedule-calendar" ? artifact.adjustmentId : artifact.id;
+  artifact.kind === "schedule-calendar"
+    ? artifact.adjustmentId
+    : artifact.kind === "published-calendar"
+      ? artifact.planId
+      : artifact.id;
 
 export const calendarArtifactKey = (artifact: CoachCalendarArtifact) =>
   `${artifact.kind}:${calendarDraftKey(artifact)}`;
@@ -198,19 +364,29 @@ export function useCoachCalendarTabs(
   );
   const latest = artifacts.at(-1);
   const latestKey = latest && calendarArtifactKey(latest);
-  const autoKey = latest?.kind !== "published-calendar" && latestKey && available.has(latestKey)
-    ? latestKey
-    : null;
+  const autoKey =
+    (latest?.kind !== "published-calendar" ||
+      (latest.workingDraft && !latest.id.startsWith("working:"))) &&
+    latestKey &&
+    available.has(latestKey)
+      ? latestKey
+      : null;
+  const autoToken =
+    latest?.kind === "plan-generation-calendar" && autoKey
+      ? `${autoKey}:${latest.attemptId}`
+      : latest?.kind === "published-calendar" && latest.editRunId && autoKey
+        ? `${autoKey}:${latest.editRunId}`
+        : autoKey;
   const open = useCallback((key: string) => {
     setIds((current) => (current.includes(key) ? current : [...current, key]));
     setSelection(key);
     setVisible(true);
   }, []);
   useEffect(() => {
-    if (!autoKey || autoOpened.current.has(autoKey)) return;
-    autoOpened.current.add(autoKey);
+    if (!autoKey || !autoToken || autoOpened.current.has(autoToken)) return;
+    autoOpened.current.add(autoToken);
     open(autoKey);
-  }, [autoKey, open]);
+  }, [autoKey, autoToken, open]);
   const openTab = (id: string) => {
     const trigger = document.activeElement;
     if (trigger instanceof HTMLElement && trigger !== document.body)
@@ -219,7 +395,9 @@ export function useCoachCalendarTabs(
     setMobileView("preview");
   };
   const openFromCard = (kind: CoachCalendarArtifact["kind"], id: string) => {
-    const requested = artifacts.find((artifact) => artifact.kind === kind && artifact.id === id);
+    const requested = artifacts.find(
+      (artifact) => artifact.kind === kind && artifact.id === id,
+    );
     if (!requested) return;
     const key = calendarArtifactKey(requested);
     if (!available.has(key)) return;
@@ -239,9 +417,11 @@ export function useCoachCalendarTabs(
     close();
     requestAnimationFrame(() => {
       const conversation = conversationRef.current;
-      const target = opener?.isConnected && opener.getClientRects().length
-        ? opener
-        : conversation?.querySelector<HTMLElement>("textarea") ?? conversation;
+      const target =
+        opener?.isConnected && opener.getClientRects().length
+          ? opener
+          : (conversation?.querySelector<HTMLElement>("textarea") ??
+            conversation);
       target?.focus({ preventScroll: true });
     });
   };
@@ -253,14 +433,18 @@ export function useCoachCalendarTabs(
   const updateDraft = (
     id: string,
     update: (draft: CalendarEditDraft | null) => CalendarEditDraft | null,
-  ) => queryClient.setQueryData<Record<string, CalendarEditDraft>>(draftKey, (current = {}) => {
-    const next = update(current[id] ?? null);
-    if (next === current[id]) return current;
-    const drafts = { ...current };
-    if (next) drafts[id] = next;
-    else delete drafts[id];
-    return drafts;
-  });
+  ) =>
+    queryClient.setQueryData<Record<string, CalendarEditDraft>>(
+      draftKey,
+      (current = {}) => {
+        const next = update(current[id] ?? null);
+        if (next === current[id]) return current;
+        const drafts = { ...current };
+        if (next) drafts[id] = next;
+        else delete drafts[id];
+        return drafts;
+      },
+    );
   return {
     tabs,
     active,

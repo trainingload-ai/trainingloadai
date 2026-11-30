@@ -4,7 +4,7 @@ import type { PlanProposalPresentation } from "@shared/plan-proposal";
 
 export const CALENDAR_WORKOUT_DRAG = "application/x-trainingload-workout";
 
-export type CalendarProposalMark = { number: number; side: "before" | "after" };
+export type CalendarProposalMark = { number: number; side: "before" | "after"; action?: "move" | "postpone" | "delete" | "skip" };
 
 export const calendarToday = () => dayjs().format("YYYY-MM-DD");
 
@@ -89,7 +89,7 @@ export function projectCalendarProposal(
         ...prior,
         id: ghostId,
       });
-      marks.set(ghostId, { number: index + 1, side: "before" });
+      marks.set(ghostId, { number: index + 1, side: "before", action:row.calendarAction==="SKIP"?"skip":row.changeKind==="DELETED"?"delete":"move" });
     }
     if (!row.scheduledDate || row.changeKind === "DELETED") continue;
     const draft = draftByDate

@@ -1,5 +1,14 @@
 {
   "coach_plan_quality": {
+    "WEEK_TARGET_DURATION": "實際週時長與教練預估有偏差，請結合課程目的、關鍵訓練量和恢復安排確認。",
+    "PHASE_TARGET_DURATION": "實際階段時長與教練預估有偏差，請結合各週完成的訓練目的確認。",
+    "LONG_SESSION_NOT_REDUCED": "恢復／減量週的最長單課沒有縮短，請結合強度和恢復情況複核。",
+    "POST_RECOVERY_LOAD_JUMP_REVIEW": "恢復週後預估負荷比減量前高出較多，請複核訓練銜接。",
+    "RECOVERY_LOAD_UNVERIFIED": "恢復／減量週的預估負荷依據不完整，請結合課程安排和體感複核。",
+    "REPEATED_WEEKS_REVIEW": "存在連續三週完全相同的安排，請確認這是有意維持訓練，而非重複生成。",
+    "UNKNOWN_DURATION": "部分課程按距離或開放時長完成，週總時長無法精確計算；請勿將已知時長小計當作總量。",
+    "VOLUME_JUMP_REVIEW": "部分週的時長增幅超過 30%，需要結合近期訓練基線複核；這不是通用的安全閾值。",
+    "DAILY_TIME_BUDGET_REVIEW": "部分訓練日總時長略超約定上限，請核對熱身、間歇恢復和緩和是否都已計入。",
     "WEEK_TARGET_LOAD_UNVERIFIED": "暫時無法完整核對本週預估負荷是否在目標範圍內，請查看現有課程依據。"
   },
   "response": {
@@ -22,7 +31,11 @@
     "monthlyFallbackKeep": "本期執行與恢復狀態支持按原計畫繼續，無需改下一練。",
     "cycleFallbackPlanTitle": "上一週期",
     "cycleRationale": "「{planTitle}」已經完成。完成率 {completionRate}%，建議基於本週期總結開啟下一份計畫。",
-    "cycleNextPlanPrompt": "基於上一週期《{planTitle}》的總結開啟下一份計畫。完成率 {completionRate}%。請先讀週期總結，再問我目標和約束。"
+    "cycleNextPlanPrompt": "基於上一週期《{planTitle}》的總結開啟下一份計畫。完成率 {completionRate}%。請先讀週期總結，再問我目標和約束。",
+    "planScheduleConflictFallback": "計畫已排好 {completedWeeks} 週，第 {week} 週仍有課程安排衝突，完整草稿尚未產生。進度已保留，你可以重試繼續；目前沒有待你確認的問題。",
+    "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
+    "calendarEditReadyFallback": "{count} 項課程變更已保留在草稿並完成評估，正式課表尚未修改。可以在這段對話中確認，也可以使用日曆的確認按鈕。",
+    "calendarEditAttentionFallback": "已保留 {count} 項草稿變更，正式課表尚未修改。核對發現部分課程或週安排需要調整，請查看右側提示後繼續編輯。"
   },
   "planReplacementRules": {
     "restDays": "休息日",

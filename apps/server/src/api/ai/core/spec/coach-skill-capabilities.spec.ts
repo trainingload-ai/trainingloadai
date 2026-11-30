@@ -15,7 +15,8 @@ import { skillActivateTool } from '../tools/skillActivate.tool';
 
 // These checks exercise the production definitions, not simplified substitute tools.
 describe('coach skill capability composition', () => {
-  it.each(getCoachSkills().map((skill) => [skill.name]))(
+  // Internal planning tools are task-bound closures, verified through the planner's real runtime tests.
+  it.each(getCoachSkills().filter((skill) => skill.name !== 'plan-week-planner').map((skill) => [skill.name]))(
     'keeps every suggested capability reachable after activating %s',
     (name) => {
       const skill = getCoachSkillByName(name)!;
@@ -48,6 +49,7 @@ describe('coach skill capability composition', () => {
     for (const name of [
       'athlete-state',
       'workout-generator',
+      'plan-week-planner',
       'activity-review',
       'period-review',
       'plan-review-adjustment',

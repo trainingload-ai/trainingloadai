@@ -1,5 +1,14 @@
 {
   "coach_plan_quality": {
+    "WEEK_TARGET_DURATION": "実際の週間時間がコーチの推定と異なります。各セッションの目的、主要な練習量、回復を確認してください。",
+    "PHASE_TARGET_DURATION": "実際のフェーズ時間がコーチの推定と異なります。完了した各週の練習目的を確認してください。",
+    "LONG_SESSION_NOT_REDUCED": "回復週・テーパー週の最長セッションが短くなっていません。強度と回復への負担を確認してください。",
+    "POST_RECOVERY_LOAD_JUMP_REVIEW": "回復週の後の推定負荷が、回復前の週より大幅に増えています。トレーニングへの戻し方を確認してください。",
+    "RECOVERY_LOAD_UNVERIFIED": "回復週・テーパー週の負荷推定が不完全です。予定したセッションと主観的なきつさを確認してください。",
+    "REPEATED_WEEKS_REVIEW": "3週連続で同じセッションが組まれています。意図的な維持期なのか、生成の重複なのか確認してください。",
+    "UNKNOWN_DURATION": "一部のセッションは距離指定または終了時間が未定のため、週の合計時間を正確に計算できません。既知の時間の小計を総時間とみなさないでください。",
+    "VOLUME_JUMP_REVIEW": "一部の週はトレーニング時間が30%を超えて増加しています。最近のトレーニング実績と照らし合わせて確認してください。これは普遍的な安全基準ではありません。",
+    "DAILY_TIME_BUDGET_REVIEW": "一部のトレーニング日は、合意した時間上限をわずかに超えています。ウォームアップ、休息、クールダウンが1日の合計に含まれているか確認してください。",
     "WEEK_TARGET_LOAD_UNVERIFIED": "推定した週間負荷が目標範囲に収まるか確認できません。利用可能なワークアウトの情報を見直してください。"
   },
   "response": {
@@ -22,7 +31,11 @@
     "monthlyFallbackKeep": "今期の実行状況と回復状態は、次のセッションを予定どおり続けることを支持しています。",
     "cycleFallbackPlanTitle": "前のサイクル",
     "cycleRationale": "「{planTitle}」は完了しました。完了率 {completionRate}%。このサイクルのまとめから次のプランを開始してください。",
-    "cycleNextPlanPrompt": "前のサイクル「{planTitle}」のまとめから次のプランを開始します。完了率 {completionRate}%。まずまとめを読み、その後目標と制約を聞いてください。"
+    "cycleNextPlanPrompt": "前のサイクル「{planTitle}」のまとめから次のプランを開始します。完了率 {completionRate}%。まずまとめを読み、その後目標と制約を聞いてください。",
+    "planScheduleConflictFallback": "{completedWeeks}週分の予定を作成しました。第{week}週の練習内容に矛盾が残っているため、全体の下書きはまだ完成していません。進捗は保存されています。再試行して続けてください。確認待ちの質問はありません。",
+    "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
+    "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
   },
   "planReplacementRules": {
     "restDays": "休養日",

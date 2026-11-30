@@ -14,8 +14,10 @@ export type CalendarDraftEntry =
       before: PlanWorkout;
       after: PlanWorkout;
       payload?: WorkoutEditorPayload;
+      intent?: "MOVE" | "POSTPONE";
     }
-  | { kind: "DELETE"; before: PlanWorkout };
+  | { kind: "DELETE"; before: PlanWorkout }
+  | { kind: "SKIP"; before: PlanWorkout };
 
 export type CalendarEditDraft = {
   batchId: string;
@@ -48,6 +50,7 @@ export function calendarDraftEdits(
   draft: CalendarEditDraft,
 ): PlanCalendarEdit[] {
   return Object.values(draft.entries).map((entry) => {
+    if(entry.kind === "SKIP") throw new Error("Skipped courses require the calendar working draft");
     if (entry.kind === "DELETE") {
       return {
         kind: entry.kind,
@@ -102,11 +105,11 @@ export function projectCalendarEdits(
     if (entry.kind !== "ADD" && !currentMark) {
       const before = { ...entry.before, id: `original:${entry.before.id}` };
       (projected[before.scheduledDate!] ??= []).unshift(before);
-      marks.set(before.id, { number: comparison, side: "before" });
+      marks.set(before.id, { number: comparison, side: "before", action:entry.kind==="DELETE"?"delete":entry.kind==="SKIP"?"skip":entry.kind==="UPDATE"&&entry.intent==="POSTPONE"?"postpone":"move" });
     }
-    if (entry.kind !== "DELETE") {
+    if (entry.kind !== "DELETE" && entry.kind !== "SKIP") {
       (projected[entry.after.scheduledDate!] ??= []).unshift(entry.after);
-      marks.set(entry.after.id, { number: comparison, side: "after" });
+      marks.set(entry.after.id, { number: comparison, side: "after", action:entry.kind==="UPDATE"&&entry.intent==="POSTPONE"?"postpone":"move" });
     }
   }
   return { workoutsByDate: projected, marks };
@@ -126,13 +129,13 @@ export function refreshCalendarEditDraft(
     if (published?.links?.some((link) => !link.unlinkedAt)) reason = "ACTIVITY_LINKED";
     else if (published && published.status !== "PLANNED") reason = "WORKOUT_STATUS";
     else if (published?.scheduledDate && published.scheduledDate < today) reason = "HISTORY";
-    else if (entry.kind !== "DELETE" && entry.after.scheduledDate && entry.after.scheduledDate < today) reason = "TARGET_DATE";
+    else if (entry.kind !== "DELETE" && entry.kind !== "SKIP" && entry.after.scheduledDate && entry.after.scheduledDate < today) reason = "TARGET_DATE";
     else if (entry.kind !== "ADD") {
       if (!canMoveCalendarWorkout(published)) reason = "WORKOUT_NOT_VERIFIED";
       else if (entry.kind === "UPDATE" && !entry.payload &&
         published.scheduledDate === entry.after.scheduledDate) return [];
       else if (published.scheduledDate !== entry.before.scheduledDate ||
-        ((entry.kind === "DELETE" || entry.payload) && published.revision !== entry.before.revision) ||
+        ((entry.kind === "DELETE" || entry.kind === "SKIP" || entry.payload) && published.revision !== entry.before.revision) ||
         (entry.kind === "DELETE" && published.capabilities?.delete === false)) reason = "WORKOUT_CHANGED";
     }
 
@@ -142,7 +145,7 @@ export function refreshCalendarEditDraft(
     }
     if (entry.kind === "ADD" || !canMoveCalendarWorkout(published))
       return [[id, entry]];
-    if (entry.kind === "DELETE")
+    if (entry.kind === "DELETE" || entry.kind === "SKIP")
       return [[id, { ...entry, before: published }]];
     return [[id, {
       ...entry,

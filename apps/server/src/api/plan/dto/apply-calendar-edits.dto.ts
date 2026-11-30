@@ -16,7 +16,7 @@ class CalendarEditWorkoutDto extends OmitType(CreateScheduledWorkoutDto, [
   definition!: ParseWorkoutDefinitionDto;
 }
 
-class CalendarEditDto {
+export class CalendarEditDto {
   @IsIn(['ADD', 'UPDATE', 'DELETE'])
   kind!: 'ADD' | 'UPDATE' | 'DELETE';
 

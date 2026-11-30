@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import type { AiToolContext } from '../../tool.types';
+import { validateAiToolInput, type AiToolContext } from '../../tool.types';
 import { askUserQuestionTool } from '../askUserQuestion.tool';
 
 const input = {
@@ -17,6 +17,18 @@ const input = {
 };
 
 describe('ask_user_question response boundary', () => {
+  it('collects up to eight gaps in one round while retaining the per-question option bound', async () => {
+    const batch = { questions: Array.from({ length: 8 }, (_, index) => ({ ...input.questions[0], id: `gap_${index}`,
+      options: input.questions[0].options.map((option) => ({ ...option, description: option.label })),
+    })) };
+    expect(await validateAiToolInput(askUserQuestionTool, {} as AiToolContext, batch)).toEqual({ ok: true });
+    expect(await validateAiToolInput(askUserQuestionTool, {} as AiToolContext, {
+      questions: [...batch.questions, { ...input.questions[0], id: 'extra' }],
+    })).toMatchObject({ ok: false });
+    expect(await validateAiToolInput(askUserQuestionTool, {} as AiToolContext, {
+      questions: [{ ...input.questions[0], options: Array.from({ length: 5 }, (_, index) => ({ value: `v${index}`, label: `Choice ${index}`, description: `Option ${index}` })) }],
+    })).toMatchObject({ ok: false });
+  });
   it('keeps a self-identified new-plan question with its active workflow', async () => {
     for (const metadata of [{ source: 'plan-builder' }, { skill: 'plan-builder' }]) {
       const question = { ...input, metadata };

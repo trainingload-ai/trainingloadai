@@ -518,7 +518,7 @@ export class CoachTurnOrchestrator {
     const totalTimeoutMs = Number(
       process.env.AI_COACH_TOTAL_TIMEOUT_MS || 360_000,
     );
-    const totalTimer = setTimeout(
+    const armTotalDeadline = () => setTimeout(
       () => {
         if (!abort.signal.aborted) {
           this.logger.warn(
@@ -529,6 +529,8 @@ export class CoachTurnOrchestrator {
       },
       Math.max(1, totalTimeoutMs),
     );
+    let totalTimer = armTotalDeadline();
+    let furthestPlanningWeek = 0;
 
     const cleanup = () => {
       if (!abort.signal.aborted && !sink.isClosed()) {
@@ -1077,12 +1079,28 @@ export class CoachTurnOrchestrator {
         branchId: coachBranchId,
         caseId: body.caseId ?? null,
         signal: abort.signal,
+        onPlanGeneration: runHandle
+          ? async (generation) => { await sink.emit({ type: 'plan_generation', generation }); }
+          : undefined,
         onPlanValidationRejected: runHandle
           ? (event) =>
               this.coachRuns.recordPlanValidationRejection(runHandle, event)
           : undefined,
         onActivity: runHandle
           ? async (activity) => {
+              const progress = activity.planning;
+              if (activity.kind === 'tool' && activity.toolName === 'plan.build_schedule' &&
+                activity.status === 'running' && progress?.stage === 'weekly' &&
+                Number.isInteger(progress.currentWeek) && Number.isInteger(progress.totalWeeks) &&
+                progress.currentWeek! > furthestPlanningWeek && progress.currentWeek! <= progress.totalWeeks!) {
+                // Only advancing past a persisted week renews the turn deadline.
+                // Repeated activity and repairs of the same week cannot keep it alive.
+                if (furthestPlanningWeek > 0 && !abort.signal.aborted) {
+                  clearTimeout(totalTimer);
+                  totalTimer = armTotalDeadline();
+                }
+                furthestPlanningWeek = progress.currentWeek!;
+              }
               try {
                 await sink.emit({ type: 'activity', activity });
               } catch (error) {

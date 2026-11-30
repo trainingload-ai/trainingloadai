@@ -3,6 +3,7 @@ import type { CoachQuestionPrompt } from "./coach-question-card";
 import { getMessageText } from "./ai-coach-utils";
 import { getCoachAssistantToolItemsByName } from "./coach-conversation-items";
 import {
+  COACH_QUESTION_MAX_ITEMS,
   type AskUserQuestionData,
   safeParseAskUserQuestionData,
   safeParseAskUserQuestionPayload,
@@ -115,7 +116,7 @@ function salvageAskUserQuestionPayload(raw: string): AskUserQuestionData | null 
 
   if (questions.length === 0) return null;
   return safeParseAskUserQuestionData({
-    questions: questions.slice(0, 4),
+    questions: questions.slice(0, COACH_QUESTION_MAX_ITEMS),
   });
 }
 

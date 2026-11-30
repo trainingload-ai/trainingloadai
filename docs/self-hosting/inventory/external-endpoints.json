@@ -8,10 +8,28 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 39
+          "line": 41
         }
       ],
       "capability": "telemetry",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "*.clarity.ms",
+      "url": "https://*.clarity.ms",
+      "references": [
+        {
+          "file": "apps/docs/security-headers.mjs",
+          "line": 32
+        },
+        {
+          "file": "apps/docs/security-headers.mjs",
+          "line": 45
+        }
+      ],
+      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -22,7 +40,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 38
+          "line": 40
         }
       ],
       "capability": "telemetry",
@@ -36,7 +54,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 41
+          "line": 43
         }
       ],
       "capability": "telemetry",
@@ -50,7 +68,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 42
+          "line": 44
         }
       ],
       "capability": "telemetry",
@@ -286,7 +304,7 @@
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 34
+          "line": 36
         }
       ],
       "capability": "product-internal",
@@ -538,7 +556,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 253
+          "line": 257
         }
       ],
       "capability": "ai",
@@ -552,7 +570,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 257
+          "line": 261
         }
       ],
       "capability": "ai",
@@ -654,11 +672,11 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 6
+          "line": 7
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 23
+          "line": 24
         }
       ],
       "capability": "product-internal",
@@ -772,7 +790,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 260
+          "line": 262
         }
       ],
       "capability": "telemetry",
@@ -786,7 +804,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 282
+          "line": 284
         }
       ],
       "capability": "telemetry",
@@ -1872,7 +1890,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 251
+          "line": 255
         }
       ],
       "capability": "auth",
@@ -1890,6 +1908,20 @@
         }
       ],
       "capability": "telemetry",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "privacy.microsoft.com",
+      "url": "https://privacy.microsoft.com/privacystatement",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
+          "line": 251
+        }
+      ],
+      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -2332,7 +2364,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 250
+          "line": 254
         }
       ],
       "capability": "telemetry",
@@ -2407,7 +2439,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 40
+          "line": 42
         }
       ],
       "capability": "telemetry",
@@ -2661,7 +2693,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 283
+          "line": 285
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2815,11 +2847,11 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 30
+          "line": 31
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 37
+          "line": 39
         }
       ],
       "capability": "telemetry",
@@ -2897,7 +2929,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 249
+          "line": 251
         }
       ],
       "capability": "web-asset-or-tooling",

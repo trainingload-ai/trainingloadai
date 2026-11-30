@@ -1,7 +1,6 @@
 import type { ActiveCoachSkill } from './skill.types';
 import { listCoachSkillsForPrompt } from './skill.registry';
 import type { CoachPromptClock } from './athlete-relative-day';
-import { PLAN_DRAFT_PROMPT_CONTRACT_LINES } from './prompt-contracts/plan-draft.contract';
 import {
   WORKOUT_DSL_CONTRACT_LINES,
   WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES,
@@ -144,13 +143,6 @@ function buildSkillContracts(
     ].includes(skill.name)
   ) {
     lines.push(``, ...WORKOUT_OPERATION_PROMPT_CONTRACT_LINES);
-  }
-  if (skill.name === 'plan-builder') {
-    lines.push(
-      ``,
-      `# Plan draft payload contract`,
-      ...PLAN_DRAFT_PROMPT_CONTRACT_LINES,
-    );
   }
   if (skill.name === 'workout-generator') {
     lines.push(

@@ -218,6 +218,10 @@
       "0049_personal_oauth_refresh_claim": {
         "phase": "expand",
         "releaseVersion": "1.3.0"
+      },
+      "0050_calendar_working_draft": {
+        "phase": "expand",
+        "releaseVersion": "1.3.0"
       }
     }
   }

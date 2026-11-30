@@ -91,7 +91,7 @@ export default async function PrivacyPage({
     namespace: "privacy.metadata",
   });
   const t = await getTranslations({ locale: lang, namespace: "privacy.page" });
-  const lastUpdated = "2026-09-10";
+  const lastUpdated = "2026-11-30";
   const rawSiteUrl =
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
   const siteUrl = rawSiteUrl.replace(/\/+$/, "");
@@ -247,6 +247,10 @@ export default async function PrivacyPage({
                   ["https://www.suunto.com/Privacy-Policy/", "Suunto"],
                   ["https://www.revenuecat.com/privacy", "RevenueCat"],
                   ["https://posthog.com/privacy", "PostHog"],
+                  [
+                    "https://privacy.microsoft.com/privacystatement",
+                    "Microsoft Clarity",
+                  ],
                   ["https://sentry.io/privacy/", "Sentry"],
                   ["https://policies.google.com/privacy", "Google"],
                   [

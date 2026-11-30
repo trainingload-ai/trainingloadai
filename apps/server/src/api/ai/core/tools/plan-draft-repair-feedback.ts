@@ -430,12 +430,14 @@ export function formatPlanDraftRepair(
   weekTargets: PlanWeekTarget[] | undefined,
   contract: PlanQualityContract | undefined,
   repairableWeeks: number[],
-  stage?: { startWeek: number; endWeek: number; canPatchTemplates?: boolean },
+  stage?: { startWeek: number; endWeek: number; canPatchTemplates?: boolean; submissionTool?: 'submit_plan_week' },
 ) {
   let windowInstruction: string | undefined;
   if (stage) {
     const weeks = `weeks ${stage.startWeek}–${stage.endWeek}`;
-    windowInstruction = stage.canPatchTemplates
+    windowInstruction = stage.submissionTool === 'submit_plan_week'
+      ? `Resubmit submit_plan_week with the complete workouts array for ${weeks}, plus complete sessionTemplates definitions for all referenced IDs. Correct the reported prescriptions and their matching names and notes. Recount every occurrence of a reused template and the complete weekly total. The server retains the original dates and earlier accepted weeks; do not resubmit or change them.`
+      : stage.canPatchTemplates
       ? `Retry plan.stage_phase for ${weeks} with the same assessmentId, startWeek and endWeek. To edit a template prescription, send only sessionTemplates with its existing id, the revised text (complete workout DSL), and matching notes (plus name if it states duration or reps); omit workouts. For an inline workout or schedule change, send the complete schedule for this window. Earlier accepted weeks are retained.`
       : `Resubmit plan.stage_phase with the complete schedule for ${weeks}. Send only changed template definitions and refer to unchanged ones by id. Earlier accepted weeks are retained.`;
   }
