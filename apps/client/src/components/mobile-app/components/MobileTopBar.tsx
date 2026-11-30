@@ -9,8 +9,8 @@ type MobileTopBarPlacement = "screen" | "inline" | "sheet";
 type MobileTopBarEdge = "leading" | "trailing";
 type MobileTopBarTitleElement = "h1" | "h2" | "div";
 
-/** Matches the tab bar content row so the chrome does not feel squat. */
-export const MOBILE_TOP_BAR_CONTENT_CLASS = "h-14";
+/** Shared compact row for page, side-page, and sheet navigation. */
+export const MOBILE_TOP_BAR_CONTENT_CLASS = "h-11";
 
 export const mobileTopBarActionClassName =
   "tap-feedback relative grid size-11 shrink-0 place-items-center rounded-control text-foreground transition-colors hover:bg-brand-soft active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-[22px] [&_svg]:shrink-0";
@@ -45,7 +45,7 @@ export function MobileTopBar({
       className={cn(
         "isolate shrink-0 border-b border-white/35 bg-background/95 shadow-[0_1px_0_var(--border)] backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/65 dark:border-white/10 dark:bg-background/90 dark:supports-[backdrop-filter]:bg-background/55 tablet:hidden",
         screen
-          ? "absolute inset-x-0 top-0 z-30 h-[calc(env(safe-area-inset-top,0px)+56px)]"
+          ? "absolute inset-x-0 top-0 z-30 h-[calc(env(safe-area-inset-top,0px)+2.75rem)]"
           : "relative z-10",
         placement === "inline" && "pt-[env(safe-area-inset-top,0px)]",
         className,
@@ -93,7 +93,7 @@ export function MobileTopBarContent({
     <main
       data-mobile-top-bar-content
       className={cn(
-        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pt-[calc(env(safe-area-inset-top,0px)+56px)] outline-none tablet:pt-0",
+        "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pt-[calc(env(safe-area-inset-top,0px)+2.75rem)] scroll-pt-[calc(env(safe-area-inset-top,0px)+2.75rem)] outline-none tablet:pt-0 tablet:scroll-pt-0",
         className,
       )}
       {...props}
