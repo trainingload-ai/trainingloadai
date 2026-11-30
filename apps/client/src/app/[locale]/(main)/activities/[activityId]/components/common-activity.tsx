@@ -131,9 +131,7 @@ export function ActivityDetailContent({
     activity?.sportType,
     dataChartConfig,
   ).filter(
-    (chart) =>
-      isActivityDataChartAllowed(activity, chart.id) &&
-      availableMetrics.has(chart.metric),
+    (chart) => isActivityDataChartAllowed(activity, chart.id),
   );
   const hasRunningDynamics = RUNNING_DYNAMICS_METRICS.some((metric) =>
     availableMetrics.has(metric),
@@ -164,7 +162,7 @@ export function ActivityDetailContent({
         {isSwimming ? <SwimOverview /> : null}
         <ActivityWeatherCard weather={activity?.weather} />
         {activity ? <ActivityStrengthSection activity={activity} /> : null}
-        {canConfigureOverview ? (
+        {visibleDataCharts.length > 0 ? (
           <div className="grid w-full grid-cols-1 gap-3 pc:gap-4">
             {visibleDataCharts.map((chart) => (
               <ActivityDataChart key={chart.id} activityId={activityId} chartId={chart.id} />
