@@ -157,6 +157,7 @@ export function CoachQuestionDock({
       </div>
       <div
         data-coach-composer-layer
+        className={open ? "invisible" : undefined}
         inert={open}
         aria-hidden={open || undefined}
       >

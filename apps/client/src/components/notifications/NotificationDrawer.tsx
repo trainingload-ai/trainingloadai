@@ -198,6 +198,7 @@ export function NotificationDrawer({
         onOpenChange={(v) => {
           if (!v) setDetailItem(null);
         }}
+        onNavigate={() => onListOpenChange(false)}
         receivedLabel={tN("receivedAt")}
         noBody={tN("noBody")}
       />

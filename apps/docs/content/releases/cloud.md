@@ -7,6 +7,32 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-11-30
+
+### en
+
+Version 1.3.1.
+
+- Coach now shows training plans as each week is generated. Retrying an interrupted generation preserves successfully generated weeks, the start date and plan targets.
+- Calendar adjustments stay in a draft that supports undo and survives reloading. Changes are published only after confirmation; adjustments saved from the Coach sidebar can be assessed and confirmed in the same conversation.
+- Plan load charts now include form (TSB) alongside fitness (CTL) and fatigue (ATL). Workout details open in a dialog, and long descriptions show a readable preview with an option to expand.
+- Training data views now include an activity feed. Health data views show daily readings and changes from the previous day, with a clearer way to select a date and return to the trend.
+- Coach sidebar actions use a consistent floating toolbar at the bottom center. A more compact calendar toolbar and softer chat scroll edges leave more room for the content.
+- Answering a Coach question now hides the covered chat input while preserving its draft and layout. Closing the question restores the input, and the original message still offers Continue answering.
+- Opening a review or action from a notification now closes both notification dialogs before navigating. Closing only the details returns to the notification list.
+
+### zh-Hans
+
+1.3.1 版本更新。
+
+- AI 教练生成训练计划时，现在可以逐周查看进度。生成中断后重试，会保留已生成的周安排、开始日期和计划目标。
+- 日历调整会保留为草稿，支持撤销和重新加载，确认后才更新已发布日程。从教练侧栏保存的调整，可以在原对话中评估和确认。
+- 计划负荷图补充了 TSB，与体能（CTL）和疲劳（ATL）一起展示。课程详情改用弹窗，较长的描述可以先看部分内容，再展开全文。
+- 训练数据视图增加活动流；健康数据视图展示每日读数及较前一天的变化，可以更清楚地选择日期、返回趋势。
+- 教练侧栏的操作按钮统一悬浮在底部居中。日历顶部工具栏更紧凑，对话滚动边缘过渡更柔和，为内容留出更多空间。
+- 回答教练问题时，会隐藏被覆盖的聊天输入框，并保留输入草稿和布局。关闭问题后恢复输入框，仍可从原消息处继续回答。
+- 从通知打开复盘或其他操作时，会先关闭通知详情和通知列表。只关闭详情时，仍会保留通知列表。
+
 ## 2026-11-28
 
 ### en

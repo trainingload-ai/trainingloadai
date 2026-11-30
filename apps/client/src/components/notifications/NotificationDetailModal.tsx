@@ -92,6 +92,7 @@ export function NotificationDetailModal(props: {
   item: NotificationItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onNavigate?: () => void;
   receivedLabel: string;
   noBody: string;
 }) {
@@ -115,17 +116,20 @@ export function NotificationDetailModal(props: {
     item?.kind === "REVIEW_DIGEST" && item.digestId
       ? `review-digest-${item.digestId}`
       : (fitnessTarget?.sid ?? null);
+  const navigate = (href: string) => {
+    props.onOpenChange(false);
+    props.onNavigate?.();
+    router.push(href);
+  };
   const openReview = () => {
     if (!reviewSid) return;
-    props.onOpenChange(false);
-    router.push(
+    navigate(
       `/${locale}/ai-coach?sid=${encodeURIComponent(reviewSid)}${fitnessTarget?.branchId ? `&branchId=${encodeURIComponent(fitnessTarget.branchId)}` : ""}`,
     );
   };
   const openAction = () => {
     if (!resolved?.actionHref) return;
-    props.onOpenChange(false);
-    router.push(`/${locale}${resolved.actionHref}`);
+    navigate(`/${locale}${resolved.actionHref}`);
   };
 
   return (
@@ -164,10 +168,7 @@ export function NotificationDetailModal(props: {
                 <ResponsiveModalTitle className="line-clamp-3 text-sm font-semibold leading-snug tracking-tight text-foreground">
                   {titleText}
                 </ResponsiveModalTitle>
-                <ResponsiveModalDescription
-                  id="responsive-modal-description"
-                  className="sr-only"
-                >
+                <ResponsiveModalDescription className="sr-only">
                   {props.receivedLabel} {created}
                 </ResponsiveModalDescription>
               </ResponsiveModalHeader>
