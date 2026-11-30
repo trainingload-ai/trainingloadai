@@ -1,3 +1,4 @@
+import { coachPlanToolProgress } from './coach-plan-progress';
 import { readPlanScheduleIssues } from '@/api/plan/application/plan-schedule-error';
 import {
   jsonSchema,
@@ -580,7 +581,7 @@ async function executeCoachTool(args: {
 export function createAiSdkCoachTools(args: {
   tools: AiToolDef[];
   ctx: AiToolContext;
-  canExecute?: () => boolean;
+  canExecute?: (providerToolName: string) => boolean;
 }): ToolSet {
   const { tools, ctx } = args;
   let unsafeQueue: Promise<unknown> = Promise.resolve();
@@ -629,7 +630,7 @@ export function createAiSdkCoachTools(args: {
       },
       execute: async (input: unknown, options: ToolExecutionOptions) => {
         // Defense in depth: a provider may hallucinate a disabled tool call.
-        if (args.canExecute?.() === false)
+        if (args.canExecute?.(providerToolName) === false)
           return {
             error: 'Tools are disabled during final delivery',
             stage: 'delivery',
@@ -658,6 +659,7 @@ export function createAiSdkCoachTools(args: {
           labelKey: toolDef.name === 'skill.activate' ? 'skill' : 'tool',
           toolCallId: options.toolCallId,
           toolName: toolDef.name,
+          planning: coachPlanToolProgress(ctx, toolDef.name),
           ...skillIdentity(toolDef.name, inputRecord),
           mutation: toolDef.isReadOnly === false || toolDef.kind === 'mutation',
         };
@@ -704,6 +706,7 @@ export function createAiSdkCoachTools(args: {
           await ctx.onActivity?.({
             ...event,
             status: failed ? 'failed' : 'completed',
+            planning: coachPlanToolProgress(ctx, toolDef.name, !failed),
             ...(failed
               ? {
                   failure: {

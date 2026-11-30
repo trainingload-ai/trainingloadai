@@ -1,3 +1,5 @@
+import { PlanCalendarDraftService } from './application/plan-calendar-draft.service';
+import { CalendarWorkingDraftListController, PlanCalendarDraftController } from './controllers/plan-calendar-draft.controller';
 import { RollingPlanAutomationService } from './application/rolling-plan-automation.service';
 import { RollingPlanAuthorizationService } from './application/rolling-plan-authorization.service';
 import { AiDataConsentModule } from '@/ai-data-consent/ai-data-consent.module';
@@ -73,6 +75,8 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
   ],
   controllers: [
     PlanController,
+    PlanCalendarDraftController,
+    CalendarWorkingDraftListController,
     PlanImportDraftController,
     PublicPlanImportDraftController,
     PublicPlanShareController,
@@ -102,6 +106,7 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanWorkoutMutabilityPolicy,
     RollingPlanAuthorizationService,
     PlanStartService,
+    PlanCalendarDraftService,
     CalendarAdjustmentSyncWorker,
     RollingPlanService,
     RollingPlanAutomationService,
@@ -126,6 +131,7 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanExecutionContextService,
     WorkoutPersistenceService,
     PlanStartService,
+    PlanCalendarDraftService,
     RollingPlanService,
     RollingPlanAutomationService,
     PlanProposalService,

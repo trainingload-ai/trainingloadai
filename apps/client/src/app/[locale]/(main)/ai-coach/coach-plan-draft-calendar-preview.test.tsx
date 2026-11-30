@@ -2,7 +2,19 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { CoachPlanDraft } from "@/lib/coach-plan-draft";
+import { CoachPlanGenerationCalendar } from "./coach-plan-generation-calendar";
 import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
+
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    disconnect() {}
+  },
+);
+vi.mock("./use-coach-workout-previews", () => ({
+  useCoachWorkoutPreviews: (draft: unknown) => draft,
+}));
 
 vi.mock("next-intl", () => ({
   useTranslations:
@@ -15,7 +27,7 @@ vi.mock("@/lib/browser-sanitize-html", () => ({
 }));
 
 vi.mock("@/components/workout/WorkoutPlanChart", () => ({
-  WorkoutPlanChart: () => null,
+  WorkoutPlanChart: () => <div data-testid="intensity-chart" />,
 }));
 
 vi.mock("@/components/workout/WorkoutRenderer", () => ({
@@ -81,8 +93,114 @@ const draft: CoachPlanDraft = {
 };
 
 describe("CoachPlanDraftCalendarPreview workout selection", () => {
+  it("keeps the browsed week until following resumes, and charts blocks-only courses in a narrow Web panel", () => {
+    const onBrowse = vi.fn();
+    const growing = {
+      ...draft,
+      periodWeeks: 5,
+      workouts: Array.from({ length: 4 }, (_, week) => ({
+        ...draft.workouts[0],
+        weekIndex: week + 1,
+        dayIndex: 1,
+        blocks: [{ type: "work", steps: [{ duration: 1800, power: 0.6 }] }],
+      })),
+    };
+    const { rerender } = render(
+      <CoachPlanDraftCalendarPreview
+        draft={growing}
+        startDate="2026-11-30"
+        completedThroughWeek={3}
+        generationPresentation={{
+          running: true,
+          motionPaused: false,
+          following: true,
+          onBrowse,
+        }}
+      />,
+    );
+    const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+    expect(within(mobile).getByTestId("intensity-chart")).toBeVisible();
+    fireEvent.click(
+      within(mobile).getByRole("button", { name: "weekLabel 1" }),
+    );
+    expect(onBrowse).toHaveBeenCalledOnce();
+    rerender(
+      <CoachPlanDraftCalendarPreview
+        draft={growing}
+        startDate="2026-11-30"
+        completedThroughWeek={4}
+        generationPresentation={{
+          running: true,
+          motionPaused: false,
+          following: false,
+          onBrowse,
+        }}
+      />,
+    );
+    expect(within(mobile).getByText("2026-11-30")).toBeVisible();
+    rerender(
+      <CoachPlanDraftCalendarPreview
+        draft={growing}
+        startDate="2026-11-30"
+        completedThroughWeek={4}
+        generationPresentation={{
+          running: true,
+          motionPaused: false,
+          following: true,
+          onBrowse,
+        }}
+      />,
+    );
+    expect(within(mobile).getByText("2026-12-21")).toBeVisible();
+  });
+  it("shows pending skeletons and reveals only newly accepted days, with a static pause option", () => {
+    const partial = { ...draft, periodWeeks: 2 };
+    const { container, rerender } = render(
+      <CoachPlanDraftCalendarPreview
+        draft={partial}
+        startDate="2026-11-30"
+        completedThroughWeek={1}
+        generationPresentation={{ running: true, motionPaused: false }}
+      />,
+    );
+    expect(
+      container.querySelectorAll('[data-slot="skeleton"]').length,
+    ).toBeGreaterThan(0);
+    expect(container.querySelector("[data-day-enter]")).toBeNull();
+    rerender(
+      <CoachPlanDraftCalendarPreview
+        draft={partial}
+        startDate="2026-11-30"
+        completedThroughWeek={1}
+        generationPresentation={{ running: true, motionPaused: true }}
+      />,
+    );
+    expect(container.querySelector('[data-slot="skeleton"]')).toHaveClass(
+      "animate-none",
+    );
+    rerender(
+      <CoachPlanDraftCalendarPreview
+        draft={partial}
+        startDate="2026-11-30"
+        completedThroughWeek={2}
+        generationPresentation={{ running: true, motionPaused: false }}
+      />,
+    );
+    expect(
+      container.querySelectorAll("[data-day-enter]").length,
+    ).toBeGreaterThanOrEqual(7);
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+  });
   it("bounds a continuous partial-week START preview without inventing rest days after Sunday", () => {
-    render(<CoachPlanDraftCalendarPreview draft={draft} startDate="2026-11-18" calendarTimeZone="Asia/Shanghai" windowOnly generationWindow={{ from: "2026-11-18", through: "2026-11-22" }} />);
+    render(
+      <CoachPlanDraftCalendarPreview
+        draft={draft}
+        startDate="2026-11-18"
+        calendarTimeZone="Asia/Shanghai"
+        windowOnly
+        generationWindow={{ from: "2026-11-18", through: "2026-11-22" }}
+      />,
+    );
     expect(screen.getByText("coverageLabel")).toBeInTheDocument();
     expect(screen.queryByText("2026-11-23")).not.toBeInTheDocument();
     expect(screen.queryByText("2026-11-24")).not.toBeInTheDocument();
@@ -106,7 +224,9 @@ describe("CoachPlanDraftCalendarPreview workout selection", () => {
     ).not.toBeInTheDocument();
     expect(screen.getAllByText("weekLabel 1")).toHaveLength(2);
     expect(screen.getAllByText("weekLabel 2")).toHaveLength(2);
-    fireEvent.click(within(mobile).getByRole("button", { name: "weekLabel 2" }));
+    fireEvent.click(
+      within(mobile).getByRole("button", { name: "weekLabel 2" }),
+    );
     const workout = within(mobile).getByRole("button", {
       name: /Easy run · S1/,
     });
@@ -183,7 +303,81 @@ describe("CoachPlanDraftCalendarPreview workout selection", () => {
       "Strength B",
     );
     const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
-    fireEvent.click(within(mobile).getByRole("button", { name: /Easy run · S1/ }));
+    fireEvent.click(
+      within(mobile).getByRole("button", { name: /Easy run · S1/ }),
+    );
     expect(onChange).toHaveBeenCalledWith("1-5-1");
   });
+});
+
+it("shows a growing read-only calendar, retains accepted courses after failure without pending labels", () => {
+  const generation = {
+    version: 1 as const,
+    assessmentId: "a",
+    startDate: "2026-11-30",
+    periodWeeks: 44,
+    completedThroughWeek: 0,
+    draft: { title: "Plan", periodWeeks: 44, workouts: [] },
+  };
+  const { rerender } = render(
+    <CoachPlanGenerationCalendar generation={generation} status="running" />,
+  );
+  expect(screen.queryByText("pending")).toBeNull();
+  const accepted = {
+    ...generation,
+    completedThroughWeek: 1,
+    draft: {
+      ...generation.draft,
+      workouts: [
+        {
+          weekIndex: 1,
+          dayIndex: 1,
+          text: "work 30m",
+          name: "Accepted run",
+          sportType: "RUN",
+        },
+      ],
+    },
+  };
+  rerender(
+    <CoachPlanGenerationCalendar generation={accepted} status="failed" />,
+  );
+  expect(
+    within(screen.getByTestId("coach-plan-draft-mobile-calendar")).getAllByText(
+      "Accepted run",
+    ).length,
+  ).toBeGreaterThan(0);
+  expect(screen.getByRole("status").textContent).toBe("paused 2");
+  expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
+});
+
+it("keeps accepted courses visible for a midweek start before the next natural week", () => {
+  const generation = {
+    version: 1 as const,
+    assessmentId: "a",
+    startDate: "2026-11-18",
+    periodWeeks: 44,
+    completedThroughWeek: 1,
+    draft: {
+      title: "Plan",
+      periodWeeks: 44,
+      workouts: [
+        {
+          weekIndex: 1,
+          dayIndex: 1,
+          text: "work 30m",
+          name: "Wednesday accepted run",
+          sportType: "RUN",
+        },
+      ],
+    },
+  };
+  render(
+    <CoachPlanGenerationCalendar generation={generation} status="failed" />,
+  );
+  const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+  expect(
+    within(mobile).getAllByText("Wednesday accepted run").length,
+  ).toBeGreaterThan(0);
+  expect(within(mobile).getByText("2026-11-18")).toBeInTheDocument();
 });

@@ -1,3 +1,4 @@
+import { reviewGeneratedPlanQuality } from '../plan-generation-policy';
 import {
   addCalendarDays,
   scheduleConstraintsSchema,
@@ -278,15 +279,16 @@ export function expandAssessedDraft(ctx: AiToolContext, input: Input, templateId
   };
 }
 
-function assessDraftQuality(
+async function assessDraftQuality(
   ctx: AiToolContext,
   draft: CoachPlanDraftData,
   workouts: PlanQualityWorkout[],
 ) {
   const userId = ctx.session?.user?.id;
-  return userId && ctx.planLoadEstimator
+  const quality = await (userId && ctx.planLoadEstimator
     ? ctx.planLoadEstimator.assessPlanQualityForViewer(userId, draft.periodWeeks, workouts, draft.qualityContract, undefined, draft.planAssessment)
-    : assessPlanQuality(draft.periodWeeks, workouts, draft.qualityContract, draft.planAssessment);
+    : assessPlanQuality(draft.periodWeeks, workouts, draft.qualityContract, draft.planAssessment));
+  return reviewGeneratedPlanQuality(ctx, quality);
 }
 
 function recoveryPrescriptions(workouts: PlanQualityWorkout[], weekIndex: number): string {
@@ -661,7 +663,7 @@ export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Inpu
   });
   const quality = await assessDraftQuality(ctx, parsed.data, qualityInput);
   const loadEstimates = 'workoutLoadEstimates' in quality ? quality.workoutLoadEstimates ?? [] : [];
-  if (ctx.planSuitability) {
+  if (ctx.planSuitability && !ctx.planGenerationFirst) {
     const rejected = ctx.planSuitability.rejectedRecoveryPrescriptions ??= new Map();
     for (const [weekIndex, previous] of rejected) {
       if (previous === recoveryPrescriptions(qualityInput, weekIndex) &&
@@ -692,7 +694,7 @@ export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Inpu
   if (stage && parsed.data.planAssessment) {
     const { phases, weekTargets } = parsed.data.planAssessment;
     const phase = phases?.find(({ startWeek, endWeek }) => startWeek <= stage.startWeek && stage.endWeek < endWeek);
-    if (phase?.durationMinutes) {
+    if (!ctx.planGenerationFirst && phase?.durationMinutes && !weekTargets.slice(phase.startWeek - 1, phase.endWeek).every(week => week.durationPolicy === 'GUIDANCE')) {
       const submitted = quality.weeks.slice(phase.startWeek - 1, stage.endWeek);
       const known = submitted.reduce((sum, week) => sum + week.knownDurationSeconds, 0) / 60;
       const remaining = weekTargets.slice(stage.endWeek, phase.endWeek);

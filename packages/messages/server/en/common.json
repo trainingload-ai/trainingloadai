@@ -1,5 +1,8 @@
 {
   "coach_plan_quality": {
+    "WEEK_TARGET_DURATION": "Actual weekly time differs from the coach’s estimate. Review the course purposes, key work and recovery before accepting the variance.",
+    "PHASE_TARGET_DURATION": "Actual phase time differs from the coach’s estimate. Review the completed weeks and their training purposes.",
+    "DAILY_TIME_BUDGET_REVIEW": "Some training days slightly exceed the agreed time limit. Check that warm-up, recoveries and cool-down are included in the daily total.",
     "WEEK_TARGET_LOAD_UNVERIFIED": "The estimated weekly load cannot be fully verified against the target range. Review the available workout evidence.",
     "POST_RECOVERY_LOAD_JUMP_REVIEW": "Estimated load rises substantially above the pre-recovery week. Review the return to training.",
     "RECOVERY_LOAD_UNVERIFIED": "The recovery or taper week has incomplete load estimates. Review the planned sessions and effort.",
@@ -33,7 +36,11 @@
     "monthlyFallbackKeep": "Execution and recovery support keeping the next session as written.",
     "cycleFallbackPlanTitle": "previous cycle",
     "cycleRationale": "“{planTitle}” is complete. Completion {completionRate}%. Start the next plan from this cycle summary.",
-    "cycleNextPlanPrompt": "Start the next plan from the “{planTitle}” cycle summary. Completion {completionRate}. Read the summary first, then ask me about goals and constraints."
+    "cycleNextPlanPrompt": "Start the next plan from the “{planTitle}” cycle summary. Completion {completionRate}. Read the summary first, then ask me about goals and constraints.",
+    "planScheduleConflictFallback": "Scheduled {completedWeeks} weeks. Week {week} still has a workout planning conflict, so the full draft is not ready. Your progress is retained; retry to continue. There is no question awaiting your confirmation.",
+    "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
+    "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
   },
   "planReplacementRules": {
     "restDays": "Rest days",

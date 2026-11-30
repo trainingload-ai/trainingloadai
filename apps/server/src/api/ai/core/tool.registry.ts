@@ -1,3 +1,4 @@
+import { planCalendarEditTool } from './tools/planCalendarEdit.tool';
 import { pmcProjectionTool } from './tools/pmcProjection.tool';
 import {
   fitnessMethodsTool,
@@ -167,6 +168,7 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   coachDecisionDraftTool,
   coachDecisionApplyTool,
   planProposalPreviewTool,
+  planCalendarEditTool,
   planActiveTool,
   planByIdTool,
   planRecentTool,

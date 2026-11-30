@@ -1,5 +1,6 @@
 import { parseScheduleConstraints } from '@shared/plan-calendar';
 import { stableJson } from '../core/ai-common.util';
+import { publishPlanGeneration } from '../core/coach-plan-generation';
 import type { CoachQueryYield } from '../core/coach-query-yield';
 import {
   checkpointPlanSchedule,
@@ -32,6 +33,7 @@ export function createPlanScheduleTool(args: {
   return {
     ...planBuildScheduleTool,
     async execute(ctx, input) {
+      ctx.planGenerationFirst ??= true;
       const state = ctx.planScheduling!;
       const assessment = ctx.planSuitability!.latest!;
       const assessmentId = assessment.assessmentId;
@@ -47,8 +49,10 @@ export function createPlanScheduleTool(args: {
         };
         state.originalScheduleConstraints = state.binding.scheduleConstraints;
       }
+      state.binding.calendarTimeZone ??= ctx.currentTurnCalendar?.timezone;
       delete state.failure;
       await checkpointPlanSchedule(ctx);
+      await publishPlanGeneration(ctx);
       for (
         let weekIndex =
           (planScheduleProgress(ctx)?.completedThroughWeek ?? 0) + 1;
@@ -56,6 +60,11 @@ export function createPlanScheduleTool(args: {
         weekIndex++
       ) {
         ctx.signal.throwIfAborted();
+        if (ctx.currentToolCallId) await ctx.onActivity?.({
+          key: `tool:${ctx.currentToolCallId}`, kind: 'tool', labelKey: 'tool', status: 'running',
+          toolName: 'plan.build_schedule', toolCallId: ctx.currentToolCallId,
+          planning: { stage: 'weekly', currentWeek: weekIndex, totalWeeks: assessment.constraints.periodWeeks },
+        });
         const result: PlanWeekResult = await (
           args.runWeek ?? runPlanWeekPlanner
         )({
@@ -75,7 +84,8 @@ export function createPlanScheduleTool(args: {
             stage: 'execute',
           };
         if (!(await planScheduleEvidenceIsCurrent(ctx))) {
-          delete ctx.planSuitability!.stagedPhases;
+          if (!ctx.planGenerationFirst) delete ctx.planSuitability!.stagedPhases;
+          delete state.pendingWeek;
           state.needsReassessment = true;
           state.failure = {
             status: 'NEEDS_DECISION',
@@ -88,10 +98,13 @@ export function createPlanScheduleTool(args: {
             kind: 'plan_schedule_needs_decision',
             assessmentId,
             ...state.failure,
+            needsReassessment: true,
           };
         }
         if (result.status !== 'READY') {
+          state.generationFailedThisTurn = true;
           state.failure = { ...result, weekIndex };
+          await checkpointPlanSchedule(ctx);
           if (result.status === 'NEEDS_DECISION') {
             await checkpointPlanSchedule(ctx);
             return {
@@ -109,11 +122,13 @@ export function createPlanScheduleTool(args: {
           };
         }
         ctx.planSuitability!.stagedPhases = result.accepted;
+        delete state.pendingWeek;
         state.binding.scheduleConstraints =
           result.accepted.draft.scheduleConstraints;
         state.originalScheduleConstraints =
           result.accepted.draft.scheduleConstraints;
         await checkpointPlanSchedule(ctx);
+        await publishPlanGeneration(ctx);
       }
       return {
         kind: 'plan_schedule_ready',

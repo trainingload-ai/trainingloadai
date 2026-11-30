@@ -248,7 +248,8 @@
         "trainingDataCoverage": "Couverture des données",
         "coachTaskResult": "Résultat de tâche",
         "metricForecast": "Consulter la prévision de VO2max sur quatre semaines",
-        "pmcProjection": "Read four-week PMC outlook"
+        "pmcProjection": "Read four-week PMC outlook",
+        "calendarEdit": "Arranging calendar changes"
       },
       "skills": {
         "integrationSupport": "Connexion et synchronisation",
@@ -311,7 +312,19 @@
         "skippedRecovery": "Scénario Demo : séance ignorée en raison de mauvais indicateurs de récupération.",
         "postponedDay": "Scénario Demo : séance reportée d’un jour.",
         "shortened": "Scénario Demo : l’athlète a raccourci la séance prévue."
-      }
+      },
+      "planStages": {
+        "conditions": "Vérification des conditions d’entraînement",
+        "direction": "Planification de l’orientation générale",
+        "feasibility": "Évaluation de la faisabilité du plan",
+        "reassessment": "Données d’entraînement modifiées ; réévaluation",
+        "weekly": "Planification des séances hebdomadaires",
+        "draft": "Préparation du brouillon du plan",
+        "explanation": "Préparation de l’explication du plan",
+        "adjusting": "Ajustement des paramètres du plan",
+        "weekProgress": "Semaine {current}/{total}"
+      },
+      "calendarEditing": "Arranging calendar changes"
     },
     "emptyChatHint": "Demandez directement ou commencez par les suggestions ci-dessous.",
     "recentActions": "Actions récentes",
@@ -522,7 +535,17 @@
       "workoutDialogSessionFallback": "Séance {ordinal}",
       "workoutDialogClose": "Fermer",
       "workoutDialogBackToCalendar": "Retour au calendrier",
-      "scheduleConflict": "Conflit avec vos disponibilités"
+      "scheduleConflict": "Conflit avec vos disponibilités",
+      "savedDialog": {
+        "title": "Programme enregistré",
+        "description": "Commencez votre programme maintenant ou consultez d’abord le calendrier complet.",
+        "summary": "{weeks} semaines · {sessions} séances",
+        "startDate": "Date de début : {date}",
+        "startFailed": "Votre programme est enregistré, mais n’a pas pu démarrer. Réessayez ou ouvrez ses détails pour le démarrer.",
+        "view": "Voir le programme",
+        "start": "Commencer maintenant",
+        "starting": "Démarrage…"
+      }
     },
     "readCards": {
       "competitionEvents": {
@@ -964,6 +987,12 @@
       }
     },
     "trainingVisualization": {
+      "activityStream": "Fil d’activités",
+      "noActivities": "Aucune activité sur cette période",
+      "moreActivities": "Charger plus d’activités",
+      "dailyRecords": "Relevés quotidiens",
+      "changePreviousDay": "Variation depuis la veille",
+      "allDays": "Retour à la tendance",
       "metricSource": "Source de la mesure",
       "byActivity": "Voir par activité",
       "backToChart": "Retour au graphique",
@@ -991,7 +1020,7 @@
       "previousPage": "Page précédente",
       "nextPage": "Page suivante",
       "partialData": "Ce résultat a atteint la limite de données et n’affiche que la partie chargée. Réduisez la période pour obtenir un résultat complet.",
-      "sampledData": "Le graphique affiche un échantillon de {shown} points sur {total} ; le tableau conserve toutes les lignes renvoyées.",
+      "sampledData": "Le graphique affiche un échantillon de {shown} points sur {total}.",
       "measures": {
         "AVG_PACE_SEC_PER_KM": "Allure moyenne",
         "AVG_DURATION_MIN": "Durée moyenne",
@@ -1133,6 +1162,18 @@
       "opening": "Ouverture…",
       "openFailed": "Impossible d’ouvrir le navigateur. Réessayez ou copiez le lien.",
       "copyFailed": "Impossible de copier le lien. Veuillez réessayer."
+    },
+    "planGeneration": {
+      "title": "Progression du planning",
+      "scheduled": "{completed}/{total} semaines planifiées",
+      "planning": "Planification de la semaine {week}",
+      "paused": "En pause ; reprendre à la semaine {week}",
+      "ready": "Planification terminée",
+      "draftOnly": "Brouillon en cours, non enregistré. Les semaines planifiées sont conservées.",
+      "pending": "À planifier",
+      "pauseMotion": "Mettre les animations en pause",
+      "resumeMotion": "Lire les animations",
+      "latest": "Revenir à la dernière semaine"
     }
   },
   "login": {
@@ -6798,6 +6839,88 @@
       "WEEKLY_DISTRIBUTION_CHANGED": "Les jours d’entraînement ou la charge prévue changent pour les semaines concernées.",
       "ADJACENT_TRAINING_CHANGED": "Le temps de récupération entre les séances voisines change.",
       "CALENDAR_CONFLICT": "Un autre entraînement ou une compétition est prévu près de la nouvelle date."
+    },
+    "workingDraft": {
+      "progress": "Calendar changes",
+      "retained": "Changes are saved as a draft across chats. Your published schedule changes only after confirmation.",
+      "discard": "Discard draft",
+      "discardTitle": "Discard these changes?",
+      "discardDescription": "This removes {count} draft changes. The published schedule stays as it is.",
+      "continue": "Keep editing",
+      "resume": "Continue unfinished changes",
+      "retry": "Retry",
+      "loadFailed": "The working draft could not be loaded.",
+      "failed": "The draft could not be updated. Your saved changes are retained.",
+      "changed": "The draft changed elsewhere. The latest version has been loaded.",
+      "applied": "Calendar changes applied",
+      "weeklyImpact": "Weekly impact",
+      "latest": "Follow latest change",
+      "confirm": "Confirm",
+      "review": "Review course and weekly impact",
+      "needsCorrection": "These changes need attention before confirmation. Continue editing this draft.",
+      "issueFallback": "Course availability or training compatibility needs another check.",
+      "stages": {
+        "EDITING": "{count} changes in draft",
+        "ARRANGING": "Arranging courses · {completed}/{total}",
+        "CHECKING": "Checking adjacent courses and weekly impact",
+        "READY": "Changes reviewed · ready to confirm",
+        "NEEDS_ATTENTION": "Draft retained · changes need attention",
+        "APPLIED": "Changes applied",
+        "DISCARDED": "Draft discarded"
+      },
+      "issues": {
+        "FIXED_REST_DAY": "A course is still on a fixed rest day.",
+        "UNAVAILABLE_DATE": "A course falls on an unavailable date.",
+        "DAILY_TIME_BUDGET": "The combined courses exceed the available time.",
+        "DAILY_TIME_UNVERIFIED": "The total duration could not be verified.",
+        "CALENDAR_REVIEW_FAILED": "The plan may have changed. Check the affected courses and review again.",
+        "DUPLICATE_POSITION": "Courses share the same calendar slot. Adjust their date or order.",
+        "EMPTY_PLAN": "No executable training courses remain. Retain at least one course.",
+        "EMPTY_TRAINING_WEEK": "No training remains this week. Check whether a full rest week is intended.",
+        "INVALID_PERIOD": "Check the plan duration.",
+        "INVALID_SCHEDULE": "A course has an invalid week or day.",
+        "LONG_SESSION_NOT_REDUCED": "Check the long session reduction in the recovery week.",
+        "MISSING_DISCIPLINE": "Courses for a required sport are missing.",
+        "PHASE_COVERAGE": "Training phases do not cover the whole plan.",
+        "PHASE_TARGET_DURATION": "Phase duration is outside the agreed target range.",
+        "PHASE_TARGET_MISMATCH": "Course phases differ from the agreed overall plan.",
+        "POST_RECOVERY_LOAD_JUMP_REVIEW": "Check the load increase after the recovery week.",
+        "RECOVERY_LOAD_UNVERIFIED": "Recovery week load could not be verified.",
+        "RECOVERY_NOT_REDUCED": "Recovery week volume has not been reduced. Adjust the affected courses.",
+        "REPEATED_WEEKS_REVIEW": "Repeated weekly structure needs a progression review.",
+        "UNAVAILABLE_DAY": "A course falls on an unavailable weekday.",
+        "UNBOUNDED_DISTANCE_SESSION": "A distance-based course needs a duration range.",
+        "UNKNOWN_DURATION": "Unknown course durations prevent a complete weekly total.",
+        "VOLUME_JUMP_REVIEW": "Check the increase in weekly training volume.",
+        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "Confirm the plan start date to check daily time limits.",
+        "WEEKLY_DAY_BUDGET": "Training days exceed weekly availability.",
+        "WEEK_TARGET_COVERAGE": "Some weeks are missing training targets.",
+        "WEEK_TARGET_DURATION": "Weekly course duration is outside the plan target range.",
+        "WEEK_TARGET_LOAD": "Weekly load is outside the plan target range.",
+        "WEEK_TARGET_LOAD_UNVERIFIED": "Weekly load could not be fully verified.",
+        "WEEK_TARGET_TRAINING_DAYS": "Training days differ from the weekly target range.",
+        "DAILY_TIME_BUDGET_REVIEW": "The combined daily duration needs a review."
+      },
+      "week": "Week {week}",
+      "pendingDelete": "Pending deletion",
+      "pendingSkip": "Pending skip",
+      "postponeBefore": "Before postponement",
+      "postponeAfter": "After postponement",
+      "skip": "Skip course",
+      "expired": "Expired · Use the latest card below",
+      "legendMove": "Move / postpone: paired dates",
+      "legendDelete": "Delete: marked at original date",
+      "legendSkip": "Skip: retain course and date",
+      "undo": "Undo this change",
+      "courseDay": "Week {week} · day {day}",
+      "block": "Weeks {from}–{to}",
+      "save": "Save",
+      "reviewPrompt": "I saved {count} course changes to “{title}”. Please assess them and wait for my confirmation before applying.",
+      "reviewFailed": "Changes are retained. Could not request coaching assessment; please retry.",
+      "waitingForCoach": "Saved · Waiting for coach assessment",
+      "evaluating": "Saved · Coach is assessing",
+      "evaluated": "Saved · Coach assessment completed",
+      "reviewIncomplete": "Saved · Assessment incomplete"
     }
   },
   "RollingPlan": {

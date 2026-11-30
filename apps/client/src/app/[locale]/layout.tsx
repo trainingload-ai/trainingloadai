@@ -1,18 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { ReactScan } from "../ReactScan";
 import "@/app/globals.css";
 import "@fontsource-variable/space-grotesk";
-import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
-import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { ApplicationEffects } from "@/components/analytics/application-effects";
 import QueryProvider from "@/providers/QueryProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "next-themes";
 import { getMessages } from "next-intl/server";
-import { LocalePreferenceSync } from "@/components/locale-preference-sync";
 import { DEFAULT_RENDER_TIME_ZONE } from "@/i18n/config";
 import { DesktopWindowFrame } from "@/components/layout/DesktopWindowFrame";
 
@@ -72,14 +69,10 @@ export default async function LocaleLayout({
               messages={messages}
               timeZone={DEFAULT_RENDER_TIME_ZONE}
             >
-              <LocalePreferenceSync />
-              <Suspense fallback={null}>
-                <AnalyticsProvider />
-              </Suspense>
+              <ApplicationEffects />
               <DesktopWindowFrame>{children}</DesktopWindowFrame>
             </NextIntlClientProvider>
             <Toaster position="top-center" />
-            <GoogleAnalytics />
           </ThemeProvider>
         </QueryProvider>
       </body>

@@ -1,5 +1,8 @@
 {
   "coach_plan_quality": {
+    "WEEK_TARGET_DURATION": "Die tatsächliche Wochenzeit weicht von der Schätzung ab. Prüfe Trainingsziele, Hauptbelastung und Erholung.",
+    "PHASE_TARGET_DURATION": "Die tatsächliche Phasenzeit weicht von der Schätzung ab. Prüfe die Trainingsziele der abgeschlossenen Wochen.",
+    "DAILY_TIME_BUDGET_REVIEW": "Einige Trainingstage überschreiten die vereinbarte Zeitgrenze leicht. Prüfe, ob Aufwärmen, Erholungspausen und Auslaufen in der Tagesdauer enthalten sind.",
     "WEEK_TARGET_LOAD_UNVERIFIED": "Die Trainingsbelastung der Woche lässt sich noch nicht mit dem Zielbereich abgleichen. Prüfe die verfügbaren Angaben zur Einheit.",
     "POST_RECOVERY_LOAD_JUMP_REVIEW": "Die geschätzte Belastung liegt deutlich über der Woche vor der Erholung. Prüfe den Wiedereinstieg.",
     "RECOVERY_LOAD_UNVERIFIED": "Für die Regenerations- oder Taperwoche fehlen Belastungsschätzungen. Prüfe die geplanten Einheiten und die Intensität.",
@@ -33,7 +36,11 @@
     "monthlyFallbackKeep": "Ausführung und Erholung sprechen dafür, die nächste Einheit unverändert zu lassen.",
     "cycleFallbackPlanTitle": "vorheriger Zyklus",
     "cycleRationale": "„{planTitle}“ ist abgeschlossen. Abschluss {completionRate}%. Starte den nächsten Plan auf Basis dieser Zyklus-Zusammenfassung.",
-    "cycleNextPlanPrompt": "Starte den nächsten Plan auf Basis der Zusammenfassung von „{planTitle}“. Abschluss {completionRate}. Lies zuerst die Zusammenfassung, dann frage mich nach Zielen und Rahmenbedingungen."
+    "cycleNextPlanPrompt": "Starte den nächsten Plan auf Basis der Zusammenfassung von „{planTitle}“. Abschluss {completionRate}. Lies zuerst die Zusammenfassung, dann frage mich nach Zielen und Rahmenbedingungen.",
+    "planScheduleConflictFallback": "{completedWeeks} Wochen sind geplant. In Woche {week} besteht noch ein Konflikt bei der Trainingsplanung; der vollständige Entwurf ist noch nicht fertig. Dein Fortschritt bleibt erhalten. Versuche es erneut, um fortzufahren. Es wartet keine Frage auf deine Bestätigung.",
+    "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
+    "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
   },
   "planReplacementRules": {
     "restDays": "Ruhetage",

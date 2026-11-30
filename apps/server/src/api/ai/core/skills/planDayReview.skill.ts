@@ -1,3 +1,4 @@
+import { PLAN_CALENDAR_EDIT_CONTRACT } from '../prompt-contracts/plan-calendar-edit.contract';
 import {
   PLAN_REVIEW_COMPLETION_PROMPT,
   PLAN_REVIEW_TARGET_CONTEXT_PROMPT,
@@ -12,6 +13,7 @@ export const planDayReviewSkill: CoachSkillDef = {
   whenToUse:
     'A requested day in a plan or whether the next planned session should change; general readiness uses readiness-check.',
   suggestedTools: [
+    'plan.calendar_edit',
     'plan.by_id',
     'plan.proposal_preview',
     'workout.intensity_strategy',
@@ -30,6 +32,7 @@ export const planDayReviewSkill: CoachSkillDef = {
     'present_plan_workout_adjustment_draft',
   ],
   prompt: [
+    PLAN_CALENDAR_EDIT_CONTRACT,
     PLAN_REVIEW_TARGET_CONTEXT_PROMPT,
     `Review the requested athlete-local day in the context of what was planned, what was actually completed, and the next relevant planned work. Resolve relative dates in the athlete's timezone; an explicit user date is already settled.`,
     `- Possible evidence includes the target-day plan, actual activities, execution context, readiness/load, subjective feedback, and validated competition impact. Choose the subset that can materially change the judgment; use activity detail only when aggregate facts are insufficient.`,

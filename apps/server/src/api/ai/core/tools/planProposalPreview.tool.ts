@@ -637,6 +637,8 @@ export const planProposalPreviewTool: AiToolDef<
     if (!userId || !ctx.coachBranching) {
       throw new Error('plan.proposal_preview requires a signed-in user');
     }
+    if (input.mode === 'SCHEDULE' && (ctx.calendarPreviewFailures?.get(input.planId) ?? 0) >= 2)
+      throw new Error('CALENDAR_REPAIR_REQUIRED: The schedule repeated the same validation failure. Stop regenerating previews. Use plan.calendar_edit to select the complete scope, retain the working draft and explain any remaining issue.');
     try {
       return await ctx.coachBranching.createPlanProposalPreview({
         userId,
@@ -651,6 +653,8 @@ export const planProposalPreviewTool: AiToolDef<
             : undefined,
       });
     } catch (error) {
+      if (input.mode === 'SCHEDULE' && error instanceof UnprocessableEntityException && readPlanScheduleIssues(error.getResponse()))
+        ctx.calendarPreviewFailures?.set(input.planId, (ctx.calendarPreviewFailures.get(input.planId) ?? 0) + 1);
       if (input.mode === 'START' && error instanceof UnprocessableEntityException) {
         const conflicts = readPlanScheduleIssues(error.getResponse());
         if (conflicts) {

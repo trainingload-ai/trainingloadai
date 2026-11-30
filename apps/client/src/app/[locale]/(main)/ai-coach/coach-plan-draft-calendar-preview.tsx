@@ -1,13 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useTranslations } from "next-intl";
 import {
   projectPlanCalendar,
+  addCalendarDays,
   type CalendarIsoWeekday,
   type ScheduleConstraints,
 } from "@shared/plan-calendar";
 import type { ParsedPlan } from "@/api/workout";
+import { acceptedPlanCalendarWeekIndex } from "@shared/coach-plan-generation";
 import {
   buildCoachDraftGlobalSessionOrdinalMap,
   draftWorkoutOrdinalKey,
@@ -23,6 +32,57 @@ import { ChevronRight, Dumbbell } from "lucide-react";
 import { MobileHorizontalSegmentedControl } from "@/components/mobile-app/components/MobileHorizontalSegmentedControl";
 
 import { CoachPlanDraftWorkoutDialog } from "./coach-plan-draft-workout-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import motion from "./coach-calendar-motion.module.css";
+
+function CalendarDayContent({
+  children,
+  animate,
+  delay,
+  className,
+}: {
+  children: ReactNode;
+  animate: boolean;
+  delay: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(motion.day, animate && motion.enter, className)}
+      data-day-enter={animate || undefined}
+      style={{ "--day-delay": `${delay * 80}ms` } as CSSProperties}
+    >
+      {children}
+    </div>
+  );
+}
+
+function PendingDay({ active }: { active: boolean }) {
+  return (
+    <div aria-busy={active} className="flex min-h-20 flex-col gap-2 py-1">
+      <div aria-hidden className="flex flex-col gap-2">
+        <Skeleton
+          className={cn(
+            "h-2 w-3/4 motion-reduce:animate-none",
+            !active && "animate-none",
+          )}
+        />
+        <Skeleton
+          className={cn(
+            "h-9 w-full rounded-sm motion-reduce:animate-none",
+            !active && "animate-none",
+          )}
+        />
+        <Skeleton
+          className={cn(
+            "h-2 w-1/2 motion-reduce:animate-none",
+            !active && "animate-none",
+          )}
+        />
+      </div>
+    </div>
+  );
+}
 
 type WorkoutRow = CoachPlanDraft["workouts"][number];
 type Cell = WorkoutRow[];
@@ -139,6 +199,13 @@ type Props = {
   windowOnly?: boolean;
   weekOffset?: number;
   generationWindow?: { from: string; through: string };
+  completedThroughWeek?: number;
+  generationPresentation?: {
+    running: boolean;
+    motionPaused: boolean;
+    following?: boolean;
+    onBrowse?: () => void;
+  };
 };
 
 export function CoachPlanDraftCalendarPreview({
@@ -156,6 +223,8 @@ export function CoachPlanDraftCalendarPreview({
   windowOnly = false,
   weekOffset = 0,
   generationWindow,
+  completedThroughWeek,
+  generationPresentation,
 }: Props) {
   const t = useTranslations("AiCoachPage.planDraft");
   const rollingT = useTranslations("RollingPlan");
@@ -163,10 +232,92 @@ export function CoachPlanDraftCalendarPreview({
   const calendarRef = useRef<HTMLDivElement | null>(null);
   const returnFocusRef = useRef<HTMLButtonElement | null>(null);
   const [localPicked, setLocalPicked] = useState<WorkoutPosition | null>(null);
-  const [activeWeek, setActiveWeek] = useState(0);
+  const [activeWeek, setActiveWeek] = useState(
+    acceptedPlanCalendarWeekIndex(
+      completedThroughWeek ?? 0,
+      startDate,
+      firstDayOfWeek,
+      draft.workouts,
+    ),
+  );
+  const previousCompletedWeek = useRef(completedThroughWeek);
+  const following = generationPresentation?.following;
+  const previousFollowing = useRef(following);
+  const [reveal, setReveal] = useState({
+    completed: completedThroughWeek,
+    from: completedThroughWeek ?? 0,
+    through: completedThroughWeek ?? 0,
+    active: false,
+  });
+  if (reveal.completed !== completedThroughWeek) {
+    setReveal({
+      completed: completedThroughWeek,
+      from: reveal.completed ?? 0,
+      through: completedThroughWeek ?? 0,
+      active:
+        reveal.completed !== undefined &&
+        completedThroughWeek !== undefined &&
+        completedThroughWeek > reveal.completed,
+    });
+  }
+  useEffect(() => {
+    const timer = setTimeout(
+      () =>
+        setReveal((value) =>
+          value.active ? { ...value, active: false } : value,
+        ),
+      1000,
+    );
+    return () => clearTimeout(timer);
+  }, [reveal.completed]);
+  useEffect(() => {
+    const previous = previousCompletedWeek.current;
+    if (following === true && previousFollowing.current === false) {
+      setActiveWeek(
+        acceptedPlanCalendarWeekIndex(
+          completedThroughWeek ?? 0,
+          startDate,
+          firstDayOfWeek,
+          draft.workouts,
+        ),
+      );
+    } else if (
+      following !== false &&
+      completedThroughWeek !== undefined &&
+      previous !== undefined &&
+      completedThroughWeek > previous
+    )
+      setActiveWeek((current) =>
+        current >=
+        acceptedPlanCalendarWeekIndex(
+          previous,
+          startDate,
+          firstDayOfWeek,
+          draft.workouts,
+        )
+          ? acceptedPlanCalendarWeekIndex(
+              completedThroughWeek,
+              startDate,
+              firstDayOfWeek,
+              draft.workouts,
+            )
+          : current,
+      );
+    previousCompletedWeek.current = completedThroughWeek;
+    previousFollowing.current = following;
+  }, [
+    completedThroughWeek,
+    startDate,
+    firstDayOfWeek,
+    draft.workouts,
+    following,
+  ]);
   const [safeDescriptionHtml, setSafeDescriptionHtml] = useState("");
 
-  useEffect(() => setLocalPicked(null), [startDate, calendarTimeZone, firstDayOfWeek, draft]);
+  useEffect(
+    () => setLocalPicked(null),
+    [startDate, calendarTimeZone, firstDayOfWeek, draft],
+  );
 
   useEffect(() => {
     const raw = draft.description?.trim();
@@ -187,7 +338,9 @@ export function CoachPlanDraftCalendarPreview({
   const weekdayLabels = useMemo(() => {
     const keys = ["0", "1", "2", "3", "4", "5", "6"] as const;
     const offset = startDate ? firstDayOfWeek - 1 : 0;
-    return keys.map((_, index) => t(`weekdayShort.${keys[(index + offset) % 7]!}`));
+    return keys.map((_, index) =>
+      t(`weekdayShort.${keys[(index + offset) % 7]!}`),
+    );
   }, [firstDayOfWeek, startDate, t]);
 
   const calendar = useMemo(
@@ -246,7 +399,8 @@ export function CoachPlanDraftCalendarPreview({
       setLocalPicked(position);
     }
   }
-  const weekLabel = (week: number) => t("weekLabel", { week: weekOffset + week + 1 });
+  const weekLabel = (week: number) =>
+    t("weekLabel", { week: weekOffset + week + 1 });
   const dateAt = (week: number, day: number) => {
     const date = calendar?.weeks[week]?.days[day];
     return date && generationWindow
@@ -259,6 +413,33 @@ export function CoachPlanDraftCalendarPreview({
         }
       : date;
   };
+  const pendingAt = (week: number, day: number) =>
+    completedThroughWeek !== undefined &&
+    (startDate && dateAt(week, day)
+      ? dateAt(week, day)!.date >=
+        addCalendarDays(startDate, completedThroughWeek * 7)
+      : week >= completedThroughWeek);
+  const planDayAt = (week: number, day: number) => {
+    const date = dateAt(week, day)?.date;
+    return date && startDate
+      ? Math.round((Date.parse(date) - Date.parse(startDate)) / 86_400_000)
+      : week * 7 + day;
+  };
+  const animateAt = (week: number, day: number) =>
+    Boolean(
+      generationPresentation &&
+      !generationPresentation.motionPaused &&
+      reveal.active &&
+      planDayAt(week, day) >= reveal.from * 7 &&
+      planDayAt(week, day) < reveal.through * 7,
+    );
+  const pendingContent = () => (
+    <PendingDay
+      active={Boolean(
+        generationPresentation?.running && !generationPresentation.motionPaused,
+      )}
+    />
+  );
 
   const draftGlobalSessionOrdinal = useMemo(
     () => buildCoachDraftGlobalSessionOrdinalMap(draft),
@@ -273,7 +454,8 @@ export function CoachPlanDraftCalendarPreview({
 
   const fillHeight = variant === "dialog" || variant === "embedded";
   const showWorkoutPanel =
-    workoutDetailsPresentation === "panel" && selectedWorkouts?.[0] !== undefined;
+    workoutDetailsPresentation === "panel" &&
+    selectedWorkouts?.[0] !== undefined;
 
   const calendarContent = (
     <div
@@ -286,32 +468,37 @@ export function CoachPlanDraftCalendarPreview({
         showWorkoutPanel && "hidden",
       )}
     >
-      <div className={cn("px-3 py-2.5 sm:px-4", fillHeight && "shrink-0")}>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-          <div className="min-w-0 flex-1 text-sm font-semibold leading-snug tracking-tight text-foreground sm:text-[15px]">
-            {draft.title}
+      {completedThroughWeek === undefined ? (
+        <div className={cn("px-3 py-2.5 sm:px-4", fillHeight && "shrink-0")}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+            <div className="min-w-0 flex-1 text-sm font-semibold leading-snug tracking-tight text-foreground sm:text-[15px]">
+              {draft.title}
+            </div>
+            <p className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-neutral-200/80 px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground dark:bg-muted/55">
+              {windowOnly
+                ? rollingT("coverageLabel")
+                : draft.planningMode === "ROLLING"
+                  ? rollingT("firstWeekPreview")
+                  : t("summary", {
+                      weeks: draft.periodWeeks,
+                      sessions: draft.workouts.filter((w) => w.text?.trim())
+                        .length,
+                    })}
+            </p>
           </div>
-          <p className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-neutral-200/80 px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground dark:bg-muted/55">
-            {windowOnly
-              ? rollingT("coverageLabel")
-              : draft.planningMode === "ROLLING" ? rollingT("firstWeekPreview") : t("summary", {
-                  weeks: draft.periodWeeks,
-                  sessions: draft.workouts.filter((w) => w.text?.trim()).length,
-                })}
-          </p>
+          <div className="mt-1.5 min-h-[2lh] text-sm leading-snug">
+            {safeDescriptionHtml ? (
+              <div
+                className={cn(
+                  "plan-draft-desc-preview text-muted-foreground",
+                  "break-words [&_li]:my-0 [&_ol]:my-0 [&_p]:my-0 [&_ul]:my-0",
+                )}
+                dangerouslySetInnerHTML={{ __html: safeDescriptionHtml }}
+              />
+            ) : null}
+          </div>
         </div>
-        <div className="mt-1.5 min-h-[2lh] text-sm leading-snug">
-          {safeDescriptionHtml ? (
-            <div
-              className={cn(
-                "plan-draft-desc-preview text-muted-foreground",
-                "break-words [&_li]:my-0 [&_ol]:my-0 [&_p]:my-0 [&_ul]:my-0",
-              )}
-              dangerouslySetInnerHTML={{ __html: safeDescriptionHtml }}
-            />
-          ) : null}
-        </div>
-      </div>
+      ) : null}
       <div
         data-testid="coach-plan-draft-mobile-calendar"
         className={cn(
@@ -329,7 +516,19 @@ export function CoachPlanDraftCalendarPreview({
               label: weekLabel(week),
             }))}
             itemClassName="w-auto min-w-[68px] px-3"
-            onValueChange={setActiveWeek}
+            onValueChange={(week) => {
+              if (
+                week <
+                acceptedPlanCalendarWeekIndex(
+                  completedThroughWeek ?? 0,
+                  startDate,
+                  firstDayOfWeek,
+                  draft.workouts,
+                )
+              )
+                generationPresentation?.onBrowse?.();
+              setActiveWeek(week);
+            }}
           />
         </div>
         <div
@@ -364,83 +563,120 @@ export function CoachPlanDraftCalendarPreview({
                         </time>
                       ) : null}
                     </div>
-                    {filled ? (
-                      <div className="min-w-0 flex-1 space-y-1">
-                        {dateAt(displayedWeek, day)?.conflicts.length ? (
-                          <p className="text-mobile-caption text-destructive">
-                            {t("scheduleConflict")}
-                          </p>
-                        ) : null}
-                        {cell.map((workout, workoutIndex) => {
-                          const selected =
-                            picked?.week === displayedWeek &&
-                            picked.day === day &&
-                            picked.workoutIndex === workoutIndex;
-                          const ordinal =
-                            draftGlobalSessionOrdinal.get(
-                              draftWorkoutOrdinalKey(workout),
-                            ) ??
-                            workout.sessionIndex ??
-                            1;
-                          const strengthSummary = strengthCellSummary(
-                            workout,
-                            tStrength,
-                          );
-                          return (
-                            <button
-                              key={`${activeWeek}-${day}-${workout.sessionIndex ?? 1}-${workoutIndex}`}
-                              type="button"
-                              data-workout-key={draftWorkoutOrdinalKey(workout)}
-                              aria-pressed={selected}
-                              aria-label={`${workout.name?.trim() || workout.sportType?.trim() || "—"} · S${ordinal}${calendar ? ` · ${dateAt(displayedWeek, day)?.date}` : ""}`}
-                              onClick={(event) => {
-                                pickWorkout(event.currentTarget, workout, {
-                                  week: displayedWeek,
-                                  day,
-                                  workoutIndex,
-                                });
-                              }}
-                              className={cn(
-                                "min-h-11 w-full touch-manipulation select-none rounded-lg bg-muted/55 px-2.5 py-2 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-neutral-200/75 active:scale-[0.985] active:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-muted/75 dark:active:bg-muted/90",
-                                selected &&
-                                  "bg-primary/10 ring-2 ring-primary/35 dark:bg-primary/15",
-                              )}
-                            >
-                              <div className="flex min-w-0 items-center gap-2">
-                                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-                                  {workout.name?.trim() ||
-                                    workout.sportType?.trim() ||
-                                    "—"}
-                                </span>
-                                <span className="shrink-0 text-mobile-caption tabular-nums text-muted-foreground">
-                                  S{ordinal}
-                                </span>
-                                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
-                              </div>
-                              {strengthSummary ? (
-                                <div className="mt-1 flex min-w-0 items-center gap-1 text-[11px] leading-4 text-muted-foreground">
-                                  <Dumbbell
-                                    className="h-3 w-3 shrink-0"
-                                    aria-hidden
-                                  />
-                                  <span className="truncate">
-                                    {strengthSummary}
+                    <CalendarDayContent
+                      key={pendingAt(displayedWeek, day) ? "pending" : "ready"}
+                      animate={animateAt(displayedWeek, day)}
+                      delay={planDayAt(displayedWeek, day) % 7}
+                      className="min-w-0 flex-1"
+                    >
+                      {filled ? (
+                        <div className="min-w-0 flex-1 space-y-1">
+                          {dateAt(displayedWeek, day)?.conflicts.length ? (
+                            <p className="text-mobile-caption text-destructive">
+                              {t("scheduleConflict")}
+                            </p>
+                          ) : null}
+                          {cell.map((workout, workoutIndex) => {
+                            const selected =
+                              picked?.week === displayedWeek &&
+                              picked.day === day &&
+                              picked.workoutIndex === workoutIndex;
+                            const ordinal =
+                              draftGlobalSessionOrdinal.get(
+                                draftWorkoutOrdinalKey(workout),
+                              ) ??
+                              workout.sessionIndex ??
+                              1;
+                            const strengthSummary = strengthCellSummary(
+                              workout,
+                              tStrength,
+                            );
+                            return (
+                              <button
+                                key={`${activeWeek}-${day}-${workout.sessionIndex ?? 1}-${workoutIndex}`}
+                                type="button"
+                                data-workout-key={draftWorkoutOrdinalKey(
+                                  workout,
+                                )}
+                                aria-pressed={selected}
+                                aria-label={`${workout.name?.trim() || workout.sportType?.trim() || "—"} · S${ordinal}${calendar ? ` · ${dateAt(displayedWeek, day)?.date}` : ""}`}
+                                onClick={(event) => {
+                                  pickWorkout(event.currentTarget, workout, {
+                                    week: displayedWeek,
+                                    day,
+                                    workoutIndex,
+                                  });
+                                }}
+                                className={cn(
+                                  "min-h-11 w-full touch-manipulation select-none rounded-lg bg-muted/55 px-2.5 py-2 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-neutral-200/75 active:scale-[0.985] active:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-muted/75 dark:active:bg-muted/90",
+                                  selected &&
+                                    "bg-primary/10 ring-2 ring-primary/35 dark:bg-primary/15",
+                                )}
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                                    {workout.name?.trim() ||
+                                      workout.sportType?.trim() ||
+                                      "—"}
                                   </span>
+                                  <span className="shrink-0 text-mobile-caption tabular-nums text-muted-foreground">
+                                    S{ordinal}
+                                  </span>
+                                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
                                 </div>
-                              ) : (
-                                <p className="mt-0.5 line-clamp-2 break-words text-mobile-caption leading-5 text-muted-foreground">
-                                  {summarizeCell(workout, 96)}
-                                </p>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <span className="min-h-11 flex-1 content-center text-sm text-muted-foreground/70">
-                        {t("rest")}
-                      </span>
-                    )}
+                                {strengthSummary ? (
+                                  <div className="mt-1 flex min-w-0 items-center gap-1 text-[11px] leading-4 text-muted-foreground">
+                                    <Dumbbell
+                                      className="h-3 w-3 shrink-0"
+                                      aria-hidden
+                                    />
+                                    <span className="truncate">
+                                      {strengthSummary}
+                                    </span>
+                                  </div>
+                                ) : workout.structure ? (
+                                  <WorkoutRenderer
+                                    workout={{
+                                      structureKind: workout.structure.kind,
+                                      structure: workout.structure,
+                                      summary: workout.summary,
+                                      text: workout.text,
+                                      sportType: normalizeCoachDraftSportType(
+                                        workout.sportType,
+                                      ),
+                                    }}
+                                    density="COMPACT"
+                                  />
+                                ) : blocksForChart(workout.blocks) ? (
+                                  <WorkoutPlanChart
+                                    plan={blocksForChart(workout.blocks)!}
+                                    sportType={normalizeChartSportType(
+                                      workout.sportType,
+                                    )}
+                                    hideAxes
+                                    hideTooltip
+                                    height={36}
+                                  />
+                                ) : (
+                                  <p className="mt-0.5 line-clamp-2 break-words text-mobile-caption leading-5 text-muted-foreground">
+                                    {summarizeCell(workout, 96)}
+                                  </p>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : pendingAt(displayedWeek, day) &&
+                        generationPresentation ? (
+                        pendingContent()
+                      ) : (
+                        <span className="min-h-11 flex-1 content-center text-sm text-muted-foreground/70">
+                          {pendingAt(displayedWeek, day)
+                            ? null
+                            : t("rest")}
+                        </span>
+                      )}
+                    </CalendarDayContent>
                   </div>
                 </div>
               );
@@ -452,7 +688,11 @@ export function CoachPlanDraftCalendarPreview({
         className={cn(
           "hidden overflow-auto",
           responsiveToContainer ? "@min-[35rem]:block" : "pc:block",
-          fillHeight ? "min-h-0 flex-1" : "max-h-[min(64vh,560px)]",
+          fillHeight
+            ? "min-h-0 flex-1"
+            : completedThroughWeek === undefined
+              ? "max-h-[min(64vh,560px)]"
+              : undefined,
         )}
       >
         <div className="w-full min-w-0 px-3 pb-2">
@@ -504,114 +744,136 @@ export function CoachPlanDraftCalendarPreview({
                           {t("scheduleConflict")}
                         </p>
                       ) : null}
-                      {filled ? (
-                        <div className="flex min-h-0 flex-1 flex-col gap-1">
-                          {cell.map((workout, workoutIndex) => {
-                            const chartPlan = blocksForChart(workout.blocks);
-                            const strengthSummary = strengthCellSummary(
-                              workout,
-                              tStrength,
-                            );
-                            const selected =
-                              picked?.week === week &&
-                              picked.day === day &&
-                              picked.workoutIndex === workoutIndex;
-                            const ordinal =
-                              draftGlobalSessionOrdinal.get(
-                                draftWorkoutOrdinalKey(workout),
-                              ) ??
-                              workout.sessionIndex ??
-                              1;
-                            return (
-                              <button
-                                key={`${week}-${day}-${workout.sessionIndex ?? 1}-${workoutIndex}`}
-                                type="button"
-                                data-workout-key={draftWorkoutOrdinalKey(workout)}
-                                aria-pressed={selected}
-                                aria-label={`${workout.name?.trim() || workout.sportType?.trim() || "—"} · S${ordinal}${calendar ? ` · ${dateAt(week, day)?.date}` : ""}`}
-                                onClick={(event) => {
-                                  pickWorkout(event.currentTarget, workout, {
-                                    week,
-                                    day,
-                                    workoutIndex,
-                                  });
-                                }}
-                                className={cn(
-                                  "touch-manipulation select-none rounded-md bg-neutral-200/70 px-1.5 py-1 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-neutral-300/70 active:scale-[0.985] active:bg-neutral-300 focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/50 dark:hover:bg-muted/70 dark:active:bg-muted/90",
-                                  selected &&
-                                    "bg-primary/10 ring-2 ring-primary/35 dark:bg-primary/15",
-                                )}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="truncate text-mobile-unit pc:text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                                    {workoutSportLabel(workout)}
-                                  </span>
-                                  <span className="inline-flex items-center gap-0.5 tabular-nums text-mobile-unit pc:text-[10px] text-muted-foreground">
-                                    S{ordinal}
-                                    <ChevronRight className="h-3 w-3" />
-                                  </span>
-                                </div>
-                                {strengthSummary ? (
-                                  <div className="mt-1 flex min-w-0 items-center gap-1 text-mobile-unit pc:text-[10px] font-medium leading-tight text-foreground">
-                                    <Dumbbell
-                                      className="h-3 w-3 shrink-0"
-                                      aria-hidden
-                                    />
-                                    <span className="line-clamp-2 break-words">
-                                      {strengthSummary}
+                      <CalendarDayContent
+                        key={pendingAt(week, day) ? "pending" : "ready"}
+                        animate={animateAt(week, day)}
+                        delay={planDayAt(week, day) % 7}
+                        className="flex min-h-0 flex-1 flex-col"
+                      >
+                        {filled ? (
+                          <div className="flex min-h-0 flex-1 flex-col gap-1">
+                            {cell.map((workout, workoutIndex) => {
+                              const chartPlan = blocksForChart(workout.blocks);
+                              const strengthSummary = strengthCellSummary(
+                                workout,
+                                tStrength,
+                              );
+                              const selected =
+                                picked?.week === week &&
+                                picked.day === day &&
+                                picked.workoutIndex === workoutIndex;
+                              const ordinal =
+                                draftGlobalSessionOrdinal.get(
+                                  draftWorkoutOrdinalKey(workout),
+                                ) ??
+                                workout.sessionIndex ??
+                                1;
+                              return (
+                                <button
+                                  key={`${week}-${day}-${workout.sessionIndex ?? 1}-${workoutIndex}`}
+                                  type="button"
+                                  data-workout-key={draftWorkoutOrdinalKey(
+                                    workout,
+                                  )}
+                                  aria-pressed={selected}
+                                  aria-label={`${workout.name?.trim() || workout.sportType?.trim() || "—"} · S${ordinal}${calendar ? ` · ${dateAt(week, day)?.date}` : ""}`}
+                                  onClick={(event) => {
+                                    pickWorkout(event.currentTarget, workout, {
+                                      week,
+                                      day,
+                                      workoutIndex,
+                                    });
+                                  }}
+                                  className={cn(
+                                    "touch-manipulation select-none rounded-md bg-neutral-200/70 px-1.5 py-1 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-neutral-300/70 active:scale-[0.985] active:bg-neutral-300 focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/50 dark:hover:bg-muted/70 dark:active:bg-muted/90",
+                                    selected &&
+                                      "bg-primary/10 ring-2 ring-primary/35 dark:bg-primary/15",
+                                  )}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="truncate text-mobile-unit pc:text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                                      {workoutSportLabel(workout)}
+                                    </span>
+                                    <span className="inline-flex items-center gap-0.5 tabular-nums text-mobile-unit pc:text-[10px] text-muted-foreground">
+                                      S{ordinal}
+                                      <ChevronRight className="h-3 w-3" />
                                     </span>
                                   </div>
-                                ) : workout.structure ? (
-                                  <div className="mt-0.5 w-full min-w-0">
-                                    <WorkoutRenderer
-                                      workout={{
-                                        structureKind:
-                                          workout.structureKind ??
-                                          workout.structure.kind,
-                                        structure: workout.structure,
-                                        summary: workout.summary,
-                                        blocks: Array.isArray(workout.blocks)
-                                          ? workout.blocks
-                                          : null,
-                                        text: workout.text,
-                                        sportType: normalizeCoachDraftSportType(
+                                  {completedThroughWeek !== undefined &&
+                                  workout.name ? (
+                                    <p className="mt-1 line-clamp-2 break-words text-mobile-caption pc:text-xs font-medium leading-snug text-foreground">
+                                      {workout.name}
+                                    </p>
+                                  ) : null}
+                                  {strengthSummary ? (
+                                    <div className="mt-1 flex min-w-0 items-center gap-1 text-mobile-unit pc:text-[10px] font-medium leading-tight text-foreground">
+                                      <Dumbbell
+                                        className="h-3 w-3 shrink-0"
+                                        aria-hidden
+                                      />
+                                      <span className="line-clamp-2 break-words">
+                                        {strengthSummary}
+                                      </span>
+                                    </div>
+                                  ) : workout.structure ? (
+                                    <div className="mt-0.5 w-full min-w-0">
+                                      <WorkoutRenderer
+                                        workout={{
+                                          structureKind:
+                                            workout.structureKind ??
+                                            workout.structure.kind,
+                                          structure: workout.structure,
+                                          summary: workout.summary,
+                                          blocks: Array.isArray(workout.blocks)
+                                            ? workout.blocks
+                                            : null,
+                                          text: workout.text,
+                                          sportType:
+                                            normalizeCoachDraftSportType(
+                                              workout.sportType,
+                                            ),
+                                        }}
+                                        density="COMPACT"
+                                      />
+                                    </div>
+                                  ) : chartPlan ? (
+                                    <div className="mt-0.5 w-full min-w-0">
+                                      <WorkoutPlanChart
+                                        plan={chartPlan}
+                                        sportType={normalizeChartSportType(
                                           workout.sportType,
-                                        ),
-                                      }}
-                                      density="COMPACT"
-                                    />
-                                  </div>
-                                ) : chartPlan ? (
-                                  <div className="mt-0.5 w-full min-w-0">
-                                    <WorkoutPlanChart
-                                      plan={chartPlan}
-                                      sportType={normalizeChartSportType(
-                                        workout.sportType,
+                                        )}
+                                        hideAxes
+                                        hideTooltip
+                                        height={36}
+                                      />
+                                    </div>
+                                  ) : (
+                                    <p className="mt-0.5 line-clamp-2 break-words text-mobile-caption pc:text-xs leading-snug text-foreground">
+                                      {summarizeCell(
+                                        workout,
+                                        variant === "dialog" ? 56 : 84,
                                       )}
-                                      hideAxes
-                                      hideTooltip
-                                      height={36}
-                                    />
-                                  </div>
-                                ) : (
-                                  <p className="mt-0.5 line-clamp-2 break-words text-mobile-caption pc:text-xs leading-snug text-foreground">
-                                    {summarizeCell(
-                                      workout,
-                                      variant === "dialog" ? 56 : 84,
-                                    )}
-                                  </p>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <span className="text-mobile-caption pc:text-[11px] text-muted-foreground/70">
-                          {calendar && !dateAt(week, day)?.inPlan
-                            ? "—"
-                            : t("rest")}
-                        </span>
-                      )}
+                                    </p>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : pendingAt(week, day) &&
+                          generationPresentation &&
+                          (!calendar || dateAt(week, day)?.inPlan) ? (
+                          pendingContent()
+                        ) : (
+                          <span className="text-mobile-caption pc:text-[11px] text-muted-foreground/70">
+                            {calendar && !dateAt(week, day)?.inPlan
+                              ? "—"
+                              : pendingAt(week, day)
+                                ? null
+                                : t("rest")}
+                          </span>
+                        )}
+                      </CalendarDayContent>
                     </div>
                   );
                 })}
@@ -620,7 +882,6 @@ export function CoachPlanDraftCalendarPreview({
           </div>
         </div>
       </div>
-
     </div>
   );
 
@@ -644,12 +905,16 @@ export function CoachPlanDraftCalendarPreview({
             setActiveWeek(picked.week);
             const key = draftWorkoutOrdinalKey(workout);
             requestAnimationFrame(() => {
-              const buttons = calendarRef.current?.querySelectorAll<HTMLButtonElement>(
-                "button[data-workout-key]",
-              );
+              const buttons =
+                calendarRef.current?.querySelectorAll<HTMLButtonElement>(
+                  "button[data-workout-key]",
+                );
               if (!buttons) return;
               for (const button of buttons) {
-                if (button.dataset.workoutKey === key && button.getClientRects().length > 0) {
+                if (
+                  button.dataset.workoutKey === key &&
+                  button.getClientRects().length > 0
+                ) {
                   button.focus();
                   break;
                 }

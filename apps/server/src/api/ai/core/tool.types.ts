@@ -54,6 +54,7 @@ export type AiToolContext = {
   planScheduling?: import('./plan-schedule-state').PlanScheduleState;
   /** The internal planner submits exactly one original plan week. */
   planWeekTask?: { weekIndex: number };
+  planGenerationFirst?: boolean;
   calendarScheduleOnly?: boolean;
   planQuestionReview?: import('./coach-plan-question-review').PlanQuestionReview;
   healthData?: HealthDataQueryService;
@@ -87,6 +88,7 @@ export type AiToolContext = {
       completedWindows: number;
       draft: CoachPlanDraftData;
       templates: Record<string, unknown>[];
+      reviews?: Record<number, { review: string; durationReview?: string }>;
     };
     rejectedRecoveryPrescriptions?: Map<number, string>;
     rejectedDraft?: {
@@ -109,7 +111,7 @@ export type AiToolContext = {
       constraints: {
         periodWeeks: number;
         maxTrainingDaysPerWeek: number;
-        maxDailyMinutes: number;
+        maxDailyMinutes?: number;
         maxMinutesByIsoWeekday?: PlanQualityContract['maxMinutesByIsoWeekday'];
         fixedTrainingWeekdays?: number[];
         raceDiscipline?: 'RUN' | 'TRIATHLON' | 'CYCLING' | 'SWIM';
@@ -188,6 +190,8 @@ export type AiToolContext = {
    * 训练计划写路径（关联活动 ↔ 计划课；mutation 工具使用）
    */
   planService: PlanService;
+  calendarDrafts?: import('@/api/plan/application/plan-calendar-draft.service').PlanCalendarDraftService;
+  calendarPreviewFailures?: Map<string, number>;
   /**
    * 计划表只读查询（禁止 tool 直读 Plan 表）
    */
@@ -248,6 +252,7 @@ export type AiToolContext = {
   onActivity?: (
     event: import('@shared/ai-coach-run-contract').CoachActivityEvent,
   ) => Promise<void>;
+  onPlanGeneration?: (generation: import('@shared/coach-plan-generation').CoachPlanGeneration) => Promise<void>;
   /**
    * 当前执行的 OpenAI `tool_calls[].id`（orchestrator 在每次 `execute` 前浅拷贝 ctx 时写入；供 mutation 入账关联 messageId）
    */

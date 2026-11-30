@@ -41,6 +41,8 @@ export const CoachSchedulePreviewContext = createContext<{
   isEditingAdjustment?: (id: string) => boolean;
 } | null>(null);
 
+export const CoachPlanGenerationPreviewContext = createContext<((runId: string) => void) | null>(null);
+
 export const CoachPlanDraftPreviewContext = createContext<
   ((id: string) => void) | null
 >(null);
@@ -180,6 +182,7 @@ type PreviewTab = {
   content: ReactNode;
   footer?: ReactNode;
   lazy?: boolean;
+  fillHeight?: boolean;
 };
 
 export function CoachPreviewPanel({
@@ -204,6 +207,7 @@ export function CoachPreviewPanel({
   const kindLabels = {
     "published-calendar": t("AiCoachPage.workspace.calendar"),
     "plan-draft-calendar": t("AiCoachPage.rendering.tools.planDraft"),
+    "plan-generation-calendar": "",
     "schedule-calendar": t("AiCoachPage.workspace.preview"),
     "calendar-adjustment": t("AiCoachPage.workspace.preview"),
   };
@@ -246,8 +250,8 @@ export function CoachPreviewPanel({
       <div className="flex shrink-0 items-end gap-1 bg-muted/60 pe-2 pt-1.5">
         <div ref={viewport} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
           <div
-            className={cn("grid w-max gap-x-1", styles.tabGrid)}
-            style={{ gridTemplateColumns: `repeat(${ordered.length}, max-content)` }}
+            className={cn("grid w-full gap-x-1", styles.tabGrid)}
+            style={{ gridTemplateColumns: `repeat(${ordered.length}, minmax(4.5rem, 9rem))` }}
           >
             <TabsList
               aria-label={t("AiCoachPage.workspace.preview")}
@@ -270,7 +274,7 @@ export function CoachPreviewPanel({
                     closeTab(id, index);
                   }}
                   className={cn(
-                    "h-9 max-w-[min(18rem,72vw)] min-w-0 justify-start gap-1.5 rounded-t-control rounded-b-none px-2.5 pe-9 text-xs hover:bg-background/55 focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:bg-background data-[state=active]:shadow-none",
+                    "h-9 w-full min-w-0 justify-start gap-1.5 rounded-t-control rounded-b-none px-2.5 pe-9 text-xs hover:bg-background/55 focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:bg-background data-[state=active]:shadow-none",
                     styles.tab,
                   )}
                 >
@@ -311,14 +315,14 @@ export function CoachPreviewPanel({
           <X aria-hidden />
         </Button>
       </div>
-      {ordered.map(({ id, content, footer, lazy }) => (
+      {ordered.map(({ id, content, footer, lazy, fillHeight }) => (
         <TabsContent
           key={id}
           value={id}
           forceMount={lazy ? undefined : true}
           className="mt-0 flex min-h-0 flex-1 flex-col bg-background data-[state=inactive]:hidden"
         >
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">{content}</div>
+          <div className={cn("min-h-0 flex-1 p-3", fillHeight ? "flex flex-col" : "overflow-y-auto")}>{content}</div>
           {footer}
         </TabsContent>
       ))}

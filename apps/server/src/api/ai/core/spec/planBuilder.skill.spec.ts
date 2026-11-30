@@ -18,22 +18,18 @@ describe('plan-builder prompt architecture', () => {
     expect(buildCoachSystemPrompt('zh')).toContain('currentVo2Max:true');
   });
 
-  it('keeps course representation and repair rules in the internal weekly planner', () => {
+  it('keeps the complete week grammar inside the weekly task and outside the Coach', () => {
     const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill);
-    const weekly = buildPlanWeekPlannerPrompt('zh', { athleteLocalToday: '2026-11-29', timezone: 'UTC' } as never);
-    for (const term of [
-      'isoWeekday',
-      'durationMinutes',
-      'plannedSessionRpe',
-      'RECOVERY',
-      'TAPER',
-      'RACE',
-    ]) expect(weekly).toContain(term);
-    for (const term of ['plannedSessionRpe', 'templateId', 'repeat until <condition>'])
-      expect(active).not.toContain(term);
+    const weekly = buildPlanWeekPlannerPrompt('zh', {
+      athleteLocalToday: '2026-11-29',
+      timezone: 'UTC',
+    } as never);
+    expect(weekly).toContain('submit_plan_week');
+    expect(weekly).not.toContain('compile_plan_week');
+    expect(weekly).toContain('repeat until <condition>');
+    expect(weekly).toContain('keyWorkMeters');
+    expect(active).not.toContain('repeat until <condition>');
     expect(active).toContain('plan.build_schedule');
-    expect(active).toContain('executionNotes');
-    expect(weekly).toMatch(/timed benchmark/i);
   });
 
   it('publishes the endurance and strength grammar once for templates and inline workouts', () => {
@@ -47,12 +43,14 @@ describe('plan-builder prompt architecture', () => {
   });
 
   it('makes assessment, clarification and both planning modes available', () => {
-    expect(planBuilderSkill.suggestedTools).toEqual(expect.arrayContaining([
-      'ask_user_question',
-      'training.plan_context',
-      'plan.suitability_assess',
-      'present_coach_plan_draft',
-    ]));
+    expect(planBuilderSkill.suggestedTools).toEqual(
+      expect.arrayContaining([
+        'ask_user_question',
+        'training.plan_context',
+        'plan.suitability_assess',
+        'present_coach_plan_draft',
+      ]),
+    );
     const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill);
     for (const status of ['NEEDS_INPUT', 'NEEDS_ADJUSTMENT', 'READY']) {
       expect(active).toContain(status);
@@ -69,7 +67,9 @@ describe('plan-builder prompt architecture', () => {
     expect(active).not.toContain('# Plan draft payload contract');
     expect(active).not.toContain('work 25m hr <150bpm');
     expect(active).toContain('present_coach_plan_draft');
-    expect(active).toContain('including for a one-week or continuous starter plan');
+    expect(active).toContain(
+      'including for a one-week or continuous starter plan',
+    );
     expect(planBuilderSkill.suggestedTools).not.toContain('plan.stage_phase');
   });
 

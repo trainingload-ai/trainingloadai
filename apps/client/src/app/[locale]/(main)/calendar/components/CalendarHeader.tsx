@@ -47,8 +47,8 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
               <PopoverTrigger asChild>
                 <Button
                   variant="ghost"
-                  size="auto"
-                  className="min-w-0 max-w-full p-2 text-left text-md font-semibold tracking-tight"
+                  size="sm"
+                  className="min-w-0 max-w-full px-2 text-left text-md font-semibold tracking-tight"
                 >
                   <span className="inline-flex min-w-0 items-center gap-1">
                     <span className="truncate">{monthLabel}</span>
@@ -69,7 +69,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
             <div className="flex items-center gap-1 rounded-md bg-background/80">
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 onClick={onPrev}
                 aria-label={t("prevMonth")}
               >
@@ -85,7 +85,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
               </Button>
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 onClick={onNext}
                 aria-label={t("nextMonth")}
               >

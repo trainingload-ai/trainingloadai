@@ -10,12 +10,18 @@ import type { PlanWorkout } from "@/api/plans";
 import { cn } from "@/lib/utils";
 import { useCalendarWeekStartsOn } from "@/lib/calendar-week-start";
 import { startOfCalendarWeek } from "./utils";
-import { CalendarDayButton, type CalendarWorkoutPresentation } from "./CalendarDayButton";
+import {
+  CalendarDayButton,
+  type CalendarWorkoutPresentation,
+} from "./CalendarDayButton";
 import {
   calendarToday,
   calendarWorkoutDropRejection,
 } from "./calendar-move-model";
-import { calendarDropAppearance, canDropCalendarWorkout } from "./calendar-workout-drop";
+import {
+  calendarDropAppearance,
+  canDropCalendarWorkout,
+} from "./calendar-workout-drop";
 import type { CalendarCreateKind } from "./calendar-context-actions";
 import {
   useCalendarWeekScroll,
@@ -24,7 +30,10 @@ import {
 } from "./use-calendar-week-scroll";
 import type { CompetitionEvent } from "@/api/competition-events";
 
-import { calendarMonthDayLabel, calendarWeekdayLabels } from "./calendar-weekday-labels";
+import {
+  calendarMonthDayLabel,
+  calendarWeekdayLabels,
+} from "./calendar-weekday-labels";
 
 type CompetitionSegment = {
   event: CompetitionEvent;
@@ -118,6 +127,7 @@ type CalendarStageProps = {
     end: Dayjs;
   } | null;
   className?: string;
+  scrollMaxHeight?: React.CSSProperties["maxHeight"];
 };
 
 const stageVariants = {
@@ -136,6 +146,7 @@ const stageVariants = {
 };
 
 export function CalendarStage({
+  scrollMaxHeight = SCROLL_WINDOW_WEEKS * 116 - 4,
   currentMonth,
   visibleMonth = currentMonth,
   weeks,
@@ -197,7 +208,10 @@ export function CalendarStage({
     }
     if (!anchorDay) return;
     const nextWeek = anchorDay.add(direction, "week");
-    onScrollWeek?.(nextWeek.format("YYYY-MM-DD"), nextWeek.add(6, "day").format("YYYY-MM"));
+    onScrollWeek?.(
+      nextWeek.format("YYYY-MM-DD"),
+      nextWeek.add(6, "day").format("YYYY-MM"),
+    );
   };
   const scroll = useCalendarWeekScroll(
     desktopScroll ? anchor : undefined,
@@ -273,7 +287,11 @@ export function CalendarStage({
           <div className="grid grid-cols-7 gap-1 md:gap-2">
             {week.map((date, columnIndex) => {
               const key = date.format("YYYY-MM-DD");
-              const dropAppearance = calendarDropAppearance(dragged?.workout, key, hoveredDropDate === key);
+              const dropAppearance = calendarDropAppearance(
+                dragged?.workout,
+                key,
+                hoveredDropDate === key,
+              );
               const inPlanRange = Boolean(
                 range &&
                 (date.isSame(range.startOfWeek, "day") ||
@@ -302,7 +320,11 @@ export function CalendarStage({
                   )}
                   tss={tssByDate && (tssByDate[key] ?? 0)}
                   inPlanRange={inPlanRange}
-                  planStartLabel={range && date.isSame(range.startOfWeek, "day") ? tStart("dateLabel") : undefined}
+                  planStartLabel={
+                    range && date.isSame(range.startOfWeek, "day")
+                      ? tStart("dateLabel")
+                      : undefined
+                  }
                   presentWorkout={presentWorkout}
                   onCreate={
                     onCreateOnDate
@@ -310,13 +332,17 @@ export function CalendarStage({
                       : undefined
                   }
                   onRequestMove={onRequestMove}
-                  onAdjustSchedule={onAdjustSchedule ? () => onAdjustSchedule(date) : undefined}
+                  onAdjustSchedule={
+                    onAdjustSchedule ? () => onAdjustSchedule(date) : undefined
+                  }
                   getMoveWorkout={getMoveWorkout}
                   createWorkoutOnly={createWorkoutOnly}
                   workoutDrag={
                     onMoveWorkout
                       ? {
-                          acceptsDropEvent: dropAppearance === "available" || dropAppearance === "target",
+                          acceptsDropEvent:
+                            dropAppearance === "available" ||
+                            dropAppearance === "target",
                           appearance: dropAppearance,
                           onStart: (workout) =>
                             setDragged({ date: key, workout }),
@@ -332,7 +358,10 @@ export function CalendarStage({
                               dragged.workout,
                             );
                             if (reason) toast.info(tMove(reason));
-                            else if (canDropCalendarWorkout(dragged.workout, key)) onMoveWorkout(dragged.workout, key);
+                            else if (
+                              canDropCalendarWorkout(dragged.workout, key)
+                            )
+                              onMoveWorkout(dragged.workout, key);
                           },
                         }
                       : undefined
@@ -437,11 +466,11 @@ export function CalendarStage({
         className,
       )}
     >
-      <div className="mb-2 shrink-0">
-        <div className="text-mobile-caption pc:text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-          {displayMode === "week" ? t("weekModeLabel") : t("monthModeLabel")}
+      {displayMode === "week" ? (
+        <div className="mb-2 shrink-0 text-mobile-caption pc:text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+          {t("weekModeLabel")}
         </div>
-      </div>
+      ) : null}
 
       <div className="grid shrink-0 grid-cols-7 gap-1 md:gap-2 px-0.5 pb-1.5">
         {weekdayLabels.map((label) => (
@@ -469,11 +498,7 @@ export function CalendarStage({
               ? "overflow-hidden"
               : "overflow-y-auto overflow-x-hidden"),
         )}
-        style={
-          desktopScroll
-            ? { maxHeight: SCROLL_WINDOW_WEEKS * 116 - 4 }
-            : undefined
-        }
+        style={desktopScroll ? { maxHeight: scrollMaxHeight } : undefined}
         onKeyDown={desktopScroll ? scroll.browseWithKeyboard : undefined}
         onTouchStart={(event) => {
           const touch = event.touches[0];

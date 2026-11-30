@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { planScheduleEvidenceRevision } from '../plan-schedule-evidence';
+import { COACH_QUESTION_MAX_ITEMS } from '@shared/ai-coach-schema';
 import { planDailyMinuteLimit, planQualityContractSchema, planWeekTargetsSchema, validPlanPhaseTargets, validPlanWeekTargets, type PlanQualityContract, type PlanPhaseTarget, type PlanWeekTarget } from '@shared/plan-quality';
 import type { PlanQuestionReview, PlanQuestionReviewDecision } from '../coach-plan-question-review';
 import { planPhaseProgress } from './plan-draft-phase-progress';
@@ -9,10 +11,15 @@ import {
   hasSignedInUser,
   requireSignedInUser,
   type AiToolDef,
+  type AiToolContext,
 } from '../tool.types';
 
 type Status = 'READY' | 'NEEDS_INPUT' | 'NEEDS_ADJUSTMENT';
 type Sport = 'RUN' | 'CYCLING' | 'SWIM' | 'STRENGTH';
+
+function generationReassessmentError(ctx: AiToolContext) {
+  if ((ctx.planScheduling?.resuming || ctx.planScheduling?.generationFailedThisTurn || ctx.planScheduling?.failure?.status === 'NEEDS_DECISION') && !ctx.planScheduling?.needsReassessment && !ctx.planQuestionReview && (ctx.planSuitability?.stagedPhases || ctx.planScheduling.pendingWeek?.allocated)) return aiToolError('A weekly generation failure does not authorize resetting the accepted plan. Keep the current assessment/date/weeks, repair the failed courses, or explain the specific conflict and ask the athlete before changing overall direction.', 'PLAN_GENERATION_REASSESSMENT_BLOCKED');
+}
 
 type Input = {
   status: Status;
@@ -27,7 +34,7 @@ type Input = {
       | 'RETURN_TO_TRAINING';
     periodWeeks: number;
     maxTrainingDaysPerWeek: number;
-    maxDailyMinutes: number;
+    maxDailyMinutes: number | null;
     maxMinutesByIsoWeekday?: PlanQualityContract['maxMinutesByIsoWeekday'];
     fixedTrainingWeekdays?: number[] | null;
     requiredSports: Sport[];
@@ -73,6 +80,8 @@ type AssessmentOutput = Input & {
 };
 type Output = AssessmentOutput | {
   error: string; code: 'PLAN_EVIDENCE_CHANGED'; stage: 'execute'; refreshedFacts: unknown;
+} | {
+  error: string; code: 'PLAN_GENERATION_REASSESSMENT_BLOCKED'; stage: 'execute';
 };
 
 const evidenceItemSchema = {
@@ -99,7 +108,7 @@ function unique<T>(values: T[]) {
   return [...new Set(values)];
 }
 
-function validateReady(input: Input, newPlan: boolean) {
+function validateReady(input: Input, newPlan: boolean, generationFirst = false) {
   const blueprint = input.blueprint;
   if (!blueprint) {
     return aiToolError(
@@ -119,12 +128,12 @@ function validateReady(input: Input, newPlan: boolean) {
     );
   }
   if (
-    blueprint.weeklyTrainingDays.min < 1 ||
+    !generationFirst && (blueprint.weeklyTrainingDays.min < 1 ||
     blueprint.weeklyTrainingDays.min > blueprint.weeklyTrainingDays.max ||
     blueprint.weeklyTrainingDays.max > Math.min(
       input.constraints.maxTrainingDaysPerWeek,
       input.constraints.fixedTrainingWeekdays?.length ?? 7,
-    )
+    ))
   ) {
     return aiToolError(
       'The blueprint training-day range exceeds the agreed weekly availability.',
@@ -132,9 +141,10 @@ function validateReady(input: Input, newPlan: boolean) {
     );
   }
   const availableDays = input.constraints.fixedTrainingWeekdays ?? [1, 2, 3, 4, 5, 6, 7];
-  const dailyLimits = availableDays.map((day) => planDailyMinuteLimit(input.constraints, day) ?? input.constraints.maxDailyMinutes)
+  const availability = { ...input.constraints, maxDailyMinutes: input.constraints.maxDailyMinutes ?? undefined };
+  const dailyLimits = availableDays.map((day) => planDailyMinuteLimit(availability, day) ?? Infinity)
     .sort((a, b) => b - a);
-  if (blueprint.longestPlannedSessionMinutes > dailyLimits[0]) {
+  if (!generationFirst && blueprint.longestPlannedSessionMinutes > dailyLimits[0]) {
     return aiToolError(
       `The blueprint needs a ${blueprint.longestPlannedSessionMinutes}-minute key session but the largest available day allows ${dailyLimits[0]} minutes. Return NEEDS_ADJUSTMENT with coherent alternatives instead of drafting through the conflict.`,
       'PLAN_SUITABILITY_CONSTRAINT_CONFLICT',
@@ -173,7 +183,7 @@ function validateReady(input: Input, newPlan: boolean) {
       durationMinutes.max > capacity(trainingDays.max) ||
       (loadTarget && !sports.has(loadTarget.sport as Sport)),
     );
-    if (conflicts.length) {
+    if (!generationFirst && conflicts.length) {
       return aiToolError(
         `Week targets exceed assessed availability or use a different sport. ${conflicts.map((week) => `W${week.weekIndex} allows at most ${capacity(week.trainingDays.max)} minutes over ${week.trainingDays.max} training days`).join(', ')}. Reconcile the whole week with the brief.`,
         'PLAN_SUITABILITY_WEEK_TARGETS_INVALID',
@@ -184,20 +194,21 @@ function validateReady(input: Input, newPlan: boolean) {
       trainingDays.max > 0 && (durationMinutes.max > longest ||
         (durationMinutes.max === longest && trainingDays.min <= 1)),
     );
-    if (!canScheduleLongest) {
+    if (!generationFirst && !canScheduleLongest) {
       return aiToolError(
         `No week can fit the planned ${longest}-minute session and its other required training days. Sum all sessions for each week's durationMinutes and reconcile that total with the longest planned session.`,
         'PLAN_SUITABILITY_WEEK_TARGETS_INVALID',
       );
     }
-    if (newPlan && blueprint.weekTargets.length > 1) {
+    if (newPlan && !generationFirst) {
       const trainingWeeks = blueprint.weekTargets.filter((week) => week.trainingDays.max > 0);
       const allExact = trainingWeeks.length >= 2 && trainingWeeks.every(
         ({ durationMinutes }) => durationMinutes.min === durationMinutes.max,
       );
       const index = blueprint.exactWeeklyMinutesEvidenceIndex;
       const evidence = index !== undefined && Number.isInteger(index) ? input.evidence[index] : undefined;
-      if ((allExact || index !== undefined) && (evidence?.source !== 'PLAN_BRIEF' || !evidence.summary.trim())) {
+      const required = blueprint.weekTargets.some((week) => week.durationPolicy === 'REQUIRED');
+      if ((allExact || required || index !== undefined) && (evidence?.source !== 'PLAN_BRIEF' || !evidence.summary.trim())) {
         return aiToolError(
           'A daily time cap limits each day; it does not prescribe exact weekly totals. Set realistic weekly duration ranges within the athlete’s limits and resubmit the assessment. To prescribe exact totals for every training week, set blueprint.exactWeeklyMinutesEvidenceIndex to the zero-based PLAN_BRIEF evidence entry quoting the athlete’s fixed weekly totals or fixed session protocol. Calculated or rounded draft totals are not athlete evidence.',
           'PLAN_SUITABILITY_WEEK_TARGETS_INVALID',
@@ -205,7 +216,7 @@ function validateReady(input: Input, newPlan: boolean) {
       }
     }
     for (const phase of phases) {
-      if (!phase.durationMinutes) continue;
+      if (generationFirst || !phase.durationMinutes) continue;
       const phaseWeeks = blueprint.weekTargets.slice(phase.startWeek - 1, phase.endWeek);
       const min = phaseWeeks.reduce((total, week) => total + week.durationMinutes.min, 0);
       const max = phaseWeeks.reduce((total, week) => total + week.durationMinutes.max, 0);
@@ -301,7 +312,10 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
             minimum: 1,
             maximum: 7,
           },
-          maxDailyMinutes: planQualityContractSchema.properties.maxDailyMinutes,
+          maxDailyMinutes: {
+            anyOf: [planQualityContractSchema.properties.maxDailyMinutes, { type: 'null' }],
+            description: 'Maximum combined duration for ordinary training on one day, as an athlete availability constraint. Use null only when the athlete explicitly removed this overall time ceiling. Do not substitute the longest session you chose for the athlete. With null, maxMinutesByIsoWeekday can still cap ordinary weekdays while leaving the chosen long-run day uncapped. An uncapped day still needs a sensible evidence-based prescription.',
+          },
           maxMinutesByIsoWeekday: planQualityContractSchema.properties.maxMinutesByIsoWeekday,
           fixedTrainingWeekdays: {
             anyOf: [
@@ -417,7 +431,7 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
       missingFacts: {
         type: 'array',
         minItems: 1,
-        maxItems: 4,
+        maxItems: COACH_QUESTION_MAX_ITEMS,
         items: {
           type: 'object',
           additionalProperties: false,
@@ -495,6 +509,8 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         );
       }
     }
+    const resetError = generationReassessmentError(ctx);
+    if (resetError) return resetError;
     if (ctx.rollingPlanDraft && input.constraints.periodWeeks !== 1) {
       return aiToolError(
         'For a continuous plan, assess the full goal but use periodWeeks=1 for the starter-week blueprint. The continuous plan has no fixed duration.',
@@ -526,7 +542,7 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         'PLAN_SUITABILITY_CONSTRAINT_CONFLICT',
       );
     }
-    if (input.status === 'READY') return validateReady(input, ctx.activeSkillName === 'plan-builder' && !ctx.planQuestionReview);
+    if (input.status === 'READY') return validateReady(input, ctx.activeSkillName === 'plan-builder' && !ctx.planQuestionReview, ctx.planGenerationFirst);
     if (input.status === 'NEEDS_INPUT') {
       return input.missingFacts?.length
         ? { ok: true }
@@ -549,13 +565,19 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
     };
   },
   execute: async (ctx, input) => {
+    const resetError = generationReassessmentError(ctx);
+    if (resetError) return { error: resetError.message, code: 'PLAN_GENERATION_REASSESSMENT_BLOCKED', stage: 'execute' };
     const assessmentId = randomUUID();
+    const fixedMinutesIndex = input.blueprint?.exactWeeklyMinutesEvidenceIndex;
+    const fixedMinutesEvidence = fixedMinutesIndex === undefined ? undefined : input.evidence[fixedMinutesIndex];
+    const fixedMinutes = fixedMinutesEvidence?.source === 'PLAN_BRIEF' && Boolean(fixedMinutesEvidence.summary.trim());
     const scheduling = ctx.activeSkillName === 'plan-builder' && !ctx.planQuestionReview ? ctx.planScheduling : undefined;
     if (ctx.planQuestionReview) ctx.planQuestionReview.decisions = input.questionReview;
     if (ctx.planSuitability) {
       if (ctx.planScheduling) {
         delete ctx.planScheduling.binding;
         delete ctx.planScheduling.failure;
+        delete ctx.planScheduling.pendingWeek;
       }
       delete ctx.planSuitability.stagedPhases;
       delete ctx.planSuitability.rejectedPhase;
@@ -569,12 +591,17 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         executionNotes: input.blueprint?.executionNotes,
         evidence: input.evidence,
         status: scheduling?.readEvidence ? 'NEEDS_ADJUSTMENT' : input.status,
-        weekTargets: input.status === 'READY' ? input.blueprint?.weekTargets : undefined,
+        weekTargets: input.status === 'READY' ? input.blueprint?.weekTargets?.map((week) => ({
+          ...week,
+          ...(scheduling ? { durationPolicy: ctx.planGenerationFirst
+            ? (fixedMinutes ? week.durationPolicy ?? 'REQUIRED' : 'GUIDANCE')
+            : week.durationPolicy ?? (input.blueprint?.exactWeeklyMinutesEvidenceIndex === undefined ? 'GUIDANCE' : 'REQUIRED') } : {}),
+        })) : undefined,
         phases: input.status === 'READY' ? [...input.blueprint!.phases].sort((a, b) => a.startWeek - b.startWeek) : undefined,
         constraints: {
           periodWeeks: input.constraints.periodWeeks,
           maxTrainingDaysPerWeek: input.constraints.maxTrainingDaysPerWeek,
-          maxDailyMinutes: input.constraints.maxDailyMinutes,
+          ...(input.constraints.maxDailyMinutes !== null ? { maxDailyMinutes: input.constraints.maxDailyMinutes } : {}),
           ...(input.constraints.maxMinutesByIsoWeekday ? { maxMinutesByIsoWeekday: { ...input.constraints.maxMinutesByIsoWeekday } } : {}),
           fixedTrainingWeekdays: input.constraints.fixedTrainingWeekdays ?? undefined,
           ...(input.constraints.raceDiscipline ? { raceDiscipline: input.constraints.raceDiscipline } : {}),
@@ -586,7 +613,9 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
     await checkpointPlanSchedule(ctx);
     const currentEvidence = scheduling?.readEvidence
       ? await scheduling.readEvidence(input.constraints.requiredSports) : undefined;
-    const evidenceChanged = currentEvidence && currentEvidence.revision !== scheduling?.evidenceRevision;
+    const previousRevision = scheduling?.evidenceRevision ?? (scheduling?.initialEvidence
+      ? planScheduleEvidenceRevision(scheduling.initialEvidence, input.constraints.requiredSports) : undefined);
+    const evidenceChanged = currentEvidence && previousRevision && currentEvidence.revision !== previousRevision;
     if (scheduling && currentEvidence) {
       scheduling.evidenceRevision = currentEvidence.revision;
       scheduling.needsReassessment = Boolean(evidenceChanged);

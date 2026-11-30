@@ -231,6 +231,7 @@ export type PlanProposalPresentationRow = {
   beforeSportType?: string;
   protectedReason?: string;
   changeKind?: "CHANGED" | "ADDED" | "DELETED" | "PRESERVED";
+  calendarAction?: "SKIP" | "DELETE";
   workoutId?: string;
   sourceRevision?: number;
   name: string;
@@ -361,6 +362,7 @@ export type CalendarAdjustmentReceipt = {
   changedWorkoutCount: number;
   addedWorkoutCount: number;
   deletedWorkoutCount: number;
+  skippedWorkoutCount?: number;
 };
 
 export type CalendarAdjustment = {

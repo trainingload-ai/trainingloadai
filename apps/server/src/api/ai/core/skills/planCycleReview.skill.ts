@@ -1,3 +1,4 @@
+import { PLAN_CALENDAR_EDIT_CONTRACT } from '../prompt-contracts/plan-calendar-edit.contract';
 import type { CoachSkillDef } from '../skill.types';
 
 export const planCycleReviewSkill: CoachSkillDef = {
@@ -8,6 +9,7 @@ export const planCycleReviewSkill: CoachSkillDef = {
   whenToUse:
     'Whole-plan feasibility, race-finish demand or progress across a block; a genuinely new cycle brief uses plan-builder.',
   suggestedTools: [
+    'plan.calendar_edit',
     'time.current',
     'plan.by_id',
     'plan.recent',
@@ -26,6 +28,7 @@ export const planCycleReviewSkill: CoachSkillDef = {
     'coach_decision_apply',
   ],
   prompt: [
+    PLAN_CALENDAR_EDIT_CONTRACT,
     `Evaluate the visible, opened, or most relevant saved plan against its original goal and the athlete's direct question. A visible unsaved draft is valid review material; do not make the athlete restate it or regenerate it merely to answer a feasibility question.`,
     `- Retrieve the full plan when the question depends on its schedule. Use the specifically opened/named plan when present; otherwise the recent plan capability can resolve the active or latest completed plan.`,
     `- Choose supporting evidence according to the judgment: representative weekly load and readiness for execution capacity, metrics or bests for performance signals, and validated competition impact for dated event constraints. Sample long cycles rather than reading every week without purpose.`,

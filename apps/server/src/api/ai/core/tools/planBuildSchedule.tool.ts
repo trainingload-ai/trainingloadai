@@ -16,7 +16,7 @@ export type PlanScheduleInput = {
 export const planBuildScheduleTool = buildAiTool<PlanScheduleInput, unknown>({
   name: 'plan.build_schedule',
   description:
-    'Generate and validate executable weeks from the latest READY assessment. The internal weekly planner owns all course definitions and repairs. Supply the agreed startDate once; retries retain that date and valid accepted weeks. Review the actual course summaries before presenting the assembled draft.',
+    'Generate and validate weeks from the latest READY assessment. The weekly planner produces all intents and prescriptions in one batch. The server validates and checkpoints courses deterministically; repairs send only failed courses. Retries retain the original date, accepted weeks, completed courses and failed candidates. Review actual summaries and explained GUIDANCE-volume variances before presenting the draft.',
   applicableSkills: ['plan-builder'],
   requiresActiveSkill: true,
   kind: 'draft',
@@ -44,7 +44,7 @@ export const planBuildScheduleTool = buildAiTool<PlanScheduleInput, unknown>({
     const progress = planScheduleProgress(ctx);
     if (!progress || progress.assessmentId !== input.assessmentId)
       return aiToolError(
-        'Use the current READY plan-builder assessment with all weekly targets.',
+        progress ? `Continue the existing READY assessment ${progress.assessmentId} at week ${progress.completedThroughWeek + 1}. Retry plan_build_schedule with that assessmentId; do not reassess or reset accepted weeks.` : 'Use the current READY plan-builder assessment with all weekly targets.',
         'PLAN_SUITABILITY_REQUIRED',
       );
     if (!ctx.planSuitability?.latest?.weekTargets?.length)

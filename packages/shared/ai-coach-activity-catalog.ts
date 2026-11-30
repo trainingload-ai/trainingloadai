@@ -68,6 +68,7 @@ export const COACH_TOOL_LABELS = {
   "plan.day_view": "planDay",
   "plan.execution_context": "planExecution",
   "plan.proposal_preview": "planPreview",
+  "plan.calendar_edit": "calendarEdit",
   "training.aggregate": "trainingAggregate",
   "training.baseline": "trainingBaseline",
   "training.plan_context": "trainingPlanContext",

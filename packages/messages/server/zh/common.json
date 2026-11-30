@@ -1,5 +1,8 @@
 {
   "coach_plan_quality": {
+    "WEEK_TARGET_DURATION": "实际周时长与教练预估有偏差，请结合课程目的、关键训练量和恢复安排确认。",
+    "PHASE_TARGET_DURATION": "实际阶段时长与教练预估有偏差，请结合各周完成的训练目的确认。",
+    "DAILY_TIME_BUDGET_REVIEW": "部分训练日总时长略超约定上限，请核对热身、间歇恢复和放松是否都已计入。",
     "WEEK_TARGET_LOAD_UNVERIFIED": "暂时无法完整核对本周预估负荷是否在目标范围内，请查看现有课程依据。",
     "POST_RECOVERY_LOAD_JUMP_REVIEW": "恢复周后预估负荷比减量前高出较多，请复核训练衔接。",
     "RECOVERY_LOAD_UNVERIFIED": "恢复／减量周的预估负荷依据不完整，请结合课程安排和体感复核。",
@@ -33,7 +36,11 @@
     "monthlyFallbackKeep": "本期执行与恢复状态支持按原计划继续，无需改下一练。",
     "cycleFallbackPlanTitle": "上一周期",
     "cycleRationale": "「{planTitle}」已经完成。完成率 {completionRate}%，建议基于本周期总结开启下一份计划。",
-    "cycleNextPlanPrompt": "基于上一周期《{planTitle}》的总结开启下一份计划。完成率 {completionRate}%。请先读周期总结，再问我目标和约束。"
+    "cycleNextPlanPrompt": "基于上一周期《{planTitle}》的总结开启下一份计划。完成率 {completionRate}%。请先读周期总结，再问我目标和约束。",
+    "planScheduleConflictFallback": "计划已排好 {completedWeeks} 周，第 {week} 周仍有课程安排冲突，完整草稿尚未生成。进度已保留，你可以重试继续；目前没有待你确认的问题。",
+    "calendarEditAppliedFallback": "已确认并应用 {count} 项课程调整，课表已更新。",
+    "calendarEditReadyFallback": "已将 {count} 项课程变更保存在编辑草稿中，并完成核对。正式课表尚未修改，可以在对话中确认这些调整，也可以使用日历的确认按钮。",
+    "calendarEditAttentionFallback": "已保留 {count} 项草稿变更，正式课表尚未修改。核对发现部分课程或周安排需要调整，请查看右侧提示后继续编辑。"
   },
   "planReplacementRules": {
     "restDays": "休息日",

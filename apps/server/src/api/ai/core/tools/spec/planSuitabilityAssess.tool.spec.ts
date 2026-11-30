@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { planSuitabilityAssessTool } from '../planSuitabilityAssess.tool';
 import { planWeekTargetsSchema } from '@shared/plan-quality';
-import type { AiToolContext } from '../../tool.types';
+import { validateAiToolInput, type AiToolContext } from '../../tool.types';
 
 const constraints = {
   intent: 'RACE_PREP' as const,
@@ -38,6 +38,43 @@ function ctx() {
 }
 
 describe('planSuitabilityAssessTool', () => {
+
+  it.each([undefined, 'GUIDANCE', 'REQUIRED'] as const)('binds new-plan weekly duration policy %s to athlete evidence', async (policy) => {
+    const context = { ...ctx(), activeSkillName: 'plan-builder', signal: new AbortController().signal, planScheduling: { evidenceRevision: 'v1' } };
+    const input = {
+      status: 'READY' as const, goalSummary: 'Build an aerobic habit',
+      constraints: { ...constraints, periodWeeks: 1, maxTrainingDaysPerWeek: 2, fixedTrainingWeekdays: null, requiredSports: ['RUN' as const] },
+      evidence: [{ source: 'PLAN_BRIEF' as const, summary: 'Two easy runs; the athlete fixes the weekly time only when explicitly stated.' }, evidence[1]],
+      blueprint: {
+        designSummary: 'Two purposeful easy runs', sports: ['RUN' as const], weeklyTrainingDays: { min: 2, max: 2 }, longestPlannedSessionMinutes: 30,
+        phases: [{ name: 'Base', startWeek: 1, endWeek: 1, purpose: 'Consistency' }],
+        weekTargets: [{ weekIndex: 1, phase: 'BASE' as const, focus: 'Aerobic work', trainingDays: { min: 2, max: 2 }, durationMinutes: { min: 50, max: 70 }, durationPolicy: policy }],
+      },
+    };
+    if (policy === 'REQUIRED') expect(await validateAiToolInput(planSuitabilityAssessTool, context, input)).toMatchObject({ ok: false, code: 'PLAN_SUITABILITY_WEEK_TARGETS_INVALID' });
+    const grounded = policy === 'REQUIRED' ? { ...input, blueprint: { ...input.blueprint, exactWeeklyMinutesEvidenceIndex: 0 } } : input;
+    expect(await validateAiToolInput(planSuitabilityAssessTool, context, grounded)).toEqual({ ok: true });
+    await planSuitabilityAssessTool.execute(context, grounded);
+    expect(context.planSuitability!.latest!.weekTargets![0].durationPolicy).toBe(policy ?? 'GUIDANCE');
+  });
+
+  it('keeps an explicitly uncapped availability separate from the longest planned session', async () => {
+    const context = { ...ctx(), activeSkillName: 'plan-builder' };
+    const input = {
+      status: 'READY' as const, goalSummary: 'Build endurance', evidence,
+      constraints: { ...constraints, periodWeeks: 1, requiredSports: ['RUN' as const],
+        maxDailyMinutes: null, fixedTrainingWeekdays: null },
+      blueprint: { designSummary: 'A gradual endurance block', sports: ['RUN' as const],
+        weeklyTrainingDays: { min: 2, max: 2 }, longestPlannedSessionMinutes: 150,
+        phases: [{ name: 'Base', startWeek: 1, endWeek: 1, purpose: 'Build endurance' }],
+        weekTargets: [{ weekIndex: 1, phase: 'BASE' as const, focus: 'Time according to current capacity',
+          trainingDays: { min: 2, max: 2 }, durationMinutes: { min: 180, max: 220 } }],
+      },
+    };
+    expect(await validateAiToolInput(planSuitabilityAssessTool, context, input)).toEqual({ ok: true });
+    await planSuitabilityAssessTool.execute(context, input);
+    expect(context.planSuitability?.latest?.constraints.maxDailyMinutes).toBeUndefined();
+  });
   it('budgets the available weekdays before a plan can be READY', async () => {
     const input = {
       status: 'READY' as const, goalSummary: 'Run 10 km', evidence,

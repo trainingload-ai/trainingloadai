@@ -19,7 +19,7 @@ export function CalendarMonthView({
   inert?: boolean;
 }) {
   return (
-    <div inert={inert} className={cn("@container flex min-h-0 min-w-0 flex-1 flex-col gap-3", className)}>
+    <div inert={inert} className={cn("@container flex min-h-0 min-w-0 flex-1 flex-col gap-1.5", className)}>
       <CalendarHeader {...header} />
       {compact ? (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain @min-[35rem]:hidden">

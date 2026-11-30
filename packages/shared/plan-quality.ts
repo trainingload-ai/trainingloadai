@@ -14,6 +14,8 @@ export type PlanWeekTarget = {
   focus: string;
   trainingDays: PlanNumberRange;
   durationMinutes: PlanNumberRange;
+  /** Athlete-fixed totals are required; estimated training volume is reviewed as guidance. */
+  durationPolicy?: "GUIDANCE" | "REQUIRED";
   loadTarget?: { sport: string; method: string; range: PlanNumberRange } | null;
 };
 export type PlanPhaseTarget = {
@@ -52,6 +54,11 @@ export const planWeekTargetsSchema = {
         ...rangeSchema,
         description: "Total minutes across all sessions in this week, including warm-up, recovery and cool-down. Two complete 25–30 minute sessions total 50–60 minutes. For estimated weeks, start with a range about 15% wide (often 15–20 minutes for a two-hour week), then fit the athlete's actual availability. A per-session cap is only a ceiling. Reserve equal bounds for an explicitly fixed weekly total or fixed protocol; a rest week can be 0–0.",
       },
+      durationPolicy: {
+        type: "string" as const,
+        enum: ["GUIDANCE", "REQUIRED"],
+        description: "GUIDANCE for coach-estimated weekly volume. REQUIRED only for athlete-fixed weekly totals or a fixed protocol backed by PLAN_BRIEF evidence. Preserve session purpose rather than stretching key work to fill an estimated total.",
+      },
       loadTarget: {
         description: "Omit or return null without a reliable sport-specific estimate baseline.",
         anyOf: [
@@ -86,6 +93,7 @@ export function validPlanWeekTargets(targets: unknown, periodWeeks?: number): ta
       target && target.weekIndex === index + 1 && PLAN_WEEK_PHASES.includes(target.phase) &&
       typeof target.focus === "string" && target.focus.trim().length > 0 && target.focus.length <= 240 &&
       validRange(target.trainingDays, 7, true) && validRange(target.durationMinutes, 7 * 1440) &&
+      (target.durationPolicy === undefined || ["GUIDANCE", "REQUIRED"].includes(target.durationPolicy)) &&
       (target.loadTarget == null || (
         PLAN_TARGET_SPORTS.includes(target.loadTarget.sport) &&
         PLAN_TARGET_LOAD_METHODS.includes(target.loadTarget.method) &&
@@ -517,7 +525,7 @@ export function assessPlanQuality(
         issue("WEEK_TARGET_TRAINING_DAYS", "ERROR", `Week ${week.weekIndex} has ${week.days.size} training days; assessed range is ${trainingDays.min}–${trainingDays.max}.`, week.weekIndex);
       const minutes = week.knownDurationSeconds / 60;
       if (minutes > durationMinutes.max || (!week.unknownDurationSessions && minutes < durationMinutes.min))
-        issue("WEEK_TARGET_DURATION", "ERROR", `Week ${week.weekIndex} has ${minutes.toFixed(1)} known minutes; assessed range is ${durationMinutes.min}–${durationMinutes.max}.`, week.weekIndex);
+        issue("WEEK_TARGET_DURATION", target.durationPolicy === "GUIDANCE" ? "WARNING" : "ERROR", `Week ${week.weekIndex} has ${minutes.toFixed(1)} known minutes; assessed range is ${durationMinutes.min}–${durationMinutes.max}.`, week.weekIndex);
       if (loadTarget) {
         const measured = week.loadGroups.get(`${loadTarget.sport}:${loadTarget.method}`);
         const complete = !week.unknownLoadSports.has(loadTarget.sport) &&
@@ -676,7 +684,7 @@ export function assessPlanQuality(
     const minutes = weeks.reduce((total, week) => total + week.knownDurationSeconds / 60, 0);
     if (minutes > phase.durationMinutes.max || (
       minutes < phase.durationMinutes.min && weeks.every((week) => !week.unknownDurationSessions)
-    )) issue("PHASE_TARGET_DURATION", "ERROR",
+    )) issue("PHASE_TARGET_DURATION", weekTargets?.slice(phase.startWeek - 1, phase.endWeek).every((week) => week.durationPolicy === "GUIDANCE") ? "WARNING" : "ERROR",
       `Weeks ${phase.startWeek}–${phase.endWeek} total ${minutes.toFixed(1)} known minutes; the assessed phase range is ${phase.durationMinutes.min}–${phase.durationMinutes.max}.`,
       undefined, { scope: "BLOCK", firstWeek: phase.startWeek, lastWeek: phase.endWeek });
   }

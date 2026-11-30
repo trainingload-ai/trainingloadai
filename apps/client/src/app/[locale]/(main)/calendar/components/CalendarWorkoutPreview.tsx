@@ -32,7 +32,7 @@ export function CalendarWorkoutPreview({
   return (
     <>
       {caption ? <span className="truncate text-[10px]">{caption}</span> : null}
-      <span className="truncate text-[11px] font-medium" title={title}>{title}</span>
+      <span data-calendar-workout-title className="truncate text-[11px] font-medium" title={title}>{title}</span>
       {workout.structure?.kind === "ENDURANCE" && workout.structure.blocks.length ? (
         <WorkoutMiniChart workout={workout} className="min-h-7 w-full" />
       ) : workout.summary?.durationSeconds ? (

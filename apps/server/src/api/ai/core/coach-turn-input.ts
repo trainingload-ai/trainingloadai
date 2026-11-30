@@ -36,5 +36,6 @@ export type CoachTurnInput = {
   allowWithoutConsent?: boolean;
   signal: AbortSignal;
   onActivity?: (event: CoachActivityEvent) => Promise<void>;
+  onPlanGeneration?: AiToolContext['onPlanGeneration'];
   onPlanValidationRejected?: AiToolContext['onPlanValidationRejected'];
 };

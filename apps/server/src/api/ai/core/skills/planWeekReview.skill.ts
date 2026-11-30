@@ -1,3 +1,4 @@
+import { PLAN_CALENDAR_EDIT_CONTRACT } from '../prompt-contracts/plan-calendar-edit.contract';
 import {
   PLAN_REVIEW_COMPLETION_PROMPT,
   PLAN_REVIEW_TARGET_CONTEXT_PROMPT,
@@ -12,6 +13,7 @@ export const planWeekReviewSkill: CoachSkillDef = {
   whenToUse:
     'Missed, moved or completed plan sessions and whether next week can proceed; training-week recaps use week-review.',
   suggestedTools: [
+    'plan.calendar_edit',
     'plan.by_id',
     'plan.proposal_preview',
     'workout.intensity_strategy',
@@ -29,6 +31,7 @@ export const planWeekReviewSkill: CoachSkillDef = {
     'present_plan_workout_adjustment_draft',
   ],
   prompt: [
+    PLAN_CALENDAR_EDIT_CONTRACT,
     PLAN_REVIEW_TARGET_CONTEXT_PROMPT,
     `Review the requested athlete-local week by connecting plan execution, actual training load, recovery context, and the upcoming work that could be affected. Respect an explicit week; otherwise resolve the current week from athlete-local time.`,
     `- Possible evidence includes planned and completed workouts, weekly load/volume/mix, execution context, readiness, and activities that explain an important deviation. Choose evidence for the user's question rather than collecting every source by default.`,

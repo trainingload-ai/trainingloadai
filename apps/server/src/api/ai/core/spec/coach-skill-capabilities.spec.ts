@@ -15,7 +15,7 @@ import { skillActivateTool } from '../tools/skillActivate.tool';
 
 // These checks exercise the production definitions, not simplified substitute tools.
 describe('coach skill capability composition', () => {
-  // Weekly submission tools are task-bound closures, verified through the planner's real runtime tests.
+  // Internal planning tools are task-bound closures, verified through the planner's real runtime tests.
   it.each(getCoachSkills().filter((skill) => skill.name !== 'plan-week-planner').map((skill) => [skill.name]))(
     'keeps every suggested capability reachable after activating %s',
     (name) => {

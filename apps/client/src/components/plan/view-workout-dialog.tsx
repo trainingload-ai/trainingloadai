@@ -9,7 +9,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkoutDetailContent } from "./workout-detail-content";
 import type { ParsedPlan } from "@/api/workout";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
@@ -74,7 +74,9 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
   const titleId = React.useId();
   const queryClient = useQueryClient();
   const tEditor = useTranslations("WorkoutEditor");
-  const [editWorkout, setEditWorkout] = React.useState<PlanWorkout | null>(null);
+  const [editWorkout, setEditWorkout] = React.useState<PlanWorkout | null>(
+    null,
+  );
   const { data: detail, isLoading } = usePlanWorkoutDetail(
     planId,
     workoutId,
@@ -141,7 +143,9 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
     <WorkoutDetailActions
       {...commands}
       pending={commands.pending || isLoading}
-      onEdit={detail?.capabilities?.edit ? () => setEditWorkout(detail) : undefined}
+      onEdit={
+        detail?.capabilities?.edit ? () => setEditWorkout(detail) : undefined
+      }
       onMove={
         onMoveWorkout &&
         detail?.status === "PLANNED" &&
@@ -160,7 +164,9 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
     return (
       <WorkoutEditorSheet
         open={open}
-        onOpenChange={(next) => { if (!next) setEditWorkout(null); }}
+        onOpenChange={(next) => {
+          if (!next) setEditWorkout(null);
+        }}
         title={tEditor("title.edit")}
         saveLabel={t("saveWorkout")}
         showNameField
@@ -169,21 +175,34 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
         initialValue={{
           ...editWorkout,
           notes: editWorkout.notes ?? undefined,
-          blocks: editWorkout.structure.kind === "ENDURANCE" ? editWorkout.structure.blocks as ParsedPlan : null,
+          blocks:
+            editWorkout.structure.kind === "ENDURANCE"
+              ? (editWorkout.structure.blocks as ParsedPlan)
+              : null,
         }}
         onSave={async (payload) => {
           const fields = {
-            sportType: payload.sportType, sportDefinitionCode: payload.sportDefinitionCode,
-            definition: payload.definition, name: payload.name, notes: payload.notes,
+            sportType: payload.sportType,
+            sportDefinitionCode: payload.sportDefinitionCode,
+            definition: payload.definition,
+            name: payload.name,
+            notes: payload.notes,
           };
           const saved = planId
             ? await updatePlanWorkout(planId, editWorkout.id, {
-                ...fields, expectedRevision: editWorkout.revision,
-                weekIndex: editWorkout.weekIndex, dayIndex: editWorkout.dayIndex, sessionIndex: editWorkout.sessionIndex,
+                ...fields,
+                expectedRevision: editWorkout.revision,
+                weekIndex: editWorkout.weekIndex,
+                dayIndex: editWorkout.dayIndex,
+                sessionIndex: editWorkout.sessionIndex,
               })
-            : editWorkout.scheduledDate && editWorkout.revision && await updateIndependentWorkout(editWorkout.id, {
-                ...fields, expectedRevision: editWorkout.revision, scheduledDate: editWorkout.scheduledDate,
-              });
+            : editWorkout.scheduledDate &&
+              editWorkout.revision &&
+              (await updateIndependentWorkout(editWorkout.id, {
+                ...fields,
+                expectedRevision: editWorkout.revision,
+                scheduledDate: editWorkout.scheduledDate,
+              }));
           if (!saved) throw new Error(tEditor("errors.saveFailed"));
           await invalidateAfterPlanMutation(queryClient, { planId });
         }}
@@ -230,6 +249,7 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-labelledby={titleId}
+        aria-describedby={undefined}
         className="flex max-h-[96dvh] w-full max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none pc:max-h-[85vh] pc:w-[50vw] pc:gap-4 pc:p-6"
         onCloseAutoFocus={(event) => {
           if (openingMove.current) event.preventDefault();
@@ -248,53 +268,26 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pc:p-0 pc:pr-1">
-          <div className="mb-4 flex min-h-11 items-center justify-between gap-3 rounded-control-lg bg-neutral-100 px-4 dark:bg-muted/45 pc:mb-2 pc:min-h-0 pc:justify-start pc:rounded-none pc:bg-transparent pc:px-0 pc:dark:bg-transparent">
-            <div className="text-sm font-medium">{t("sportTypeLabel")}</div>
-            <div className="text-sm text-muted-foreground">{sportLabel}</div>
-          </div>
-
-          <div className="grid gap-4 pc:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <div className="text-sm font-medium">{t("notesLabel")}</div>
-              <Textarea
-                value={resolvedNotes || ""}
-                readOnly
-                disabled
-                placeholder={t("notesPlaceholder")}
-                className="h-24 resize-none rounded-control-lg border-0 bg-neutral-100 px-4 py-3 disabled:cursor-default disabled:opacity-100 dark:bg-muted/45 pc:h-100 pc:bg-neutral-100 pc:dark:bg-muted/45"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="text-sm font-medium">{t("rulesLabel")}</div>
-              <Textarea
-                value={resolvedText || ""}
-                readOnly
-                disabled
-                placeholder={t("rulesPlaceholder")}
-                className="h-32 resize-none rounded-control-lg border-0 bg-neutral-100 px-4 py-3 disabled:cursor-default disabled:opacity-100 dark:bg-muted/45 pc:h-40 pc:bg-neutral-100 pc:dark:bg-muted/45"
-              />
-              {isLoading && (
-                <div className="text-sm text-muted-foreground">
-                  {t("loading")}
-                </div>
-              )}
-              {detail ? (
+          <WorkoutDetailContent
+            sportLabel={sportLabel}
+            notes={resolvedNotes}
+            text={resolvedText}
+            loading={isLoading}
+            preview={
+              detail ? (
                 <WorkoutRenderer workout={detail} density="DETAIL" />
               ) : resolvedPlan ? (
-                <div className="space-y-2">
-                  <WorkoutPlanChart
-                    plan={resolvedPlan}
-                    sportType={chartSportType}
-                  />
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          {detail?.estimatedLoad != null ? (
-            <WorkoutLoadEstimateSection detail={detail} />
-          ) : null}
+                <WorkoutPlanChart
+                  plan={resolvedPlan}
+                  sportType={chartSportType}
+                />
+              ) : null
+            }
+          >
+            {detail?.estimatedLoad != null ? (
+              <WorkoutLoadEstimateSection detail={detail} />
+            ) : null}
+          </WorkoutDetailContent>
         </div>
 
         <DialogFooter className="relative z-10 shrink-0 flex-row gap-1.5 border-t border-border/60 px-4 py-3 pc:gap-2 pc:px-0 pc:pb-0 pc:pt-3 sm:justify-between">

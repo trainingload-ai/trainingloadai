@@ -113,10 +113,10 @@ function phaseCandidate(ctx: AiToolContext, input: Input) {
   if (patch && !anyPatchedFieldChanged) {
     return aiToolError('Change at least one field used by a scheduled occurrence of the rejected window. Its submitted fields do not change the rejected schedule.', 'INVALID_INPUT');
   }
-  const { maxTrainingDaysPerWeek, maxDailyMinutes, requiredSports, raceDiscipline } = assessment.constraints;
+  const { maxTrainingDaysPerWeek, maxDailyMinutes, maxMinutesByIsoWeekday, requiredSports, raceDiscipline } = assessment.constraints;
   const candidate = {
     assessmentId: progress.assessmentId, title: assessment.goalSummary || next.name,
-    periodWeeks: progress.periodWeeks, qualityContract: { startDate, maxTrainingDaysPerWeek, maxDailyMinutes, requiredSports, raceDiscipline },
+    periodWeeks: progress.periodWeeks, qualityContract: { startDate, maxTrainingDaysPerWeek, maxDailyMinutes, maxMinutesByIsoWeekday, requiredSports, raceDiscipline },
     scheduleConstraints: patch ? rejected?.scheduleConstraints : previous?.draft.scheduleConstraints ?? input.scheduleConstraints,
     sessionTemplates: [...templates.values()], workouts: [...(previous?.draft.workouts ?? []), ...workouts],
   };

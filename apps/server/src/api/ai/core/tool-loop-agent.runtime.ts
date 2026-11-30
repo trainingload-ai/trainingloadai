@@ -1,3 +1,4 @@
+import { coachPlanModelProgress, coachPlanToolProgress } from './coach-plan-progress';
 import { COACH_MUTATION_CARD_NAME, coachMutationCardId } from './coach-mutation-receipt';
 import type { CoachFactContextService } from './coach-fact-context.service';
 import { Logger } from '@nestjs/common';
@@ -71,9 +72,12 @@ import { coachPublicSummaryFromText } from './coach-public-summary';
 import {
   coachStepBudgetReached,
   COACH_DELIVERY_SUMMARY_INSTRUCTION,
+  COACH_PLAN_CONFLICT_REPLY_INSTRUCTION,
   describeDeliveredFixedPlan,
+  describeDeliveredCalendarDraft,
   isCoachDraftDelivery,
   needsCoachDeliverySummary,
+  needsPlanConflictReply,
 } from './coach-delivery';
 import { asRecord, unknownErrorFields } from './ai-common.util';
 import { previewTextForLog, safeJsonPreview } from './safe-json-preview';
@@ -107,6 +111,7 @@ function appendAmbientMemory(
 
 const COACH_UI_CARD_TOOL_DISPLAY_NAMES: Record<string, string> = {
   'plan.day_view': 'PlanDayView',
+  'plan.calendar_edit': 'PlanCalendarEdit',
   'activity.recent': 'ActivityRecent',
   'activity.day_view': 'ActivityDayView',
   'pmc.range': 'PmcRange',
@@ -1309,6 +1314,7 @@ export async function* streamCoachAnswer(args: {
   for (const model of models) {
     modelAttempt += 1;
     let deliveryOnly = false;
+    let conflictReplyOnly = false;
     const attemptAbort = new AbortController();
     let stepDeadlineAt: number | null = null;
     const activeModelTasks = new Set<string>();
@@ -1338,7 +1344,7 @@ export async function* streamCoachAnswer(args: {
     };
     const allAiSdkTools = createAiSdkCoachTools({
       tools: allTools,
-      canExecute: () => !deliveryOnly,
+      canExecute: (name) => !deliveryOnly && (!conflictReplyOnly || name === 'ask_user_question'),
       ctx: sdkContext,
     });
     let activeModelStep = '';
@@ -1377,9 +1383,14 @@ export async function* streamCoachAnswer(args: {
         }),
         prepareStep: ({ stepNumber, steps }) => {
           deliveryOnly = needsCoachDeliverySummary(steps);
+          conflictReplyOnly = needsPlanConflictReply(steps);
           const activeSkillName = runtimeState.currentActiveSkill?.name;
           ctx.activeSkillName = activeSkillName;
           sdkContext.activeSkillName = activeSkillName;
+          if (activeSkillName === 'plan-builder') {
+            ctx.planGenerationFirst ??= true;
+            sdkContext.planGenerationFirst = ctx.planGenerationFirst;
+          }
           if (activeSkillName === 'fitness-assessment') {
             ctx.fitnessAssessmentActive = true;
             sdkContext.fitnessAssessmentActive = true;
@@ -1401,7 +1412,7 @@ export async function* streamCoachAnswer(args: {
           const scheduling = deliveryOnly ? undefined : planScheduleProgress(ctx);
           const requirePlanReassessment = !deliveryOnly && !ctx.planQuestionReview &&
             activeSkillName === 'plan-builder' && ctx.planScheduling?.needsReassessment;
-          const nextTool = requireQuestionReview ? 'plan_suitability_assess'
+          const nextTool = conflictReplyOnly ? undefined : requireQuestionReview ? 'plan_suitability_assess'
             : requirePlanReassessment ? 'plan_suitability_assess'
             : scheduling && !scheduling.blocked
               ? (scheduling.complete ? 'present_coach_plan_draft' : 'plan_build_schedule')
@@ -1441,6 +1452,8 @@ export async function* streamCoachAnswer(args: {
             : null;
           const system = deliveryOnly
             ? systemPrompt + COACH_DELIVERY_SUMMARY_INSTRUCTION
+            : conflictReplyOnly
+              ? systemPrompt + COACH_PLAN_CONFLICT_REPLY_INSTRUCTION
             : requireQuestionReview
               ? systemPrompt + `\nBefore replying, call plan_suitability_assess and complete its questionReview. Use these exact question IDs: ${review.questions.map(({ id }) => id).join(', ')}.`
               : requirePlanReassessment
@@ -1469,6 +1482,8 @@ export async function* streamCoachAnswer(args: {
             system,
             activeTools: deliveryOnly
               ? []
+              : conflictReplyOnly
+                ? activeTools.filter((name) => name === 'ask_user_question') as Array<keyof typeof allAiSdkTools>
               : constrainedTools ?? (activeTools as Array<keyof typeof allAiSdkTools>),
             toolChoice: nextTool
               ? thinking
@@ -1535,6 +1550,7 @@ export async function* streamCoachAnswer(args: {
       let visibleTextBuf = '';
       let summaryRequired = false;
       let planSummaryFallback = '';
+      let calendarSummaryFallback = '';
       let pausedForUi = false;
       let stepTextBuf = '';
       let reasoningBuf = '';
@@ -1542,13 +1558,43 @@ export async function* streamCoachAnswer(args: {
       let stepCalls: ProviderToolCall[] = [];
       let stepResults: ProviderToolResult[] = [];
       let planDraftDelivered = false;
+      let planAssessmentAttempted = false;
+      let planAdjusting = false;
+      let activePlanning: import('@shared/ai-coach-run-contract').CoachPlanProgress | undefined;
       const awaitingPlanDraft = () => !ctx.planWeekTask && !planDraftDelivered && Boolean(ctx.planScheduling?.needsReassessment || planPhaseProgress(ctx) ||
         (planScheduleProgress(ctx) && !ctx.planScheduling?.failure));
       const finalizeUiDelivery = () => {
         if (awaitingPlanDraft()) {
           runtimeState.uiSurfacePayloadError ??= { toolName: 'present_coach_plan_draft' };
         }
+        if (ctx.planScheduling?.failure?.status === 'NEEDS_DECISION' && !ctx.planScheduling.needsReassessment && !pausedForUi) {
+          runtimeState.uiSurfacePayloadError ??= { toolName: 'plan_build_schedule', code: 'PLAN_CONFLICT_QUESTION_UNDELIVERED' };
+        }
         if (runtimeState.uiSurfacePayloadError) runtimeState.emitUiSurfaceFallback = true;
+      };
+      const uiDeliveryFallback = () => {
+        if (ctx.planScheduling?.failure?.status === 'NEEDS_DECISION' && !ctx.planScheduling.needsReassessment && !pausedForUi) {
+          return {
+            error_code: 'business',
+            result: ctx.i18n.t('common.coachRuntime.planScheduleConflictFallback', {
+              lang: ctx.lang,
+              args: {
+                completedWeeks: planScheduleProgress(ctx)?.completedThroughWeek ?? 0,
+                week: ctx.planScheduling.failure.weekIndex,
+              },
+            }),
+          };
+        }
+        return coachSsePayloadForUiSurfaceFallback({
+          i18n: ctx.i18n,
+          lang: ctx.lang,
+          toolName: runtimeState.uiSurfacePayloadError!.toolName,
+        });
+      };
+      const deliverCalendarSummaryFallback = () => {
+        if(!calendarSummaryFallback)throw new Error('AI_COACH_DELIVERY_SUMMARY_EMPTY');
+        summaryRequired=false;visibleTextBuf+=calendarSummaryFallback;outputDelivered=true;
+        return {type:'stream_event' as const,event:{type:'text_delta' as const,text:calendarSummaryFallback,modelStepId:activeModelStep || `model:${modelAttempt}:final`,placement:'answer' as const}};
       };
       const resolveVisibleStep = () => {
         if (!stepCalls.length && awaitingPlanDraft()) return { text: '', violation: null };
@@ -1604,6 +1650,7 @@ export async function* streamCoachAnswer(args: {
         if (part.type === 'start-step') {
           currentStep += 1;
           activeModelStep = `model:${modelAttempt}:${currentStep}`;
+          activePlanning = coachPlanModelProgress(ctx, { assessmentAttempted: planAssessmentAttempted, delivered: planDraftDelivered, adjusting: planAdjusting });
           yield {
             type: 'activity',
             activity: {
@@ -1611,6 +1658,7 @@ export async function* streamCoachAnswer(args: {
               kind: 'analysis',
               status: 'running',
               labelKey: 'analysis',
+              planning: activePlanning,
             },
           };
           stepTextBuf = '';
@@ -1671,6 +1719,9 @@ export async function* streamCoachAnswer(args: {
         }
 
         if (part.type === 'tool-call') {
+          if (part.toolName === 'plan_suitability_assess') planAssessmentAttempted = true;
+          const upcomingPlanning = coachPlanToolProgress(ctx, part.toolName);
+          if (upcomingPlanning?.stage === 'conditions') activePlanning = upcomingPlanning;
           // A complete ordinary-text prelude is explicitly public under the
           // deep-mode prompt. Validate it as a whole before publication. Raw
           // reasoning deltas above never enter this path, even when thinking.
@@ -1688,6 +1739,7 @@ export async function* streamCoachAnswer(args: {
                 kind: 'analysis',
                 status: 'completed',
                 labelKey: 'analysis',
+                planning: activePlanning,
                 ...(publicSummary ? { publicSummary } : {}),
               },
             };
@@ -1736,6 +1788,7 @@ export async function* streamCoachAnswer(args: {
             ok: toolResultOk(part.output),
           };
           stepResults.push(result);
+          if (result.name === 'plan_suitability_assess') planAdjusting = !result.ok && (result.output as {code?:string})?.code !== 'PLAN_EVIDENCE_CHANGED';
           const outputKind = (result.output as { kind?: unknown } | undefined)
             ?.kind;
           if (
@@ -1767,8 +1820,9 @@ export async function* streamCoachAnswer(args: {
             planSummaryFallback =
               uiAssistant && result.name === 'present_coach_plan_draft'
                 ? describeDeliveredFixedPlan(ctx, result.output as CoachPlanDraftData)
-                : '';
+                : ['plan_calendar_edit','plan.calendar_edit'].includes(result.name) ? describeDeliveredCalendarDraft(ctx,result.output as import('@shared/plan-calendar-draft').CalendarWorkingDraft) : '';
           }
+          if (['plan_calendar_edit','plan.calendar_edit'].includes(result.name)) calendarSummaryFallback=describeDeliveredCalendarDraft(ctx,result.output as import('@shared/plan-calendar-draft').CalendarWorkingDraft);
           if (
             stopAfterUiSurfaceTool({
               steps: [
@@ -1794,6 +1848,7 @@ export async function* streamCoachAnswer(args: {
         }
 
         if (part.type === 'tool-error') {
+          if (part.toolName === 'plan_suitability_assess') planAdjusting = true;
           finishModelTask(part.toolCallId);
           const invalidInput = invalidInputCallIds.delete(part.toolCallId);
           const result: ProviderToolResult = {
@@ -2028,11 +2083,7 @@ export async function* streamCoachAnswer(args: {
             runtimeState.emitUiSurfaceFallback &&
             runtimeState.uiSurfacePayloadError
           ) {
-            const fallback = coachSsePayloadForUiSurfaceFallback({
-              i18n: ctx.i18n,
-              lang: ctx.lang,
-              toolName: runtimeState.uiSurfacePayloadError.toolName,
-            });
+            const fallback = uiDeliveryFallback();
             logger.warn(
               `Coach UI fallback tool=${runtimeState.uiSurfacePayloadError.toolName} stage=${runtimeState.uiSurfacePayloadError.stage ?? 'unknown'} code=${runtimeState.uiSurfacePayloadError.code ?? 'unknown'}`,
             );
@@ -2055,8 +2106,7 @@ export async function* streamCoachAnswer(args: {
             return;
           }
 
-          if (summaryRequired && !pausedForUi)
-            throw new Error('AI_COACH_DELIVERY_SUMMARY_EMPTY');
+          if (summaryRequired && !pausedForUi) yield deliverCalendarSummaryFallback();
           for (const usage of attemptUsageEvents) {
             yield {
               type: 'model_usage',
@@ -2091,11 +2141,7 @@ export async function* streamCoachAnswer(args: {
         runtimeState.emitUiSurfaceFallback &&
         runtimeState.uiSurfacePayloadError
       ) {
-        const fallback = coachSsePayloadForUiSurfaceFallback({
-          i18n: ctx.i18n,
-          lang: ctx.lang,
-          toolName: runtimeState.uiSurfacePayloadError.toolName,
-        });
+        const fallback = uiDeliveryFallback();
         for (const usage of attemptUsageEvents) {
           yield {
             type: 'model_usage',
@@ -2150,8 +2196,7 @@ export async function* streamCoachAnswer(args: {
           },
         };
       }
-      if (summaryRequired && !pausedForUi)
-        throw new Error('AI_COACH_DELIVERY_SUMMARY_EMPTY');
+      if (summaryRequired && !pausedForUi) yield deliverCalendarSummaryFallback();
       for (const usage of attemptUsageEvents) {
         yield {
           type: 'model_usage',

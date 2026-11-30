@@ -1,6 +1,9 @@
 import { AiService } from '../ai.service';
 import { streamCoachAnswer } from '../core/tool-loop-agent.runtime';
 import type { CoachQueryYield } from '../core/coach-query-yield';
+import { buildHistoryMessages } from '../core/coach-history-messages';
+import type { StoredCoachMessageRow } from '../core/coach-history-messages';
+import { planSuitabilityAssessTool } from '../core/tools/planSuitabilityAssess.tool';
 
 jest.mock('../core/coach-upstream.adapter', () => ({
   ...jest.requireActual('../core/coach-upstream.adapter'),
@@ -54,6 +57,60 @@ function fixture() {
 }
 
 describe('AiService continuation ownership', () => {
+  it('accepts an unchanged first planning assessment but detects later threshold changes', async () => {
+    const f = fixture();
+    let ftp = 200;
+    const facts = { date: '2026-11-29', timezone: 'UTC', revision: 'stable-facts', status: 'AVAILABLE', health: null, memory: null, limitations: [] };
+    Object.assign(f.service, {
+      userService: { getPreferredTimezone: async () => 'UTC', getComposedUserProfile: async () => ({ ftp }) },
+      coachTools: { zoneRangesProfile: async () => ({}) },
+      factContext: { build: async () => facts },
+    });
+    const { ctx } = await f.run('Build a new plan', { intent: 'plan-builder' });
+    const input = { status: 'NEEDS_INPUT', goalSummary: 'Build consistency',
+      constraints: { intent: 'FITNESS_BUILD', periodWeeks: 1, maxTrainingDaysPerWeek: 3, maxDailyMinutes: 40, requiredSports: ['RUN'], strengthPreference: 'EXCLUDE' },
+      evidence: [{ source: 'PLAN_BRIEF', summary: 'A synthetic plan request' }], missingFacts: [{key:'days',reason:'Need availability'}],
+    } as never;
+    expect(await planSuitabilityAssessTool.execute(ctx, input)).toMatchObject({ status: 'NEEDS_INPUT' });
+    ftp = 230;
+    expect(await planSuitabilityAssessTool.execute(ctx, input)).toMatchObject({ code: 'PLAN_EVIDENCE_CHANGED' });
+  });
+  it('retains the meaning of confirmed choices after more than eight intervening turns', async () => {
+    const question = { role: 'ASSISTANT', content: '', message: { content: [{
+      type: 'tool_use', id: 'original-question', name: 'AskUserQuestion', input: { questions: [{
+        id: 'long-run', question: 'How much time is available for the long run?',
+        options: [{ value: 'no_cap', label: 'No availability ceiling', description: 'Coach chooses an appropriate duration.' }],
+      }] },
+    }] } } as StoredCoachMessageRow;
+    const answer = { role: 'USER', content: '', message: { content: [{
+      type: 'tool_result', tool_use_id: 'original-question', content: {
+        kind: 'coach_question_reply', repliesToAssistantMessageId: 'assistant',
+        questionToolUseId: 'original-question', answers: { 'long-run': 'no_cap' }, notes: {},
+      },
+    }] } } as StoredCoachMessageRow;
+    const recent = Array.from({ length: 18 }, (_, index) => ({
+      role: index % 2 ? 'ASSISTANT' : 'USER', content: `Later message ${index}`, message: null,
+    })) as StoredCoachMessageRow[];
+    const findMany = jest.fn(async (query: { where: { OR?: unknown[] } }) =>
+      [...(query.where.OR ? [question, answer] : recent.slice(-16))].reverse(),
+    );
+    const service = Object.create(AiService.prototype);
+    Object.assign(service, { prisma: {
+      aiCoachSession: { findUnique: async () => ({ summary: '' }) },
+      aiCoachMessage: { findMany },
+    } });
+    const context = await service.loadCoachContextFromDb('athlete', 'owned-session');
+    const history = buildHistoryMessages({
+      ...context, provider: 'deepseek', thinking: false,
+      currentUserMessage: { content: [{ type: 'text', text: 'Continue the plan.' }] },
+    });
+    const settled = history.find((message) => typeof message.content === 'string' && message.content.includes('settled_question_answers'));
+    expect(String(settled?.content)).toContain('No availability ceiling');
+    expect(String(settled?.content)).toContain('Coach chooses an appropriate duration.');
+    expect(context.rows).toHaveLength(16);
+    expect(history.some((message) => message.role === 'assistant' && 'tool_calls' in message)).toBe(false);
+    for (const [query] of findMany.mock.calls) expect(query.where).toMatchObject({ userId: 'athlete', sessionId: 'owned-session' });
+  });
   const previousFlag = process.env.FITNESS_ASSESSMENT_ENABLED;
   beforeEach(() => {
     process.env.FITNESS_ASSESSMENT_ENABLED = 'true';
@@ -111,7 +168,8 @@ describe('AiService continuation ownership', () => {
       .mockResolvedValueOnce(oldFacts);
     const bindFactScope = jest.fn(async () => undefined);
     Object.assign(f.service, {
-      userService: { getPreferredTimezone: async () => 'UTC' },
+      userService: { getPreferredTimezone: async () => 'UTC', getComposedUserProfile: async () => ({}) },
+      coachTools: { zoneRangesProfile: async () => ({}) },
       factContext: { build },
       coachRuns: { bindFactScope, loadPlanSchedule: jest.fn(async () => undefined) },
     });
@@ -278,4 +336,35 @@ describe('AiService continuation ownership', () => {
       'unpersisted-user-turn',
     );
   });
+});
+
+
+it('restores the latest unfinished schedule for an explicit text retry without guessing its assessment', async () => {
+  const f = fixture();
+  const facts = { date:'2026-11-29',timezone:'UTC',revision:'stable-facts',status:'AVAILABLE',health:null,memory:null,limitations:[] };
+  Object.assign(f.service, {
+    userService:{getPreferredTimezone:async()=> 'UTC',getComposedUserProfile:async()=>({})},
+    coachTools:{zoneRangesProfile:async()=>({})},factContext:{build:async()=>facts},
+  });
+  const first = await f.run('Build a new plan',{intent:'plan-builder'});
+  const evidence = await first.ctx.planScheduling!.readEvidence!(['RUN']);
+  const assessmentId='accepted-assessment';
+  const checkpoint={version:1,evidenceRevision:evidence.revision,assessment:{
+    assessmentId,status:'READY',skillName:'plan-builder',goalSummary:'Original goal',
+    constraints:{periodWeeks:44,requiredSports:['RUN']},weekTargets:[],
+  },binding:{assessmentId,startDate:'2026-11-30'},accepted:{assessmentId,completedThroughWeek:29,completedWindows:29,templates:[],draft:{title:'Plan',periodWeeks:44,qualityContract:{startDate:'2026-11-30'},workouts:[]}}};
+  const previous=jest.fn(async()=>checkpoint);
+  Object.assign(f.service,{coachRuns:{loadPlanSchedule:jest.fn(async()=>undefined),loadPreviousPlanSchedule:previous,bindFactScope:jest.fn(async()=>undefined)}});
+  const resumed=await f.run('生成失败了，重试',{runtimeRunId:'new-run',runtimeAttemptId:'new-attempt'});
+  expect(previous).toHaveBeenCalledWith('athlete','session','new-run');
+  expect(resumed.ctx.planSuitability?.stagedPhases?.completedThroughWeek).toBe(29);
+  expect(resumed.ctx.planScheduling?.resuming).toBe(true);
+  expect(resumed.ctx.planScheduling?.originalStartDate).toBe('2026-11-30');
+  facts.revision = 'facts-refreshed-on-a-later-day';
+  const later = await f.run('继续', { runtimeRunId: 'later-run', runtimeAttemptId: 'later-attempt' });
+  expect(later.ctx.planSuitability?.stagedPhases?.completedThroughWeek).toBe(29);
+  expect(later.ctx.planScheduling?.currentFacts).toMatchObject({ athlete: { revision: 'facts-refreshed-on-a-later-day' } });
+  previous.mockClear();
+  await f.run('请从头生成一个新的半马计划',{runtimeRunId:'another-run',runtimeAttemptId:'another-attempt'});
+  expect(previous).not.toHaveBeenCalled();
 });
