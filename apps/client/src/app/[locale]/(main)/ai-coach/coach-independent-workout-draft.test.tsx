@@ -8,7 +8,7 @@ import {
 } from "@/api/plans";
 import type { WorkoutEditorPayload } from "@/components/plan/WorkoutEditorSheet";
 import zh from "../../../../../../../packages/messages/client-core/zh.json";
-import { previewWorkouts } from "./preview/preview-fixtures";
+import { workoutFixtures } from "./__fixtures__/coach-data";
 import { CoachIndependentWorkoutDraftPanel } from "./coach-independent-workout-draft";
 
 vi.mock("@/api/plans", () => ({ fetchIndependentWorkoutDraft: vi.fn() }));
@@ -35,7 +35,7 @@ vi.mock("@/components/plan/WorkoutEditorSheet", () => ({
             kind: "ENDURANCE",
             version: 1,
             source: "STRUCTURE",
-            structure: previewWorkouts[0].structure!,
+            structure: workoutFixtures[0].structure!,
           },
         } as WorkoutEditorPayload)
       }
@@ -63,7 +63,7 @@ beforeEach(() => {
         kind: "ENDURANCE",
         version: 1,
         source: "STRUCTURE",
-        structure: previewWorkouts[0].structure!,
+        structure: workoutFixtures[0].structure!,
       },
     },
   };

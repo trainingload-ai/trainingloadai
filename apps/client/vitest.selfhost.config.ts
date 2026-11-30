@@ -71,8 +71,6 @@ export default defineConfig({
       "src/app/[locale]/(main)/ai-coach/coach-chart-activity-feed.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-health-card.test.tsx",
       "src/components/plan/mobile-plan-detail.test.tsx",
-      "src/components/analytics/application-effects.test.tsx",
-      "src/app/[locale]/(main)/ai-coach/preview/preview-fixtures.test.ts",
       "src/app/[locale]/(main)/ai-coach/coach-calendar-save-message.test.tsx",
       "src/app/[locale]/(main)/calendar/components/MobileCalendarWorkoutList.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-published-calendar-card.test.tsx",

@@ -4285,7 +4285,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",
-          "line": 57
+          "line": 60
         }
       ]
     },
@@ -4445,16 +4445,8 @@
           "line": 172
         },
         {
-          "file": "apps/client/src/app/[locale]/coach-preview/page.tsx",
-          "line": 5
-        },
-        {
           "file": "apps/client/src/app/[locale]/layout.tsx",
-          "line": 56
-        },
-        {
-          "file": "apps/client/src/components/analytics/application-effects.tsx",
-          "line": 13
+          "line": 59
         },
         {
           "file": "apps/client/src/lib/config.ts",

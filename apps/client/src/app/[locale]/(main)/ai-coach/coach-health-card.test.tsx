@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import zh from "../../../../../../../packages/messages/client-core/zh.json";
 import { CoachHealthCard } from "./coach-health-card";
-import { previewHealth } from "./preview/preview-fixtures";
+import { healthFixture } from "./__fixtures__/coach-data";
 
 vi.mock("@/api/health-data", () => ({
   useHealthIntraday: () => ({ data: { current: [], previous: [] } }),
@@ -21,7 +21,7 @@ describe("health daily records", () => {
         messages={zh}
         timeZone="Asia/Shanghai"
       >
-        <CoachHealthCard payload={previewHealth} />
+        <CoachHealthCard payload={healthFixture} />
       </NextIntlClientProvider>,
     );
     const records = screen.getByRole("region", { name: "每日记录" });
@@ -37,7 +37,7 @@ describe("health daily records", () => {
     expect(rows[0]).toHaveAttribute("aria-pressed", "false");
   });
   it("does not carry forward missing values when showing previous-day changes", () => {
-    const payload = structuredClone(previewHealth);
+    const payload = structuredClone(healthFixture);
     payload.chart!.points[payload.chart!.points.length - 2].value = undefined;
     render(
       <NextIntlClientProvider

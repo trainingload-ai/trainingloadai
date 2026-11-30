@@ -9,7 +9,7 @@ import {
 import zh from "../../../../../../../packages/messages/client-core/zh.json";
 import { CoachChartActivityFeed } from "./coach-chart-activity-feed";
 import { CoachActivityPreviewContext } from "./coach-preview-panel";
-import { previewChart } from "./preview/preview-fixtures";
+import { trainingChartFixture } from "./__fixtures__/coach-data";
 
 vi.mock("@/api/v2-activities", () => ({ getActivityTimeline: vi.fn() }));
 const activity = (hashId: string, sportType = "RUN") =>
@@ -47,7 +47,7 @@ function mount() {
       >
         <CoachActivityPreviewContext.Provider value={open}>
           <CoachChartActivityFeed
-            scope={{ ...previewChart.provenance, sportTypes: ["RUN", "SWIM"] }}
+            scope={{ ...trainingChartFixture.provenance, sportTypes: ["RUN", "SWIM"] }}
           />
         </CoachActivityPreviewContext.Provider>
       </NextIntlClientProvider>
@@ -75,8 +75,8 @@ describe("chart activity feed", () => {
     );
     expect(getActivityTimeline).toHaveBeenCalledWith(
       expect.objectContaining({
-        startDate: previewChart.provenance.from,
-        endDate: previewChart.provenance.to,
+        startDate: trainingChartFixture.provenance.from,
+        endDate: trainingChartFixture.provenance.to,
         timeZone: "Asia/Shanghai",
       }),
       { forceRefresh: true },
