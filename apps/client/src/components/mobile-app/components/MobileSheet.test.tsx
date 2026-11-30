@@ -60,7 +60,7 @@ describe("MobileSheet", () => {
 
     expect(await screen.findByRole("dialog")).toHaveClass(
       "bg-neutral-100",
-      "dark:bg-[#202221]",
+      "dark:bg-visual-artwork-sheet-dark",
     );
   });
 });
