@@ -1928,7 +1928,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 257
+          "line": 259
         }
       ]
     },
@@ -3557,6 +3557,23 @@
       ]
     },
     {
+      "name": "NEXT_PUBLIC_ANALYTICS_LOCAL_ENABLED",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/docs/src/lib/clarity-client.ts",
+          "line": 99
+        }
+      ]
+    },
+    {
       "name": "NEXT_PUBLIC_API_URL",
       "capability": "core-runtime",
       "mode": "core-or-feature",
@@ -4142,6 +4159,27 @@
       ]
     },
     {
+      "name": "NEXT_PUBLIC_CLARITY_PROJECT_ID",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/docs/next.config.mjs",
+          "line": 45
+        },
+        {
+          "file": "apps/docs/src/lib/clarity-client.ts",
+          "line": 91
+        }
+      ]
+    },
+    {
       "name": "NEXT_PUBLIC_DEMO_HOST",
       "capability": "public-demo",
       "mode": "core-or-feature",
@@ -4459,6 +4497,10 @@
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
           "line": 107
+        },
+        {
+          "file": "apps/docs/src/lib/clarity-client.ts",
+          "line": 93
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
@@ -6140,7 +6182,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 251
+          "line": 253
         }
       ]
     },
@@ -6157,7 +6199,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 253
+          "line": 255
         }
       ]
     },
