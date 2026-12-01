@@ -200,7 +200,7 @@ function validateReady(input: Input, newPlan: boolean, generationFirst = false) 
         'PLAN_SUITABILITY_WEEK_TARGETS_INVALID',
       );
     }
-    if (newPlan && !generationFirst) {
+    if (newPlan) {
       const trainingWeeks = blueprint.weekTargets.filter((week) => week.trainingDays.max > 0);
       const allExact = trainingWeeks.length >= 2 && trainingWeeks.every(
         ({ durationMinutes }) => durationMinutes.min === durationMinutes.max,
@@ -208,9 +208,12 @@ function validateReady(input: Input, newPlan: boolean, generationFirst = false) 
       const index = blueprint.exactWeeklyMinutesEvidenceIndex;
       const evidence = index !== undefined && Number.isInteger(index) ? input.evidence[index] : undefined;
       const required = blueprint.weekTargets.some((week) => week.durationPolicy === 'REQUIRED');
-      if ((allExact || required || index !== undefined) && (evidence?.source !== 'PLAN_BRIEF' || !evidence.summary.trim())) {
+      if (
+        ((!generationFirst && allExact) || required || index !== undefined) &&
+        (evidence?.source !== 'PLAN_BRIEF' || !evidence.summary.trim())
+      ) {
         return aiToolError(
-          'A daily time cap limits each day; it does not prescribe exact weekly totals. Set realistic weekly duration ranges within the athlete’s limits and resubmit the assessment. To prescribe exact totals for every training week, set blueprint.exactWeeklyMinutesEvidenceIndex to the zero-based PLAN_BRIEF evidence entry quoting the athlete’s fixed weekly totals or fixed session protocol. Calculated or rounded draft totals are not athlete evidence.',
+          'A daily time cap limits each day; it does not prescribe exact weekly totals. Use GUIDANCE for estimated volume. If any week uses REQUIRED, set blueprint.exactWeeklyMinutesEvidenceIndex to the zero-based PLAN_BRIEF evidence entry quoting the athlete’s fixed totals or fixed session protocol, even when other weeks remain GUIDANCE. Calculated or rounded draft totals are not athlete evidence.',
           'PLAN_SUITABILITY_WEEK_TARGETS_INVALID',
         );
       }
@@ -313,8 +316,13 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
             maximum: 7,
           },
           maxDailyMinutes: {
-            anyOf: [planQualityContractSchema.properties.maxDailyMinutes, { type: 'null' }],
-            description: 'Maximum combined duration for ordinary training on one day, as an athlete availability constraint. Use null only when the athlete explicitly removed this overall time ceiling. Do not substitute the longest session you chose for the athlete. With null, maxMinutesByIsoWeekday can still cap ordinary weekdays while leaving the chosen long-run day uncapped. An uncapped day still needs a sensible evidence-based prescription.',
+            anyOf: [
+              (({ description: _shared, ...limit }) => limit)(
+                planQualityContractSchema.properties.maxDailyMinutes,
+              ),
+              { type: 'null' },
+            ],
+            description: 'Maximum combined duration for ordinary training on one day, as an athlete availability constraint. Goal events are modeled separately and never truncated to fit it. Use null only when the athlete explicitly removed this overall time ceiling. Do not substitute the longest session you chose for the athlete. With null, maxMinutesByIsoWeekday can still cap ordinary weekdays while leaving the chosen long-run day uncapped. An uncapped day still needs a sensible evidence-based prescription.',
           },
           maxMinutesByIsoWeekday: planQualityContractSchema.properties.maxMinutesByIsoWeekday,
           fixedTrainingWeekdays: {
@@ -404,7 +412,8 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
           exactWeeklyMinutesEvidenceIndex: {
             type: 'integer',
             minimum: 0,
-            description: 'For new plans where every training week has an exact minute total, cite the zero-based evidence[] index of a PLAN_BRIEF entry quoting the athlete’s specified weekly totals or fixed session protocol. A daily maximum or the coach’s own design does not qualify. Otherwise omit.',
+            description:
+              'Required whenever any week uses durationPolicy=REQUIRED, even if other weeks use GUIDANCE. Cite the zero-based evidence[] index of a PLAN_BRIEF entry quoting the athlete’s fixed weekly totals or fixed session protocol. A daily maximum or the coach’s own design does not qualify. For estimated volume, use GUIDANCE and omit this index.',
           },
           phases: {
             type: 'array',

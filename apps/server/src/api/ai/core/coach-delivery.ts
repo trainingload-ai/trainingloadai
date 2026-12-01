@@ -51,7 +51,25 @@ export function needsPlanConflictReply(steps: DeliveryStep[]): boolean {
   );
 }
 
-/** Reserve at most one extra step to deliver a draft summary or a planning conflict. */
+export function needsPlanGenerationFailureReply(
+  steps: DeliveryStep[],
+): boolean {
+  return (
+    steps.at(-1)?.toolResults?.some((result) => {
+      const output = result.output as {
+        code?: unknown;
+        retryable?: unknown;
+      } | null;
+      return (
+        result.toolName === 'plan_build_schedule' &&
+        output?.code === 'PLAN_WEEK_GENERATION_FAILED' &&
+        output.retryable === false
+      );
+    }) ?? false
+  );
+}
+
+/** Reserve at most one extra step to explain a draft, conflict or stopped generation. */
 export function coachStepBudgetReached(
   steps: DeliveryStep[],
   maxSteps: number,
@@ -60,7 +78,9 @@ export function coachStepBudgetReached(
     steps.length >= maxSteps &&
     !(
       steps.length === maxSteps &&
-      (needsCoachDeliverySummary(steps) || needsPlanConflictReply(steps))
+      (needsCoachDeliverySummary(steps) ||
+        needsPlanConflictReply(steps) ||
+        needsPlanGenerationFailureReply(steps))
     )
   );
 }
@@ -109,4 +129,9 @@ export const COACH_PLAN_CONFLICT_REPLY_INSTRUCTION = `
 The weekly planner stopped on a conflict and retained accepted progress. This step only delivers that result to the athlete; do not schedule more weeks, reassess, or change the plan.
 Explain the specific conflict and the completed/next week in the athlete's language. Distinguish athlete constraints from a contradiction in your own course design. Do not ask the athlete to resolve technical validation or representation rules.
 If a genuinely new athlete fact or preference is required, use ask_user_question to present the concrete question and coherent alternatives. Otherwise explain that generation could not finish and progress is retained for repair; do not claim the plan is complete, saved, or waiting for confirmation. Never end without visible content.
+`;
+
+export const COACH_PLAN_GENERATION_FAILURE_REPLY_INSTRUCTION = `
+The same week failed again after a retry. This final step only explains the failure; do not call tools, schedule more weeks, reassess, or ask the athlete to solve technical validation.
+Explain the specific failure and the completed/next week in the athlete's language, using the returned reason and accepted summaries. Say that accepted progress is retained and can be resumed later. Do not invent a conflict between athlete requirements or claim that the plan is complete, saved, or started. Never end without visible content.
 `;

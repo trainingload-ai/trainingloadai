@@ -22,6 +22,25 @@ import {
 
 type WeekRunner = typeof runPlanWeekPlanner;
 
+function generationFailure(args: {
+  assessmentId: string;
+  weekIndex: number;
+  reason: string;
+  retryable: boolean;
+}) {
+  return {
+    error: args.reason,
+    code: 'PLAN_WEEK_GENERATION_FAILED',
+    stage: 'execute',
+    weekIndex: args.weekIndex,
+    assessmentId: args.assessmentId,
+    retryable: args.retryable,
+    next: args.retryable
+      ? 'Retry plan.build_schedule with only this assessmentId; accepted weeks are kept and generation resumes at this week. If the same week fails again, explain the specific issue to the athlete instead of retrying.'
+      : 'Stop retrying this week in this turn. Explain the specific failure and retained progress to the athlete; do not ask them to solve technical validation or claim that the plan is complete.',
+  };
+}
+
 /** Keep the conversation-facing interface independent of the workout representation. */
 export function createPlanScheduleTool(args: {
   tools: readonly AiToolDef[];
@@ -30,9 +49,12 @@ export function createPlanScheduleTool(args: {
   onUsage: Parameters<WeekRunner>[0]['onUsage'];
   runWeek?: WeekRunner;
 }): AiToolDef<PlanScheduleInput> {
+  let failedWeek: { assessmentId: string; weekIndex: number } | undefined;
+  let stoppedFailure: ReturnType<typeof generationFailure> | undefined;
   return {
     ...planBuildScheduleTool,
     async execute(ctx, input) {
+      if (stoppedFailure) return stoppedFailure;
       ctx.planGenerationFirst ??= true;
       const state = ctx.planScheduling!;
       const assessment = ctx.planSuitability!.latest!;
@@ -106,6 +128,7 @@ export function createPlanScheduleTool(args: {
           state.failure = { ...result, weekIndex };
           await checkpointPlanSchedule(ctx);
           if (result.status === 'NEEDS_DECISION') {
+            failedWeek = undefined;
             await checkpointPlanSchedule(ctx);
             return {
               kind: 'plan_schedule_needs_decision',
@@ -113,14 +136,20 @@ export function createPlanScheduleTool(args: {
               ...state.failure,
             };
           }
-          return {
-            error: result.reason,
-            code: 'PLAN_WEEK_GENERATION_FAILED',
-            stage: 'execute',
-            weekIndex,
+          const retryable =
+            failedWeek?.assessmentId !== assessmentId ||
+            failedWeek.weekIndex !== weekIndex;
+          failedWeek = { assessmentId, weekIndex };
+          const failure = generationFailure({
             assessmentId,
-          };
+            weekIndex,
+            reason: result.reason,
+            retryable,
+          });
+          if (!retryable) stoppedFailure = failure;
+          return failure;
         }
+        failedWeek = undefined;
         ctx.planSuitability!.stagedPhases = result.accepted;
         delete state.pendingWeek;
         state.binding.scheduleConstraints =

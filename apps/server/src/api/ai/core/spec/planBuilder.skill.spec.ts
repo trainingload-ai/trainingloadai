@@ -3,6 +3,14 @@ import { buildCoachSystemPrompt } from '../coach.prompt';
 import { planBuilderSkill } from '../skills/planBuilder.skill';
 import { compactCoachPlanDraftToolParametersSchema } from '../tools/presentCoachPlanDraft.tool';
 import { buildPlanWeekPlannerPrompt } from '../prompt-contracts/plan-week-planner.contract';
+import { PLAN_WEEK_PLANNER_MAX_STEPS } from '../skills/planWeekPlanner.skill';
+import {
+  WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES,
+  WORKOUT_INTENSITY_ANCHOR_RULE_LINES,
+} from '../prompt-contracts/workout-generation.contract';
+import { getCoachSkillByName } from '../skill.registry';
+import { askUserQuestionTool } from '../tools/askUserQuestion.tool';
+import { COACH_QUESTION_MAX_ITEMS } from '@shared/ai-coach-schema';
 
 const activePlanBuilderSkill = {
   ...planBuilderSkill,
@@ -71,6 +79,77 @@ describe('plan-builder prompt architecture', () => {
       'including for a one-week or continuous starter plan',
     );
     expect(planBuilderSkill.suggestedTools).not.toContain('plan.stage_phase');
+  });
+
+  it('orders the workflow by stage and tells the Coach how to resume a failed build', () => {
+    const prompt = planBuilderSkill.prompt;
+    const stages = ['1. Intake', '2. Assess', '3. Build', '4. Present'].map(
+      (stage) => prompt.indexOf(stage),
+    );
+    expect(stages.every((index) => index >= 0)).toBe(true);
+    expect([...stages].sort((a, b) => a - b)).toEqual(stages);
+    expect(prompt).toMatch(/same assessmentId \(omit startDate/);
+    expect(prompt).toContain('needsReassessment');
+  });
+
+  it('leaves field semantics to the tool schemas and limits to shared constants', () => {
+    const prompt = planBuilderSkill.prompt;
+    for (const schemaField of [
+      'maxMinutesByIsoWeekday',
+      'exactWeeklyMinutesEvidenceIndex',
+      'longestPlannedSessionMinutes',
+      'maxDailyMinutes',
+    ]) {
+      expect(prompt).not.toContain(schemaField);
+    }
+    const limit = `at most ${COACH_QUESTION_MAX_ITEMS}`;
+    expect(prompt).toContain(limit);
+    expect(askUserQuestionTool.description).toContain(
+      `up to ${COACH_QUESTION_MAX_ITEMS}`,
+    );
+  });
+
+  it('gives the weekly planner its step budget and the shared coach voice', () => {
+    const weekly = buildPlanWeekPlannerPrompt('zh', {
+      athleteLocalToday: '2026-11-29',
+      timezone: 'UTC',
+    } as never);
+    expect(weekly).toContain(
+      `at most ${PLAN_WEEK_PLANNER_MAX_STEPS} model steps`,
+    );
+    expect(weekly).toContain('# Coach identity');
+    expect(weekly).toContain('weekIndex of periodWeeks');
+  });
+
+  it('gives the weekly planner one consistent intensity-evidence rule', () => {
+    const weekly = buildPlanWeekPlannerPrompt('zh', {
+      athleteLocalToday: '2026-11-29',
+      timezone: 'UTC',
+    } as never);
+    const lookup = WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES[0];
+    expect(weekly).not.toContain(lookup);
+    expect(weekly).not.toContain('profile.zone_ranges');
+    expect(weekly).toContain('intensityEvidence');
+    for (const rule of WORKOUT_INTENSITY_ANCHOR_RULE_LINES) {
+      expect(weekly).toContain(rule);
+    }
+    const generator = buildCoachSystemPrompt('zh', {
+      ...getCoachSkillByName('workout-generator')!,
+      suggestedTools: [],
+      activatedBy: 'test',
+    });
+    for (const line of WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES) {
+      expect(generator).toContain(line);
+    }
+  });
+
+  it('states each weekly rule once', () => {
+    const weekly = buildPlanWeekPlannerPrompt('zh', {
+      athleteLocalToday: '2026-11-29',
+      timezone: 'UTC',
+    } as never);
+    expect(weekly.match(/swim speed/g)).toHaveLength(1);
+    expect(weekly).not.toContain('Use the original bound calendar');
   });
 
   it('keeps prompt size bounded after skill activation', () => {

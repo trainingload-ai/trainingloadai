@@ -19,7 +19,10 @@ import type { CoachQueryYield } from '../core/coach-query-yield';
 import { stableJson } from '../core/ai-common.util';
 import { buildPlanWeekPlannerPrompt } from '../core/prompt-contracts/plan-week-planner.contract';
 import { getCoachSkillByName } from '../core/skill.registry';
-import { PLAN_WEEK_READ_TOOLS } from '../core/skills/planWeekPlanner.skill';
+import {
+  PLAN_WEEK_PLANNER_MAX_STEPS,
+  PLAN_WEEK_READ_TOOLS,
+} from '../core/skills/planWeekPlanner.skill';
 import { streamCoachAnswer } from '../core/tool-loop-agent.runtime';
 import {
   aiToolError,
@@ -305,8 +308,20 @@ export async function runPlanWeekPlanner(args: {
           maxItems: 28,
           items: { type: 'string', minLength: 1 },
         },
-        review: { type: 'string', minLength: 1, maxLength: 2000 },
-        durationReview: { type: 'string', minLength: 1, maxLength: 1200 },
+        review: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 2000,
+          description:
+            'Concise review of the actual week: purposes, key-session spacing and recovery.',
+        },
+        durationReview: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 1200,
+          description:
+            'When actual complete durations fall outside the estimated session or week ranges, explain the variance by purpose and recovery instead of stretching courses.',
+        },
       },
     },
     validateInput: (_taskCtx, input) => {
@@ -544,7 +559,8 @@ export async function runPlanWeekPlanner(args: {
           feedback: checked.feedback,
           actualCourses,
           retainedSessionIds: Object.keys(pending.courses),
-          next: 'Replace only the affected courses via repairSessionIds and courses in submit_plan_week. Preserve intents and protected dose. A GUIDANCE variance needs durationReview; a material conflict needs report_plan_week_conflict.',
+          // Generation-first downgrades estimated-volume variances to warnings, so they never cause this rejection.
+          next: `Replace only the affected courses via repairSessionIds and courses in submit_plan_week. Preserve intents and protected dose. ${ctx.planGenerationFirst ? '' : 'A GUIDANCE variance needs durationReview; '}A material conflict between athlete requirements needs report_plan_week_conflict.`,
         };
       }
       const reviews = taskCtx.planSuitability?.stagedPhases?.reviews;
@@ -646,7 +662,7 @@ export async function runPlanWeekPlanner(args: {
       activeSkill: getCoachSkillByName('plan-week-planner'),
       model: args.model,
       thinking: args.thinking,
-      maxSteps: 6,
+      maxSteps: PLAN_WEEK_PLANNER_MAX_STEPS,
       tools: [...tools, submit, report],
       systemPrompt: (clock) => buildPlanWeekPlannerPrompt(ctx.lang, clock),
       messages: [
@@ -654,6 +670,8 @@ export async function runPlanWeekPlanner(args: {
           role: 'user',
           content: stableJson({
             assessmentId: assessment.assessmentId,
+            weekIndex,
+            periodWeeks: assessment.constraints.periodWeeks,
             goal: assessment.goalSummary,
             designSummary: assessment.designSummary,
             executionNotes: assessment.executionNotes,
