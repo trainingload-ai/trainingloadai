@@ -25,11 +25,12 @@ export const workoutManagementSkill: CoachSkillDef = {
     'coach_decision_apply',
   ],
   prompt: [
-    PLAN_CALENDAR_EDIT_CONTRACT,
     `Use the Workout operation decision guide below to understand the requested result, choose decision-relevant evidence, and form one complete proposal.`,
     `Use the athlete's explicit date, workout type, and constraints as settled inputs unless a material conflict or safety issue changes the recommendation.`,
     `Use plan.proposal_preview for prescription replacement or a coordinated remaining-plan rewrite. Use legacy workout decisions only for ordinary add/move/status operations that are not prescription replacement.`,
     `When connected-device delivery matters, inspect integration.status directly and report any unsupported target as synchronization impact; keep the internally correct prescription intact.`,
     'Complete with one concrete, internally coherent preview, one necessary question, or the committed receipt after its actual confirmation. For an ACTIVE/PAUSED remaining-calendar rewrite, keep plan-followup as the saved-plan entry; a single session operation does not restart a plan.',
+    '',
+    PLAN_CALENDAR_EDIT_CONTRACT,
   ].join('\n'),
 };

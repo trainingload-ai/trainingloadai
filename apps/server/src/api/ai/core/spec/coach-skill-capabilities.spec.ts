@@ -71,14 +71,107 @@ describe('coach skill capability composition', () => {
     const skill = getCoachSkillByName('plan-day-review');
     const chat = buildCoachSystemPrompt('en', skill);
     expect(chat).toContain('# Available skills');
+    // The active skill has its own section; the switch list names the others.
     for (const entry of listCoachSkillsForPrompt()) {
-      expect(chat).toContain(`- ${entry.name}:`);
+      const listed = chat.includes(`\n- ${entry.name}: ${entry.description}`);
+      expect(listed).toBe(entry.name !== 'plan-day-review');
     }
+    expect(chat).toContain('the active skill is plan-day-review');
+    expect(chat).toContain('# Active skill: plan-day-review');
     const background = buildCoachSystemPrompt('en', skill, null, {
       serverOwnedTask: true,
     });
     expect(background).not.toContain('# Available skills');
     expect(background).not.toContain('# Workout operation decision guide');
+  });
+
+  it('states the routing contract next to the catalog it applies to', () => {
+    const generic = buildCoachSystemPrompt('en', null);
+    for (const entry of listCoachSkillsForPrompt()) {
+      expect(generic).toContain(
+        `- ${entry.name}: ${entry.description} Use when: ${entry.whenToUse}`,
+      );
+    }
+    expect(generic).toContain('One skill is active at a time');
+    expect(generic).toContain(
+      'activate that skill first, then continue the same request in this turn',
+    );
+    const rule = 'always starts with skill.activate plan-builder';
+    expect(generic).toContain(rule);
+    expect(
+      buildCoachSystemPrompt('en', getCoachSkillByName('week-review')),
+    ).toContain(rule);
+    const planBuilder = buildCoachSystemPrompt(
+      'en',
+      getCoachSkillByName('plan-builder'),
+    );
+    expect(planBuilder).not.toContain(rule);
+    expect(planBuilder).not.toContain('\n- plan-builder:');
+    for (const prompt of [generic, planBuilder]) {
+      expect(prompt).toContain('never skill names or the switch');
+    }
+  });
+
+  it('returns a next-step directive instead of the catalog on activation', async () => {
+    const activated = await skillActivateTool.execute({} as never, {
+      name: 'week-review',
+    });
+    expect(activated).toMatchObject({
+      activated: true,
+      skill: { name: 'week-review' },
+    });
+    expect(activated.next).toContain('Continue the athlete');
+    expect(activated).not.toHaveProperty('availableSkills');
+
+    const repeated = await skillActivateTool.execute(
+      { activeSkillName: 'week-review' } as never,
+      { name: 'week-review' },
+    );
+    expect(repeated).toMatchObject({ activated: true });
+    expect(repeated.next).toContain('already active');
+
+    const rejected = await skillActivateTool.execute({} as never, {
+      name: 'athlete-state',
+    });
+    expect(rejected.activated).toBe(false);
+    expect(rejected.skill).toBeUndefined();
+    expect(rejected.next).toContain('No skill was activated');
+    expect(rejected.availableSkills?.map((entry) => entry.name)).toEqual(
+      listCoachSkillsForPrompt().map((entry) => entry.name),
+    );
+  });
+
+  it('keeps calendar edit rules as one headed section after the skill guidance', () => {
+    for (const name of [
+      'plan-followup',
+      'plan-day-review',
+      'plan-week-review',
+      'plan-cycle-review',
+      'workout-management',
+    ]) {
+      const prompt = buildCoachSystemPrompt('en', getCoachSkillByName(name));
+      const active = prompt.indexOf(`# Active skill: ${name}`);
+      const calendar = prompt.indexOf(
+        '\n## Calendar date changes, deletions and skips\n',
+      );
+      const operations = prompt.indexOf(
+        '\n# Workout operation decision guide\n',
+      );
+      const replacement = prompt.indexOf(
+        '\n# Prescription replacement contract\n',
+      );
+      expect(active).toBeGreaterThan(-1);
+      expect(calendar).toBeGreaterThan(active);
+      expect(operations).toBeGreaterThan(calendar);
+      expect(replacement).toBeGreaterThan(operations);
+      // Proposal-shape rules belong to the operation guide, not the section after it.
+      expect(prompt.slice(operations, replacement)).toContain(
+        'Produce one coherent proposal',
+      );
+      expect(prompt.slice(replacement)).not.toContain(
+        'Produce one coherent proposal',
+      );
+    }
   });
 
   it('cannot expand a fixed read-only task envelope by changing guidance', async () => {

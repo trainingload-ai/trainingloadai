@@ -9,6 +9,7 @@ import {
   type PlanCourseSubmission,
 } from './plan-course-prescription';
 import {
+  planWeekCalendar,
   planWeekSessionsSchema,
   validateWeekSessions,
   type PlanCourse,
@@ -273,12 +274,35 @@ export async function runPlanWeekPlanner(args: {
     if (!input.sessions) return pending?.allocated ? pending.sessions : undefined;
     if (!pending?.allocated) return input.sessions;
     const replacements = new Map(input.sessions.map(session => [session.id, session]));
-    return pending.sessions.map(session => replacements.get(session.id) ?? session);
+    const resubmitted = new Set(
+      input.courses.map((course) => course.sessionId),
+    );
+    return pending.sessions.map((session) => {
+      const replacement = replacements.get(session.id);
+      if (!replacement) return session;
+      // A stored course stays bound to its intent; a resubmitted or still-missing course may take the corrected intent.
+      return ctx.planGenerationFirst &&
+        pending!.courses[session.id] &&
+        !resubmitted.has(session.id)
+        ? session
+        : replacement;
+    });
   };
+  const courseFields = Object.keys(planCourseInputSchema.properties);
+  /** Keep the prescription fields only; intent fields repeated on a course are not a reason to reject the week. */
+  const normalize = (input: WeekSubmission): WeekSubmission => ({
+    ...input,
+    courses: input.courses.map(
+      (course) =>
+        Object.fromEntries(
+          Object.entries(course).filter(([key]) => courseFields.includes(key)),
+        ) as PlanCourseSubmission,
+    ),
+  });
   const submit = buildAiTool<WeekSubmission, unknown>({
     name: 'submit_plan_week',
     description:
-      'Submit all course intents and prescriptions for this week together. The server validates every course and the accumulated week without per-course model calls. After a rejection send only failed courses, retaining the allocation, other courses and date. Review actual purpose, dose, spacing and recovery; explain any GUIDANCE volume variance.',
+      'Submit all course intents and prescriptions for this week together. The server validates every course and the accumulated week without per-course model calls. After a rejection resend only the courses that must change: each resubmitted course replaces the stored one for its sessionId, and the allocation and other courses are retained. Review actual purpose, dose, spacing and recovery; explain any GUIDANCE volume variance.',
     applicableSkills: ['plan-week-planner'],
     requiresActiveSkill: true,
     kind: 'read',
@@ -297,9 +321,11 @@ export async function runPlanWeekPlanner(args: {
           maxItems: 28,
           items: {
             ...planCourseInputSchema,
+            // Unknown fields are dropped during normalization instead of failing the whole week.
+            additionalProperties: true,
             required: ['sessionId'],
             description:
-              'Each course needs structureKind, text, name and notes. The server checks these per course so a missing field retains the valid sibling courses.',
+              'Each course needs structureKind, text, name and notes. Dose and interval fields belong to sessions, not courses. The server checks these per course so a missing field retains the valid sibling courses.',
           },
         },
         repairSessionIds: {
@@ -307,6 +333,8 @@ export async function runPlanWeekPlanner(args: {
           uniqueItems: true,
           maxItems: 28,
           items: { type: 'string', minLength: 1 },
+          description:
+            'Optional list of stored courses being replaced. A resubmitted course replaces the stored one either way.',
         },
         review: {
           type: 'string',
@@ -324,19 +352,23 @@ export async function runPlanWeekPlanner(args: {
         },
       },
     },
-    validateInput: (_taskCtx, input) => {
+    validateInput: (_taskCtx, rawInput) => {
       if (!owns())
         return aiToolError(
           'The weekly task is no longer current.',
           'PLAN_ASSESSMENT_CHANGED',
         );
       if (accepted) return { ok: true };
+      const input = normalize(rawInput);
       const sessions = submittedSessions(input);
       if (pending?.allocated && input.sessions && (new Set(input.sessions.map(s => s.id)).size !== input.sessions.length || input.sessions.some(s => !pending!.sessions.some(old => old.id === s.id))))
-        return aiToolError('Repair intents must use unique IDs from the existing allocation.', 'PLAN_WEEK_ALLOCATION_INVALID');
+        return aiToolError(
+          `Repair intents must use unique IDs from the existing allocation: ${pending.sessions.map((s) => s.id).join(', ')}. Omit sessions to keep it unchanged.`,
+          'PLAN_WEEK_ALLOCATION_INVALID',
+        );
       if (!sessions)
         return aiToolError(
-          'Provide all session intents with the first batch, then omit sessions on repair.',
+          'No allocation has been accepted for this week yet. Resend sessions with every session intent together with all courses; sessions may be omitted only after the allocation is accepted.',
           'PLAN_WEEK_ALLOCATION_REQUIRED',
         );
       const error = validateWeekSessions(ctx, weekIndex, sessions);
@@ -351,7 +383,9 @@ export async function runPlanWeekPlanner(args: {
           'Each submitted course needs one unique sessionId from the accepted allocation.',
           'PLAN_WEEK_COURSE_IDS_INVALID',
         );
+      // Generation-first treats every resubmitted course as a replacement, so a repair list cannot be wrong.
       if (
+        !ctx.planGenerationFirst &&
         input.repairSessionIds?.some(
           (id) =>
             !ids.has(id) ||
@@ -383,10 +417,11 @@ export async function runPlanWeekPlanner(args: {
       }
       return { ok: true };
     },
-    execute: async (taskCtx, input) => {
+    execute: async (taskCtx, rawInput) => {
       assertOwner();
       if (accepted)
         return { kind: 'coach_task_result_accepted', taskType: 'PLAN_WEEK' };
+      const input = normalize(rawInput);
       pending ??= {
         assessmentId: assessment.assessmentId,
         weekIndex,
@@ -398,6 +433,9 @@ export async function runPlanWeekPlanner(args: {
         pending.sessions = structuredClone(submittedSessions(input)!);
         pending.allocated = true;
       }
+      if (ctx.planGenerationFirst)
+        for (const { sessionId } of input.courses)
+          delete pending.courses[sessionId];
       for (const id of input.repairSessionIds ?? []) {
         if (!pending.courses[id]) continue;
         pending.sessionFailures[id] = {
@@ -503,7 +541,7 @@ export async function runPlanWeekPlanner(args: {
           stage: 'execute',
           retainedSessionIds: Object.keys(pending.courses),
           failedSessions,
-          next: 'Call submit_plan_week with only the corrected courses and review. Omit sessions to reuse the fixed allocation.',
+          next: 'Call submit_plan_week with only the corrected courses and review. Omit sessions to reuse the accepted allocation; to move or re-dose a failed course, also send that one intent with the same id.',
         };
       }
       const actualCourses = pending.sessions.map((intent) => ({
@@ -560,7 +598,9 @@ export async function runPlanWeekPlanner(args: {
           actualCourses,
           retainedSessionIds: Object.keys(pending.courses),
           // Generation-first downgrades estimated-volume variances to warnings, so they never cause this rejection.
-          next: `Replace only the affected courses via repairSessionIds and courses in submit_plan_week. Preserve intents and protected dose. ${ctx.planGenerationFirst ? '' : 'A GUIDANCE variance needs durationReview; '}A material conflict between athlete requirements needs report_plan_week_conflict.`,
+          next: ctx.planGenerationFirst
+            ? 'Resend only the courses named in feedback, corrected, in courses with review: each resubmitted course replaces the stored one and the others are retained. Omit sessions unless a resubmitted course must move day or change its planned duration; then send only that intent with the same id. A material conflict between athlete requirements needs report_plan_week_conflict.'
+            : 'Replace only the affected courses via repairSessionIds and courses in submit_plan_week. Preserve intents and protected dose. A GUIDANCE variance needs durationReview; A material conflict between athlete requirements needs report_plan_week_conflict.',
         };
       }
       const reviews = taskCtx.planSuitability?.stagedPhases?.reviews;
@@ -686,6 +726,7 @@ export async function runPlanWeekPlanner(args: {
               weekIndex + 1,
             ),
             binding,
+            weekCalendar: planWeekCalendar(ctx, weekIndex),
             previousWeeks: summarizeScheduledWeeks(
               ctx,
               Math.max(1, weekIndex - 2),

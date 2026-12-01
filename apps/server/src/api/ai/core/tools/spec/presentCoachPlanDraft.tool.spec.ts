@@ -415,6 +415,28 @@ describe('presentCoachPlanDraftTool competition integration', () => {
     expect(await presentCoachPlanDraftTool.validateInput!(ctx, {
       ...input, workouts: [{ ...workout, text: 'work 10km pace 7:30-7:30' }],
     })).toMatchObject({ ok: true });
+    // Outside a RACE week the legacy path still asks for a reassessment; generation-first accepts the
+    // prescribed distance in the weekly task and again at delivery, where the weeks can no longer be repaired.
+    const taper = { ...ctx, planSuitability: { latest: {
+      assessmentId, status: 'READY', constraints: { ...limits, periodWeeks: 1 }, weekTargets: [{ ...weekTarget, phase: 'TAPER' }],
+    } } } as unknown as AiToolContext;
+    const distanceTest = { ...input, workouts: [{ ...workout, text: 'work 10km pace 7:30-7:30' }] };
+    expect(await presentCoachPlanDraftTool.validateInput!(taper, distanceTest)).toMatchObject({
+      ok: false, feedback: [expect.objectContaining({ code: 'GOAL_BENCHMARK_MISMATCH' })],
+    });
+    for (const generationFirst of [
+      { ...taper, planGenerationFirst: true },
+      { ...taper, planGenerationFirst: true, planWeekTask: { weekIndex: 1 } },
+    ] as AiToolContext[]) {
+      expect(await presentCoachPlanDraftTool.validateInput!(generationFirst, distanceTest)).toMatchObject({ ok: true });
+    }
+    const weekly = await presentCoachPlanDraftTool.validateInput!(
+      { ...ctx, planGenerationFirst: true, planWeekTask: { weekIndex: 1 } } as AiToolContext,
+      { ...input, workouts: [workout] },
+    );
+    const timed = weekly.ok === false && weekly.feedback?.find((item) => item.code === 'GOAL_BENCHMARK_MISMATCH');
+    expect(timed && timed.message).toContain('rename the session for the duration and effort it prescribes');
+    expect(timed && timed.message).not.toContain('reassess');
     weekTarget.focus = '周六连续跑 75 分钟，记录实际距离。';
     expect(await presentCoachPlanDraftTool.validateInput!(ctx, {
       ...input, workouts: [{ ...workout, name: '75 分钟耐力跑', notes: '维持可控体感跑 75 分钟，结束后记录距离。' }],

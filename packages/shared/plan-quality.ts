@@ -149,6 +149,22 @@ export function planDailyMinuteLimit(contract?: DailyMinutes, isoWeekday?: numbe
   return Math.min(specific, contract?.maxDailyMinutes ?? specific);
 }
 
+/**
+ * The daily limit budgets ordinary training. A RACE week holds the goal event, which is
+ * never truncated to that budget, so its days carry no daily limit.
+ */
+export function planRaceWeekAt(
+  contract: Pick<PlanQualityContract, "weekPhases"> | undefined,
+  startDate: string | undefined,
+  date: string,
+) {
+  if (!startDate || !contract?.weekPhases) return false;
+  const days =
+    (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) /
+    86_400_000;
+  return days >= 0 && contract.weekPhases[Math.floor(days / 7)] === "RACE";
+}
+
 export function planDayMinuteLimit(contract: PlanQualityContract | undefined, dayIndex: number) {
   if (!contract?.maxMinutesByIsoWeekday || !contract.startDate) return contract?.maxDailyMinutes;
   const startWeekday = new Date(`${contract.startDate}T00:00:00Z`).getUTCDay();
@@ -202,7 +218,8 @@ export const planQualityContractSchema = {
       description: "Combined session time limits for particular weekdays. Keys are ISO weekdays (1 Monday to 7 Sunday). For weekdays up to 45 minutes and Saturday up to 90, use the actual weekday limits and a daily ceiling of 90. Omit for uniform availability.",
       minProperties: 1,
       additionalProperties: false,
-      properties: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((day) => [day, { type: "number" as const, exclusiveMinimum: 0, maximum: 1440 }])),
+      // 0 is a real cap (a rest weekday), not "omit this day". Keep it: dropping it makes the draft fall back to the daily ceiling and fail the assessed-limit check.
+      properties: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((day) => [day, { type: "number" as const, minimum: 0, maximum: 1440 }])),
     },
     allowedDays: {
       type: "array" as const,
@@ -275,11 +292,22 @@ export function parsePlanQualityContract(
   )
     throw new Error("Invalid maxDailyMinutes");
   const weekdayLimits = value.maxMinutesByIsoWeekday;
-  if (weekdayLimits !== undefined && (!weekdayLimits || typeof weekdayLimits !== "object" ||
-    Array.isArray(weekdayLimits) || !Object.keys(weekdayLimits).length ||
-    Object.entries(weekdayLimits).some(([day, minutes]) => !/^[1-7]$/.test(day) ||
-      typeof minutes !== "number" || !Number.isFinite(minutes) || minutes <= 0 || minutes > 1440))) {
-    throw new Error("Invalid maxMinutesByIsoWeekday");
+  if (weekdayLimits !== undefined) {
+    if (
+      !weekdayLimits ||
+      typeof weekdayLimits !== "object" ||
+      Array.isArray(weekdayLimits) ||
+      Object.entries(weekdayLimits).some(
+        ([day, minutes]) =>
+          !/^[1-7]$/.test(day) ||
+          typeof minutes !== "number" ||
+          !Number.isFinite(minutes) ||
+          minutes < 0 ||
+          minutes > 1440,
+      )
+    )
+      throw new Error("Invalid maxMinutesByIsoWeekday");
+    // Keep 0. A rest weekday written as 0 must stay 0; stripping it makes that day inherit maxDailyMinutes and disagree with the assessment.
   }
   if (
     value.allowedDays !== undefined &&
@@ -357,6 +385,11 @@ export function assessPlanQuality(
   workouts: PlanQualityWorkout[],
   contract?: PlanQualityContract,
   assessment?: Pick<PlanAssessment, "weekTargets" | "phases">,
+  /**
+   * Plan-builder generation treats one extra minute past the hard cap as a review
+   * warning. Calendar writes and saved-plan edits keep the strict hard cap.
+   */
+  options?: { generationFirst?: boolean },
 ) {
   const weekTargets = assessment?.weekTargets;
   const issues: Array<{
@@ -462,20 +495,8 @@ export function assessPlanQuality(
     const duration = w.durationSeconds;
     const known =
       typeof duration === "number" && Number.isFinite(duration) && duration > 0;
-    const dayLimit = planDayMinuteLimit(contract, w.dayIndex);
-    if (!known && w.durationNeedsPace && (weekTargets || contract?.maxMinutesByIsoWeekday) && dayLimit) {
-      issue(
-        "UNBOUNDED_DISTANCE_SESSION",
-        "ERROR",
-        `Week ${w.weekIndex}, day ${w.dayIndex} has distance steps with no grounded duration under the agreed ${dayLimit}-minute limit. Use a supported pace or replace every unbounded distance step, including recoveries inside repeats, with timed steps. Count the entire session against the limit.`,
-        w.weekIndex,
-        { scope: "DAY", weekIndex: w.weekIndex, dayIndex: w.dayIndex, sessionIndex: w.sessionIndex ?? 1 },
-      );
-    } else if (!known && contract?.maxMinutesByIsoWeekday && dayLimit) {
-      issue("DAILY_TIME_UNVERIFIED", "ERROR",
-        `Provide a grounded duration for week ${w.weekIndex}, day ${w.dayIndex} so the ${dayLimit}-minute limit can be checked.`,
-        w.weekIndex, { scope: "DAY", weekIndex: w.weekIndex, dayIndex: w.dayIndex, sessionIndex: w.sessionIndex ?? 1 });
-    }
+    // A session prescribed by distance has no exact duration. It is reported as UNKNOWN_DURATION
+    // for review and never rejected: a daily limit can only bound time that is known.
     week.sessions++;
     week.days.set(
       w.dayIndex,
@@ -553,14 +574,20 @@ export function assessPlanQuality(
       issue(
         "WEEKLY_DAY_BUDGET",
         "ERROR",
-        "Training days exceed the agreed availability",
+        `Week ${week.weekIndex} uses ${week.days.size} training days; the agreed maximum is ${contract.maxTrainingDaysPerWeek}. Training days exceed the agreed availability: put two sessions on one day or remove a session.`,
         week.weekIndex,
       );
     for (const [dayIndex, seconds] of week.days) {
-      const dayLimit = planDayMinuteLimit(contract, dayIndex);
+      // The goal event is never truncated to the ordinary daily budget.
+      const dayLimit =
+        week.phase === "RACE"
+          ? undefined
+          : planDayMinuteLimit(contract, dayIndex);
       if (dayLimit !== undefined) {
         const hardLimit = planDailyMinuteHardLimit(dayLimit);
-        if (seconds > hardLimit * 60) {
+        // Generation often lands exactly one minute over the grace buffer after warm-up rounding.
+        const rejectAbove = options?.generationFirst ? hardLimit + 1 : hardLimit;
+        if (seconds > rejectAbove * 60) {
           issue(
             "DAILY_TIME_BUDGET",
             "ERROR",

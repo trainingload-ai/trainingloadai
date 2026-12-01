@@ -8,6 +8,7 @@ import {
   assessPlanSchedule,
   calendarIsoWeekday,
   addCalendarDays,
+  scheduleDateConflict,
 } from '@shared/plan-calendar';
 
 export const PLAN_SESSION_TYPES = [
@@ -91,7 +92,13 @@ export const planWeekSessionsSchema = {
         maxLength: 48,
         pattern: '^[A-Za-z0-9_-]+$',
       },
-      dayIndex: { type: 'integer', minimum: 1, maximum: 7 },
+      dayIndex: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 7,
+        description:
+          'Position inside this plan week as listed in weekCalendar: 1 is the first date of the week, which may be any weekday. It is not an ISO weekday number. Use only days marked available.',
+      },
       sessionIndex: { type: 'integer', minimum: 1, maximum: 4 },
       sportType: {
         type: 'string',
@@ -153,6 +160,164 @@ function validRange(value: PlanNumberRange | undefined, maximum = 1440) {
     value.max <= maximum,
   );
 }
+const WEEKDAY_NAMES = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const;
+
+export type PlanWeekCalendarDay = {
+  dayIndex: number;
+  date: string;
+  weekday: (typeof WEEKDAY_NAMES)[number];
+  available: boolean;
+  unavailableReason?:
+    | 'FIXED_REST_DAY'
+    | 'UNAVAILABLE_DATE'
+    | 'NOT_A_FIXED_TRAINING_WEEKDAY';
+  maxMinutes?: number;
+};
+
+/**
+ * Resolve each dayIndex of a plan week to its date, weekday, availability and
+ * daily limit, so the planner allocates against the same calendar the server validates.
+ */
+export function planWeekCalendar(
+  ctx: AiToolContext,
+  weekIndex: number,
+): PlanWeekCalendarDay[] {
+  const { constraints } = ctx.planSuitability!.latest!;
+  const binding = ctx.planScheduling!.binding!;
+  return Array.from({ length: 7 }, (_, index) => {
+    const dayIndex = index + 1;
+    const date = addCalendarDays(
+      binding.startDate,
+      (weekIndex - 1) * 7 + index,
+    );
+    const isoWeekday = calendarIsoWeekday(date);
+    const unavailableReason =
+      scheduleDateConflict(date, binding.scheduleConstraints) ??
+      (constraints.fixedTrainingWeekdays &&
+      !constraints.fixedTrainingWeekdays.includes(isoWeekday)
+        ? ('NOT_A_FIXED_TRAINING_WEEKDAY' as const)
+        : undefined);
+    const maxMinutes = planDayMinuteLimit(
+      { ...constraints, startDate: binding.startDate },
+      dayIndex,
+    );
+    return {
+      dayIndex,
+      date,
+      weekday: WEEKDAY_NAMES[isoWeekday - 1],
+      available: !unavailableReason,
+      ...(unavailableReason ? { unavailableReason } : {}),
+      ...(maxMinutes === undefined ? {} : { maxMinutes }),
+    };
+  });
+}
+
+/** Name the rejected days and the valid alternatives so one resubmission can fix the allocation. */
+function describeUnavailableDays(
+  ctx: AiToolContext,
+  weekIndex: number,
+  sessions: PlanSessionIntent[],
+) {
+  const week = planWeekCalendar(ctx, weekIndex);
+  const label = (day: PlanWeekCalendarDay) =>
+    `dayIndex ${day.dayIndex} (${day.weekday} ${day.date})`;
+  const blocked = sessions
+    .map((session) => ({ session, day: week[session.dayIndex - 1] }))
+    .filter(({ day }) => day && !day.available)
+    .map(
+      ({ session, day }) =>
+        `${session.id} on ${label(day)}: ${day.unavailableReason}`,
+    );
+  const available = week.filter((day) => day.available).map(label);
+  return [
+    blocked.length ? `Unavailable: ${blocked.join('; ')}.` : '',
+    `dayIndex is the position inside this plan week (dayIndex 1 = ${week[0].weekday} ${week[0].date}), not an ISO weekday number.`,
+    `Available this week: ${available.join(', ') || 'none'}.`,
+    'Resend sessions with corrected dayIndex values together with every course.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
+ * Spell out the day count and a concrete way back under the agreed cap. A bare count was not
+ * enough: planners resubmitted the same days while describing the week as within the cap.
+ */
+function describeTrainingDayOverflow(
+  ctx: AiToolContext,
+  weekIndex: number,
+  sessions: PlanSessionIntent[],
+  maxDays: number,
+) {
+  const week = planWeekCalendar(ctx, weekIndex);
+  const byDay = new Map<number, PlanSessionIntent[]>();
+  for (const session of sessions)
+    byDay.set(session.dayIndex, [
+      ...(byDay.get(session.dayIndex) ?? []),
+      session,
+    ]);
+  const minutes = (day: number) =>
+    byDay.get(day)!.reduce((sum, s) => sum + s.durationMinutes.min, 0);
+  const listed = [...byDay.keys()]
+    .sort((a, b) => a - b)
+    .map(
+      (day) =>
+        `dayIndex ${day}: ${byDay
+          .get(day)!
+          .map((s) => s.id)
+          .join(' + ')}`,
+    )
+    .join('; ');
+  // Strength first, then the shortest session: those combine with another session most easily.
+  const movable = [...byDay.entries()]
+    .filter(([, list]) => list.length === 1)
+    .map(([, [session]]) => session)
+    .sort(
+      (a, b) =>
+        Number(a.structureKind !== 'STRENGTH') -
+          Number(b.structureKind !== 'STRENGTH') ||
+        a.durationMinutes.min - b.durationMinutes.min,
+    );
+  const moves: string[] = [];
+  for (const session of movable) {
+    if (byDay.size <= maxDays) break;
+    const target = [...byDay.keys()]
+      .filter((day) => day !== session.dayIndex)
+      .filter((day) => {
+        const limit = week[day - 1]?.maxMinutes;
+        return (
+          limit === undefined ||
+          minutes(day) + session.durationMinutes.min <= limit
+        );
+      })
+      .sort((a, b) => minutes(a) - minutes(b))[0];
+    if (target === undefined) continue;
+    const sessionIndex =
+      Math.max(...byDay.get(target)!.map((s) => s.sessionIndex)) + 1;
+    moves.push(
+      `set ${session.id} to dayIndex ${target}, sessionIndex ${sessionIndex}`,
+    );
+    byDay.delete(session.dayIndex);
+    byDay.get(target)!.push(session);
+  }
+  const shortest = [...sessions].sort(
+    (a, b) => a.durationMinutes.min - b.durationMinutes.min,
+  )[0];
+  const repair =
+    byDay.size <= maxDays
+      ? `One way that fits every day's limit: ${moves.join('; ')}.`
+      : `No session fits onto another used day within that day's limit, so remove sessions until ${maxDays} days remain, for example ${shortest.id}, and omit their courses.`;
+  return `This allocation uses ${sessions.length} sessions on ${new Set(sessions.map((s) => s.dayIndex)).size} distinct days (${listed}); the athlete agreed at most ${maxDays} training days per week, counted as distinct dayIndex values. ${repair} Resend sessions with the changed dayIndex and sessionIndex values together with every course; an unchanged allocation is rejected again.`;
+}
+
 export function validateWeekSessions(
   ctx: AiToolContext,
   weekIndex: number,
@@ -170,6 +335,10 @@ export function validateWeekSessions(
   const days = new Set(sessions.map((s) => s.dayIndex)).size;
   if (!ctx.planGenerationFirst && (days < target.trainingDays.min || days > target.trainingDays.max))
     return 'Allocate the assessed number of training days before generating courses.';
+  // Agreed availability, unlike the estimated weekly target above, binds every mode.
+  const maxDays = assessment.constraints.maxTrainingDaysPerWeek;
+  if (maxDays && days > maxDays)
+    return describeTrainingDayOverflow(ctx, weekIndex, sessions, maxDays);
   const binding = ctx.planScheduling!.binding!;
   const scheduled = sessions.map((s) => ({
     id: s.id,
@@ -185,7 +354,7 @@ export function validateWeekSessions(
     changedWorkoutIds: scheduled.map((s) => s.id),
   });
   if (calendar.issues.length)
-    return `Allocate available dates before generating courses: ${calendar.issues.map((i) => `${i.code}:${i.date ?? ''}`).join(', ')}.`;
+    return `Allocate available dates before generating courses: ${calendar.issues.map((i) => `${i.code}:${i.date ?? ''}`).join(', ')}. ${describeUnavailableDays(ctx, weekIndex, sessions)}`;
   if (
     assessment.constraints.fixedTrainingWeekdays &&
     sessions.some(
@@ -200,7 +369,7 @@ export function validateWeekSessions(
         ),
     )
   )
-    return 'Preserve the assessed fixed training weekdays.';
+    return `Preserve the assessed fixed training weekdays. ${describeUnavailableDays(ctx, weekIndex, sessions)}`;
   for (const session of sessions) {
     if (
       !validRange(session.durationMinutes) ||
@@ -270,7 +439,10 @@ export function validateWeekSessions(
     (min > target.durationMinutes.max || max < target.durationMinutes.min)
   )
     return 'The proposed session ranges cannot reach the weekly direction. Reconsider this allocation or report the strategy conflict; preserve each course purpose.';
-  const previous = ctx.planScheduling?.pendingWeek;
+  // Generation-first has no dose gates to protect: the weekly planner merges repair intents itself.
+  const previous = ctx.planGenerationFirst
+    ? undefined
+    : ctx.planScheduling?.pendingWeek;
   if (previous?.allocated && previous.assessmentId === assessment.assessmentId && previous.weekIndex === weekIndex &&
     stableJson(previous.sessions) !== stableJson(sessions)) {
     const purpose = ({ durationMinutes: _duration, keyWorkMinutes: _minutes, keyWorkMeters: _meters,
