@@ -1,5 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { toolSchemaValidator } from '../tool-input-validation';
+import {
+  closeUnterminatedToolJson,
+  toolSchemaValidator,
+} from '../tool-input-validation';
 import { COACH_TOOL_DEFINITIONS } from '../tool.registry';
 import { trainingAggregateTool } from '../tools/trainingAggregate.tool';
 import { presentTrainingVisualizationTool } from '../tools/presentTrainingVisualization.tool';
@@ -7,6 +10,7 @@ import { askUserQuestionTool } from '../tools/askUserQuestion.tool';
 import { createAiSdkCoachTools } from '../ai-sdk-tool-adapter';
 import { validateAiToolInput, type AiToolContext } from '../tool.types';
 import { presentCoachPlanDraftTool } from '../tools/presentCoachPlanDraft.tool';
+import { planSuitabilityAssessTool } from '../tools/planSuitabilityAssess.tool';
 
 const dates = { from: '2026-04-09', to: '2026-10-09' };
 const chart = {
@@ -34,6 +38,61 @@ describe('model and runtime tool contracts', () => {
   it('compiles every registered tool schema', () => {
     for (const tool of COACH_TOOL_DEFINITIONS)
       expect(() => toolSchemaValidator(tool.parameters)).not.toThrow();
+  });
+
+  it('names an unknown property and the properties allowed beside it', () => {
+    const result = toolSchemaValidator(planSuitabilityAssessTool.parameters)({
+      blueprint: { loadTarget: { sport: 'RUN' } },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(result.error.issues).toContainEqual({
+        path: '/blueprint/loadTarget',
+        message: expect.stringMatching(
+          /^unknown property; allowed here: designSummary, .*weekTargets.*phases/,
+        ),
+      });
+  });
+
+  it('closes tool JSON that only lacks trailing brackets and leaves every other defect to the model', () => {
+    const complete =
+      '{"status":"READY","blueprint":{"notes":["a } in text","b \\" c"],"weeks":[{"n":1}]}}';
+    expect(closeUnterminatedToolJson(complete.slice(0, -1))).toBe(complete);
+    expect(closeUnterminatedToolJson(complete.slice(0, -2))).toBe(complete);
+    expect(closeUnterminatedToolJson(`${complete.slice(0, -1)} \n`)).toBe(
+      complete,
+    );
+    for (const text of [
+      complete, // already valid: a schema failure is not a JSON defect
+      '{"status":"READY","blueprint":{"notes":["a"', // stops inside an array: content may be missing
+      '{"status":"READY","goal":"unfinished', // stops inside a string
+      '{"status":"READY",', // stops after a comma
+      '{"a":[1}', // mismatched brackets
+      '{"a":{"b":1} "c":2}', // missing comma is not a closing-bracket defect
+      '',
+    ])
+      expect(closeUnterminatedToolJson(text)).toBeUndefined();
+  });
+
+  it('accepts execution notes written after the blueprint and an adjustment scenario without recommended', () => {
+    const { properties } = planSuitabilityAssessTool.parameters as {
+      properties: {
+        executionNotes?: object;
+        scenarios: { items: { required: string[] } };
+      };
+    };
+    expect(properties.executionNotes).toBeDefined();
+    expect(properties.scenarios.items.required).not.toContain('recommended');
+  });
+
+  it('lists executionNotes after weekTargets and phases in the blueprint schema', () => {
+    const blueprint = Object.keys(
+      planSuitabilityAssessTool.parameters.properties.blueprint.properties,
+    );
+    expect(blueprint.at(-1)).toBe('executionNotes');
+    expect(blueprint.indexOf('weekTargets')).toBeLessThan(
+      blueprint.indexOf('phases'),
+    );
   });
 
   it.each([
@@ -183,7 +242,10 @@ describe('model and runtime tool contracts', () => {
     const execute = jest.fn(async () => ({ kind: 'coach_plan_draft' }));
     const tools = createAiSdkCoachTools({
       tools: [{ ...presentCoachPlanDraftTool, execute: execute as never }],
-      ctx: { signal: new AbortController().signal, activeSkillName: 'plan-builder' } as AiToolContext,
+      ctx: {
+        signal: new AbortController().signal,
+        activeSkillName: 'plan-builder',
+      } as AiToolContext,
     });
     const tool = tools.present_coach_plan_draft;
     const validate = (

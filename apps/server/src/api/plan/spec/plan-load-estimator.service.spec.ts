@@ -771,8 +771,9 @@ describe('PlanLoadEstimatorService.estimateForViewerWorkouts', () => {
     ], { maxDailyMinutes: 45 }, undefined, {
       weekTargets: [{ weekIndex: 1, phase: 'RACE', focus: 'Goal test', trainingDays: { min: 1, max: 1 }, durationMinutes: { min: 10, max: 45 } }],
     });
-    expect(bounded.valid).toBe(false);
-    expect(bounded.issues).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'UNBOUNDED_DISTANCE_SESSION' })]));
+    // A distance test without a resolvable pace is reviewed as unknown duration, not rejected.
+    expect(bounded.valid).toBe(true);
+    expect(bounded.issues).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'UNKNOWN_DURATION', severity: 'WARNING' })]));
   });
 
   it('evaluates recovery using the actual measured target when a session also supplies an RPE', async () => {

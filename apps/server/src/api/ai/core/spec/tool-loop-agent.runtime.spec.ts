@@ -525,6 +525,22 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
     expect(state.emitUiSurfaceFallback).toBe(true);
   });
 
+  it('bounds validation attempts by the run override instead of the card default', () => {
+    const state = {
+      uiSurfaceValidationFailureCount: UI_SURFACE_MAX_VALIDATION_ATTEMPTS + 1,
+      uiSurfaceMaxValidationAttempts: 8,
+      uiSurfacePayloadError: { toolName: 'submit_plan_week' },
+      emitUiSurfaceFallback: false,
+    };
+    const stop = stopAfterUiSurfaceValidationExhausted(state);
+
+    expect(stop({ steps: [] })).toBe(false);
+    expect(state.emitUiSurfaceFallback).toBe(false);
+    state.uiSurfaceValidationFailureCount = 8;
+    expect(stop({ steps: [] })).toBe(true);
+    expect(state.emitUiSurfaceFallback).toBe(true);
+  });
+
   it('allows retry before max UI surface validation attempts', () => {
     const state = {
       uiSurfaceValidationFailureCount: UI_SURFACE_MAX_VALIDATION_ATTEMPTS - 1,

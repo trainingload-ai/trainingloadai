@@ -288,6 +288,74 @@ describe('planSuitabilityAssessTool', () => {
     });
   });
 
+  it('accepts top-level notes and evidence index after the blueprint closed, and fills INCLUDE strength', async () => {
+    const input = {
+      status: 'READY' as const,
+      goalSummary: 'Build strength alongside easy running',
+      constraints: {
+        ...constraints,
+        intent: 'FITNESS_BUILD' as const,
+        periodWeeks: 1,
+        maxTrainingDaysPerWeek: 3,
+        maxDailyMinutes: 60,
+        fixedTrainingWeekdays: null,
+        requiredSports: ['RUN' as const],
+        strengthPreference: 'INCLUDE' as const,
+      },
+      evidence: [
+        { source: 'PLAN_BRIEF' as const, summary: 'Two fixed 40-minute sessions every week.' },
+        { source: 'TRAINING_BASELINE' as const, summary: 'Recent easy running habit.' },
+      ],
+      blueprint: {
+        designSummary: 'Easy run plus strength',
+        sports: ['RUN', 'STRENGTH'],
+        weeklyTrainingDays: { min: 2, max: 3 },
+        longestPlannedSessionMinutes: 40,
+        durationPolicy: 'REQUIRED' as const,
+        phases: [{ name: 'Base', startWeek: 1, endWeek: 1, purpose: 'Consistency' }],
+        weekTargets: [{
+          weekIndex: 1, phase: 'BASE' as const, focus: 'Easy + strength',
+          trainingDays: { min: 2, max: 2 }, durationMinutes: { min: 80, max: 80 },
+          durationPolicy: 'REQUIRED' as const,
+        }],
+      },
+      executionNotes: ['No gym machines; bodyweight only.'],
+      exactWeeklyMinutesEvidenceIndex: 0,
+    };
+    const context = { ...ctx(), activeSkillName: 'plan-builder', planGenerationFirst: true, signal: new AbortController().signal };
+    expect(await planSuitabilityAssessTool.validateInput!(context, input)).toEqual({ ok: true });
+    await planSuitabilityAssessTool.execute(context, input);
+    expect(context.planSuitability?.latest).toMatchObject({
+      constraints: { requiredSports: expect.arrayContaining(['RUN', 'STRENGTH']), strengthPreference: 'INCLUDE' },
+      executionNotes: ['No gym machines; bodyweight only.'],
+    });
+  });
+
+  it('treats the first adjustment scenario as recommended when the flag is omitted', async () => {
+    const scenarios = [
+      {
+        id: 'longer-weekend', title: 'Longer weekend sessions',
+        preserves: ['Marathon goal'], changes: ['Long-session availability'],
+        whySuitable: 'Creates room for marathon-specific endurance work.', tradeoffs: ['More weekend time'],
+      },
+      {
+        id: 'extra-week', title: 'Add a preparation week',
+        preserves: ['Daily limit'], changes: ['Race date buffer'],
+        whySuitable: 'Keeps the daily budget.', tradeoffs: ['Later race'],
+      },
+    ];
+    const result = await planSuitabilityAssessTool.validateInput!(ctx(), {
+      status: 'NEEDS_ADJUSTMENT',
+      goalSummary: 'Prepare for a marathon',
+      constraints: { ...constraints, requiredSports: ['RUN'] },
+      evidence,
+      scenarios,
+    });
+    expect(result).toEqual({ ok: true });
+    expect(scenarios[0]?.recommended).toBe(true);
+    expect(scenarios[1]?.recommended).toBeUndefined();
+  });
+
   it('requires coherent scenario packages instead of a one-field patch', async () => {
     const result = await planSuitabilityAssessTool.validateInput!(ctx(), {
       status: 'NEEDS_ADJUSTMENT',

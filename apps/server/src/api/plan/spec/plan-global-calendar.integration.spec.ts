@@ -116,19 +116,48 @@ describe('athlete calendar write budget / PostgreSQL', () => {
     expect(calendar.inPlan).toHaveLength(1);
     expect(calendar.independent).toHaveLength(1);
   });
-  it('returns an explicit unverified budget for an unknown-duration session', async () => {
+  it('accepts an unknown-duration session: only known time counts against the budget', async () => {
     await active();
-    await expect(
-      f.write.createIndependentWorkout('user', course(null)),
-    ).rejects.toMatchObject({
-      response: {
-        issues: [{ code: 'DAILY_TIME_UNVERIFIED', date: '2099-11-23' }],
-      },
-    });
+    await f.write.createIndependentWorkout('user', course(null));
     expect(
       (await f.write.listScheduledWorkouts('user', '2099-11-23', '2099-11-23'))
         .independent,
-    ).toEqual([]);
+    ).toHaveLength(1);
+    // Known time on the same date is still bounded.
+    await expect(
+      f.write.createIndependentWorkout('user', course(2400)),
+    ).rejects.toMatchObject({
+      response: { issues: [{ code: 'DAILY_TIME_BUDGET', date: '2099-11-23' }] },
+    });
+  });
+  it('starts a plan whose RACE-week goal event exceeds the ordinary daily budget', async () => {
+    const draft = (weekPhases: string[]) =>
+      f.service.createPlan('user', {
+        title: 'Goal event',
+        periodWeeks: 2,
+        generationMetadata: {
+          qualityContract: { maxDailyMinutes: 60, weekPhases },
+        },
+        workouts: [
+          { ...course(), weekIndex: 1, dayIndex: 2 },
+          { ...course(8040), weekIndex: 2, dayIndex: 6 },
+        ],
+      });
+    const start = (id: string) =>
+      f.write.activatePlan('user', id, '2099-11-22', undefined, {
+        validatedStartPreview: true,
+      });
+    await expect(draft(['BUILD', 'BUILD'])).rejects.toMatchObject({
+      response: { code: 'PLAN_QUALITY_INVALID' },
+    });
+    const { plan } = await draft(['BUILD', 'RACE']);
+    await start(plan.id);
+    const raceDay = await f.write.listScheduledWorkouts(
+      'user',
+      '2099-12-04',
+      '2099-12-04',
+    );
+    expect(raceDay.inPlan).toHaveLength(1);
   });
   it.each(['add', 'create', 'batch', 'single'])(
     'validates the combined independent and plan duration at the %s entry',

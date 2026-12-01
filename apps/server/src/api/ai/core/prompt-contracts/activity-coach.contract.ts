@@ -126,6 +126,32 @@ export function buildActivityCoachSystemPrompt(args: {
   ].join('\n');
 }
 
+/**
+ * Revision of the background-task wrapper below. It is part of the task dedupe key, so a wording
+ * change starts a new task instead of conflicting with a stored run. Stored reviews stay valid
+ * because the review contract and ACTIVITY_AI_REVIEW_PROMPT_VERSION are unchanged.
+ */
+export const ACTIVITY_REVIEW_TASK_INSTRUCTIONS_REVISION = 2;
+
+/** Background-task instructions that wrap the versioned review contract and the evidence snapshot. */
+export function buildActivityReviewTaskInstructions(args: {
+  systemContract: string;
+  activityEvidence: string;
+  lang?: string | null;
+}): string {
+  const locale = resolveSupportedLocale(args.lang);
+  return [
+    'Review exactly one completed activity using the supplied server-owned contract and evidence.',
+    'The evidence snapshot is already complete for this task. Do not fetch a different activity and do not ask the athlete a question.',
+    'Follow the review contract below, but return the final Markdown through coach_task_submit_result instead of ordinary assistant text.',
+    'Submit result with shape: {"markdown":"complete athlete-facing Markdown review"}.',
+    `ACTIVITY_REVIEW_CONTRACT_BEGIN\n${args.systemContract}\nACTIVITY_REVIEW_CONTRACT_END`,
+    `ACTIVITY_EVIDENCE_BEGIN\n${args.activityEvidence}\nACTIVITY_EVIDENCE_END`,
+    // Last, next to the output: the English contract and the evidence language otherwise pull the review off-locale.
+    `Output language: write the entire markdown, every heading, label and sentence, in ${appLocaleEnglishName(locale)} (locale ${locale}). The contract and the evidence keys are English for every locale, and activity names or notes may use another language; none of them selects the output language. Keep metric abbreviations, units and proper names unchanged.`,
+  ].join('\n\n');
+}
+
 export function withActivityCoachPromptAddendum(
   core: string,
   addendum: string,

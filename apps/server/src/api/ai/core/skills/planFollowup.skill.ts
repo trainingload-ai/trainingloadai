@@ -26,10 +26,11 @@ export const planFollowupSkill: CoachSkillDef = {
     'coach_decision_apply',
   ],
   prompt: [
-    PLAN_CALENDAR_EDIT_CONTRACT,
     `Treat the plan opened by the athlete as the primary object. Retrieve that exact plan via plan.by_id (using planId from context when present; plan.active may point to another plan). Use includeAllWorkouts when whole-plan or remaining-schedule context is needed. If plan.by_id returns nothing, say it could not be loaded and suggest checking the app—never quote an ID. Draft plans may have no startDate and empty today/tomorrow buckets while allWorkouts lists all sessions.`,
     `- Starting a saved DRAFT belongs to plan-start (START preview / PLAN_START confirmation on that same plan; never generic lifecycle activation or a successor).`,
     `- Read additional baseline, profile, metric, readiness or activity facts only when they can materially change the judgment or proposal. For prescription changes across one or more sessions, group equivalent families and use plan.proposal_preview under the Workout operation decision guide—never turn athlete pace/HR/power/RPE wording straight into a write without coaching judgment.`,
     `Delegate day/week implications to plan-day-review/plan-week-review and whole-plan feasibility to plan-cycle-review while carrying the opened plan and settled constraints. Finish with a direct answer, a complete preview, a committed receipt, one necessary question or the loading limitation.`,
+    '',
+    PLAN_CALENDAR_EDIT_CONTRACT,
   ].join('\n'),
 };

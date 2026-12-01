@@ -59,14 +59,19 @@ type Input = {
     weeklyTrainingDays: { min: number; max: number };
     longestPlannedSessionMinutes: number;
     exactWeeklyMinutesEvidenceIndex?: number;
+    /** Plan-wide default for weeks that omit their own policy. */
+    durationPolicy?: PlanWeekTarget['durationPolicy'];
     weekTargets?: PlanWeekTarget[];
     phases: PlanPhaseTarget[];
   };
+  executionNotes?: string[];
+  /** Same meaning as blueprint.exactWeeklyMinutesEvidenceIndex when written after the blueprint closed. */
+  exactWeeklyMinutesEvidenceIndex?: number;
   missingFacts?: Array<{ key: string; reason: string }>;
   scenarios?: Array<{
     id: string;
     title: string;
-    recommended: boolean;
+    recommended?: boolean;
     preserves: string[];
     changes: string[];
     whySuitable: string;
@@ -116,6 +121,13 @@ function validateReady(input: Input, newPlan: boolean, generationFirst = false) 
       'PLAN_SUITABILITY_INVALID',
     );
   }
+  if (blueprint.executionNotes === undefined && input.executionNotes !== undefined)
+    blueprint.executionNotes = input.executionNotes;
+  if (
+    blueprint.exactWeeklyMinutesEvidenceIndex === undefined &&
+    input.exactWeeklyMinutesEvidenceIndex !== undefined
+  )
+    blueprint.exactWeeklyMinutesEvidenceIndex = input.exactWeeklyMinutesEvidenceIndex;
   if (
     input.constraints.intent === 'RACE_PREP' &&
     !input.evidence.some((item) =>
@@ -207,7 +219,7 @@ function validateReady(input: Input, newPlan: boolean, generationFirst = false) 
       );
       const index = blueprint.exactWeeklyMinutesEvidenceIndex;
       const evidence = index !== undefined && Number.isInteger(index) ? input.evidence[index] : undefined;
-      const required = blueprint.weekTargets.some((week) => week.durationPolicy === 'REQUIRED');
+      const required = blueprint.weekTargets.some((week) => (week.durationPolicy ?? blueprint.durationPolicy) === 'REQUIRED');
       if (
         ((!generationFirst && allExact) || required || index !== undefined) &&
         (evidence?.source !== 'PLAN_BRIEF' || !evidence.summary.trim())
@@ -241,12 +253,15 @@ function validateAdjustment(input: Input) {
       'PLAN_SUITABILITY_INVALID',
     );
   }
-  if (scenarios.filter((scenario) => scenario.recommended).length !== 1) {
+  const marked = scenarios.filter((scenario) => scenario.recommended);
+  if (marked.length > 1) {
     return aiToolError(
       'Exactly one adjustment scenario must be recommended.',
       'PLAN_SUITABILITY_INVALID',
     );
   }
+  // Models often list the preferred package first and omit the flag; treat that as the recommendation.
+  if (marked.length === 0) scenarios[0]!.recommended = true;
   if (
     scenarios.some(
       (scenario) =>
@@ -267,7 +282,7 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'plan.suitability_assess',
   aliases: ['plan_feasibility_assess', 'plan_preflight'],
   description:
-    'Assess the whole plan brief against athlete evidence before generating the large workout calendar. Submit one auditable READY, NEEDS_INPUT, or NEEDS_ADJUSTMENT judgment. READY requires a compact blueprint that fits every binding constraint. NEEDS_ADJUSTMENT must offer coherent multi-condition scenarios rather than changing one field merely to make generation pass.',
+    'Assess the whole plan brief against athlete evidence before generating the large workout calendar. Submit one auditable READY, NEEDS_INPUT, or NEEDS_ADJUSTMENT judgment. READY requires a compact blueprint that fits every binding constraint; it is complete only with phases and, for a new plan, weekTargets for every week. NEEDS_ADJUSTMENT must offer coherent multi-condition scenarios rather than changing one field merely to make generation pass.',
   searchHint:
     'plan suitability feasibility preflight blueprint constraints alternatives',
   applicableSkills: ['plan-builder', 'plan-cycle-review'],
@@ -375,11 +390,6 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         ],
         properties: {
           designSummary: { type: 'string', minLength: 1 },
-          executionNotes: {
-            type: 'array', maxItems: 16,
-            items: { type: 'string', minLength: 1, maxLength: 500 },
-            description: 'Carry all material athlete constraints to the weekly planner: equipment, surfaces, chosen strength exercises, recovery restrictions, and relevant user preferences or training evidence not captured by the typed fields. Facts and constraints only; do not include workout DSL.',
-          },
           sports: {
             type: 'array',
             minItems: 1,
@@ -409,6 +419,12 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
             ...planWeekTargetsSchema,
             description: 'Required for new-plan READY, including a single starter week. Set one target per week in phase order. Describe key-session intent and recovery in focus. An undated distance goal may end without a test. If the final effort is timed, state its time in focus and phase purpose; leave the distance as the broader goal. Use RACE for a scheduled goal test and TAPER for a taper. A rest week may have zero days and minutes.',
           },
+          durationPolicy: {
+            type: 'string',
+            enum: ['GUIDANCE', 'REQUIRED'],
+            description:
+              'Optional plan-wide default for weeks that do not set their own durationPolicy.',
+          },
           exactWeeklyMinutesEvidenceIndex: {
             type: 'integer',
             minimum: 0,
@@ -435,7 +451,25 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
               },
             },
           },
+          // Kept last: a model that writes these long notes before weekTargets and phases tends to end the blueprint there.
+          executionNotes: {
+            type: 'array', maxItems: 16,
+            items: { type: 'string', minLength: 1, maxLength: 500 },
+            description: 'Write this last, after weekTargets and phases. Carry all material athlete constraints to the weekly planner: equipment, surfaces, chosen strength exercises, recovery restrictions, and relevant user preferences or training evidence not captured by the typed fields. Facts and constraints only; do not include workout DSL.',
+          },
         },
+      },
+      // Models often close the blueprint before writing its notes; both places mean the same.
+      executionNotes: {
+        type: 'array', maxItems: 16,
+        items: { type: 'string', minLength: 1, maxLength: 500 },
+        description: 'Accepted here only when written after the blueprint was closed; same meaning as blueprint.executionNotes, which takes precedence.',
+      },
+      exactWeeklyMinutesEvidenceIndex: {
+        type: 'integer',
+        minimum: 0,
+        description:
+          'Accepted here only when written after the blueprint was closed; same meaning as blueprint.exactWeeklyMinutesEvidenceIndex, which takes precedence.',
       },
       missingFacts: {
         type: 'array',
@@ -461,7 +495,6 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
           required: [
             'id',
             'title',
-            'recommended',
             'preserves',
             'changes',
             'whySuitable',
@@ -470,7 +503,10 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
           properties: {
             id: { type: 'string', minLength: 1 },
             title: { type: 'string', minLength: 1 },
-            recommended: { type: 'boolean' },
+            recommended: {
+              type: 'boolean',
+              description: 'true on exactly one scenario; omitted means false.',
+            },
             preserves: {
               type: 'array',
               minItems: 1,
@@ -533,14 +569,12 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         'PLAN_SUITABILITY_INVALID',
       );
     }
+    // INCLUDE already states the intent; missing STRENGTH in the list is a packaging slip, not a conflict.
     if (
       input.constraints.strengthPreference === 'INCLUDE' &&
       !requiredSports.includes('STRENGTH')
     ) {
-      return aiToolError(
-        'INCLUDE strength preference requires STRENGTH in requiredSports.',
-        'PLAN_SUITABILITY_CONSTRAINT_CONFLICT',
-      );
+      input.constraints.requiredSports = [...requiredSports, 'STRENGTH'];
     }
     if (
       input.constraints.strengthPreference === 'EXCLUDE' &&
@@ -577,7 +611,7 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
     const resetError = generationReassessmentError(ctx);
     if (resetError) return { error: resetError.message, code: 'PLAN_GENERATION_REASSESSMENT_BLOCKED', stage: 'execute' };
     const assessmentId = randomUUID();
-    const fixedMinutesIndex = input.blueprint?.exactWeeklyMinutesEvidenceIndex;
+    const fixedMinutesIndex = input.blueprint?.exactWeeklyMinutesEvidenceIndex ?? input.exactWeeklyMinutesEvidenceIndex;
     const fixedMinutesEvidence = fixedMinutesIndex === undefined ? undefined : input.evidence[fixedMinutesIndex];
     const fixedMinutes = fixedMinutesEvidence?.source === 'PLAN_BRIEF' && Boolean(fixedMinutesEvidence.summary.trim());
     const scheduling = ctx.activeSkillName === 'plan-builder' && !ctx.planQuestionReview ? ctx.planScheduling : undefined;
@@ -597,14 +631,14 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         skillName: ctx.activeSkillName,
         goalSummary: input.goalSummary,
         designSummary: input.blueprint?.designSummary,
-        executionNotes: input.blueprint?.executionNotes,
+        executionNotes: input.blueprint?.executionNotes ?? input.executionNotes,
         evidence: input.evidence,
         status: scheduling?.readEvidence ? 'NEEDS_ADJUSTMENT' : input.status,
         weekTargets: input.status === 'READY' ? input.blueprint?.weekTargets?.map((week) => ({
           ...week,
           ...(scheduling ? { durationPolicy: ctx.planGenerationFirst
-            ? (fixedMinutes ? week.durationPolicy ?? 'REQUIRED' : 'GUIDANCE')
-            : week.durationPolicy ?? (input.blueprint?.exactWeeklyMinutesEvidenceIndex === undefined ? 'GUIDANCE' : 'REQUIRED') } : {}),
+            ? (fixedMinutes ? week.durationPolicy ?? input.blueprint?.durationPolicy ?? 'REQUIRED' : 'GUIDANCE')
+            : week.durationPolicy ?? input.blueprint?.durationPolicy ?? ((input.blueprint?.exactWeeklyMinutesEvidenceIndex ?? input.exactWeeklyMinutesEvidenceIndex) === undefined ? 'GUIDANCE' : 'REQUIRED') } : {}),
         })) : undefined,
         phases: input.status === 'READY' ? [...input.blueprint!.phases].sort((a, b) => a.startWeek - b.startWeek) : undefined,
         constraints: {

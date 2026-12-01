@@ -16,6 +16,7 @@ import {
   type ToolSet,
 } from 'ai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { closeUnterminatedToolJson } from './tool-input-validation';
 import type { ActiveCoachSkill } from './skill.types';
 import {
   isCoachHealthVisualization,
@@ -933,6 +934,11 @@ export const UI_SURFACE_MAX_VALIDATION_ATTEMPTS = 3;
 type CoachToolLoopRuntimeState = {
   currentActiveSkill: ActiveCoachSkill | null;
   uiSurfaceValidationFailureCount: number;
+  /**
+   * Overrides UI_SURFACE_MAX_VALIDATION_ATTEMPTS for this run. The weekly planning task has no
+   * card to fall back to and its step budget already bounds it, so converging repairs keep going.
+   */
+  uiSurfaceMaxValidationAttempts?: number;
   uiSurfacePayloadError: UiSurfacePayloadError | null;
   pendingStepContext:
     | (ContextWindowSnapshot & {
@@ -979,6 +985,7 @@ export function stopAfterUiSurfaceValidationExhausted(
   state: Pick<
     CoachToolLoopRuntimeState,
     | 'uiSurfaceValidationFailureCount'
+    | 'uiSurfaceMaxValidationAttempts'
     | 'uiSurfacePayloadError'
     | 'emitUiSurfaceFallback'
   >,
@@ -987,7 +994,8 @@ export function stopAfterUiSurfaceValidationExhausted(
     if (
       state.uiSurfacePayloadError &&
       state.uiSurfaceValidationFailureCount >=
-        UI_SURFACE_MAX_VALIDATION_ATTEMPTS
+        (state.uiSurfaceMaxValidationAttempts ??
+          UI_SURFACE_MAX_VALIDATION_ATTEMPTS)
     ) {
       state.emitUiSurfaceFallback = true;
       return true;
@@ -1107,19 +1115,20 @@ function processToolResultsForCoachState(args: {
       continue;
     }
 
+    const maxAttempts =
+      args.state.uiSurfaceMaxValidationAttempts ??
+      UI_SURFACE_MAX_VALIDATION_ATTEMPTS;
     const uiSurfaceError = detectUiSurfacePayloadError({
       result,
       attempt: args.state.uiSurfaceValidationFailureCount + 1,
+      maxAttempts,
       input: result.input,
     });
     if (!uiSurfaceError) continue;
 
     args.state.uiSurfaceValidationFailureCount += 1;
     args.state.uiSurfacePayloadError = uiSurfaceError;
-    if (
-      args.state.uiSurfaceValidationFailureCount >=
-      UI_SURFACE_MAX_VALIDATION_ATTEMPTS
-    ) {
+    if (args.state.uiSurfaceValidationFailureCount >= maxAttempts) {
       args.state.emitUiSurfaceFallback = true;
     }
   }
@@ -1234,6 +1243,7 @@ export async function* streamCoachAnswer(args: {
   const runtimeState: CoachToolLoopRuntimeState = {
     currentActiveSkill: args.activeSkill ?? null,
     uiSurfaceValidationFailureCount: 0,
+    ...(ctx.planWeekTask ? { uiSurfaceMaxValidationAttempts: maxSteps } : {}),
     uiSurfacePayloadError: null,
     pendingStepContext: null,
     emitUiSurfaceFallback: false,
@@ -1370,6 +1380,16 @@ export async function* streamCoachAnswer(args: {
         instructions: systemPromptFor(args.activeSkill ?? null, thinking),
         allowSystemInMessages: true,
         tools: allAiSdkTools,
+        // Only unparseable JSON reaches the repair; schema failures go back to the model unchanged.
+        experimental_repairToolCall: async ({ toolCall, error }) => {
+          if (!InvalidToolInputError.isInstance(error)) return null;
+          const input = closeUnterminatedToolJson(toolCall.input);
+          if (input === undefined) return null;
+          logger.warn(
+            `[AI][coach][tool] closed unterminated JSON tool=${toolCall.toolName} appended=${input.length - toolCall.input.trimEnd().length}`,
+          );
+          return { ...toolCall, input };
+        },
         toolChoice: ctx.backgroundTask ? 'required' : 'auto',
         temperature: 0.35,
         stopWhen: [

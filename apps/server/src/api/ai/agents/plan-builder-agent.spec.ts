@@ -14,6 +14,7 @@ import {
   summarizePlanCourse,
 } from './plan-course-prescription';
 import {
+  planWeekCalendar,
   validateWeekSessions,
   type PlanSessionIntent,
 } from '../core/plan-week-state';
@@ -68,7 +69,8 @@ function response(toolName?: string, input?: unknown, text = '这份草案按你
             type: 'tool-call' as const,
             toolCallId: `${toolName}-${++callSequence}`,
             toolName,
-            input: JSON.stringify(input),
+            // A string is sent as the raw tool-call text, for malformed-JSON cases.
+            input: typeof input === 'string' ? input : JSON.stringify(input),
           },
         ]
       : [
@@ -1694,4 +1696,235 @@ it('retains accepted weeks and passes fresh facts to subsequent weeks instead of
   expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
   expect(calls).toBe(3);
   expect(ctx.planSuitability?.stagedPhases?.completedThroughWeek).toBe(3);
+});
+
+describe('generation-first weekly repair', () => {
+  const overCap = () => {
+    const ctx = context(1);
+    ctx.planGenerationFirst = true;
+    ctx.planSuitability!.latest!.weekTargets![0].durationPolicy = 'GUIDANCE';
+    return ctx;
+  };
+
+  it('accepts a corrected intent together with its replacement course after a daily-limit finding', async () => {
+    const ctx = overCap();
+    const rejections: string[] = [];
+    ctx.onPlanValidationRejected = async (event) => { rejections.push(event.code); };
+    let count = 0;
+    model = new MockLanguageModelV3({ doStream: async () => {
+      if (++count === 1) return response('submit_plan_week', {
+        sessions: [intent()], courses: [{ sessionId: 'easy', ...course(60) }], review: 'Initial batch',
+      });
+      return response('submit_plan_week', {
+        sessions: [{ ...intent(), stimulus: 'Shorter conversational run', durationMinutes: { min: 40, max: 40 } }],
+        courses: [{ sessionId: 'easy', ...course(40) }], repairSessionIds: ['easy'],
+        review: 'Shortened the run to fit the daily limit.',
+      });
+    } });
+    expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
+    expect(count).toBe(2);
+    expect(rejections).toEqual(['PLAN_QUALITY_INVALID']);
+    expect(ctx.planSuitability?.stagedPhases?.draft.workouts.map((w) => w.text)).toEqual(['work 40m']);
+  });
+
+  it('accepts a distance session and a RACE-week goal event without a daily-limit rejection', async () => {
+    const submitOnce = async (ctx: ReturnType<typeof overCap>, prescription: ReturnType<typeof course>) => {
+      const rejections: string[] = [];
+      ctx.onPlanValidationRejected = async (event) => { rejections.push(event.code); };
+      let count = 0;
+      model = new MockLanguageModelV3({ doStream: async () => {
+        count++;
+        return response('submit_plan_week', { sessions: [intent()], courses: [{ sessionId: 'easy', ...prescription }], review: 'Single batch' });
+      } });
+      expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
+      expect([count, rejections]).toEqual([1, []]);
+      return ctx.planSuitability!.stagedPhases!.draft.workouts.map((w) => w.text);
+    };
+    // No exact duration can be derived from a distance: it is reviewed, not rejected.
+    expect(await submitOnce(overCap(), { ...course(), text: 'work 10km' })).toEqual(['work 10km']);
+    // The goal event of a RACE week is not truncated to the ordinary daily budget.
+    const race = overCap();
+    race.planSuitability!.latest!.weekTargets![0].phase = 'RACE';
+    expect(await submitOnce(race, course(60))).toEqual(['work 60m']);
+  });
+
+  it('replaces a stored course that is resubmitted without a repair list and ignores intent fields on courses', async () => {
+    const ctx = overCap();
+    let count = 0;
+    model = new MockLanguageModelV3({ doStream: async () => {
+      if (++count === 1) return response('submit_plan_week', {
+        sessions: [intent()], courses: [{ sessionId: 'easy', ...course(60) }], review: 'Initial batch',
+      });
+      return response('submit_plan_week', {
+        courses: [{ sessionId: 'easy', ...course(40), keyWorkMinutes: { min: 30, max: 30 }, adjustableParts: ['EASY_WORK'] }],
+        repairSessionIds: ['unknown-session'], review: 'Shortened the run to fit the daily limit.',
+      });
+    } });
+    expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
+    expect(count).toBe(2);
+    const [stored] = ctx.planSuitability!.stagedPhases!.draft.workouts;
+    expect(stored).toMatchObject({ text: 'work 40m', dayIndex: 1 });
+    expect(stored).not.toHaveProperty('keyWorkMinutes');
+  });
+
+  it('keeps a stored sibling course and its intent when only the failed day is corrected', async () => {
+    const ctx = overCap();
+    ctx.planSuitability!.latest!.constraints.maxTrainingDaysPerWeek = 2;
+    const a = intent('a'), b = intent('b', 4);
+    let count = 0;
+    model = new MockLanguageModelV3({ doStream: async () => {
+      if (++count === 1) return response('submit_plan_week', {
+        sessions: [a, b], courses: [{ sessionId: 'a', ...course() }, { sessionId: 'b', ...course(60) }], review: 'Initial batch',
+      });
+      return response('submit_plan_week', {
+        sessions: [{ ...a, dayIndex: 2, purpose: 'Unrequested change' }, { ...b, durationMinutes: { min: 40, max: 40 } }],
+        courses: [{ sessionId: 'b', ...course(40) }], review: 'Only the long day changed.',
+      });
+    } });
+    expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
+    expect(ctx.planSuitability?.stagedPhases?.draft.workouts.map((w) => [w.dayIndex, w.text]))
+      .toEqual([[1, 'work 30m'], [4, 'work 40m']]);
+  });
+
+  it('gives the weekly planner the resolved calendar and names valid days when a rest day is used', async () => {
+    const ctx = context(1);
+    ctx.planGenerationFirst = true;
+    // A Wednesday start: ISO weekday numbers and dayIndex values differ.
+    ctx.planScheduling!.binding = {
+      assessmentId, startDate: '2026-12-02',
+      scheduleConstraints: {
+        version: 1, revision: 1, calendarTimeZone: 'UTC', fixedRestWeekdays: [1, 5], unavailableDates: ['2026-12-06'],
+        availableDateOverrides: [], effectiveFrom: '2026-12-02', confirmation: { source: 'USER', reference: 'test' },
+      },
+    } as never;
+    ctx.planSuitability!.latest!.constraints.maxMinutesByIsoWeekday = { 6: 30 };
+    expect(planWeekCalendar(ctx, 1)).toEqual([
+      { dayIndex: 1, date: '2026-12-02', weekday: 'Wednesday', available: true, maxMinutes: 45 },
+      { dayIndex: 2, date: '2026-12-03', weekday: 'Thursday', available: true, maxMinutes: 45 },
+      { dayIndex: 3, date: '2026-12-04', weekday: 'Friday', available: false, unavailableReason: 'FIXED_REST_DAY', maxMinutes: 45 },
+      { dayIndex: 4, date: '2026-12-05', weekday: 'Saturday', available: true, maxMinutes: 30 },
+      { dayIndex: 5, date: '2026-12-06', weekday: 'Sunday', available: false, unavailableReason: 'UNAVAILABLE_DATE', maxMinutes: 45 },
+      { dayIndex: 6, date: '2026-12-07', weekday: 'Monday', available: false, unavailableReason: 'FIXED_REST_DAY', maxMinutes: 45 },
+      { dayIndex: 7, date: '2026-12-08', weekday: 'Tuesday', available: true, maxMinutes: 45 },
+    ]);
+    const message = validateWeekSessions(ctx, 1, [intent('wed', 3)]);
+    for (const part of [
+      'FIXED_REST_DAY:2026-12-04', 'wed on dayIndex 3 (Friday 2026-12-04): FIXED_REST_DAY',
+      'dayIndex 1 = Wednesday 2026-12-02', 'not an ISO weekday number',
+      'Available this week: dayIndex 1 (Wednesday 2026-12-02), dayIndex 2 (Thursday 2026-12-03), dayIndex 4 (Saturday 2026-12-05), dayIndex 7 (Tuesday 2026-12-08).',
+    ]) expect(message).toContain(part);
+    expect(validateWeekSessions(ctx, 1, [intent('wed', 1)])).toBeUndefined();
+
+    ctx.planSuitability!.latest!.constraints.fixedTrainingWeekdays = [3, 6];
+    expect(planWeekCalendar(ctx, 1).filter((day) => day.available).map((day) => day.dayIndex)).toEqual([1, 4]);
+    expect(validateWeekSessions(ctx, 1, [intent('thu', 2)])).toContain('thu on dayIndex 2 (Thursday 2026-12-03): NOT_A_FIXED_TRAINING_WEEKDAY');
+  });
+
+  it('passes weekCalendar in the weekly task input', async () => {
+    const ctx = overCap();
+    let calendar: unknown;
+    model = new MockLanguageModelV3({ doStream: async (call) => { calendar = taskOf(call).weekCalendar; return batch(call); } });
+    expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
+    expect(calendar).toHaveLength(7);
+    expect(calendar).toEqual(expect.arrayContaining([
+      { dayIndex: 1, date: startDate, weekday: 'Monday', available: true, maxMinutes: 45 },
+    ]));
+  });
+
+  it('rejects an allocation over the agreed training days with the count and the same-day alternative', async () => {
+    const ctx = overCap();
+    ctx.planScheduling!.binding = { assessmentId, startDate } as never;
+    ctx.planSuitability!.latest!.constraints.maxTrainingDaysPerWeek = 2;
+    const strength = { ...intent('gym', 5), structureKind: 'STRENGTH' as const, sessionType: 'STRENGTH' as const, durationMinutes: { min: 20, max: 20 } };
+    const message = validateWeekSessions(ctx, 1, [{ ...intent('a', 1), durationMinutes: { min: 25, max: 25 } }, intent('b', 3), strength]);
+    for (const part of [
+      '3 sessions on 3 distinct days (dayIndex 1: a; dayIndex 3: b; dayIndex 5: gym)', 'at most 2 training days per week',
+      // The strength session moves onto the day whose limit still holds it: 25 + 20 fits 45.
+      'One way that fits every day\'s limit: set gym to dayIndex 1, sessionIndex 2.', 'an unchanged allocation is rejected again',
+    ]) expect(message).toContain(part);
+    // Nothing combines within the 45-minute days, so the feedback names a session to remove instead.
+    expect(validateWeekSessions(ctx, 1, [intent('a', 1), intent('b', 3), intent('c', 5)])).toContain('remove sessions until 2 days remain, for example a, and omit their courses');
+    expect(validateWeekSessions(ctx, 1, [intent('a', 1), intent('b', 3), { ...intent('c', 3), sessionIndex: 2 }])).toBeUndefined();
+  });
+
+  it('accepts a plan-wide duration policy on the blueprint instead of rejecting the assessment', async () => {
+    const ctx = overCap();
+    const { constraints, weekTargets, phases, goalSummary } = ctx.planSuitability!.latest!;
+    const input = {
+      status: 'READY', goalSummary,
+      constraints: { ...constraints, intent: 'FITNESS_BUILD', fixedTrainingWeekdays: null },
+      evidence: [{ source: 'PLAN_BRIEF', summary: 'One easy run each week.' }],
+      blueprint: {
+        designSummary: 'Easy aerobic work.', sports: ['RUN'], weeklyTrainingDays: { min: 1, max: 1 },
+        longestPlannedSessionMinutes: 35, durationPolicy: 'GUIDANCE',
+        weekTargets: weekTargets!.map(({ durationPolicy: _policy, ...target }) => target), phases,
+      },
+    };
+    delete ctx.planSuitability!.latest;
+    expect(await validateAiToolInput(planSuitabilityAssessTool, ctx, input as never)).toEqual({ ok: true });
+    await planSuitabilityAssessTool.execute(ctx, input as never);
+    expect(ctx.planSuitability!.latest!.weekTargets!.map((target) => target.durationPolicy)).toEqual(['GUIDANCE']);
+  });
+
+  it('keeps a weekly task repairing past three input rejections, within its step budget', async () => {
+    const ctx = overCap();
+    const codes: string[] = [];
+    ctx.onPlanValidationRejected = async (event) => { codes.push(event.code); };
+    let count = 0;
+    model = new MockLanguageModelV3({ doStream: async (call) => {
+      if (++count <= 4) return response('submit_plan_week', { courses: [{ sessionId: 'easy', ...course() }], review: 'Missing intents' });
+      return batch(call);
+    } });
+    expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
+    expect(count).toBe(5);
+    expect(codes).toEqual(Array(4).fill('PLAN_WEEK_ALLOCATION_REQUIRED'));
+  });
+
+  it('accepts a weekly submission whose JSON only lacks its closing brace', async () => {
+    const ctx = overCap();
+    const codes: string[] = [];
+    ctx.onPlanValidationRejected = async (event) => { codes.push(event.code); };
+    let count = 0;
+    model = new MockLanguageModelV3({ doStream: async () => {
+      count++;
+      const complete = JSON.stringify({ review: 'Single batch', sessions: [intent()], courses: [{ sessionId: 'easy', ...course() }] });
+      return response('submit_plan_week', complete.slice(0, -1));
+    } });
+    expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
+    expect([count, codes]).toEqual([1, []]);
+  });
+
+  it('rejects a weekday rule that ends before the last plan date before binding it', async () => {
+    const ctx = overCap();
+    ctx.planSuitability!.latest!.constraints.fixedTrainingWeekdays = [1];
+    const rule = (effectiveUntil?: string) => ({
+      assessmentId, startDate,
+      scheduleConstraints: {
+        version: 1, revision: 1, calendarTimeZone: 'UTC', fixedRestWeekdays: [], unavailableDates: [], availableDateOverrides: [],
+        effectiveFrom: startDate, ...(effectiveUntil ? { effectiveUntil } : {}), confirmation: { source: 'USER', reference: 'test' },
+      },
+    });
+    const tool = createPlanScheduleTool({ tools: [], onUsage: () => undefined });
+    // One week from 2026-11-30 runs through 2026-12-06; an event-day end on the 5th leaves a gap.
+    const short = await validateAiToolInput(tool, ctx, rule('2026-12-05'));
+    expect(short).toMatchObject({
+      ok: false, code: 'PLAN_PHASE_CONSTRAINTS_WINDOW_INVALID', message: expect.stringContaining('run through 2026-12-06'),
+    });
+    expect(ctx.planScheduling!.binding).toBeUndefined();
+    expect(await validateAiToolInput(tool, ctx, rule('2026-12-06'))).toEqual({ ok: true });
+    expect(await validateAiToolInput(tool, ctx, rule())).toEqual({ ok: true });
+  });
+
+  it('tells the planner to resend the allocation when none has been accepted', async () => {
+    const ctx = overCap();
+    const messages: string[] = [];
+    ctx.onPlanValidationRejected = async (event) => { messages.push(event.message); };
+    let count = 0;
+    model = new MockLanguageModelV3({ doStream: async (call) => {
+      if (++count === 1) return response('submit_plan_week', { courses: [{ sessionId: 'easy', ...course() }], review: 'Missing intents' });
+      return batch(call);
+    } });
+    expect(await schedule(ctx)).toMatchObject({ kind: 'plan_schedule_ready' });
+    expect(messages).toEqual([expect.stringContaining('Resend sessions with every session intent together with all courses')]);
+  });
 });
