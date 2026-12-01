@@ -1,7 +1,17 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 
 import type { CoachPlanDraft } from "@/lib/coach-plan-draft";
+import { saveCalendarWeekStart } from "@/lib/calendar-week-start";
 import { CoachPlanGenerationCalendar } from "./coach-plan-generation-calendar";
 import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
 
@@ -92,7 +102,251 @@ const draft: CoachPlanDraft = {
   ],
 };
 
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
 describe("CoachPlanDraftCalendarPreview workout selection", () => {
+  it("keeps the browsed date on a round trip without selecting a workout", () => {
+    render(
+      <CoachPlanDraftCalendarPreview draft={draft} startDate="2026-11-15" />,
+    );
+    const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+    fireEvent.click(
+      within(mobile).getByRole("button", { name: "weekLabel 2" }),
+    );
+    for (const preference of ["sunday", "monday"] as const) {
+      act(() => saveCalendarWeekStart(preference));
+      expect(within(mobile).getByText("2026-11-19")).toBeInTheDocument();
+    }
+  });
+
+  it.each([undefined, 1])(
+    "selects the second same-day course with omitted or duplicate session index %s",
+    (sessionIndex) => {
+      render(
+        <CoachPlanDraftCalendarPreview
+          draft={{
+            ...draft,
+            workouts: draft.workouts.map((workout) => ({
+              ...workout,
+              sessionIndex,
+            })),
+          }}
+          startDate="2026-11-16"
+        />,
+      );
+      const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+      fireEvent.click(
+        within(mobile).getByRole("button", { name: /Strength B/ }),
+      );
+      expect(screen.getByTestId("workout-dialog-selection")).toHaveTextContent(
+        "Strength B",
+      );
+      act(() => saveCalendarWeekStart("sunday"));
+      expect(screen.getByTestId("workout-dialog-selection")).toHaveTextContent(
+        "Strength B",
+      );
+      expect(
+        screen.getByTestId("workout-dialog-selection"),
+      ).not.toHaveTextContent("Easy run");
+    },
+  );
+  it("inherits the saved Sunday preference for a dated plan preview", () => {
+    saveCalendarWeekStart("sunday");
+    render(
+      <CoachPlanDraftCalendarPreview
+        draft={draft}
+        startDate="2026-11-15"
+        calendarTimeZone="Europe/Berlin"
+      />,
+    );
+    const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+    expect(within(mobile).getByText("2026-11-21")).toBeInTheDocument();
+    expect(
+      within(mobile).getByRole("button", { name: /Easy run.*2026-11-19/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the selected workout and browsed date when the saved week start changes", () => {
+    render(
+      <CoachPlanDraftCalendarPreview draft={draft} startDate="2026-11-15" />,
+    );
+    const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+    fireEvent.click(
+      within(mobile).getByRole("button", { name: "weekLabel 2" }),
+    );
+    fireEvent.click(within(mobile).getByRole("button", { name: /Strength B/ }));
+    act(() => saveCalendarWeekStart("sunday"));
+    expect(screen.getByTestId("workout-dialog-selection")).toHaveTextContent(
+      "Strength B",
+    );
+    expect(
+      within(mobile).getByRole("button", { name: /Strength B.*2026-11-19/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    act(() => saveCalendarWeekStart("monday"));
+    expect(screen.getByTestId("workout-dialog-selection")).toHaveTextContent(
+      "Strength B",
+    );
+    expect(
+      within(mobile).getByRole("button", { name: /Strength B.*2026-11-19/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("follows the latest accepted course after regrouping a generation preview", () => {
+    const generation = {
+      version: 1 as const,
+      assessmentId: "week-start-test",
+      startDate: "2026-11-30",
+      periodWeeks: 3,
+      completedThroughWeek: 1,
+      draft: {
+        title: "Generating plan",
+        periodWeeks: 3,
+        workouts: [{ ...draft.workouts[0], dayIndex: 7, name: "Sunday run" }],
+      },
+    };
+    render(
+      <CoachPlanGenerationCalendar generation={generation} status="running" />,
+    );
+    const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+    expect(
+      within(mobile).getByRole("button", { name: /Sunday run.*2026-12-06/ }),
+    ).toBeInTheDocument();
+    act(() => saveCalendarWeekStart("sunday"));
+    expect(
+      within(mobile).getByRole("button", { name: /Sunday run.*2026-12-06/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(mobile).getByRole("button", { name: "weekLabel 2" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it.each([
+    ["sunday", 1, "2026-11-15", "2026-11-15"],
+    ["monday", 7, "2026-11-21", "2026-11-15"],
+    ["sunday", 3, "2026-11-17", "2026-11-15"],
+  ] as const)(
+    "honors an explicit week-start override over %s",
+    (preference, firstDayOfWeek, lastDate, firstDate) => {
+      saveCalendarWeekStart(preference);
+      render(
+        <CoachPlanDraftCalendarPreview
+          draft={draft}
+          startDate="2026-11-15"
+          firstDayOfWeek={firstDayOfWeek}
+        />,
+      );
+      const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+      const dates = [...mobile.querySelectorAll("time")].map(
+        (date) => date.dateTime,
+      );
+      expect(dates[0]).toBe(firstDate);
+      expect(dates.at(-1)).toBe(lastDate);
+      act(() =>
+        saveCalendarWeekStart(preference === "sunday" ? "monday" : "sunday"),
+      );
+      expect(
+        [...mobile.querySelectorAll("time")].map((date) => date.dateTime),
+      ).toEqual(dates);
+    },
+  );
+
+  it.each(["Europe/Berlin", "Asia/Shanghai"])(
+    "keeps dated courses and Wednesday/Friday conflicts in %s",
+    (calendarTimeZone) => {
+      const datedDraft = {
+        ...draft,
+        workouts: [1, 2, 4, 6, 7].map((dayIndex) => ({
+          ...draft.workouts[0],
+          dayIndex,
+          name: `Course ${dayIndex}`,
+        })),
+      };
+      const { container } = render(
+        <CoachPlanDraftCalendarPreview
+          draft={datedDraft}
+          startDate="2026-11-15"
+          calendarTimeZone={calendarTimeZone}
+          scheduleConstraints={{
+            version: 1,
+            revision: 1,
+            calendarTimeZone,
+            fixedRestWeekdays: [3, 5],
+            unavailableDates: [],
+            availableDateOverrides: [],
+            effectiveFrom: "2026-11-15",
+            confirmation: {
+              source: "USER",
+              reference: "synthetic-week-start-test",
+            },
+          }}
+        />,
+      );
+      const desktop = within(
+        screen.getByTestId("coach-plan-draft-mobile-calendar")
+          .nextElementSibling as HTMLElement,
+      );
+      for (const preference of ["monday", "sunday", "monday"] as const) {
+        act(() => saveCalendarWeekStart(preference));
+        for (const [day, date] of [
+          [1, "2026-11-15"],
+          [2, "2026-11-16"],
+          [4, "2026-11-18"],
+          [6, "2026-11-20"],
+          [7, "2026-11-21"],
+        ] as const) {
+          expect(
+            desktop.getByRole("button", {
+              name: new RegExp(`Course ${day}.*${date}`),
+            }),
+          ).toBeInTheDocument();
+          const cell = within(desktop.getByText(date).parentElement!);
+          expect(cell.queryByText("scheduleConflict") !== null).toBe(
+            day === 4 || day === 6,
+          );
+        }
+        expect(
+          container.querySelectorAll("[data-workout-key]").length,
+        ).toBeGreaterThanOrEqual(5);
+      }
+    },
+  );
+
+  it("hydrates a saved Sunday layout without changing a controlled workout selection", async () => {
+    saveCalendarWeekStart("sunday");
+    const onChange = vi.fn();
+    const preview = (
+      <CoachPlanDraftCalendarPreview
+        draft={draft}
+        startDate="2026-11-15"
+        workoutSelection={{ key: "1-5-2", onChange }}
+      />
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(preview);
+    document.body.append(container);
+    const recoverableError = vi.fn();
+    const root = hydrateRoot(container, preview, {
+      onRecoverableError: recoverableError,
+    });
+    try {
+      await act(async () => {});
+      const mobile = within(container).getByTestId(
+        "coach-plan-draft-mobile-calendar",
+      );
+      expect(within(mobile).getByText("2026-11-21")).toBeInTheDocument();
+      expect(
+        within(container).getByTestId("workout-dialog-selection"),
+      ).toHaveTextContent("Strength B");
+      expect(onChange).not.toHaveBeenCalled();
+      expect(recoverableError).not.toHaveBeenCalled();
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
+  });
   it("keeps the browsed week until following resumes, and charts blocks-only courses in a narrow Web panel", () => {
     const onBrowse = vi.fn();
     const growing = {

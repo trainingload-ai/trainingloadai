@@ -42,3 +42,7 @@ export function useCalendarWeekStartPreference() {
 export function useCalendarWeekStartsOn(): 0 | 1 {
   return useCalendarWeekStartPreference() === "monday" ? 1 : 0;
 }
+
+export function useCalendarIsoWeekStart(): 1 | 7 {
+  return useCalendarWeekStartPreference() === "monday" ? 1 : 7;
+}

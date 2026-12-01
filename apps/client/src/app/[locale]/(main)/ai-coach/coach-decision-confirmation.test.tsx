@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -17,6 +18,7 @@ import {
 } from "./cards/CoachDecisionCard";
 import { CoachScheduleAdjustmentCard } from "./cards/CoachScheduleAdjustmentCard";
 import { rejectCoachDecision } from "@/api/ai-coach";
+import { saveCalendarWeekStart } from "@/lib/calendar-week-start";
 
 vi.mock("@/api/ai-coach", () => ({ rejectCoachDecision: vi.fn() }));
 
@@ -70,6 +72,7 @@ const proposal: CoachDecisionDraftToolResult = {
 };
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.resetAllMocks();
 });
 it("shows the confirmed automatic scope and monthly direction on a continuous START proposal", () => {
@@ -164,68 +167,87 @@ it("keeps superseded proposals visible without any confirm controls", () => {
   expect(screen.getByRole("status")).toHaveTextContent("已被新方案替代");
 });
 
-it("renders a dated START candidate and confirms through the existing conversation action", () => {
-  const onConfirm = vi.fn();
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <NextIntlClientProvider
-        locale="zh"
-        messages={messages}
-        timeZone="Asia/Shanghai"
-      >
-        <CoachDecisionDraftCard
-          result={{
-            ...proposal,
-            decisionType: "PLAN_START",
-            payload: {
-              presentation: {
-                title: "开始已保存计划",
-                summary: "保留原安排",
-                mode: "START",
-                startDate: "2026-11-22",
-                calendarTimeZone: "Asia/Shanghai",
-                calendarDraft: {
-                  title: "完整计划",
-                  periodWeeks: 1,
-                  workouts: [
-                    {
-                      weekIndex: 1,
-                      dayIndex: 1,
-                      name: "周日轻松跑",
-                      text: "20m @easy",
-                      sportType: "RUN",
-                    },
-                  ],
+it.each(["START", "SCHEDULE"] as const)(
+  "renders a dated %s candidate with the saved week start and confirms the same decision",
+  (mode) => {
+    saveCalendarWeekStart("sunday");
+    const onConfirm = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NextIntlClientProvider
+          locale="zh"
+          messages={messages}
+          timeZone="Asia/Shanghai"
+        >
+          <CoachDecisionDraftCard
+            result={{
+              ...proposal,
+              decisionType: mode === "START" ? "PLAN_START" : "PLAN_SCHEDULE",
+              payload: {
+                presentation: {
+                  title: "开始已保存计划",
+                  summary: "保留原安排",
+                  mode,
+                  startDate: "2026-11-22",
+                  calendarTimeZone: "Asia/Shanghai",
+                  calendarDraft: {
+                    title: "完整计划",
+                    periodWeeks: 1,
+                    workouts: [
+                      {
+                        weekIndex: 1,
+                        dayIndex: 1,
+                        name: "周日轻松跑",
+                        text: "20m @easy",
+                        sportType: "RUN",
+                      },
+                    ],
+                  },
+                  counts: {
+                    total: 1,
+                    changed: 0,
+                    preserved: 1,
+                    added: 0,
+                    deleted: 0,
+                  },
+                  facts: [],
+                  rows: [],
+                  warnings: [],
+                  syncImpact: "",
                 },
-                counts: {
-                  total: 1,
-                  changed: 0,
-                  preserved: 1,
-                  added: 0,
-                  deleted: 0,
-                },
-                facts: [],
-                rows: [],
-                warnings: [],
-                syncImpact: "",
               },
-            },
-          }}
-          onConfirm={onConfirm}
-        />
-      </NextIntlClientProvider>
-    </QueryClientProvider>,
-  );
-  expect(
-    screen.getAllByRole("button", { name: "周日轻松跑 · S1 · 2026-11-22" })
-      .length,
-  ).toBeGreaterThan(0);
-  fireEvent.click(screen.getByRole("button", { name: "确认并开始" }));
-  expect(onConfirm).toHaveBeenCalledExactlyOnceWith("decision");
-  expect(screen.queryByText("决策已应用")).not.toBeInTheDocument();
-  expect(screen.queryByText("每日训练时长上限")).not.toBeInTheDocument();
-  expect(screen.queryByText("每周训练天数上限")).not.toBeInTheDocument();
-});
+            }}
+            onConfirm={onConfirm}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+    if (mode === "SCHEDULE") openReview("开始已保存计划");
+    expect(
+      screen.getAllByRole("button", { name: "周日轻松跑 · S1 · 2026-11-22" })
+        .length,
+    ).toBeGreaterThan(0);
+    const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
+    expect(within(mobile).getByText("2026-11-28")).toBeInTheDocument();
+    act(() => saveCalendarWeekStart("monday"));
+    expect(within(mobile).queryByText("2026-11-28")).not.toBeInTheDocument();
+    expect(
+      within(mobile).getByRole("button", {
+        name: "周日轻松跑 · S1 · 2026-11-22",
+      }),
+    ).toBeInTheDocument();
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: mode === "START" ? "确认并开始" : "确认并调整课表",
+      }),
+    );
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith("decision");
+    expect(screen.queryByText("决策已应用")).not.toBeInTheDocument();
+    expect(screen.queryByText("每日训练时长上限")).not.toBeInTheDocument();
+    expect(screen.queryByText("每周训练天数上限")).not.toBeInTheDocument();
+  },
+);
 
 it("shows localized deletion details and pending device sync for START", () => {
   render(
