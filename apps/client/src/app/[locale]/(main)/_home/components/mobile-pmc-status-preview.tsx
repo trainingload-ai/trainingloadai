@@ -157,7 +157,7 @@ export function MobilePmcStatusPreview() {
     <Link
       href="/metrics/pmc"
       aria-label={t("currentState.title")}
-      className="flex h-[150px] w-[86px] shrink-0 flex-col items-center justify-between rounded-surface bg-neutral-100 px-2 py-2.5 text-foreground transition-colors active:bg-neutral-200 pc:hidden dark:bg-surface-strong dark:active:bg-muted"
+      className="flex min-h-[150px] w-[86px] shrink-0 flex-col items-center justify-between rounded-surface bg-surface-strong px-2 py-2.5 text-foreground transition-colors active:bg-surface-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:hidden"
     >
       <div className="flex flex-col items-center gap-1">
         <span className="text-[11px] font-medium text-muted-foreground">

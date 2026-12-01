@@ -46,7 +46,7 @@ export function MobileSidePageScrim({ open }: { open: boolean }) {
     >
       <span
         aria-hidden="true"
-        className="mt-[calc(env(safe-area-inset-top,0px)+6px)] ml-1 grid size-11 place-items-center text-emerald-600 dark:text-emerald-400"
+        className="mt-[env(safe-area-inset-top,0px)] ml-1 grid size-11 place-items-center text-emerald-600 dark:text-emerald-400"
       >
         <X className="size-5" />
       </span>
@@ -145,7 +145,7 @@ export function MobilePushSidePage({
           touchStart.current = null;
         }}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 overflow-y-auto overscroll-contain bg-background px-[14px] pb-[max(env(safe-area-inset-bottom),16px)] pt-[calc(max(env(safe-area-inset-top),12px)+72px)] transition-transform pc:hidden motion-reduce:transition-none",
+          "fixed inset-y-0 left-0 z-40 overflow-y-auto overscroll-contain bg-background px-[14px] pb-[max(env(safe-area-inset-bottom),16px)] pt-[calc(max(env(safe-area-inset-top,0px),12px)+2.75rem+1rem)] transition-transform pc:hidden motion-reduce:transition-none",
           MOBILE_SIDE_PAGE_TRANSITION,
           open ? "translate-x-0" : "-translate-x-full pointer-events-none",
           className,

@@ -1,11 +1,15 @@
 import React, { Suspense } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
+import { apiFetch } from "@/lib/api";
 import CommonActivityDetail from "./common-activity";
 const state = vi.hoisted(() => ({
   timeline: null as Promise<{ default: React.ComponentType }> | null,
   resolve: null as ((value: { default: React.ComponentType }) => void) | null,
   mounts: 0,
+  chartConfig: {} as Record<string, boolean>,
 }));
 vi.mock("next/dynamic", () => ({
   default: (_loader: unknown, options?: { loading?: React.ComponentType }) => {
@@ -21,7 +25,10 @@ vi.mock("next/dynamic", () => ({
       );
   },
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({
+  useTranslations: (namespace: string) => (key: string) =>
+    namespace.endsWith("Chart") ? `${namespace}.${key}` : key,
+}));
 vi.mock("@/i18n/routing", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/hooks/useActivityId", () => ({ useActivityId: () => "activity-1" }));
 vi.mock("@/hooks/useActivities", () => ({
@@ -31,22 +38,15 @@ vi.mock("@/hooks/useActivities", () => ({
   }),
 }));
 vi.mock("@/hooks/useActivityDataChartConfig", () => ({
-  useActivityDataChartConfig: () => ({ charts: [] }),
-}));
-vi.mock("@/lib/activity-data-charts", () => ({
-  getActivityDataChartsForSport: () => [],
-  getVisibleActivityDataCharts: () => [],
+  useActivityDataChartConfig: () => ({ charts: state.chartConfig }),
 }));
 vi.mock("@/lib/activity-detail-policy", () => ({
   getActivityDetailPolicy: () => ({ group: "RUN", showMap: true }),
   isActivityDataChartAllowed: () => true,
   isActivityDetailTabVisible: () => true,
 }));
-vi.mock("@/api/useActivityMetric", () => ({
-  useActivityMetricAvailability: () => ({
-    availableMetrics: new Set(),
-    isLoading: false,
-  }),
+vi.mock("@/lib/api", () => ({
+  apiFetch: vi.fn(() => new Promise(() => {})),
 }));
 vi.mock("./Overview", () => ({
   default: () => <div data-testid="summary">活动摘要</div>,
@@ -79,7 +79,17 @@ vi.mock("./pace/PacePage", () => ({ default: () => null }));
 vi.mock("./slope/SlopeAnalysis", () => ({ default: () => null }));
 vi.mock("./laps/ActivityLaps", () => ({ ActivityLaps: () => null }));
 vi.mock("./ActivityConfigDialog", () => ({ ActivityConfigDialog: () => null }));
-vi.mock("./ActivityDataChart", () => ({ ActivityDataChart: () => null }));
+vi.mock("./charts/elevation-chart", () => ({
+  OverviewElevationChart: () => <div data-testid="chart-elevation">elevation</div>,
+}));
+vi.mock("./charts/pace-chart", () => ({
+  default: () => <div data-testid="chart-pace">pace</div>,
+}));
+vi.mock("./charts/cadence-chart", () => ({ default: () => <div>cadence</div> }));
+vi.mock("./charts/stride-chart", () => ({ default: () => <div>stride</div> }));
+vi.mock("./charts/heart-rate-chart", () => ({ default: () => <div>heartRate</div> }));
+vi.mock("./charts/power-chart", () => ({ default: () => <div>power</div> }));
+vi.mock("./charts/stance-time-chart", () => ({ default: () => <div>stanceTime</div> }));
 vi.mock("./ActivityStrengthSection", () => ({
   ActivityStrengthSection: () => null,
 }));
@@ -92,18 +102,109 @@ vi.mock("@/components/activities/generic-activity-data-notice", () => ({
   GenericActivityDataNotice: () => null,
 }));
 describe("activity analysis tab loading boundary", () => {
+  let queryClient: QueryClient;
+
+  function renderDetail() {
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <Suspense fallback={<div>whole-page-loading</div>}>
+          <CommonActivityDetail />
+        </Suspense>
+      </QueryClientProvider>,
+    );
+  }
+
   beforeEach(() => {
+    state.chartConfig = {};
+    vi.mocked(apiFetch).mockClear();
+    vi.mocked(apiFetch).mockImplementation(() => new Promise(() => {}));
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
     state.mounts = 0;
     state.timeline = new Promise((resolve) => {
       state.resolve = resolve;
     });
   });
-  it("keeps summary, map and review mounted while the first timeline chunk loads", async () => {
-    render(
-      <Suspense fallback={<div>whole-page-loading</div>}>
-        <CommonActivityDetail />
-      </Suspense>,
+
+  afterEach(() => {
+    queryClient.clear();
+  });
+  it("reserves one labeled skeleton for every configured chart while requests are pending", () => {
+    renderDetail();
+
+    expect(screen.getByRole("tabpanel", { name: "tabs.overview" })).toHaveTextContent("loading");
+    expect(screen.getAllByRole("status")).toHaveLength(7);
+    expect(screen.getByRole("group", { name: "ElevationChart.title" })).toHaveTextContent("loading");
+    expect(screen.getByTestId("summary")).toBeVisible();
+    expect(screen.getByTestId("map")).toBeVisible();
+  });
+
+  it("does not reserve placeholders for disabled charts", () => {
+    state.chartConfig = { "RUN:pace": false, "RUN:power": false };
+    renderDetail();
+
+    expect(screen.getAllByRole("status")).toHaveLength(5);
+    expect(screen.queryByRole("group", { name: "PaceChart.title" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "PowerChart.title" })).not.toBeInTheDocument();
+  });
+
+  it("shows ready charts without waiting for unrelated running dynamics requests", () => {
+    queryClient.setQueryData(
+      queryKeys.activity.metricSeries("activity-1", "enhancedAltitude"),
+      { rows: [{ enhancedAltitude: 410 }], metadata: {} },
     );
+    renderDetail();
+
+    expect(screen.getByTestId("chart-elevation")).toBeVisible();
+    expect(screen.getAllByRole("status")).toHaveLength(6);
+    expect(screen.getByRole("group", { name: "PaceChart.title" })).toHaveTextContent("loading");
+    expect(screen.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual([
+      "ElevationChart.title", "PaceChart.title", "CadenceChart.title", "StrideChart.title",
+      "HeartRateChart.title", "PowerChart.title", "StanceTimeChart.title",
+    ]);
+  });
+
+  it("replaces the loading state with charts when metric requests complete", async () => {
+    let resolveMetrics!: (value: unknown) => void;
+    vi.mocked(apiFetch).mockReturnValue(new Promise((resolve) => {
+      resolveMetrics = resolve;
+    }));
+    renderDetail();
+    expect(screen.getAllByRole("status")).toHaveLength(7);
+
+    await act(async () => {
+      resolveMetrics({ rows: [{ enhancedAltitude: 410 }], metadata: {} });
+    });
+
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    expect(screen.getByTestId("chart-elevation")).toBeVisible();
+    const requestedUrls = vi.mocked(apiFetch).mock.calls.map(([url]) => url);
+    expect(new Set(requestedUrls).size).toBe(requestedUrls.length);
+  });
+
+  it("replaces out-of-order responses in their existing chart slots", async () => {
+    const requests = new Map<string, (value: unknown) => void>();
+    vi.mocked(apiFetch).mockImplementation((url) => new Promise((resolve) => {
+      requests.set(new URL(String(url), "https://example.test").searchParams.get("metric")!, resolve);
+    }));
+    renderDetail();
+    const elevation = screen.getByRole("group", { name: "ElevationChart.title" });
+    const pace = screen.getByRole("group", { name: "PaceChart.title" });
+
+    await act(async () => {
+      requests.get("speed")!({ rows: [{ speed: 2.8 }], metadata: {} });
+    });
+
+    await waitFor(() => expect(screen.getByTestId("chart-pace")).toBeVisible());
+    expect(screen.getAllByRole("status")).toHaveLength(6);
+    expect(screen.getByRole("group", { name: "PaceChart.title" })).toBe(pace);
+    expect(screen.getByRole("group", { name: "ElevationChart.title" })).toBe(elevation);
+    expect(elevation).toHaveTextContent("loading");
+  });
+
+  it("keeps summary, map and review mounted while the first timeline chunk loads", async () => {
+    renderDetail();
     const summary = screen.getByTestId("summary"),
       map = screen.getByTestId("map"),
       review = screen.getByTestId("review");

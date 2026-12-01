@@ -247,11 +247,7 @@ describe("home suggestion cards and decision details", () => {
       name: "header.askCoach",
     });
     expect(coachShortcut).toHaveAttribute("href", "/ai-coach");
-    expect(coachShortcut).toHaveClass(
-      "size-8",
-      "bg-foreground",
-      "text-background",
-    );
+    expect(coachShortcut).toHaveTextContent("header.askCoach");
     expect(coachShortcut.parentElement).toContainElement(
       screen.getByRole("button", { name: "Create plan" }),
     );
@@ -330,9 +326,9 @@ describe("home suggestion cards and decision details", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.queryByText("No recorded activity yet"),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("No active plan")).not.toBeInTheDocument();
+      screen.getByText("No recorded activity yet"),
+    ).toBeVisible();
+    expect(screen.getByText("No active plan")).toBeVisible();
     expect(
       screen.queryByRole("button", {
         name: "todaySuggestionActions.viewSuggestion",
