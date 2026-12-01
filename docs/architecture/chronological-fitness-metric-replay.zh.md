@@ -5,12 +5,13 @@
 
 ## 1. 目标
 
-活动分析必须只使用活动发生时已经可知的数据，同时允许当前活动使用自身产生的可靠 bootstrap。活动成功完成分析后形成的新观测，只能从活动结束时刻起供后续活动使用。
+活动的回顾性分析先完成 LIGHT 基础证据和当次指标估算，再冻结计算上下文并执行 HEAVY 与负荷计算。计算可使用此前已经完成的活动和当前活动自身的可靠证据，不借用其他尚未结束或未来活动的数据。当次估算仅用于该活动的快照；活动成功完成分析后形成的全局新观测，仍从活动结束时刻起供后续活动使用。
 
 系统必须同时满足：
 
 - 不使用未来活动推算出的阈值回填更早活动；
-- 新用户首项活动可用自身 eFTP、eCP、MAX_HR 等候选完成本次分析；
+- 新用户首项活动可用自身 eFTP、eCP、MAX_HR 或 LIGHT 证据拟合的候选完成本次分析；
+- 已有历史 AUTO 时，开启自动更新的指标可先采用包含本次活动证据的新估算计算本次负荷，避免继续使用已明显偏低的旧估算；
 - 后续活动能够使用前序活动形成的 AUTO 时间线；
 - 指标、Zone、体重等输入改变时，只重算 calculation fingerprint 改变的活动；
 - 不可用输入会清理旧派生结果，不保留假零或过期值；
@@ -23,18 +24,22 @@ Replay 合并三类事件：
 
 1. `EXTERNAL_METRIC`：MANUAL 等权威指标在精确 UTC 时刻生效；
 2. `ACTIVITY_END`：成功分析的活动观测在结束时刻生效；
-3. `ACTIVITY_START`：解析该活动的不可变计算上下文并执行 HEAVY。
+3. `ACTIVITY_START`：从已结束历史与本活动 LIGHT 证据计算局部候选，再解析该活动的不可变计算上下文并执行 HEAVY；局部候选不修改全局 Projector。
 
 同一时刻的顺序固定为：权威指标、活动结束、活动开始；同类活动按 `activityId ASC`。同一 `type + sport + effectiveAt` 最终只保留一个 change point。
 
-零时长活动的 START 与 END 相同。它先使用该时刻开始前的上下文计算，成功提交后再发布自身观测；同一时刻开始的其他活动仍共享相同的 pre-start 上下文，避免活动 ID 顺序造成未来泄漏。
+零时长活动的 START 与 END 相同。它可使用自己的局部候选，成功提交后再发布自身观测；同一时刻开始的其他活动仍共享相同的全局 pre-start 上下文，避免活动 ID 顺序造成未来泄漏。
 
 活动开始时按以下顺序解析：
 
-1. 活动时点已经生效的 MANUAL/AUTO；
-2. 当前活动自身的可靠 bootstrap；
-3. 明确允许的版本化 DEFAULT；
-4. `UNAVAILABLE`。
+1. 活动时点已经生效的 MANUAL／权威输入；
+2. 开启该指标自动更新时，包含本次活动证据的可靠局部候选，优先于旧 AUTO；
+3. 仍适用的历史 AUTO；
+4. 尚无有效指标时，当前活动自身的可靠 bootstrap（不要求开启全局自动更新）；
+5. 明确允许的版本化 DEFAULT；
+6. `UNAVAILABLE`。
+
+局部候选必须归属本次活动、运动类型匹配、估算时点对应活动结束，并经过既有实测功率、模型和统一指标范围／关系校验。原始 eFTP/eCP 兜底不因出现其他候选而获得覆盖旧 AUTO 的权限。自身最大心率候选不降低已有最大心率。依赖 HEAVY 结果的自身 VO2Max 不进入本次局部上下文，仍在 HEAVY 后刷新并于 END 投影，避免重复重放自引用。局部候选不会回填全局历史生效时间；后续活动仍只消费此前成功结束的活动观测。关闭某项自动更新时保留已有生效值；没有值时仍允许本次 bootstrap，不影响 ESTIMATED 轨道留存。
 
 MANUAL 只在相同生效时刻优先于 AUTO。若自动更新仍开启，之后产生的新 AUTO change point 可以继续演进时间线。
 
@@ -87,7 +92,7 @@ AUTO/ESTIMATED 使用活动结束的精确 UTC 时刻，不压缩到自然日零
 
 ### 4.2 活动上下文快照
 
-`ActivityFitnessMetricsSnapshot` 使用 `resolutionVersion = 5`，除计算上下文外还固化活动输入、配置和历史读取口径：
+`ActivityFitnessMetricsSnapshot` 使用 `resolutionVersion = 6`，除计算上下文外还固化活动输入、配置和历史读取口径：
 
 - `calculationFingerprint`：只包含会改变计算结果的值；
 - `provenanceFingerprint`：包含来源、版本 ID 和证据指纹。
@@ -204,7 +209,7 @@ pnpm --dir apps/server test:fit-release-corpus -- --user-id=<local-qa-user-id>
 pnpm --dir apps/server test:fit-release-corpus -- --parity-only
 ```
 
-完整模式会额外验证 Import、LIGHT、Replay、HEAVY、v5 snapshot、Record Parquet 点数、活动 READY、无假零负荷和 PMC pending checkpoint 已清空。`--parity-only` 的成功不能替代发布前完整模式。
+完整模式会额外验证 Import、LIGHT、Replay、HEAVY、v6 snapshot、Record Parquet 点数、活动 READY、无假零负荷和 PMC pending checkpoint 已清空。`--parity-only` 的成功不能替代发布前完整模式。
 
 ## 8. 导入与修复
 
@@ -232,7 +237,7 @@ pnpm --dir apps/server repair:activity-fitness-timeline -- --limit=100 --apply
 
 - Import Item 已 DONE 且 `analysisRequired=true`，但活动仍未 READY；
 - Post Process 已终止但关联活动仍为 ANALYZING；
-- snapshot 缺少 v5 活动输入、配置、实际负荷指纹，或活动已有可靠 bootstrap 但 snapshot 缺阈值；
+- snapshot 低于当前 v6 计算上下文版本，缺少活动输入、配置、实际负荷指纹，或活动已有可靠 bootstrap 但 snapshot 缺阈值；
 - FTP/CP 缺失造成的 IF、TSS、BikeScore 假零；
 - 旧 AUTO 缺 projection version/fingerprint；
 - PMC 日期、负荷来源或数值与 snapshot 不一致；
@@ -276,4 +281,4 @@ Public Core 提供 schema、服务、worker、CLI 和测试。Managed 复制对�
 - 修复：dry-run 对账、幂等、分页续跑、低优先级、稳定不可修复原因；
 - PMC：负荷来源切换、两年历史重算、重复 invalidate、无负荷不当作零；
 - 性能：73 FIT、500/2,000 项时间线、p50/p95、查询数、Parquet 读取数、连接数、峰值内存；fingerprint 全命中时高频读取必须为 0；
-- E2E：目标活动能用自身 eFTP/eCP bootstrap；新用户观测只影响后续；早期 MAX_HR 只重算相关维度；Generic/力量训练不发布耐力阈值；不可用值显示为不可用而不是 `0`。
+- E2E：先估算当次指标再算负荷；偏低旧 AUTO 不阻断可靠的新候选；手动指标与自动更新开关保持有效；局部候选不泄漏到重叠或未来活动；删除后重放及重复执行一致；早期 MAX_HR 只重算相关维度；Generic/力量训练不发布耐力阈值；不可用值显示为不可用而不是 `0`。

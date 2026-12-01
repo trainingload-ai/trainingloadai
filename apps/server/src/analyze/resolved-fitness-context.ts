@@ -10,7 +10,7 @@ import type { UserZoneSetting } from '@/utils/zones';
 import type { ResolvedAnalysisConfig } from '@/api/user/user-analysis-config.service';
 import type { ActivityInputFingerprints } from './activity-input-fingerprint.service';
 
-export const FITNESS_CONTEXT_RESOLUTION_VERSION = 5;
+export const FITNESS_CONTEXT_RESOLUTION_VERSION = 6;
 
 export type ResolvedFitnessMetricValue = {
   value: number | null;
