@@ -1197,7 +1197,10 @@ export async function* streamCoachAnswer(args: {
   const clock = await resolveAthleteClock({
     userService: ctx.userService,
     userId: ctx.session?.user?.id,
+    now: ctx.currentTurnStartedAt,
+    calendarWeekStart: ctx.calendarWeekStart,
   });
+  ctx.calendarWeekStart = clock.calendarWeekStart;
   const serverOwnedTask = Boolean(
     ctx.backgroundTask || ctx.athleteState || ctx.calendarScheduleOnly,
   );

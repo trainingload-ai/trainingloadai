@@ -4,9 +4,16 @@ import {
   buildActivityTrainingDataset,
   buildPmcTrainingDataset,
   buildTrainingVisualization,
+  bucketForDate,
 } from '../training-analytics';
 
 describe('training analytics', () => {
+  it.each(['Europe/Berlin', 'Asia/Shanghai'])('groups weekly evidence by the saved Sunday boundary in %s', (timezone) => {
+    expect(bucketForDate(new Date('2026-11-29T12:00:00Z'), 'WEEK', timezone, 'sunday'))
+      .toMatchObject({ start: '2026-11-29', end: '2026-12-05' });
+    expect(bucketForDate(new Date('2026-11-29T12:00:00Z'), 'WEEK', timezone, 'monday'))
+      .toMatchObject({ start: '2026-11-23', end: '2026-11-29' });
+  });
   it('uses the same eligible activity set for speed and pace', () => {
     const run = (hashId: string, distance: number, timerTime: number | null) => ({
       hashId, activityName: null, sportType: SportType.RUN, startTime: new Date('2026-09-01T10:00:00Z'),

@@ -372,10 +372,11 @@ export class UserService {
     return resolveSupportedLocale(String(row?.preferredLocale ?? ''));
   }
 
-  /**
-   * 读取账户当前 IANA 时区（UserBodyMetric TIMEZONE 最新一条）。
-   * 空值或非法 IANA 返回 null。调用方自行决定运行时回退，不得把回退写回档案。
-   */
+  async getPreferredCalendarWeekStart(userId: string): Promise<'monday' | 'sunday'> {
+    return this.users.getPreferredCalendarWeekStart(userId);
+  }
+
+  /** Read the current account IANA timezone without persisting a runtime fallback. */
   async getPreferredTimezone(
     userId: string,
     tx?: PrismaTx,

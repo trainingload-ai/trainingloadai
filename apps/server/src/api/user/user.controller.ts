@@ -918,7 +918,7 @@ export class UsersController {
   async updateUserSetting(
     @CurrentUserId() userId: string,
     @Param('category') category: string,
-    @Body() body: { value: string },
+    @Body() body: { value: string; onlyIfUnset?: boolean },
     @I18n() i18n?: I18nContext,
   ) {
     if (!body?.value) {
@@ -935,6 +935,15 @@ export class UsersController {
       });
     }
     const cat = candidate;
+    if (body.onlyIfUnset !== undefined && (typeof body.onlyIfUnset !== 'boolean' || cat !== 'CALENDAR_WEEK_START')) {
+      throw new BusinessException({ code: BUSINESS_ERROR_CODE.COMMON, message: i18n?.t('common.error.query_condition_error') });
+    }
+    if (cat === 'CALENDAR_WEEK_START' && !['monday', 'sunday'].includes(body.value)) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.query_condition_error') ?? 'Expected monday or sunday',
+      });
+    }
     if (
       cat === 'ATHLETE_STATE_AUTO_ENABLED' &&
       !['true', 'false'].includes(body.value)
@@ -952,6 +961,13 @@ export class UsersController {
       });
     }
     try {
+      if (body.onlyIfUnset) {
+        await this.users.settings().createMany({
+          data: [{ userId, category: cat, value: body.value }],
+          skipDuplicates: true,
+        });
+        return true;
+      }
       await this.users.settings().upsert({
         where: {
           userId_category: {

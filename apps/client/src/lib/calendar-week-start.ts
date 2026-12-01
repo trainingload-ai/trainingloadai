@@ -1,20 +1,26 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { calendarWeekFirstIsoDay, type CalendarWeekStart, isCalendarWeekStart } from "@shared/calendar-week";
 
 const storageKey = "trainingload:calendar-week-start";
 
-export type CalendarWeekStart = "sunday" | "monday";
+export type { CalendarWeekStart } from "@shared/calendar-week";
 const defaultPreference: CalendarWeekStart = "monday";
+let volatilePreference: CalendarWeekStart | null = null;
 
-function readPreference(): CalendarWeekStart {
+export function readStoredCalendarWeekStart(): CalendarWeekStart | null {
   try {
     const value = localStorage.getItem(storageKey);
-    if (value === "sunday" || value === "monday") return value;
+    if (isCalendarWeekStart(value)) return value;
   } catch {
     // Use the default when browser storage is unavailable.
   }
-  return defaultPreference;
+  return null;
+}
+
+function readPreference(): CalendarWeekStart {
+  return volatilePreference ?? readStoredCalendarWeekStart() ?? defaultPreference;
 }
 
 function subscribe(onChange: () => void) {
@@ -27,7 +33,13 @@ function subscribe(onChange: () => void) {
 }
 
 export function saveCalendarWeekStart(preference: CalendarWeekStart) {
-  localStorage.setItem(storageKey, preference);
+  try {
+    localStorage.setItem(storageKey, preference);
+    volatilePreference = null;
+  } catch {
+    // Account preferences remain usable when browser caching is unavailable.
+    volatilePreference = preference;
+  }
   window.dispatchEvent(new Event(storageKey));
 }
 
@@ -44,5 +56,5 @@ export function useCalendarWeekStartsOn(): 0 | 1 {
 }
 
 export function useCalendarIsoWeekStart(): 1 | 7 {
-  return useCalendarWeekStartPreference() === "monday" ? 1 : 7;
+  return calendarWeekFirstIsoDay(useCalendarWeekStartPreference());
 }

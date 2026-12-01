@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { TrainingInsightQueryService } from './training-insight-query.service';
 
 describe('TrainingInsightQueryService timezone boundaries', () => {
-  it('queries and labels date-only load ranges in the athlete timezone', async () => {
+  it('queries PMC civil-day keys in UTC while preserving the athlete timezone label', async () => {
     const listRange = jest.fn(async () => [
       {
         date: new Date('2026-01-02T00:00:00.000Z'),
@@ -39,10 +39,37 @@ describe('TrainingInsightQueryService timezone boundaries', () => {
     });
     expect(listRange).toHaveBeenCalledWith(
       'user-1',
-      new Date('2026-01-01T16:00:00.000Z'),
-      new Date('2026-01-02T15:59:59.999Z'),
+      new Date('2026-01-02T00:00:00.000Z'),
+      new Date('2026-01-02T23:59:59.999Z'),
       { orderBy: 'asc' },
     );
+  });
+
+  it('excludes tomorrow’s PMC key in negative-offset timezones and groups Sunday weeks', async () => {
+    const rows = [
+      { date: new Date('2026-12-01T00:00:00Z'), dailyValue: 10, ATL: 20, CTL: 15, TSB: -5 },
+      { date: new Date('2026-12-02T00:00:00Z'), dailyValue: 999, ATL: 999, CTL: 999, TSB: 0 },
+    ];
+    const listRange = jest.fn(async (_userId: string, from: Date, to: Date) =>
+      rows.filter((row) => row.date >= from && row.date <= to),
+    );
+    const service = new TrainingInsightQueryService(
+      { listRange } as never,
+      { getRecentActivitiesForAi: jest.fn(async () => []) } as never,
+      { listWorkoutsForMcp: jest.fn(async () => []) } as never,
+      {
+        bodyMetrics: () => ({ findFirst: jest.fn(async () => ({ value: 'America/Los_Angeles' })) }),
+        getPreferredCalendarWeekStart: jest.fn(async () => 'sunday'),
+      } as never,
+    );
+    await expect(service.getSnapshot({ userId: 'user-1', asOf: '2026-12-01' })).resolves.toMatchObject({
+      latestAvailableDate: '2026-12-01',
+      current: { ATL: 20 },
+      week: { from: '2026-11-29', to: '2026-12-05', calendarWeekStart: 'sunday', currentLoad: 10 },
+    });
+    await expect(service.getConsistency({ userId: 'user-1', asOf: '2026-12-01', days: 7 })).resolves.toMatchObject({
+      weekly: [{ weekStart: '2026-11-29', load: 10 }],
+    });
   });
 
   it('uses UTC when no valid athlete timezone is stored', async () => {
@@ -184,6 +211,7 @@ describe('TrainingInsightQueryService timezone boundaries', () => {
       { getRecentActivitiesForAi: jest.fn(async () => []) } as never,
       { listWorkoutsForMcp: jest.fn(async () => []) } as never,
       {
+        getPreferredCalendarWeekStart: async () => 'monday',
         bodyMetrics: () => ({
           findFirst: jest.fn(async () => ({ value: 'UTC' })),
         }),
@@ -292,6 +320,7 @@ describe('TrainingInsightQueryService timezone boundaries', () => {
       {} as never,
       {} as never,
       {
+        getPreferredCalendarWeekStart: async () => 'monday',
         bodyMetrics: () => ({
           findFirst: jest.fn(async () => ({ value: 'UTC' })),
         }),

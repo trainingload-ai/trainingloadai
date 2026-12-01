@@ -3380,7 +3380,7 @@
     "chartXaxis": "Eje X del gráfico predeterminado",
     "chartXaxisDescription": "Elija Distancia o Tiempo como eje X predeterminado",
     "calendarWeekStart": "Inicio de la semana",
-    "calendarWeekStartDescription": "Elige el primer día de la semana en el calendario.",
+    "calendarWeekStartDescription": "El calendario y el entrenador usan el mismo inicio de semana.",
     "calendarWeekStartOptions": {
       "monday": "Lunes",
       "sunday": "Domingo"

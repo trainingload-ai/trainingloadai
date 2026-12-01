@@ -26,7 +26,6 @@ import {
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import {
-  saveCalendarWeekStart,
   useCalendarWeekStartPreference,
   type CalendarWeekStart,
 } from "@/lib/calendar-week-start";
@@ -212,11 +211,13 @@ export function SettingsInner() {
       if (tempTimeFormat !== timeFormat) {
         settingUpdates.push(updateSetting("time_format", tempTimeFormat));
       }
+      if (tempWeekStart !== calendarWeekStart) {
+        settingUpdates.push(updateSetting("calendar_week_start", tempWeekStart));
+      }
       if (tempTheme !== theme) {
         settingUpdates.push(updateSetting("theme", tempTheme));
       }
       await Promise.all(settingUpdates);
-      if (tempWeekStart !== calendarWeekStart) saveCalendarWeekStart(tempWeekStart);
       if (tempTheme !== theme) applyTheme(tempTheme);
 
       if (tempLocale && tempLocale !== locale) {

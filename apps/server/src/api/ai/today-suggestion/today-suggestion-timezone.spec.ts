@@ -17,6 +17,7 @@ function fixture(profile: string | null, temporary = false) {
     findMany: async () => [],
   };
   const db: any = {
+    userSetting: model,
     userBodyMetric: {
       findFirst: async () => (profile ? { value: profile } : null),
     },

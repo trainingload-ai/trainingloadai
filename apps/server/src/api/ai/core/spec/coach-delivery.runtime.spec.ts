@@ -22,8 +22,34 @@ import { EnduranceWorkoutCodec } from '@/api/workout/codecs/endurance-workout.co
 import { StrengthWorkoutCodec } from '@/api/workout/codecs/strength-workout.codec';
 import { FreeformWorkoutCodec } from '@/api/workout/codecs/freeform-workout.codec';
 import { WorkoutService } from '@/api/workout/workout.service';
+import { calendarWeekContext } from '@shared/calendar-week';
 
 let model: MockLanguageModelV3;
+it.each([
+  ['sunday', '2026-11-29', '2026-12-06'],
+  ['monday', '2026-11-30', '2026-12-07'],
+] as const)('passes saved %s weeks through the real Coach runtime to the model and its tools', async (calendarWeekStart, currentStart, nextStart) => {
+  setupModel('text', 1, 'calendar_week_evidence');
+  const context = ctx();
+  context.currentTurnStartedAt = new Date('2026-12-01T10:00:00Z');
+  context.userService = {
+    getPreferredTimezone: async () => 'Europe/Berlin',
+    getPreferredCalendarWeekStart: async () => calendarWeekStart,
+  } as never;
+  const execute = jest.fn(async (taskCtx: AiToolContext) =>
+    calendarWeekContext('2026-12-01', taskCtx.calendarWeekStart));
+  for await (const _event of streamCoachAnswer({
+    ctx: context,
+    tools: [{ ...tool(execute as never), name: 'calendar_week_evidence' }],
+    messages: [{ role: 'user', content: '安排下周训练，保持周三、周五休息。' }],
+  })) { /* Consume the real model/tool loop. */ }
+  const system = model.doStreamCalls[0].prompt.find(({ role }) => role === 'system')?.content;
+  expect(system).toContain(`This week: ${currentStart}`);
+  expect(system).toContain(`Next week: ${nextStart}`);
+  expect(context.calendarWeekStart).toBe(calendarWeekStart);
+  expect(execute).toHaveBeenCalled();
+  expect(JSON.stringify(model.doStreamCalls.at(-1)?.prompt)).toContain(nextStart);
+});
 type StreamChunk =
   Awaited<
     ReturnType<MockLanguageModelV3['doStream']>

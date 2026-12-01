@@ -32,6 +32,7 @@ export async function readTrainingMetricHistory(args: {
   userId: string;
   query: TrainingAnalysisQuery;
   timezone: string;
+  calendarWeekStart?: CalendarWeekStart;
 }): Promise<TrainingDatasetV1> {
   assertTrainingAnalysisQuery(args.query);
   if (args.query.source !== 'METRICS')
@@ -118,12 +119,13 @@ export async function readTrainingMetricHistory(args: {
       };
     }),
   );
-  return buildMetricTrainingDataset({ query, timezone, histories });
+  return buildMetricTrainingDataset({ query, timezone, histories, calendarWeekStart: args.calendarWeekStart });
 }
 
 export function buildMetricTrainingDataset(args: {
   query: TrainingAnalysisQuery;
   timezone: string;
+  calendarWeekStart?: CalendarWeekStart;
   histories: TrainingMetricHistory[];
 }): TrainingDatasetV1 {
   assertTrainingAnalysisQuery(args.query);
@@ -138,7 +140,7 @@ export function buildMetricTrainingDataset(args: {
     date.format('YYYY-MM-DD') <= args.query.to;
     date = date.add(1, 'day')
   ) {
-    allBuckets.add(bucketForDate(date.toDate(), args.query.groupBy, 'UTC').key);
+    allBuckets.add(bucketForDate(date.toDate(), args.query.groupBy, 'UTC', args.calendarWeekStart).key);
   }
   for (const history of args.histories) {
     const observedBuckets = new Set<string>();
@@ -159,6 +161,7 @@ export function buildMetricTrainingDataset(args: {
         dayjs.utc(point.date).toDate(),
         args.query.groupBy,
         'UTC',
+        args.calendarWeekStart,
       );
       const row = rows.get(bucket.key) ?? {
         ...bucket,
@@ -195,3 +198,4 @@ export function buildMetricTrainingDataset(args: {
     }),
   };
 }
+import type { CalendarWeekStart } from '@shared/calendar-week';

@@ -74,7 +74,7 @@ for (const surface of ["draft", "start", "generation"] as const) {
           parts: [{ type: "text", text: title }, part],
         }),
       ],
-      { readyText: title },
+      { readyText: title, calendarWeekStart: 'sunday' },
     );
     const mobile = page.getByTestId("coach-plan-draft-mobile-calendar");
     if (surface === "generation") {

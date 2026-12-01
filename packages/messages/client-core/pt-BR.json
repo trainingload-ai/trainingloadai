@@ -3380,7 +3380,7 @@
     "chartXaxis": "Eixo X do gráfico padrão",
     "chartXaxisDescription": "Escolha Distância ou Tempo como eixo X padrão",
     "calendarWeekStart": "Início da semana",
-    "calendarWeekStartDescription": "Escolha o primeiro dia da semana no calendário.",
+    "calendarWeekStartDescription": "O calendário e o treinador usam o mesmo início da semana.",
     "calendarWeekStartOptions": {
       "monday": "Segunda-feira",
       "sunday": "Domingo"

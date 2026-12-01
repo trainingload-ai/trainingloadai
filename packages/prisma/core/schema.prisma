@@ -311,6 +311,7 @@ enum SettingCategory {
   THEME // Theme
   CHART_XAXIS // chart y axis
   TIME_FORMAT // Clock format (24h/12h)
+  CALENDAR_WEEK_START // Athlete calendar and Coach week boundary
   FITNESS_STATUS_LAYOUT
   /// AI 复盘模式开关（0/1 or false/true）
   AI_REVIEW_MODE

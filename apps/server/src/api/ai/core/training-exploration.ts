@@ -214,6 +214,7 @@ export async function queryTrainingExploration(
           new Date(date),
           query.groupBy === 'WORKOUT' ? 'DAY' : (query.groupBy ?? 'DAY'),
           'UTC',
+          ctx.calendarWeekStart,
         ).key,
     );
     matchedCount = result.rows.length;

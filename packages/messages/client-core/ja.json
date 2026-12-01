@@ -3379,7 +3379,7 @@
     "chartXaxis": "Default Chart X Axis",
     "chartXaxisDescription": "Choose Distance or Time as the default X axis",
     "calendarWeekStart": "週の始まり",
-    "calendarWeekStartDescription": "カレンダーの週の最初の曜日を選択します。",
+    "calendarWeekStartDescription": "カレンダーとコーチで同じ週の開始曜日を使用します。",
     "calendarWeekStartOptions": {
       "monday": "月曜日",
       "sunday": "日曜日"

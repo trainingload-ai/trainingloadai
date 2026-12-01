@@ -3380,7 +3380,7 @@
     "chartXaxis": "Axe X du graphique par défaut",
     "chartXaxisDescription": "Choisissez Distance ou Temps comme axe X par défaut",
     "calendarWeekStart": "Début de la semaine",
-    "calendarWeekStartDescription": "Choisissez le premier jour de la semaine dans le calendrier.",
+    "calendarWeekStartDescription": "Le calendrier et le coach utilisent le même début de semaine.",
     "calendarWeekStartOptions": {
       "monday": "Lundi",
       "sunday": "Dimanche"

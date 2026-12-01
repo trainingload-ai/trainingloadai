@@ -3684,7 +3684,7 @@
     "chartXaxis": "图表默认 X 轴",
     "chartXaxisDescription": "选择图表默认使用距离或时间作为 X 轴",
     "calendarWeekStart": "每周起始日",
-    "calendarWeekStartDescription": "选择日历每周从哪一天开始。",
+    "calendarWeekStartDescription": "日历和教练按同一周起始日理解本周与下周。",
     "calendarWeekStartOptions": {
       "monday": "周一",
       "sunday": "周日"

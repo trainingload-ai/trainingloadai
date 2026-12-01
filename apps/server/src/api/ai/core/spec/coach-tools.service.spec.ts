@@ -11,6 +11,24 @@ jest.mock('@/api/pace/pace.service', () => ({
 import { CoachToolsService } from '../coach-tools.service';
 
 describe('CoachToolsService activity summaries', () => {
+  it('uses the athlete Sunday-first week for this-week evidence and its comparison', async () => {
+    const findMany = jest.fn(async () => []);
+    const service = new CoachToolsService(
+      {} as never, {} as never, {} as never, { findMany } as never,
+      {} as never, {} as never, {} as never,
+    );
+    const ctx = {
+      session: { user: { id: 'athlete-week-start' } },
+      calendarWeekStart: 'sunday',
+      currentTurnCalendar: { date: '2026-12-01', timezone: 'Europe/Berlin' },
+      pmc: { listRange: jest.fn(async () => []) },
+    } as never;
+    await expect(service.trainingWeekSummary(ctx, { asOf: '2026-12-01' }))
+      .resolves.toMatchObject({
+        week: { from: '2026-11-29', to: '2026-12-05' },
+        comparison: { previousWeek: { from: '2026-11-22', to: '2026-11-28' } },
+      });
+  });
   it('includes an athlete’s Monday morning in the requested ISO week', async () => {
     const monday = new Date('2026-10-11T23:00:00Z');
     const findMany = jest.fn(async (args: {

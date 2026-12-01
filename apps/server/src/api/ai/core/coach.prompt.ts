@@ -1,6 +1,7 @@
 import type { ActiveCoachSkill } from './skill.types';
 import { listCoachSkillsForPrompt } from './skill.registry';
 import type { CoachPromptClock } from './athlete-relative-day';
+import { coachCalendarWeekPromptLines } from './athlete-relative-day';
 import {
   WORKOUT_DSL_CONTRACT_LINES,
   WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES,
@@ -214,6 +215,7 @@ export function buildCoachSystemPrompt(
       ? [
           `- Athlete timezone: ${clock.timezone}.`,
           `- Athlete-local today: ${clock.athleteLocalToday}.`,
+          ...coachCalendarWeekPromptLines(clock),
           `- generatedAt (${clock.generatedAt}) is a UTC instant, not the athlete's local calendar date.`,
         ]
       : [

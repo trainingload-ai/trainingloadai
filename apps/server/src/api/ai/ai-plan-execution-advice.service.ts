@@ -484,6 +484,7 @@ export class AiPlanExecutionAdviceService {
         executionContext.tomorrow.plannedWorkouts.map(toSuggestionWorkout),
       nextWorkouts: executionContext.nextWorkouts.map(toSuggestionWorkout),
       load: {
+        week: executionContext.recentLoad.week,
         currentWeekLoad: executionContext.recentLoad.currentWeekLoad,
         previousWeekLoad: executionContext.recentLoad.previousWeekLoad,
         loadDrift:

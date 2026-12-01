@@ -26,6 +26,7 @@ export async function openCoachFixture(
     userName?: string;
     userEmail?: string;
     navigate?: boolean;
+    calendarWeekStart?: 'monday' | 'sunday';
   } = {},
 ) {
   let historyReads = 0;
@@ -260,6 +261,7 @@ export async function openCoachFixture(
       return json({ data: { items, nextOffset: null } });
     }
     if (path === "/users/is-new-user") return json({ data: false });
+    if (path === "/users/settings") return json({ data: { CALENDAR_WEEK_START: options.calendarWeekStart ?? 'monday' } });
     if (path === "/ai/credits/summary") return json({ data: credits });
     if (path === "/notifications")
       return json({ data: { items: [], total: 0 } });

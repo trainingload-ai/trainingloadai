@@ -169,6 +169,7 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
       { id: "0048_plan_workout_change_revision", source: "baseline" },
       { id: "0049_personal_oauth_refresh_claim", source: "baseline" },
       { id: "0050_calendar_working_draft", source: "baseline" },
+      { id: "0051_calendar_week_start", source: "baseline" },
     ]);
     const relation = await query(
       databaseUrl,
@@ -406,6 +407,20 @@ test("Core empty install contains sports, import mappings and live fitness revis
       databaseUrl,
       `INSERT INTO t_user (id,name,email,email_verified,created_at,updated_at) VALUES ('owner','Owner','owner@self-host.invalid',true,now(),now());
       INSERT INTO t_activity (updated_at,hash_id,user_id,activity_name) VALUES (now(),'training-fixture','owner','Training');`,
+    );
+    await query(
+      databaseUrl,
+      `INSERT INTO t_user_setting (id,user_id,category,value,updated_at)
+      VALUES ('calendar-week','owner','CALENDAR_WEEK_START','sunday',now())`,
+    );
+    assert.equal(
+      (
+        await query(
+          databaseUrl,
+          "SELECT value FROM t_user_setting WHERE id='calendar-week'",
+        )
+      ).rows[0].value,
+      "sunday",
     );
     const before = (
       await query(

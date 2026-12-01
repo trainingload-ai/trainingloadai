@@ -4,6 +4,7 @@ import {
   PLAN_COURSE_TYPE_GUIDANCE,
 } from './plan-session-work-roles.contract';
 import type { CoachPromptClock } from '../athlete-relative-day';
+import { coachCalendarWeekPromptLines } from '../athlete-relative-day';
 import {
   WORKOUT_DSL_CONTRACT_LINES,
   WORKOUT_INTENSITY_ANCHOR_RULE_LINES,
@@ -20,6 +21,7 @@ export function buildPlanWeekPlannerPrompt(
     ...coachReplyLanguageInstruction(lang),
     ...INTERNAL_COACH_CAPABILITY_VOICE_PROMPT_LINES,
     `Athlete-local date: ${clock.athleteLocalToday} in ${clock.timezone}.`,
+    ...coachCalendarWeekPromptLines(clock),
     planWeekPlannerSkill.prompt,
     ...PLAN_SESSION_WORK_ROLES_CONTRACT_LINES,
     ...Object.values(PLAN_COURSE_TYPE_GUIDANCE),

@@ -136,6 +136,7 @@ export type AiToolContext = {
   currentTurnStartedAt?: Date;
   /** Calendar used by the facts bound to this turn, including advice entry hints. */
   currentTurnCalendar?: { date: string; timezone: string };
+  calendarWeekStart?: import('@shared/calendar-week').CalendarWeekStart;
   /** Live public-web evidence gateway and per-turn cost guard. */
   webEvidence?: WebEvidenceGateway;
   webEvidenceBudget?: { searchCalls: number; fetchCalls: number };
