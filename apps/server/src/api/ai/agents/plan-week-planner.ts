@@ -559,7 +559,8 @@ export async function runPlanWeekPlanner(args: {
           feedback: checked.feedback,
           actualCourses,
           retainedSessionIds: Object.keys(pending.courses),
-          next: 'Replace only the affected courses via repairSessionIds and courses in submit_plan_week. Preserve intents and protected dose. A GUIDANCE variance needs durationReview; a material conflict needs report_plan_week_conflict.',
+          // Generation-first downgrades estimated-volume variances to warnings, so they never cause this rejection.
+          next: `Replace only the affected courses via repairSessionIds and courses in submit_plan_week. Preserve intents and protected dose. ${ctx.planGenerationFirst ? '' : 'A GUIDANCE variance needs durationReview; '}A material conflict between athlete requirements needs report_plan_week_conflict.`,
         };
       }
       const reviews = taskCtx.planSuitability?.stagedPhases?.reviews;
