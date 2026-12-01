@@ -7,6 +7,28 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-01
+
+### en
+
+Version 1.3.2.
+
+- Create training plans through a guided setup with clearer mobile actions. Weekly planning gives more useful feedback when availability, training-day counts or session timing need adjustment.
+- The account's Monday/Sunday week setting now applies to calendar previews, Coach's “this week / next week” date ranges and weekly training summaries.
+- Coach task routing and guidance for workout and calendar changes have been updated, with clearer feedback for recoverable input errors.
+- Activity threshold estimates now feed training-load calculations in the same processing run. Activity overview charts load independently.
+- Mobile web has a refreshed Today layout and more compact navigation bars.
+
+### zh-Hans
+
+1.3.2 版本更新。
+
+- 可以通过分步引导创建训练计划，移动端操作也更清晰。逐周排课遇到可用日期、训练天数或课程时长需要调整时，会提供更具体的反馈。
+- 账户中的周一／周日周起始设置，现在统一用于日历预览、AI 教练的“本周／下周”日期范围和每周训练汇总。
+- 更新了 AI 教练的任务分流，以及课程和日历调整的操作指引；可修正的输入问题会得到更清楚的反馈。
+- 活动阈值估计现在会在同一轮处理中用于训练负荷计算。活动概览图表可以分别加载。
+- 移动网页更新了今日页面布局，顶部导航栏也更紧凑。
+
 ## 2026-11-30
 
 ### en
