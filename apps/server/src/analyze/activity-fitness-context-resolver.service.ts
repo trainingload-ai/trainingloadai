@@ -21,6 +21,10 @@ import { ActivityDependencyFingerprintService } from './activity-dependency-fing
 import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
+import {
+  validateFitnessMetricCandidate,
+  type FitnessMetricValidationContext,
+} from '@/api/user/fitness-metric-validator';
 import { ActivityInputFingerprintService } from './activity-input-fingerprint.service';
 import {
   FITNESS_TIMELINE_PROJECTION_VERSION,
@@ -130,6 +134,8 @@ export class ActivityFitnessContextResolverService {
       epmax: number | null;
     };
     projector: FitnessTimelineProjector;
+    activityEstimates?: readonly FitnessTimelineObservation[];
+    automaticMetricTypes?: readonly UserFitnessMetricType[];
   }) {
     const { activity, projector } = args;
     if (!activity.startTime) throw new Error('ACTIVITY_START_TIME_REQUIRED');
@@ -141,20 +147,85 @@ export class ActivityFitnessContextResolverService {
           Math.max(activity.timerTime ?? 0, activity.elapsedTime ?? 0) * 1000,
       );
     const bootstraps = await this.bootstrap(activity, end);
+    const automaticMetricTypes = new Set(args.automaticMetricTypes ?? []);
+    const activityEstimates = new Map<
+      UserFitnessMetricType,
+      FitnessTimelineObservation
+    >();
+    for (const estimate of args.activityEstimates ?? []) {
+      if (
+        !Number.isFinite(estimate.value) ||
+        estimate.value <= 0 ||
+        estimate.effectiveAt.getTime() !== end.getTime() ||
+        !estimate.sourceActivityIds?.includes(activity.id) ||
+        (estimate.sport !== 'UNKNOWN' &&
+          estimate.sport !== timelineSport(sport))
+      )
+        continue;
+      const type = estimate.metric as UserFitnessMetricType;
+      // VO2_MAX consumes HEAVY output. Feeding this activity's previous
+      // estimate back into its own context makes replay self-referential.
+      if (METRICS.includes(type) && type !== UserFitnessMetricType.VO2_MAX) {
+        activityEstimates.set(type, estimate);
+      }
+    }
+    const validationContext: FitnessMetricValidationContext = {};
+    const adoptedEstimateTypes = new Set<UserFitnessMetricType>();
+    for (const type of METRICS) {
+      const previous = projector.resolve({
+        metric: timelineMetric(type),
+        sport: timelineSport(sport),
+        at: activity.startTime,
+      });
+      validationContext[type] = previous.value;
+      const estimate = activityEstimates.get(type);
+      if (
+        estimate &&
+        (previous.origin === 'UNAVAILABLE' ||
+          (previous.origin === 'AUTO' &&
+            automaticMetricTypes.has(type) &&
+            (type !== UserFitnessMetricType.MAX_HR ||
+              estimate.value > previous.value)))
+      ) {
+        adoptedEstimateTypes.add(type);
+        validationContext[type] = estimate.value;
+      }
+    }
+    for (const [type, estimate] of activityEstimates) {
+      const validation = validateFitnessMetricCandidate(
+        {
+          type,
+          value: estimate.value,
+          value2: estimate.value2,
+          sport: estimate.sport as SportType,
+          source: MetricSource.AUTO,
+        },
+        validationContext,
+      );
+      if (!validation.valid) {
+        activityEstimates.delete(type);
+        continue;
+      }
+      bootstraps.set(type, estimate);
+    }
     const metrics: Partial<
       Record<UserFitnessMetricType, ResolvedFitnessMetricValue>
     > = {};
     for (const type of METRICS) {
       const bootstrap = bootstraps.get(type);
-      metrics[type] = metricValue(
-        projector.resolve({
-          metric: timelineMetric(type),
-          sport: timelineSport(sport),
-          at: activity.startTime,
-          bootstrap,
-          allowRestingHrDefault: type === UserFitnessMetricType.RESTING_HR,
-        }),
-      );
+      const estimate = activityEstimates.get(type);
+      let resolved = projector.resolve({
+        metric: timelineMetric(type),
+        sport: timelineSport(sport),
+        at: activity.startTime,
+        bootstrap,
+        allowRestingHrDefault: type === UserFitnessMetricType.RESTING_HR,
+      });
+      // An estimate derived before HEAVY belongs to this calculation only.
+      // Never mutate the historical projector or replace an explicit input.
+      if (estimate && adoptedEstimateTypes.has(type))
+        resolved = { ...estimate, origin: 'ACTIVITY_BOOTSTRAP' };
+      metrics[type] = metricValue(resolved);
     }
 
     const [composedProfile, analysisConfig, inputFingerprints] =

@@ -554,7 +554,11 @@ export class ChronologicalActivityReplayService {
     let highFrequencyReads = 0;
     let fingerprintHits = 0;
     let pmcRecomputeFrom: Date | null = request.forcePmcRecomputeFrom ?? null;
-    const projectEligibleObservations = async (at: Date) => {
+    const calculateObservations = async (
+      at: Date,
+      activityIds: readonly number[],
+      effectiveAt = at,
+    ) => {
       const maxHr = projector.resolve({
         metric: 'MAX_HR',
         sport: 'UNKNOWN',
@@ -577,15 +581,20 @@ export class ChronologicalActivityReplayService {
         };
         observationProfiles.set(profileKey, observationProfile);
       }
-      const candidates = await this.observations.calculate({
+      return this.observations.calculate({
         userId: request.userId,
-        effectiveAt: at,
-        eligibleActivityIds: [...eligibleActivityIds],
+        effectiveAt,
+        eligibleActivityIds: activityIds,
         profile: observationProfile,
         currentMaxHr: maxHr.value,
         currentRestingHr: restingHr.value,
         prepared: preparedObservations,
       });
+    };
+    const projectEligibleObservations = async (at: Date) => {
+      const candidates = await calculateObservations(at, [
+        ...eligibleActivityIds,
+      ]);
       const enabledCandidates = [];
       const disabledCandidates = [];
       for (const candidate of candidates) {
@@ -677,9 +686,24 @@ export class ChronologicalActivityReplayService {
 
       for (const event of group) {
         if (event.kind !== 'ACTIVITY_START') continue;
+        // Estimate from completed historical evidence plus this activity's
+        // LIGHT results before freezing its HEAVY context. Other overlapping
+        // or later activities remain ineligible; publication still waits
+        // for this activity to finish analysis and reach its END event.
+        const activityEstimates = await calculateObservations(
+          at,
+          [...eligibleActivityIds, event.activity.id],
+          activityEnd(event.activity)!,
+        );
         const resolved = await this.contexts.resolve({
           activity: event.activity,
           projector,
+          activityEstimates,
+          automaticMetricTypes: activityEstimates
+            .map((estimate) => metricType(estimate.metric))
+            .filter((type) =>
+              autoUpdateEnabledAt(autoUpdateVersions, type, at),
+            ),
         });
         const snapshot =
           await this.prisma.activityFitnessMetricsSnapshot.findUnique({

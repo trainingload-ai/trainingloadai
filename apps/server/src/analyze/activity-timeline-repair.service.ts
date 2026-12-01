@@ -3,6 +3,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { LoadReadoutService } from '@/api/activity/load-readout.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { PmcRepository } from '@/training-load/persistence/pmc.repository';
+import { FITNESS_CONTEXT_RESOLUTION_VERSION } from './resolved-fitness-context';
 
 export type ActivityTimelineRepairFinding = {
   userId: string;
@@ -214,7 +215,7 @@ export class ActivityTimelineRepairService {
         AND (
           s.activity_id IS NULL
           OR
-          s.resolution_version < 5
+          s.resolution_version < ${FITNESS_CONTEXT_RESOLUTION_VERSION}
           OR s.calculation_fingerprint IS NULL
           OR s.input_fingerprint IS NULL
           OR s.input_dimension_fingerprints IS NULL
