@@ -7,6 +7,7 @@ import { mapTrackFileRequestError } from '../track-file-request-error';
 import {
   assertFITActivityRecordParity,
   decodeTrackFile,
+  encodeTrackActivity,
   encodeTrackCourse,
   inspectTrackFile,
   transcodeTrackFile,
@@ -318,6 +319,70 @@ describe('TrackSwap server file boundary', () => {
       },
     });
   });
+
+  it.each([
+    ['conversion', true],
+    ['edited activity', true],
+    ['conversion', false],
+    ['edited activity', false],
+  ] as const)(
+    'exports decoded FIT enhanced measurements through %s (altitude: %s)',
+    async (mode, withAltitude) => {
+      const gpxInput = withAltitude
+        ? Buffer.from(
+            multiPointGpx
+              .toString()
+              .replaceAll('<time>', '<ele>123.4</ele><time>'),
+          )
+        : multiPointGpx;
+      const input = (await transcodeTrackFile(gpxInput, 'fit')).content;
+      const source = await decodeTrackFile(input);
+      const before = trackFileRecords(source.activity);
+      expect(before).toHaveLength(3);
+      expect(before.every((record) => record.enhancedAltitude! > 0)).toBe(
+        withAltitude,
+      );
+      expect(before.some((record) => record.enhancedSpeed! > 0)).toBe(true);
+
+      let content: Buffer;
+      if (mode === 'conversion') {
+        const converted = await transcodeTrackFile(input, 'fit');
+        expect(converted.report).toMatchObject({
+          sourceFormat: 'fit',
+          inputRecords: 3,
+          outputRecords: 3,
+          warnings: [],
+        });
+        content = converted.content;
+      } else {
+        content = await encodeTrackActivity(source.activity, 'fit');
+      }
+      const output = await decodeTrackFile(content);
+      const after = trackFileRecords(output.activity);
+      expect(after).toHaveLength(before.length);
+      before.forEach((record, index) => {
+        expect(after[index].timestamp).toEqual(record.timestamp);
+        expect(after[index].positionLat).toBeCloseTo(record.positionLat!, 6);
+        expect(after[index].positionLong).toBeCloseTo(record.positionLong!, 6);
+        if (withAltitude) {
+          expect(after[index].enhancedAltitude).toBeCloseTo(
+            record.enhancedAltitude!,
+            1,
+          );
+        } else {
+          expect(after[index].enhancedAltitude).toBeUndefined();
+        }
+        if (record.enhancedSpeed === undefined) {
+          expect(after[index].enhancedSpeed).toBeUndefined();
+        } else {
+          expect(after[index].enhancedSpeed).toBeCloseTo(
+            record.enhancedSpeed,
+            3,
+          );
+        }
+      });
+    },
+  );
 
   it.each([
     '1980-01-01T00:00:00.000Z',
