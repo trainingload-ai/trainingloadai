@@ -28,6 +28,7 @@
   },
   "pnpm": {
     "overrides": {
+      "cross-spawn@^7.0.0": "7.1.0",
       "body-parser@2.2.2": "2.4.0",
       "brace-expansion@2.1.1": "2.1.7",
       "browserslist@4.28.2": "4.29.5",
