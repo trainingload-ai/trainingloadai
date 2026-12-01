@@ -16,7 +16,7 @@ export type PlanScheduleInput = {
 export const planBuildScheduleTool = buildAiTool<PlanScheduleInput, unknown>({
   name: 'plan.build_schedule',
   description:
-    'Generate and validate weeks from the latest READY assessment. The weekly planner produces all intents and prescriptions in one batch. The server validates and checkpoints courses deterministically; repairs send only failed courses. Retries retain the original date, accepted weeks, completed courses and failed candidates. Review actual summaries and explained GUIDANCE-volume variances before presenting the draft.',
+    'Generate and validate every week of the latest READY assessment in order. First call: assessmentId, the agreed startDate and any date-effective scheduleConstraints. After a failure, call again with only the same assessmentId; accepted weeks, date and constraints are kept and generation resumes at the first unaccepted week. Returns plan_schedule_ready with actual course summaries, plan_schedule_needs_decision with a specific conflict, or an error.',
   applicableSkills: ['plan-builder'],
   requiresActiveSkill: true,
   kind: 'draft',

@@ -111,6 +111,11 @@ describe('planSuitabilityAssessTool', () => {
       properties.constraints.properties.maxDailyMinutes.description,
     ).toMatch(/combined duration.*one day/i);
     expect(
+      JSON.stringify(properties.constraints.properties.maxDailyMinutes).match(
+        /"description"/g,
+      ),
+    ).toHaveLength(1);
+    expect(
       properties.blueprint.properties.longestPlannedSessionMinutes.description,
     ).toContain('Exclude the actual goal event');
   });

@@ -308,8 +308,20 @@ export async function runPlanWeekPlanner(args: {
           maxItems: 28,
           items: { type: 'string', minLength: 1 },
         },
-        review: { type: 'string', minLength: 1, maxLength: 2000 },
-        durationReview: { type: 'string', minLength: 1, maxLength: 1200 },
+        review: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 2000,
+          description:
+            'Concise review of the actual week: purposes, key-session spacing and recovery.',
+        },
+        durationReview: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 1200,
+          description:
+            'When actual complete durations fall outside the estimated session or week ranges, explain the variance by purpose and recovery instead of stretching courses.',
+        },
       },
     },
     validateInput: (_taskCtx, input) => {

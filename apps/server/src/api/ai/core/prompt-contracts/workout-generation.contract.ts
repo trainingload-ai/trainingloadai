@@ -13,9 +13,16 @@ export const WORKOUT_DSL_CONTRACT_LINES = [
   `- For \`STRENGTH\`, set \`sportType: "UNKNOWN"\` and \`sportDefinitionCode: "STRENGTH_TRAINING"\`. Keep per-set RPE/RIR distinct from whole-session \`session rpe\`. Respect equipment and pain limits (never diagnose/rehab) and avoid heavy lower-body strength adjacent to key endurance sessions.`,
 ];
 
+/** Anchor rules that apply however the intensity evidence was obtained. */
+export const WORKOUT_INTENSITY_ANCHOR_RULE_LINES = [
+  `- Anchor priority: (1) matching executable zones from tool results (\`pace z2\`, \`power z4\`, \`hr z2\`) — dynamic and export-safe, never replaced with fixed numbers merely because numbers were requested unless justified by race pace, field test, or fixed treadmill protocol; (2) conservative fixed targets derived from concrete tool-backed thresholds/bests (state in \`notes\` that they are estimates); (3) duration-only DSL with clear RPE/talk-test cues in \`notes\`.`,
+  `- Never invent zone availability, zone count, labels, or indices, and never write bare free-text "Z2" in DSL. Without executable zones or bests, keep DSL duration-only, do not imply the app enforces personal Z2/Z4, and note that personalization improves after syncing activities or setting zones in the app (在 App 中设置区间后才会个人化).`,
+];
+
+/** Full contract for agents that look up intensity evidence themselves. */
 export const WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES = [
   `- Call \`workout.intensity_strategy\` for the relevant sport and purpose before writing pace/HR/power lines when available. Treat its recommendation and \`decisionRubric\` as decision support for choosing zone vs fixed vs duration-only and pace vs HR vs power.`,
-  `- Anchor priority: (1) matching executable zones from tool results (\`pace z2\`, \`power z4\`, \`hr z2\`) — dynamic and export-safe, never replaced with fixed numbers merely because numbers were requested unless justified by race pace, field test, or fixed treadmill protocol; (2) conservative fixed targets derived from concrete tool-backed thresholds/bests (state in \`notes\` that they are estimates); (3) duration-only DSL with clear RPE/talk-test cues in \`notes\`.`,
+  WORKOUT_INTENSITY_ANCHOR_RULE_LINES[0],
   `- Reuse \`workout.intensity_strategy.selectedZoneRanges\` instead of re-calling \`profile.zone_ranges\` solely for zone-token DSL. Fetch \`profile.current\`, \`bests.summary\`, or \`metric.current\` only when fixed anchors still need concrete values.`,
-  `- Never invent zone availability, zone count, labels, or indices, and never write bare free-text "Z2" in DSL. Without executable zones or bests, keep DSL duration-only, do not imply the app enforces personal Z2/Z4, and note that personalization improves after syncing activities or setting zones in the app (在 App 中设置区间后才会个人化).`,
+  WORKOUT_INTENSITY_ANCHOR_RULE_LINES[1],
 ];

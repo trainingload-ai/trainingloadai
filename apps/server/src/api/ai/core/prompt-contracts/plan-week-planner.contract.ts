@@ -6,7 +6,7 @@ import {
 import type { CoachPromptClock } from '../athlete-relative-day';
 import {
   WORKOUT_DSL_CONTRACT_LINES,
-  WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES,
+  WORKOUT_INTENSITY_ANCHOR_RULE_LINES,
 } from './workout-generation.contract';
 import { planWeekPlannerSkill } from '../skills/planWeekPlanner.skill';
 import { INTERNAL_COACH_CAPABILITY_VOICE_PROMPT_LINES } from './coach-voice.contract';
@@ -19,12 +19,12 @@ export function buildPlanWeekPlannerPrompt(
     'You are the internal weekly planner. The Coach supplies settled direction. Choose course purposes and days, then produce all assigned course prescriptions together for this week.',
     ...coachReplyLanguageInstruction(lang),
     ...INTERNAL_COACH_CAPABILITY_VOICE_PROMPT_LINES,
-    `Athlete-local date: ${clock.athleteLocalToday} in ${clock.timezone}. Use the original bound calendar on every retry.`,
+    `Athlete-local date: ${clock.athleteLocalToday} in ${clock.timezone}.`,
     planWeekPlannerSkill.prompt,
     ...PLAN_SESSION_WORK_ROLES_CONTRACT_LINES,
     ...Object.values(PLAN_COURSE_TYPE_GUIDANCE),
     ...WORKOUT_DSL_CONTRACT_LINES,
-    ...WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES,
-    'The task already contains intensityEvidence from workout.intensity_strategy for each required endurance sport; reuse it instead of calling that tool again.',
+    '- intensityEvidence in the task holds one mixed-purpose workout.intensity_strategy result per required endurance sport, including selectedZoneRanges and decisionRubric. Use it to choose zone, fixed or duration-only targets. Call workout.intensity_strategy again only when a course purpose needs a sport or anchor that result lacks; fetch profile.current, bests.summary or metric.current only when a fixed anchor still needs a concrete value.',
+    ...WORKOUT_INTENSITY_ANCHOR_RULE_LINES,
   ].join('\n');
 }

@@ -119,6 +119,7 @@ export function createPlanScheduleTool(args: {
             stage: 'execute',
             weekIndex,
             assessmentId,
+            next: 'Retry plan.build_schedule with only this assessmentId; accepted weeks are kept and generation resumes at this week. If the same week fails again, explain the specific issue to the athlete instead of retrying.',
           };
         }
         ctx.planSuitability!.stagedPhases = result.accepted;

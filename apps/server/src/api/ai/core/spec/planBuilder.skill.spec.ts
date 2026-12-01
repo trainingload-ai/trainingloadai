@@ -4,6 +4,11 @@ import { planBuilderSkill } from '../skills/planBuilder.skill';
 import { compactCoachPlanDraftToolParametersSchema } from '../tools/presentCoachPlanDraft.tool';
 import { buildPlanWeekPlannerPrompt } from '../prompt-contracts/plan-week-planner.contract';
 import { PLAN_WEEK_PLANNER_MAX_STEPS } from '../skills/planWeekPlanner.skill';
+import {
+  WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES,
+  WORKOUT_INTENSITY_ANCHOR_RULE_LINES,
+} from '../prompt-contracts/workout-generation.contract';
+import { getCoachSkillByName } from '../skill.registry';
 import { askUserQuestionTool } from '../tools/askUserQuestion.tool';
 import { COACH_QUESTION_MAX_ITEMS } from '@shared/ai-coach-schema';
 
@@ -114,6 +119,37 @@ describe('plan-builder prompt architecture', () => {
     );
     expect(weekly).toContain('# Coach identity');
     expect(weekly).toContain('weekIndex of periodWeeks');
+  });
+
+  it('gives the weekly planner one consistent intensity-evidence rule', () => {
+    const weekly = buildPlanWeekPlannerPrompt('zh', {
+      athleteLocalToday: '2026-11-29',
+      timezone: 'UTC',
+    } as never);
+    const lookup = WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES[0];
+    expect(weekly).not.toContain(lookup);
+    expect(weekly).not.toContain('profile.zone_ranges');
+    expect(weekly).toContain('intensityEvidence');
+    for (const rule of WORKOUT_INTENSITY_ANCHOR_RULE_LINES) {
+      expect(weekly).toContain(rule);
+    }
+    const generator = buildCoachSystemPrompt('zh', {
+      ...getCoachSkillByName('workout-generator')!,
+      suggestedTools: [],
+      activatedBy: 'test',
+    });
+    for (const line of WORKOUT_INTENSITY_ANCHOR_CONTRACT_LINES) {
+      expect(generator).toContain(line);
+    }
+  });
+
+  it('states each weekly rule once', () => {
+    const weekly = buildPlanWeekPlannerPrompt('zh', {
+      athleteLocalToday: '2026-11-29',
+      timezone: 'UTC',
+    } as never);
+    expect(weekly.match(/swim speed/g)).toHaveLength(1);
+    expect(weekly).not.toContain('Use the original bound calendar');
   });
 
   it('keeps prompt size bounded after skill activation', () => {

@@ -313,8 +313,13 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
             maximum: 7,
           },
           maxDailyMinutes: {
-            anyOf: [planQualityContractSchema.properties.maxDailyMinutes, { type: 'null' }],
-            description: 'Maximum combined duration for ordinary training on one day, as an athlete availability constraint. Use null only when the athlete explicitly removed this overall time ceiling. Do not substitute the longest session you chose for the athlete. With null, maxMinutesByIsoWeekday can still cap ordinary weekdays while leaving the chosen long-run day uncapped. An uncapped day still needs a sensible evidence-based prescription.',
+            anyOf: [
+              (({ description: _shared, ...limit }) => limit)(
+                planQualityContractSchema.properties.maxDailyMinutes,
+              ),
+              { type: 'null' },
+            ],
+            description: 'Maximum combined duration for ordinary training on one day, as an athlete availability constraint. Goal events are modeled separately and never truncated to fit it. Use null only when the athlete explicitly removed this overall time ceiling. Do not substitute the longest session you chose for the athlete. With null, maxMinutesByIsoWeekday can still cap ordinary weekdays while leaving the chosen long-run day uncapped. An uncapped day still needs a sensible evidence-based prescription.',
           },
           maxMinutesByIsoWeekday: planQualityContractSchema.properties.maxMinutesByIsoWeekday,
           fixedTrainingWeekdays: {

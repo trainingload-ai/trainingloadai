@@ -793,6 +793,7 @@ it('persists failed candidates and valid siblings, then restores only the missin
   expect(await schedule(ctx)).toMatchObject({
     code: 'PLAN_WEEK_GENERATION_FAILED',
     weekIndex: 2,
+    next: expect.stringContaining('only this assessmentId'),
   });
   const stored = readPlanScheduleCheckpoint(JSON.parse(JSON.stringify(saved)))!;
   expect(stored.accepted?.completedThroughWeek).toBe(1);
