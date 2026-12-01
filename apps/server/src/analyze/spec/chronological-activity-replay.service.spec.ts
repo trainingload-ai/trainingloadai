@@ -4,6 +4,7 @@ import {
   ChronologicalActivityReplayService,
   selectCausallyClosedActivityPage,
 } from '../chronological-activity-replay.service';
+import type { ActivityFitnessContextResolverService } from '../activity-fitness-context-resolver.service';
 
 function activity(id: number, start: string, end: string) {
   return {
@@ -214,7 +215,13 @@ function replayHarness(args?: {
     zones: [],
     bodyMetrics: [],
   };
-  const contexts = { resolve: jest.fn(async () => resolved) };
+  const contexts = {
+    resolve: jest.fn(
+      async (
+        _input: Parameters<ActivityFitnessContextResolverService['resolve']>[0],
+      ) => resolved,
+    ),
+  };
   const lease = {
     userId: 'user-1',
     sourceJobType: 'ACTIVITY_RECOMPUTE' as const,
@@ -304,6 +311,82 @@ describe('ChronologicalActivityReplayService', () => {
     effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
     effectiveTo: new Date('2026-01-02T00:00:00.000Z'),
   };
+
+  it('estimates this activity before resolving thresholds and computing its load', async () => {
+    const harness = replayHarness({
+      snapshotFingerprint: 'old',
+      resolvedFingerprint: 'new',
+    });
+    const order: string[] = [];
+    harness.observations.calculate.mockImplementation(async (input) => {
+      if (!input.eligibleActivityIds.includes(42)) return [];
+      order.push('estimate');
+      return [
+        {
+          metric: 'FTP',
+          sport: 'RUN',
+          value: 300,
+          effectiveAt: new Date('2026-01-01T11:00:00Z'),
+          evidenceFingerprint: 'current-estimate',
+          sourceActivityIds: [42],
+        },
+      ] as never;
+    });
+    const resolve = harness.contexts.resolve.getMockImplementation()!;
+    harness.contexts.resolve.mockImplementation(async (input) => {
+      order.push('context');
+      expect(input.activityEstimates).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ metric: 'FTP', value: 300 }),
+        ]),
+      );
+      return resolve(input);
+    });
+    const compute = harness.metrics.computeHeavy.getMockImplementation()!;
+    harness.metrics.computeHeavy.mockImplementation(async (input) => {
+      order.push('load');
+      return compute(input);
+    });
+
+    await harness.service.replay(request);
+
+    expect(order.slice(0, 3)).toEqual(['estimate', 'context', 'load']);
+  });
+
+  it('does not borrow an overlapping activity when estimating the current activity', async () => {
+    const harness = replayHarness({
+      activities: [
+        replayActivity(42, '2026-01-01T10:00:00Z', '2026-01-01T11:00:00Z'),
+        replayActivity(43, '2026-01-01T10:30:00Z', '2026-01-01T11:30:00Z'),
+      ],
+    });
+    const inputs: number[][] = [];
+    harness.observations.calculate.mockImplementation(async (input) => {
+      inputs.push([...input.eligibleActivityIds]);
+      return [];
+    });
+
+    await harness.service.replay(request);
+
+    expect(inputs.slice(0, 2)).toEqual([[42], [43]]);
+    expect(inputs.at(-1)).toEqual([42, 43]);
+  });
+
+  it('stops before HEAVY or publication when estimating current evidence fails', async () => {
+    const harness = replayHarness({
+      snapshotFingerprint: 'old',
+      resolvedFingerprint: 'new',
+    });
+    harness.observations.calculate.mockRejectedValueOnce(
+      new Error('invalid-evidence'),
+    );
+    await expect(harness.service.replay(request)).rejects.toThrow(
+      'invalid-evidence',
+    );
+    expect(harness.metrics.computeHeavy).not.toHaveBeenCalled();
+    expect(harness.users.applyTimelineProjectionBatch).not.toHaveBeenCalled();
+    expect(harness.leases.release).toHaveBeenCalledTimes(1);
+  });
 
   it('reads and commits evidence through the end of an admitted future activity', async () => {
     const start = new Date('2026-01-02T00:00:00.000Z');
@@ -413,16 +496,46 @@ describe('ChronologicalActivityReplayService', () => {
     expect(harness.events.emitAsync).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a zero-duration activity bootstrap invisible to its own calculation', async () => {
+  it('keeps zero-duration local estimates out of the shared timeline until analysis succeeds', async () => {
     const harness = replayHarness({ zeroDuration: true });
+    harness.observations.calculate.mockImplementation(async (input) =>
+      input.eligibleActivityIds.includes(42)
+        ? ([
+            {
+              metric: 'FTP',
+              sport: 'RUN',
+              value: 300,
+              effectiveAt: new Date('2026-01-01T10:00:00Z'),
+              evidenceFingerprint: 'zero-duration-estimate',
+              sourceActivityIds: [42],
+            },
+          ] as never)
+        : [],
+    );
+    const resolve = harness.contexts.resolve.getMockImplementation()!;
+    harness.contexts.resolve.mockImplementation(async (input) => {
+      expect(input.activityEstimates).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ metric: 'FTP', value: 300 }),
+        ]),
+      );
+      expect(
+        input.projector.resolve({
+          metric: 'FTP',
+          sport: 'RUN',
+          at: new Date('2026-01-01T10:00:00Z'),
+        }).origin,
+      ).toBe('UNAVAILABLE');
+      return resolve(input);
+    });
 
     await harness.service.replay(request);
 
-    expect(harness.observations.calculate).toHaveBeenCalledTimes(2);
+    expect(harness.observations.calculate).toHaveBeenCalledTimes(3);
     expect(harness.observations.calculate.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({ eligibleActivityIds: [] }),
     );
-    expect(harness.observations.calculate.mock.calls[1]?.[0]).toEqual(
+    expect(harness.observations.calculate.mock.calls[2]?.[0]).toEqual(
       expect.objectContaining({ eligibleActivityIds: [42] }),
     );
   });
@@ -583,7 +696,7 @@ describe('ChronologicalActivityReplayService', () => {
   it('persists ESTIMATED estimates even when auto-update is enabled and promotes AUTO simultaneously', async () => {
     const harness = replayHarness();
     const effectiveAt = new Date('2026-01-01T11:00:00.000Z');
-    harness.observations.calculate.mockResolvedValueOnce([
+    harness.observations.calculate.mockResolvedValue([
       {
         metric: 'FTP',
         sport: 'CYCLING',
@@ -748,7 +861,6 @@ describe('ChronologicalActivityReplayService', () => {
     );
   });
 });
-
 
 describe('short replay transaction conflicts',()=>{
   it('retries a rolled-back serialization failure without invoking HEAVY again',async()=>{
