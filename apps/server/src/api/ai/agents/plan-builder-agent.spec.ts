@@ -177,14 +177,18 @@ const parentTools = [
   presentCoachPlanDraftTool,
 ];
 
-async function collect(ctx: AiToolContext, tools = parentTools) {
+async function collect(
+  ctx: AiToolContext,
+  tools = parentTools,
+  options: { thinking?: boolean; model?: string } = { model: 'test-primary' },
+) {
   const events: CoachQueryYield[] = [];
   for await (const event of streamPlanBuilderCoach({
     ctx,
     tools,
     activeSkill: getCoachSkillByName('plan-builder'),
     messages: [{ role: 'user', content: 'PRIVATE_CHAT_HISTORY' }],
-    model: 'test-primary',
+    ...options,
   }))
     events.push(event);
   return events;
@@ -225,6 +229,15 @@ function taskOf(call: Call) {
 }
 function hasTool(call: Call, name: string) {
   return call.tools?.some((tool) => tool.name === name);
+}
+function startedWeekIndexes() {
+  return model.doStreamCalls
+    .filter(
+      (call) =>
+        hasTool(call, 'submit_plan_week') &&
+        !call.prompt.some((message) => message.role === 'tool'),
+    )
+    .map((call) => taskOf(call).weekIndex);
 }
 function batch(call: Call, sessions = [intent()], minutes = 30) {
   return response('submit_plan_week', {
@@ -1196,6 +1209,173 @@ it('permits whole-week repairs only for sessions covered by the reported target'
   ).toBe('work 30m');
 });
 
+
+it.each([
+  [false, 'explanation'],
+  [true, 'explanation'],
+  [false, 'empty'],
+  [false, 'schedule'],
+] as const)(
+  'stops repeated weekly failures with a visible result at the parent step limit (thinking=%s, reply=%s)',
+  async (thinking, reply) => {
+    process.env.AI_COACH_MAX_AGENT_STEPS = reply === 'schedule' ? '8' : '2';
+    const ctx = context(2);
+    ctx.planGenerationFirst = true;
+    const explanation =
+      '第1周的课程已保留。第2周有一节课程还未能完成校验，本次先停在这里，之后可以继续生成。';
+    const parentCalls: Call[] = [];
+    model = new MockLanguageModelV3({
+      doStream: async (call) => {
+        if (hasTool(call, 'submit_plan_week')) {
+          if (taskOf(call).weekIndex === 1) return batch(call);
+          return response('submit_plan_week', {
+            sessions: [intent()],
+            courses: [
+              { sessionId: 'easy', ...course(), text: 'not a workout' },
+            ],
+            review: 'The course still needs repair.',
+          });
+        }
+        parentCalls.push(call);
+        if (parentCalls.length <= 2)
+          return response('plan_build_schedule', {
+            assessmentId,
+            ...(parentCalls.length === 1 ? { startDate } : {}),
+          });
+        return reply === 'schedule'
+          ? response('plan_build_schedule', { assessmentId })
+          : response(
+              undefined,
+              undefined,
+              reply === 'empty' ? '' : explanation,
+            );
+      },
+    });
+    const events = await collect(ctx, parentTools, {
+      thinking,
+      model: 'test-primary',
+    });
+    expect(parentCalls).toHaveLength(3);
+    expect(parentCalls[2].tools ?? []).toEqual([]);
+    expect(parentCalls[2].toolChoice).toEqual({ type: 'none' });
+    expect(events.at(-1)).toMatchObject(
+      reply === 'explanation'
+        ? { type: 'result', is_error: false, result: explanation }
+        : {
+            type: 'result',
+            is_error: true,
+            error_code: 'invalid_ui_surface_payload',
+          },
+    );
+    expect(startedWeekIndexes()).toEqual([1, 2, 2]);
+    expect(ctx.planSuitability?.stagedPhases?.completedThroughWeek).toBe(1);
+    expect(ctx.planScheduling?.binding?.startDate).toBe(startDate);
+    expect(ctx.planScheduling?.pendingWeek?.sessionFailures.easy).toBeDefined();
+  },
+);
+
+it('keeps generation stopped when several scheduling calls were queued in one step', async () => {
+  process.env.AI_COACH_MAX_AGENT_STEPS = '2';
+  const ctx = context(1);
+  let parentCalls = 0;
+  model = new MockLanguageModelV3({
+    doStream: async (call) => {
+      if (hasTool(call, 'submit_plan_week'))
+        return response('submit_plan_week', {
+          sessions: [intent()],
+          courses: [{ sessionId: 'easy', ...course(), text: 'not a workout' }],
+          review: 'The course still needs repair.',
+        });
+      if (++parentCalls === 1)
+        return {
+          stream: convertArrayToReadableStream([
+            { type: 'stream-start', warnings: [] },
+            ...[1, 2, 3].map((index) => ({
+              type: 'tool-call' as const,
+              toolCallId: `queued-schedule-${index}`,
+              toolName: 'plan_build_schedule',
+              input: JSON.stringify({ assessmentId, startDate }),
+            })),
+            {
+              type: 'finish',
+              finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
+              usage,
+            },
+          ] as Chunks[]),
+        };
+      return response(
+        undefined,
+        undefined,
+        '这周的课程暂时未能完成，已保留当前进度，之后可以继续生成。',
+      );
+    },
+  });
+  const events = await collect(ctx);
+  expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false });
+  expect(startedWeekIndexes()).toEqual([1, 1]);
+  expect(parentCalls).toBe(2);
+  expect(ctx.planScheduling?.pendingWeek?.sessionFailures.easy).toBeDefined();
+});
+
+it('keeps a fallback model on the failure explanation instead of generating the week again', async () => {
+  process.env.AI_COACH_MAX_AGENT_STEPS = '2';
+  const previousFallback = process.env.OPENROUTER_DEFAULT_FALLBACK_MODELS;
+  process.env.OPENROUTER_DEFAULT_FALLBACK_MODELS = 'test-fallback';
+  const ctx = context(2);
+  const parentCalls: Call[] = [];
+  const explanation =
+    '第1周的课程已保留，第2周暂时未能完成，之后可以继续生成。';
+  let explanationFailed = false;
+  model = new MockLanguageModelV3({
+    doStream: async (call) => {
+      if (hasTool(call, 'submit_plan_week')) {
+        if (taskOf(call).weekIndex === 1) return batch(call);
+        return response('submit_plan_week', {
+          sessions: [intent()],
+          courses: [{ sessionId: 'easy', ...course(), text: 'not a workout' }],
+          review: 'The course still needs repair.',
+        });
+      }
+      parentCalls.push(call);
+      if (parentCalls.length <= 2)
+        return response('plan_build_schedule', {
+          assessmentId,
+          ...(parentCalls.length === 1 ? { startDate } : {}),
+        });
+      if (!explanationFailed) {
+        explanationFailed = true;
+        throw Object.assign(new Error('Service unavailable'), {
+          statusCode: 503,
+        });
+      }
+      return response(undefined, undefined, explanation);
+    },
+  });
+  try {
+    const events = await collect(ctx, parentTools, {});
+    expect(events.at(-1)).toMatchObject({
+      type: 'result',
+      is_error: false,
+      result: explanation,
+    });
+    expect(parentCalls).toHaveLength(4);
+    expect(parentCalls.slice(2).map((call) => call.tools ?? [])).toEqual([
+      [],
+      [],
+    ]);
+    expect(
+      parentCalls[3].prompt.find((message) => message.role === 'system'),
+    ).toMatchObject({
+      content: expect.stringContaining('Repair only these courses: easy.'),
+    });
+    expect(startedWeekIndexes()).toEqual([1, 2, 2]);
+    expect(ctx.planSuitability?.stagedPhases?.completedThroughWeek).toBe(1);
+  } finally {
+    if (previousFallback === undefined)
+      delete process.env.OPENROUTER_DEFAULT_FALLBACK_MODELS;
+    else process.env.OPENROUTER_DEFAULT_FALLBACK_MODELS = previousFallback;
+  }
+});
 
 it('delivers a real question after a weekly conflict at the parent step limit', async () => {
   process.env.AI_COACH_MAX_AGENT_STEPS = '1';

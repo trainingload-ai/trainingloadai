@@ -38,6 +38,99 @@ function ctx() {
 }
 
 describe('planSuitabilityAssessTool', () => {
+  it('requires evidence for a fixed week while preserving flexible neighboring weeks in generation-first plans', async () => {
+    const context = {
+      ...ctx(),
+      activeSkillName: 'plan-builder',
+      planGenerationFirst: true,
+      signal: new AbortController().signal,
+      planScheduling: { evidenceRevision: 'v1' },
+    };
+    const input = {
+      status: 'READY' as const,
+      goalSummary: 'Build an aerobic habit over four weeks',
+      constraints: {
+        ...constraints,
+        intent: 'FITNESS_BUILD' as const,
+        periodWeeks: 4,
+        maxDailyMinutes: 90,
+        maxTrainingDaysPerWeek: 2,
+        fixedTrainingWeekdays: null,
+        requiredSports: ['RUN' as const],
+      },
+      evidence: [
+        {
+          source: 'PLAN_BRIEF' as const,
+          summary: 'Exactly 120 minutes in week 1; later weeks are flexible.',
+        },
+      ],
+      blueprint: {
+        designSummary: 'Respect the fixed first week and build gradually',
+        sports: ['RUN' as const],
+        weeklyTrainingDays: { min: 2, max: 2 },
+        longestPlannedSessionMinutes: 60,
+        phases: [
+          { name: 'Base', startWeek: 1, endWeek: 4, purpose: 'Consistency' },
+        ],
+        weekTargets: [1, 2, 3, 4].map((weekIndex) => ({
+          weekIndex,
+          phase: 'BASE' as const,
+          focus: 'Aerobic work',
+          trainingDays: { min: 2, max: 2 },
+          durationMinutes:
+            weekIndex === 1 ? { min: 120, max: 120 } : { min: 100, max: 140 },
+          durationPolicy:
+            weekIndex === 1 ? ('REQUIRED' as const) : ('GUIDANCE' as const),
+        })),
+      },
+    };
+    expect(
+      await validateAiToolInput(planSuitabilityAssessTool, context, input),
+    ).toMatchObject({
+      ok: false,
+      code: 'PLAN_SUITABILITY_WEEK_TARGETS_INVALID',
+      message: expect.stringContaining('exactWeeklyMinutesEvidenceIndex'),
+    });
+    const grounded = {
+      ...input,
+      blueprint: { ...input.blueprint, exactWeeklyMinutesEvidenceIndex: 0 },
+    };
+    expect(
+      await validateAiToolInput(planSuitabilityAssessTool, context, {
+        ...grounded,
+        blueprint: {
+          ...grounded.blueprint,
+          exactWeeklyMinutesEvidenceIndex: 99,
+        },
+      }),
+    ).toMatchObject({
+      ok: false,
+      code: 'PLAN_SUITABILITY_WEEK_TARGETS_INVALID',
+    });
+    expect(
+      await validateAiToolInput(planSuitabilityAssessTool, context, {
+        ...grounded,
+        evidence: [
+          {
+            source: 'TRAINING_BASELINE' as const,
+            summary: 'Previously ran 120 minutes weekly.',
+          },
+        ],
+      }),
+    ).toMatchObject({
+      ok: false,
+      code: 'PLAN_SUITABILITY_WEEK_TARGETS_INVALID',
+    });
+    expect(
+      await validateAiToolInput(planSuitabilityAssessTool, context, grounded),
+    ).toEqual({ ok: true });
+    await planSuitabilityAssessTool.execute(context, grounded);
+    expect(
+      context.planSuitability!.latest!.weekTargets!.map(
+        (week) => week.durationPolicy,
+      ),
+    ).toEqual(['REQUIRED', 'GUIDANCE', 'GUIDANCE', 'GUIDANCE']);
+  });
 
   it.each([undefined, 'GUIDANCE', 'REQUIRED'] as const)('binds new-plan weekly duration policy %s to athlete evidence', async (policy) => {
     const context = { ...ctx(), activeSkillName: 'plan-builder', signal: new AbortController().signal, planScheduling: { evidenceRevision: 'v1' } };
