@@ -19,7 +19,10 @@ import type { CoachQueryYield } from '../core/coach-query-yield';
 import { stableJson } from '../core/ai-common.util';
 import { buildPlanWeekPlannerPrompt } from '../core/prompt-contracts/plan-week-planner.contract';
 import { getCoachSkillByName } from '../core/skill.registry';
-import { PLAN_WEEK_READ_TOOLS } from '../core/skills/planWeekPlanner.skill';
+import {
+  PLAN_WEEK_PLANNER_MAX_STEPS,
+  PLAN_WEEK_READ_TOOLS,
+} from '../core/skills/planWeekPlanner.skill';
 import { streamCoachAnswer } from '../core/tool-loop-agent.runtime';
 import {
   aiToolError,
@@ -646,7 +649,7 @@ export async function runPlanWeekPlanner(args: {
       activeSkill: getCoachSkillByName('plan-week-planner'),
       model: args.model,
       thinking: args.thinking,
-      maxSteps: 6,
+      maxSteps: PLAN_WEEK_PLANNER_MAX_STEPS,
       tools: [...tools, submit, report],
       systemPrompt: (clock) => buildPlanWeekPlannerPrompt(ctx.lang, clock),
       messages: [
@@ -654,6 +657,8 @@ export async function runPlanWeekPlanner(args: {
           role: 'user',
           content: stableJson({
             assessmentId: assessment.assessmentId,
+            weekIndex,
+            periodWeeks: assessment.constraints.periodWeeks,
             goal: assessment.goalSummary,
             designSummary: assessment.designSummary,
             executionNotes: assessment.executionNotes,

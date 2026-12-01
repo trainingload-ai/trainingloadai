@@ -942,6 +942,16 @@ it('reuses intensity evidence across weeks without extra model turns', async () 
   expect(usages).toHaveLength(3);
   for (const call of model.doStreamCalls)
     expect(taskOf(call).intensityEvidence).toHaveLength(1);
+  expect(
+    model.doStreamCalls.map((call) => [
+      taskOf(call).weekIndex,
+      taskOf(call).periodWeeks,
+    ]),
+  ).toEqual([
+    [1, 3],
+    [2, 3],
+    [3, 3],
+  ]);
 });
 
 it('rejects stale and cancelled results and discards changed-evidence courses', async () => {

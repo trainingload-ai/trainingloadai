@@ -2,6 +2,7 @@ import { reviewRemainingQuestions } from '../coach-plan-question-review';
 import { aiToolError, buildAiTool, type AiToolDef } from '../tool.types';
 import {
   ASK_USER_QUESTION_TYPE,
+  COACH_QUESTION_MAX_ITEMS,
   askUserQuestionToolParametersSchema,
   parseAskUserQuestionData,
   type AskUserQuestionData,
@@ -47,8 +48,7 @@ function containsEightyTwentyHeartRateClaim(
 
 export const askUserQuestionTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'ask_user_question',
-  description:
-    'Collect all material missing facts or choices in one round, using only as many questions as necessary (up to 8), with 2–4 options each. For a new training plan, activate plan-builder before asking so answers resume that plan. Read available evidence and judge the complete brief before asking; combine connected goal, availability and preference gaps instead of discovering one per turn. Reuse settled answers and athlete delegations. Deliver the questions as the final step and wait for the answer. Clarify workout-only versus long-term scope without embedding estimated 80/20 running heart-rate zones. For adoption of a displayed fitness calculation use mutation_apply_fitness_calculation to bind confirmation to the proposal.',
+  description: `Collect all material missing facts or choices in one round, using only as many questions as necessary (up to ${COACH_QUESTION_MAX_ITEMS}), with 2–4 options each. For a new training plan, activate plan-builder before asking so answers resume that plan. Read available evidence and judge the complete brief before asking; combine connected goal, availability and preference gaps instead of discovering one per turn. Reuse settled answers and athlete delegations. Deliver the questions as the final step and wait for the answer. Clarify workout-only versus long-term scope without embedding estimated 80/20 running heart-rate zones. For adoption of a displayed fitness calculation use mutation_apply_fitness_calculation to bind confirmation to the proposal.`,
   searchHint: 'prompt the user with multiple-choice questions',
   cost: 'low',
   maxResultChars: 16_000,
