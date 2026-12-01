@@ -3,7 +3,9 @@ import { SportType } from '@prisma/client';
 import { resolveActivityCoachSportContext } from '../../../activity-coach-sport-context';
 import {
   ACTIVITY_AI_REVIEW_PROMPT_VERSION,
+  ACTIVITY_REVIEW_TASK_INSTRUCTIONS_REVISION,
   buildActivityCoachSystemPrompt,
+  buildActivityReviewTaskInstructions,
   compileActivityCoachMessages,
   formatActivityCoachCompiledPromptLog,
   withActivityCoachPromptAddendum,
@@ -13,6 +15,35 @@ describe('activity-coach prompt contract', () => {
   const sportContext = resolveActivityCoachSportContext({
     sportType: SportType.UNKNOWN,
     sportDefinitionCode: 'STRENGTH_TRAINING',
+  });
+
+  it('ends the background task instructions with the output language, after the contract and evidence', () => {
+    const instructions = buildActivityReviewTaskInstructions({
+      systemContract: 'CONTRACT',
+      activityEvidence: '{"activity_name":"Morning run"}',
+      lang: 'zh',
+    });
+    const language = instructions.indexOf(
+      'Output language: write the entire markdown',
+    );
+    expect(language).toBeGreaterThan(
+      instructions.indexOf('ACTIVITY_EVIDENCE_END'),
+    );
+    expect(instructions.indexOf('ACTIVITY_EVIDENCE_BEGIN')).toBeGreaterThan(
+      instructions.indexOf('ACTIVITY_REVIEW_CONTRACT_END'),
+    );
+    expect(instructions).toContain('in Simplified Chinese (locale zh)');
+    expect(instructions).toContain('none of them selects the output language');
+    expect(
+      buildActivityReviewTaskInstructions({
+        systemContract: '',
+        activityEvidence: '',
+        lang: 'en',
+      }),
+    ).toContain('in English (locale en)');
+    // Stored reviews are keyed by the contract version; the wrapper has its own revision in the dedupe key.
+    expect(ACTIVITY_AI_REVIEW_PROMPT_VERSION).toBe('activity_ai_review_v11');
+    expect(ACTIVITY_REVIEW_TASK_INSTRUCTIONS_REVISION).toBe(2);
   });
 
   it('keeps the system prompt in English and writes analysis in the requested locale', () => {

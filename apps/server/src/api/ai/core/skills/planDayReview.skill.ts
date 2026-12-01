@@ -32,7 +32,6 @@ export const planDayReviewSkill: CoachSkillDef = {
     'present_plan_workout_adjustment_draft',
   ],
   prompt: [
-    PLAN_CALENDAR_EDIT_CONTRACT,
     PLAN_REVIEW_TARGET_CONTEXT_PROMPT,
     `Review the requested athlete-local day in the context of what was planned, what was actually completed, and the next relevant planned work. Resolve relative dates in the athlete's timezone; an explicit user date is already settled.`,
     `- Possible evidence includes the target-day plan, actual activities, execution context, readiness/load, subjective feedback, and validated competition impact. Choose the subset that can materially change the judgment; use activity detail only when aggregate facts are insufficient.`,
@@ -41,5 +40,7 @@ export const planDayReviewSkill: CoachSkillDef = {
     `- Lead with the practical judgment for today or the next session. Explain the key mismatch, load, recovery, or execution facts without forcing a report template.`,
     `- When a schedule change is the best recommendation, use the Workout operation decision guide: show the complete local change set as a structured proposal and rely on product confirmation before applying it. If no change is needed, say what to do and what signal would change that decision.`,
     PLAN_REVIEW_COMPLETION_PROMPT,
+    '',
+    PLAN_CALENDAR_EDIT_CONTRACT,
   ].join('\n'),
 };

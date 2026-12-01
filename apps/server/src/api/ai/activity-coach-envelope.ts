@@ -9,6 +9,8 @@ export {
   compileActivityCoachMessages,
   formatActivityCoachCompiledPromptLog,
   buildActivityCoachSystemPrompt,
+  buildActivityReviewTaskInstructions,
+  ACTIVITY_REVIEW_TASK_INSTRUCTIONS_REVISION,
 } from './core/prompt-contracts/activity-coach.contract';
 
 export type ActivityCoachMarkdownEnvelope = {

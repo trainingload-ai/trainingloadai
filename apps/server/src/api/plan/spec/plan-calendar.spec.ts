@@ -20,6 +20,20 @@ describe('plan calendar projection', () => {
       { code: 'DAILY_TIME_BUDGET', date: '2026-12-09' },
     ]);
   });
+  it('never truncates the goal event of a RACE week to the ordinary daily budget', () => {
+    const candidate = {
+      startDate: '2026-12-07', periodWeeks: 2, projectDates: true,
+      qualityContract: { maxMinutesByIsoWeekday: { 6: 90 }, weekPhases: ['TAPER' as const, 'RACE' as const] },
+      workouts: [
+        { id: 'long', dayOffset: 5, status: 'PLANNED', durationSeconds: 134 * 60 },
+        { id: 'race', dayOffset: 12, status: 'PLANNED', durationSeconds: 134 * 60 },
+      ],
+      changedWorkoutIds: ['long', 'race'],
+    };
+    expect(assessPlanSchedule(candidate).issues).toEqual([
+      { code: 'DAILY_TIME_BUDGET', date: '2026-12-12' },
+    ]);
+  });
   it('regroups a dated plan for Sunday-first display without moving workouts', () => {
     const plan = {
       periodWeeks: 1,

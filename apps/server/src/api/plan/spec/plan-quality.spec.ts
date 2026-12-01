@@ -2,6 +2,9 @@ import { describe, expect, it, jest } from '@jest/globals';
 import {
   assessPlanQuality,
   parsePlanQualityContract,
+  planDailyMinuteLimit,
+  planRaceWeekAt,
+  type PlanQualityContract,
 } from '@shared/plan-quality';
 import { presentCoachPlanDraftTool } from '@/api/ai/core/tools/presentCoachPlanDraft.tool';
 import { EnduranceWorkoutCodec } from '@/api/workout/codecs/endurance-workout.codec';
@@ -44,6 +47,17 @@ describe('plan quality contract', () => {
     ]);
     expect(assessPlanQuality(8, sessions, { maxDailyMinutes: 90 }).valid).toBe(true);
   });
+  it('during plan generation, accepts one minute past the hard cap as a review warning', () => {
+    const limits = { maxDailyMinutes: 60 };
+    // 60 + 15% = 69 hard cap; generation softens the next minute only.
+    const seventy = assessPlanQuality(1, [workout(1, 70 * 60, 1)], limits, undefined, { generationFirst: true });
+    expect(seventy.valid).toBe(true);
+    expect(codes(seventy)).toContain('DAILY_TIME_BUDGET_REVIEW');
+    expect(codes(seventy)).not.toContain('DAILY_TIME_BUDGET');
+    expect(assessPlanQuality(1, [workout(1, 70 * 60, 1)], limits).valid).toBe(false);
+    expect(assessPlanQuality(1, [workout(1, 71 * 60, 1)], limits, undefined, { generationFirst: true }).valid).toBe(false);
+  });
+
   it('tolerates minor daily overruns within dynamic grace buffer while rejecting large overruns', () => {
     const limits = { maxDailyMinutes: 30 };
     const thirtyThree = assessPlanQuality(1, [workout(1, 33 * 60, 1)], limits);
@@ -74,22 +88,49 @@ describe('plan quality contract', () => {
       'startDate',
     );
   });
-  it('enforces Sunday across a year boundary, missing duration and the stricter global ceiling', () => {
+  it('enforces Sunday across a year boundary and the stricter global ceiling, and reviews a missing duration', () => {
     const limits = { startDate: '2026-12-31', maxDailyMinutes: 90, maxMinutesByIsoWeekday: { 7: 45, 6: 100 } };
     const unknown = { ...workout(1, 0, 4), durationSeconds: null, durationNeedsPace: true };
     const report = assessPlanQuality(1, [unknown, workout(1, 105 * 60, 3)], limits);
-    expect(report.issues).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: 'UNBOUNDED_DISTANCE_SESSION', message: expect.stringContaining('45-minute') }),
+    expect(report.issues.filter((issue) => issue.severity === 'ERROR')).toEqual([
       expect.objectContaining({ code: 'DAILY_TIME_BUDGET', message: expect.stringContaining('90-minute') }),
-    ]));
+    ]);
+    expect(codes(assessPlanQuality(1, [workout(1, 60 * 60, 4)], limits))).toContain('DAILY_TIME_BUDGET');
+    // A distance session has no exact duration: it is reviewed, never rejected against a time limit.
+    const distanceOnly = assessPlanQuality(1, [unknown], limits);
+    expect(distanceOnly.valid).toBe(true);
+    expect(codes(distanceOnly)).toContain('UNKNOWN_DURATION');
+  });
+  it('never truncates the goal event of a RACE week to the ordinary daily budget', () => {
+    const limits: PlanQualityContract = { startDate: '2026-12-07', maxMinutesByIsoWeekday: { 6: 90 }, weekPhases: ['TAPER', 'RACE'] };
+    const report = assessPlanQuality(2, [workout(1, 134 * 60, 6), workout(2, 134 * 60, 6)], limits);
+    expect(report.issues.filter((issue) => issue.code.startsWith('DAILY_TIME_BUDGET'))).toEqual([
+      expect.objectContaining({ code: 'DAILY_TIME_BUDGET', weekIndex: 1 }),
+    ]);
+    expect(planRaceWeekAt(limits, limits.startDate, '2026-12-13')).toBe(false);
+    expect(planRaceWeekAt(limits, limits.startDate, '2026-12-14')).toBe(true);
+    expect(planRaceWeekAt(limits, limits.startDate, '2026-12-21')).toBe(false);
+    expect(planRaceWeekAt(limits, undefined, '2026-12-14')).toBe(false);
     expect(codes(assessPlanQuality(1, [workout(1)], { maxMinutesByIsoWeekday: { 1: 45 } })))
       .toContain('WEEKDAY_BUDGET_START_DATE_REQUIRED');
   });
-  it.each([{}, [], { 0: 45 }, { 8: 45 }, { '03': 45 }, { 3: '45' }, { 3: 0 }, { 3: Infinity }])(
+  it.each([[], { 0: 45 }, { 8: 45 }, { '03': 45 }, { 3: '45' }, { 3: -1 }, { 3: Infinity }])(
     'rejects invalid weekday minute limits %j', (limits) => {
       expect(() => parsePlanQualityContract({ maxMinutesByIsoWeekday: limits })).toThrow('maxMinutesByIsoWeekday');
     },
   );
+  it('keeps a zero weekday budget as a rest-day cap instead of inheriting the daily ceiling', () => {
+    const parsed = parsePlanQualityContract({
+      maxDailyMinutes: 90,
+      maxMinutesByIsoWeekday: { 1: 45, 2: 0, 3: 60 },
+    });
+    expect(parsed?.maxMinutesByIsoWeekday).toEqual({ 1: 45, 2: 0, 3: 60 });
+    expect(planDailyMinuteLimit(parsed, 2)).toBe(0);
+    expect(planDailyMinuteLimit(parsed, 1)).toBe(45);
+    // A day omitted from the map still uses the daily ceiling.
+    expect(planDailyMinuteLimit(parsed, 7)).toBe(90);
+    expect(parsePlanQualityContract({ maxMinutesByIsoWeekday: { 2: 0 } })?.maxMinutesByIsoWeekday).toEqual({ 2: 0 });
+  });
   it('rejects out-of-cycle days, fractional positions and duplicate sessions', () => {
     expect(
       codes(

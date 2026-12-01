@@ -31,6 +31,23 @@ const INTENSITIES = new Set<TodaySuggestionIntensity>([
   'HARD',
 ]);
 
+/**
+ * Server-enforced draft limits. The task instructions quote these values so the
+ * model writes to fit instead of learning them from a rejection.
+ */
+export const TODAY_SUGGESTION_DRAFT_LIMITS = {
+  headline: 120,
+  summary: 700,
+  detailCount: 4,
+  detail: 160,
+  uncertainty: 240,
+  trainingBasisReason: 240,
+  decisionReason: 320,
+} as const;
+
+/** At or below this many ready activities, low recorded load cannot justify extra training. */
+export const TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT = 3;
+
 const LOW_RECORDED_LOAD =
   /\b(?:low|light|minimal)\b.{0,28}\bload\b|\bload\s+(?:is|was|remains)\s+(?:low|light|minimal)\b|\b(?:niedrige|geringe)\w*\s+(?:Trainings)?(?:last|belastung)\b|(?:负荷|負荷).{0,6}(?:低|不高|不大|较少|較少)|(?:低|很少).{0,4}(?:负荷|負荷)/iu;
 const CONDITIONAL_READINESS =
@@ -186,7 +203,7 @@ function trainingBasis(value: unknown): TodaySuggestionDraft['trainingBasis'] {
       kind: 'ADDITIONAL',
       reason: requiredText(
         typeof basis.reason === 'string' ? basis.reason : undefined,
-        240,
+        TODAY_SUGGESTION_DRAFT_LIMITS.trainingBasisReason,
         'TRAINING_BASIS_REASON_REQUIRED',
         'trainingBasis.reason',
       ),
@@ -248,14 +265,28 @@ export function validateTodaySuggestionDraft(
   const basis = trainingBasis(row.trainingBasis);
   const details = stringList(
     recommendation.details,
-    4,
-    160,
+    TODAY_SUGGESTION_DRAFT_LIMITS.detailCount,
+    TODAY_SUGGESTION_DRAFT_LIMITS.detail,
     'recommendation.details',
   );
-  const uncertainty = optionalText(row.uncertainty, 240, 'uncertainty');
+  const uncertainty = optionalText(
+    row.uncertainty,
+    TODAY_SUGGESTION_DRAFT_LIMITS.uncertainty,
+    'uncertainty',
+  );
   return {
-    headline: requiredText(row.headline, 120, 'HEADLINE_REQUIRED', 'headline'),
-    summary: requiredText(row.summary, 700, 'SUMMARY_REQUIRED', 'summary'),
+    headline: requiredText(
+      row.headline,
+      TODAY_SUGGESTION_DRAFT_LIMITS.headline,
+      'HEADLINE_REQUIRED',
+      'headline',
+    ),
+    summary: requiredText(
+      row.summary,
+      TODAY_SUGGESTION_DRAFT_LIMITS.summary,
+      'SUMMARY_REQUIRED',
+      'summary',
+    ),
     recommendation: {
       kind: kind as TodaySuggestionRecommendationKind,
       ...(durationMinutes ? { durationMinutes } : {}),
@@ -291,7 +322,7 @@ export function validateTodaySuggestionDraft(
               reason:
                 optionalText(
                   handling?.reason,
-                  320,
+                  TODAY_SUGGESTION_DRAFT_LIMITS.decisionReason,
                   'coachDecisionHandling.reason',
                 ) ?? null,
             };
@@ -327,7 +358,7 @@ export function validateTodaySuggestionDraftForProjection(
       )?.readyCount;
       if (
         typeof readyCount === 'number' &&
-        readyCount <= 3 &&
+        readyCount <= TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT &&
         LOW_RECORDED_LOAD.test(basis.reason) &&
         !CONDITIONAL_READINESS.test(draft.summary)
       ) {

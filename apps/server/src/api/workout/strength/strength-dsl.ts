@@ -490,7 +490,13 @@ function tokenizeAttributes(value: string, line: SourceLine): string[] {
 function parseDuration(token: string, line: SourceLine, max: number): number {
   const match = /^(\d+(?:\.\d+)?)(s|m|h)$/i.exec(token);
   if (!match)
-    fail(issue('INVALID_DURATION', `Invalid duration: ${token}`, line.number));
+    fail(
+      issue(
+        'INVALID_DURATION',
+        `Invalid duration: ${token}. Use one number and one unit, such as 90s or 2m.`,
+        line.number,
+      ),
+    );
   const value = Number(match[1]);
   const multiplier =
     match[2].toLowerCase() === 'h'

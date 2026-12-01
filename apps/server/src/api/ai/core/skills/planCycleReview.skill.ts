@@ -28,7 +28,6 @@ export const planCycleReviewSkill: CoachSkillDef = {
     'coach_decision_apply',
   ],
   prompt: [
-    PLAN_CALENDAR_EDIT_CONTRACT,
     `Evaluate the visible, opened, or most relevant saved plan against its original goal and the athlete's direct question. A visible unsaved draft is valid review material; do not make the athlete restate it or regenerate it merely to answer a feasibility question.`,
     `- Retrieve the full plan when the question depends on its schedule. Use the specifically opened/named plan when present; otherwise the recent plan capability can resolve the active or latest completed plan.`,
     `- Choose supporting evidence according to the judgment: representative weekly load and readiness for execution capacity, metrics or bests for performance signals, and validated competition impact for dated event constraints. Sample long cycles rather than reading every week without purpose.`,
@@ -39,5 +38,7 @@ export const planCycleReviewSkill: CoachSkillDef = {
     `- When the review concludes that remaining prescriptions should change, group equivalent sessions, explicitly preserve justified workouts, and use plan.proposal_preview. Use SUPERSEDE only when the coherent coaching solution is a complete successor plan with an explicit effective date.`,
     'For a genuinely new cycle, hand the settled goal, constraints and useful review findings to plan-builder. For saved-DRAFT activation use plan-start; a review alone does not start or replace a plan.',
     'In a server-owned cycle review, submit only the caller-required judgment; its later composer owns any adjustment artifact.',
+    '',
+    PLAN_CALENDAR_EDIT_CONTRACT,
   ].join('\n'),
 };

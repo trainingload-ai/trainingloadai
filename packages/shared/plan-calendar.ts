@@ -1,6 +1,7 @@
 import {
   parsePlanQualityContract,
   planDailyMinuteHardLimit,
+  planRaceWeekAt,
   planDailyMinuteLimit,
   type PlanQualityContract,
 } from "./plan-quality";
@@ -611,7 +612,9 @@ export function assessPlanSchedule(input: {
     const daily = input.workouts.filter(
       (w) => !["MOVED", "SKIPPED"].includes(w.status) && dateOf(w) === date,
     );
-    const limit = planDailyMinuteLimit(contract, calendarIsoWeekday(date));
+    const limit = planRaceWeekAt(contract, input.startDate, date)
+      ? undefined
+      : planDailyMinuteLimit(contract, calendarIsoWeekday(date));
     if (
       limit !== undefined &&
       daily.reduce((sum, w) => sum + (w.durationSeconds ?? 0), 0) >

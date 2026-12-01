@@ -1709,7 +1709,8 @@ export class WorkoutService {
 
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message: `Line ${lineIdx + 1} time format error: ${token}`,
+          // An inline count such as 8x25meters is the commonest slip; name the block form.
+          message: `Line ${lineIdx + 1} time format error: ${token}${/^\d+x/i.test(token) ? '. Write repeats as a block: repeat N { work ... recovery ... } with each step on its own line.' : ''}`,
         });
       };
 

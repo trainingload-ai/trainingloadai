@@ -12,6 +12,7 @@ import {
 } from '@shared/plan-calendar';
 import {
   planDailyMinuteHardLimit,
+  planRaceWeekAt,
   planDailyMinuteLimit,
   type PlanQualityContract,
 } from '@shared/plan-quality';
@@ -145,10 +146,7 @@ export class PlanCalendarValidationService {
         this.dailyIssues(
           [date],
           rows,
-          planDailyMinuteLimit(
-            rulesAt(date).qualityContract,
-            calendarIsoWeekday(date),
-          ),
+          this.dailyLimit(rulesAt(date).qualityContract, input.startDate, date),
         ),
       ),
     );
@@ -232,6 +230,17 @@ export class PlanCalendarValidationService {
     return !cutoff || date < cutoff;
   }
 
+  /** A RACE week holds the goal event, which the ordinary daily budget never truncates. */
+  private dailyLimit(
+    contract: PlanQualityContract | undefined,
+    startDate: string | null | undefined,
+    date: string,
+  ) {
+    return planRaceWeekAt(contract, startDate ?? undefined, date)
+      ? undefined
+      : planDailyMinuteLimit(contract, calendarIsoWeekday(date));
+  }
+
   private dailyIssues(
     dates: string[],
     rows: Array<{
@@ -246,13 +255,8 @@ export class PlanCalendarValidationService {
       const daily = rows.filter(
         (w) => visible(w.status) && w.scheduledDate === date,
       );
-      if (
-        daily.some(
-          (w) => !Number.isFinite(w.durationSeconds) || w.durationSeconds! <= 0,
-        )
-      )
-        return [{ code: 'DAILY_TIME_UNVERIFIED', date }];
-      return daily.reduce((sum, w) => sum + w.durationSeconds!, 0) >
+      // A course prescribed by distance has no exact duration; only known time counts against the limit.
+      return daily.reduce((sum, w) => sum + (w.durationSeconds ?? 0), 0) >
         planDailyMinuteHardLimit(minutes) * 60
         ? [{ code: 'DAILY_TIME_BUDGET', date }]
         : [];
@@ -315,7 +319,7 @@ export class PlanCalendarValidationService {
           this.dailyIssues(
             [date],
             rows,
-            planDailyMinuteLimit(rulesAt(date).qualityContract, calendarIsoWeekday(date)),
+            this.dailyLimit(rulesAt(date).qualityContract, start, date),
           ),
         ),
       );

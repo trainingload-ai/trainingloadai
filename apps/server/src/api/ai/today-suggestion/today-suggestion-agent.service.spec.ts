@@ -1,4 +1,9 @@
 import { TodaySuggestionAgentService } from './today-suggestion-agent.service';
+import {
+  TODAY_SUGGESTION_DRAFT_LIMITS,
+  TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT,
+  validateTodaySuggestionDraftForProjection,
+} from './today-suggestion-draft.validator';
 import type { TodaySuggestionConstraintProjection } from './today-suggestion.types';
 
 describe('TodaySuggestionAgentService', () => {
@@ -81,6 +86,95 @@ describe('TodaySuggestionAgentService', () => {
     expect(runBackgroundCoachTask.mock.calls[0][0].instructions).not.toContain(
       '"workoutProposal"',
     );
+  });
+  it('states the limits and training-basis rules the result validator enforces', async () => {
+    const runBackgroundCoachTask = jest.fn(
+      async (_input: { instructions: string }) => ({ result: {} }),
+    );
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+    await service.run({
+      projection: {
+        userId: 'user-1',
+        locale: 'en',
+        date: '2026-11-19',
+        lightContext: {},
+        todayWorkouts: [],
+        requiredToolNames: [],
+      } as unknown as TodaySuggestionConstraintProjection,
+    });
+    const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
+    const limits = TODAY_SUGGESTION_DRAFT_LIMITS;
+    for (const expected of [
+      `headline ${limits.headline}; summary ${limits.summary}; up to ${limits.detailCount} details of ${limits.detail} each; uncertainty ${limits.uncertainty}; coachDecisionHandling reason ${limits.decisionReason}`,
+      `at most ${limits.trainingBasisReason} characters`,
+      `activityCoverage.readyCount is ${TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT} or fewer`,
+      '{"kind":"SCHEDULED","workoutId":"<that id>"}',
+      '{"kind":"ADDITIONAL","reason":"<sentence>"}',
+      'without OPEN_TODAY_WORKOUT in secondaryIntents',
+      'character for character',
+    ]) {
+      expect(instructions).toContain(expected);
+    }
+  });
+  it('accepts the documented feel conditions for sparse optional training', () => {
+    const projection = {
+      userId: 'user-1',
+      locale: 'en',
+      date: '2026-11-19',
+      constraints: [],
+      lightContext: {
+        activityCoverage: {
+          readyCount: TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT,
+        },
+      },
+      todayWorkouts: [],
+      tomorrowWorkouts: [],
+      minutesUntilDayEnd: 300,
+      highConcern: false,
+    } as unknown as TodaySuggestionConstraintProjection;
+    const draft = (reason: string, condition: string) => ({
+      headline: 'Optional easy session',
+      summary: `${condition} ${reason}`,
+      recommendation: { kind: 'TRAIN', durationMinutes: 30, intensity: 'EASY' },
+      confidence: 'LOW',
+      evidenceCodes: [],
+      preferredIntent: 'CREATE_TODAY_WORKOUT',
+      secondaryIntents: [],
+      tags: [],
+      trainingBasis: { kind: 'ADDITIONAL', reason },
+    });
+    const cases = [
+      [
+        'This optional additional training fits because recorded load is low.',
+        'Only a few activities are recorded, so if you feel recovered, keep it easy.',
+      ],
+      [
+        '这次可选的额外训练合适，因为近期记录的负荷不高。',
+        '目前只有少量活动记录，如果你感觉恢复良好，可以轻松练一练。',
+      ],
+      [
+        'Dieses optionale Zusatztraining passt, weil die Belastung niedrig ist und die geringe Trainingslast Raum lässt.',
+        'Es gibt nur wenige Aufzeichnungen; wenn du dich erholt fühlst, bleib locker.',
+      ],
+    ];
+    for (const [reason, condition] of cases) {
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(
+          draft(reason, 'Only a few activities are recorded.'),
+          projection,
+        ),
+      ).toThrow(
+        expect.objectContaining({ code: 'TRAINING_BASIS_SPARSE_LOAD' }),
+      );
+      expect(
+        validateTodaySuggestionDraftForProjection(
+          draft(reason, condition),
+          projection,
+        ).trainingBasis,
+      ).toEqual({ kind: 'ADDITIONAL', reason });
+    }
   });
   it('holds the next session fixed when replaying optional recovery evidence', async () => {
     const runBackgroundCoachTask = jest.fn(

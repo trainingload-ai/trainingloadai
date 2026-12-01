@@ -831,13 +831,14 @@ export class PlanLoadEstimatorService {
     contract?: PlanQualityContract,
     tx?: PlanDb,
     assessment?: Pick<PlanAssessment, 'weekTargets' | 'phases'>,
+    options?: { generationFirst?: boolean },
   ) {
     const weekTargets = assessment?.weekTargets;
     const needsDuration = Boolean(weekTargets || contract?.maxDailyMinutes || contract?.maxMinutesByIsoWeekday) &&
       workouts.some((workout) => workout.durationSeconds == null && workout.text);
     if (!needsDuration && !weekTargets?.some((target) => target.loadTarget) &&
       !contract?.weekPhases?.some((phase) => phase === 'RECOVERY' || phase === 'TAPER')) {
-      return assessPlanQuality(periodWeeks, workouts, contract, assessment);
+      return assessPlanQuality(periodWeeks, workouts, contract, assessment, options);
     }
     const estimates = await this.estimateForViewerWorkouts(
       userId,
@@ -888,6 +889,7 @@ export class PlanLoadEstimatorService {
       }),
       contract,
       assessment,
+      options,
     );
     return { ...report, workoutLoadEstimates };
   }

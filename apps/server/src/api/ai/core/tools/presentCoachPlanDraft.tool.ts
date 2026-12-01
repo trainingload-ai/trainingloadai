@@ -285,9 +285,10 @@ async function assessDraftQuality(
   workouts: PlanQualityWorkout[],
 ) {
   const userId = ctx.session?.user?.id;
+  const generationFirst = ctx.planGenerationFirst ? { generationFirst: true } : undefined;
   const quality = await (userId && ctx.planLoadEstimator
-    ? ctx.planLoadEstimator.assessPlanQualityForViewer(userId, draft.periodWeeks, workouts, draft.qualityContract, undefined, draft.planAssessment)
-    : assessPlanQuality(draft.periodWeeks, workouts, draft.qualityContract, draft.planAssessment));
+    ? ctx.planLoadEstimator.assessPlanQualityForViewer(userId, draft.periodWeeks, workouts, draft.qualityContract, undefined, draft.planAssessment, generationFirst)
+    : assessPlanQuality(draft.periodWeeks, workouts, draft.qualityContract, draft.planAssessment, generationFirst));
   return reviewGeneratedPlanQuality(ctx, quality);
 }
 
@@ -596,16 +597,20 @@ export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Inpu
       if (goalDistance && definition.structure.kind === 'ENDURANCE') {
         const phase = parsed.data.qualityContract?.weekPhases?.[w.weekIndex - 1];
         const distanceMatches = prescribesBenchmarkDistance(definition.structure.blocks, goalDistance);
-        if (!distanceMatches || phase !== 'RACE') {
+        // Generation-first accepts a prescribed distance test in any phase. The weekly task and the final
+        // delivery must agree, because delivery revalidates weeks the Coach can no longer repair.
+        if (!distanceMatches || (phase !== 'RACE' && !ctx.planGenerationFirst)) {
           const prescription = w.text.replace(/\s+/g, ' ').trim();
           const excerpt = prescription.length > 160 ? prescription.slice(0, 159) + '…' : prescription;
           const distanceFinding = distanceMatches ? 'prescribes' : 'does not prescribe';
           const repair = distanceMatches
             ? 'Reassess the week as RACE if the athlete intends this distance test.'
-            : 'For timed work keep the prescription and rename the session for its duration. Match the notes to that effort and keep the distance goal in the plan description. For an intended distance test, prescribe the distance in a RACE week with evidence it fits the time budget.';
+            : ctx.planWeekTask
+              ? 'Either prescribe the named distance in the steps, or keep the timed prescription and rename the session for the duration and effort it prescribes with the distance goal in the notes.'
+              : 'For timed work keep the prescription and rename the session for its duration. Match the notes to that effort and keep the distance goal in the plan description. For an intended distance test, prescribe the distance in a RACE week with evidence it fits the time budget.';
           workoutFeedback.push({
             code: 'GOAL_BENCHMARK_MISMATCH', target,
-            message: `name="${w.name}" promises a ${goalDistance} m test. text="${excerpt}" ${distanceFinding} that test. phase=${phase ?? 'unspecified'}. ${repair} If the assessed week focus or phase purpose promised a different test, reassess those fields to match the chosen session.`,
+            message: `name="${w.name}" promises a ${goalDistance} m test. text="${excerpt}" ${distanceFinding} that test. phase=${phase ?? 'unspecified'}. ${repair}${ctx.planWeekTask ? '' : ' If the assessed week focus or phase purpose promised a different test, reassess those fields to match the chosen session.'}`,
           });
         }
       }

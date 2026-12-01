@@ -116,6 +116,8 @@ import { ReviewDigestQueryService } from '@/review/review-digest-query.service';
 import { CoachBranchingService } from './coach-branching.service';
 import { buildActivityReviewGenerationContext } from './activity-coach-unified-input';
 import {
+  ACTIVITY_REVIEW_TASK_INSTRUCTIONS_REVISION,
+  buildActivityReviewTaskInstructions,
   compileActivityCoachMessages,
   formatActivityCoachCompiledPromptLog,
   validateActivityReviewMarkdown,
@@ -2027,6 +2029,7 @@ export class AiService {
           reviewId: prepared.review.id,
           evidenceHash: prepared.evidenceHash,
           systemContract,
+          instructionsRevision: ACTIVITY_REVIEW_TASK_INSTRUCTIONS_REVISION,
           ...(options?.callerManagedOperationId
             ? { operationId: options.callerManagedOperationId }
             : {}),
@@ -2039,14 +2042,11 @@ export class AiService {
       triggerRef: prepared.review.id,
       callerManagedOperationId: options?.callerManagedOperationId,
       allowWithoutConsent: options?.allowWithoutConsent,
-      instructions: [
-        'Review exactly one completed activity using the supplied server-owned contract and evidence.',
-        'The evidence snapshot is already complete for this task. Do not fetch a different activity and do not ask the athlete a question.',
-        'Follow the review contract below, but return the final Markdown through coach_task_submit_result instead of ordinary assistant text.',
-        'Submit result with shape: {"markdown":"complete athlete-facing Markdown review"}.',
-        `ACTIVITY_REVIEW_CONTRACT_BEGIN\n${systemContract}\nACTIVITY_REVIEW_CONTRACT_END`,
-        `ACTIVITY_EVIDENCE_BEGIN\n${activityEvidence}\nACTIVITY_EVIDENCE_END`,
-      ].join('\n\n'),
+      instructions: buildActivityReviewTaskInstructions({
+        systemContract,
+        activityEvidence,
+        lang: prepared.lang,
+      }),
       validateResult: (raw) => {
         const value =
           raw && typeof raw === 'object' && !Array.isArray(raw)
