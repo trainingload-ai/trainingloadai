@@ -84,6 +84,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/calendar/components/MobileCalendarDaySheet.test.tsx",
       "src/components/plan/rolling-plan-window-export.test.tsx",
       "src/lib/rolling-plan.test.ts",
+      "src/lib/calendar-week-start.test.tsx",
       "src/components/plan/create-plan-mode-dialog.test.tsx",
       "src/components/plan/mobile-ai-plan-create-sheet.test.tsx",
       "src/lib/ai-plan-seed-prompt.test.ts",

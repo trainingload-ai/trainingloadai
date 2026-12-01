@@ -24,6 +24,7 @@ import {
 import { CompetitionImpactService } from '../../competition/competition-impact.service';
 import { PMCService } from '@/training-load/pmc.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import { calendarWeekContext, calendarWeekRange, type CalendarWeekStart } from '@shared/calendar-week';
 import type {
   CompetitionEventImpactAssessment,
   CompetitionImpactConstraint,
@@ -169,6 +170,7 @@ export type PlanExecutionContext = {
     tsb: number | null;
     currentWeekLoad: number | null;
     previousWeekLoad: number | null;
+    week?: ReturnType<typeof calendarWeekContext>;
     rolling7DayLoad: number;
     loadUnit: 'recorded_load_points';
     /** Compares completed days this week with the same weekdays last week. */
@@ -469,6 +471,7 @@ export class PlanExecutionContextService {
       (await this.loadUserTimezone(args.userId)) ??
       this.normalizeOptionalTimezone(args.timezone);
     const resolved = await this.resolveAnchor(args, timezone);
+    const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(args.userId);
     const anchorDate =
       resolved.anchorDate ||
       this.localDateYmd(new Date(), timezone) ||
@@ -496,6 +499,7 @@ export class PlanExecutionContextService {
       args,
       resolved,
       timezone,
+      calendarWeekStart,
       anchorDate,
       rows,
       recentEvents,
@@ -643,6 +647,7 @@ export class PlanExecutionContextService {
     args: BuildPlanExecutionContextArgs;
     resolved: ResolvedAnchor;
     timezone: string | null;
+    calendarWeekStart: CalendarWeekStart;
     anchorDate: string;
     rows: SnapshotRows;
     recentEvents: PlanExecutionContext['recentEvents'];
@@ -748,6 +753,7 @@ export class PlanExecutionContextService {
         anchorDate,
         rows.latestPmc,
         rows.pmcRows,
+        args.calendarWeekStart,
       ),
       recentEvents: args.recentEvents,
       competitionContext: args.competitionContext,
@@ -1201,8 +1207,9 @@ export class PlanExecutionContextService {
     anchorDate: string,
     latestPmc: { CTL: number; ATL: number; TSB: number } | null,
     rows: Array<{ date: Date; dailyValue: number }>,
+    calendarWeekStart: CalendarWeekStart,
   ): PlanExecutionContext['recentLoad'] {
-    const week = this.weekLoad(anchorDate, rows);
+    const week = this.weekLoad(anchorDate, rows, calendarWeekStart);
     const dailyLoadLast7d = this.dailyLoadLast7d(anchorDate, rows);
     const activeDays = rows
       .filter((row) => this.dayDiff(ymdFromDate(row.date), anchorDate) <= 13)
@@ -1213,6 +1220,7 @@ export class PlanExecutionContextService {
       tsb: roundNumber(latestPmc?.TSB),
       currentWeekLoad: week.current,
       previousWeekLoad: week.previous,
+      week: calendarWeekContext(anchorDate, calendarWeekStart),
       rolling7DayLoad: Math.round(dailyLoadLast7d.reduce((sum, value) => sum + value, 0) * 10) / 10,
       loadUnit: 'recorded_load_points',
       ...(week.changePercent !== undefined
@@ -1223,23 +1231,20 @@ export class PlanExecutionContextService {
     };
   }
 
-  /**
-   * 周一到周日的周负荷。current 是锚点所在周（含未来几天的已有 PMC），previous 是上一整周。
-   */
+  /** Calendar-week loads use the account boundary; PMC rows remain UTC civil-date keys. */
   private weekLoad(
     anchorDate: string,
     rows: Array<{ date: Date; dailyValue: number }>,
+    calendarWeekStart: CalendarWeekStart,
   ): { current: number; previous: number; changePercent?: number } {
     const anchor = scheduledDateFromCalendar(anchorDate);
-    const day = anchor.getUTCDay() || 7;
-    const currentStart = new Date(anchor.getTime());
-    currentStart.setUTCDate(currentStart.getUTCDate() - (day - 1));
-    const currentEnd = new Date(currentStart.getTime());
-    currentEnd.setUTCDate(currentEnd.getUTCDate() + 6);
-    const previousStart = new Date(currentStart.getTime());
-    previousStart.setUTCDate(previousStart.getUTCDate() - 7);
-    const previousEnd = new Date(currentStart.getTime());
-    previousEnd.setUTCDate(previousEnd.getUTCDate() - 1);
+    const currentRange = calendarWeekRange(anchorDate, calendarWeekStart);
+    const previousRange = calendarWeekRange(anchorDate, calendarWeekStart, -1);
+    const currentStart = scheduledDateFromCalendar(currentRange.from);
+    const currentEnd = scheduledDateFromCalendar(currentRange.to);
+    const day = this.dayDiff(currentRange.from, anchorDate) + 1;
+    const previousStart = scheduledDateFromCalendar(previousRange.from);
+    const previousEnd = scheduledDateFromCalendar(previousRange.to);
     const previousCutoff = new Date(anchor.getTime());
     previousCutoff.setUTCDate(previousCutoff.getUTCDate() - 7);
     let current = 0;

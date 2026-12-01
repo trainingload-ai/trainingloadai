@@ -15,18 +15,19 @@ export default function SettingsBootstrap() {
   const locale = useLocale();
   const { data: session, isPending: sessionPending } = useViewerSession();
   const publicDemo = usePublicDemo();
-  const initializedRef = useRef(false);
+  const initializedRef = useRef<string | null>(null);
   const syncedLocaleRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (publicDemo.loading || initializedRef.current) return;
-    initializedRef.current = true;
-    if (publicDemo.active) return;
+    const userId = session?.user?.id;
+    if (publicDemo.loading || publicDemo.active || sessionPending || !userId || initializedRef.current === userId) return;
+    initializedRef.current = userId;
     // Load user settings into the global store and log errors for fault tolerance
-    loadSettings().catch((err) => {
+    loadSettings({ throwOnError: true }).catch((err) => {
+      initializedRef.current = null;
       console.error("Failed to load settings on bootstrap:", err);
     });
-  }, [loadSettings, publicDemo.active, publicDemo.loading]);
+  }, [loadSettings, publicDemo.active, publicDemo.loading, session?.user?.id, sessionPending]);
 
   useEffect(() => {
     if (

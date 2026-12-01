@@ -3380,7 +3380,7 @@
     "chartXaxis": "Standard-X-Achse des Diagramms",
     "chartXaxisDescription": "Wählen Sie Distanz oder Zeit als Standard-X-Achse",
     "calendarWeekStart": "Wochenbeginn",
-    "calendarWeekStartDescription": "Wähle den ersten Wochentag im Kalender.",
+    "calendarWeekStartDescription": "Kalender und Coach verwenden denselben Wochenbeginn.",
     "calendarWeekStartOptions": {
       "monday": "Montag",
       "sunday": "Sonntag"

@@ -2,6 +2,10 @@ import { create } from "zustand";
 import { Time } from "@/components/DateSelector/types";
 import dayjs from "dayjs";
 import { getUserSettings, updateUserSetting } from "@/api/settings";
+import { isCalendarWeekStart } from "@shared/calendar-week";
+import { readStoredCalendarWeekStart, saveCalendarWeekStart } from "@/lib/calendar-week-start";
+
+let calendarPreferenceRevision = 0;
 
 type TimeBucket = "minute" | "hour" | "day" | "week" | "month";
 export type SportType = "all" | "RUN" | "CYCLING" | "SWIM";
@@ -109,7 +113,7 @@ type Store = {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   // API methods for settings
-  loadSettings: () => Promise<void>;
+  loadSettings: (options?: { throwOnError?: boolean }) => Promise<void>;
   updateSetting: (category: string, value: string) => Promise<void>;
 };
 
@@ -496,9 +500,25 @@ export const useStore = create<Store>((set) => ({
   timeFormat: "24h",
   setTimeFormat: (timeFormat: TimeFormat) => set({ timeFormat }),
   // API methods for settings
-  loadSettings: async () => {
+  loadSettings: async (options) => {
+    const revision = calendarPreferenceRevision;
     try {
       const settings = await getUserSettings();
+      // A newer calendar setting write owns the browser snapshot.
+      if (revision === calendarPreferenceRevision) {
+        if (isCalendarWeekStart(settings?.CALENDAR_WEEK_START)) {
+          saveCalendarWeekStart(settings.CALENDAR_WEEK_START);
+        } else if (readStoredCalendarWeekStart() === "sunday") {
+          // Preserve the pre-account browser preference on the first upgrade.
+          await updateUserSetting("calendar_week_start", "sunday", { onlyIfUnset: true });
+          const current = await getUserSettings();
+          if (revision === calendarPreferenceRevision && isCalendarWeekStart(current?.CALENDAR_WEEK_START)) {
+            saveCalendarWeekStart(current.CALENDAR_WEEK_START);
+          }
+        } else {
+          saveCalendarWeekStart("monday");
+        }
+      }
       set({
         systemUnit:
           (settings?.UNIT_SYSTEM as "metric" | "imperial") || "metric",
@@ -509,9 +529,12 @@ export const useStore = create<Store>((set) => ({
       });
     } catch (error) {
       console.error("Failed to load settings:", error);
+      if (options?.throwOnError) throw error;
     }
   },
   updateSetting: async (category, value) => {
+    const calendarWrite = category === "calendar_week_start";
+    if (calendarWrite) calendarPreferenceRevision++;
     try {
       await updateUserSetting(category, value);
       // Update local state based on category
@@ -525,10 +548,14 @@ export const useStore = create<Store>((set) => ({
         set({ chartXaxis: value as ChartXaxis });
       } else if (category === "time_format") {
         set({ timeFormat: value as TimeFormat });
+      } else if (category === "calendar_week_start" && isCalendarWeekStart(value)) {
+        saveCalendarWeekStart(value);
       }
     } catch (error) {
       console.error("Failed to update setting:", error);
       throw error;
+    } finally {
+      if (calendarWrite) calendarPreferenceRevision++;
     }
   },
 }));

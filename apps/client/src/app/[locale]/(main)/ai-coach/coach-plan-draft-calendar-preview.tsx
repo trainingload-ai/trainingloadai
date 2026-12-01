@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -12,6 +13,7 @@ import { useTranslations } from "next-intl";
 import {
   projectPlanCalendar,
   addCalendarDays,
+  calendarIsoWeekday,
   type CalendarIsoWeekday,
   type ScheduleConstraints,
 } from "@shared/plan-calendar";
@@ -25,6 +27,7 @@ import {
 } from "@/lib/coach-plan-draft";
 import { sanitizeHtmlForBrowser } from "@/lib/browser-sanitize-html";
 import { cn } from "@/lib/utils";
+import { useCalendarIsoWeekStart } from "@/lib/calendar-week-start";
 import type { WorkoutExpressionSportType } from "@/components/plan/workout-expression-codec";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
@@ -86,7 +89,14 @@ function PendingDay({ active }: { active: boolean }) {
 
 type WorkoutRow = CoachPlanDraft["workouts"][number];
 type Cell = WorkoutRow[];
-type WorkoutPosition = { week: number; day: number; workoutIndex: number };
+type LocalWorkoutSelection = {
+  weekIndex: number;
+  dayIndex: number;
+  workoutIndex: number;
+};
+function workoutPositionKey(workout: WorkoutRow, workoutIndex: number) {
+  return `${workout.weekIndex}-${workout.dayIndex}-${workoutIndex}`;
+}
 export type PlanCalendarWorkoutSelection = {
   key: string | null;
   onChange: (key: string | null) => void;
@@ -213,7 +223,7 @@ export function CoachPlanDraftCalendarPreview({
   className,
   startDate,
   calendarTimeZone = "UTC",
-  firstDayOfWeek = 1,
+  firstDayOfWeek: firstDayOfWeekOverride,
   scheduleConstraints,
   responsiveToContainer = false,
   allowRemoteWorkoutDetails = true,
@@ -226,22 +236,48 @@ export function CoachPlanDraftCalendarPreview({
   completedThroughWeek,
   generationPresentation,
 }: Props) {
+  const preferredFirstDayOfWeek = useCalendarIsoWeekStart();
+  const firstDayOfWeek = firstDayOfWeekOverride ?? preferredFirstDayOfWeek;
   const t = useTranslations("AiCoachPage.planDraft");
   const rollingT = useTranslations("RollingPlan");
   const tStrength = useTranslations("WorkoutEditor.strength.preview");
   const calendarRef = useRef<HTMLDivElement | null>(null);
-  const returnFocusRef = useRef<HTMLButtonElement | null>(null);
-  const [localPicked, setLocalPicked] = useState<WorkoutPosition | null>(null);
-  const [activeWeek, setActiveWeek] = useState(
-    acceptedPlanCalendarWeekIndex(
-      completedThroughWeek ?? 0,
-      startDate,
-      firstDayOfWeek,
-      draft.workouts,
+  const returnFocusKeyRef = useRef<string | null>(null);
+  const [localPicked, setLocalPicked] = useState<LocalWorkoutSelection | null>(
+    null,
+  );
+  const weekStartOffset = startDate
+    ? (calendarIsoWeekday(startDate) - firstDayOfWeek + 7) % 7
+    : 0;
+  const [activePlanDay, setActivePlanDay] = useState(() =>
+    Math.max(
+      0,
+      acceptedPlanCalendarWeekIndex(
+        completedThroughWeek ?? 0,
+        startDate,
+        firstDayOfWeek,
+        draft.workouts,
+      ) *
+        7 -
+        weekStartOffset,
     ),
+  );
+  const activeWeek = Math.floor((activePlanDay + weekStartOffset) / 7);
+  const setActiveWeek = useCallback(
+    (week: number | ((current: number) => number)) => {
+      setActivePlanDay((day) => {
+        const next =
+          typeof week === "function"
+            ? week(Math.floor((day + weekStartOffset) / 7))
+            : week;
+        return Math.max(0, next * 7 - weekStartOffset);
+      });
+    },
+    [weekStartOffset],
   );
   const previousCompletedWeek = useRef(completedThroughWeek);
   const following = generationPresentation?.following;
+  const previousFirstDayOfWeek = useRef(firstDayOfWeek);
   const previousFollowing = useRef(following);
   const [reveal, setReveal] = useState({
     completed: completedThroughWeek,
@@ -272,7 +308,11 @@ export function CoachPlanDraftCalendarPreview({
   }, [reveal.completed]);
   useEffect(() => {
     const previous = previousCompletedWeek.current;
-    if (following === true && previousFollowing.current === false) {
+    if (
+      following === true &&
+      (previousFollowing.current === false ||
+        previousFirstDayOfWeek.current !== firstDayOfWeek)
+    ) {
       setActiveWeek(
         acceptedPlanCalendarWeekIndex(
           completedThroughWeek ?? 0,
@@ -305,19 +345,18 @@ export function CoachPlanDraftCalendarPreview({
       );
     previousCompletedWeek.current = completedThroughWeek;
     previousFollowing.current = following;
+    previousFirstDayOfWeek.current = firstDayOfWeek;
   }, [
     completedThroughWeek,
     startDate,
     firstDayOfWeek,
     draft.workouts,
     following,
+    setActiveWeek,
   ]);
   const [safeDescriptionHtml, setSafeDescriptionHtml] = useState("");
 
-  useEffect(
-    () => setLocalPicked(null),
-    [startDate, calendarTimeZone, firstDayOfWeek, draft],
-  );
+  useEffect(() => setLocalPicked(null), [startDate, calendarTimeZone, draft]);
 
   useEffect(() => {
     const raw = draft.description?.trim();
@@ -374,30 +413,48 @@ export function CoachPlanDraftCalendarPreview({
   );
   const displayedWeek = Math.min(activeWeek, Math.max(0, grid.length - 1));
   const selectedWorkoutKey = workoutSelection?.key;
-  const controlledPicked = useMemo(() => {
-    if (!selectedWorkoutKey) return null;
+  const picked = useMemo(() => {
+    if (!selectedWorkoutKey && (workoutSelection || !localPicked)) return null;
     for (const [week, days] of grid.entries()) {
       for (const [day, workouts] of days.entries()) {
-        const workoutIndex = workouts.findIndex(
-          (workout) => draftWorkoutOrdinalKey(workout) === selectedWorkoutKey,
+        const workoutIndex = workouts.findIndex((workout, index) =>
+          workoutSelection
+            ? draftWorkoutOrdinalKey(workout) === selectedWorkoutKey
+            : workout.weekIndex === localPicked?.weekIndex &&
+              workout.dayIndex === localPicked.dayIndex &&
+              index === localPicked.workoutIndex,
         );
         if (workoutIndex !== -1) return { week, day, workoutIndex };
       }
     }
     return null;
-  }, [grid, selectedWorkoutKey]);
-  const picked = workoutSelection ? controlledPicked : localPicked;
-  function pickWorkout(
-    button: HTMLButtonElement,
-    workout: WorkoutRow,
-    position: WorkoutPosition,
-  ) {
-    returnFocusRef.current = button;
+  }, [grid, selectedWorkoutKey, workoutSelection, localPicked]);
+  function pickWorkout(workout: WorkoutRow, workoutIndex: number) {
+    returnFocusKeyRef.current = workoutPositionKey(workout, workoutIndex);
+    setActivePlanDay((workout.weekIndex - 1) * 7 + workout.dayIndex - 1);
     if (workoutSelection) {
       workoutSelection.onChange(draftWorkoutOrdinalKey(workout));
     } else {
-      setLocalPicked(position);
+      setLocalPicked({
+        weekIndex: workout.weekIndex,
+        dayIndex: workout.dayIndex,
+        workoutIndex,
+      });
     }
+  }
+  function findWorkoutButton(key: string | null) {
+    const buttons = calendarRef.current?.querySelectorAll<HTMLButtonElement>(
+      "button[data-workout-position]",
+    );
+    if (!key || !buttons) return null;
+    for (const button of buttons) {
+      if (
+        button.dataset.workoutPosition === key &&
+        button.getClientRects().length > 0
+      )
+        return button;
+    }
+    return null;
   }
   const weekLabel = (week: number) =>
     t("weekLabel", { week: weekOffset + week + 1 });
@@ -598,14 +655,14 @@ export function CoachPlanDraftCalendarPreview({
                                 data-workout-key={draftWorkoutOrdinalKey(
                                   workout,
                                 )}
+                                data-workout-position={workoutPositionKey(
+                                  workout,
+                                  workoutIndex,
+                                )}
                                 aria-pressed={selected}
                                 aria-label={`${workout.name?.trim() || workout.sportType?.trim() || "—"} · S${ordinal}${calendar ? ` · ${dateAt(displayedWeek, day)?.date}` : ""}`}
-                                onClick={(event) => {
-                                  pickWorkout(event.currentTarget, workout, {
-                                    week: displayedWeek,
-                                    day,
-                                    workoutIndex,
-                                  });
+                                onClick={() => {
+                                  pickWorkout(workout, workoutIndex);
                                 }}
                                 className={cn(
                                   "min-h-11 w-full touch-manipulation select-none rounded-lg bg-muted/55 px-2.5 py-2 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-neutral-200/75 active:scale-[0.985] active:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-muted/75 dark:active:bg-muted/90",
@@ -671,9 +728,7 @@ export function CoachPlanDraftCalendarPreview({
                         pendingContent()
                       ) : (
                         <span className="min-h-11 flex-1 content-center text-sm text-muted-foreground/70">
-                          {pendingAt(displayedWeek, day)
-                            ? null
-                            : t("rest")}
+                          {pendingAt(displayedWeek, day) ? null : t("rest")}
                         </span>
                       )}
                     </CalendarDayContent>
@@ -775,14 +830,14 @@ export function CoachPlanDraftCalendarPreview({
                                   data-workout-key={draftWorkoutOrdinalKey(
                                     workout,
                                   )}
+                                  data-workout-position={workoutPositionKey(
+                                    workout,
+                                    workoutIndex,
+                                  )}
                                   aria-pressed={selected}
                                   aria-label={`${workout.name?.trim() || workout.sportType?.trim() || "—"} · S${ordinal}${calendar ? ` · ${dateAt(week, day)?.date}` : ""}`}
-                                  onClick={(event) => {
-                                    pickWorkout(event.currentTarget, workout, {
-                                      week,
-                                      day,
-                                      workoutIndex,
-                                    });
+                                  onClick={() => {
+                                    pickWorkout(workout, workoutIndex);
                                   }}
                                   className={cn(
                                     "touch-manipulation select-none rounded-md bg-neutral-200/70 px-1.5 py-1 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-neutral-300/70 active:scale-[0.985] active:bg-neutral-300 focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/50 dark:hover:bg-muted/70 dark:active:bg-muted/90",
@@ -903,29 +958,17 @@ export function CoachPlanDraftCalendarPreview({
           const workout = selectedWorkouts?.[0];
           if (showWorkoutPanel && picked && workout) {
             setActiveWeek(picked.week);
-            const key = draftWorkoutOrdinalKey(workout);
+            const key = workoutPositionKey(workout, picked.workoutIndex);
             requestAnimationFrame(() => {
-              const buttons =
-                calendarRef.current?.querySelectorAll<HTMLButtonElement>(
-                  "button[data-workout-key]",
-                );
-              if (!buttons) return;
-              for (const button of buttons) {
-                if (
-                  button.dataset.workoutKey === key &&
-                  button.getClientRects().length > 0
-                ) {
-                  button.focus();
-                  break;
-                }
-              }
+              findWorkoutButton(key)?.focus();
             });
           }
         }}
         onCloseAutoFocus={(event) => {
-          if (returnFocusRef.current?.isConnected) {
+          const button = findWorkoutButton(returnFocusKeyRef.current);
+          if (button) {
             event.preventDefault();
-            returnFocusRef.current.focus();
+            button.focus();
           }
         }}
         workouts={selectedWorkouts ?? []}

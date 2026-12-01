@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { useChat, type UseChatHelpers } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { useStore } from "@/lib/store";
 import { z } from "zod";
 import { isCoachPlanGeneration } from "@shared/coach-plan-generation";
 import {
@@ -268,6 +269,7 @@ export function CoachRuntimeProvider({
         if (!activeSid) {
           return new Response("Unauthorized", { status: 401 });
         }
+        await useStore.getState().loadSettings({ throwOnError: true });
         const url = new URL(
           typeof input === "string"
             ? input

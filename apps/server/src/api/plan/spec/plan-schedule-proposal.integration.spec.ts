@@ -5,6 +5,8 @@ import { PrismaClient } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ActivityAiReviewService } from '@/api/activity/activity-ai-review.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
+import { UserQueryService } from '@/api/user/user-query.service';
+import { UserIdentityRepository } from '@/api/user/persistence/user-identity.repository';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { CoachReviewContextService } from '@/review/coach-review-context.service';
 import { ReviewDigestContextService } from '@/review/review-digest-context.service';
@@ -904,7 +906,8 @@ describe('remaining schedule / PostgreSQL', () => {
     const execution = new PlanExecutionContextService(
       prisma as never, pmc, undefined as never, f.users,
       plans, workouts,
-      new CoachContextRepository(prisma as never), activityRead, undefined as never,
+      new CoachContextRepository(prisma as never), activityRead,
+      new UserQueryService(new UserIdentityRepository(prisma as never)),
     );
     const reviews = new CoachReviewContextService(
       f.query, activityRead, loads, pmc, profiles, f.codecs,

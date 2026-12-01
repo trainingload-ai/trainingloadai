@@ -24,6 +24,7 @@ import timezone = require('dayjs/plugin/timezone');
 import isoWeek = require('dayjs/plugin/isoWeek');
 import { round } from 'lodash';
 import { isCalendarDate } from '@shared/plan-calendar';
+import { calendarWeekContext, calendarWeekRange } from '@shared/calendar-week';
 import { formatPaceSeconds } from '@shared/vdot';
 import { ActivityService } from '@/api/activity/activity.service';
 import { ActivityQueryService } from '@/api/activity/activity-query.service';
@@ -1101,6 +1102,9 @@ export class CoachToolsService {
 
     return {
       unixMs: instant.getTime(),
+      ...calendarWeekContext(athleteLocalToday, ctx.calendarWeekStart ?? (userId
+        ? await ctx.userService.getPreferredCalendarWeekStart?.(userId) ?? 'monday'
+        : 'monday')),
       athleteTimezone,
       athleteLocalToday,
       serverTimezone,
@@ -2501,12 +2505,15 @@ export class CoachToolsService {
     }
 
     if (this.trainingInsights) {
-      return this.trainingInsights.getSnapshot({ userId, ...input });
+      return this.trainingInsights.getSnapshot({ userId, ...input,
+        asOf: input?.asOf ?? ctx.currentTurnCalendar?.date,
+        calendarWeekStart: ctx.calendarWeekStart });
     }
 
-    const asOf = input?.asOf
-      ? dayjs(input.asOf).startOf('day')
-      : dayjs().startOf('day');
+    const athleteTimezone = ctx.currentTurnCalendar?.timezone ??
+      await ctx.userService?.getPreferredTimezone?.(userId) ?? 'UTC';
+    const asOf = dayjs.utc(input?.asOf ?? ctx.currentTurnCalendar?.date ??
+      dayjs(ctx.currentTurnStartedAt).tz(athleteTimezone).format('YYYY-MM-DD'));
     if (!asOf.isValid()) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2529,7 +2536,7 @@ export class CoachToolsService {
     const records = pmcRecords.map((r) => {
       const load = Number(r[loadField] ?? 0);
       return {
-        date: dayjs(r.date).startOf('day'),
+        date: dayjs.utc(r.date).startOf('day'),
         load: Number.isFinite(load) ? load : 0,
         ATL: typeof r.ATL === 'number' ? r.ATL : undefined,
         CTL: typeof r.CTL === 'number' ? r.CTL : undefined,
@@ -2553,7 +2560,7 @@ export class CoachToolsService {
     };
 
     const lastRecord = records.at(-1);
-    const currentWeekStart = asOf.startOf('isoWeek');
+    const currentWeekStart = dayjs.utc(calendarWeekRange(asOf.format('YYYY-MM-DD'), ctx.calendarWeekStart).from);
     const previousWeekStart = currentWeekStart.subtract(1, 'week');
     const previousWeekEnd = currentWeekStart.subtract(1, 'day').endOf('day');
     const currentWeekLoad = round(
@@ -2690,9 +2697,10 @@ export class CoachToolsService {
       });
     }
 
-    const anchor = input?.asOf
-      ? dayjs(input.asOf).startOf('day')
-      : dayjs().startOf('day');
+    const athleteTimezone = ctx.currentTurnCalendar?.timezone ??
+      await ctx.userService.getPreferredTimezone(userId) ?? 'UTC';
+    const anchor = dayjs.utc(input?.asOf ?? ctx.currentTurnCalendar?.date ??
+      dayjs().tz(athleteTimezone).format('YYYY-MM-DD'));
     if (!anchor.isValid()) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2708,18 +2716,15 @@ export class CoachToolsService {
     const excludedCurrentWeek = input?.excludeCurrentWeek !== false;
     const sportType = this.normalizeSportType(input?.sportType);
     const loadField = this.getPmcLoadField(sportType);
-    const lastWeekStart = excludedCurrentWeek
-      ? anchor.startOf('isoWeek').subtract(1, 'week')
-      : anchor.startOf('isoWeek');
-    const rangeStart = lastWeekStart
-      .subtract(weeks - 1, 'week')
-      .startOf('isoWeek');
-    const rangeEnd = lastWeekStart.endOf('isoWeek');
+    const lastWeekStart = dayjs.utc(calendarWeekRange(anchor.format('YYYY-MM-DD'),
+      ctx.calendarWeekStart, excludedCurrentWeek ? -1 : 0).from);
+    const rangeStart = lastWeekStart.subtract(weeks - 1, 'week');
+    const rangeEnd = lastWeekStart.add(6, 'day').endOf('day');
     const weekRanges = Array.from({ length: weeks }, (_, index) => {
-      const start = rangeStart.add(index, 'week').startOf('isoWeek');
+      const start = rangeStart.add(index, 'week');
       return {
         start,
-        end: start.endOf('isoWeek'),
+        end: start.add(6, 'day').endOf('day'),
       };
     });
 
@@ -2731,8 +2736,8 @@ export class CoachToolsService {
         where: readyActivityWhere({
           userId,
           startTime: {
-            gte: rangeStart.toDate(),
-            lte: rangeEnd.toDate(),
+            gte: dayjs.tz(rangeStart.format('YYYY-MM-DD'), athleteTimezone).toDate(),
+            lte: dayjs.tz(rangeEnd.format('YYYY-MM-DD'), athleteTimezone).endOf('day').toDate(),
           },
           ...(sportType ? { sportType } : {}),
         }),
@@ -2761,8 +2766,8 @@ export class CoachToolsService {
         return time >= startMs && time <= endMs;
       });
       const weekActivities = activities.filter((row) => {
-        const time = dayjs(row?.startTime).valueOf();
-        return time >= startMs && time <= endMs;
+        const date = dayjs(row?.startTime).tz(athleteTimezone).format('YYYY-MM-DD');
+        return date >= range.start.format('YYYY-MM-DD') && date <= range.end.format('YYYY-MM-DD');
       });
       const totalLoad = weekPmcRows.reduce(
         (sum, row) => sum + Number(row[loadField] ?? row.dailyValue ?? 0),
@@ -2951,7 +2956,7 @@ export class CoachToolsService {
       (await ctx.userService.getPreferredTimezone(userId)) ??
       'UTC';
     const anchorDate =
-      input?.asOf ?? dayjs().tz(athleteTimezone).format('YYYY-MM-DD');
+      input?.asOf ?? ctx.currentTurnCalendar?.date ?? dayjs().tz(athleteTimezone).format('YYYY-MM-DD');
     if (!isCalendarDate(anchorDate)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2959,17 +2964,15 @@ export class CoachToolsService {
           ctx.i18n.t('common.error.invalid_date_range') ?? 'Invalid date range',
       });
     }
-    const anchor = dayjs.utc(anchorDate);
-
     const weekOffset = Math.max(
       0,
       Math.floor(Number(input?.weekOffset ?? 0) || 0),
     );
     const sportType = this.normalizeSportType(input?.sportType);
     const loadField = this.getPmcLoadField(sportType);
-    const weekStart = anchor.subtract(weekOffset, 'week').startOf('isoWeek');
-    const weekEnd = weekStart.endOf('isoWeek');
-    const previousWeekStart = weekStart.subtract(1, 'week').startOf('isoWeek');
+    const weekStart = dayjs.utc(calendarWeekRange(anchorDate, ctx.calendarWeekStart, -weekOffset).from);
+    const weekEnd = weekStart.add(6, 'day').endOf('day');
+    const previousWeekStart = weekStart.subtract(1, 'week');
     const previousWeekEnd = weekStart.subtract(1, 'day').endOf('day');
     const activityWeekBounds = (from: dayjs.Dayjs, to: dayjs.Dayjs) => ({
       gte: dayjs.tz(from.format('YYYY-MM-DD'), athleteTimezone).toDate(),
@@ -3163,7 +3166,7 @@ export class CoachToolsService {
     return {
       sportType,
       loadField,
-      anchorDate: anchor.format('YYYY-MM-DD'),
+      anchorDate,
       week: {
         from: weekStart.format('YYYY-MM-DD'),
         to: weekEnd.format('YYYY-MM-DD'),
@@ -3415,10 +3418,7 @@ export class CoachToolsService {
       { dailyValueSum: number; last?: PMCData }
     >();
     for (const r of records) {
-      const key = dayjs(r.date)
-        .startOf('week')
-        .add(1, 'day')
-        .format('YYYY-MM-DD');
+      const key = calendarWeekRange(dayjs.utc(r.date).format('YYYY-MM-DD'), ctx.calendarWeekStart).from;
       const prev = buckets.get(key) ?? { dailyValueSum: 0, last: undefined };
       prev.dailyValueSum += r.dailyValue ?? 0;
       prev.last = r;
@@ -3534,6 +3534,7 @@ export class CoachToolsService {
         userId,
         query,
         timezone: userTimezone,
+        calendarWeekStart: ctx.calendarWeekStart,
       });
     }
 
@@ -3548,6 +3549,7 @@ export class CoachToolsService {
         query,
         timezone: userTimezone,
         records,
+        calendarWeekStart: ctx.calendarWeekStart,
       });
     }
 
@@ -3586,6 +3588,7 @@ export class CoachToolsService {
         explicitLimit ?? MAX_TRAINING_ANALYSIS_ACTIVITIES,
       ),
       truncated: resourceTruncated,
+      calendarWeekStart: ctx.calendarWeekStart,
     });
   }
 

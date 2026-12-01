@@ -56,6 +56,7 @@ describe('athlete-relative-day', () => {
       timezone: 'America/Los_Angeles',
       athleteLocalToday: '2026-08-26',
       generatedAt: '2026-08-26T07:30:00.000Z',
+      calendarWeekStart: 'monday',
     });
     expect(now.toISOString().slice(0, 10)).toBe('2026-08-26');
 

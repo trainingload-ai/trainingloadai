@@ -9,6 +9,8 @@ import { UserQueryService } from '@/api/user/user-query.service';
 import { PMCService } from '@/training-load/pmc.service';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
 import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
+import { calendarWeekRange, type CalendarWeekStart } from '@shared/calendar-week';
+import { addCalendarDays } from '@shared/plan-calendar';
 
 dayjs.extend(isoWeek['default'] || isoWeek);
 dayjs.extend(utcPlugin['default'] || utcPlugin);
@@ -33,6 +35,7 @@ export class TrainingInsightQueryService {
     userId: string;
     asOf?: string;
     sportType?: string;
+    calendarWeekStart?: CalendarWeekStart;
   }) {
     const timezone = await this.timezone(args.userId);
     const asOf = args.asOf
@@ -44,8 +47,8 @@ export class TrainingInsightQueryService {
     const records = (
       await this.pmc.listRange(
         args.userId,
-        asOf.subtract(55, 'day').startOf('day').toDate(),
-        asOf.endOf('day').toDate(),
+        dayjs.utc(asOf.format('YYYY-MM-DD')).subtract(55, 'day').toDate(),
+        dayjs.utc(asOf.format('YYYY-MM-DD')).endOf('day').toDate(),
         { orderBy: 'asc' },
       )
     ).map((row) => ({
@@ -57,10 +60,10 @@ export class TrainingInsightQueryService {
     }));
 
     const window = (days: number, offsetDays = 0) => {
-      const end = asOf.subtract(offsetDays, 'day').startOf('day');
-      const start = end.subtract(days - 1, 'day');
+      const end = addCalendarDays(asOf.format('YYYY-MM-DD'), -offsetDays);
+      const start = addCalendarDays(end, -(days - 1));
       const selected = records.filter(
-        (row) => !row.date.isBefore(start) && !row.date.isAfter(end),
+        (row) => row.date.format('YYYY-MM-DD') >= start && row.date.format('YYYY-MM-DD') <= end,
       );
       const totalLoad = selected.reduce(
         (sum, row) => sum + (Number.isFinite(row.load) ? row.load : 0),
@@ -74,18 +77,21 @@ export class TrainingInsightQueryService {
     };
 
     const latest = records.at(-1);
-    const currentWeekStart = asOf.startOf('isoWeek');
+    const calendarWeekStart = args.calendarWeekStart ?? await this.users.getPreferredCalendarWeekStart(args.userId);
+    const currentWeek = calendarWeekRange(asOf.format('YYYY-MM-DD'), calendarWeekStart);
+    const previousWeek = calendarWeekRange(asOf.format('YYYY-MM-DD'), calendarWeekStart, -1);
     const currentWeekLoad = this.sum(
       records.filter(
         (row) =>
-          !row.date.isBefore(currentWeekStart) && !row.date.isAfter(asOf),
+          row.date.format('YYYY-MM-DD') >= currentWeek.from &&
+          row.date.format('YYYY-MM-DD') <= asOf.format('YYYY-MM-DD'),
       ),
     );
     const previousWeekLoad = this.sum(
       records.filter(
         (row) =>
-          !row.date.isBefore(currentWeekStart.subtract(1, 'week')) &&
-          row.date.isBefore(currentWeekStart),
+          row.date.format('YYYY-MM-DD') >= previousWeek.from &&
+          row.date.format('YYYY-MM-DD') <= previousWeek.to,
       ),
     );
     const [recent, plannedWorkouts] = await Promise.all([
@@ -136,6 +142,9 @@ export class TrainingInsightQueryService {
         ),
       },
       week: {
+        from: currentWeek.from,
+        to: currentWeek.to,
+        calendarWeekStart,
         currentLoad: currentWeekLoad,
         previousLoad: previousWeekLoad,
         delta: this.round(currentWeekLoad - previousWeekLoad, 1),
@@ -197,8 +206,8 @@ export class TrainingInsightQueryService {
     sportType?: string;
   }) {
     const timezone = await this.timezone(args.userId);
-    const from = dayjs.tz(args.from, timezone).startOf('day');
-    const to = dayjs.tz(args.to, timezone).endOf('day');
+    const from = dayjs.utc(args.from).startOf('day');
+    const to = dayjs.utc(args.to).endOf('day');
     if (!from.isValid() || !to.isValid() || to.isBefore(from)) {
       throw new Error('Invalid training load range');
     }
@@ -285,8 +294,8 @@ export class TrainingInsightQueryService {
 
   async getBreakdown(args: { userId: string; from: string; to: string }) {
     const timezone = await this.timezone(args.userId);
-    const from = dayjs.tz(args.from, timezone).startOf('day');
-    const to = dayjs.tz(args.to, timezone).endOf('day');
+    const from = dayjs.utc(args.from).startOf('day');
+    const to = dayjs.utc(args.to).endOf('day');
     if (!from.isValid() || !to.isValid() || to.isBefore(from)) {
       throw new Error('Invalid training breakdown range');
     }
@@ -527,8 +536,8 @@ export class TrainingInsightQueryService {
     const loadField = this.loadField(sportType);
     const rows = await this.pmc.listRange(
       args.userId,
-      from.toDate(),
-      asOf.endOf('day').toDate(),
+      dayjs.utc(from.format('YYYY-MM-DD')).toDate(),
+      dayjs.utc(asOf.format('YYYY-MM-DD')).endOf('day').toDate(),
       { orderBy: 'asc' },
     );
     const series = rows.map((row) => ({
@@ -569,10 +578,9 @@ export class TrainingInsightQueryService {
         storedDays: number;
       }
     >();
+    const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(args.userId);
     for (const point of series) {
-      const weekStart = dayjs(point.date)
-        .startOf('isoWeek')
-        .format('YYYY-MM-DD');
+      const weekStart = calendarWeekRange(point.date, calendarWeekStart).from;
       const bucket = weeks.get(weekStart) ?? {
         weekStart,
         load: 0,

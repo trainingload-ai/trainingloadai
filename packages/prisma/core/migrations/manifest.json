@@ -250,7 +250,12 @@
       "id": "0050_calendar_working_draft",
       "file": "0050_calendar_working_draft/migration.sql",
       "sha256": "d26f362acbeef6b9cbd2c3f02b2390bab08fffb9d2578a13c9eaf7e601dbd473"
+    },
+    {
+      "id": "0051_calendar_week_start",
+      "file": "0051_calendar_week_start/migration.sql",
+      "sha256": "aeaaefec06603fffa39f542bfe7330a31c73bb6542548c7463d08507ccd55451"
     }
   ],
-  "schemaChecksum": "7775f138db8ba4035aee5af7a801376a6eee9fa57cf9f4ee225d2dd249f6a8a3"
+  "schemaChecksum": "00178a9d728fb777970f6f92893d1afd4727d46dba591c08bee7fa28ff93a733"
 }

@@ -166,15 +166,16 @@ export function bucketForDate(
   date: Date,
   groupBy: TrainingAnalysisQuery['groupBy'],
   timezone: string,
+  calendarWeekStart: CalendarWeekStart = 'monday',
 ) {
   const local = dayjs(date).tz(timezone);
   if (groupBy === 'WEEK') {
-    const start = local.startOf('isoWeek');
+    const range = calendarWeekRange(local.format('YYYY-MM-DD'), calendarWeekStart);
     return {
-      key: start.format('YYYY-MM-DD'),
-      label: start.format('YYYY-MM-DD'),
-      start: start.format('YYYY-MM-DD'),
-      end: start.endOf('isoWeek').format('YYYY-MM-DD'),
+      key: range.from,
+      label: range.from,
+      start: range.from,
+      end: range.to,
     };
   }
   if (groupBy === 'MONTH') {
@@ -316,6 +317,7 @@ function summarizeActivities(
 export function buildActivityTrainingDataset(args: {
   query: TrainingAnalysisQuery;
   timezone: string;
+  calendarWeekStart?: CalendarWeekStart;
   activities: TrainingAggregateActivity[];
   truncated: boolean;
 }): TrainingDatasetV1 {
@@ -344,6 +346,7 @@ export function buildActivityTrainingDataset(args: {
         activity.startTime,
         args.query.groupBy,
         args.timezone,
+        args.calendarWeekStart,
       );
     })();
     const existing = buckets.get(bucket.key) ?? { ...bucket, rows: [] };
@@ -437,6 +440,7 @@ function summarizePmcBucket(
 export function buildPmcTrainingDataset(args: {
   query: TrainingAnalysisQuery;
   timezone: string;
+  calendarWeekStart?: CalendarWeekStart;
   records: PMCData[];
 }): TrainingDatasetV1 {
   assertTrainingAnalysisQuery(args.query);
@@ -475,6 +479,7 @@ export function buildPmcTrainingDataset(args: {
         record.date,
         args.query.groupBy,
         'UTC',
+        args.calendarWeekStart,
       );
       const existing = buckets.get(bucket.key) ?? { ...bucket, rows: [] };
       existing.rows.push(record);
@@ -643,3 +648,4 @@ export function isTrainingVisualizationView(
     value as TrainingVisualizationView,
   );
 }
+import { calendarWeekRange, type CalendarWeekStart } from '@shared/calendar-week';

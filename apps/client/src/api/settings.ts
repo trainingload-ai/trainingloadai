@@ -10,6 +10,7 @@ export interface UserSettings {
   THEME?: string;
   CHART_XAXIS?: string;
   TIME_FORMAT?: string;
+  CALENDAR_WEEK_START?: "monday" | "sunday";
   FITNESS_STATUS_LAYOUT?: string;
   AI_REVIEW_MODE?: string;
   ATHLETE_STATE_AUTO_ENABLED?: string;
@@ -76,10 +77,11 @@ export async function getUserSettings() {
 export async function updateUserSetting(
   category: string,
   value: string,
+  options?: { onlyIfUnset?: boolean },
 ): Promise<void> {
   await apiFetch(`/users/settings/${category}`, {
     method: "PUT",
-    body: JSON.stringify({ value }),
+    body: JSON.stringify({ value, ...options }),
   });
 }
 

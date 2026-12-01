@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /coach-(streaming|visual-states)\.spec\.ts/,
+  testMatch: /coach-(streaming|visual-states|calendar-week-start)\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,

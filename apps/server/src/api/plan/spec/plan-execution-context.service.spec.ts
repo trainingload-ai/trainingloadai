@@ -64,6 +64,7 @@ function workout(overrides: Record<string, unknown> = {}) {
 
 function createPrisma() {
   return {
+    userSetting: { findUnique: jest.fn(async () => null as { value: string } | null) },
     userBodyMetric: {
       findFirst: jest.fn<() => Promise<unknown>>(),
     },
@@ -227,6 +228,31 @@ describe('PlanExecutionContextService', () => {
       });
     },
   );
+
+  it('uses account weeks for execution advice and invalidates cached facts when the preference changes', async () => {
+    const prisma = createPrisma();
+    prisma.userBodyMetric.findFirst.mockResolvedValue({ value: 'Asia/Shanghai' });
+    prisma.plan.findFirst.mockResolvedValue(null);
+    prisma.coachContext.findUnique.mockResolvedValue(null);
+    prisma.planWorkout.findMany.mockResolvedValue([]);
+    prisma.activity.findMany.mockResolvedValue([]);
+    prisma.coachEvent.findMany.mockResolvedValue([]);
+    const service = createService(prisma, { pmc: createPmc({ daily: [
+      { date: date('2026-06-14'), dailyValue: 10 },
+      { date: date('2026-06-15'), dailyValue: 20 },
+    ] }) });
+    const input = { userId: 'u1', surface: 'HOME_TODAY' as const, anchorDate: '2026-06-15' };
+    const monday = await service.buildContext(input);
+    prisma.userSetting.findUnique.mockResolvedValue({ value: 'sunday' });
+    const sunday = await service.buildContext(input);
+    expect(monday.recentLoad).toMatchObject({ currentWeekLoad: 20, previousWeekLoad: 10 });
+    expect(sunday.recentLoad).toMatchObject({
+      currentWeekLoad: 30,
+      previousWeekLoad: 0,
+      week: { calendarWeekStart: 'sunday', currentWeek: { from: '2026-06-14', to: '2026-06-20' } },
+    });
+    expect(sunday.factHash).not.toBe(monday.factHash);
+  });
 
   it('builds a plan-aware home context with today, tomorrow, links, and load', async () => {
     const prisma = createPrisma();

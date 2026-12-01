@@ -71,7 +71,7 @@ type Output = {
 export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'training.weekSummary',
   description:
-    'Summarize one training week for the signed-in user, including load, ATL/CTL/TSB snapshot, session count, duration, distance, and comparison with the previous week.',
+    'Summarize one account calendar week in the athlete timezone using their saved first weekday (Monday or Sunday), including load, ATL/CTL/TSB snapshot, session count, duration, distance, and comparison with the previous calendar week. Use the returned exact dates rather than assuming ISO week boundaries.',
   cost: 'low',
   searchHint: 'weekly training summary this week last week load volume',
   isEnabled: async (ctx) => hasSignedInUser(ctx),

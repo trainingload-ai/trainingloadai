@@ -1,10 +1,12 @@
 import { activityCalendarYmdInZone } from '@/api/plan/plan-link-calendar.util';
 import { dayDiffByYmd, localDateYmd } from './ai-common.util';
+import { calendarWeekContext, type CalendarWeekStart } from '@shared/calendar-week';
 
 export type CoachPromptClock = {
   timezone: string;
   athleteLocalToday: string;
   generatedAt: string;
+  calendarWeekStart?: CalendarWeekStart;
 };
 
 export type AthleteRelativeDay = 'yesterday' | 'today' | 'tomorrow' | 'other';
@@ -45,9 +47,13 @@ export function athleteRelativeDay(
 }
 
 export async function resolveAthleteClock(args: {
-  userService: { getPreferredTimezone(userId: string): Promise<string | null> };
+  userService: {
+    getPreferredTimezone(userId: string): Promise<string | null>;
+    getPreferredCalendarWeekStart?(userId: string): Promise<CalendarWeekStart>;
+  };
   userId?: string | null;
   now?: Date;
+  calendarWeekStart?: CalendarWeekStart;
 }): Promise<CoachPromptClock> {
   const now = args.now ?? new Date();
   const timezone = args.userId
@@ -55,12 +61,26 @@ export async function resolveAthleteClock(args: {
     : 'UTC';
   return {
     timezone,
+    calendarWeekStart: args.calendarWeekStart ?? (args.userId
+      ? await args.userService.getPreferredCalendarWeekStart?.(args.userId) ?? 'monday'
+      : 'monday'),
     athleteLocalToday:
       localDateYmd(now, timezone) ??
       localDateYmd(now, 'UTC') ??
       now.toISOString().slice(0, 10),
     generatedAt: now.toISOString(),
   };
+}
+
+export function coachCalendarWeekPromptLines(clock: CoachPromptClock): string[] {
+  const calendar = calendarWeekContext(clock.athleteLocalToday, clock.calendarWeekStart);
+  return [
+    `- Athlete calendar week starts on ${calendar.calendarWeekStart}.`,
+    `- This week: ${calendar.currentWeek.from} through ${calendar.currentWeek.to}, inclusive.`,
+    `- Previous week: ${calendar.previousWeek.from} through ${calendar.previousWeek.to}, inclusive.`,
+    `- Next week: ${calendar.nextWeek.from} through ${calendar.nextWeek.to}, inclusive.`,
+    '- Resolve calendar-relative scheduling requests against these athlete-local ranges. A named ISO weekday keeps Monday=1 through Sunday=7; a plan-relative week/day is anchored to the agreed plan start date. Internal ISO generation windows are explicit date slices, not the athlete calendar week.',
+  ];
 }
 
 /**

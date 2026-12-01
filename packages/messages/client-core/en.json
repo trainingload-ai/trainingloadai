@@ -3703,7 +3703,7 @@
     "chartXaxis": "Default Chart X Axis",
     "chartXaxisDescription": "Choose Distance or Time as the default X axis",
     "calendarWeekStart": "Start of week",
-    "calendarWeekStartDescription": "Choose the first day shown in the calendar.",
+    "calendarWeekStartDescription": "Choose the first day of the week for your calendar and Coach.",
     "calendarWeekStartOptions": {
       "monday": "Monday",
       "sunday": "Sunday"

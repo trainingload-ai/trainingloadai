@@ -38,4 +38,12 @@ export class UserQueryService {
       where: { id },
     });
   }
+
+  async getPreferredCalendarWeekStart(userId: string): Promise<'monday' | 'sunday'> {
+    const setting = await this.settings().findUnique({
+      where: { userId_category: { userId, category: 'CALENDAR_WEEK_START' } },
+      select: { value: true },
+    });
+    return setting?.value === 'sunday' ? 'sunday' : 'monday';
+  }
 }

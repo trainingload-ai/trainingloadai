@@ -3472,7 +3472,7 @@
     "chartXaxis": "圖表預設 X 軸",
     "chartXaxisDescription": "揀圖表預設用距離或時間作為 X 軸",
     "calendarWeekStart": "每週起始日",
-    "calendarWeekStartDescription": "選擇日曆每週從哪一天開始。",
+    "calendarWeekStartDescription": "日曆和教練按同一週起始日理解本週與下週。",
     "calendarWeekStartOptions": {
       "monday": "週一",
       "sunday": "週日"

@@ -3379,7 +3379,7 @@
     "chartXaxis": "기본 차트 X축",
     "chartXaxisDescription": "기본 X축으로 거리 또는 시간을 선택합니다.",
     "calendarWeekStart": "한 주의 시작",
-    "calendarWeekStartDescription": "캘린더에 표시할 한 주의 첫 요일을 선택하세요.",
+    "calendarWeekStartDescription": "캘린더와 코치가 같은 주 시작 요일을 사용합니다.",
     "calendarWeekStartOptions": {
       "monday": "월요일",
       "sunday": "일요일"
