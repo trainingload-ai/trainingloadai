@@ -57,6 +57,15 @@ const nativePostgres = Boolean(process.env.PLAN_SYNC_TEST_NATIVE_POSTGRES_BIN);
 const realPostgres =
   nativePostgres || Boolean(process.env.CORE_MIGRATION_TEST_POSTGRES_URL);
 const concurrent = realPostgres ? it : it.skip;
+// The disposable Core database contains only the shared notification fields.
+const notificationSelect = {
+  id: true,
+  kind: true,
+  dedupeKey: true,
+  bodyMarkdown: true,
+  data: true,
+  cancelledAt: true,
+} satisfies Prisma.NotificationSelect;
 
 describe('durable user post-process coalescing', () => {
   let database: ChildProcess;
@@ -664,7 +673,7 @@ describe('durable user post-process coalescing', () => {
           analysisFailedActivities: 0,
         },
       });
-      expect(await db.notification.findMany()).toMatchObject([
+      expect(await db.notification.findMany({ select: notificationSelect })).toMatchObject([
         { kind: 'IMPORT_BATCH_PARTIAL_FAILED' },
       ]);
       expect(
@@ -1210,7 +1219,7 @@ describe('durable user post-process coalescing', () => {
       .toMatchObject({ processingStatus: 'READY', readyAt: now });
     expect(await db.activity.findUniqueOrThrow({ where: { id: legacyReady.activity.id } }))
       .toMatchObject({ processingStatus: 'ANALYZING', readyAt: now });
-    expect(await db.notification.findMany()).toEqual([
+    expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
       expect.objectContaining({
         kind: 'IMPORT_BATCH_PARTIAL_FAILED',
         dedupeKey: `import-batch:${row.batch.id}`,
@@ -1286,7 +1295,7 @@ describe('durable user post-process coalescing', () => {
       .toMatchObject({ status: 'FAILED', failedCount: 1, notificationSentAt: expect.any(Date) });
     expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: silent.batch.id } }))
       .toMatchObject({ status: 'PARTIAL_FAILED', notificationSentAt: expect.any(Date) });
-    expect(await db.notification.findMany()).toEqual([
+    expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
       expect.objectContaining({
         dedupeKey: `import-batch:${failed.batch.id}`,
         data: expect.objectContaining({ batchStatus: 'FAILED' }),
@@ -1331,6 +1340,7 @@ describe('durable user post-process coalescing', () => {
         data: { status: 'PARTIAL_FAILED', notificationSentAt: markerWritten ? now : null },
       });
       const previous = await db.notification.create({
+        select: { id: true },
         data: {
           userId: row.batch.userId,
           kind: 'IMPORT_BATCH_COMPLETED',
@@ -1340,7 +1350,7 @@ describe('durable user post-process coalescing', () => {
       });
       await scheduler().worker.drain();
       await scheduler().worker.drain();
-      expect(await db.notification.findMany()).toEqual([
+      expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
         expect.objectContaining({
           id: previous.id,
           kind: 'IMPORT_BATCH_PARTIAL_FAILED',
