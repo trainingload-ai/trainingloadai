@@ -1,5 +1,6 @@
 import { ACTIVITY_COACH_MARKDOWN_FORMAT } from './activity-coach.constants';
 import { CoachTaskResultValidationError } from './core/coach-task-result-error';
+import { coachReplyHasExpectedScript } from './core/coach-reply-script';
 import {
   appLocaleEnglishName,
   resolveSupportedLocale,
@@ -31,38 +32,14 @@ export function isActivityCoachMarkdownEnvelope(
   );
 }
 
-export function activityReviewHasExpectedScript(
-  markdown: string,
-  language: string,
-) {
+export function activityReviewHasExpectedScript(markdown: string, language: string) {
   const prose = markdown
     .replace(
       /^(?: {0,3}>.*| {0,3}(?:```|~~~)[^\n]*\n[\s\S]*?^ {0,3}(?:```|~~~)[^\n]*)$/gm,
       '',
     )
     .replace(/`[^`\n]+`|!?\[([^\]]+)\]\([^)]*\)/g, '$1');
-  const latin = (prose.match(/\p{Script=Latin}/gu) ?? []).length;
-  const han = (prose.match(/\p{Script=Han}/gu) ?? []).length;
-  const kana = (prose.match(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu) ?? [])
-    .length;
-  const hangul = (prose.match(/\p{Script=Hangul}/gu) ?? []).length;
-  const locale = resolveSupportedLocale(language);
-  // Only reject a clear script mismatch. Proper names and short quoted labels
-  // can legitimately use another script.
-  switch (locale) {
-    case 'zh':
-    case 'zh-hant':
-      return Math.max(latin, kana, hangul) < Math.max(15, han * 2);
-    case 'ja':
-      return (
-        (han + kana < 15 || kana > 0) &&
-        Math.max(latin, hangul) < Math.max(15, (han + kana) * 2)
-      );
-    case 'ko':
-      return Math.max(latin, han + kana) < Math.max(15, hangul * 2);
-    default:
-      return han + kana + hangul < Math.max(12, latin * 2);
-  }
+  return coachReplyHasExpectedScript(prose, language);
 }
 
 export function validateActivityReviewMarkdown(

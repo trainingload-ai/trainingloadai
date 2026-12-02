@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { AiUsageKind } from '@prisma/client';
 import { TODAY_SUGGESTION_INTENT_TYPES } from '@shared/ai-today-suggestion-contract';
+import { appLocaleEnglishName, resolveSupportedLocale } from '@/utils/locale.util';
 import { AiService } from '../ai.service';
 import { stableJson } from '../core/ai-common.util';
+import { CoachTaskResultValidationError } from '../core/coach-task-result-error';
 import {
   TODAY_SUGGESTION_DRAFT_LIMITS as LIMITS,
   TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT as SPARSE_ACTIVITY_COUNT,
+  todaySuggestionHasExpectedScript,
   validateTodaySuggestionDraftForProjection,
 } from './today-suggestion-draft.validator';
 import type {
@@ -35,7 +38,7 @@ const TRAINING_BASIS_INSTRUCTIONS = [
   '- No such workout and extra training is supported: return {"kind":"ADDITIONAL","reason":"<sentence>"} with preferredIntent CREATE_TODAY_WORKOUT and without OPEN_TODAY_WORKOUT in secondaryIntents.',
   '- Extra training is unsupported: recommend recovery/rest instead, with no trainingBasis.',
   `For ADDITIONAL, include one complete athlete-facing sentence in summary explicitly calling it optional additional training and explaining why it fits current load, available time and tomorrow's schedule, copy that exact sentence into reason, and never frame it as completing/restoring a moved course. The server requires reason to appear inside summary character for character, so write the sentence once (at most ${LIMITS.trainingBasisReason} characters) and paste it unchanged. Keep numbers out of that sentence and put durations or load figures in other sentences: a sentence whose numbers cannot be verified is removed from summary, and reason then no longer matches.`,
-  `Sparse history: when activityCoverage.readyCount is ${SPARSE_ACTIVITY_COUNT} or fewer, low recorded load is not evidence of readiness. Choose RECOVER or REST, or keep an easy optional session whose summary states the coverage limit and an explicit feel condition in the summary's language, such as "if you feel recovered", "如果你感觉恢复良好" or "wenn du dich erholt fühlst".`,
+  `Sparse history: when activityCoverage.readyCount is ${SPARSE_ACTIVITY_COUNT} or fewer, low recorded load is not evidence of readiness. Choose RECOVER or REST, or keep an easy optional session whose summary states the coverage limit and makes training explicitly conditional on feeling recovered. Express that condition in the requested output language; English example: "if you feel recovered".`,
 ].join('\n');
 
 const OUTPUT_LIMITS_INSTRUCTIONS = [
@@ -78,8 +81,17 @@ export class TodaySuggestionAgentService {
         `# Output\nWrite athlete-facing fields in locale ${projection.locale}. Submit exactly this shape:\n{"headline":"...","summary":"...","recommendation":{"kind":"TRAIN|RECOVER|REST|CHECK_IN|SYNC_DATA|ADJUST_PLAN|REVIEW_ACTIVITY","durationMinutes":30,"intensity":"VERY_EASY|EASY|MODERATE|HARD","details":["..."]},"confidence":"HIGH|MEDIUM|LOW","uncertainty":"optional","evidenceCodes":["..."],"preferredIntent":null,"secondaryIntents":["..."],"tags":["..."],"coachDecisionHandling":[]}\nFor TRAIN add "trainingBasis" in one of the two shapes from Training basis. durationMinutes, intensity, details and uncertainty are optional.\n${OUTPUT_LIMITS_INSTRUCTIONS}`,
         `SERVER_PROJECTION_BEGIN\n${stableJson(projection.lightContext)}\nSERVER_PROJECTION_END`,
       ].join('\n\n'),
-      validateResult: (raw) =>
-        validateTodaySuggestionDraftForProjection(raw, projection),
+      validateResult: (raw) => {
+        const draft = validateTodaySuggestionDraftForProjection(raw, projection);
+        if (!todaySuggestionHasExpectedScript(draft, projection.locale)) {
+          throw new CoachTaskResultValidationError(
+            'TODAY_SUGGESTION_OUTPUT_REJECTED_LANGUAGE',
+            'TODAY_SUGGESTION_LANGUAGE_MISMATCH',
+            `Rewrite the headline, summary, recommendation details and uncertainty in ${appLocaleEnglishName(resolveSupportedLocale(projection.locale))}. Retain the training facts, metric units and proper names.`,
+          );
+        }
+        return draft;
+      },
     });
     return {
       draft: result.result,
