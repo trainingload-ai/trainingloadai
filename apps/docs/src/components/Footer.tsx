@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Apple, ArrowRight, ArrowUpRight } from "lucide-react";
 import { withLocalePath } from "@/lib/locale-url";
 import { IOS_APP_STORE_URL } from "@/lib/app-links";
-import { FazierBadge } from "./FazierBadge";
+import { DirectoryBadgesMarquee } from "./DirectoryBadgesMarquee";
 
 type FooterLink = { href: string; title: string };
 
@@ -103,6 +103,7 @@ export async function Footer({ lang }: { lang: string }) {
 
   return (
     <footer className="bg-background px-4 pb-4 pt-4 md:px-6 md:pb-6">
+      <DirectoryBadgesMarquee />
       <div className="mx-auto grid max-w-[1440px] gap-8 rounded-feature bg-secondary px-5 py-8 text-foreground ring-1 ring-border/70 sm:px-8 md:py-10 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-12 xl:px-10">
         <div className="flex max-w-sm flex-col items-start">
           <Link
@@ -149,30 +150,6 @@ export async function Footer({ lang }: { lang: string }) {
               </span>
             </span>
           </a>
-          <a
-            href="https://startupfa.me/s/trainingloadai?utm_source=www.trainingload.ai"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 inline-flex max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-secondary"
-          >
-            <Image
-              src="https://startupfa.me/badge?t=small&theme=light"
-              alt="Trainingload.ai - Featured on Startup Fame"
-              width={240}
-              height={36}
-              unoptimized
-              className="h-auto max-w-full dark:hidden"
-            />
-            <Image
-              src="https://startupfa.me/badge?t=small&theme=dark"
-              alt="Trainingload.ai - Featured on Startup Fame"
-              width={240}
-              height={36}
-              unoptimized
-              className="hidden h-auto max-w-full dark:block"
-            />
-          </a>
-          <FazierBadge />
           <p className="mt-6 text-xs leading-5 text-muted-foreground">
             {t("copyright", { year })}
           </p>

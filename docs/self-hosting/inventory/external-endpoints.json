@@ -509,6 +509,34 @@
       ]
     },
     {
+      "host": "appalist.com",
+      "url": "https://appalist.com/ai/trainingload",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 31
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "appalist.com",
+      "url": "https://appalist.com/assets/images/badge.png",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 32
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "apps.apple.com",
       "url": "https://apps.apple.com/us/app/trainingload-ai/id6801523660",
       "references": [
@@ -546,6 +574,34 @@
         }
       ],
       "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "builtbyindies.com",
+      "url": "https://builtbyindies.com/badge/15768eea-7092-42d3-a7f5-e73680315535.svg",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 41
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "builtbyindies.com",
+      "url": "https://builtbyindies.com/products/trainingload-ai?utm_source=badge&utm_medium=embed&utm_campaign=live",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 40
+        }
+      ],
+      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -1040,8 +1096,8 @@
       "url": "https://fazier.com",
       "references": [
         {
-          "file": "apps/docs/src/components/FazierBadge.tsx",
-          "line": 17
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 22
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1054,7 +1110,7 @@
       "url": "https://fazier.com/api/v1/public/badges/launch_badges.svg?badge_type=launched&theme=neutral",
       "references": [
         {
-          "file": "apps/docs/src/components/FazierBadge.tsx",
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
           "line": 23
         }
       ],
@@ -1753,6 +1809,20 @@
       ]
     },
     {
+      "host": "mcpshelf.co",
+      "url": "https://mcpshelf.co/?utm_source=badge&utm_medium=referral",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 56
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "mcpus.coros.com",
       "url": "https://mcpus.coros.com",
       "references": [
@@ -2396,8 +2466,8 @@
       "url": "https://startupfa.me/badge?t=small&theme=dark",
       "references": [
         {
-          "file": "apps/docs/src/components/Footer.tsx",
-          "line": 167
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 14
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2410,8 +2480,8 @@
       "url": "https://startupfa.me/badge?t=small&theme=light",
       "references": [
         {
-          "file": "apps/docs/src/components/Footer.tsx",
-          "line": 159
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 13
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2424,8 +2494,36 @@
       "url": "https://startupfa.me/s/trainingloadai?utm_source=www.trainingload.ai",
       "references": [
         {
-          "file": "apps/docs/src/components/Footer.tsx",
-          "line": 153
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 12
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "startuptrusted.com",
+      "url": "https://startuptrusted.com?ref=trainingload.ai",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 62
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "startuptrusted.com",
+      "url": "https://startuptrusted.com/api/badge?type=top&style=light",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 63
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2561,6 +2659,34 @@
       "capability": "auth",
       "owners": [
         "scripts"
+      ]
+    },
+    {
+      "host": "tools.launchllama.co",
+      "url": "https://tools.launchllama.co/featured-badge-white.jpg?v=5",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 50
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "tools.launchllama.co",
+      "url": "https://tools.launchllama.co/products/trainingload-ai",
+      "references": [
+        {
+          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
+          "line": 49
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
       ]
     },
     {

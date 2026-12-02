@@ -1,0 +1,60 @@
+.viewport {
+  min-width: 0;
+  overflow: hidden;
+  padding-block: 0.5rem;
+}
+
+.track {
+  display: flex;
+}
+
+.group {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem 3rem;
+  padding-inline: 1rem;
+}
+
+.group[aria-hidden="true"] {
+  display: none;
+}
+
+.badge {
+  width: auto;
+  height: auto;
+  max-width: 15rem;
+  max-height: 2.5rem;
+}
+
+@keyframes scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .root .viewport:not(:focus-within) {
+    .track {
+      width: max-content;
+      min-width: 200%;
+      animation: scroll 32s linear infinite;
+    }
+
+    .group {
+      display: flex;
+      width: auto;
+      flex: 1 0 auto;
+      flex-wrap: nowrap;
+      justify-content: space-around;
+      gap: clamp(2rem, 6vw, 6rem);
+      padding-inline: clamp(1rem, 3vw, 3rem);
+    }
+  }
+
+  .root:hover .viewport:not(:focus-within) .track {
+    animation-play-state: paused;
+  }
+}
