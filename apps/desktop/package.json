@@ -1,7 +1,7 @@
 {
   "name": "@trainingloadai/desktop",
   "productName": "Trainingload.ai",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Trainingload.ai desktop self-host app",
   "private": true,
   "license": "AGPL-3.0-only",
