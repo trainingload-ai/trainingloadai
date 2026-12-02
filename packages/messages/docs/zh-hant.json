@@ -4392,6 +4392,18 @@
                 }
               ]
             }
+          },
+          "quickChart": {
+            "title": "20 分鐘測試平均功率 → FTP 與功率區間速查表",
+            "description": "常見 20 分鐘全力測試平均功率依標準 0.95 係數換算的預估 FTP，以及對應的 Coggan 二區有氧、甜區（88–94%）與四區閾值瓦數範圍。",
+            "caption": "20 分鐘測試平均功率換算 FTP 與騎乘功率區間速查表",
+            "headers": {
+              "twentyMin": "20 分鐘均功",
+              "ftp": "預估 FTP (×0.95)",
+              "zone2": "Z2 有氧 (56–75%)",
+              "sweetSpot": "甜區 SST (88–94%)",
+              "threshold": "Z4 閾值 (91–105%)"
+            }
           }
         },
         "levels": {
@@ -4517,7 +4529,8 @@
         "bandLabel": "功率體重比評級",
         "intensityCaption": "從恢復到高強度 · 百分比以 FTP 為基準",
         "switchZones": "切換區間",
-        "modelZonesTitle": "{model} 功率區間"
+        "modelZonesTitle": "{model} 功率區間",
+        "trackInApp": "在應用中追蹤 {ftp} W FTP"
       },
       "fileOption": {
         "summary": "可選：上傳騎乘檔案",
@@ -7399,6 +7412,12 @@
         },
         "rows": [
           {
+            "vdot": "35",
+            "fiveK": "26:59",
+            "threshold": "5:40–5:52/km · 9:07–9:27/mi",
+            "marathon": "4:16:06"
+          },
+          {
             "vdot": "38",
             "fiveK": "25:10",
             "threshold": "5:18–5:29/km · 8:32–8:51/mi",
@@ -7411,10 +7430,46 @@
             "marathon": "3:49:37"
           },
           {
+            "vdot": "45",
+            "fiveK": "21:49",
+            "threshold": "4:38–4:48/km · 7:27–7:43/mi",
+            "marathon": "3:28:16"
+          },
+          {
             "vdot": "50",
             "fiveK": "19:56",
             "threshold": "4:15–4:24/km · 6:51–7:05/mi",
             "marathon": "3:10:40"
+          },
+          {
+            "vdot": "54",
+            "fiveK": "18:40",
+            "threshold": "4:00–4:08/km · 6:26–6:40/mi",
+            "marathon": "2:58:40"
+          },
+          {
+            "vdot": "55",
+            "fiveK": "18:22",
+            "threshold": "3:56–4:04/km · 6:20–6:34/mi",
+            "marathon": "2:55:55"
+          },
+          {
+            "vdot": "60",
+            "fiveK": "17:03",
+            "threshold": "3:40–3:48/km · 5:54–6:07/mi",
+            "marathon": "2:43:22"
+          },
+          {
+            "vdot": "65",
+            "fiveK": "15:55",
+            "threshold": "3:26–3:33/km · 5:32–5:44/mi",
+            "marathon": "2:32:35"
+          },
+          {
+            "vdot": "70",
+            "fiveK": "14:56",
+            "threshold": "3:14–3:21/km · 5:13–5:24/mi",
+            "marathon": "2:23:13"
           }
         ],
         "examplesNote": "5 公里 25:00 在本頁是 VDOT 38.3。5 公里 20:00 是 VDOT 49.8，馬拉松等效成績約為 3:11:18。這些數字來自上面的公式，不是印刷版 VDOT 查表的翻印，因此和 V.O2 官方表可能差一兩分鐘。",
@@ -7724,7 +7779,8 @@
         "print": "列印",
         "share": "分享",
         "copy": "複製結果",
-        "copied": "已複製"
+        "copied": "已複製",
+        "trackInApp": "在應用中追蹤 VDOT {vdot}"
       }
     }
   },

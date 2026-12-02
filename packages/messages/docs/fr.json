@@ -4671,6 +4671,18 @@
                 }
               ]
             }
+          },
+          "quickChart": {
+            "title": "Tableau rapide : puissance 20 min vers FTP",
+            "description": "Puissances moyennes courantes sur 20 minutes converties avec le facteur 0,95, avec les zones Coggan Z2, Sweet Spot (88–94 %) et Seuil Z4.",
+            "caption": "Tableau de correspondance puissance 20 minutes, FTP et zones",
+            "headers": {
+              "twentyMin": "Moy. 20 min",
+              "ftp": "FTP (×0,95)",
+              "zone2": "Z2 Endurance (56–75 %)",
+              "sweetSpot": "Sweet Spot (88–94 %)",
+              "threshold": "Z4 Seuil (91–105 %)"
+            }
           }
         },
         "levels": {
@@ -4801,7 +4813,8 @@
         "bandLabel": "NIVEAU POIDS/PUISSANCE",
         "intensityCaption": "De la récupération à la haute intensité · zones en % de la FTP",
         "switchZones": "Changer de zones",
-        "modelZonesTitle": "Zones de puissance {model}"
+        "modelZonesTitle": "Zones de puissance {model}",
+        "trackInApp": "Suivre {ftp} W FTP dans l'app"
       },
       "fileOption": {
         "summary": "Facultatif : importer un fichier de sortie",
@@ -7739,6 +7752,12 @@
         },
         "rows": [
           {
+            "vdot": "35",
+            "fiveK": "26:59",
+            "threshold": "5:40–5:52/km · 9:07–9:27/mi",
+            "marathon": "4:16:06"
+          },
+          {
             "vdot": "38",
             "fiveK": "25:10",
             "threshold": "5:18–5:29/km · 8:32–8:51/mi",
@@ -7751,10 +7770,46 @@
             "marathon": "3:49:37"
           },
           {
+            "vdot": "45",
+            "fiveK": "21:49",
+            "threshold": "4:38–4:48/km · 7:27–7:43/mi",
+            "marathon": "3:28:16"
+          },
+          {
             "vdot": "50",
             "fiveK": "19:56",
             "threshold": "4:15–4:24/km · 6:51–7:05/mi",
             "marathon": "3:10:40"
+          },
+          {
+            "vdot": "54",
+            "fiveK": "18:40",
+            "threshold": "4:00–4:08/km · 6:26–6:40/mi",
+            "marathon": "2:58:40"
+          },
+          {
+            "vdot": "55",
+            "fiveK": "18:22",
+            "threshold": "3:56–4:04/km · 6:20–6:34/mi",
+            "marathon": "2:55:55"
+          },
+          {
+            "vdot": "60",
+            "fiveK": "17:03",
+            "threshold": "3:40–3:48/km · 5:54–6:07/mi",
+            "marathon": "2:43:22"
+          },
+          {
+            "vdot": "65",
+            "fiveK": "15:55",
+            "threshold": "3:26–3:33/km · 5:32–5:44/mi",
+            "marathon": "2:32:35"
+          },
+          {
+            "vdot": "70",
+            "fiveK": "14:56",
+            "threshold": "3:14–3:21/km · 5:13–5:24/mi",
+            "marathon": "2:23:13"
           }
         ],
         "examplesNote": "Un 5 km en 25:00 correspond ici à un VDOT de 38,3. Un 5 km en 20:00 donne un VDOT de 49,8, avec un équivalent marathon proche de 3:11:18. Ces valeurs proviennent directement des équations ci-dessus et ne reproduisent pas les tables imprimées : un léger écart avec le calculateur V.O2 est donc normal.",
@@ -8064,7 +8119,8 @@
         "print": "Imprimer",
         "share": "Partager",
         "copy": "Copier le résultat",
-        "copied": "Copié"
+        "copied": "Copié",
+        "trackInApp": "Suivre VDOT {vdot} dans l'app"
       }
     }
   },

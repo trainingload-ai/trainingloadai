@@ -19,6 +19,7 @@ import {
 } from "react";
 import { Loader2, Printer, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { buildToolAppUrl } from "@shared/product-analytics";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import { Button } from "@/components/ui/button";
 import { useCommittedFields } from "@/lib/use-committed-fields";
@@ -217,12 +218,34 @@ function CogganZoneList({ ftp }: { ftp: number }) {
 
 function FtpHandoff({ ftp }: { ftp: number }) {
   const t = useTranslations("estimateCp.page");
-  const prefix = localePrefix(useLocale());
+  const locale = useLocale();
+  const prefix = localePrefix(locale);
+  const appHref = buildToolAppUrl({
+    locale,
+    toolId: "ftp_calculator",
+    ctaPlacement: "result",
+    destination: "app_home",
+  });
 
   return (
     <div className={`${styles.posterActions} ftp-share-actions`}>
       <a href={powerZonesHref(prefix, ftp)} className={styles.primaryAction}>
         {t("fieldResult.handoff")}
+      </a>
+      <a
+        href={appHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={styles.secondaryAction}
+        onClick={() =>
+          trackToolEvent("tool_app_cta_clicked", "ftp_calculator", {
+            cta_placement: "result",
+            destination: "app_home",
+            lang: locale,
+          })
+        }
+      >
+        {t("fieldResult.trackInApp", { ftp })}
       </a>
       <a
         href={`${prefix}/critical-power-calculator`}

@@ -58,6 +58,19 @@ const LEVEL_BAND_IDS = [
   "competitive",
 ] as const;
 
+const FTP_TWENTY_MIN_QUICK_ROWS = [180, 200, 220, 250, 280, 300, 320, 350].map(
+  (twentyMinWatts) => {
+    const ftp = Math.round(twentyMinWatts * 0.95);
+    return {
+      twentyMin: `${twentyMinWatts} W`,
+      ftp: `${ftp} W`,
+      zone2: `${Math.round(ftp * 0.56)}–${Math.round(ftp * 0.75)} W`,
+      sweetSpot: `${Math.round(ftp * 0.88)}–${Math.round(ftp * 0.94)} W`,
+      threshold: `${Math.round(ftp * 0.91)}–${Math.round(ftp * 1.05)} W`,
+    };
+  },
+);
+
 type PageLinks = {
   powerZones: string;
   criticalPower: string;
@@ -458,6 +471,62 @@ export default async function FtpCalculatorPage({
               <p className={styles.note}>
                 {tPage("sections.protocols.example")}
               </p>
+              <div className={styles.methodGroup}>
+                <h3 className={styles.methodGroupTitle}>
+                  {tPage("sections.protocols.quickChart.title")}
+                </h3>
+                <p className={styles.methodGroupLead}>
+                  {tPage("sections.protocols.quickChart.description")}
+                </p>
+                <ScrollableRegion
+                  label={tPage("sections.protocols.quickChart.caption")}
+                  className={styles.tableWrap}
+                >
+                  <table className={`${styles.table} ${styles.tableWide}`}>
+                    <caption className="sr-only">
+                      {tPage("sections.protocols.quickChart.caption")}
+                    </caption>
+                    <thead>
+                      <tr>
+                        {(
+                          [
+                            "twentyMin",
+                            "ftp",
+                            "zone2",
+                            "sweetSpot",
+                            "threshold",
+                          ] as const
+                        ).map((header) => (
+                          <th key={header} scope="col">
+                            {tPage(
+                              `sections.protocols.quickChart.headers.${header}`,
+                            )}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {FTP_TWENTY_MIN_QUICK_ROWS.map((row) => (
+                        <tr key={row.twentyMin}>
+                          <th scope="row" className={styles.mono}>
+                            {row.twentyMin}
+                          </th>
+                          <td className={styles.mono}>{row.ftp}</td>
+                          <td className={`${styles.mono} ${styles.mutedCell}`}>
+                            {row.zone2}
+                          </td>
+                          <td className={`${styles.mono} ${styles.mutedCell}`}>
+                            {row.sweetSpot}
+                          </td>
+                          <td className={`${styles.mono} ${styles.mutedCell}`}>
+                            {row.threshold}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </ScrollableRegion>
+              </div>
               <div className={styles.detailList}>
                 {protocolDetails.map((detail) => (
                   <details key={detail.id} className={styles.detail}>

@@ -4670,6 +4670,18 @@
                 }
               ]
             }
+          },
+          "quickChart": {
+            "title": "20분 테스트 평균 파워 → FTP 빠른 환산표",
+            "description": "자주 나오는 20분 최대 평균 파워에 표준 0.95 계수를 적용한 예상 FTP와 Coggan 존 2, 스위트 스팟(88–94%), 존 4 역치 와트 구간입니다.",
+            "caption": "20분 평균 파워 기준 FTP 및 사이클링 파워 존 빠른 환산표",
+            "headers": {
+              "twentyMin": "20분 평균",
+              "ftp": "예상 FTP (×0.95)",
+              "zone2": "Z2 지구력 (56–75%)",
+              "sweetSpot": "스위트 스팟 (88–94%)",
+              "threshold": "Z4 역치 (91–105%)"
+            }
           }
         },
         "levels": {
@@ -4800,7 +4812,8 @@
         "bandLabel": "체중당 파워 등급",
         "intensityCaption": "회복부터 고강도까지 · FTP 대비 백분율 기준 존",
         "switchZones": "존 모델 변경",
-        "modelZonesTitle": "{model} 파워 존"
+        "modelZonesTitle": "{model} 파워 존",
+        "trackInApp": "앱에서 {ftp} W FTP 추적하기"
       },
       "fileOption": {
         "summary": "선택 사항: 라이딩 파일 업로드",
@@ -7738,6 +7751,12 @@
         },
         "rows": [
           {
+            "vdot": "35",
+            "fiveK": "26:59",
+            "threshold": "5:40–5:52/km · 9:07–9:27/mi",
+            "marathon": "4:16:06"
+          },
+          {
             "vdot": "38",
             "fiveK": "25:10",
             "threshold": "5:18–5:29/km · 8:32–8:51/mi",
@@ -7750,10 +7769,46 @@
             "marathon": "3:49:37"
           },
           {
+            "vdot": "45",
+            "fiveK": "21:49",
+            "threshold": "4:38–4:48/km · 7:27–7:43/mi",
+            "marathon": "3:28:16"
+          },
+          {
             "vdot": "50",
             "fiveK": "19:56",
             "threshold": "4:15–4:24/km · 6:51–7:05/mi",
             "marathon": "3:10:40"
+          },
+          {
+            "vdot": "54",
+            "fiveK": "18:40",
+            "threshold": "4:00–4:08/km · 6:26–6:40/mi",
+            "marathon": "2:58:40"
+          },
+          {
+            "vdot": "55",
+            "fiveK": "18:22",
+            "threshold": "3:56–4:04/km · 6:20–6:34/mi",
+            "marathon": "2:55:55"
+          },
+          {
+            "vdot": "60",
+            "fiveK": "17:03",
+            "threshold": "3:40–3:48/km · 5:54–6:07/mi",
+            "marathon": "2:43:22"
+          },
+          {
+            "vdot": "65",
+            "fiveK": "15:55",
+            "threshold": "3:26–3:33/km · 5:32–5:44/mi",
+            "marathon": "2:32:35"
+          },
+          {
+            "vdot": "70",
+            "fiveK": "14:56",
+            "threshold": "3:14–3:21/km · 5:13–5:24/mi",
+            "marathon": "2:23:13"
           }
         ],
         "examplesNote": "이 페이지에서 5K 25:00은 VDOT 38.3이며, 5K 20:00은 VDOT 49.8(마라톤 동등 기록 약 3:11:18)입니다. 위 공식을 직접 계산하므로 인쇄된 VDOT 표를 그대로 옮긴 것이 아니며, V.O2 계산기와 약간의 차이가 날 수 있습니다.",
@@ -8063,7 +8118,8 @@
         "print": "인쇄",
         "share": "공유",
         "copy": "결과 복사",
-        "copied": "복사됨"
+        "copied": "복사됨",
+        "trackInApp": "앱에서 VDOT {vdot} 추적하기"
       }
     }
   },
