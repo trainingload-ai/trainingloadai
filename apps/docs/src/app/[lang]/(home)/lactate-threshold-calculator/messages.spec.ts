@@ -25,9 +25,9 @@ const messages = {
   "zh-hant": zhHant,
 } as const;
 
-const LOCKED_TITLE = "Lactate Threshold Calculator | LT1, LT2, LTHR & Pace";
+const LOCKED_TITLE = "Lactate Threshold Calculator (LT1, LT2, LTHR & Zones)";
 const LOCKED_DESCRIPTION =
-  "Estimate LT1 and LT2 from a race or field test. Calculate lactate threshold pace, LTHR or power, compare methods, and open heart-rate or power zones. Free.";
+  "Free lactate threshold calculator for running and cycling. Estimate LT1, LT2, LTHR, and threshold pace or power from a race or 30-min test with zones.";
 
 describe("lactate threshold calculator messages", () => {
   it("provides title, FAQ, protocols, chart, and promo for every indexed locale", () => {

@@ -908,8 +908,8 @@
       "button": "メインアプリを開く"
     },
     "metadata": {
-      "title": "ランナーとサイクリストのための持久系トレーニングツール | Trainingload.ai",
-      "description": "無料の持久系トレーニングツール。VDOT、VO2 Max、CP/FTP、心拍ゾーンを計算し、GPX、FIT、TCX ファイルを変換できます。",
+      "title": "無料ランニング・自転車計算ツール｜VDOT・ペース・FIT",
+      "description": "ランナー・サイクリスト向けの無料トレーニングツール集。VDOT・マラソンペース表・VO2max・FTP・乳酸閾値・心拍ゾーン計算機や、FIT表示・GPX/TCX変換が使えます。",
       "keywords": [
         "持久系トレーニングツール",
         "CP 計算機",
@@ -926,8 +926,8 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "持久系トレーニングツール | Trainingload.ai",
-        "description": "ランニングとサイクリングのために、能力推定、ゾーン設定、ワークアウトファイル変換を行えます。"
+        "title": "無料ランニング・自転車計算ツール｜VDOT・ペース・FIT",
+        "description": "ランナー・サイクリスト向けの無料トレーニングツール集。VDOT・マラソンペース表・VO2max・FTP・乳酸閾値・心拍ゾーン計算機や、FIT表示・GPX/TCX変換が使えます。"
       }
     },
     "page": {
@@ -1952,8 +1952,8 @@
   },
   "lactateThresholdCalculator": {
     "metadata": {
-      "title": "乳酸閾値計算機｜LT1・LT2・LTHR・ペース｜Trainingload.ai",
-      "description": "レースやフィールドテストからLT1、LT2、LTHR、閾値ペースまたはパワーを推定し、心拍・パワーゾーンを確認できます。無料で、結果の印刷と共有にも対応します。",
+      "title": "乳酸閾値計算機｜LT値・LT1・LT2・LTHR・ペース無料計算",
+      "description": "無料の乳酸閾値・LT値計算機。最近のレース記録や30分テストからLT1・LT2・LTHR・閾値ペースやパワーを推定し、心拍・パワーゾーンを確認できます。登録不要です。",
       "keywords": [
         "乳酸閾値計算機",
         "乳酸閾値を推定",
@@ -1964,14 +1964,14 @@
         "乳酸閾値テスト"
       ],
       "openGraph": {
-        "title": "乳酸閾値計算機｜LT1・LT2・LTHR・ペース｜Trainingload.ai",
-        "description": "レースやフィールドテストからLT1、LT2、LTHR、閾値ペースまたはパワーを推定し、心拍・パワーゾーンを確認できます。無料で、結果の印刷と共有にも対応します。"
+        "title": "乳酸閾値計算機｜LT値・LT1・LT2・LTHR・ペース無料計算",
+        "description": "無料の乳酸閾値・LT値計算機。最近のレース記録や30分テストからLT1・LT2・LTHR・閾値ペースやパワーを推定し、心拍・パワーゾーンを確認できます。登録不要です。"
       }
     },
     "jsonLd": {
       "name": "乳酸閾値計算機",
       "applicationCategory": "HealthApplication",
-      "description": "レースやフィールドテストからLT1、LT2、LTHR、閾値ペースまたはパワーを推定し、心拍・パワーゾーンを確認できます。無料で、結果の印刷と共有にも対応します。",
+      "description": "無料の乳酸閾値・LT値計算機。最近のレース記録や30分テストからLT1・LT2・LTHR・閾値ペースやパワーを推定し、心拍・パワーゾーンを確認できます。登録不要です。",
       "featureList": [
         "最近の5K、10K、ハーフマラソン、マラソン、または任意の距離の記録から閾値ペースを算出",
         "20分間のタイムトライアル・走力テストからLTHRを算出し、LT2として表示",
@@ -2636,8 +2636,8 @@
   },
   "heartRateZonesCalculator": {
     "metadata": {
-      "title": "心拍ゾーン計算機｜5・7ゾーン対応",
-      "description": "Karvonen HRR、最大心拍数、Friel LTHRから、重複しない5ゾーンまたは7ゾーンの心拍数範囲を計算。各ゾーンのbpm、目的、体感、使い方も確認できます。",
+      "title": "心拍ゾーン計算機｜無料5・7ゾーン計算（HRR・最大心拍）",
+      "description": "Karvonen法（HRR）・最大心拍数・Friel LTHRから、重複しない5ゾーンまたは7ゾーンの心拍数範囲を無料計算。各ゾーンのbpm・目的・体感・活用法まで確認できます。",
       "keywords": [
         "heart rate zones calculator",
         "heart rate zone calculator",
@@ -2651,14 +2651,14 @@
         "7 heart rate zones"
       ],
       "openGraph": {
-        "title": "心拍ゾーン計算機｜5・7ゾーン対応",
-        "description": "Karvonen HRR、最大心拍数、Friel LTHRから、重複しない5ゾーンまたは7ゾーンの心拍数範囲を計算。各ゾーンのbpm、目的、体感、使い方も確認できます。"
+        "title": "心拍ゾーン計算機｜無料5・7ゾーン計算（HRR・最大心拍）",
+        "description": "Karvonen法（HRR）・最大心拍数・Friel LTHRから、重複しない5ゾーンまたは7ゾーンの心拍数範囲を無料計算。各ゾーンのbpm・目的・体感・活用法まで確認できます。"
       }
     },
     "jsonLd": {
       "name": "心拍ゾーン計算機",
       "applicationCategory": "HealthApplication",
-      "description": "Karvonen HRR、最大心拍数、Friel LTHRから、重複しない5ゾーンまたは7ゾーンの心拍数範囲を計算。各ゾーンのbpm、目的、体感、使い方も確認できます。",
+      "description": "Karvonen法（HRR）・最大心拍数・Friel LTHRから、重複しない5ゾーンまたは7ゾーンの心拍数範囲を無料計算。各ゾーンのbpm・目的・体感・活用法まで確認できます。",
       "breadcrumb": {
         "home": "ホーム",
         "tools": "ツール"
@@ -3217,8 +3217,8 @@
   },
   "fitCourseConverter": {
     "metadata": {
-      "title": "FIT コース変換 | Trainingload.ai",
-      "description": "GPX、FIT、TCX ファイルを、対応デバイスでナビゲーションに使いやすい FIT Course ファイルへ変換します。",
+      "title": "FIT コース変換ツール｜GPX・TCXをGarminナビ用へ変換",
+      "description": "無料のオンラインFITコース変換ツール。GPX・FIT・TCXのルートデータをGarmin等の対応デバイスでナビゲーションに使えるFIT Courseファイルへ瞬時に変換します。",
       "keywords": [
         "FIT コース変換",
         "Garmin コース変換",
@@ -3229,15 +3229,15 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "FIT コース変換 | Trainingload.ai",
-        "description": "ルートまたはアクティビティファイルをアップロードし、FIT Course ファイルに変換します。"
+        "title": "FIT コース変換ツール｜GPX・TCXをGarminナビ用へ変換",
+        "description": "無料のオンラインFITコース変換ツール。GPX・FIT・TCXのルートデータをGarmin等の対応デバイスでナビゲーションに使えるFIT Courseファイルへ瞬時に変換します。"
       }
     },
     "jsonLd": {
       "name": "FIT コース変換",
       "applicationCategory": "UtilitiesApplication",
       "priceCurrency": "USD",
-      "description": "GPX/FIT/TCX アクティビティファイルを、対応スポーツデバイス・プラットフォーム向けの FIT Course ファイルに変換します。",
+      "description": "無料のオンラインFITコース変換ツール。GPX・FIT・TCXのルートデータをGarmin等の対応デバイスでナビゲーションに使えるFIT Courseファイルへ瞬時に変換します。",
       "featureList": [
         "GPX / FIT / TCX ファイルをアップロード",
         "FIT Course ファイルへ変換してダウンロード",
@@ -6392,8 +6392,8 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "VO2max 計算機｜Cooper・Rockport・Beep",
-      "description": "Cooper・Rockport・Beepテストや安静時心拍数からVO2maxを無料で推定。年齢・性別の目安と比べ、測り方や結果の違いも確認できます。レース記録からVDOTも計算できます。",
+      "title": "VO2max・最大酸素摂取量 計算機｜Cooper・Rockport無料",
+      "description": "Cooper・Rockport・Beepテストや安静時心拍数からVO2max（最大酸素摂取量）を無料で計算。年齢・性別の目安と比較し、レース記録からVDOTも無料で算出できます。",
       "keywords": [
         "VO2max 計算機",
         "vo2max 計算機",
@@ -6407,7 +6407,7 @@
     "jsonLd": {
       "name": "VO2max 計算機",
       "applicationCategory": "HealthApplication",
-      "description": "Cooper・Rockport・Beepテストや安静時心拍数から有酸素能力を推定し、年齢・性別の参考値と比較できます。レース記録からは走力指標VDOTを計算します。",
+      "description": "Cooper・Rockport・Beepテストや安静時心拍数からVO2max（最大酸素摂取量）を無料で計算。年齢・性別の目安と比較し、レース記録からVDOTも無料で算出できます。",
       "breadcrumb": {
         "home": "ホーム",
         "tools": "ツール"
@@ -12004,8 +12004,8 @@
   },
   "freeAiWorkoutReview": {
     "metadata": {
-      "title": "アクティビティファイルを役立つトレーニングレビューへ | Trainingload.ai",
-      "description": "FIT・GPX・TCXをアップロード。アカウントもAPIキーも不要で、データに基づくレビューを受け取れます。",
+      "title": "無料AIワークアウト分析｜FIT・GPX・TCXを無料レビュー",
+      "description": "FIT・GPX・TCXの運動ファイルをアップロードするだけで、データに基づくAIコーチ分析・回復アドバイス・3Dルート表示を無料で取得。アカウント登録やAPIキーは不要です。",
       "keywords": [
         "無料 AI ワークアウトレビュー",
         "AI ワークアウト分析",
@@ -12406,8 +12406,8 @@
   },
   "fitFileViewer": {
     "metadata": {
-      "title": "FITファイルビューア｜オンラインで開く（アップロード不要）",
-      "description": "無料のFITファイルビューア。ブラウザでFITファイルを開き、アクティビティ概要、3Dルート、Recordグラフ、CRCチェック、FITメッセージを端末内で確認できます。アップロードは不要です。",
+      "title": "FITファイル 開く・ビューア｜Garmin FITを無料で表示",
+      "description": "無料のFITファイルビューア。ブラウザ上でローカル処理するためアップロード不要で、Garmin等のFITファイルを開き3Dルート、心拍・パワーグラフ、CRCを確認できます。",
       "ogImageAlt": "FITファイルビューア—端末内で開き、アップロード不要",
       "keywords": [
         "FITファイルビューア",
@@ -12420,7 +12420,7 @@
     },
     "jsonLd": {
       "name": "FITファイルビューア",
-      "description": "FITファイルをアップロードせず、ブラウザ内でファイル情報、アクティビティ概要、3Dルート、Recordグラフ、CRCチェック、FITメッセージを確認できる無料ツールです。",
+      "description": "無料のFITファイルビューア。ブラウザ上でローカル処理するためアップロード不要で、Garmin等のFITファイルを開き3Dルート、心拍・パワーグラフ、CRCを確認できます。",
       "category": "UtilitiesApplication",
       "features": [
         "ブラウザ内でのFITファイル解析",
@@ -12669,8 +12669,8 @@
   },
   "runningPaceCalculator": {
     "metadata": {
-      "title": "ランニングペース計算機｜距離別ペース表・kmとマイル換算",
-      "description": "ペース・タイム・距離を計算し、kmとマイルを換算。5km・10km・ハーフ・フルマラソンの目標ペースや通過タイムを確認できます。無料・登録不要。印刷・共有にも対応。",
+      "title": "マラソン ペース計算・フルマラソン ペース表（無料）",
+      "description": "無料のマラソン ペース計算・フルマラソン ペース表ツール。目標タイムから1kmペースを瞬時に逆算し、サブ3〜サブ5の距離別早見表やkm/マイル換算を確認できます。",
       "keywords": [
         "ランニングペース計算機",
         "ペース計算",
@@ -12683,14 +12683,14 @@
         "ペース速度換算"
       ],
       "openGraph": {
-        "title": "ランニングペース計算機｜距離別ペース表・kmとマイル換算",
-        "description": "ペース・タイム・距離を計算し、kmとマイルを換算。5km・10km・ハーフ・フルマラソンの目標ペースや通過タイムを確認できます。無料・登録不要。印刷・共有にも対応。"
+        "title": "マラソン ペース計算・フルマラソン ペース表（無料）",
+        "description": "無料のマラソン ペース計算・フルマラソン ペース表ツール。目標タイムから1kmペースを瞬時に逆算し、サブ3〜サブ5の距離別早見表やkm/マイル換算を確認できます。"
       }
     },
     "jsonLd": {
       "name": "ランニングペース計算機",
       "applicationCategory": "HealthApplication",
-      "description": "ペース・タイム・距離を計算し、kmとマイルを換算。5km・10km・ハーフ・フルマラソンの目標ペースや通過タイムを確認できます。無料・登録不要。印刷・共有にも対応。",
+      "description": "無料のマラソン ペース計算・フルマラソン ペース表ツール。目標タイムから1kmペースを瞬時に逆算し、サブ3〜サブ5の距離別早見表やkm/マイル換算を確認できます。",
       "breadcrumb": {
         "home": "ホーム",
         "tools": "ツール"
@@ -12707,7 +12707,7 @@
     },
     "page": {
       "title": "ランニングペース計算機",
-      "subtitle": "距離・タイム・ペースのうち2つを入力して、残りを計算。kmとマイルの換算や、5kmからフルマラソンまでの通過タイムを確認できます。",
+      "subtitle": "距離・タイム・ペースのうち2つを入力して、1kmペースや完走タイムを瞬時に計算。フルマラソン（サブ3・サブ3.5・サブ4）・ハーフ・10km・5kmの距離別ペース早見表とkm/マイル換算に対応しています。",
       "howTo": {
         "title": "ペース計算機の使い方",
         "steps": {
@@ -13040,8 +13040,8 @@
   },
   "workoutEditor": {
     "metadata": {
-      "title": "ワークアウトエディタとビルダー｜構造化エンデュランス",
-      "description": "ラン、バイク、スイム向けの無料構造化ワークアウトビルダー。ステップとインターバルを追加し、タイムラインをプレビューしてから、Garmin FIT、intervals.icu JSON、または Trainingload DSL を書き出します。",
+      "title": "Garmin FIT ワークアウト作成｜無料構造化メニュー編集",
+      "description": "ラン・バイク・スイム対応の無料ワークアウトエディタ。インターバルや目標強度を組み立ててタイムラインで確認し、Garmin FITやintervals.icu JSONを書き出せます。",
       "keywords": [
         "ワークアウトエディタ",
         "ワークアウトビルダー",
@@ -13051,14 +13051,14 @@
         "workout builder"
       ],
       "openGraph": {
-        "title": "ワークアウトエディタとビルダー｜構造化エンデュランス",
-        "description": "ラン、バイク、スイム向けの無料構造化ワークアウトビルダー。ステップとインターバルを追加し、タイムラインをプレビューしてから、Garmin FIT、intervals.icu JSON、または Trainingload DSL を書き出します。"
+        "title": "Garmin FIT ワークアウト作成｜無料構造化メニュー編集",
+        "description": "ラン・バイク・スイム対応の無料ワークアウトエディタ。インターバルや目標強度を組み立ててタイムラインで確認し、Garmin FITやintervals.icu JSONを書き出せます。"
       }
     },
     "jsonLd": {
       "name": "ワークアウトエディタと構造化ワークアウトビルダー",
       "applicationCategory": "HealthApplication",
-      "description": "ラン、バイク、スイム向けの無料構造化ワークアウトビルダー。ステップとインターバルを追加し、タイムラインをプレビューしてから、Garmin FIT、intervals.icu JSON、または Trainingload DSL を書き出します。",
+      "description": "ラン・バイク・スイム対応の無料ワークアウトエディタ。インターバルや目標強度を組み立ててタイムラインで確認し、Garmin FITやintervals.icu JSONを書き出せます。",
       "featureList": [
         "構造化ワークアウト作成",
         "インターバル反復",
@@ -13345,8 +13345,8 @@
   },
   "tssCalculator": {
     "metadata": {
-      "title": "TSS計算ツール｜トレーニングストレススコアとIF",
-      "description": "無料のサイクリングTSS計算ツールです。走行時間、Normalized Power（NP）または平均パワー、FTPから、TSSと強度係数（IF）を計算できます。",
+      "title": "TSS計算ツール｜自転車のトレーニングストレススコアとIF",
+      "description": "無料のサイクリングTSS計算ツール。走行時間・Normalized Power（NP）または平均パワー・FTPを入力し、TSSと強度係数（IF）を瞬時に計算。登録不要で今すぐ使えます。",
       "keywords": [
         "TSS計算",
         "トレーニングストレススコア",
@@ -13359,14 +13359,14 @@
         "TSS hrTSS 違い"
       ],
       "openGraph": {
-        "title": "TSS計算ツール｜トレーニングストレススコアとIF",
-        "description": "走行時間、Normalized Power（NP）または平均パワー、FTPから、サイクリングのTSSと強度係数（IF）を計算できます。"
+        "title": "TSS計算ツール｜自転車のトレーニングストレススコアとIF",
+        "description": "無料のサイクリングTSS計算ツール。走行時間・Normalized Power（NP）または平均パワー・FTPを入力し、TSSと強度係数（IF）を瞬時に計算。登録不要で今すぐ使えます。"
       }
     },
     "jsonLd": {
       "name": "TSS計算ツール",
       "applicationCategory": "HealthApplication",
-      "description": "走行時間、Normalized Power（NP）または平均パワー、FTPから、サイクリングのTSSと強度係数（IF）を計算できます。",
+      "description": "無料のサイクリングTSS計算ツール。走行時間・Normalized Power（NP）または平均パワー・FTPを入力し、TSSと強度係数（IF）を瞬時に計算。登録不要で今すぐ使えます。",
       "breadcrumb": {
         "home": "ホーム",
         "tools": "ツール"
@@ -13659,7 +13659,7 @@
   },
   "trainingLoadCalculator": {
     "metadata": {
-      "title": "トレーニング負荷計算機｜CTL・ATL・TSB",
+      "title": "トレーニング負荷計算機｜CTL・ATL・TSB（PMC）無料計算",
       "description": "CTL・ATL・TSB を出す無料のトレーニング負荷計算機です。開始時の体力と疲労、1週間の日次 TSS を入力します。アプリ内チャートではなく PMC の EWMA 学習デモです。",
       "keywords": [
         "トレーニング負荷計算機",
@@ -13669,7 +13669,7 @@
         "TSB 計算"
       ],
       "openGraph": {
-        "title": "トレーニング負荷計算機｜CTL・ATL・TSB",
+        "title": "トレーニング負荷計算機｜CTL・ATL・TSB（PMC）無料計算",
         "description": "CTL・ATL・TSB を出す無料のトレーニング負荷計算機です。開始時の体力と疲労、1週間の日次 TSS を入力します。アプリ内チャートではなく PMC の EWMA 学習デモです。"
       }
     },
@@ -13917,7 +13917,7 @@
   },
   "raceTimePredictor": {
     "metadata": {
-      "title": "レースタイム予測｜5K・10K・ハーフ・マラソン",
+      "title": "マラソン・レースタイム予測｜5K・10K・ハーフ・フル換算",
       "description": "最近のレース記録やファイルから、5km・10km・ハーフ・フルマラソンのタイムとペースを予測。換算例と、目標を決めるときの注意点もわかります。登録不要・無料です。",
       "keywords": [
         "レースタイム予測",
@@ -13928,7 +13928,7 @@
         "10K タイム予測"
       ],
       "openGraph": {
-        "title": "レースタイム予測｜5K・10K・ハーフ・マラソン",
+        "title": "マラソン・レースタイム予測｜5K・10K・ハーフ・フル換算",
         "description": "最近のレース記録やファイルから、5km・10km・ハーフ・フルマラソンのタイムとペースを予測。換算例と、目標を決めるときの注意点もわかります。登録不要・無料です。"
       }
     },
@@ -15177,7 +15177,7 @@
   },
   "brickWorkout": {
     "metadata": {
-      "title": "ブリックワークアウト：トライアスロンのバイク→ラン",
+      "title": "ブリックワークアウト解説｜トライアスロンのバイク→ラン",
       "description": "ブリックワークアウトとは何か、バイク→ランの型、ブリックトレーニングがCTL・ATL・TSBに与える負荷。教材としての鉄人ガイドであり、偽の練習ライブラリではありません。",
       "keywords": [
         "ブリックワークアウト",
@@ -15188,13 +15188,13 @@
         "オリンピックディスタンスブリック"
       ],
       "openGraph": {
-        "title": "ブリックワークアウトとブリックトレーニング",
-        "description": "トライアスロンのブリック、負荷コスト、計画への置き方を学びます。"
+        "title": "ブリックワークアウト解説｜トライアスロンのバイク→ラン",
+        "description": "ブリックワークアウトとは何か、バイク→ランの型、ブリックトレーニングがCTL・ATL・TSBに与える負荷。教材としての鉄人ガイドであり、偽の練習ライブラリではありません。"
       }
     },
     "jsonLd": {
       "name": "ブリックワークアウトガイド",
-      "description": "トライアスロンのブリックワークアウト教育ハブ。バイク→ランの型、負荷と疲労の注意、計画ハブとワークアウトエディタへの誘導。",
+      "description": "ブリックワークアウトとは何か、バイク→ランの型、ブリックトレーニングがCTL・ATL・TSBに与える負荷。教材としての鉄人ガイドであり、偽の練習ライブラリではありません。",
       "breadcrumb": {
         "home": "ホーム",
         "plans": "プラン"
@@ -15315,8 +15315,8 @@
   },
   "zone2HeartRateCalculator": {
     "metadata": {
-      "title": "ゾーン2心拍数計算機｜年齢・HRR・最大心拍数・LTHR",
-      "description": "年齢、実測最大心拍数、Karvonen法の心拍予備能（HRR）、LTHRから有酸素ゾーン2を計算。方法ごとの違いと会話テストの目安を確認し、ランニングやサイクリングの強度管理に活用できます。",
+      "title": "ゾーン2心拍数計算機｜年齢・HRR・最大心拍・LTHRで算出",
+      "description": "年齢・実測最大心拍数・Karvonen心拍予備能（HRR）・LTHRから有酸素ゾーン2を無料計算。計算方式の違いと会話テストの目安を確認し、ランや自転車の強度管理に役立てます。",
       "keywords": [
         "zone 2 heart rate calculator",
         "zone 2 calculator",
@@ -15328,14 +15328,14 @@
         "zone 2 talk test"
       ],
       "openGraph": {
-        "title": "ゾーン2心拍数計算機｜年齢・HRR・最大心拍数・LTHR",
-        "description": "年齢、実測最大心拍数、Karvonen法の心拍予備能（HRR）、LTHRから有酸素ゾーン2を計算。方法ごとの違いと会話テストの目安を確認し、ランニングやサイクリングの強度管理に活用できます。"
+        "title": "ゾーン2心拍数計算機｜年齢・HRR・最大心拍・LTHRで算出",
+        "description": "年齢・実測最大心拍数・Karvonen心拍予備能（HRR）・LTHRから有酸素ゾーン2を無料計算。計算方式の違いと会話テストの目安を確認し、ランや自転車の強度管理に役立てます。"
       }
     },
     "jsonLd": {
       "name": "ゾーン2心拍数計算機",
       "applicationCategory": "HealthApplication",
-      "description": "年齢、実測最大心拍数、Karvonen法の心拍予備能（HRR）、LTHRから有酸素ゾーン2を計算。方法ごとの違いと会話テストの目安を確認し、ランニングやサイクリングの強度管理に活用できます。",
+      "description": "年齢・実測最大心拍数・Karvonen心拍予備能（HRR）・LTHRから有酸素ゾーン2を無料計算。計算方式の違いと会話テストの目安を確認し、ランや自転車の強度管理に役立てます。",
       "breadcrumb": {
         "home": "ホーム",
         "tools": "ツール"

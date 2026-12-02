@@ -94,7 +94,7 @@ describe("max heart rate calculator messages", () => {
     expect(ja.maxHeartRateCalculator.page.title).toBe("最大心拍数計算機");
     expect(ja.maxHeartRateCalculator.metadata.title).toContain("最大心拍数計算機");
     expect(zhHant.maxHeartRateCalculator.page.title).toBe("最大心率計算器");
-    expect(zhHant.maxHeartRateCalculator.metadata.title).toContain("最大心率計算器");
+    expect(zhHant.maxHeartRateCalculator.metadata.title).toContain("最大心率計算機");
     const titles = SEO_INDEXED_LANGUAGES.map(
       (lang) => messages[lang].maxHeartRateCalculator.metadata.title,
     );

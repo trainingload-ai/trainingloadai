@@ -97,7 +97,7 @@ describe("Zone 2 calculator messages", () => {
   it("locks locale H1s", () => {
     expect(zh.zone2HeartRateCalculator.page.title).toBe("二区心率计算器");
     expect(zh.zone2HeartRateCalculator.metadata.title).toBe(
-      "二区心率计算器｜年龄、HRR、最大心率与 LTHR",
+      "二区心率计算器｜免费年龄、HRR、最大心率与 LTHR 对比",
     );
     expect(ja.zone2HeartRateCalculator.page.title).toBe("ゾーン2心拍数計算機");
     expect(ja.zone2HeartRateCalculator.metadata.title).toContain("ゾーン2");

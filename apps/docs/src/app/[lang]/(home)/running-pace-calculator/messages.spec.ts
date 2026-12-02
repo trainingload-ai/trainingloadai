@@ -25,10 +25,10 @@ const messages = {
   "zh-hant": zhHant,
 } as const;
 
-const LOCKED_TITLE = "Running Pace Calculator | Pace Charts in km & Miles";
+const LOCKED_TITLE = "Running Pace Calculator — Marathon Pace Chart & Splits";
 const LOCKED_H1 = "Running Pace Calculator";
 const LOCKED_DESCRIPTION =
-  "Calculate running pace, time or distance in km or miles. Convert min/km to min/mile and get 5K, 10K, half marathon and marathon pace charts. Free, no sign-up.";
+  "Free running pace calculator for pace, time, or distance in km and miles. Get a marathon pace chart, 5K, 10K, and half marathon splits—no sign-up needed.";
 
 function keyPaths(value: unknown, prefix = ""): string[] {
   if (Array.isArray(value)) {

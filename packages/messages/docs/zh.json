@@ -916,8 +916,8 @@
       "button": "打开主应用"
     },
     "metadata": {
-      "title": "跑步骑行训练工具：VDOT、VO₂max、CP/FTP 与心率区间 | Trainingload.ai",
-      "description": "面向耐力运动者的免费工具：计算 VDOT、估算 VO₂max、CP/FTP 和心率区间，并转换 GPX、FIT、TCX 运动文件。",
+      "title": "免费跑步与骑行训练工具｜VDOT、配速、FTP 与 FIT 转换",
+      "description": "面向跑者与骑友的免费耐力训练工具集：VDOT、跑步配速表、VO2max、FTP、临界功率、乳酸阈值、心率区间计算器，以及本地 FIT 查看器与 GPX/TCX 在线文件转换工具。",
       "keywords": [
         "耐力训练工具",
         "CP 计算器",
@@ -934,8 +934,8 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "耐力训练工具 | Trainingload.ai",
-        "description": "用跑步和骑行工具估算能力、设置训练区间，并转换运动文件。"
+        "title": "免费跑步与骑行训练工具｜VDOT、配速、FTP 与 FIT 转换",
+        "description": "面向跑者与骑友的免费耐力训练工具集：VDOT、跑步配速表、VO2max、FTP、临界功率、乳酸阈值、心率区间计算器，以及本地 FIT 查看器与 GPX/TCX 在线文件转换工具。"
       }
     },
     "page": {
@@ -2644,8 +2644,8 @@
   },
   "heartRateZonesCalculator": {
     "metadata": {
-      "title": "心率区间计算器｜5 区与 7 区训练区间",
-      "description": "根据 Karvonen HRR、最大心率或 Friel LTHR，生成完整且互不重叠的心率训练区间，并查看每一区的 bpm、用途、体感和训练方式。",
+      "title": "心率区间计算器｜免费 5 区与 7 区训练心率区间（HRR/LTHR）",
+      "description": "免费心率区间计算器，支持 Karvonen 储备心率（HRR）、最大心率与 Friel LTHR 算法，生成完整无重叠的 5 区或 7 区 bpm 范围，并附各区间体感与实用训练建议参考。",
       "keywords": [
         "heart rate zones calculator",
         "heart rate zone calculator",
@@ -2659,14 +2659,14 @@
         "7 heart rate zones"
       ],
       "openGraph": {
-        "title": "心率区间计算器｜5 区与 7 区训练区间",
-        "description": "根据 Karvonen HRR、最大心率或 Friel LTHR，生成完整且互不重叠的心率训练区间，并查看每一区的 bpm、用途、体感和训练方式。"
+        "title": "心率区间计算器｜免费 5 区与 7 区训练心率区间（HRR/LTHR）",
+        "description": "免费心率区间计算器，支持 Karvonen 储备心率（HRR）、最大心率与 Friel LTHR 算法，生成完整无重叠的 5 区或 7 区 bpm 范围，并附各区间体感与实用训练建议参考。"
       }
     },
     "jsonLd": {
       "name": "心率区间计算器",
       "applicationCategory": "HealthApplication",
-      "description": "根据 Karvonen HRR、最大心率或 Friel LTHR，生成完整且互不重叠的心率训练区间，并查看每一区的 bpm、用途、体感和训练方式。",
+      "description": "免费心率区间计算器，支持 Karvonen 储备心率（HRR）、最大心率与 Friel LTHR 算法，生成完整无重叠的 5 区或 7 区 bpm 范围，并附各区间体感与实用训练建议参考。",
       "breadcrumb": {
         "home": "首页",
         "tools": "工具"
@@ -3227,8 +3227,8 @@
   },
   "fitCourseConverter": {
     "metadata": {
-      "title": "FIT 路线文件转换器 | Trainingload.ai",
-      "description": "将 GPX、FIT 和 TCX 文件转换为 FIT Course 文件，方便导入兼容设备进行路线导航。",
+      "title": "FIT 路线转换器｜免费 GPX 与 TCX 转佳明导航路线文件",
+      "description": "免费在线 FIT Course 路线转换器，将 GPX、FIT 或 TCX 运动轨迹快速转换为支持佳明手表与码表导航的 FIT Course 路线文件，保留航点与海拔数据，无需安装即可下载。",
       "keywords": [
         "FIT Course 转换器",
         "Garmin 路线转换器",
@@ -3239,15 +3239,15 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "FIT 路线文件转换器 | Trainingload.ai",
-        "description": "上传路线或活动文件，并转换为 FIT Course 文件。"
+        "title": "FIT 路线转换器｜免费 GPX 与 TCX 转佳明导航路线文件",
+        "description": "免费在线 FIT Course 路线转换器，将 GPX、FIT 或 TCX 运动轨迹快速转换为支持佳明手表与码表导航的 FIT Course 路线文件，保留航点与海拔数据，无需安装即可下载。"
       }
     },
     "jsonLd": {
       "name": "FIT 路线文件转换器",
       "applicationCategory": "UtilitiesApplication",
       "priceCurrency": "USD",
-      "description": "将 GPX/FIT/TCX 活动文件转换为 FIT 路线文件，方便导入运动设备进行路线导航与路线使用。",
+      "description": "免费在线 FIT Course 路线转换器，将 GPX、FIT 或 TCX 运动轨迹快速转换为支持佳明手表与码表导航的 FIT Course 路线文件，保留航点与海拔数据，无需安装即可下载。",
       "featureList": [
         "支持 GPX / FIT / TCX 文件上传",
         "转换并下载 FIT 路线文件",
@@ -6402,7 +6402,7 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "VO2max 计算器｜Cooper、Rockport 与 Beep",
+      "title": "VO2max 最大摄氧量计算器｜Cooper、Rockport 与折返跑",
       "description": "免费 VO2max 计算器，支持 Cooper、Rockport、Beep 测试和静息心率估算。按年龄和性别查看分级，了解不同方法的测试步骤、公式和结果含义，也可用比赛成绩计算 VDOT。",
       "keywords": [
         "VO2max 计算器",
@@ -6417,7 +6417,7 @@
     "jsonLd": {
       "name": "VO2max 计算器",
       "applicationCategory": "HealthApplication",
-      "description": "根据 Cooper、Rockport、Beep 测试或静息心率估算有氧能力，并按年龄和性别查看参考分级。比赛成绩法计算的是 VDOT 跑步表现指数。",
+      "description": "免费 VO2max 计算器，支持 Cooper、Rockport、Beep 测试和静息心率估算。按年龄和性别查看分级，了解不同方法的测试步骤、公式和结果含义，也可用比赛成绩计算 VDOT。",
       "breadcrumb": {
         "home": "首页",
         "tools": "工具"
@@ -12020,8 +12020,8 @@
   },
   "freeAiWorkoutReview": {
     "metadata": {
-      "title": "免费智能教练复盘｜分析 FIT、GPX、TCX 文件",
-      "description": "上传一次运动文件，免费获得基于数据证据的智能教练复盘、恢复建议与可旋转 3D 轨迹。",
+      "title": "免费 AI 运动复盘工具｜在线分析 FIT、GPX 与 TCX 文件",
+      "description": "上传一次 FIT、GPX 或 TCX 运动文件，免费获得基于心率、配速与功率数据证据的 AI 教练复盘、恢复建议与可旋转 3D 运动轨迹，无需注册账号，也不必配置 API 密钥。",
       "keywords": [
         "智能教练复盘",
         "免费运动数据分析",
@@ -12464,8 +12464,8 @@
   },
   "fitFileViewer": {
     "metadata": {
-      "title": "FIT 文件查看器｜在线打开 FIT 文件（本地、无需上传）",
-      "description": "免费的 FIT 文件查看器，可在浏览器本地打开 FIT 文件。无需上传即可查看活动摘要、3D 路线、Record 图表、CRC 检查和 FIT 消息。",
+      "title": "FIT 文件查看器｜在线打开佳明 FIT 文件（本地无上传）",
+      "description": "免费 FIT 文件查看器，可在电脑与手机浏览器本地直接打开佳明、Wahoo、Coros 等 .FIT 文件。无需上传即可查看活动摘要、3D 轨迹、心率功率图表、分段与 CRC 校验。",
       "ogImageAlt": "FIT 文件查看器——在本地打开 FIT 文件，无需上传",
       "keywords": [
         "FIT 文件查看器",
@@ -12478,7 +12478,7 @@
     },
     "jsonLd": {
       "name": "FIT 文件查看器",
-      "description": "免费的浏览器端 FIT 文件查看器，无需上传即可在本地查看文件信息、活动摘要、3D 路线、Record 图表、CRC 检查和 FIT 消息。",
+      "description": "免费 FIT 文件查看器，可在电脑与手机浏览器本地直接打开佳明、Wahoo、Coros 等 .FIT 文件。无需上传即可查看活动摘要、3D 轨迹、心率功率图表、分段与 CRC 校验。",
       "category": "UtilitiesApplication",
       "features": [
         "仅在浏览器本地解析 FIT",
@@ -12727,7 +12727,7 @@
   },
   "runningPaceCalculator": {
     "metadata": {
-      "title": "跑步配速计算器｜公里英里换算与比赛配速表",
+      "title": "跑步配速计算器｜免费公里英里换算与半马全马分段配速表",
       "description": "免费跑步配速计算器，输入距离、用时或配速中的两项，算出第三项。支持公里与英里换算，查看 5 公里、10 公里、半马和全马配速及匀速分段表，结果可打印或分享，无需注册。",
       "keywords": [
         "跑步配速计算器",
@@ -12741,7 +12741,7 @@
         "配速速度换算"
       ],
       "openGraph": {
-        "title": "跑步配速计算器｜公里英里换算与比赛配速表",
+        "title": "跑步配速计算器｜免费公里英里换算与半马全马分段配速表",
         "description": "免费跑步配速计算器，输入距离、用时或配速中的两项，算出第三项。支持公里与英里换算，查看 5 公里、10 公里、半马和全马配速及匀速分段表，结果可打印或分享，无需注册。"
       }
     },
@@ -13098,7 +13098,7 @@
   },
   "workoutEditor": {
     "metadata": {
-      "title": "训练编辑器与构建器｜结构化耐力课",
+      "title": "佳明 FIT 课表编辑器｜免费结构化跑步骑行游泳训练构建",
       "description": "免费的跑步、骑行、游泳结构化训练构建器。添加步骤和间歇，预览时间轴，再导出 Garmin FIT、intervals.icu JSON 或 Trainingload DSL。无需注册，起草后即可导出。",
       "keywords": [
         "训练编辑器",
@@ -13109,7 +13109,7 @@
         "workout editor"
       ],
       "openGraph": {
-        "title": "训练编辑器与构建器｜结构化耐力课",
+        "title": "佳明 FIT 课表编辑器｜免费结构化跑步骑行游泳训练构建",
         "description": "免费的跑步、骑行、游泳结构化训练构建器。添加步骤和间歇，预览时间轴，再导出 Garmin FIT、intervals.icu JSON 或 Trainingload DSL。无需注册，起草后即可导出。"
       }
     },
@@ -13403,8 +13403,8 @@
   },
   "tssCalculator": {
     "metadata": {
-      "title": "TSS 计算器｜训练压力得分与强度系数 IF",
-      "description": "免费骑行 TSS 计算器。输入骑行时长、归一化功率 NP 或平均功率和 FTP，计算训练压力得分 TSS 与强度系数 IF，并了解分数如何用于训练负荷。",
+      "title": "骑行 TSS 计算器｜免费计算训练压力得分与强度系数 IF",
+      "description": "免费骑行 TSS 计算器。输入骑行时长、归一化功率（NP）或平均功率与 FTP，即时计算训练压力得分 TSS 与强度系数 IF，并说明单次骑行负荷如何累计进 PMC 负荷曲线。",
       "keywords": [
         "TSS 计算器",
         "训练压力得分计算器",
@@ -13417,14 +13417,14 @@
         "TSS 与 hrTSS"
       ],
       "openGraph": {
-        "title": "TSS 计算器｜训练压力得分与强度系数 IF",
-        "description": "免费骑行 TSS 计算器。输入骑行时长、归一化功率 NP 或平均功率和 FTP，计算训练压力得分 TSS 与强度系数 IF，并了解分数如何用于训练负荷。"
+        "title": "骑行 TSS 计算器｜免费计算训练压力得分与强度系数 IF",
+        "description": "免费骑行 TSS 计算器。输入骑行时长、归一化功率（NP）或平均功率与 FTP，即时计算训练压力得分 TSS 与强度系数 IF，并说明单次骑行负荷如何累计进 PMC 负荷曲线。"
       }
     },
     "jsonLd": {
       "name": "TSS 计算器",
       "applicationCategory": "HealthApplication",
-      "description": "免费骑行 TSS 计算器。输入骑行时长、归一化功率 NP 或平均功率和 FTP，计算训练压力得分 TSS 与强度系数 IF，并了解分数如何用于训练负荷。",
+      "description": "免费骑行 TSS 计算器。输入骑行时长、归一化功率（NP）或平均功率与 FTP，即时计算训练压力得分 TSS 与强度系数 IF，并说明单次骑行负荷如何累计进 PMC 负荷曲线。",
       "breadcrumb": {
         "home": "首页",
         "tools": "工具"
@@ -13717,7 +13717,7 @@
   },
   "trainingLoadCalculator": {
     "metadata": {
-      "title": "训练负荷计算器｜CTL、ATL 与 TSB",
+      "title": "训练负荷计算器｜免费在线计算 CTL、ATL 与 TSB（PMC）",
       "description": "免费训练负荷计算器，计算 CTL、ATL 与 TSB。输入起始体能、疲劳和一周每日 TSS，按 42 天与 7 天时间常数更新。这是 PMC EWMA 教学演示，不是应用内的完整图表。",
       "keywords": [
         "训练负荷计算器",
@@ -13727,7 +13727,7 @@
         "TSB 计算器"
       ],
       "openGraph": {
-        "title": "训练负荷计算器｜CTL、ATL 与 TSB",
+        "title": "训练负荷计算器｜免费在线计算 CTL、ATL 与 TSB（PMC）",
         "description": "免费训练负荷计算器，计算 CTL、ATL 与 TSB。输入起始体能、疲劳和一周每日 TSS，按 42 天与 7 天时间常数更新。这是 PMC EWMA 教学演示，不是应用内的完整图表。"
       }
     },
@@ -13975,7 +13975,7 @@
   },
   "raceTimePredictor": {
     "metadata": {
-      "title": "完赛时间预测｜5 公里、10 公里、半马与全马",
+      "title": "跑步完赛时间预测器｜5K、10K、半马与全马成绩换算工具",
       "description": "用近期比赛成绩或跑步文件，估算 5 公里、10 公里、半马和全马的等效完赛时间，查看每公里与每英里配速。免费使用，无需注册，也帮你判断全马预测结果该怎么用。",
       "keywords": [
         "完赛时间预测",
@@ -13986,7 +13986,7 @@
         "10公里成绩预测"
       ],
       "openGraph": {
-        "title": "完赛时间预测｜5 公里、10 公里、半马与全马",
+        "title": "跑步完赛时间预测器｜5K、10K、半马与全马成绩换算工具",
         "description": "用近期比赛成绩或跑步文件，估算 5 公里、10 公里、半马和全马的等效完赛时间，查看每公里与每英里配速。免费使用，无需注册，也帮你判断全马预测结果该怎么用。"
       }
     },
@@ -15236,7 +15236,7 @@
   },
   "brickWorkout": {
     "metadata": {
-      "title": "砖块训练：铁三骑跑转换课与负荷",
+      "title": "铁人三项砖块训练指南：骑跑转换课表与训练负荷全解析",
       "description": "什么是砖块训练（brick workout）：常见骑转跑课次、负荷与疲劳要点。这是铁三砖块训练指南，不是虚构课表库。再用训练编辑器写入计划。方便结合 CTL、ATL、TSB 复查。",
       "keywords": [
         "砖块训练",
@@ -15247,13 +15247,13 @@
         "奥运距离铁三砖块"
       ],
       "openGraph": {
-        "title": "砖块训练与骑转跑",
-        "description": "了解铁三砖块课、负荷代价，以及如何放进周计划。"
+        "title": "铁人三项砖块训练指南：骑跑转换课表与训练负荷全解析",
+        "description": "什么是砖块训练（brick workout）：常见骑转跑课次、负荷与疲劳要点。这是铁三砖块训练指南，不是虚构课表库。再用训练编辑器写入计划。方便结合 CTL、ATL、TSB 复查。"
       }
     },
     "jsonLd": {
       "name": "砖块训练指南",
-      "description": "铁三砖块训练教育枢纽：骑转跑形式、负荷与疲劳说明，以及计划枢纽和训练编辑器的产品引导。",
+      "description": "什么是砖块训练（brick workout）：常见骑转跑课次、负荷与疲劳要点。这是铁三砖块训练指南，不是虚构课表库。再用训练编辑器写入计划。方便结合 CTL、ATL、TSB 复查。",
       "breadcrumb": {
         "home": "首页",
         "plans": "计划"
@@ -15374,7 +15374,7 @@
   },
   "zone2HeartRateCalculator": {
     "metadata": {
-      "title": "二区心率计算器｜年龄、HRR、最大心率与 LTHR",
+      "title": "二区心率计算器｜免费年龄、HRR、最大心率与 LTHR 对比",
       "description": "根据年龄、实测最大心率、Karvonen 心率储备（HRR）或 LTHR，计算一个有氧二区 bpm 范围，并用说话测试校验强度；同时解释不同算法为何结果不同，适合跑步和骑行。",
       "keywords": [
         "zone 2 heart rate calculator",
@@ -15387,7 +15387,7 @@
         "zone 2 talk test"
       ],
       "openGraph": {
-        "title": "二区心率计算器｜年龄、HRR、最大心率与 LTHR",
+        "title": "二区心率计算器｜免费年龄、HRR、最大心率与 LTHR 对比",
         "description": "根据年龄、实测最大心率、Karvonen 心率储备（HRR）或 LTHR，计算一个有氧二区 bpm 范围，并用说话测试校验强度；同时解释不同算法为何结果不同，适合跑步和骑行。"
       }
     },

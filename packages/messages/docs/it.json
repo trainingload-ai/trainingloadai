@@ -925,8 +925,8 @@
       "button": "Apri l’app principale"
     },
     "metadata": {
-      "title": "Strumenti di allenamento endurance per corsa e ciclismo | Trainingload.ai",
-      "description": "Strumenti gratuiti per atleti endurance: calcola VDOT, stima VO2 Max, CP/FTP e zone di frequenza cardiaca, e converti file GPX, FIT e TCX.",
+      "title": "Strumenti Gratis Corsa e Ciclismo — VDOT, FTP e FIT",
+      "description": "Calcolatori e strumenti gratis per runner e ciclisti: VDOT, passo corsa, VO2max, FTP, potenza critica, soglia lattato, zone FC e convertitore FIT/GPX.",
       "keywords": [
         "strumenti allenamento endurance",
         "calcolatore CP",
@@ -940,8 +940,8 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "Strumenti di allenamento endurance | Trainingload.ai",
-        "description": "Stima la forma, imposta zone di allenamento e converti file workout con strumenti pratici per corsa e ciclismo."
+        "title": "Strumenti Gratis Corsa e Ciclismo — VDOT, FTP e FIT",
+        "description": "Calcolatori e strumenti gratis per runner e ciclisti: VDOT, passo corsa, VO2max, FTP, potenza critica, soglia lattato, zone FC e convertitore FIT/GPX."
       }
     },
     "page": {
@@ -2861,8 +2861,8 @@
   },
   "heartRateZonesCalculator": {
     "metadata": {
-      "title": "Calcolatore zone frequenza cardiaca | Trainingload.ai",
-      "description": "Calcola le zone di allenamento cardiache con Karvonen (HRR), Friel (LTHR) o metodo FC max.",
+      "title": "Calcolatore Zone Cardiache — 5 e 7 Zone (HRR e LTHR)",
+      "description": "Calcolo zone cardiache gratis con Karvonen HRR, FC max o Friel LTHR. Ottieni le tue 5 o 7 zone di frequenza cardiaca in bpm con sensazioni e uso pratico.",
       "keywords": [
         "calcolatore zone frequenza cardiaca",
         "zone frequenza cardiaca Karvonen",
@@ -2872,14 +2872,14 @@
         "zone frequenza cardiaca massima"
       ],
       "openGraph": {
-        "title": "Calcolatore zone frequenza cardiaca",
-        "description": "Genera zone di allenamento cardiache con modelli HRR, LTHR e FC max."
+        "title": "Calcolatore Zone Cardiache — 5 e 7 Zone (HRR e LTHR)",
+        "description": "Calcolo zone cardiache gratis con Karvonen HRR, FC max o Friel LTHR. Ottieni le tue 5 o 7 zone di frequenza cardiaca in bpm con sensazioni e uso pratico."
       }
     },
     "jsonLd": {
       "name": "Calcolatore zone frequenza cardiaca",
       "applicationCategory": "HealthApplication",
-      "description": "Calcola zone di allenamento da HRmax, frequenza a riposo o LTHR con modelli comuni.",
+      "description": "Calcolo zone cardiache gratis con Karvonen HRR, FC max o Friel LTHR. Ottieni le tue 5 o 7 zone di frequenza cardiaca in bpm con sensazioni e uso pratico.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Strumenti"
@@ -3303,8 +3303,8 @@
   },
   "converter": {
     "metadata": {
-      "title": "Convertitore GPX FIT TCX | Converti file attività online",
-      "description": "Convertitore online gratuito GPX, FIT e TCX per file di endurance. Converti e scarica. Un file, max 16 MB, senza installazione.",
+      "title": "Convertitore GPX, FIT e TCX — File Sportivi Online",
+      "description": "Convertitore online gratis GPX, FIT e TCX per Garmin, Wahoo e Strava. Carica fino a 16 MB, converti in ogni direzione e scarica subito senza installare.",
       "keywords": [
         "convertitore gpx fit tcx",
         "convertitore gpx",
@@ -3313,8 +3313,8 @@
         "fit in gpx"
       ],
       "openGraph": {
-        "title": "Convertitore GPX FIT TCX | Converti file attività online",
-        "description": "Convertitore online gratuito GPX, FIT e TCX per file di endurance. Converti e scarica. Un file, max 16 MB, senza installazione."
+        "title": "Convertitore GPX, FIT e TCX — File Sportivi Online",
+        "description": "Convertitore online gratis GPX, FIT e TCX per Garmin, Wahoo e Strava. Carica fino a 16 MB, converti in ogni direzione e scarica subito senza installare."
       }
     },
     "page": {
@@ -3434,8 +3434,8 @@
   },
   "fitCourseConverter": {
     "metadata": {
-      "title": "Convertitore FIT Course | Trainingload.ai",
-      "description": "Converti file GPX, FIT e TCX in file FIT Course pronti per la navigazione su dispositivi compatibili.",
+      "title": "Convertitore FIT Course — GPX e TCX per Navigazione",
+      "description": "Convertitore FIT Course online gratis per orologi e ciclocomputer Garmin. Trasforma tracce GPX, FIT o TCX in percorsi pronti per la navigazione subito.",
       "keywords": [
         "convertitore FIT Course",
         "convertitore Garmin course",
@@ -3446,15 +3446,15 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "Convertitore FIT Course | Trainingload.ai",
-        "description": "Carica una rotta o un file attività e convertilo in un file FIT Course."
+        "title": "Convertitore FIT Course — GPX e TCX per Navigazione",
+        "description": "Convertitore FIT Course online gratis per orologi e ciclocomputer Garmin. Trasforma tracce GPX, FIT o TCX in percorsi pronti per la navigazione subito."
       }
     },
     "jsonLd": {
       "name": "Convertitore FIT Course",
       "applicationCategory": "UtilitiesApplication",
       "priceCurrency": "USD",
-      "description": "Converti file attività GPX/FIT/TCX in file FIT Course per dispositivi sportivi e piattaforme compatibili.",
+      "description": "Convertitore FIT Course online gratis per orologi e ciclocomputer Garmin. Trasforma tracce GPX, FIT o TCX in percorsi pronti per la navigazione subito.",
       "featureList": [
         "Carica file GPX / FIT / TCX",
         "Converti e scarica file FIT Course",
@@ -4258,8 +4258,8 @@
   },
   "estimateCp": {
     "metadata": {
-      "title": "Calcolatore FTP | Test 20 min, rampa, W/kg e zone",
-      "description": "Stima l’FTP nel ciclismo con un test di 20 minuti, rampa, 2×8 o 60 minuti, oppure con un’attività che contenga dati di potenza. Consulta W/kg e le zone di potenza Coggan. Gratis, senza registrazione.",
+      "title": "Calcolatore FTP Ciclismo — Test 20 Min, Rampa e Zone",
+      "description": "Stima la tua FTP nel ciclismo da test 20 min, rampa, 2×8 o 60 min, o caricando un file FIT/GPX/TCX. Ottieni watt FTP, W/kg e zone Coggan gratis online.",
       "keywords": [
         "calcolatore FTP",
         "test FTP 20 minuti",
@@ -4269,15 +4269,15 @@
         "zone di potenza Coggan"
       ],
       "openGraph": {
-        "title": "Calcolatore FTP | Test 20 min, rampa, W/kg e zone",
-        "description": "Stima l’FTP nel ciclismo con un test di 20 minuti, rampa, 2×8 o 60 minuti, oppure con un’attività che contenga dati di potenza. Consulta W/kg e le zone di potenza Coggan. Gratis, senza registrazione."
+        "title": "Calcolatore FTP Ciclismo — Test 20 Min, Rampa e Zone",
+        "description": "Stima la tua FTP nel ciclismo da test 20 min, rampa, 2×8 o 60 min, o caricando un file FIT/GPX/TCX. Ottieni watt FTP, W/kg e zone Coggan gratis online."
       }
     },
     "jsonLd": {
       "name": "Calcolatore FTP",
       "applicationCategory": "HealthApplication",
       "priceCurrency": "USD",
-      "description": "Stima l’FTP nel ciclismo con un test di 20 minuti, rampa, 2×8 o 60 minuti, oppure con un’attività che contenga dati di potenza. Consulta W/kg e le zone di potenza Coggan. Gratis, senza registrazione.",
+      "description": "Stima la tua FTP nel ciclismo da test 20 min, rampa, 2×8 o 60 min, o caricando un file FIT/GPX/TCX. Ottieni watt FTP, W/kg e zone Coggan gratis online.",
       "featureList": "FTP da test sul campo, attività di ciclismo facoltativa, W/kg, zone Coggan e risultato condivisibile",
       "breadcrumb": {
         "home": "Home",
@@ -6678,8 +6678,8 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "Calcolatore VO2max | Cooper, Rockport e Léger",
-      "description": "Stima gratis il VO2max con Cooper, Rockport, Léger o la frequenza cardiaca a riposo. Con riferimenti per età e sesso e VDOT dai tempi di gara.",
+      "title": "Calcolatore VO2max — Test Cooper, Rockport e Léger",
+      "description": "Stima gratis il tuo VO2max con Cooper, Rockport, test Léger o FC a riposo. Confronta le norme per età e sesso e scopri ogni formula senza registrazione.",
       "keywords": [
         "calcolatore VO2max",
         "test Cooper VO2max",
@@ -6693,14 +6693,14 @@
         "VO2max per età"
       ],
       "openGraph": {
-        "title": "Calcolatore VO2max",
-        "description": "Calcolatore online gratuito di VO2max con test Cooper, Rockport o Beep, più una semplice interpretazione del livello di fitness."
+        "title": "Calcolatore VO2max — Test Cooper, Rockport e Léger",
+        "description": "Stima gratis il tuo VO2max con Cooper, Rockport, test Léger o FC a riposo. Confronta le norme per età e sesso e scopri ogni formula senza registrazione."
       }
     },
     "jsonLd": {
       "name": "Calcolatore VO2max",
       "applicationCategory": "HealthApplication",
-      "description": "Stima del VO2max da test Cooper, Rockport, Léger e frequenza cardiaca a riposo. L’opzione gara calcola VDOT. Con riferimenti per età e sesso.",
+      "description": "Stima gratis il tuo VO2max con Cooper, Rockport, test Léger o FC a riposo. Confronta le norme per età e sesso e scopri ogni formula senza registrazione.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Strumenti"
@@ -7503,8 +7503,8 @@
   },
   "vdotCalculator": {
     "metadata": {
-      "title": "Calcolatore VDOT | Trainingload.ai",
-      "description": "Calcola il VDOT da un risultato di corsa con il metodo Daniels e consulta ritmi di allenamento e previsioni gara equivalenti.",
+      "title": "Calcolatore VDOT Gratis — Ritmi Jack Daniels e Tempi",
+      "description": "Calcolatore VDOT Jack Daniels gratis. Inserisci un tempo su 5K, 10K, mezza o maratona per ottenere VDOT, ritmi E/M/T/I/R e tempi equivalenti per gara.",
       "keywords": [
         "calcolatore VDOT",
         "calcolatore VDOT Daniels",
@@ -7518,14 +7518,14 @@
         "VDOT vs VO2max"
       ],
       "openGraph": {
-        "title": "Calcolatore VDOT",
-        "description": "Calcola VDOT da distanza e tempo con il modello Daniels, con ritmi di allenamento e previsioni di gara equivalenti."
+        "title": "Calcolatore VDOT Gratis — Ritmi Jack Daniels e Tempi",
+        "description": "Calcolatore VDOT Jack Daniels gratis. Inserisci un tempo su 5K, 10K, mezza o maratona per ottenere VDOT, ritmi E/M/T/I/R e tempi equivalenti per gara."
       }
     },
     "jsonLd": {
       "name": "Calcolatore VDOT",
       "applicationCategory": "HealthApplication",
-      "description": "Calcola il VDOT da un risultato di corsa (distanza + tempo) con il metodo Daniels. Usalo per seguire la performance e orientare gli obiettivi di allenamento.",
+      "description": "Calcolatore VDOT Jack Daniels gratis. Inserisci un tempo su 5K, 10K, mezza o maratona per ottenere VDOT, ritmi E/M/T/I/R e tempi equivalenti per gara.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Strumenti"
@@ -11206,8 +11206,8 @@
       "pages": {
         "fit-to-gpx": {
           "title": "Convertitore da FIT a GPX",
-          "metadataTitle": "Convertitore da FIT a GPX | Convertitore di file FIT in GPX gratuito",
-          "metadataDescription": "Convertitore online gratuito da FIT a GPX (convertitore di file). Carica un file attività Garmin FIT, convertilo in GPX e scaricalo. Conserva GPS, frequenza cardiaca e lap.",
+          "metadataTitle": "Convertitore FIT in GPX — Gratis Online per Garmin GPS",
+          "metadataDescription": "Convertitore online gratis da FIT a GPX per attività Garmin, Wahoo e Strava. Carica un file FIT fino a 16 MB, converti subito in GPX e scarica senza account.",
           "subtitle": "Convertitore online gratuito da FIT a GPX per file di attività di resistenza. Carica un file FIT fino a 16 MB, convertilo in GPX e scaricalo.",
           "converterDescription": "Converti un file FIT in GPX con questo convertitore di file da FIT a GPX. Questa pagina accetta file .fit fino a 16 MB.",
           "linkLabel": "Convertitore da FIT a GPX",
@@ -11312,8 +11312,8 @@
         },
         "gpx-to-fit": {
           "title": "Convertitore da GPX a FIT",
-          "metadataTitle": "Convertitore da GPX a FIT | Convertitore di file GPX in FIT gratuito",
-          "metadataDescription": "Convertitore online gratuito da GPX a FIT (convertitore di file). Carica un file attività GPX, convertilo in Garmin FIT e scaricalo. Conserva GPS, frequenza cardiaca e lap.",
+          "metadataTitle": "Convertitore GPX in FIT — Gratis Online per Garmin GPS",
+          "metadataDescription": "Convertitore online gratis da GPX a FIT per attività Garmin, Wahoo e Strava. Carica un file GPX fino a 16 MB, converti subito in FIT e scarica senza account.",
           "subtitle": "Convertitore online gratuito da GPX a FIT per file di attività di resistenza. Carica un file GPX fino a 16 MB, convertilo in Garmin FIT e scaricalo.",
           "converterDescription": "Converti un file GPX in FIT con questo convertitore di file da GPX a FIT. Questa pagina accetta file .gpx fino a 16 MB.",
           "linkLabel": "Convertitore da GPX a FIT",
@@ -11419,8 +11419,8 @@
         },
         "tcx-to-gpx": {
           "title": "Convertitore da TCX a GPX",
-          "metadataTitle": "Convertitore da TCX a GPX | Convertitore di file TCX in GPX gratuito",
-          "metadataDescription": "Convertitore online gratuito da TCX a GPX (convertitore di file). Carica un file attività TCX, convertilo in GPX e scaricalo. Conserva GPS, frequenza cardiaca, altitudine e lap.",
+          "metadataTitle": "Convertitore TCX in GPX — Gratis Online per Garmin GPS",
+          "metadataDescription": "Convertitore online gratis da TCX a GPX per attività Garmin, Wahoo e Strava. Carica un file TCX fino a 16 MB, converti subito in GPX e scarica senza account.",
           "subtitle": "Convertitore online gratuito da TCX a GPX per file di attività di resistenza. Carica un file TCX fino a 16 MB, convertilo in GPX e scaricalo.",
           "converterDescription": "Converti un file TCX in GPX con questo convertitore di file da TCX a GPX. Questa pagina accetta file .tcx fino a 16 MB.",
           "linkLabel": "Convertitore da TCX a GPX",
@@ -11525,8 +11525,8 @@
         },
         "gpx-to-tcx": {
           "title": "Convertitore da GPX a TCX",
-          "metadataTitle": "Convertitore da GPX a TCX | Convertitore di file GPX in TCX gratuito",
-          "metadataDescription": "Convertitore online gratuito da GPX a TCX (convertitore di file). Carica un file attività GPX, convertilo in Garmin TCX e scaricalo. Conserva GPS, frequenza cardiaca e lap.",
+          "metadataTitle": "Convertitore GPX in TCX — Gratis Online per Garmin GPS",
+          "metadataDescription": "Convertitore online gratis da GPX a TCX per attività Garmin, Wahoo e Strava. Carica un file GPX fino a 16 MB, converti subito in TCX e scarica senza account.",
           "subtitle": "Convertitore online gratuito da GPX a TCX per file di attività di resistenza. Carica un file GPX fino a 16 MB, convertilo in Garmin TCX e scaricalo.",
           "converterDescription": "Converti un file GPX in TCX con questo convertitore di file da GPX a TCX. Questa pagina accetta file .gpx fino a 16 MB.",
           "linkLabel": "Convertitore da GPX a TCX",
@@ -11631,8 +11631,8 @@
         },
         "fit-to-tcx": {
           "title": "Convertitore da FIT a TCX",
-          "metadataTitle": "Convertitore da FIT a TCX | Convertitore di file FIT in TCX gratuito",
-          "metadataDescription": "Convertitore online gratuito da FIT a TCX (convertitore di file). Carica un file attività Garmin FIT, convertilo in TCX e scaricalo. Conserva GPS, frequenza cardiaca e lap.",
+          "metadataTitle": "Convertitore FIT in TCX — Gratis Online per Garmin GPS",
+          "metadataDescription": "Convertitore online gratis da FIT a TCX per attività Garmin, Wahoo e Strava. Carica un file FIT fino a 16 MB, converti subito in TCX e scarica senza account.",
           "subtitle": "Convertitore online gratuito da FIT a TCX per file di attività di resistenza. Carica un file FIT fino a 16 MB, convertilo in TCX e scaricalo.",
           "converterDescription": "Converti un file FIT in TCX con questo convertitore di file da FIT a TCX. Questa pagina accetta file .fit fino a 16 MB.",
           "linkLabel": "Convertitore da FIT a TCX",
@@ -11737,8 +11737,8 @@
         },
         "tcx-to-fit": {
           "title": "Converti TCX in FIT",
-          "metadataTitle": "Converti TCX in FIT | Convertitore online gratuito da TCX a FIT",
-          "metadataDescription": "Convertitore online gratuito da TCX a FIT per file di attività di resistenza. Carica un file TCX fino a 16 MB, convertilo in FIT e scaricalo. Solo conversione di singolo file.",
+          "metadataTitle": "Convertitore TCX in FIT — Gratis Online per Garmin GPS",
+          "metadataDescription": "Convertitore online gratis da TCX a FIT per attività Garmin, Wahoo e Strava. Carica un file TCX fino a 16 MB, converti subito in FIT e scarica senza account.",
           "subtitle": "Convertitore online gratuito da TCX a FIT per file di attività di resistenza. Carica un file TCX fino a 16 MB, convertilo in Garmin FIT e scaricalo.",
           "converterDescription": "Converti un file TCX in FIT con questo convertitore di file da TCX a FIT. Questa pagina accetta file .tcx fino a 16 MB.",
           "linkLabel": "Convertitore da TCX a FIT",
@@ -12350,8 +12350,8 @@
   },
   "freeAiWorkoutReview": {
     "metadata": {
-      "title": "Trasforma un file attività in una revisione utile | Trainingload.ai",
-      "description": "Carica FIT, GPX o TCX e ottieni una revisione basata sui dati, senza account o chiave API.",
+      "title": "Analisi IA Gratis — Esamina File FIT, GPX e TCX Online",
+      "description": "Carica un'attività FIT, GPX o TCX per ricevere gratis un'analisi IA basata sui dati, consigli di recupero e percorso 3D interattivo, senza registrazione.",
       "keywords": [
         "analisi allenamento IA gratuita",
         "analizzatore allenamento IA",
@@ -12752,8 +12752,8 @@
   },
   "fitFileViewer": {
     "metadata": {
-      "title": "Visualizzatore di file FIT — Apri file FIT online (senza caricamento)",
-      "description": "Visualizzatore gratuito di file FIT per aprire i file nel browser. Esamina riepiloghi delle attività, percorso 3D locale, grafici Record, controlli CRC e messaggi FIT, senza caricare nulla.",
+      "title": "Visualizzatore FIT Online — Apri Garmin .FIT Gratis",
+      "description": "Visualizzatore FIT gratis nel browser senza caricamento. Apri file .FIT Garmin, Wahoo o Coros per vedere mappa 3D, grafici FC/potenza, lap e check CRC.",
       "ogImageAlt": "Visualizzatore di file FIT — apri file FIT localmente, senza caricamento",
       "keywords": [
         "visualizzatore file FIT",
@@ -12766,7 +12766,7 @@
     },
     "jsonLd": {
       "name": "Visualizzatore di file FIT",
-      "description": "Un visualizzatore gratuito basato sul browser che apre i file FIT localmente per esaminare identità del file, riepiloghi, percorso 3D, grafici Record, controlli CRC e messaggi FIT, senza caricamento.",
+      "description": "Visualizzatore FIT gratis nel browser senza caricamento. Apri file .FIT Garmin, Wahoo o Coros per vedere mappa 3D, grafici FC/potenza, lap e check CRC.",
       "category": "UtilitiesApplication",
       "features": [
         "Analisi locale dei file FIT nel browser",
@@ -13057,8 +13057,8 @@
   },
   "workoutEditor": {
     "metadata": {
-      "title": "Editor e generatore di allenamenti | Sessioni strutturate di resistenza",
-      "description": "Editor di allenamenti strutturati gratuito per corsa, bici e nuoto. Aggiungi fasi e ripetute, visualizza l'anteprima della timeline ed esporta in Garmin FIT, JSON intervals.icu o Trainingload DSL.",
+      "title": "Editor Workout Garmin FIT — Sedute Strutturate Gratis",
+      "description": "Creatore gratis di sedute strutturate per corsa, bici e nuoto. Aggiungi intervalli, controlla la timeline ed esporta in Garmin FIT o intervals.icu JSON.",
       "keywords": [
         "editor di allenamenti",
         "creatore allenamenti",
@@ -13068,14 +13068,14 @@
         "creatore allenamenti intervallati"
       ],
       "openGraph": {
-        "title": "Editor e generatore di allenamenti | Sessioni strutturate di resistenza",
-        "description": "Editor di allenamenti strutturati gratuito per corsa, bici e nuoto. Aggiungi fasi e ripetute, visualizza l'anteprima della timeline ed esporta in Garmin FIT, JSON intervals.icu o Trainingload DSL."
+        "title": "Editor Workout Garmin FIT — Sedute Strutturate Gratis",
+        "description": "Creatore gratis di sedute strutturate per corsa, bici e nuoto. Aggiungi intervalli, controlla la timeline ed esporta in Garmin FIT o intervals.icu JSON."
       }
     },
     "jsonLd": {
       "name": "Editor di allenamenti e generatore di sessioni strutturate",
       "applicationCategory": "HealthApplication",
-      "description": "Editor di allenamenti strutturati gratuito per corsa, bici e nuoto. Aggiungi fasi e ripetute, visualizza l'anteprima della timeline ed esporta in Garmin FIT, JSON intervals.icu o Trainingload DSL.",
+      "description": "Creatore gratis di sedute strutturate per corsa, bici e nuoto. Aggiungi intervalli, controlla la timeline ed esporta in Garmin FIT o intervals.icu JSON.",
       "featureList": [
         "Generatore di allenamenti strutturati",
         "Blocchi di ripetute",
@@ -14564,8 +14564,8 @@
   },
   "brickWorkout": {
     "metadata": {
-      "title": "Allenamento Combinato (Brick): Bici e Corsa nel Triathlon",
-      "description": "Cos'è un allenamento brick, i formati bici-corsa e come incide su CTL, ATL e TSB. Guida pratica al triathlon, poi costruisci la seduta nell'editor.",
+      "title": "Allenamento Brick Triathlon — Guida Bici-Corsa e Carico",
+      "description": "Cos'è un allenamento brick, i formati bici-corsa e come incide su CTL, ATL e TSB. Guida didattica per il triathlon, poi imposta la seduta nell'editor.",
       "keywords": [
         "allenamento combinato brick",
         "allenamento brick",
@@ -14575,13 +14575,13 @@
         "brick triathlon olimpico"
       ],
       "openGraph": {
-        "title": "Allenamento Combinato (Brick) nel Triathlon",
-        "description": "Scopri le sedute brick di triathlon, il loro impatto sul carico e come inserirle in un piano."
+        "title": "Allenamento Brick Triathlon — Guida Bici-Corsa e Carico",
+        "description": "Cos'è un allenamento brick, i formati bici-corsa e come incide su CTL, ATL e TSB. Guida didattica per il triathlon, poi imposta la seduta nell'editor."
       }
     },
     "jsonLd": {
       "name": "Guida all'allenamento combinato (brick)",
-      "description": "Hub informativo sugli allenamenti brick nel triathlon: formati bici-corsa, note su carico e fatica e accessi agli hub dei piani e all'editor allenamenti.",
+      "description": "Cos'è un allenamento brick, i formati bici-corsa e come incide su CTL, ATL e TSB. Guida didattica per il triathlon, poi imposta la seduta nell'editor.",
       "breadcrumb": {
         "home": "Home",
         "plans": "Piani"
@@ -14702,8 +14702,8 @@
   },
   "runningPaceCalculator": {
     "metadata": {
-      "title": "Calcolatore Ritmo di Corsa | Tabelle Passo in km e Miglia",
-      "description": "Calcola ritmo di corsa, tempo o distanza in km o miglia. Converti min/km in min/miglio e ottieni tabelle di passo per 5K, 10K, mezza maratona e maratona. Gratis, senza registrazione.",
+      "title": "Calcolatore Passo Corsa — Tabelle Maratona, 10K e 5K",
+      "description": "Calcola passo, tempo o distanza in km e miglia gratis. Consulta le tabelle passo per 5K, 10K, mezza maratona e maratona con parziali senza registrazione.",
       "keywords": [
         "calcolatore ritmo di corsa",
         "calcolatore passo corsa",
@@ -14716,14 +14716,14 @@
         "da ritmo a velocità"
       ],
       "openGraph": {
-        "title": "Calcolatore Ritmo di Corsa | Tabelle Passo in km e Miglia",
-        "description": "Calcola ritmo di corsa, tempo o distanza in km o miglia. Converti min/km in min/miglio e ottieni tabelle di passo per 5K, 10K, mezza maratona e maratona. Gratis, senza registrazione."
+        "title": "Calcolatore Passo Corsa — Tabelle Maratona, 10K e 5K",
+        "description": "Calcola passo, tempo o distanza in km e miglia gratis. Consulta le tabelle passo per 5K, 10K, mezza maratona e maratona con parziali senza registrazione."
       }
     },
     "jsonLd": {
       "name": "Calcolatore Ritmo di Corsa",
       "applicationCategory": "HealthApplication",
-      "description": "Calcola ritmo di corsa, tempo o distanza in km o miglia. Converti min/km in min/miglio e ottieni tabelle di passo per 5K, 10K, mezza maratona e maratona. Gratis, senza registrazione.",
+      "description": "Calcola passo, tempo o distanza in km e miglia gratis. Consulta le tabelle passo per 5K, 10K, mezza maratona e maratona con parziali senza registrazione.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Strumenti"
@@ -15073,8 +15073,8 @@
   },
   "raceTimePredictor": {
     "metadata": {
-      "title": "Predittore Tempi | 5K, 10K, Mezza Maratona e Maratona",
-      "description": "Prevedi i tempi su 5K, 10K, mezza maratona e maratona da una gara o un file attività. Ottieni equivalenti Daniels VDOT e passo esatto al km o al miglio.",
+      "title": "Previsione Tempo Maratona — Calcolo 5K, 10K e Mezza",
+      "description": "Previsione tempo maratona gratis: stima i tuoi tempi equivalenti su 5K, 10K, mezza maratona e maratona da una gara recente con passo al km e al miglio.",
       "keywords": [
         "predittore tempi di gara",
         "calcolatore tempo gara corsa",
@@ -15084,14 +15084,14 @@
         "predittore mezza maratona"
       ],
       "openGraph": {
-        "title": "Predittore Tempi | 5K, 10K, Mezza Maratona e Maratona",
-        "description": "Prevedi i tempi su 5K, 10K, mezza maratona e maratona da una gara o un file attività. Ottieni equivalenti Daniels VDOT e passo esatto al km o al miglio."
+        "title": "Previsione Tempo Maratona — Calcolo 5K, 10K e Mezza",
+        "description": "Previsione tempo maratona gratis: stima i tuoi tempi equivalenti su 5K, 10K, mezza maratona e maratona da una gara recente con passo al km e al miglio."
       }
     },
     "jsonLd": {
       "name": "Predittore Tempi di Gara",
       "applicationCategory": "HealthApplication",
-      "description": "Prevedi i tempi su 5K, 10K, mezza maratona e maratona da una gara recente o da un file attività. Ottieni gli equivalenti Daniels VDOT e il passo al km o al miglio. Gratis.",
+      "description": "Previsione tempo maratona gratis: stima i tuoi tempi equivalenti su 5K, 10K, mezza maratona e maratona da una gara recente con passo al km e al miglio.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Strumenti"
@@ -15578,8 +15578,8 @@
   },
   "tssCalculator": {
     "metadata": {
-      "title": "Calcolatore TSS | Training Stress Score e IF",
-      "description": "Calcolatore TSS gratuito per il ciclismo. Inserisci durata dell’uscita, Normalized Power o potenza media e FTP per calcolare Training Stress Score e Intensity Factor.",
+      "title": "Calcolatore TSS Ciclismo — Training Stress Score e IF",
+      "description": "Calcolatore TSS gratis per ciclismo. Inserisci durata, potenza normalizzata (NP) o media e FTP per calcolare subito Training Stress Score (TSS) e l'IF.",
       "keywords": [
         "calcolatore TSS",
         "calcolatore Training Stress Score",
@@ -15592,14 +15592,14 @@
         "TSS vs hrTSS"
       ],
       "openGraph": {
-        "title": "Calcolatore TSS | Training Stress Score e IF",
-        "description": "Calcolatore TSS gratuito per il ciclismo. Inserisci durata dell’uscita, Normalized Power o potenza media e FTP per calcolare Training Stress Score e Intensity Factor."
+        "title": "Calcolatore TSS Ciclismo — Training Stress Score e IF",
+        "description": "Calcolatore TSS gratis per ciclismo. Inserisci durata, potenza normalizzata (NP) o media e FTP per calcolare subito Training Stress Score (TSS) e l'IF."
       }
     },
     "jsonLd": {
       "name": "Calcolatore TSS",
       "applicationCategory": "HealthApplication",
-      "description": "Calcolatore TSS gratuito per il ciclismo. Inserisci durata dell’uscita, Normalized Power o potenza media e FTP per calcolare Training Stress Score e Intensity Factor.",
+      "description": "Calcolatore TSS gratis per ciclismo. Inserisci durata, potenza normalizzata (NP) o media e FTP per calcolare subito Training Stress Score (TSS) e l'IF.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Strumenti"
@@ -16150,8 +16150,8 @@
   },
   "zone2HeartRateCalculator": {
     "metadata": {
-      "title": "Calcolatore frequenza cardiaca Zona 2 | Età, HRR, FC max e LTHR",
-      "description": "Calcola l’intervallo aerobico di frequenza cardiaca Zona 2 in bpm da età, frequenza cardiaca massima misurata, Karvonen HRR o LTHR. Confronta i metodi e verificalo con il talk test durante gli allenamenti facili.",
+      "title": "Calcolatore Zona 2 FC — Età, HRR, FC Max e LTHR Gratis",
+      "description": "Calcola la tua fascia aerobica di zona 2 da età, FC max, Karvonen HRR o LTHR con talk test. Confronta i metodi per corsa e ciclismo online senza account.",
       "keywords": [
         "calcolatore frequenza cardiaca Zona 2",
         "calcolatore Zona 2",
@@ -16163,14 +16163,14 @@
         "talk test Zona 2"
       ],
       "openGraph": {
-        "title": "Calcolatore frequenza cardiaca Zona 2 | Età, HRR, FC max e LTHR",
-        "description": "Calcola l’intervallo aerobico di frequenza cardiaca Zona 2 in bpm da età, frequenza cardiaca massima misurata, Karvonen HRR o LTHR. Confronta i metodi e verificalo con il talk test durante gli allenamenti facili."
+        "title": "Calcolatore Zona 2 FC — Età, HRR, FC Max e LTHR Gratis",
+        "description": "Calcola la tua fascia aerobica di zona 2 da età, FC max, Karvonen HRR o LTHR con talk test. Confronta i metodi per corsa e ciclismo online senza account."
       }
     },
     "jsonLd": {
       "name": "Calcolatore frequenza cardiaca Zona 2",
       "applicationCategory": "HealthApplication",
-      "description": "Calcola l’intervallo aerobico di frequenza cardiaca Zona 2 in bpm da età, frequenza cardiaca massima misurata, Karvonen HRR o LTHR. Confronta i metodi e verificalo con il talk test durante gli allenamenti facili.",
+      "description": "Calcola la tua fascia aerobica di zona 2 da età, FC max, Karvonen HRR o LTHR con talk test. Confronta i metodi per corsa e ciclismo online senza account.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Strumenti"

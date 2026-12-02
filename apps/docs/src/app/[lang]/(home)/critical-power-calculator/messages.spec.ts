@@ -25,9 +25,9 @@ const messages = {
   "zh-hant": zhHant,
 } as const;
 
-const LOCKED_TITLE = "Critical Power Calculator | CP & W′ from 2–3 Efforts";
+const LOCKED_TITLE = "Critical Power Calculator — Free CP, W′ & Cycling Zones";
 const LOCKED_DESCRIPTION =
-  "Calculate critical power and W′ from 2–3 maximal efforts. Get CP, W′ in kJ, W/kg, model fit and 5-, 8- and 20-minute power predictions. Compare CP with FTP.";
+  "Free critical power calculator for cycling. Enter 2–3 maximal efforts or upload a ride to get CP, W′ (kJ), W/kg, power-duration curve, and CP vs. FTP.";
 
 describe("critical power calculator messages", () => {
   it("provides title, FAQ, methods, and promo for every indexed locale", () => {
@@ -134,7 +134,7 @@ describe("critical power calculator messages", () => {
     );
     expect(ja.criticalPowerCalculator.metadata.title).not.toMatch(/MMP|Pmax/);
     expect(zhHant.criticalPowerCalculator.metadata.title).toContain(
-      "臨界功率計算器",
+      "臨界功率計算機",
     );
     expect(zhHant.criticalPowerCalculator.page.title).toBe(
       "臨界功率計算器",

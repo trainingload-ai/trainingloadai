@@ -917,8 +917,8 @@
       "button": "Open the main app"
     },
     "metadata": {
-      "title": "Endurance Training Tools for Runners and Cyclists | Trainingload.ai",
-      "description": "Free tools for endurance athletes: calculate VDOT, estimate VO2 Max, CP/FTP and heart-rate zones, and convert GPX, FIT, and TCX files.",
+      "title": "Free Endurance Training Calculators & FIT File Tools",
+      "description": "Free online calculators and file tools for runners and cyclists: VDOT, running pace, VO2max, FTP, CP, lactate threshold, HR zones, and FIT/GPX/TCX tools.",
       "keywords": [
         "endurance training tools",
         "CP calculator",
@@ -935,8 +935,8 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "Endurance Training Tools | Trainingload.ai",
-        "description": "Estimate fitness, set training zones, and convert workout files with practical tools for running and cycling."
+        "title": "Free Endurance Training Calculators & FIT File Tools",
+        "description": "Free online calculators and file tools for runners and cyclists: VDOT, running pace, VO2max, FTP, CP, lactate threshold, HR zones, and FIT/GPX/TCX tools."
       }
     },
     "page": {
@@ -1187,7 +1187,11 @@
     "page": {
       "title": "Cycling Power Zone Calculator",
       "subtitle": "Enter your FTP to calculate Coggan cycling power zones in watts. Friel, Vance, Stryd, and CP remain available when your plan uses them.",
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "howTo": {
         "title": "How to use the power zones",
         "description": "Enter the watts you train with, choose a zone model, and use the scorecard for the next session.",
@@ -1469,7 +1473,10 @@
       "heroProduct": {
         "title": "Record each session. Understand your effort.",
         "body": "Record with iPhone, then review heart rate, pace, power, and training load in Trainingload.ai.",
-        "benefits": ["Live training metrics", "Analysis after every session"],
+        "benefits": [
+          "Live training metrics",
+          "Analysis after every session"
+        ],
         "cta": "Explore the AI coach",
         "phoneAlt": "Trainingload.ai live workout recording on iPhone"
       },
@@ -1609,8 +1616,8 @@
   },
   "criticalPowerCalculator": {
     "metadata": {
-      "title": "Critical Power Calculator | CP & W′ from 2–3 Efforts",
-      "description": "Calculate critical power and W′ from 2–3 maximal efforts. Get CP, W′ in kJ, W/kg, model fit and 5-, 8- and 20-minute power predictions. Compare CP with FTP.",
+      "title": "Critical Power Calculator — Free CP, W′ & Cycling Zones",
+      "description": "Free critical power calculator for cycling. Enter 2–3 maximal efforts or upload a ride to get CP, W′ (kJ), W/kg, power-duration curve, and CP vs. FTP.",
       "keywords": [
         "critical power calculator",
         "cp calculator",
@@ -1619,14 +1626,14 @@
         "cp w/kg"
       ],
       "openGraph": {
-        "title": "Critical Power Calculator | CP & W′ from 2–3 Efforts",
-        "description": "Calculate critical power and W′ from 2–3 maximal efforts. Get CP, W′ in kJ, W/kg, model fit and 5-, 8- and 20-minute power predictions. Compare CP with FTP."
+        "title": "Critical Power Calculator — Free CP, W′ & Cycling Zones",
+        "description": "Free critical power calculator for cycling. Enter 2–3 maximal efforts or upload a ride to get CP, W′ (kJ), W/kg, power-duration curve, and CP vs. FTP."
       }
     },
     "jsonLd": {
       "name": "Critical Power Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Calculate critical power and W′ from 2–3 maximal efforts. Get CP, W′ in kJ, W/kg, model fit and 5-, 8- and 20-minute power predictions. Compare CP with FTP.",
+      "description": "Free critical power calculator for cycling. Enter 2–3 maximal efforts or upload a ride to get CP, W′ (kJ), W/kg, power-duration curve, and CP vs. FTP.",
       "featureList": [
         "CP and W′ from two or three efforts",
         "W/kg when weight is entered",
@@ -1643,7 +1650,11 @@
     "page": {
       "title": "Critical Power Calculator",
       "subtitle": "Enter power records or upload a ride to estimate critical power (CP), W′, and power-to-weight ratio. Put the results to work in your next ride.",
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "howTo": {
         "title": "How to use the critical power calculator",
         "steps": {
@@ -1951,8 +1962,8 @@
   },
   "lactateThresholdCalculator": {
     "metadata": {
-      "title": "Lactate Threshold Calculator | LT1, LT2, LTHR & Pace",
-      "description": "Estimate LT1 and LT2 from a race or field test. Calculate lactate threshold pace, LTHR or power, compare methods, and open heart-rate or power zones. Free.",
+      "title": "Lactate Threshold Calculator (LT1, LT2, LTHR & Zones)",
+      "description": "Free lactate threshold calculator for running and cycling. Estimate LT1, LT2, LTHR, and threshold pace or power from a race or 30-min test with zones.",
       "keywords": [
         "lactate threshold calculator",
         "lt1 calculator",
@@ -1966,8 +1977,8 @@
         "lactate threshold test"
       ],
       "openGraph": {
-        "title": "Lactate Threshold Calculator | LT1, LT2, LTHR & Pace",
-        "description": "Estimate LT1 and LT2 from a race or field test. Calculate lactate threshold pace, LTHR or power, compare methods, and open heart-rate or power zones. Free."
+        "title": "Lactate Threshold Calculator (LT1, LT2, LTHR & Zones)",
+        "description": "Free lactate threshold calculator for running and cycling. Estimate LT1, LT2, LTHR, and threshold pace or power from a race or 30-min test with zones."
       }
     },
     "jsonLd": {
@@ -2279,7 +2290,10 @@
       "heroProduct": {
         "title": "Record your training. Understand your progress.",
         "body": "Record with iPhone. Review pace, heart rate, power, and training load together in Trainingload.ai.",
-        "benefits": ["Live training metrics", "Analysis after every activity"],
+        "benefits": [
+          "Live training metrics",
+          "Analysis after every activity"
+        ],
         "cta": "Explore the AI coach",
         "phoneAlt": "Trainingload.ai live workout recording on iPhone"
       },
@@ -2636,7 +2650,7 @@
   "heartRateZonesCalculator": {
     "metadata": {
       "title": "Heart Rate Zones Calculator | 5 & 7 Training Zones",
-      "description": "Build complete, non-overlapping heart-rate zones from Karvonen HRR, max HR, or Friel LTHR. See every zone's bpm, purpose, feel, and training use.",
+      "description": "Free heart rate zones calculator using Karvonen HRR, max HR, or Friel LTHR. Build non-overlapping 5- or 7-zone bpm ranges with purpose, feel, and use.",
       "keywords": [
         "heart rate zones calculator",
         "heart rate zone calculator",
@@ -2651,13 +2665,13 @@
       ],
       "openGraph": {
         "title": "Heart Rate Zones Calculator | 5 & 7 Training Zones",
-        "description": "Build complete, non-overlapping heart-rate zones from Karvonen HRR, max HR, or Friel LTHR. See every zone's bpm, purpose, feel, and training use."
+        "description": "Free heart rate zones calculator using Karvonen HRR, max HR, or Friel LTHR. Build non-overlapping 5- or 7-zone bpm ranges with purpose, feel, and use."
       }
     },
     "jsonLd": {
       "name": "Heart Rate Zones Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Build complete, non-overlapping heart-rate zones from Karvonen HRR, max HR, or Friel LTHR. See every zone's bpm, purpose, feel, and training use.",
+      "description": "Free heart rate zones calculator using Karvonen HRR, max HR, or Friel LTHR. Build non-overlapping 5- or 7-zone bpm ranges with purpose, feel, and use.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"
@@ -2776,7 +2790,10 @@
         {
           "question": "Where do I get max heart rate or a Zone 2 range?",
           "answer": "Max heart rate formulas live on the max heart rate calculator. A Zone 2-only range lives on the Zone 2 calculator.\n\nEstimate HRmax there, then bring the number back here for the full table.\n\nThis page shows every zone for the model you select. It does not replace those two tools.",
-          "links": ["maxHr", "zone2"]
+          "links": [
+            "maxHr",
+            "zone2"
+          ]
         }
       ],
       "ui": {
@@ -2801,7 +2818,11 @@
         },
         "onThisPage": "On this page"
       },
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "links": {
         "estimateHrmax": "Estimate HRmax",
         "zone2": "Calculate Zone 2 only"
@@ -3074,8 +3095,8 @@
   },
   "converter": {
     "metadata": {
-      "title": "GPX FIT TCX Converter | Convert Activity Files Online",
-      "description": "Free online GPX, FIT, and TCX converter for endurance activity files. Convert any direction, then download. One file at a time, up to 16 MB. No install needed.",
+      "title": "Online TCX, GPX & FIT Converter — Free Activity Files",
+      "description": "Free online TCX, GPX, and FIT converter for Garmin, Wahoo, and Strava activity files. Upload up to 16 MB, convert any direction, and download—no install.",
       "keywords": [
         "gpx fit tcx converter",
         "gpx converter",
@@ -3214,8 +3235,8 @@
   },
   "fitCourseConverter": {
     "metadata": {
-      "title": "FIT Course Converter | Trainingload.ai",
-      "description": "Convert GPX, FIT, and TCX files into FIT Course files for navigation-ready import on compatible devices.",
+      "title": "FIT Course Converter — GPX & TCX to Garmin Navigation",
+      "description": "Free online FIT Course converter for Garmin watches and bike computers. Convert GPX, FIT, or TCX routes into navigation-ready FIT Course files online.",
       "keywords": [
         "FIT Course converter",
         "Garmin course converter",
@@ -3226,15 +3247,15 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "FIT Course Converter | Trainingload.ai",
-        "description": "Upload a route or activity file and convert it to a FIT Course file."
+        "title": "FIT Course Converter — GPX & TCX to Garmin Navigation",
+        "description": "Free online FIT Course converter for Garmin watches and bike computers. Convert GPX, FIT, or TCX routes into navigation-ready FIT Course files online."
       }
     },
     "jsonLd": {
       "name": "FIT Course Converter",
       "applicationCategory": "UtilitiesApplication",
       "priceCurrency": "USD",
-      "description": "Convert GPX/FIT/TCX activity files into FIT Course files for compatible sports devices and platforms.",
+      "description": "Free online FIT Course converter for Garmin watches and bike computers. Convert GPX, FIT, or TCX routes into navigation-ready FIT Course files online.",
       "featureList": [
         "Upload GPX / FIT / TCX files",
         "Convert and download FIT Course files",
@@ -3512,7 +3533,12 @@
         "hero": "Features hero visual",
         "placeholderSubtitle": "Plan, execute, review load, and adjust with AI when needed"
       },
-      "stats": ["Plan", "Execute", "Load", "AI Review"],
+      "stats": [
+        "Plan",
+        "Execute",
+        "Load",
+        "AI Review"
+      ],
       "intentPages": [
         {
           "title": "Training Analysis Page",
@@ -3539,7 +3565,11 @@
           "href": "APP:/",
           "icon": "Home",
           "summary": "See what to train today, where the plan stands, and what recent workouts are saying.",
-          "bullets": ["Today's workout", "Plan progress", "Recent feedback"],
+          "bullets": [
+            "Today's workout",
+            "Plan progress",
+            "Recent feedback"
+          ],
           "cta": "Review today's training load context"
         },
         {
@@ -3547,7 +3577,11 @@
           "href": "APP:/plan",
           "icon": "LayoutList",
           "summary": "Create, save, activate, and adjust a plan you can actually follow.",
-          "bullets": ["Cycle goal", "Weekly structure", "Executable workouts"],
+          "bullets": [
+            "Cycle goal",
+            "Weekly structure",
+            "Executable workouts"
+          ],
           "cta": "Build a training load-based weekly plan"
         },
         {
@@ -3555,7 +3589,11 @@
           "href": "APP:/calendar",
           "icon": "CalendarDays",
           "summary": "View planned workouts and real workouts together to spot misses, dense weeks, and recovery gaps.",
-          "bullets": ["Plan vs actual", "Weekly rhythm", "Recovery gaps"],
+          "bullets": [
+            "Plan vs actual",
+            "Weekly rhythm",
+            "Recovery gaps"
+          ],
           "cta": "Compare planned vs completed training load"
         },
         {
@@ -3563,7 +3601,11 @@
           "href": "/training-load",
           "icon": "BarChart3",
           "summary": "Use CTL, ATL, and TSB to turn training stress into evidence for progress.",
-          "bullets": ["Fitness trend", "Recent fatigue", "Form and freshness"],
+          "bullets": [
+            "Fitness trend",
+            "Recent fatigue",
+            "Form and freshness"
+          ],
           "cta": "Manage training load in your plan"
         },
         {
@@ -3571,7 +3613,11 @@
           "href": "/ai-training-plan",
           "icon": "Bot",
           "summary": "AI reads the plan, real workouts, load, and readiness signals before explaining what should change.",
-          "bullets": ["Daily review", "Weekly review", "Evidence explained"],
+          "bullets": [
+            "Daily review",
+            "Weekly review",
+            "Evidence explained"
+          ],
           "cta": "Use AI to adjust training load"
         },
         {
@@ -4013,7 +4059,7 @@
   },
   "estimateCp": {
     "metadata": {
-      "title": "FTP Calculator | 20-Min, Ramp Test, W/kg & Zones",
+      "title": "FTP Calculator — Free 20-Min, Ramp Test, W/kg & Zones",
       "description": "Estimate cycling FTP from a 20-minute, ramp, 2×8 or 60-minute test—or a GPX, FIT or TCX ride. See FTP watts, W/kg and Coggan power zones. Free, no sign-up.",
       "keywords": [
         "ftp calculator",
@@ -4027,7 +4073,7 @@
         "ftp chart"
       ],
       "openGraph": {
-        "title": "FTP Calculator | 20-Min, Ramp Test, W/kg & Zones",
+        "title": "FTP Calculator — Free 20-Min, Ramp Test, W/kg & Zones",
         "description": "Estimate cycling FTP from a 20-minute, ramp, 2×8 or 60-minute test—or a GPX, FIT or TCX ride. See FTP watts, W/kg and Coggan power zones. Free, no sign-up."
       }
     },
@@ -4091,7 +4137,11 @@
     "page": {
       "title": "FTP Calculator",
       "subtitle": "Calculate cycling Functional Threshold Power (FTP) from a 20-minute, ramp, 2×8, or 60-minute test—or upload a ride with power data.",
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "howTo": {
         "title": "How to use the FTP calculator",
         "steps": {
@@ -4843,7 +4893,11 @@
         "related": "Related HRmax and training tools",
         "allTools": "All tools"
       },
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "scorecard": {
         "summaryTitle": "HRMAX SCORECARD",
         "eyebrow": "Recommended HRmax",
@@ -5751,7 +5805,10 @@
       "title": "A training plan that keeps up with you",
       "subtitle": "Trainingload.ai brings your plan, completed workouts, training load, and recovery together—so runners and cyclists can see what’s changed and adjust with confidence. Members also get personalized guidance from AI Coach.",
       "cta": "Create an account",
-      "titleLines": ["A training plan that", "keeps up with you"],
+      "titleLines": [
+        "A training plan that",
+        "keeps up with you"
+      ],
       "links": {
         "docs": "Learn training load methods",
         "trainingLoad": "Manage training load in your plan",
@@ -6054,7 +6111,12 @@
         "label": "Works with",
         "more": "& more..."
       },
-      "sportWords": ["Running", "Cycling", "Swimming", "Triathlon"],
+      "sportWords": [
+        "Running",
+        "Cycling",
+        "Swimming",
+        "Triathlon"
+      ],
       "iphoneSupport": "Available on iPhone",
       "appStoreCta": "Download on the App Store"
     },
@@ -6286,20 +6348,32 @@
           "name": "Training calendar",
           "title": "Compare planned and completed training",
           "description": "Planned workouts and completed activities share one timeline, making rescheduled, skipped, and extra sessions easy to spot.",
-          "points": ["Planned sessions", "Completed work", "Move or skip"]
+          "points": [
+            "Planned sessions",
+            "Completed work",
+            "Move or skip"
+          ]
         },
         {
           "name": "Training plan",
           "title": "See the full training cycle",
           "description": "Keep the current phase, weekly targets, and upcoming workouts visible, so you know what to do today and why.",
-          "points": ["Current phase", "Weekly targets", "Upcoming workouts"],
+          "points": [
+            "Current phase",
+            "Weekly targets",
+            "Upcoming workouts"
+          ],
           "cta": "View training plans"
         },
         {
           "name": "Training analysis",
           "title": "Judge load and recovery",
           "description": "Use fitness, fatigue, form, and trend charts to see whether training is progressing as planned.",
-          "points": ["Fitness and fatigue", "Weekly load", "Long-term trends"],
+          "points": [
+            "Fitness and fatigue",
+            "Weekly load",
+            "Long-term trends"
+          ],
           "cta": "Explore training load"
         }
       ]
@@ -6342,8 +6416,8 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "VO2max Calculator | Cooper, Rockport & Beep",
-      "description": "Free VO2max from Cooper, Rockport, or Beep field tests, plus age- and sex-based fitness norms — not a VDOT race predictor.",
+      "title": "VO2max Calculator — Cooper, Rockport & Beep Test Free",
+      "description": "Free VO2 max calculator using Cooper test, Rockport walk, Beep test, or resting HR. Compare age- and sex-based aerobic fitness norms and formulas online.",
       "keywords": [
         "VO2max calculator",
         "vo2 max calculator",
@@ -6360,7 +6434,7 @@
     "jsonLd": {
       "name": "VO2max Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Free VO2max from Cooper, Rockport, or Beep field tests, plus resting heart rate or a race time. Age- and sex-based fitness norms are included. Not a VDOT race predictor.",
+      "description": "Free VO2 max calculator using Cooper test, Rockport walk, Beep test, or resting HR. Compare age- and sex-based aerobic fitness norms and formulas online.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"
@@ -6460,7 +6534,11 @@
       "kicker": "Aerobic capacity",
       "title": "VO2max Calculator",
       "subtitle": "Use a run, walk, or heart-rate record to estimate your aerobic fitness and put your performance in context.",
-      "proof": ["No sign-up required", "Instant result", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant result",
+        "Print or share"
+      ],
       "jumpLinks": {
         "calculator": "Calculator",
         "scorecard": "Scorecard",
@@ -6920,7 +6998,14 @@
         },
         "help": "Age and sex are required to show your reference category. They also affect the Rockport formula; age affects Beep estimates too."
       },
-      "ageBands": ["Under 30", "30–39", "40–49", "50–59", "60–69", "70+"],
+      "ageBands": [
+        "Under 30",
+        "30–39",
+        "40–49",
+        "50–59",
+        "60–69",
+        "70+"
+      ],
       "safety": {
         "maximal": "This is a hard effort. Stop for chest pain, dizziness, or unusual breathlessness.",
         "submax": "This option avoids an all-out effort."
@@ -7105,8 +7190,8 @@
   },
   "vdotCalculator": {
     "metadata": {
-      "title": "VDOT Calculator | Jack Daniels Paces & Race Times",
-      "description": "Calculate VDOT from a recent race. Get Jack Daniels E, M, T, I and R training paces and equivalent 5K, 10K, half-marathon and marathon times. Free, no sign-up.",
+      "title": "VDOT Calculator — Free Jack Daniels Running Paces & Times",
+      "description": "Free Jack Daniels VDOT calculator. Enter a 5K, 10K, half, or marathon time to get your VDOT score, E/M/T/I/R training paces, and equivalent race times.",
       "keywords": [
         "vdot calculator",
         "jack daniels vdot",
@@ -7114,17 +7199,19 @@
         "daniels running calculator",
         "e pace m pace t pace",
         "vdot race equivalents",
-        "vdot vs vo2 max"
+        "vdot vs vo2 max",
+        "vdot running calculator",
+        "jack daniels running calculator"
       ],
       "openGraph": {
-        "title": "VDOT Calculator | Jack Daniels Paces & Race Times",
-        "description": "Calculate VDOT from a recent race. Get Jack Daniels E, M, T, I and R training paces and equivalent 5K, 10K, half-marathon and marathon times. Free, no sign-up."
+        "title": "VDOT Calculator — Free Jack Daniels Running Paces & Times",
+        "description": "Free Jack Daniels VDOT calculator. Enter a 5K, 10K, half, or marathon time to get your VDOT score, E/M/T/I/R training paces, and equivalent race times."
       }
     },
     "jsonLd": {
       "name": "VDOT Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Calculate VDOT from a recent race. Get Jack Daniels E, M, T, I and R training paces and equivalent 5K, 10K, half-marathon and marathon times. Free, no sign-up.",
+      "description": "Free Jack Daniels VDOT calculator. Enter a 5K, 10K, half, or marathon time to get your VDOT score, E/M/T/I/R training paces, and equivalent race times.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"
@@ -7299,7 +7386,11 @@
         "button": "Start for free"
       },
       "kicker": "Running",
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "heroProduct": {
         "title": "Record each session. Understand your effort.",
         "body": "Record with iPhone, then review heart rate, pace, power, and training load in Trainingload.ai.",
@@ -7791,10 +7882,22 @@
       "sourcesTitle": "Reference concepts"
     },
     "loop": [
-      ["Plan", "Define the cycle goal, weekly structure, and today's workout."],
-      ["Execute", "Import or sync real activities and record what happened."],
-      ["Load", "Use CTL, ATL, TSB, and recent load to judge stress."],
-      ["Adjust", "Let AI draft evidence-based changes that you confirm."]
+      [
+        "Plan",
+        "Define the cycle goal, weekly structure, and today's workout."
+      ],
+      [
+        "Execute",
+        "Import or sync real activities and record what happened."
+      ],
+      [
+        "Load",
+        "Use CTL, ATL, TSB, and recent load to judge stress."
+      ],
+      [
+        "Adjust",
+        "Let AI draft evidence-based changes that you confirm."
+      ]
     ],
     "cards": [
       [
@@ -10612,17 +10715,26 @@
           [
             "Follow it here—free",
             "Every week and workout is available below in the page itself. No account or app is required to begin.",
-            ["Start with Week 1", "Use the complete nine-week schedule"]
+            [
+              "Start with Week 1",
+              "Use the complete nine-week schedule"
+            ]
           ],
           [
             "Add it to your calendar—free",
             "Choose a start date and training days, record completed sessions, and move or edit your own plan manually.",
-            ["Same official workouts", "Change training dates at any time"]
+            [
+              "Same official workouts",
+              "Change training dates at any time"
+            ]
           ],
           [
             "Let AI Coach respond",
             "AI Coach compares the plan with completed training, load and recovery to generate explainable adjustment suggestions.",
-            ["Automatic monitoring", "Changes apply only after you confirm"]
+            [
+              "Automatic monitoring",
+              "Changes apply only after you confirm"
+            ]
           ]
         ],
         "conversionTitle": "Add the official plan to your calendar for free",
@@ -10893,8 +11005,8 @@
         },
         "gpx-to-fit": {
           "title": "GPX to FIT Converter",
-          "metadataTitle": "GPX to FIT Converter | Free GPX to FIT File Converter",
-          "metadataDescription": "Free online GPX to FIT converter (file converter). Upload one GPX activity file, convert to Garmin FIT, and download. Preserve GPS, heart rate, and laps.",
+          "metadataTitle": "GPX to FIT Converter — Free Online for Garmin (No Sign-Up)",
+          "metadataDescription": "Free online GPX to FIT file converter for Garmin and endurance devices. Upload a GPX activity file to convert to FIT with GPS, HR, and laps preserved.",
           "subtitle": "Free online GPX to FIT converter for endurance activity files. Upload one GPX file up to 16 MB, convert to Garmin FIT, and download.",
           "converterDescription": "Convert one GPX file to FIT with this GPX to FIT file converter. This page accepts .gpx files up to 16 MB.",
           "linkLabel": "GPX to FIT converter",
@@ -11212,8 +11324,8 @@
         },
         "fit-to-tcx": {
           "title": "FIT to TCX Converter",
-          "metadataTitle": "FIT to TCX Converter | Free FIT to TCX File Converter",
-          "metadataDescription": "Free online FIT to TCX converter (file converter). Upload one Garmin FIT activity file, convert to TCX, and download. Preserve GPS, heart rate, and laps.",
+          "metadataTitle": "FIT to TCX Converter — Convert Garmin .FIT Free Online",
+          "metadataDescription": "Free online FIT to TCX file converter for Garmin and endurance activities. Upload a .FIT file, convert to TCX, and download with GPS, HR, and laps kept.",
           "subtitle": "Free online FIT to TCX converter for endurance activity files. Upload one FIT file up to 16 MB, convert to TCX, and download.",
           "converterDescription": "Convert one FIT file to TCX with this FIT to TCX file converter. This page accepts .fit files up to 16 MB.",
           "linkLabel": "FIT to TCX converter",
@@ -11319,7 +11431,7 @@
         "tcx-to-fit": {
           "title": "Convert TCX to FIT",
           "metadataTitle": "Convert TCX to FIT | Free Online TCX to FIT Converter",
-          "metadataDescription": "Free online TCX to FIT converter for endurance activity files. Upload one TCX file up to 16 MB, convert to FIT, and download. Single-file conversion only.",
+          "metadataDescription": "Free online TCX to FIT converter for Garmin and endurance activity files. Upload a TCX file up to 16 MB, convert to FIT, and download—no install needed.",
           "subtitle": "Free online TCX to FIT converter for endurance activity files. Upload one TCX file up to 16 MB, convert to Garmin FIT, and download.",
           "converterDescription": "Convert one TCX file to FIT with this TCX to FIT file converter. This page accepts .tcx files up to 16 MB.",
           "linkLabel": "TCX to FIT converter",
@@ -11931,8 +12043,8 @@
   },
   "freeAiWorkoutReview": {
     "metadata": {
-      "title": "Free AI Workout Review — Analyze FIT, GPX & TCX | Trainingload.ai",
-      "description": "Upload one FIT, GPX, or TCX activity and get a private AI workout review with evidence, recovery guidance, and a rotating 3D route.",
+      "title": "Free AI Workout Review — Analyze FIT, GPX & TCX Files",
+      "description": "Upload one FIT, GPX, or TCX activity for a free private AI workout review with data-backed insights, recovery guidance, and a 3D route—no account needed.",
       "keywords": [
         "free AI workout review",
         "AI workout analyzer",
@@ -12153,7 +12265,7 @@
     }
   },
   "alternatives": {
-    "metaTitle": "Best Training Load App Alternatives | TrainingPeaks",
+    "metaTitle": "Best Training Load App Alternatives — PMC & AI Coach",
     "metaDescription": "Compare TrainingPeaks, Intervals.icu, Runalyze, and FormBeat. Trainingload.ai is a training load app that turns completed workouts into AI plan adjustments.",
     "keywords": [
       "best training load app",
@@ -12375,8 +12487,8 @@
   },
   "fitFileViewer": {
     "metadata": {
-      "title": "FIT File Viewer — Open FIT Files Online (No Upload)",
-      "description": "Free FIT file viewer to open FIT files in your browser. Inspect activity summaries, a local 3D route, Record charts, CRC checks, and FIT messages—no upload.",
+      "title": "FIT File Viewer Online — Open Garmin .FIT Files Free",
+      "description": "Open Garmin, Wahoo, or Coros .FIT files free in your browser (Windows, Mac, mobile). View GPS maps, HR and power charts, laps, and CRC checks—no upload.",
       "ogImageAlt": "FIT File Viewer — open FIT files locally, no upload",
       "keywords": [
         "FIT file viewer",
@@ -12423,7 +12535,11 @@
       "visual": {
         "title": "LOCAL FIT INSPECTION",
         "file": "activity.fit",
-        "checks": ["Header", "CRC", "Messages"],
+        "checks": [
+          "Header",
+          "CRC",
+          "Messages"
+        ],
         "status": "Local only · no network"
       },
       "upload": {
@@ -12587,7 +12703,7 @@
       "faq": [
         {
           "question": "How do I open a FIT file?",
-          "answer": "Choose a .fit file or drag it into this FIT file viewer. The file opens locally in your browser—nothing is uploaded. You can then inspect the activity summary, 3D route, Record charts, CRC checks, and FIT messages."
+          "answer": "Choose a .fit file or drag it into this FIT file viewer on Windows, Mac, or mobile—no software install required. The file opens locally in your browser and nothing is uploaded. You can then inspect the activity summary, 3D GPS route, Record charts, laps, CRC checks, and FIT messages."
         },
         {
           "question": "What is a FIT file?",
@@ -12634,8 +12750,8 @@
   },
   "runningPaceCalculator": {
     "metadata": {
-      "title": "Running Pace Calculator | Pace Charts in km & Miles",
-      "description": "Calculate running pace, time or distance in km or miles. Convert min/km to min/mile and get 5K, 10K, half marathon and marathon pace charts. Free, no sign-up.",
+      "title": "Running Pace Calculator — Marathon Pace Chart & Splits",
+      "description": "Free running pace calculator for pace, time, or distance in km and miles. Get a marathon pace chart, 5K, 10K, and half marathon splits—no sign-up needed.",
       "keywords": [
         "running pace calculator",
         "pace calculator",
@@ -12648,14 +12764,14 @@
         "pace to speed"
       ],
       "openGraph": {
-        "title": "Running Pace Calculator | Pace Charts in km & Miles",
-        "description": "Calculate running pace, time or distance in km or miles. Convert min/km to min/mile and get 5K, 10K, half marathon and marathon pace charts. Free, no sign-up."
+        "title": "Running Pace Calculator — Marathon Pace Chart & Splits",
+        "description": "Free running pace calculator for pace, time, or distance in km and miles. Get a marathon pace chart, 5K, 10K, and half marathon splits—no sign-up needed."
       }
     },
     "jsonLd": {
       "name": "Running Pace Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Calculate running pace, time or distance in km or miles. Convert min/km to min/mile and get 5K, 10K, half marathon and marathon pace charts. Free, no sign-up.",
+      "description": "Free running pace calculator for pace, time, or distance in km and miles. Get a marathon pace chart, 5K, 10K, and half marathon splits—no sign-up needed.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"
@@ -12764,7 +12880,11 @@
         },
         "onThisPage": "On this page"
       },
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "heroProduct": {
         "title": "Record each session. Understand your effort.",
         "body": "Record with iPhone, then review heart rate, pace, power, and training load in Trainingload.ai.",
@@ -13001,8 +13121,8 @@
   },
   "workoutEditor": {
     "metadata": {
-      "title": "Workout Editor & Builder | Structured Endurance Sessions",
-      "description": "Free structured workout builder for run, bike, and swim. Add steps and intervals, preview the timeline, then export Garmin FIT, intervals.icu JSON, or Trainingload DSL.",
+      "title": "Garmin FIT Workout Editor & Structured Session Builder",
+      "description": "Free structured workout editor and builder for run, bike, and swim. Add steps and intervals, preview the timeline, and export Garmin FIT or intervals.icu.",
       "keywords": [
         "workout editor",
         "workout builder",
@@ -13012,8 +13132,8 @@
         "interval workout builder"
       ],
       "openGraph": {
-        "title": "Workout Editor & Builder | Structured Endurance Sessions",
-        "description": "Free structured workout builder for run, bike, and swim. Add steps and intervals, preview the timeline, then export Garmin FIT, intervals.icu JSON, or Trainingload DSL."
+        "title": "Garmin FIT Workout Editor & Structured Session Builder",
+        "description": "Free structured workout editor and builder for run, bike, and swim. Add steps and intervals, preview the timeline, and export Garmin FIT or intervals.icu."
       }
     },
     "jsonLd": {
@@ -13249,7 +13369,11 @@
           "answer": "The manual workout editor guide shows how to place the exported session on a Trainingload plan day.\n\nExample: copy the DSL, open the guide, and paste it into Rules mode on the day you want.\n\nSaving is a step you take in the app after you decide to keep the session."
         }
       ],
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "promo": {
         "kicker": "In the app",
         "title": "Build a session. Plan the week.",
@@ -13302,8 +13426,8 @@
   },
   "tssCalculator": {
     "metadata": {
-      "title": "TSS Calculator | Training Stress Score & IF",
-      "description": "Free cycling TSS calculator. Enter ride duration, Normalized Power or average power, and FTP to calculate Training Stress Score and Intensity Factor.",
+      "title": "TSS Calculator — Free Cycling Training Stress & IF",
+      "description": "Free cycling TSS calculator. Enter ride duration, Normalized Power (NP) or average power, and FTP to calculate Training Stress Score and Intensity Factor.",
       "keywords": [
         "TSS calculator",
         "Training Stress Score calculator",
@@ -13316,14 +13440,14 @@
         "TSS vs hrTSS"
       ],
       "openGraph": {
-        "title": "TSS Calculator | Training Stress Score & IF",
-        "description": "Free cycling TSS calculator. Enter ride duration, Normalized Power or average power, and FTP to calculate Training Stress Score and Intensity Factor."
+        "title": "TSS Calculator — Free Cycling Training Stress & IF",
+        "description": "Free cycling TSS calculator. Enter ride duration, Normalized Power (NP) or average power, and FTP to calculate Training Stress Score and Intensity Factor."
       }
     },
     "jsonLd": {
       "name": "TSS Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Free cycling TSS calculator. Enter ride duration, Normalized Power or average power, and FTP to calculate Training Stress Score and Intensity Factor.",
+      "description": "Free cycling TSS calculator. Enter ride duration, Normalized Power (NP) or average power, and FTP to calculate Training Stress Score and Intensity Factor.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"
@@ -13616,8 +13740,8 @@
   },
   "trainingLoadCalculator": {
     "metadata": {
-      "title": "Training Load Calculator | CTL, ATL & TSB",
-      "description": "Free training load calculator for CTL, ATL, and TSB. Enter starting fitness/fatigue and a week of daily TSS — a teaching PMC EWMA demo, not the full in-app chart.",
+      "title": "Training Load Calculator — Free CTL, ATL & TSB Tool",
+      "description": "Free training load calculator for CTL, ATL, and TSB. Enter starting fitness, fatigue, and a week of daily TSS to model 42-day and 7-day PMC EWMA load.",
       "keywords": [
         "training load calculator",
         "CTL ATL TSB calculator",
@@ -13626,14 +13750,14 @@
         "TSB calculator"
       ],
       "openGraph": {
-        "title": "Training Load Calculator | CTL, ATL & TSB",
-        "description": "Free training load calculator for CTL, ATL, and TSB. Enter starting fitness/fatigue and a week of daily TSS — a teaching PMC EWMA demo, not the full in-app chart."
+        "title": "Training Load Calculator — Free CTL, ATL & TSB Tool",
+        "description": "Free training load calculator for CTL, ATL, and TSB. Enter starting fitness, fatigue, and a week of daily TSS to model 42-day and 7-day PMC EWMA load."
       }
     },
     "jsonLd": {
       "name": "Training Load Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Free training load calculator for CTL, ATL, and TSB. Enter starting fitness/fatigue and a week of daily TSS — a teaching PMC EWMA demo, not the full in-app chart.",
+      "description": "Free training load calculator for CTL, ATL, and TSB. Enter starting fitness, fatigue, and a week of daily TSS to model 42-day and 7-day PMC EWMA load.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"
@@ -13648,7 +13772,11 @@
     "page": {
       "title": "Training Load Calculator",
       "subtitle": "Enter your daily training load to see how fitness, fatigue, and form change—and explore the week ahead.",
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "formula": "CTL_today = CTL_yesterday + (TSS − CTL_yesterday) / 42\nATL_today = ATL_yesterday + (TSS − ATL_yesterday) / 7\nTSB_today = CTL_today − ATL_today",
       "teachingNote": "A 7–14 day table cannot replace months of synced load. Use it to see the update, then open the product chart.",
       "howTo": {
@@ -13904,7 +14032,11 @@
     "page": {
       "title": "Race Time Predictor",
       "subtitle": "Enter a recent race result or choose a segment from an activity file. Compare equivalent 5K, 10K, half marathon and marathon times, with pace per kilometer and mile.",
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "howTo": {
         "title": "How to predict a race time",
         "steps": {
@@ -15128,7 +15260,7 @@
   },
   "brickWorkout": {
     "metadata": {
-      "title": "Brick Workout: Bike-to-Run Training for Triathlon",
+      "title": "Brick Workout Guide: Bike-to-Run Triathlon Training",
       "description": "What a brick workout is, bike-to-run formats, and how brick training hits CTL, ATL, and TSB. Educational triathlon guidance, then draft it in the editor.",
       "keywords": [
         "brick workout",
@@ -15139,13 +15271,13 @@
         "olympic triathlon brick"
       ],
       "openGraph": {
-        "title": "Brick Workout and Brick Training",
-        "description": "Learn triathlon brick sessions, load cost, and how to place them in a plan."
+        "title": "Brick Workout Guide: Bike-to-Run Triathlon Training",
+        "description": "What a brick workout is, bike-to-run formats, and how brick training hits CTL, ATL, and TSB. Educational triathlon guidance, then draft it in the editor."
       }
     },
     "jsonLd": {
       "name": "Brick Workout Guide",
-      "description": "Educational hub for triathlon brick workouts: bike-to-run formats, load and fatigue notes, and product CTAs into plan hubs and the workout editor.",
+      "description": "What a brick workout is, bike-to-run formats, and how brick training hits CTL, ATL, and TSB. Educational triathlon guidance, then draft it in the editor.",
       "breadcrumb": {
         "home": "Home",
         "plans": "Plans"
@@ -15303,7 +15435,11 @@
     "page": {
       "title": "Zone 2 Heart Rate Calculator",
       "subtitle": "Calculate one aerobic Zone 2 bpm range from age, max HR, Karvonen HRR, or LTHR, then check it against how the effort feels.",
-      "proof": ["No sign-up required", "Instant results", "Print or share"],
+      "proof": [
+        "No sign-up required",
+        "Instant results",
+        "Print or share"
+      ],
       "howTo": {
         "title": "How to find your Zone 2 heart rate",
         "steps": {
@@ -15616,7 +15752,7 @@
   "cssCalculator": {
     "metadata": {
       "title": "CSS Calculator | Critical Swim Speed & Training Zones",
-      "description": "Free critical swim speed calculator from two timed swims (200 & 400). Get CSS pace and swim training zones — meters or yards.",
+      "description": "Free Critical Swim Speed (CSS) calculator from 200m and 400m timed swims. Get CSS pace per 100m or 100yd and complete swim training zones, no sign-up.",
       "keywords": [
         "critical swim speed calculator",
         "CSS calculator",
@@ -15628,13 +15764,13 @@
       ],
       "openGraph": {
         "title": "CSS Calculator | Critical Swim Speed & Training Zones",
-        "description": "Free critical swim speed calculator from two timed swims (200 & 400). Get CSS pace and swim training zones — meters or yards."
+        "description": "Free Critical Swim Speed (CSS) calculator from 200m and 400m timed swims. Get CSS pace per 100m or 100yd and complete swim training zones, no sign-up."
       }
     },
     "jsonLd": {
       "name": "CSS Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Critical swim speed calculator: CSS pace and swim training zones from a 200 and a 400.",
+      "description": "Free Critical Swim Speed (CSS) calculator from 200m and 400m timed swims. Get CSS pace per 100m or 100yd and complete swim training zones, no sign-up.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"

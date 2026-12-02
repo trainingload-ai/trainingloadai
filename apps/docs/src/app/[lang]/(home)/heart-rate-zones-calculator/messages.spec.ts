@@ -8,7 +8,7 @@ const messages = { en, zh, ja, "zh-hant": zhHant } as const;
 
 const LOCKED_TITLE = "Heart Rate Zones Calculator | 5 & 7 Training Zones";
 const LOCKED_DESCRIPTION =
-  "Build complete, non-overlapping heart-rate zones from Karvonen HRR, max HR, or Friel LTHR. See every zone's bpm, purpose, feel, and training use.";
+  "Free heart rate zones calculator using Karvonen HRR, max HR, or Friel LTHR. Build non-overlapping 5- or 7-zone bpm ranges with purpose, feel, and use.";
 
 function walkStrings(value: unknown, path: string) {
   if (typeof value === "string") {
