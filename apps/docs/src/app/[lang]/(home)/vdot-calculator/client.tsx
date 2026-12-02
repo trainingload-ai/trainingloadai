@@ -8,10 +8,11 @@ import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { InputSource } from "@/components/calculators/input-source";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Printer, Share2 } from "lucide-react";
+import { ArrowRight, Printer, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { buildToolAppUrl } from "@shared/product-analytics";
 import { formatRaceDuration, type VdotZoneKey } from "@shared/vdot";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -624,6 +625,31 @@ export function VdotCalculatorClient({
             <Share2 className="size-3.5" aria-hidden />
             {copied ? t("scorecard.copied") : t("scorecard.share")}
           </Button>
+          {result ? (
+            <a
+              href={buildToolAppUrl({
+                locale,
+                toolId: "vdot_calculator",
+                ctaPlacement: "result",
+                destination: "app_home",
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: "lg" })}
+              onClick={() =>
+                trackToolEvent("tool_app_cta_clicked", "vdot_calculator", {
+                  cta_placement: "result",
+                  destination: "app_home",
+                  lang: locale,
+                })
+              }
+            >
+              {t("scorecard.trackInApp", {
+                vdot: result.vdot.toFixed(1),
+              })}
+              <ArrowRight className="size-3.5" aria-hidden />
+            </a>
+          ) : null}
         </ToolResultActions>
         {shareError ? (
           <p className={styles.alert} role="alert">
