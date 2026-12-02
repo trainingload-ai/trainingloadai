@@ -65,8 +65,28 @@ describe("converter direction SEO copy", () => {
           "Convert TCX to FIT | Free Online TCX to FIT Converter",
         );
         expect(direction?.metadataDescription).toBe(
-          "Free online TCX to FIT converter for endurance activity files. Upload one TCX file up to 16 MB, convert to FIT, and download. Single-file conversion only.",
+          "Free online TCX to FIT converter for Garmin and endurance activity files. Upload a TCX file up to 16 MB, convert to FIT, and download—no install needed.",
         );
+      } else if (slug === "gpx-to-fit") {
+        expect(direction?.title).toBe("GPX to FIT Converter");
+        expect(direction?.metadataTitle).toBe(
+          "GPX to FIT Converter — Free Online for Garmin (No Sign-Up)",
+        );
+        const description = direction!.metadataDescription.toLowerCase();
+        expect(description).toContain("gpx to fit");
+        expect(description).toContain("file converter");
+        expect(description).toContain("free");
+        expect(description).toContain("online");
+      } else if (slug === "fit-to-tcx") {
+        expect(direction?.title).toBe("FIT to TCX Converter");
+        expect(direction?.metadataTitle).toBe(
+          "FIT to TCX Converter — Convert Garmin .FIT Free Online",
+        );
+        const description = direction!.metadataDescription.toLowerCase();
+        expect(description).toContain("fit to tcx");
+        expect(description).toContain("file converter");
+        expect(description).toContain("free");
+        expect(description).toContain("online");
       } else {
         expect(direction?.title).toBe(`${label} Converter`);
         expect(direction?.metadataTitle).toBe(
@@ -135,7 +155,7 @@ describe("converter direction SEO copy", () => {
   it("keeps the English hub on converter-cluster keyword locks", () => {
     const hub = messages("en").converter.metadata;
     expect(hub.title).toBe(
-      "GPX FIT TCX Converter | Convert Activity Files Online",
+      "Online TCX, GPX & FIT Converter — Free Activity Files",
     );
     expect(hub.description.toLowerCase()).toContain("free online");
     expect(hub.description).toContain("16 MB");

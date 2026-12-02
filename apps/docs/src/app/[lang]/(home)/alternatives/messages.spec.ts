@@ -36,7 +36,7 @@ describe("alternatives hub messages", () => {
   it("locks English metadata to training-load-app and named-alternative intent", () => {
     const copy = messages.en.alternatives;
     expect(copy.metaTitle.toLowerCase()).toContain("training load app");
-    expect(copy.metaTitle).toContain("TrainingPeaks");
+    expect(copy.metaTitle).not.toContain("TrainingPeaks");
     expect(copy.h1.toLowerCase()).toBe("best training load app alternatives");
     expect(copy.metaDescription).toContain("TrainingPeaks");
     expect(copy.metaDescription).toContain("Intervals.icu");

@@ -924,8 +924,8 @@
       "button": "메인 앱 열기"
     },
     "metadata": {
-      "title": "러너와 사이클리스트를 위한 지구력 훈련 도구 | Trainingload.ai",
-      "description": "지구력 선수를 위한 무료 도구: VDOT 계산, VO2 Max 추정, CP/FTP와 심박수 존 설정, GPX/FIT/TCX 파일 변환.",
+      "title": "무료 러닝·사이클링 계산기｜VDOT·페이스·FTP·FIT 도구",
+      "description": "러너와 사이클리스트를 위한 무료 지구력 훈련 도구 모음: VDOT, 러닝 페이스표, VO2max, FTP, 크리티컬 파워, 젖산 역치, 심박수 존, FIT/GPX/TCX 파일 변환기.",
       "keywords": [
         "지구력 훈련 도구",
         "CP 계산기",
@@ -939,8 +939,8 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "지구력 훈련 도구 | Trainingload.ai",
-        "description": "러닝과 사이클링을 위한 실용 도구로 체력 지표를 추정하고 훈련 존을 설정하며 운동 파일을 변환하세요."
+        "title": "무료 러닝·사이클링 계산기｜VDOT·페이스·FTP·FIT 도구",
+        "description": "러너와 사이클리스트를 위한 무료 지구력 훈련 도구 모음: VDOT, 러닝 페이스표, VO2max, FTP, 크리티컬 파워, 젖산 역치, 심박수 존, FIT/GPX/TCX 파일 변환기."
       }
     },
     "page": {
@@ -1153,8 +1153,8 @@
   },
   "powerZonesCalculator": {
     "metadata": {
-      "title": "파워 존 계산기 | FTP·CP 기반 사이클링 파워 훈련 구간",
-      "description": "FTP 또는 CP로 Coggan, Friel, Vance, Stryd 파워 훈련 존을 계산하세요. 와트 구간과 프로토콜별 차이를 비교해 일상 사이클링 훈련 강도에 즉시 적용합니다.",
+      "title": "파워 존 계산기｜FTP 기반 Coggan 7존 사이클링 와트표",
+      "description": "FTP 입력으로 Coggan 7개 사이클링 파워 훈련 구간과 와트 범위를 무료 계산하세요. 각 존의 훈련 목적을 확인하고 Friel 존이나 CP·TSS 도구로 이어갈 수 있습니다.",
       "keywords": [
         "파워 존 계산기",
         "FTP 존 계산기",
@@ -1166,14 +1166,14 @@
         "Vance 파워 존"
       ],
       "openGraph": {
-        "title": "파워 존 계산기 | FTP·CP 기반 사이클링 파워 훈련 구간",
-        "description": "FTP 또는 CP로 Coggan, Friel, Vance, Stryd 파워 훈련 존을 계산하세요. 와트 구간과 프로토콜별 차이를 비교해 일상 사이클링 훈련 강도에 즉시 적용합니다."
+        "title": "파워 존 계산기｜FTP 기반 Coggan 7존 사이클링 와트표",
+        "description": "FTP 입력으로 Coggan 7개 사이클링 파워 훈련 구간과 와트 범위를 무료 계산하세요. 각 존의 훈련 목적을 확인하고 Friel 존이나 CP·TSS 도구로 이어갈 수 있습니다."
       }
     },
     "jsonLd": {
       "name": "파워 존 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "FTP 또는 CP를 기준으로 인기 존 모델(Friel, Vance, Stryd)의 파워 훈련 존을 계산합니다.",
+      "description": "FTP 입력으로 Coggan 7개 사이클링 파워 훈련 구간과 와트 범위를 무료 계산하세요. 각 존의 훈련 목적을 확인하고 Friel 존이나 CP·TSS 도구로 이어갈 수 있습니다.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -1708,8 +1708,8 @@
   },
   "criticalPowerCalculator": {
     "metadata": {
-      "title": "크리티컬 파워 계산기 | 2~3회 측정으로 CP·W′ 바로 추정",
-      "description": "약 3~20분 최대 노력 2~3회로 크리티컬 파워(CP)와 W′를 계산하세요. W/kg, 모델 적합도, 5·8·20분 예상 파워와 CP·FTP 차이를 한눈에 쉽게 비교합니다.",
+      "title": "크리티컬 파워 계산기｜무료 CP·W′ 및 사이클링 파워 존",
+      "description": "2~3회의 최대 노력 기록이나 라이딩 파일로 크리티컬 파워(CP), W′(kJ), W/kg, 파워-시간 곡선을 무료 계산하고 CP와 FTP 차이까지 회원가입 없이 즉시 비교하세요.",
       "keywords": [
         "크리티컬 파워 계산기",
         "CP 계산기",
@@ -1718,14 +1718,14 @@
         "CP W/kg"
       ],
       "openGraph": {
-        "title": "크리티컬 파워 계산기 | 2~3회 측정으로 CP·W′ 바로 추정",
-        "description": "약 3~20분 최대 노력 2~3회로 크리티컬 파워(CP)와 W′를 계산하세요. W/kg, 모델 적합도, 5·8·20분 예상 파워와 CP·FTP 차이를 한눈에 쉽게 비교합니다."
+        "title": "크리티컬 파워 계산기｜무료 CP·W′ 및 사이클링 파워 존",
+        "description": "2~3회의 최대 노력 기록이나 라이딩 파일로 크리티컬 파워(CP), W′(kJ), W/kg, 파워-시간 곡선을 무료 계산하고 CP와 FTP 차이까지 회원가입 없이 즉시 비교하세요."
       }
     },
     "jsonLd": {
       "name": "크리티컬 파워 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "약 3~20분의 최대 노력 2~3회로 크리티컬 파워(CP)와 W′를 계산하세요. W/kg, 모델 적합도, 5분·8분·20분 예상 파워를 확인하고 CP와 FTP의 차이도 비교할 수 있습니다.",
+      "description": "2~3회의 최대 노력 기록이나 라이딩 파일로 크리티컬 파워(CP), W′(kJ), W/kg, 파워-시간 곡선을 무료 계산하고 CP와 FTP 차이까지 회원가입 없이 즉시 비교하세요.",
       "featureList": [
         "2~3회 노력으로 CP와 W′ 추정",
         "체중 입력 시 W/kg",
@@ -2172,8 +2172,8 @@
   },
   "lactateThresholdCalculator": {
     "metadata": {
-      "title": "젖산 역치 계산기 | LTHR·FTP·역치 페이스 필드 테스트",
-      "description": "간단한 필드 테스트로 심박수 역치(LTHR), 파워 역치(FTP), 역치 페이스를 추정하고 훈련 존 설정과 프로토콜별 차이를 한눈에 빠르고 정확하게 비교하세요.",
+      "title": "젖산 역치 계산기｜무료 LT1·LT2·LTHR·역치 페이스 존",
+      "description": "러닝·사이클링용 무료 젖산 역치 계산기. 최근 대회 기록이나 30분 필드 테스트로 LT1, LT2, LTHR, 역치 페이스와 파워 존을 회원가입 없이 즉시 계산해 보세요.",
       "keywords": [
         "젖산 역치 계산기",
         "LTHR 계산기",
@@ -2182,14 +2182,14 @@
         "역치 심박수"
       ],
       "openGraph": {
-        "title": "젖산 역치 계산기 | LTHR·FTP·역치 페이스 필드 테스트",
-        "description": "간단한 필드 테스트로 심박수 역치(LTHR), 파워 역치(FTP), 역치 페이스를 추정하고 훈련 존 설정과 프로토콜별 차이를 한눈에 빠르고 정확하게 비교하세요."
+        "title": "젖산 역치 계산기｜무료 LT1·LT2·LTHR·역치 페이스 존",
+        "description": "러닝·사이클링용 무료 젖산 역치 계산기. 최근 대회 기록이나 30분 필드 테스트로 LT1, LT2, LTHR, 역치 페이스와 파워 존을 회원가입 없이 즉시 계산해 보세요."
       }
     },
     "jsonLd": {
       "name": "젖산 역치 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "일반적인 필드 테스트로 심박수 역치(LTHR), 파워 역치(FTP), 역치 페이스를 추정합니다.",
+      "description": "러닝·사이클링용 무료 젖산 역치 계산기. 최근 대회 기록이나 30분 필드 테스트로 LT1, LT2, LTHR, 역치 페이스와 파워 존을 회원가입 없이 즉시 계산해 보세요.",
       "featureList": [
         "최근 5K, 10K, 하프 마라톤, 풀 마라톤 또는 사용자 지정 거리 기록으로 역치 페이스 추정",
         "20분 기록 기반 LTHR 추정 (LT2 표시)",
@@ -2860,8 +2860,8 @@
   },
   "heartRateZonesCalculator": {
     "metadata": {
-      "title": "심박수 존 계산기 | Trainingload.ai",
-      "description": "Karvonen(HRR), Friel(LTHR), 최대 심박수 방식으로 심박수 훈련 존을 계산하세요.",
+      "title": "심박수 존 계산기｜무료 5존·7존 훈련 구간(HRR·LTHR)",
+      "description": "Karvonen HRR, 최대 심박수 또는 Friel LTHR로 겹치지 않는 5존·7존 심박수 훈련 구간을 무료 계산하세요. 각 존의 bpm, 체감 강도, 훈련 목적까지 바로 확인합니다.",
       "keywords": [
         "심박수 존 계산기",
         "Karvonen 심박수 존",
@@ -2871,14 +2871,14 @@
         "최대 심박수 존"
       ],
       "openGraph": {
-        "title": "심박수 존 계산기",
-        "description": "HRR, LTHR, 최대 심박수 모델로 심박수 훈련 존을 생성하세요."
+        "title": "심박수 존 계산기｜무료 5존·7존 훈련 구간(HRR·LTHR)",
+        "description": "Karvonen HRR, 최대 심박수 또는 Friel LTHR로 겹치지 않는 5존·7존 심박수 훈련 구간을 무료 계산하세요. 각 존의 bpm, 체감 강도, 훈련 목적까지 바로 확인합니다."
       }
     },
     "jsonLd": {
       "name": "심박수 존 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "HRmax, 안정시 심박수 또는 LTHR을 바탕으로 일반적인 존 모델을 사용해 심박수 훈련 존을 계산합니다.",
+      "description": "Karvonen HRR, 최대 심박수 또는 Friel LTHR로 겹치지 않는 5존·7존 심박수 훈련 구간을 무료 계산하세요. 각 존의 bpm, 체감 강도, 훈련 목적까지 바로 확인합니다.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -3302,8 +3302,8 @@
   },
   "converter": {
     "metadata": {
-      "title": "GPX FIT TCX 변환기 | 활동 파일을 온라인으로 변환",
-      "description": "지구력 활동 파일을 위한 무료 온라인 GPX, FIT, TCX 변환기. 원하는 방향으로 변환한 뒤 다운로드하세요. 파일 1개, 최대 16MB, 설치 불필요.",
+      "title": "GPX·FIT·TCX 변환기｜무료 온라인 가민 활동 파일 변환",
+      "description": "가민, 와후, 스트라바용 무료 온라인 GPX·FIT·TCX 변환기. 최대 16MB 활동 파일을 원하는 형식으로 즉시 변환해 다운로드하세요. 설치나 회원가입이 필요 없습니다.",
       "keywords": [
         "gpx fit tcx 변환기",
         "gpx 변환기",
@@ -3312,8 +3312,8 @@
         "fit to gpx"
       ],
       "openGraph": {
-        "title": "GPX FIT TCX 변환기 | 활동 파일을 온라인으로 변환",
-        "description": "지구력 활동 파일을 위한 무료 온라인 GPX, FIT, TCX 변환기. 원하는 방향으로 변환한 뒤 다운로드하세요. 파일 1개, 최대 16MB, 설치 불필요."
+        "title": "GPX·FIT·TCX 변환기｜무료 온라인 가민 활동 파일 변환",
+        "description": "가민, 와후, 스트라바용 무료 온라인 GPX·FIT·TCX 변환기. 최대 16MB 활동 파일을 원하는 형식으로 즉시 변환해 다운로드하세요. 설치나 회원가입이 필요 없습니다."
       }
     },
     "page": {
@@ -3433,8 +3433,8 @@
   },
   "fitCourseConverter": {
     "metadata": {
-      "title": "FIT Course 변환기 | Trainingload.ai",
-      "description": "GPX, FIT, TCX 파일을 호환 기기에서 경로 내비게이션에 사용할 수 있는 FIT Course 파일로 변환하세요.",
+      "title": "FIT 코스 변환기｜GPX·TCX를 가민 내비게이션 파일 변환",
+      "description": "가민 워치와 사이클링 컴퓨터용 무료 온라인 FIT 코스 변환기. GPX·FIT·TCX 경로 파일을 내비게이션용 FIT Course 파일로 즉시 변환해 간편하게 다운로드하세요.",
       "keywords": [
         "FIT Course 변환기",
         "Garmin course 변환기",
@@ -3445,15 +3445,15 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "FIT Course 변환기 | Trainingload.ai",
-        "description": "경로 또는 활동 파일을 업로드해 FIT Course 파일로 변환하세요."
+        "title": "FIT 코스 변환기｜GPX·TCX를 가민 내비게이션 파일 변환",
+        "description": "가민 워치와 사이클링 컴퓨터용 무료 온라인 FIT 코스 변환기. GPX·FIT·TCX 경로 파일을 내비게이션용 FIT Course 파일로 즉시 변환해 간편하게 다운로드하세요."
       }
     },
     "jsonLd": {
       "name": "FIT Course 변환기",
       "applicationCategory": "UtilitiesApplication",
       "priceCurrency": "USD",
-      "description": "GPX/FIT/TCX 활동 파일을 호환 스포츠 기기와 플랫폼용 FIT Course 파일로 변환합니다.",
+      "description": "가민 워치와 사이클링 컴퓨터용 무료 온라인 FIT 코스 변환기. GPX·FIT·TCX 경로 파일을 내비게이션용 FIT Course 파일로 즉시 변환해 간편하게 다운로드하세요.",
       "featureList": [
         "GPX / FIT / TCX 파일 업로드",
         "FIT Course 파일 변환 및 다운로드",
@@ -4257,8 +4257,8 @@
   },
   "estimateCp": {
     "metadata": {
-      "title": "FTP 계산기 | 20분·램프 테스트, W/kg, 파워존",
-      "description": "20분, 램프, 2×8, 60분 테스트 또는 파워 데이터가 포함된 라이딩 기록으로 사이클링 FTP를 추정하세요. W/kg와 Coggan 파워존도 함께 확인할 수 있습니다. 무료이며 가입이 필요 없습니다.",
+      "title": "FTP 계산기｜무료 20분·램프 테스트·W/kg·파워 존 계산",
+      "description": "20분, 램프, 2×8, 60분 테스트 또는 FIT·GPX·TCX 라이딩 파일로 사이클링 FTP를 무료 추정하세요. FTP 와트, W/kg, Coggan 7존 파워 구간을 즉시 확인해 보세요.",
       "keywords": [
         "FTP 계산기",
         "20분 FTP 테스트",
@@ -4268,15 +4268,15 @@
         "Coggan 파워존"
       ],
       "openGraph": {
-        "title": "FTP 계산기 | 20분·램프 테스트, W/kg, 파워존",
-        "description": "20분, 램프, 2×8, 60분 테스트 또는 파워 데이터가 포함된 라이딩 기록으로 사이클링 FTP를 추정하세요. W/kg와 Coggan 파워존도 함께 확인할 수 있습니다. 무료이며 가입이 필요 없습니다."
+        "title": "FTP 계산기｜무료 20분·램프 테스트·W/kg·파워 존 계산",
+        "description": "20분, 램프, 2×8, 60분 테스트 또는 FIT·GPX·TCX 라이딩 파일로 사이클링 FTP를 무료 추정하세요. FTP 와트, W/kg, Coggan 7존 파워 구간을 즉시 확인해 보세요."
       }
     },
     "jsonLd": {
       "name": "FTP 계산기",
       "applicationCategory": "HealthApplication",
       "priceCurrency": "USD",
-      "description": "20분, 램프, 2×8, 60분 테스트 또는 파워 데이터가 포함된 라이딩 기록으로 사이클링 FTP를 추정하세요. W/kg와 Coggan 파워존도 함께 확인할 수 있습니다. 무료이며 가입이 필요 없습니다.",
+      "description": "20분, 램프, 2×8, 60분 테스트 또는 FIT·GPX·TCX 라이딩 파일로 사이클링 FTP를 무료 추정하세요. FTP 와트, W/kg, Coggan 7존 파워 구간을 즉시 확인해 보세요.",
       "featureList": "필드 테스트 FTP, 선택형 라이딩 파일, W/kg, Coggan 파워존, 공유 가능한 결과",
       "breadcrumb": {
         "home": "홈",
@@ -4861,8 +4861,8 @@
   },
   "maxHeartRateCalculator": {
     "metadata": {
-      "title": "무료 최대 심박수 계산기 | 나이별 HRmax 공식 5종 비교",
-      "description": "무료로 나이별 최대 심박수(HRmax)를 계산하세요. Tanaka, Gulati, HUNT/Nes, 220−나이 등 5개 공식과 bpm 기반 심박 훈련 존을 한눈에 정확히 비교하세요.",
+      "title": "최대 심박수 계산기｜나이별 HRmax 5종 공식 무료 비교",
+      "description": "나이 입력만으로 최대 심박수(HRmax)를 무료 추정하고 220-나이, Tanaka, Gulati, HUNT/Nes, Arena 5가지 공식과 실측값을 비교해 정확한 훈련 구간을 설정하세요.",
       "keywords": [
         "최대 심박수 계산기",
         "HRmax 계산기",
@@ -4877,15 +4877,15 @@
         "사이클링 심박수"
       ],
       "openGraph": {
-        "title": "무료 최대 심박수 계산기 | 나이별 HRmax 공식 5종 비교",
-        "description": "무료로 나이별 최대 심박수(HRmax)를 계산하세요. Tanaka, Gulati, HUNT/Nes, 220−나이 등 5개 공식과 bpm 기반 심박 훈련 존을 한눈에 정확히 비교하세요."
+        "title": "최대 심박수 계산기｜나이별 HRmax 5종 공식 무료 비교",
+        "description": "나이 입력만으로 최대 심박수(HRmax)를 무료 추정하고 220-나이, Tanaka, Gulati, HUNT/Nes, Arena 5가지 공식과 실측값을 비교해 정확한 훈련 구간을 설정하세요."
       }
     },
     "jsonLd": {
       "name": "Trainingload.ai 최대 심박수 계산기",
       "applicationCategory": "HealthApplication",
       "priceCurrency": "USD",
-      "description": "대표 공식으로 최대 심박수(HRmax)를 추정하고 심박수 훈련 존을 생성합니다.",
+      "description": "나이 입력만으로 최대 심박수(HRmax)를 무료 추정하고 220-나이, Tanaka, Gulati, HUNT/Nes, Arena 5가지 공식과 실측값을 비교해 정확한 훈련 구간을 설정하세요.",
       "featureList": "HRmax 추정, 다중 공식 비교, 심박수 존",
       "breadcrumb": {
         "home": "홈",
@@ -6677,8 +6677,8 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "VO2max 계산기 | Cooper, Rockport, Léger",
-      "description": "Cooper, Rockport, Léger 테스트나 안정 시 심박수로 VO2max를 무료로 추정하세요. 나이·성별 기준으로 결과를 확인하고 달리기 기록으로 VDOT도 계산할 수 있습니다.",
+      "title": "VO2max 계산기｜Cooper·Rockport·셔틀런 무료 테스트표",
+      "description": "Cooper·Rockport·Léger(셔틀런) 필드 테스트나 안정시 심박수로 VO2max를 무료 추정하세요. 연령·성별 기준표와 공식을 비교하고 VDOT 계산기로도 바로 이어집니다.",
       "keywords": [
         "VO2max 계산기",
         "Cooper 테스트 VO2max",
@@ -6692,14 +6692,14 @@
         "나이별 VO2max"
       ],
       "openGraph": {
-        "title": "VO2max 계산기",
-        "description": "Cooper, Rockport, Beep 테스트로 VO2max를 추정하고 간단한 체력 수준 해석을 제공하는 무료 온라인 계산기입니다."
+        "title": "VO2max 계산기｜Cooper·Rockport·셔틀런 무료 테스트표",
+        "description": "Cooper·Rockport·Léger(셔틀런) 필드 테스트나 안정시 심박수로 VO2max를 무료 추정하세요. 연령·성별 기준표와 공식을 비교하고 VDOT 계산기로도 바로 이어집니다."
       }
     },
     "jsonLd": {
       "name": "VO2max 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "Cooper, Rockport, Léger 테스트와 안정 시 심박수로 최대산소섭취량을 추정합니다. 달리기 기록은 VDOT로 환산하며 나이·성별 참고 기준도 제공합니다.",
+      "description": "Cooper·Rockport·Léger(셔틀런) 필드 테스트나 안정시 심박수로 VO2max를 무료 추정하세요. 연령·성별 기준표와 공식을 비교하고 VDOT 계산기로도 바로 이어집니다.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -7502,8 +7502,8 @@
   },
   "vdotCalculator": {
     "metadata": {
-      "title": "VDOT 계산기 | Trainingload.ai",
-      "description": "러닝 기록을 Daniels 방식으로 VDOT으로 계산하고, 훈련 페이스 범위와 거리별 예상 기록을 함께 확인하세요.",
+      "title": "VDOT 계산기｜무료 잭 다니엘스 훈련 페이스·기록 예측",
+      "description": "무료 잭 다니엘스 VDOT 계산기. 최근 5K, 10K, 하프, 마라톤 기록으로 VDOT 점수와 E/M/T/I/R 훈련 페이스, 거리별 예상 완주 시간을 회원가입 없이 즉시 확인하세요.",
       "keywords": [
         "VDOT 계산기",
         "Daniels VDOT 계산기",
@@ -7517,14 +7517,14 @@
         "VDOT VO2max 차이"
       ],
       "openGraph": {
-        "title": "VDOT 계산기",
-        "description": "Daniels 모델로 거리와 시간을 입력해 VDOT을 계산하고, 훈련 페이스와 동등 기록 예측을 확인하세요."
+        "title": "VDOT 계산기｜무료 잭 다니엘스 훈련 페이스·기록 예측",
+        "description": "무료 잭 다니엘스 VDOT 계산기. 최근 5K, 10K, 하프, 마라톤 기록으로 VDOT 점수와 E/M/T/I/R 훈련 페이스, 거리별 예상 완주 시간을 회원가입 없이 즉시 확인하세요."
       }
     },
     "jsonLd": {
       "name": "VDOT 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "Daniels 방식으로 러닝 기록(거리 + 시간)에서 VDOT을 계산합니다. 퍼포먼스 변화를 추적하고 훈련 목표를 잡는 데 활용하세요.",
+      "description": "무료 잭 다니엘스 VDOT 계산기. 최근 5K, 10K, 하프, 마라톤 기록으로 VDOT 점수와 E/M/T/I/R 훈련 페이스, 거리별 예상 완주 시간을 회원가입 없이 즉시 확인하세요.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -11210,8 +11210,8 @@
       "pages": {
         "fit-to-gpx": {
           "title": "FIT → GPX 변환기",
-          "metadataTitle": "FIT → GPX 변환기 | 무료 FIT → GPX 파일 변환기",
-          "metadataDescription": "무료 온라인 FIT → GPX 파일 변환기입니다. Garmin FIT 활동 파일 1개를 업로드해 GPX로 변환하고 다운로드하세요. GPS, 심박수, 랩 데이터를 보존합니다.",
+          "metadataTitle": "FIT에서 GPX로 변환 — 무료 온라인 가민 활동 파일 변환기",
+          "metadataDescription": "가민·와후·스트라바용 무료 온라인 FIT→GPX 파일 변환기. 최대 16MB FIT 활동 파일을 업로드해 GPS, 심박수, 랩 데이터를 유지한 GPX로 즉시 변환해 다운로드하세요.",
           "subtitle": "지구력 스포츠 활동 파일을 위한 무료 온라인 FIT → GPX 변환기입니다. 최대 16 MB의 FIT 파일 1개를 업로드해 GPX로 변환하고 다운로드하세요.",
           "converterDescription": "이 FIT → GPX 파일 변환기로 FIT 파일 1개를 GPX로 변환할 수 있습니다. 최대 16 MB의 .fit 파일만 지원합니다.",
           "linkLabel": "FIT → GPX 변환기",
@@ -11316,8 +11316,8 @@
         },
         "gpx-to-fit": {
           "title": "GPX → FIT 변환기",
-          "metadataTitle": "GPX → FIT 변환기 | 무료 GPX → FIT 파일 변환기",
-          "metadataDescription": "무료 온라인 GPX → FIT 파일 변환기입니다. GPX 활동 파일 1개를 업로드해 Garmin FIT로 변환하고 다운로드하세요. GPS, 심박수, 랩 데이터를 보존합니다.",
+          "metadataTitle": "GPX에서 FIT로 변환 — 무료 온라인 가민 활동 파일 변환기",
+          "metadataDescription": "가민·와후·스트라바용 무료 온라인 GPX→FIT 파일 변환기. 최대 16MB GPX 활동 파일을 업로드해 GPS, 심박수, 랩 데이터를 유지한 FIT로 즉시 변환해 다운로드하세요.",
           "subtitle": "지구력 스포츠 활동 파일을 위한 무료 온라인 GPX → FIT 변환기입니다. 최대 16 MB의 GPX 파일 1개를 업로드해 Garmin FIT로 변환하고 다운로드하세요.",
           "converterDescription": "이 GPX → FIT 파일 변환기로 GPX 파일 1개를 FIT로 변환할 수 있습니다. 최대 16 MB의 .gpx 파일만 지원합니다.",
           "linkLabel": "GPX → FIT 변환기",
@@ -11423,8 +11423,8 @@
         },
         "tcx-to-gpx": {
           "title": "TCX → GPX 변환기",
-          "metadataTitle": "TCX → GPX 변환기 | 무료 TCX → GPX 파일 변환기",
-          "metadataDescription": "무료 온라인 TCX → GPX 파일 변환기입니다. TCX 활동 파일 1개를 업로드해 GPX로 변환하고 다운로드하세요. GPS, 심박수, 고도, 랩 데이터를 보존합니다.",
+          "metadataTitle": "TCX에서 GPX로 변환 — 무료 온라인 가민 활동 파일 변환기",
+          "metadataDescription": "가민·와후·스트라바용 무료 온라인 TCX→GPX 파일 변환기. 최대 16MB TCX 활동 파일을 업로드해 GPS, 심박수, 랩 데이터를 유지한 GPX로 즉시 변환해 다운로드하세요.",
           "subtitle": "지구력 스포츠 활동 파일을 위한 무료 온라인 TCX → GPX 변환기입니다. 최대 16 MB의 TCX 파일 1개를 업로드해 GPX로 변환하고 다운로드하세요.",
           "converterDescription": "이 TCX → GPX 파일 변환기로 TCX 파일 1개를 GPX로 변환할 수 있습니다. 최대 16 MB의 .tcx 파일만 지원합니다.",
           "linkLabel": "TCX → GPX 변환기",
@@ -11529,8 +11529,8 @@
         },
         "gpx-to-tcx": {
           "title": "GPX → TCX 변환기",
-          "metadataTitle": "GPX → TCX 변환기 | 무료 GPX → TCX 파일 변환기",
-          "metadataDescription": "무료 온라인 GPX → TCX 파일 변환기입니다. GPX 활동 파일 1개를 업로드해 Garmin TCX로 변환하고 다운로드하세요. GPS, 심박수, 랩 데이터를 보존합니다.",
+          "metadataTitle": "GPX에서 TCX로 변환 — 무료 온라인 가민 활동 파일 변환기",
+          "metadataDescription": "가민·와후·스트라바용 무료 온라인 GPX→TCX 파일 변환기. 최대 16MB GPX 활동 파일을 업로드해 GPS, 심박수, 랩 데이터를 유지한 TCX로 즉시 변환해 다운로드하세요.",
           "subtitle": "지구력 스포츠 활동 파일을 위한 무료 온라인 GPX → TCX 변환기입니다. 최대 16 MB의 GPX 파일 1개를 업로드해 Garmin TCX로 변환하고 다운로드하세요.",
           "converterDescription": "이 GPX → TCX 파일 변환기로 GPX 파일 1개를 TCX로 변환할 수 있습니다. 최대 16 MB의 .gpx 파일만 지원합니다.",
           "linkLabel": "GPX → TCX 변환기",
@@ -11635,8 +11635,8 @@
         },
         "fit-to-tcx": {
           "title": "FIT → TCX 변환기",
-          "metadataTitle": "FIT → TCX 변환기 | 무료 FIT → TCX 파일 변환기",
-          "metadataDescription": "무료 온라인 FIT → TCX 파일 변환기입니다. Garmin FIT 활동 파일 1개를 업로드해 TCX로 변환하고 다운로드하세요. GPS, 심박수, 랩 데이터를 보존합니다.",
+          "metadataTitle": "FIT에서 TCX로 변환 — 무료 온라인 가민 활동 파일 변환기",
+          "metadataDescription": "가민·와후·스트라바용 무료 온라인 FIT→TCX 파일 변환기. 최대 16MB FIT 활동 파일을 업로드해 GPS, 심박수, 랩 데이터를 유지한 TCX로 즉시 변환해 다운로드하세요.",
           "subtitle": "지구력 스포츠 활동 파일을 위한 무료 온라인 FIT → TCX 변환기입니다. 최대 16 MB의 FIT 파일 1개를 업로드해 TCX로 변환하고 다운로드하세요.",
           "converterDescription": "이 FIT → TCX 파일 변환기로 FIT 파일 1개를 TCX로 변환할 수 있습니다. 최대 16 MB의 .fit 파일만 지원합니다.",
           "linkLabel": "FIT → TCX 변환기",
@@ -11741,8 +11741,8 @@
         },
         "tcx-to-fit": {
           "title": "TCX → FIT 변환",
-          "metadataTitle": "TCX → FIT 변환 | 무료 온라인 TCX → FIT 변환기",
-          "metadataDescription": "지구력 스포츠 활동 파일을 위한 무료 온라인 TCX → FIT 변환기입니다. 최대 16 MB의 TCX 파일 1개를 업로드해 FIT로 변환하고 다운로드하세요. 단일 파일 변환만 지원합니다.",
+          "metadataTitle": "TCX에서 FIT로 변환 — 무료 온라인 가민 활동 파일 변환기",
+          "metadataDescription": "가민·와후·스트라바용 무료 온라인 TCX→FIT 파일 변환기. 최대 16MB TCX 활동 파일을 업로드해 GPS, 심박수, 랩 데이터를 유지한 FIT로 즉시 변환해 다운로드하세요.",
           "subtitle": "지구력 스포츠 활동 파일을 위한 무료 온라인 TCX → FIT 변환기입니다. 최대 16 MB의 TCX 파일 1개를 업로드해 Garmin FIT로 변환하고 다운로드하세요.",
           "converterDescription": "이 TCX → FIT 파일 변환기로 TCX 파일 1개를 FIT로 변환할 수 있습니다. 최대 16 MB의 .tcx 파일만 지원합니다.",
           "linkLabel": "TCX → FIT 변환기",
@@ -12354,8 +12354,8 @@
   },
   "freeAiWorkoutReview": {
     "metadata": {
-      "title": "활동 파일 하나를 유용한 훈련 리뷰로 바꾸세요 | Trainingload.ai",
-      "description": "FIT, GPX 또는 TCX를 업로드하면 계정이나 API 키 없이 데이터 기반 리뷰를 받을 수 있습니다.",
+      "title": "무료 AI 운동 분석｜FIT·GPX·TCX 파일 즉시 코칭 리뷰",
+      "description": "FIT·GPX·TCX 운동 파일을 업로드하면 심박·페이스·파워 데이터 근거 기반 AI 코치 리뷰, 회복 가이드, 3D 경로를 회원가입이나 API 키 없이 즉시 무료로 제공합니다.",
       "keywords": [
         "무료 AI 운동 리뷰",
         "AI 운동 분석기",
@@ -12756,8 +12756,8 @@
   },
   "fitFileViewer": {
     "metadata": {
-      "title": "FIT 파일 뷰어 — 온라인에서 FIT 파일 열기(업로드 없음)",
-      "description": "브라우저에서 FIT 파일을 여는 무료 뷰어입니다. 파일을 업로드하지 않고 활동 요약, 로컬 3D 경로, Record 차트, CRC 검사와 FIT 메시지를 확인하세요.",
+      "title": "FIT 파일 뷰어｜가민 .FIT 파일 온라인 무료 로컬 열기",
+      "description": "무료 온라인 FIT 파일 뷰어(서버 업로드 없음). 가민·와후·코로스 .FIT 파일을 브라우저 로컬로 열어 3D GPS 경로, 심박·파워 차트, 랩, CRC를 바로 확인하세요.",
       "ogImageAlt": "FIT 파일 뷰어 — 업로드 없이 로컬에서 FIT 파일 열기",
       "keywords": [
         "FIT 파일 뷰어",
@@ -12770,7 +12770,7 @@
     },
     "jsonLd": {
       "name": "FIT 파일 뷰어",
-      "description": "브라우저에서 FIT 파일을 로컬로 열어 파일 정보, 요약, 3D 경로, Record 차트, CRC 검사와 FIT 메시지를 업로드 없이 확인하는 무료 뷰어입니다.",
+      "description": "무료 온라인 FIT 파일 뷰어(서버 업로드 없음). 가민·와후·코로스 .FIT 파일을 브라우저 로컬로 열어 3D GPS 경로, 심박·파워 차트, 랩, CRC를 바로 확인하세요.",
       "category": "UtilitiesApplication",
       "features": [
         "브라우저에서만 수행되는 로컬 FIT 분석",
@@ -13061,8 +13061,8 @@
   },
   "workoutEditor": {
     "metadata": {
-      "title": "워크아웃 편집기 및 빌더 | 구조화된 지구력 훈련 세션",
-      "description": "러닝, 사이클링, 수영을 위한 무료 구조화 워크아웃 빌더입니다. 단계와 인터벌을 추가하고 타임라인을 미리 본 뒤 Garmin FIT, intervals.icu JSON 또는 Trainingload DSL로 내보내세요.",
+      "title": "가민 FIT 워크아웃 편집기｜무료 구조화 훈련 빌더 도구",
+      "description": "러닝·사이클링·수영용 무료 구조화 워크아웃 빌더. 인터벌과 목표 강도를 조립하고 타임라인을 미리 본 뒤 Garmin FIT 또는 intervals.icu JSON으로 내보내세요.",
       "keywords": [
         "워크아웃 편집기",
         "워크아웃 빌더",
@@ -13072,14 +13072,14 @@
         "인터벌 워크아웃 빌더"
       ],
       "openGraph": {
-        "title": "워크아웃 편집기 및 빌더 | 구조화된 지구력 훈련 세션",
-        "description": "러닝, 사이클링, 수영을 위한 무료 구조화 워크아웃 빌더입니다. 단계와 인터벌을 추가하고 타임라인을 미리 본 뒤 Garmin FIT, intervals.icu JSON 또는 Trainingload DSL로 내보내세요."
+        "title": "가민 FIT 워크아웃 편집기｜무료 구조화 훈련 빌더 도구",
+        "description": "러닝·사이클링·수영용 무료 구조화 워크아웃 빌더. 인터벌과 목표 강도를 조립하고 타임라인을 미리 본 뒤 Garmin FIT 또는 intervals.icu JSON으로 내보내세요."
       }
     },
     "jsonLd": {
       "name": "워크아웃 편집기 및 구조화 워크아웃 빌더",
       "applicationCategory": "HealthApplication",
-      "description": "러닝, 사이클링, 수영을 위한 무료 구조화 워크아웃 빌더입니다. 단계와 인터벌을 추가하고 타임라인을 미리 본 뒤 Garmin FIT, intervals.icu JSON 또는 Trainingload DSL로 내보내세요.",
+      "description": "러닝·사이클링·수영용 무료 구조화 워크아웃 빌더. 인터벌과 목표 강도를 조립하고 타임라인을 미리 본 뒤 Garmin FIT 또는 intervals.icu JSON으로 내보내세요.",
       "featureList": [
         "구조화 워크아웃 빌더",
         "인터벌 반복 블록",
@@ -13366,8 +13366,8 @@
   },
   "cssCalculator": {
     "metadata": {
-      "title": "CSS 계산기 | 임계 수영 속도(CSS) 및 수영 존 계산기",
-      "description": "200·400 수영 측정 기록 2개로 임계 수영 속도(CSS)를 무료 계산하세요. 미터 또는 야드 기준 CSS 페이스와 수영 훈련 존을 즉시 확인해 훈련에 적용하세요.",
+      "title": "CSS 수영 계산기｜임계 수영 속도 및 수영 훈련 존 무료",
+      "description": "200m와 400m 측정 기록으로 무료 임계 수영 속도(CSS)를 계산하세요. 100m·100yd 기준 페이스와 수영 훈련 존을 회원가입 없이 브라우저에서 바로 확인할 수 있습니다.",
       "keywords": [
         "임계 수영 속도 계산기",
         "CSS 계산기",
@@ -13378,14 +13378,14 @@
         "임계 수영 속도"
       ],
       "openGraph": {
-        "title": "CSS 계산기 | 임계 수영 속도(CSS) 및 수영 존 계산기",
-        "description": "200·400 수영 측정 기록 2개로 임계 수영 속도(CSS)를 무료 계산하세요. 미터 또는 야드 기준 CSS 페이스와 수영 훈련 존을 즉시 확인해 훈련에 적용하세요."
+        "title": "CSS 수영 계산기｜임계 수영 속도 및 수영 훈련 존 무료",
+        "description": "200m와 400m 측정 기록으로 무료 임계 수영 속도(CSS)를 계산하세요. 100m·100yd 기준 페이스와 수영 훈련 존을 회원가입 없이 브라우저에서 바로 확인할 수 있습니다."
       }
     },
     "jsonLd": {
       "name": "CSS 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "200 및 400 수영 기록으로 CSS 페이스와 수영 훈련 존을 계산하는 임계 수영 속도 (CSS) 계산기.",
+      "description": "200m와 400m 측정 기록으로 무료 임계 수영 속도(CSS)를 계산하세요. 100m·100yd 기준 페이스와 수영 훈련 존을 회원가입 없이 브라우저에서 바로 확인할 수 있습니다.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -14706,8 +14706,8 @@
   },
   "runningPaceCalculator": {
     "metadata": {
-      "title": "러닝 페이스 계산기 | km·마일 페이스 차트",
-      "description": "km 또는 마일 단위로 러닝 페이스, 시간, 거리를 계산하세요. min/km와 min/mile 변환은 물론 5K, 10K, 하프 마라톤, 마라톤 페이스 차트까지 가입 없이 무료로 이용할 수 있습니다.",
+      "title": "마라톤 페이스 계산기｜무료 러닝 페이스표·km 마일 환산",
+      "description": "무료 마라톤 페이스 계산기: 거리·시간·페이스 중 두 가지를 입력해 나머지를 계산하세요. km·마일 환산과 5K·10K·하프·풀마라톤 페이스표를 즉시 확인해 보세요.",
       "keywords": [
         "러닝 페이스 계산기",
         "페이스 계산기",
@@ -14720,14 +14720,14 @@
         "페이스 속도 변환"
       ],
       "openGraph": {
-        "title": "러닝 페이스 계산기 | km·마일 페이스 차트",
-        "description": "km 또는 마일 단위로 러닝 페이스, 시간, 거리를 계산하세요. min/km와 min/mile 변환은 물론 5K, 10K, 하프 마라톤, 마라톤 페이스 차트까지 가입 없이 무료로 이용할 수 있습니다."
+        "title": "마라톤 페이스 계산기｜무료 러닝 페이스표·km 마일 환산",
+        "description": "무료 마라톤 페이스 계산기: 거리·시간·페이스 중 두 가지를 입력해 나머지를 계산하세요. km·마일 환산과 5K·10K·하프·풀마라톤 페이스표를 즉시 확인해 보세요."
       }
     },
     "jsonLd": {
       "name": "러닝 페이스 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "km 또는 마일 단위로 러닝 페이스, 시간, 거리를 계산하세요. min/km와 min/mile 변환은 물론 5K, 10K, 하프 마라톤, 마라톤 페이스 차트까지 가입 없이 무료로 이용할 수 있습니다.",
+      "description": "무료 마라톤 페이스 계산기: 거리·시간·페이스 중 두 가지를 입력해 나머지를 계산하세요. km·마일 환산과 5K·10K·하프·풀마라톤 페이스표를 즉시 확인해 보세요.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -15077,8 +15077,8 @@
   },
   "raceTimePredictor": {
     "metadata": {
-      "title": "레이스 기록 예측기 | 5K·10K·하프·마라톤 완주 기록 예상",
-      "description": "최근 레이스 기록이나 활동 파일로 5K, 10K, 하프 마라톤, 마라톤 완주 시간을 예측하세요. Daniels VDOT 동등 기록과 km·마일 페이스를 무료로 바로 제공합니다.",
+      "title": "마라톤 기록 예측｜5K·10K·하프·풀코스 완주 기록 계산기",
+      "description": "무료 마라톤 기록 예측 계산기: 최근 대회 기록이나 러닝 파일로 5K, 10K, 하프, 풀마라톤 예상 완주 기록과 구간별 페이스를 회원가입 없이 바로 확인해 보세요.",
       "keywords": [
         "레이스 기록 예측기",
         "마라톤 기록 예측기",
@@ -15088,14 +15088,14 @@
         "하프 마라톤 기록 예측"
       ],
       "openGraph": {
-        "title": "레이스 기록 예측기 | 5K·10K·하프·마라톤 완주 기록 예상",
-        "description": "최근 레이스 기록이나 활동 파일로 5K, 10K, 하프 마라톤, 마라톤 완주 시간을 예측하세요. Daniels VDOT 동등 기록과 km·마일 페이스를 무료로 바로 제공합니다."
+        "title": "마라톤 기록 예측｜5K·10K·하프·풀코스 완주 기록 계산기",
+        "description": "무료 마라톤 기록 예측 계산기: 최근 대회 기록이나 러닝 파일로 5K, 10K, 하프, 풀마라톤 예상 완주 기록과 구간별 페이스를 회원가입 없이 바로 확인해 보세요."
       }
     },
     "jsonLd": {
       "name": "레이스 기록 예측기",
       "applicationCategory": "HealthApplication",
-      "description": "최근 레이스 기록이나 활동 파일로 5K, 10K, 하프 마라톤, 마라톤 완주 기록을 예측하세요. Daniels VDOT 동등 기록과 km·마일당 페이스를 무료로 확인할 수 있습니다.",
+      "description": "무료 마라톤 기록 예측 계산기: 최근 대회 기록이나 러닝 파일로 5K, 10K, 하프, 풀마라톤 예상 완주 기록과 구간별 페이스를 회원가입 없이 바로 확인해 보세요.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -15582,8 +15582,8 @@
   },
   "tssCalculator": {
     "metadata": {
-      "title": "TSS 계산기 | 훈련 스트레스 점수 및 IF",
-      "description": "무료 사이클링 TSS 계산기. 라이딩 시간, 정규화 파워(NP) 또는 평균 파워, FTP를 입력해 훈련 스트레스 점수(TSS)와 강도 계수(IF)를 계산하세요.",
+      "title": "TSS 계산기｜무료 사이클링 훈련 스트레스 점수 및 IF",
+      "description": "무료 사이클링 TSS 계산기. 라이딩 시간, 정규화 파워(NP) 또는 평균 파워와 FTP를 입력하면 훈련 스트레스 점수(TSS)와 강도 계수(IF)를 회원가입 없이 계산합니다.",
       "keywords": [
         "TSS 계산기",
         "훈련 스트레스 점수 계산기",
@@ -15596,14 +15596,14 @@
         "TSS vs hrTSS"
       ],
       "openGraph": {
-        "title": "TSS 계산기 | 훈련 스트레스 점수 및 IF",
-        "description": "무료 사이클링 TSS 계산기. 라이딩 시간, 정규화 파워(NP) 또는 평균 파워, FTP를 입력해 훈련 스트레스 점수(TSS)와 강도 계수(IF)를 계산하세요."
+        "title": "TSS 계산기｜무료 사이클링 훈련 스트레스 점수 및 IF",
+        "description": "무료 사이클링 TSS 계산기. 라이딩 시간, 정규화 파워(NP) 또는 평균 파워와 FTP를 입력하면 훈련 스트레스 점수(TSS)와 강도 계수(IF)를 회원가입 없이 계산합니다."
       }
     },
     "jsonLd": {
       "name": "TSS 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "무료 사이클링 TSS 계산기. 라이딩 시간, 정규화 파워(NP) 또는 평균 파워, FTP를 입력해 훈련 스트레스 점수(TSS)와 강도 계수(IF)를 계산하세요.",
+      "description": "무료 사이클링 TSS 계산기. 라이딩 시간, 정규화 파워(NP) 또는 평균 파워와 FTP를 입력하면 훈련 스트레스 점수(TSS)와 강도 계수(IF)를 회원가입 없이 계산합니다.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -15896,8 +15896,8 @@
   },
   "trainingLoadCalculator": {
     "metadata": {
-      "title": "훈련 부하 계산기 | CTL·ATL·TSB 주간 EWMA 부하 분석",
-      "description": "무료 CTL, ATL, TSB 훈련 부하 계산기입니다. 시작 피트니스·피로도와 일주일 일일 TSS를 입력해 PMC EWMA 계산 흐름을 직접 단계별로 투명하게 살펴보세요.",
+      "title": "훈련 부하 계산기｜무료 CTL·ATL·TSB 주간 부하 계산기",
+      "description": "무료 훈련 부하 계산기로 CTL, ATL, TSB를 모델링하세요. 시작 체력·피로와 주간 일별 TSS를 입력해 42일·7일 EWMA 부하 변화를 회원가입 없이 즉시 확인합니다.",
       "keywords": [
         "훈련 부하 계산기",
         "CTL ATL TSB 계산기",
@@ -15906,14 +15906,14 @@
         "TSB 계산기"
       ],
       "openGraph": {
-        "title": "훈련 부하 계산기 | CTL·ATL·TSB 주간 EWMA 부하 분석",
-        "description": "무료 CTL, ATL, TSB 훈련 부하 계산기입니다. 시작 피트니스·피로도와 일주일 일일 TSS를 입력해 PMC EWMA 계산 흐름을 직접 단계별로 투명하게 살펴보세요."
+        "title": "훈련 부하 계산기｜무료 CTL·ATL·TSB 주간 부하 계산기",
+        "description": "무료 훈련 부하 계산기로 CTL, ATL, TSB를 모델링하세요. 시작 체력·피로와 주간 일별 TSS를 입력해 42일·7일 EWMA 부하 변화를 회원가입 없이 즉시 확인합니다."
       }
     },
     "jsonLd": {
       "name": "훈련 부하 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "무료 CTL, ATL, TSB 훈련 부하 계산기. 시작 피트니스·피로도와 일주일간의 일일 TSS를 입력해 보세요. 앱 내 전체 차트가 아닌 PMC EWMA 학습용 시뮬레이터입니다.",
+      "description": "무료 훈련 부하 계산기로 CTL, ATL, TSB를 모델링하세요. 시작 체력·피로와 주간 일별 TSS를 입력해 42일·7일 EWMA 부하 변화를 회원가입 없이 즉시 확인합니다.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"
@@ -16154,8 +16154,8 @@
   },
   "zone2HeartRateCalculator": {
     "metadata": {
-      "title": "존 2 심박수 계산기 | 나이, HRR, 최대 심박수, LTHR",
-      "description": "나이, 측정된 최대 심박수, 카보넨(HRR), LTHR을 기준으로 유산소 존 2 심박수(bpm) 범위를 계산하세요. 계산 방식을 비교하고 대화 테스트로 가벼운 훈련 강도를 확인하세요.",
+      "title": "존 2 심박수 계산기｜나이·HRR·최대 심박·LTHR 무료 계산",
+      "description": "나이, 실측 최대 심박수, Karvonen HRR 또는 LTHR로 유산소 존 2 심박수 범위를 무료 계산하세요. 대화 테스트 기준과 공식 차이를 러닝·사이클링에 활용합니다.",
       "keywords": [
         "존 2 심박수 계산기",
         "존 2 계산기",
@@ -16167,14 +16167,14 @@
         "존 2 대화 테스트"
       ],
       "openGraph": {
-        "title": "존 2 심박수 계산기 | 나이, HRR, 최대 심박수, LTHR",
-        "description": "나이, 측정된 최대 심박수, 카보넨(HRR), LTHR을 기준으로 유산소 존 2 심박수(bpm) 범위를 계산하세요. 계산 방식을 비교하고 대화 테스트로 가벼운 훈련 강도를 확인하세요."
+        "title": "존 2 심박수 계산기｜나이·HRR·최대 심박·LTHR 무료 계산",
+        "description": "나이, 실측 최대 심박수, Karvonen HRR 또는 LTHR로 유산소 존 2 심박수 범위를 무료 계산하세요. 대화 테스트 기준과 공식 차이를 러닝·사이클링에 활용합니다."
       }
     },
     "jsonLd": {
       "name": "존 2 심박수 계산기",
       "applicationCategory": "HealthApplication",
-      "description": "나이, 측정된 최대 심박수, 카보넨(HRR), LTHR을 기준으로 유산소 존 2 심박수(bpm) 범위를 계산하세요. 계산 방식을 비교하고 대화 테스트로 가벼운 훈련 강도를 확인하세요.",
+      "description": "나이, 실측 최대 심박수, Karvonen HRR 또는 LTHR로 유산소 존 2 심박수 범위를 무료 계산하세요. 대화 테스트 기준과 공식 차이를 러닝·사이클링에 활용합니다.",
       "breadcrumb": {
         "home": "홈",
         "tools": "도구"

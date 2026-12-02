@@ -56,7 +56,7 @@ describe("TSS calculator messages", () => {
 
   it("locks the English TSS calculator title and head terms", () => {
     expect(en.tssCalculator.metadata.title).toBe(
-      "TSS Calculator | Training Stress Score & IF",
+      "TSS Calculator — Free Cycling Training Stress & IF",
     );
     expect(en.tssCalculator.metadata.keywords).toEqual(
       expect.arrayContaining([

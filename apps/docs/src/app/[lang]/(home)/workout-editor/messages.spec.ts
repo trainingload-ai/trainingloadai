@@ -25,10 +25,10 @@ const messages = {
   "zh-hant": zhHant,
 } as const;
 
-const LOCKED_TITLE = "Workout Editor & Builder | Structured Endurance Sessions";
+const LOCKED_TITLE = "Garmin FIT Workout Editor & Structured Session Builder";
 const LOCKED_H1 = "Workout Editor";
 const LOCKED_DESCRIPTION =
-  "Free structured workout builder for run, bike, and swim. Add steps and intervals, preview the timeline, then export Garmin FIT, intervals.icu JSON, or Trainingload DSL.";
+  "Free structured workout editor and builder for run, bike, and swim. Add steps and intervals, preview the timeline, and export Garmin FIT or intervals.icu.";
 
 function leafPaths(value: unknown, prefix = ""): string[] {
   if (Array.isArray(value)) {

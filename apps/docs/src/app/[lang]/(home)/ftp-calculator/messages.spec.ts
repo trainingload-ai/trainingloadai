@@ -98,7 +98,7 @@ describe("FTP calculator messages", () => {
 
   it("locks the English title, H1, and meta description", () => {
     expect(en.estimateCp.metadata.title).toBe(
-      "FTP Calculator | 20-Min, Ramp Test, W/kg & Zones",
+      "FTP Calculator — Free 20-Min, Ramp Test, W/kg & Zones",
     );
     expect(en.estimateCp.page.title).toBe("FTP Calculator");
     expect(en.estimateCp.page.title).not.toMatch(/^Free\b/);
@@ -172,7 +172,7 @@ describe("FTP calculator messages", () => {
     expect(ja.estimateCp.page.title).toBe("FTP計算機");
     expect(ja.estimateCp.metadata.title).toContain("FTP計算機");
     expect(zhHant.estimateCp.page.title).toBe("FTP 計算器");
-    expect(zhHant.estimateCp.metadata.title).toContain("FTP 計算器");
+    expect(zhHant.estimateCp.metadata.title).toContain("FTP 計算機");
   });
 
   it("does not collapse indexed-locale titles to the English string", () => {

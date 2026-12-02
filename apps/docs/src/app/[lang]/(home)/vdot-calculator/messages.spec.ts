@@ -24,10 +24,10 @@ const messages = {
   "zh-hant": zhHant,
 } as const;
 
-const LOCKED_TITLE = "VDOT Calculator | Jack Daniels Paces & Race Times";
+const LOCKED_TITLE = "VDOT Calculator — Free Jack Daniels Running Paces & Times";
 const LOCKED_H1 = "VDOT Calculator";
 const LOCKED_DESCRIPTION =
-  "Calculate VDOT from a recent race. Get Jack Daniels E, M, T, I and R training paces and equivalent 5K, 10K, half-marathon and marathon times. Free, no sign-up.";
+  "Free Jack Daniels VDOT calculator. Enter a 5K, 10K, half, or marathon time to get your VDOT score, E/M/T/I/R training paces, and equivalent race times.";
 
 const PROOF = ["No sign-up required", "Instant results", "Print or share"] as const;
 

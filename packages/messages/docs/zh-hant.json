@@ -908,8 +908,8 @@
       "button": "開啟主應用程式"
     },
     "metadata": {
-      "title": "跑步騎行訓練工具：VDOT、VO2 Max、CP/FTP 與心率區間 | Trainingload.ai",
-      "description": "面向耐力運動者的免費工具：計算 VDOT、估算 VO2 Max、CP/FTP 和心率區間，並轉換 GPX、FIT、TCX 運動檔案。",
+      "title": "免費跑步與騎車訓練工具｜VDOT、配速、FTP 與 FIT 轉換",
+      "description": "專為跑者與車友打造的免費耐力訓練工具集：VDOT、跑步配速表、VO2max、FTP、臨界功率、乳酸閾值、心率區間計算機，以及本機 FIT 查看器與 GPX/TCX 檔案轉換工具。",
       "keywords": [
         "耐力訓練工具",
         "CP 計算器",
@@ -926,8 +926,8 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "耐力訓練工具 | Trainingload.ai",
-        "description": "用跑步和騎行工具估算能力、設定訓練區間，並轉換運動檔案。"
+        "title": "免費跑步與騎車訓練工具｜VDOT、配速、FTP 與 FIT 轉換",
+        "description": "專為跑者與車友打造的免費耐力訓練工具集：VDOT、跑步配速表、VO2max、FTP、臨界功率、乳酸閾值、心率區間計算機，以及本機 FIT 查看器與 GPX/TCX 檔案轉換工具。"
       }
     },
     "page": {
@@ -1140,8 +1140,8 @@
   },
   "powerZonesCalculator": {
     "metadata": {
-      "title": "騎乘功率區間計算器｜按 FTP 計算 Coggan 七區訓練瓦數",
-      "description": "輸入 FTP 即可計算 Coggan 七個騎乘功率區間與對應瓦數，了解各區間用途和常見訓練目標。也可切換 Friel，或前往 FTP、臨界功率與 TSS 工具繼續計算，並說明邊界取整規則。",
+      "title": "騎乘功率區間計算機｜依 FTP 計算 Coggan 七區訓練瓦數",
+      "description": "免費騎乘功率區間計算機：輸入 FTP 即時算出 Coggan 七個功率區間與對應瓦數，了解各區間訓練用途，也可切換 Friel 區間，或銜接 FTP、臨界功率與 TSS 計算工具。",
       "keywords": [
         "功率區間計算器",
         "騎乘功率區間",
@@ -1155,14 +1155,14 @@
         "功率訓練區間"
       ],
       "openGraph": {
-        "title": "騎乘功率區間計算器｜按 FTP 計算 Coggan 七區訓練瓦數",
-        "description": "輸入 FTP 即可計算 Coggan 七個騎乘功率區間與對應瓦數，了解各區間用途和常見訓練目標。也可切換 Friel，或前往 FTP、臨界功率與 TSS 工具繼續計算，並說明邊界取整規則。"
+        "title": "騎乘功率區間計算機｜依 FTP 計算 Coggan 七區訓練瓦數",
+        "description": "免費騎乘功率區間計算機：輸入 FTP 即時算出 Coggan 七個功率區間與對應瓦數，了解各區間訓練用途，也可切換 Friel 區間，或銜接 FTP、臨界功率與 TSS 計算工具。"
       }
     },
     "jsonLd": {
       "name": "騎乘功率區間計算器",
       "applicationCategory": "HealthApplication",
-      "description": "根據 FTP 計算騎乘功率區間與瓦數。預設使用 Coggan 七區，也可選擇騎乘 Friel，或跑步功率的 Vance 與 Stryd。",
+      "description": "免費騎乘功率區間計算機：輸入 FTP 即時算出 Coggan 七個功率區間與對應瓦數，了解各區間訓練用途，也可切換 Friel 區間，或銜接 FTP、臨界功率與 TSS 計算工具。",
       "breadcrumb": {
         "home": "首頁",
         "tools": "工具"
@@ -1606,8 +1606,8 @@
   },
   "criticalPowerCalculator": {
     "metadata": {
-      "title": "臨界功率計算器｜2–3 次努力估算 CP 與 W′｜Trainingload.ai",
-      "description": "根據 2–3 次約 3–20 分鐘的最大努力估算臨界功率（CP）與 W′，查看 W/kg、模型擬合度和 5、8、20 分鐘功率預測，並了解 CP 與 FTP 的差異。免費使用，無需註冊。",
+      "title": "臨界功率計算機｜2–3 次全力輸出估算 CP 與 W′（免費）",
+      "description": "免費臨界功率計算機：依 2–3 次約 3–20 分鐘的最大努力估算 CP 與 W′，查看 W/kg、模型擬合度與 5、8、20 分鐘功率預測，比較 CP 與 FTP 差異，免註冊即可使用。",
       "keywords": [
         "臨界功率計算器",
         "CP 計算器",
@@ -1616,14 +1616,14 @@
         "CP W/kg"
       ],
       "openGraph": {
-        "title": "臨界功率計算器｜2–3 次努力估算 CP 與 W′｜Trainingload.ai",
-        "description": "根據 2–3 次約 3–20 分鐘的最大努力估算臨界功率（CP）與 W′，查看 W/kg、模型擬合度和 5、8、20 分鐘功率預測，並了解 CP 與 FTP 的差異。免費使用，無需註冊。"
+        "title": "臨界功率計算機｜2–3 次全力輸出估算 CP 與 W′（免費）",
+        "description": "免費臨界功率計算機：依 2–3 次約 3–20 分鐘的最大努力估算 CP 與 W′，查看 W/kg、模型擬合度與 5、8、20 分鐘功率預測，比較 CP 與 FTP 差異，免註冊即可使用。"
       }
     },
     "jsonLd": {
       "name": "臨界功率計算器",
       "applicationCategory": "HealthApplication",
-      "description": "根據 2–3 次約 3–20 分鐘的最大努力估算臨界功率（CP）與 W′，查看 W/kg、模型擬合度和 5、8、20 分鐘功率預測，並了解 CP 與 FTP 的差異。免費使用，無需註冊。",
+      "description": "免費臨界功率計算機：依 2–3 次約 3–20 分鐘的最大努力估算 CP 與 W′，查看 W/kg、模型擬合度與 5、8、20 分鐘功率預測，比較 CP 與 FTP 差異，免註冊即可使用。",
       "featureList": [
         "兩次或三次努力擬合 CP 與 W′",
         "輸入體重後給出 W/kg",
@@ -1952,8 +1952,8 @@
   },
   "lactateThresholdCalculator": {
     "metadata": {
-      "title": "乳酸閾值計算器｜LT1、LT2、LTHR 與配速｜Trainingload.ai",
-      "description": "用近期比賽或測試紀錄估算 LT1、LT2、LTHR、閾值配速或功率，並查看對應的心率與功率區間。免費使用，結果可列印、分享，方便日後在相近條件下複測比較。無需註冊。",
+      "title": "乳酸閾值計算機｜免費估算 LT1、LT2、LTHR 與配速區間",
+      "description": "免費乳酸閾值計算機，用近期比賽或測試紀錄估算 LT1、LT2、LTHR、閾值配速或功率，並查看對應心率與功率區間。結果可列印或分享，方便日後複測比較，免註冊使用。",
       "keywords": [
         "乳酸閾值計算",
         "lthr 計算",
@@ -1966,14 +1966,14 @@
         "乳酸閾值測試"
       ],
       "openGraph": {
-        "title": "乳酸閾值計算器｜LT1、LT2、LTHR 與配速｜Trainingload.ai",
-        "description": "用近期比賽或測試紀錄估算 LT1、LT2、LTHR、閾值配速或功率，並查看對應的心率與功率區間。免費使用，結果可列印、分享，方便日後在相近條件下複測比較。無需註冊。"
+        "title": "乳酸閾值計算機｜免費估算 LT1、LT2、LTHR 與配速區間",
+        "description": "免費乳酸閾值計算機，用近期比賽或測試紀錄估算 LT1、LT2、LTHR、閾值配速或功率，並查看對應心率與功率區間。結果可列印或分享，方便日後複測比較，免註冊使用。"
       }
     },
     "jsonLd": {
       "name": "乳酸閾值計算器",
       "applicationCategory": "HealthApplication",
-      "description": "用近期比賽或測試紀錄估算 LT1、LT2、LTHR、閾值配速或功率，並查看對應的心率與功率區間。免費使用，結果可列印、分享，方便日後在相近條件下複測比較。無需註冊。",
+      "description": "免費乳酸閾值計算機，用近期比賽或測試紀錄估算 LT1、LT2、LTHR、閾值配速或功率，並查看對應心率與功率區間。結果可列印或分享，方便日後複測比較，免註冊使用。",
       "featureList": [
         "用近期 5 公里、10 公里、半馬、全馬或自訂距離估算閾值配速",
         "20 分鐘測試估算 LTHR，並標為 LT2",
@@ -2638,8 +2638,8 @@
   },
   "heartRateZonesCalculator": {
     "metadata": {
-      "title": "心率區間計算器｜5 區與 7 區訓練區間",
-      "description": "依 Karvonen HRR、最大心率或 Friel LTHR，產生完整且互不重疊的心率訓練區間，並查看各區的 bpm、用途、體感與訓練方式。",
+      "title": "心率區間計算機｜免費 5 區與 7 區訓練區間（HRR/LTHR）",
+      "description": "免費心率區間計算機，支援 Karvonen 儲備心率（HRR）、最大心率與 Friel LTHR 算法，產生完整不重疊的 5 區或 7 區 bpm 範圍，並附各區間體感與實用訓練建議參考。",
       "keywords": [
         "heart rate zones calculator",
         "heart rate zone calculator",
@@ -2653,14 +2653,14 @@
         "7 heart rate zones"
       ],
       "openGraph": {
-        "title": "心率區間計算器｜5 區與 7 區訓練區間",
-        "description": "依 Karvonen HRR、最大心率或 Friel LTHR，產生完整且互不重疊的心率訓練區間，並查看各區的 bpm、用途、體感與訓練方式。"
+        "title": "心率區間計算機｜免費 5 區與 7 區訓練區間（HRR/LTHR）",
+        "description": "免費心率區間計算機，支援 Karvonen 儲備心率（HRR）、最大心率與 Friel LTHR 算法，產生完整不重疊的 5 區或 7 區 bpm 範圍，並附各區間體感與實用訓練建議參考。"
       }
     },
     "jsonLd": {
       "name": "心率區間計算器",
       "applicationCategory": "HealthApplication",
-      "description": "依 Karvonen HRR、最大心率或 Friel LTHR，產生完整且互不重疊的心率訓練區間，並查看各區的 bpm、用途、體感與訓練方式。",
+      "description": "免費心率區間計算機，支援 Karvonen 儲備心率（HRR）、最大心率與 Friel LTHR 算法，產生完整不重疊的 5 區或 7 區 bpm 範圍，並附各區間體感與實用訓練建議參考。",
       "breadcrumb": {
         "home": "首頁",
         "tools": "工具"
@@ -3221,8 +3221,8 @@
   },
   "fitCourseConverter": {
     "metadata": {
-      "title": "FIT 路線檔案轉換器 | Trainingload.ai",
-      "description": "將 GPX、FIT 和 TCX 檔案轉換為 FIT Course 文件，方便匯入相容裝置進行路線導航。",
+      "title": "FIT 路線轉換工具｜GPX 與 TCX 轉 Garmin 導航路線檔案",
+      "description": "免費線上 FIT Course 路線轉換工具，將 GPX、FIT 或 TCX 軌跡快速轉成 Garmin 手錶與車錶可用的導航路線檔案，保留路徑與海拔資訊，免安裝軟體就能立即下載使用。",
       "keywords": [
         "FIT Course 轉換器",
         "Garmin 路線轉換器",
@@ -3233,15 +3233,15 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "FIT 路線檔案轉換器 | Trainingload.ai",
-        "description": "上傳路線或活動檔案，並轉換為 FIT Course 文件。"
+        "title": "FIT 路線轉換工具｜GPX 與 TCX 轉 Garmin 導航路線檔案",
+        "description": "免費線上 FIT Course 路線轉換工具，將 GPX、FIT 或 TCX 軌跡快速轉成 Garmin 手錶與車錶可用的導航路線檔案，保留路徑與海拔資訊，免安裝軟體就能立即下載使用。"
       }
     },
     "jsonLd": {
       "name": "FIT 路線檔案轉換器",
       "applicationCategory": "UtilitiesApplication",
       "priceCurrency": "USD",
-      "description": "將 GPX/FIT/TCX 活動檔案轉換為 FIT 路線檔案，方便匯入運動裝置進行路線導航與路線使用。",
+      "description": "免費線上 FIT Course 路線轉換工具，將 GPX、FIT 或 TCX 軌跡快速轉成 Garmin 手錶與車錶可用的導航路線檔案，保留路徑與海拔資訊，免安裝軟體就能立即下載使用。",
       "featureList": [
         "支援 GPX / FIT / TCX 文件上傳",
         "轉換並下載 FIT 路線檔案",
@@ -4045,8 +4045,8 @@
   },
   "estimateCp": {
     "metadata": {
-      "title": "FTP 計算器｜20 分鐘、階梯測試、W/kg 與騎乘功率區間",
-      "description": "用 20 分鐘、階梯、2×8 或 60 分鐘測試，或包含功率資料的 GPX、FIT、TCX 騎乘紀錄估算 FTP，並查看 W/kg 與 Coggan 功率區間。免費使用，無需註冊。適合複測比較。",
+      "title": "FTP 計算機｜20 分鐘、階梯測試、W/kg 與騎乘功率區間",
+      "description": "免費 FTP 計算機：用 20 分鐘、階梯、2×8 或 60 分鐘測試，或含功率資料的 GPX、FIT、TCX 騎乘檔案即時估算 FTP，查看 W/kg 與 Coggan 七區功率區間，免註冊使用。",
       "keywords": [
         "FTP 計算器",
         "騎乘 FTP",
@@ -4056,15 +4056,15 @@
         "功率區間"
       ],
       "openGraph": {
-        "title": "FTP 計算器｜20 分鐘、階梯測試、W/kg 與騎乘功率區間",
-        "description": "用 20 分鐘、階梯、2×8 或 60 分鐘測試，或包含功率資料的 GPX、FIT、TCX 騎乘紀錄估算 FTP，並查看 W/kg 與 Coggan 功率區間。免費使用，無需註冊。適合複測比較。"
+        "title": "FTP 計算機｜20 分鐘、階梯測試、W/kg 與騎乘功率區間",
+        "description": "免費 FTP 計算機：用 20 分鐘、階梯、2×8 或 60 分鐘測試，或含功率資料的 GPX、FIT、TCX 騎乘檔案即時估算 FTP，查看 W/kg 與 Coggan 七區功率區間，免註冊使用。"
       }
     },
     "jsonLd": {
       "name": "FTP 計算器",
       "applicationCategory": "HealthApplication",
       "priceCurrency": "USD",
-      "description": "用 20 分鐘、階梯、2×8 或 60 分鐘測試，或包含功率資料的 GPX、FIT、TCX 騎乘紀錄估算 FTP，並查看 W/kg 與 Coggan 功率區間。免費使用，無需註冊。適合複測比較。",
+      "description": "免費 FTP 計算機：用 20 分鐘、階梯、2×8 或 60 分鐘測試，或含功率資料的 GPX、FIT、TCX 騎乘檔案即時估算 FTP，查看 W/kg 與 Coggan 七區功率區間，免註冊使用。",
       "featureList": "手填場地測試、可選騎乘檔案、W/kg、Coggan 區間、可分享結果",
       "breadcrumb": {
         "home": "首頁",
@@ -4578,8 +4578,8 @@
   },
   "maxHeartRateCalculator": {
     "metadata": {
-      "title": "最大心率計算器｜按年齡估算 HRmax，比較公式與實測值",
-      "description": "輸入年齡即可估算最大心率，比較 220−年齡、Tanaka、Gulati、HUNT/Nes 與 Arena 公式，也可填入實測值或活動峰值。了解誤差範圍後再設定訓練區間，結果可列印或分享。",
+      "title": "最大心率計算機｜依年齡估算 HRmax 並比較 5 種常用公式",
+      "description": "免費最大心率計算機：輸入年齡即時估算 HRmax，比較 220−年齡、Tanaka、Gulati、HUNT/Nes 與 Arena 5 種公式，也可填入實測峰值，了解誤差範圍後再設定訓練區間。",
       "keywords": [
         "最大心率計算器",
         "HRmax 計算器",
@@ -4596,15 +4596,15 @@
         "年齡最大心率"
       ],
       "openGraph": {
-        "title": "最大心率計算器｜按年齡估算 HRmax，比較公式與實測值",
-        "description": "輸入年齡即可估算最大心率，比較 220−年齡、Tanaka、Gulati、HUNT/Nes 與 Arena 公式，也可填入實測值或活動峰值。了解誤差範圍後再設定訓練區間，結果可列印或分享。"
+        "title": "最大心率計算機｜依年齡估算 HRmax 並比較 5 種常用公式",
+        "description": "免費最大心率計算機：輸入年齡即時估算 HRmax，比較 220−年齡、Tanaka、Gulati、HUNT/Nes 與 Arena 5 種公式，也可填入實測峰值，了解誤差範圍後再設定訓練區間。"
       }
     },
     "jsonLd": {
       "name": "最大心率計算器",
       "applicationCategory": "HealthApplication",
       "priceCurrency": "USD",
-      "description": "輸入年齡即可估算最大心率，比較 220−年齡、Tanaka、Gulati、HUNT/Nes 與 Arena 公式，也可填入實測值或活動峰值。了解誤差範圍後再設定訓練區間，結果可列印或分享。",
+      "description": "免費最大心率計算機：輸入年齡即時估算 HRmax，比較 220−年齡、Tanaka、Gulati、HUNT/Nes 與 Arena 5 種公式，也可填入實測峰值，了解誤差範圍後再設定訓練區間。",
       "featureList": "依年齡估算最大心率、公式覆蓋、實測值、%HRmax 區間、可列印成績卡",
       "breadcrumb": {
         "home": "首頁",
@@ -6396,7 +6396,7 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "VO2max 計算機｜Cooper、Rockport 與 Beep",
+      "title": "VO2max 最大攝氧量計算機｜Cooper、Rockport 與折返跑",
       "description": "免費 VO2max 計算機，支援 Cooper、Rockport、Beep 測試與安靜心率估算。依年齡與性別查看分級，了解各種方法的測試步驟、公式與結果意義，也能用比賽成績計算 VDOT。",
       "keywords": [
         "VO2max 計算機",
@@ -6411,7 +6411,7 @@
     "jsonLd": {
       "name": "VO2max 計算機",
       "applicationCategory": "HealthApplication",
-      "description": "依 Cooper、Rockport、Beep 測試或安靜心率估算有氧能力，並按年齡與性別查看參考分級。比賽成績法算出的是 VDOT 跑步表現指標。",
+      "description": "免費 VO2max 計算機，支援 Cooper、Rockport、Beep 測試與安靜心率估算。依年齡與性別查看分級，了解各種方法的測試步驟、公式與結果意義，也能用比賽成績計算 VDOT。",
       "breadcrumb": {
         "home": "首頁",
         "tools": "工具"
@@ -7167,8 +7167,8 @@
   },
   "vdotCalculator": {
     "metadata": {
-      "title": "VDOT 計算器｜Jack Daniels 訓練配速與各距離成績預測",
-      "description": "輸入近期比賽成績，計算 VDOT、Jack Daniels 的 E、M、T、I、R 訓練配速，以及 5K、10K、半馬和馬拉松等效完賽時間。免費使用，無需註冊。適合設定訓練配速並追蹤進步。",
+      "title": "VDOT 計算機｜免費 Jack Daniels 訓練配速與成績預測表",
+      "description": "免費 VDOT 計算機：輸入近期比賽成績，即時算出 VDOT、Jack Daniels E/M/T/I/R 訓練配速，以及 5K、10K、半馬與全馬等效完賽時間，支援列印或分享，免註冊使用。",
       "keywords": [
         "VDOT 計算器",
         "Jack Daniels VDOT",
@@ -7178,14 +7178,14 @@
         "VDOT 和 VO2max 的差別"
       ],
       "openGraph": {
-        "title": "VDOT 計算器｜Jack Daniels 訓練配速與各距離成績預測",
-        "description": "輸入近期比賽成績，計算 VDOT、Jack Daniels 的 E、M、T、I、R 訓練配速，以及 5K、10K、半馬和馬拉松等效完賽時間。免費使用，無需註冊。適合設定訓練配速並追蹤進步。"
+        "title": "VDOT 計算機｜免費 Jack Daniels 訓練配速與成績預測表",
+        "description": "免費 VDOT 計算機：輸入近期比賽成績，即時算出 VDOT、Jack Daniels E/M/T/I/R 訓練配速，以及 5K、10K、半馬與全馬等效完賽時間，支援列印或分享，免註冊使用。"
       }
     },
     "jsonLd": {
       "name": "VDOT 計算器",
       "applicationCategory": "HealthApplication",
-      "description": "輸入近期比賽成績，計算 VDOT、Jack Daniels 的 E、M、T、I、R 訓練配速，以及 5K、10K、半馬和馬拉松等效完賽時間。免費使用，無需註冊。適合設定訓練配速並追蹤進步。",
+      "description": "免費 VDOT 計算機：輸入近期比賽成績，即時算出 VDOT、Jack Daniels E/M/T/I/R 訓練配速，以及 5K、10K、半馬與全馬等效完賽時間，支援列印或分享，免註冊使用。",
       "breadcrumb": {
         "home": "首頁",
         "tools": "工具"
@@ -12008,8 +12008,8 @@
   },
   "freeAiWorkoutReview": {
     "metadata": {
-      "title": "免費 AI 訓練複盤｜分析 FIT、GPX、TCX",
-      "description": "上傳一次運動檔案，免費取得 AI 訓練複盤、恢復建議與 3D 軌跡。",
+      "title": "免費 AI 運動複盤工具｜線上分析 FIT、GPX 與 TCX 檔案",
+      "description": "上傳一次 FIT、GPX 或 TCX 運動檔案，免費取得以心率、配速與功率數據為依據的 AI 教練複盤、恢復建議與可旋轉 3D 運動軌跡，免註冊帳號，也無需設定 API 金鑰。",
       "keywords": [
         "AI 訓練複盤",
         "免費運動分析",
@@ -12450,8 +12450,8 @@
   },
   "fitFileViewer": {
     "metadata": {
-      "title": "FIT 檔案查看器｜線上開啟 FIT 檔案（本機、無需上傳）",
-      "description": "免費的 FIT 檔案查看器，可在瀏覽器本機開啟 FIT 檔案。無需上傳即可查看活動摘要、3D 路線、Record 圖表、CRC 檢查及 FIT 訊息。",
+      "title": "FIT 檔案查看器｜線上開啟 Garmin FIT 檔（本機免上傳）",
+      "description": "免費 FIT 檔案查看器，可在電腦與手機瀏覽器本機直接開啟 Garmin、Wahoo、Coros 等 .FIT 檔案。免上傳即可檢視活動摘要、3D 軌跡、心率功率圖表、分段與 CRC 檢查。",
       "ogImageAlt": "FIT 檔案查看器——在本機開啟 FIT 檔案，無需上傳",
       "keywords": [
         "FIT 檔案查看器",
@@ -12464,7 +12464,7 @@
     },
     "jsonLd": {
       "name": "FIT 檔案查看器",
-      "description": "免費的瀏覽器 FIT 檔案查看器，無需上傳即可在本機查看檔案資訊、活動摘要、3D 路線、Record 圖表、CRC 檢查及 FIT 訊息。",
+      "description": "免費 FIT 檔案查看器，可在電腦與手機瀏覽器本機直接開啟 Garmin、Wahoo、Coros 等 .FIT 檔案。免上傳即可檢視活動摘要、3D 軌跡、心率功率圖表、分段與 CRC 檢查。",
       "category": "UtilitiesApplication",
       "features": [
         "只在瀏覽器內解析 FIT 檔案",
@@ -12713,8 +12713,8 @@
   },
   "runningPaceCalculator": {
     "metadata": {
-      "title": "跑步配速計算器｜公里英里換算與比賽配速表",
-      "description": "免費跑步配速計算器，輸入距離、時間或配速中的兩項，算出第三項。支援公里與英里換算，查看 5 公里、10 公里、半馬和全馬配速及均速分段表，結果可列印或分享，無須註冊。",
+      "title": "跑步配速計算機｜免費馬拉松配速表、配速換算與分段表",
+      "description": "免費跑步配速計算機：輸入距離、時間或幾分速配速即可互算。即時查看 5K、10K、半馬與馬拉松配速表（破3／破4）及公里英里換算，支援列印或分享，免註冊直接使用。",
       "keywords": [
         "跑步配速計算器",
         "配速計算器",
@@ -12727,14 +12727,14 @@
         "配速速度換算"
       ],
       "openGraph": {
-        "title": "跑步配速計算器｜公里英里換算與比賽配速表",
-        "description": "免費跑步配速計算器，輸入距離、時間或配速中的兩項，算出第三項。支援公里與英里換算，查看 5 公里、10 公里、半馬和全馬配速及均速分段表，結果可列印或分享，無須註冊。"
+        "title": "跑步配速計算機｜免費馬拉松配速表、配速換算與分段表",
+        "description": "免費跑步配速計算機：輸入距離、時間或幾分速配速即可互算。即時查看 5K、10K、半馬與馬拉松配速表（破3／破4）及公里英里換算，支援列印或分享，免註冊直接使用。"
       }
     },
     "jsonLd": {
       "name": "跑步配速計算器",
       "applicationCategory": "HealthApplication",
-      "description": "免費跑步配速計算器，輸入距離、時間或配速中的兩項，算出第三項。支援公里與英里換算，查看 5 公里、10 公里、半馬和全馬配速及均速分段表，結果可列印或分享，無須註冊。",
+      "description": "免費跑步配速計算機：輸入距離、時間或幾分速配速即可互算。即時查看 5K、10K、半馬與馬拉松配速表（破3／破4）及公里英里換算，支援列印或分享，免註冊直接使用。",
       "breadcrumb": {
         "home": "首頁",
         "tools": "工具"
@@ -12750,8 +12750,8 @@
       ]
     },
     "page": {
-      "title": "跑步配速計算器",
-      "subtitle": "輸入距離、時間或配速中的兩項，算出第三項。支援公里與英里換算，查看從 5 公里到全馬的配速和分段時間。",
+      "title": "跑步配速計算機",
+      "subtitle": "輸入距離、時間或幾分速配速中的兩項，即時算出第三項並換算 min/km、min/mile 與時速（km/h），同時查看 5K、10K、半馬與全馬分段配速表。",
       "howTo": {
         "title": "如何使用配速計算器",
         "steps": {
@@ -13084,7 +13084,7 @@
   },
   "workoutEditor": {
     "metadata": {
-      "title": "訓練編輯器與建構器｜結構化耐力課",
+      "title": "Garmin FIT 課表編輯器｜免費跑步騎車游泳結構化訓練表",
       "description": "免費的跑步、騎車、游泳結構化訓練建構器。加入步驟與間歇，預覽時間軸，再匯出 Garmin FIT、intervals.icu JSON 或 Trainingload DSL。無需註冊，起草後即可匯出。",
       "keywords": [
         "訓練編輯器",
@@ -13095,7 +13095,7 @@
         "workout editor"
       ],
       "openGraph": {
-        "title": "訓練編輯器與建構器｜結構化耐力課",
+        "title": "Garmin FIT 課表編輯器｜免費跑步騎車游泳結構化訓練表",
         "description": "免費的跑步、騎車、游泳結構化訓練建構器。加入步驟與間歇，預覽時間軸，再匯出 Garmin FIT、intervals.icu JSON 或 Trainingload DSL。無需註冊，起草後即可匯出。"
       }
     },
@@ -13389,8 +13389,8 @@
   },
   "tssCalculator": {
     "metadata": {
-      "title": "TSS 計算器｜訓練壓力分數與強度係數 IF",
-      "description": "免費的騎乘 TSS 計算器。輸入騎乘時間、標準化功率（NP）或平均功率與 FTP，計算訓練壓力分數（TSS）和強度係數（IF）。",
+      "title": "騎乘 TSS 計算機｜免費計算訓練壓力分數與強度係數 IF",
+      "description": "免費騎乘 TSS 計算機。輸入騎乘時間、標準化功率（NP）或平均功率與 FTP，即時計算訓練壓力分數（TSS）與強度係數（IF），並說明單次負荷如何累計至 PMC 負荷曲線。",
       "keywords": [
         "TSS 計算器",
         "訓練壓力分數計算器",
@@ -13401,14 +13401,14 @@
         "TSS 對照表"
       ],
       "openGraph": {
-        "title": "TSS 計算器｜訓練壓力分數與強度係數 IF",
-        "description": "免費的騎乘 TSS 計算器。輸入騎乘時間、標準化功率（NP）或平均功率與 FTP，計算訓練壓力分數（TSS）和強度係數（IF）。"
+        "title": "騎乘 TSS 計算機｜免費計算訓練壓力分數與強度係數 IF",
+        "description": "免費騎乘 TSS 計算機。輸入騎乘時間、標準化功率（NP）或平均功率與 FTP，即時計算訓練壓力分數（TSS）與強度係數（IF），並說明單次負荷如何累計至 PMC 負荷曲線。"
       }
     },
     "jsonLd": {
       "name": "TSS 計算器",
       "applicationCategory": "HealthApplication",
-      "description": "免費的騎乘 TSS 計算器。輸入騎乘時間、標準化功率（NP）或平均功率與 FTP，計算訓練壓力分數（TSS）和強度係數（IF）。",
+      "description": "免費騎乘 TSS 計算機。輸入騎乘時間、標準化功率（NP）或平均功率與 FTP，即時計算訓練壓力分數（TSS）與強度係數（IF），並說明單次負荷如何累計至 PMC 負荷曲線。",
       "breadcrumb": {
         "home": "首頁",
         "tools": "工具"
@@ -13701,7 +13701,7 @@
   },
   "trainingLoadCalculator": {
     "metadata": {
-      "title": "訓練負荷計算機｜CTL、ATL 與 TSB",
+      "title": "訓練負荷計算機｜免費線上計算 CTL、ATL 與 TSB（PMC）",
       "description": "免費訓練負荷計算機，計算 CTL、ATL 與 TSB。輸入起始體能、疲勞和一週每日 TSS，按 42 天與 7 天時間常數更新。這是 PMC EWMA 教學示範，不是應用內的完整圖表。",
       "keywords": [
         "訓練負荷計算機",
@@ -13711,7 +13711,7 @@
         "TSB 計算器"
       ],
       "openGraph": {
-        "title": "訓練負荷計算機｜CTL、ATL 與 TSB",
+        "title": "訓練負荷計算機｜免費線上計算 CTL、ATL 與 TSB（PMC）",
         "description": "免費訓練負荷計算機，計算 CTL、ATL 與 TSB。輸入起始體能、疲勞和一週每日 TSS，按 42 天與 7 天時間常數更新。這是 PMC EWMA 教學示範，不是應用內的完整圖表。"
       }
     },
@@ -13959,7 +13959,7 @@
   },
   "raceTimePredictor": {
     "metadata": {
-      "title": "完賽時間預測｜5 公里、10 公里、半馬與全馬",
+      "title": "跑步完賽時間預測機｜5K、10K、半馬與全馬成績換算工具",
       "description": "用近期比賽成績或跑步檔案，估算 5 公里、10 公里、半馬和全馬的等效完賽時間，查看每公里與每英里配速。免費使用，不用註冊，也幫你判斷全馬預測結果該怎麼用。",
       "keywords": [
         "完賽時間預測",
@@ -13970,7 +13970,7 @@
         "10公里成績預測"
       ],
       "openGraph": {
-        "title": "完賽時間預測｜5 公里、10 公里、半馬與全馬",
+        "title": "跑步完賽時間預測機｜5K、10K、半馬與全馬成績換算工具",
         "description": "用近期比賽成績或跑步檔案，估算 5 公里、10 公里、半馬和全馬的等效完賽時間，查看每公里與每英里配速。免費使用，不用註冊，也幫你判斷全馬預測結果該怎麼用。"
       }
     },
@@ -15219,7 +15219,7 @@
   },
   "brickWorkout": {
     "metadata": {
-      "title": "磚塊訓練：鐵三騎跑轉換課與負荷",
+      "title": "鐵人三項磚塊訓練指南：騎跑轉換課表與訓練負荷全解析",
       "description": "什麼是磚塊訓練（brick workout）：常見騎轉跑課次、負荷與疲勞要點。這是鐵三磚塊訓練指南，不是虛構課表庫。再用訓練編輯器寫入計畫。方便結合 CTL、ATL、TSB 複查。",
       "keywords": [
         "磚塊訓練",
@@ -15230,13 +15230,13 @@
         "奧運距離鐵三磚塊"
       ],
       "openGraph": {
-        "title": "磚塊訓練與騎轉跑",
-        "description": "了解鐵三磚塊課、負荷代價，以及如何放進周計畫。"
+        "title": "鐵人三項磚塊訓練指南：騎跑轉換課表與訓練負荷全解析",
+        "description": "什麼是磚塊訓練（brick workout）：常見騎轉跑課次、負荷與疲勞要點。這是鐵三磚塊訓練指南，不是虛構課表庫。再用訓練編輯器寫入計畫。方便結合 CTL、ATL、TSB 複查。"
       }
     },
     "jsonLd": {
       "name": "磚塊訓練指南",
-      "description": "鐵三磚塊訓練教育樞紐：騎轉跑形式、負荷與疲勞說明，以及計畫樞紐和訓練編輯器的產品引導。",
+      "description": "什麼是磚塊訓練（brick workout）：常見騎轉跑課次、負荷與疲勞要點。這是鐵三磚塊訓練指南，不是虛構課表庫。再用訓練編輯器寫入計畫。方便結合 CTL、ATL、TSB 複查。",
       "breadcrumb": {
         "home": "首頁",
         "plans": "計畫"
@@ -15357,7 +15357,7 @@
   },
   "zone2HeartRateCalculator": {
     "metadata": {
-      "title": "二區心率計算器｜年齡、HRR、最大心率與 LTHR",
+      "title": "二區心率計算機｜免費年齡、HRR、最大心率與 LTHR 比較",
       "description": "依年齡、實測最大心率、Karvonen 心率儲備（HRR）或 LTHR，計算有氧二區 bpm 範圍，並用說話測試核對強度；同時說明不同計算方式為何會得到不同結果，適合跑步與騎乘。",
       "keywords": [
         "zone 2 heart rate calculator",
@@ -15370,7 +15370,7 @@
         "zone 2 talk test"
       ],
       "openGraph": {
-        "title": "二區心率計算器｜年齡、HRR、最大心率與 LTHR",
+        "title": "二區心率計算機｜免費年齡、HRR、最大心率與 LTHR 比較",
         "description": "依年齡、實測最大心率、Karvonen 心率儲備（HRR）或 LTHR，計算有氧二區 bpm 範圍，並用說話測試核對強度；同時說明不同計算方式為何會得到不同結果，適合跑步與騎乘。"
       }
     },

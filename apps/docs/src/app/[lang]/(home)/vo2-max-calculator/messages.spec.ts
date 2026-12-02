@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { seoDisplayUnits } from "@/lib/seo-metadata";
 import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
 
-const LOCKED_TITLE = "VO2max Calculator | Cooper, Rockport & Beep";
+const LOCKED_TITLE = "VO2max Calculator — Cooper, Rockport & Beep Test Free";
 const LOCKED_DESCRIPTION =
-  "Free VO2max from Cooper, Rockport, or Beep field tests, plus age- and sex-based fitness norms — not a VDOT race predictor.";
+  "Free VO2 max calculator using Cooper test, Rockport walk, Beep test, or resting HR. Compare age- and sex-based aerobic fitness norms and formulas online.";
 
 function messages(locale: string) {
   return JSON.parse(

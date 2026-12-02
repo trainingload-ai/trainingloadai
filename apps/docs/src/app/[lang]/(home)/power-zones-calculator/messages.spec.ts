@@ -111,7 +111,7 @@ describe("power zones calculator messages", () => {
       "サイクリングパワーゾーン計算機",
     );
     expect(zhHant.powerZonesCalculator.metadata.title).toContain(
-      "功率區間計算器",
+      "功率區間計算機",
     );
     expect(zhHant.powerZonesCalculator.page.title).toBe(
       "騎乘功率區間計算器",

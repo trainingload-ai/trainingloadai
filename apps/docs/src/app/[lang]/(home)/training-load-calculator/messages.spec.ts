@@ -25,9 +25,9 @@ const messages = {
   "zh-hant": zhHant,
 } as const;
 
-const LOCKED_TITLE = "Training Load Calculator | CTL, ATL & TSB";
+const LOCKED_TITLE = "Training Load Calculator — Free CTL, ATL & TSB Tool";
 const LOCKED_DESCRIPTION =
-  "Free training load calculator for CTL, ATL, and TSB. Enter starting fitness/fatigue and a week of daily TSS — a teaching PMC EWMA demo, not the full in-app chart.";
+  "Free training load calculator for CTL, ATL, and TSB. Enter starting fitness, fatigue, and a week of daily TSS to model 42-day and 7-day PMC EWMA load.";
 
 describe("Training load calculator messages", () => {
   it("provides a scorecard, worked EWMA, FAQ, and promo for every indexed locale", () => {
@@ -123,7 +123,7 @@ describe("Training load calculator messages", () => {
   it("locks locale H1s and keeps PMC out of the title lead", () => {
     expect(zh.trainingLoadCalculator.page.title).toBe("训练负荷计算器");
     expect(zh.trainingLoadCalculator.metadata.title).toBe(
-      "训练负荷计算器｜CTL、ATL 与 TSB",
+      "训练负荷计算器｜免费在线计算 CTL、ATL 与 TSB（PMC）",
     );
     expect(ja.trainingLoadCalculator.page.title).toBe("トレーニング負荷計算機");
     expect(ja.trainingLoadCalculator.metadata.title).toContain(

@@ -27,7 +27,7 @@ const messages = {
 
 const LOCKED_TITLE = "CSS Calculator | Critical Swim Speed & Training Zones";
 const LOCKED_DESCRIPTION =
-  "Free critical swim speed calculator from two timed swims (200 & 400). Get CSS pace and swim training zones — meters or yards.";
+  "Free Critical Swim Speed (CSS) calculator from 200m and 400m timed swims. Get CSS pace per 100m or 100yd and complete swim training zones, no sign-up.";
 
 const CANNIBALIZED = /\bFTP\b|critical power|lactate/i;
 
