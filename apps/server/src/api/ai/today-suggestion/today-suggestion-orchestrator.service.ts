@@ -22,6 +22,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { TodaySuggestionAgentService } from './today-suggestion-agent.service';
 import { TodaySuggestionConstraintProjector } from './today-suggestion-constraint.projector';
 import { TodaySuggestionDeliveryPolicy } from './today-suggestion-delivery-policy';
+import { todaySuggestionHasExpectedScript } from './today-suggestion-draft.validator';
 import { TodaySuggestionEngagementService } from './today-suggestion-engagement.service';
 import { TodaySuggestionWorkoutGeneratorService } from './today-suggestion-workout-generator.service';
 import type {
@@ -221,6 +222,7 @@ export class TodaySuggestionOrchestratorService {
     if (
       cached &&
       cachedResult &&
+      todaySuggestionHasExpectedScript(cachedResult, args.locale) &&
       (cachedIsGenerated ||
         (cachedResult.delivery.state === 'AI_UNAVAILABLE' &&
           ['AI_DISABLED', 'ACCESS_DENIED'].includes(
@@ -567,6 +569,7 @@ export class TodaySuggestionOrchestratorService {
         state !== 'GENERATED' &&
         current &&
         currentResult &&
+        todaySuggestionHasExpectedScript(currentResult, args.locale) &&
         ['GENERATED', 'CACHED'].includes(currentResult.delivery.state) &&
         current.signatureHash === projection.factHash &&
         current.constraintHash === projection.constraintHash &&
