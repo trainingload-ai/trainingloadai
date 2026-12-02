@@ -7,6 +7,26 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-02
+
+### en
+
+Version 1.3.3.
+
+- Today's AI training suggestions and background activity reviews follow the requested reply language more consistently.
+- Fixed activity uploads to Strava and updates to activity details on Strava.
+- VDOT and FTP calculators now include quick reference charts and clearer links to related training guides. Updated the Runalyze, Intervals.icu and FormBeat comparison guides.
+- Directory badges now appear in a compact scrolling strip at the bottom of the homepage.
+
+### zh-Hans
+
+1.3.3 版本更新。
+
+- 今日 AI 训练建议和后台活动复盘会更准确地使用你要求的回复语言。
+- 修复了向 Strava 上传活动和更新 Strava 活动信息的问题。
+- VDOT 和 FTP 计算器新增快速参考图表，并补充了相关训练指南入口；更新了 Runalyze、Intervals.icu 和 FormBeat 的对比指南。
+- 导航站收录徽章整合为首页底部的紧凑跑马灯。
+
 ## 2026-12-01
 
 ### en
