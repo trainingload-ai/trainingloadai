@@ -2187,6 +2187,33 @@
       "cleared": "Sitzungs-RPE gelöscht",
       "invalid": "Geben Sie eine Zahl zwischen 1 und 10 ein",
       "failed": "Sitzungs-RPE konnte nicht aktualisiert werden"
+    },
+    "strength": {
+      "title": "Krafttrainingsprotokoll",
+      "loading": "Krafttrainingsprotokoll wird geladen…",
+      "readOnly": "Schreibgeschützt",
+      "summary": "{completed}/{total} Sätze · {reps} Wiederholungen",
+      "activeDuration": "Aktiv {seconds}s",
+      "restDuration": "Pause {seconds}s",
+      "seconds": "{seconds}s",
+      "reps": "{count} Wiederholungen",
+      "openSet": "Freier Satz",
+      "actual": "Tatsächlich: {value}",
+      "notRecorded": "Nicht erfasst",
+      "completed": "Abgeschlossen",
+      "notCompleted": "Nicht abgeschlossen",
+      "plan": "Plan: {count} Arbeitssätze",
+      "sessionRpe": "Session-RPE {value}",
+      "rpe": "RPE {value}",
+      "emptyPlanned": "Ein Krafttrainingsplan ist verknüpft; es wurden keine ausgeführten Sätze erfasst.",
+      "empty": "Kein verknüpfter Krafttrainingsplan und keine ausgeführten Sätze.",
+      "unrecognizedExercise": "Übung nicht erkannt",
+      "completedVolume": "Absolviertes Volumen: {value}",
+      "load": {
+        "open": "Gewicht frei wählbar",
+        "bodyweight": "Körpergewicht",
+        "assisted": "Unterstützung {value}{unit}"
+      }
     }
   },
   "SwimOverview": {

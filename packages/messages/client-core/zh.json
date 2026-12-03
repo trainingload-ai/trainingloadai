@@ -2424,6 +2424,33 @@
       "cleared": "已清除主观强度",
       "invalid": "请输入 1～10 之间的数字",
       "failed": "保存主观强度失败"
+    },
+    "strength": {
+      "title": "力量训练记录",
+      "loading": "加载力量训练记录…",
+      "readOnly": "只读",
+      "summary": "已完成 {completed}/{total} 组 · {reps} 次",
+      "activeDuration": "动作 {seconds}s",
+      "restDuration": "休息 {seconds}s",
+      "seconds": "{seconds}s",
+      "reps": "{count} 次",
+      "openSet": "自由组",
+      "actual": "实际: {value}",
+      "notRecorded": "未记录",
+      "completed": "已完成",
+      "notCompleted": "未完成",
+      "plan": "计划: {count} 工作组",
+      "sessionRpe": "训练 RPE {value}",
+      "rpe": "RPE {value}",
+      "emptyPlanned": "已关联力量处方，暂无实际训练记录。",
+      "empty": "当前活动没有已关联的力量处方或实际组。",
+      "unrecognizedExercise": "未识别动作",
+      "completedVolume": "已完成容量: {value}",
+      "load": {
+        "open": "开放重量",
+        "bodyweight": "自重",
+        "assisted": "辅助 {value}{unit}"
+      }
     }
   },
   "SwimOverview": {

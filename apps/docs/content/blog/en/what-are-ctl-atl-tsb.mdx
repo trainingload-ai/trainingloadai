@@ -1,6 +1,6 @@
 ---
-title: What Are CTL, ATL, and TSB? Fitness, Fatigue, and Form
-description: "From daily training load to CTL, ATL, and TSB: learn the 42- and 7-day time constants, the same-day TSB formula, and why the metrics move during a build, recovery week, or taper."
+title: "CTL, ATL, and TSB Explained: Formulas, Ranges & PMC Guide"
+description: "Learn what CTL (Fitness), ATL (Fatigue), and TSB (Form) mean, the 42- and 7-day EWMA formulas, practical TSB ranges for build vs. taper, plus a free PMC tool."
 date: 2026-08-23
 author: Trainingload.ai editorial team
 image: /blog/ctl-atl-tsb/cover-en.png
@@ -8,6 +8,8 @@ tags: ["CTL", "ATL", "TSB", "PMC", "training load"]
 ---
 
 > **CTL and ATL receive the same daily training load but remember the past at different speeds. TSB is the difference between them on the same day.**
+>
+> **Try it with your own numbers:** use the free [Training Load Calculator (CTL, ATL & TSB)](/training-load-calculator) to simulate a week of daily TSS, or calculate single-ride stress with the [TSS Calculator](/tss-calculator).
 
 That is the simplest way to understand a Performance Management Chart (PMC). These are not three sensor readings or direct tests of your body. They are three views of the same training-load history.
 
@@ -80,6 +82,15 @@ If today's CTL is 50 and ATL is 65, TSB is `−15`.
 
 Negative does not automatically mean bad, and positive does not automatically mean optimal. A falling TSB may be expected during a planned build. A rising TSB during recovery or tapering only confirms that recent modeled load is falling faster; it does not prove that fatigue has disappeared or race readiness has peaked.
 
+### Typical TSB ranges (context, not a body test)
+
+| Typical TSB band | Common training context | What to verify alongside the number |
+| --- | --- | --- |
+| **+5 to +25** | Taper / race week / post-break freshness | Confirm CTL has not dropped too far and legs feel snappy |
+| **−10 to +5** | Maintenance or recovery week | Check sleep, resting HR, and workout quality |
+| **−30 to −10** | Productive overload / build block | Watch for rising soreness, poor sleep, or missed targets |
+| **Below −30** | Heavy overload / high-risk ramp | Review recent TSS spikes and schedule recovery promptly |
+
 Date conventions can also differ between platforms. Trainingload.ai and Intervals.icu use the same-day convention. TrainingPeaks publicly describes today's Form using the previous day's Fitness and Fatigue. Before comparing numbers across platforms, verify the date convention, time constants, and load source.
 
 ## What happens during a build or taper?
@@ -109,6 +120,17 @@ In the product, we want three layers to remain visible together:
 The chart provides evidence, not a final prescription. Decisions should still consider workout execution, performance trends, sleep, pain, illness signals, and subjective state.
 
 Explore the [Trainingload.ai PMC feature](/features/pmc-fitness-chart), [project CTL, ATL, and TSB from daily TSS](/training-load-calculator), or [open your own PMC](https://app.trainingload.ai/en/pmc). For the complete definitions and limitations, continue with the documentation for [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load), [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load), and [Form (TSB)](/docs/metrics/pmc/training-stress-balance).
+
+## Frequently asked questions
+
+### What is a good CTL for a marathon or cycling event?
+There is no universal CTL target. A sustainable CTL depends on your weekly hours, sport mix (running impact vs. cycling volume), and threshold accuracy. Track your own CTL progression over 8–16 weeks rather than comparing raw numbers with another athlete.
+
+### Why is my TSB negative even when I feel fine?
+Because ATL reacts to the last ~7 days while CTL reflects ~42 days, any block where recent daily load exceeds your 6-week baseline pushes TSB below zero. A moderately negative TSB (−10 to −25) is normal during a build block when sleep and execution remain solid.
+
+### Why does my TSB differ between TrainingPeaks, Intervals.icu, and Trainingload.ai?
+Trainingload.ai and Intervals.icu compute same-day TSB (`CTL_today − ATL_today`), whereas TrainingPeaks traditionally displays today's Form using yesterday's Fitness and Fatigue. Differences in FTP, LTHR, threshold pace, or load-source priority also shift the curves.
 
 ## References
 
