@@ -2187,6 +2187,33 @@
       "cleared": "Sessão RPE limpa",
       "invalid": "Digite um número entre 1 e 10",
       "failed": "Não foi possível atualizar a sessão RPE"
+    },
+    "strength": {
+      "title": "Registro de treino de força",
+      "loading": "Carregando o registro de força…",
+      "readOnly": "Somente leitura",
+      "summary": "{completed}/{total} séries · {reps} repetições",
+      "activeDuration": "Ativo {seconds}s",
+      "restDuration": "Descanso {seconds}s",
+      "seconds": "{seconds}s",
+      "reps": "{count} repetições",
+      "openSet": "Série livre",
+      "actual": "Realizado: {value}",
+      "notRecorded": "Não registrado",
+      "completed": "Concluído",
+      "notCompleted": "Não concluído",
+      "plan": "Plano: {count} séries de trabalho",
+      "sessionRpe": "RPE da sessão {value}",
+      "rpe": "RPE {value}",
+      "emptyPlanned": "Há uma prescrição de força vinculada; nenhuma série realizada foi registrada.",
+      "empty": "Nenhuma prescrição de força vinculada ou série realizada.",
+      "unrecognizedExercise": "Exercício não reconhecido",
+      "completedVolume": "Volume concluído: {value}",
+      "load": {
+        "open": "Carga livre",
+        "bodyweight": "Peso corporal",
+        "assisted": "Assistência {value}{unit}"
+      }
     }
   },
   "SwimOverview": {

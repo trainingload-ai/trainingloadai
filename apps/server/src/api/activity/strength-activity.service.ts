@@ -361,11 +361,23 @@ export class StrengthActivityService {
     const activity = await this.loadOwnedActivity(activityHashId, userId, tx);
     const exercises = this.hydrateExercises(activity.strengthExercises);
     const planned = await this.loadPlanned(activity.id, tx);
+    const detailsUnknown =
+      exercises.length === 0 &&
+      activity.activitySources?.some((source) => {
+        const metadata = source.metadata as {
+          dataAvailability?: { kind?: string; strengthSets?: string };
+        } | null;
+        return (
+          metadata?.dataAvailability?.kind === 'SUMMARY_ONLY' ||
+          metadata?.dataAvailability?.strengthSets === 'UNKNOWN'
+        );
+      });
     return {
       activityId: activity.id,
       activityHashId: activity.hashId,
       exercises,
       summary: this.summarize(exercises),
+      detailsAvailability: detailsUnknown ? 'UNKNOWN' : 'RECORDED',
       planned,
     };
   }
@@ -658,6 +670,11 @@ export class StrengthActivityService {
         strengthExercises: {
           orderBy: { orderIndex: 'asc' },
           include: { sets: { orderBy: { setIndex: 'asc' } } },
+        },
+        activitySources: {
+          where: { isActive: true, isPrimary: true },
+          select: { metadata: true },
+          take: 1,
         },
       },
     });

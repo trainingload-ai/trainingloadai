@@ -129,29 +129,64 @@ export class TrainingDataCoverageQueryService {
         hashId: true,
         activityName: true,
         sportType: true,
+        sportDefinitionCode: true,
         startTime: true,
         timerTime: true,
+        elapsedTime: true,
+        calories: true,
         distance: true,
         avgHeartRate: true,
         avgPower: true,
         sessionRpe: true,
         updatedAt: true,
         readyAt: true,
+        activitySources: {
+          where: { isActive: true, isPrimary: true },
+          select: { metadata: true },
+          take: 1,
+        },
+        fitnessMetricsSnapshot: {
+          select: { actualLoad: true, actualLoadSource: true },
+        },
       },
     });
-    return rows.map((row) => ({
-      hashId: row.hashId,
-      title: row.activityName,
-      sportType: row.sportType,
-      durationMinutes: row.timerTime == null ? null : row.timerTime / 60,
-      distanceKm: row.distance == null ? null : row.distance / 1_000,
-      avgHeartRate: row.avgHeartRate,
-      avgPower: row.avgPower,
-      sessionRpe: row.sessionRpe,
-      startTime: row.startTime?.toISOString() ?? null,
-      updatedAt: row.updatedAt.toISOString(),
-      readyAt: row.readyAt?.toISOString() ?? null,
-    }));
+    return rows.map((row) => {
+      const metadata = row.activitySources?.[0]?.metadata as
+        | {
+            dataAvailability?: { kind?: string };
+          }
+        | null
+        | undefined;
+      const summaryOnly = metadata?.dataAvailability?.kind === 'SUMMARY_ONLY';
+      return {
+        hashId: row.hashId,
+        title: row.activityName,
+        sportType: row.sportType,
+        sportDefinitionCode: row.sportDefinitionCode,
+        durationMinutes:
+          row.timerTime == null && row.elapsedTime == null
+            ? null
+            : (row.timerTime ?? row.elapsedTime) / 60,
+        elapsedMinutes: row.elapsedTime == null ? null : row.elapsedTime / 60,
+        calories: row.calories,
+        distanceKm: row.distance == null ? null : row.distance / 1_000,
+        avgHeartRate: row.avgHeartRate,
+        avgPower: row.avgPower,
+        sessionRpe: row.sessionRpe,
+        startTime: row.startTime?.toISOString() ?? null,
+        updatedAt: row.updatedAt.toISOString(),
+        readyAt: row.readyAt?.toISOString() ?? null,
+        ...(summaryOnly
+          ? {
+              dataAvailability: 'SUMMARY_ONLY',
+              strengthSetCount: null,
+              actualLoad: row.fitnessMetricsSnapshot?.actualLoad ?? null,
+              actualLoadSource:
+                row.fitnessMetricsSnapshot?.actualLoadSource ?? null,
+            }
+          : {}),
+      };
+    });
   }
 
   /**
