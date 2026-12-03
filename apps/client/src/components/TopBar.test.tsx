@@ -7,6 +7,7 @@ import { TopBar } from "./TopBar";
 
 const mocks = vi.hoisted(() => ({
   canSignOut: true,
+  name: "victor" as string | null | undefined,
   pathname: "/usage",
 }));
 
@@ -37,7 +38,7 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
 
 vi.mock("@/public-demo/use-viewer-session", () => ({
   useViewerSession: () => ({
-    data: { user: { name: "victor" } },
+    data: { user: { name: mocks.name } },
     isPending: false,
   }),
 }));
@@ -113,7 +114,55 @@ vi.mock("@/lib/locale-navigation", () => ({
 describe("TopBar account presentation", () => {
   beforeEach(() => {
     mocks.canSignOut = true;
+    mocks.name = "victor";
     mocks.pathname = "/usage";
+  });
+
+  describe.each(["sidebar", "rail", "workspace"] as const)(
+    "%s account",
+    (placement) => {
+      it.each([undefined, null, "", " \t "])(
+        "uses the account fallback for name %j",
+        (name) => {
+          mocks.name = name;
+          render(<TopBar placement={placement} />);
+
+          const trigger = screen.getByRole("button", { name: "account" });
+          expect(trigger).toHaveAttribute("title", "account");
+          expect(trigger).toHaveTextContent("account");
+          expect(
+            trigger.querySelector('[data-slot="avatar-fallback"] svg'),
+          ).toBeInTheDocument();
+        },
+      );
+
+      it("keeps an unnamed collapsed account accessible and usable", async () => {
+        const user = userEvent.setup();
+        mocks.name = null;
+        render(<TopBar placement={placement} collapsed />);
+
+        const trigger = screen.getByRole("button", { name: "account" });
+        expect(trigger).toHaveAttribute("title", "account");
+        await user.click(trigger);
+        expect(
+          await screen.findByRole("menuitem", { name: "settings" }),
+        ).toBeInTheDocument();
+      });
+    },
+  );
+
+  it("uses the trimmed name and its initial for a named account", () => {
+    mocks.name = "  Example User  ";
+    render(<TopBar placement="workspace" />);
+
+    const trigger = screen.getByRole("button", {
+      name: "account: Example User",
+    });
+    expect(trigger).toHaveAttribute("title", "Example User");
+    expect(
+      trigger.querySelector('[data-slot="avatar-fallback"]'),
+    ).toHaveTextContent("E");
+    expect(screen.getByText("Example User")).toBeInTheDocument();
   });
 
   it("keeps appearance and language in settings when the account menu moves to the sidebar", async () => {
