@@ -2187,6 +2187,33 @@
       "cleared": "Session RPE effacée",
       "invalid": "Entrez un nombre entre 1 et 10",
       "failed": "Impossible de mettre à jour la session RPE"
+    },
+    "strength": {
+      "title": "Journal de musculation",
+      "loading": "Chargement du journal de musculation…",
+      "readOnly": "Lecture seule",
+      "summary": "{completed}/{total} séries · {reps} répétitions",
+      "activeDuration": "Effort {seconds}s",
+      "restDuration": "Repos {seconds}s",
+      "seconds": "{seconds}s",
+      "reps": "{count} répétitions",
+      "openSet": "Série libre",
+      "actual": "Réalisé : {value}",
+      "notRecorded": "Non enregistré",
+      "completed": "Terminé",
+      "notCompleted": "Non terminé",
+      "plan": "Plan : {count} séries de travail",
+      "sessionRpe": "RPE de séance {value}",
+      "rpe": "RPE {value}",
+      "emptyPlanned": "Une prescription de musculation est liée ; aucune série réalisée n’a été enregistrée.",
+      "empty": "Aucune prescription de musculation liée ni série réalisée.",
+      "unrecognizedExercise": "Exercice non reconnu",
+      "completedVolume": "Volume réalisé : {value}",
+      "load": {
+        "open": "Charge libre",
+        "bodyweight": "Poids du corps",
+        "assisted": "Assistance {value}{unit}"
+      }
     }
   },
   "SwimOverview": {

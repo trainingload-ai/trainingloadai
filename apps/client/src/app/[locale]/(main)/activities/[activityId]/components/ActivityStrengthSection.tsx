@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, CircleDashed, Dumbbell, Loader2 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import { fetchActivityStrength } from "@/api/activity";
 import { Badge } from "@/components/ui/badge";
@@ -21,15 +21,20 @@ import type {
 
 type Props = { activity: Activity };
 
-const formatLoad = (load: StrengthLoadV1, isZh: boolean) => {
-  if (load.kind === "OPEN") return isZh ? "开放重量" : "Open load";
-  if (load.kind === "BODYWEIGHT") return isZh ? "自重" : "Bodyweight";
+type StrengthTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+const formatLoad = (load: StrengthLoadV1, t: StrengthTranslator) => {
+  if (load.kind === "OPEN") return t("load.open");
+  if (load.kind === "BODYWEIGHT") return t("load.bodyweight");
   if (load.kind === "PERCENT_1RM") return `${load.value}% 1RM`;
   if (load.kind === "ABSOLUTE")
     return `${load.value}${load.unit.toLowerCase()}`;
-  return `${
-    load.direction === "ASSISTED" ? (isZh ? "辅助 " : "Assisted ") : "+"
-  }${load.value}${load.unit.toLowerCase()}`;
+  return load.direction === "ASSISTED"
+    ? t("load.assisted", { value: load.value, unit: load.unit.toLowerCase() })
+    : `+${load.value}${load.unit.toLowerCase()}`;
 };
 
 const formatPrescription = (group?: StrengthSetGroupIrV1) => {
@@ -80,12 +85,11 @@ function findPlannedGroup(
 function SetRow({
   response,
   set,
-  isZh,
 }: {
   response: ActivityStrengthResponse;
   set: ActivityStrengthSetV1;
-  isZh: boolean;
 }) {
+  const t = useTranslations("ActivityDetail.strength");
   const planned = findPlannedGroup(response, set);
   const hasActual =
     set.completedAt != null ||
@@ -93,11 +97,9 @@ function SetRow({
     set.completedDurationSeconds != null ||
     set.actualRpe != null;
   const actualAmounts = [
-    set.completedReps != null
-      ? `${set.completedReps} ${isZh ? "次" : "reps"}`
-      : null,
+    set.completedReps != null ? t("reps", { count: set.completedReps }) : null,
     set.completedDurationSeconds != null
-      ? `${set.completedDurationSeconds}s`
+      ? t("seconds", { seconds: set.completedDurationSeconds })
       : null,
   ].filter((value): value is string => Boolean(value));
 
@@ -108,41 +110,39 @@ function SetRow({
       </span>
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-          {formatPrescription(planned) ?? (isZh ? "自由组" : "Open set")}
+          {formatPrescription(planned) ?? t("openSet")}
           <span className="font-normal text-muted-foreground">
-            {formatLoad(planned?.load ?? set.load, isZh)}
+            {formatLoad(planned?.load ?? set.load, t)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
           <span>
-            {isZh ? "实际" : "Actual"}:{" "}
-            {actualAmounts.length > 0
-              ? actualAmounts.join(" · ")
-              : isZh
-                ? "未记录"
-                : "Not recorded"}
+            {t("actual", {
+              value:
+                actualAmounts.length > 0
+                  ? actualAmounts.join(" · ")
+                  : t("notRecorded"),
+            })}
           </span>
-          {hasActual && planned ? (
-            <span>{formatLoad(set.load, isZh)}</span>
-          ) : null}
+          {hasActual && planned ? <span>{formatLoad(set.load, t)}</span> : null}
           {set.restAfterSeconds != null ? (
-            <span>
-              {isZh ? "休息" : "Rest"} {set.restAfterSeconds}s
-            </span>
+            <span>{t("restDuration", { seconds: set.restAfterSeconds })}</span>
           ) : null}
-          {set.actualRpe != null ? <span>RPE {set.actualRpe}</span> : null}
+          {set.actualRpe != null ? (
+            <span>{t("rpe", { value: set.actualRpe })}</span>
+          ) : null}
           {hasActual ? <span>{set.source}</span> : null}
         </div>
       </div>
       {set.completedAt ? (
         <CheckCircle2
           className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
-          aria-label={isZh ? "已完成" : "Completed"}
+          aria-label={t("completed")}
         />
       ) : (
         <CircleDashed
           className="h-4 w-4 text-muted-foreground"
-          aria-label={isZh ? "未完成" : "Not completed"}
+          aria-label={t("notCompleted")}
         />
       )}
     </div>
@@ -150,9 +150,8 @@ function SetRow({
 }
 
 export function ActivityStrengthSection({ activity }: Props) {
-  const locale = useLocale();
+  const t = useTranslations("ActivityDetail.strength");
   const tCatalog = useTranslations("StrengthCatalog.exercise");
-  const isZh = locale.toLowerCase().startsWith("zh");
   const hashId = activity.hashId ?? "";
   const sportCode =
     activity.subSportType ?? activity.sportDefinitionCode ?? activity.sportType;
@@ -171,7 +170,7 @@ export function ActivityStrengthSection({ activity }: Props) {
       <Card>
         <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          {isZh ? "加载力量训练记录…" : "Loading strength log…"}
+          {t("loading")}
         </CardContent>
       </Card>
     );
@@ -210,50 +209,46 @@ export function ActivityStrengthSection({ activity }: Props) {
         <div>
           <CardTitle className="flex items-center gap-2 text-sm">
             <Dumbbell className="h-4 w-4" />
-            {isZh ? "力量训练记录" : "Strength training record"}
+            {t("title")}
           </CardTitle>
           <p className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
             {response.detailsAvailability === "UNKNOWN"
               ? "—"
-              : isZh
-                ? `已完成 ${response.summary.completedSetCount}/${response.summary.setCount || displayedSetCount} 组 · ${response.summary.completedReps} 次`
-                : `${response.summary.completedSetCount}/${response.summary.setCount || displayedSetCount} sets · ${response.summary.completedReps} reps`}
+              : t("summary", {
+                  completed: response.summary.completedSetCount,
+                  total: response.summary.setCount || displayedSetCount,
+                  reps: response.summary.completedReps,
+                })}
           </p>
           {recordedActiveSeconds > 0 || recordedRestSeconds > 0 ? (
             <p className="mt-1 text-mobile-caption pc:text-[11px] text-muted-foreground">
-              {isZh ? "动作" : "Active"} {recordedActiveSeconds}s
+              {t("activeDuration", { seconds: recordedActiveSeconds })}
               {recordedRestSeconds > 0
-                ? ` · ${isZh ? "休息" : "Rest"} ${recordedRestSeconds}s`
+                ? ` · ${t("restDuration", { seconds: recordedRestSeconds })}`
                 : ""}
             </p>
           ) : null}
         </div>
-        <Badge variant="secondary">{isZh ? "只读" : "Read only"}</Badge>
+        <Badge variant="secondary">{t("readOnly")}</Badge>
       </CardHeader>
       <CardContent className="space-y-3 px-3 pb-3 pt-0">
         {response.planned ? (
           <div className="flex flex-wrap gap-1.5 text-mobile-caption pc:text-xs">
             <Badge variant="outline">
-              {isZh ? "计划" : "Plan"}:{" "}
-              {response.planned.summary.workingSetCount}{" "}
-              {isZh ? "工作组" : "work sets"}
+              {t("plan", { count: response.planned.summary.workingSetCount })}
             </Badge>
             {response.planned.summary.plannedSessionRpe != null ? (
               <Badge variant="outline">
-                session RPE {response.planned.summary.plannedSessionRpe}
+                {t("sessionRpe", {
+                  value: response.planned.summary.plannedSessionRpe,
+                })}
               </Badge>
             ) : null}
           </div>
         ) : null}
         {displayExercises.length === 0 ? (
           <p className="rounded-md border border-dashed p-4 text-center text-mobile-caption pc:text-xs text-muted-foreground">
-            {response.planned
-              ? isZh
-                ? "已关联力量处方，暂无实际训练记录。"
-                : "A strength prescription is linked; no actual sets were recorded."
-              : isZh
-                ? "当前活动没有已关联的力量处方或实际组。"
-                : "No linked strength prescription or actual sets."}
+            {response.planned ? t("emptyPlanned") : t("empty")}
           </p>
         ) : (
           displayExercises.map((exercise) => {
@@ -261,9 +256,7 @@ export function ActivityStrengthSection({ activity }: Props) {
             const exerciseName = exerciseKey
               ? tCatalog(exerciseKey)
               : exercise.name === "Unrecognized exercise"
-                ? isZh
-                  ? "未识别动作"
-                  : "Unrecognized exercise"
+                ? t("unrecognizedExercise")
                 : exercise.name;
             return (
               <div
@@ -282,7 +275,6 @@ export function ActivityStrengthSection({ activity }: Props) {
                     key={set.id ?? set.setIndex}
                     response={response}
                     set={set}
-                    isZh={isZh}
                   />
                 ))}
               </div>
@@ -292,17 +284,18 @@ export function ActivityStrengthSection({ activity }: Props) {
         {response.summary.volumeLoadKg > 0 ||
         response.summary.volumeLoadLb > 0 ? (
           <p className="text-right text-mobile-caption pc:text-xs text-muted-foreground">
-            {isZh ? "已完成容量" : "Completed volume"}:{" "}
-            {response.summary.volumeLoadKg > 0
-              ? `${response.summary.volumeLoadKg} kg`
-              : ""}
-            {response.summary.volumeLoadKg > 0 &&
-            response.summary.volumeLoadLb > 0
-              ? " · "
-              : ""}
-            {response.summary.volumeLoadLb > 0
-              ? `${response.summary.volumeLoadLb} lb`
-              : ""}
+            {t("completedVolume", {
+              value: [
+                response.summary.volumeLoadKg > 0
+                  ? `${response.summary.volumeLoadKg} kg`
+                  : null,
+                response.summary.volumeLoadLb > 0
+                  ? `${response.summary.volumeLoadLb} lb`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            })}
           </p>
         ) : null}
       </CardContent>
