@@ -213,9 +213,11 @@ export function ActivityStrengthSection({ activity }: Props) {
             {isZh ? "力量训练记录" : "Strength training record"}
           </CardTitle>
           <p className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
-            {isZh
-              ? `已完成 ${response.summary.completedSetCount}/${response.summary.setCount || displayedSetCount} 组 · ${response.summary.completedReps} 次`
-              : `${response.summary.completedSetCount}/${response.summary.setCount || displayedSetCount} sets · ${response.summary.completedReps} reps`}
+            {response.detailsAvailability === "UNKNOWN"
+              ? "—"
+              : isZh
+                ? `已完成 ${response.summary.completedSetCount}/${response.summary.setCount || displayedSetCount} 组 · ${response.summary.completedReps} 次`
+                : `${response.summary.completedSetCount}/${response.summary.setCount || displayedSetCount} sets · ${response.summary.completedReps} reps`}
           </p>
           {recordedActiveSeconds > 0 || recordedRestSeconds > 0 ? (
             <p className="mt-1 text-mobile-caption pc:text-[11px] text-muted-foreground">

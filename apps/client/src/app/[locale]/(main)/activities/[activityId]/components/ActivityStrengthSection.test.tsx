@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityStrengthSection } from "./ActivityStrengthSection";
+import { useQuery } from "@tanstack/react-query";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
@@ -8,7 +9,7 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({
+  useQuery: vi.fn(() => ({
     isLoading: false,
     data: {
       activityId: 42,
@@ -46,7 +47,7 @@ vi.mock("@tanstack/react-query", () => ({
       },
       planned: null,
     },
-  }),
+  })),
 }));
 
 vi.mock("@/api/activity", () => ({
@@ -54,6 +55,41 @@ vi.mock("@/api/activity", () => ({
 }));
 
 describe("ActivityStrengthSection", () => {
+  it("does not show zero sets when the source did not provide set details", () => {
+    vi.mocked(useQuery).mockReturnValueOnce({
+      isLoading: false,
+      data: {
+        activityId: 42,
+        activityHashId: "strength-summary",
+        exercises: [],
+        planned: null,
+        detailsAvailability: "UNKNOWN",
+        summary: {
+          kind: "STRENGTH_ACTUAL",
+          exerciseCount: 0,
+          setCount: 0,
+          completedSetCount: 0,
+          workingSetCount: 0,
+          completedReps: 0,
+          timedSetSeconds: 0,
+          volumeLoadKg: 0,
+          volumeLoadLb: 0,
+        },
+      },
+    } as ReturnType<typeof useQuery>);
+    const view = render(
+      <ActivityStrengthSection
+        activity={{
+          hashId: "strength-summary",
+          sportType: "UNKNOWN",
+          sportDefinitionCode: "STRENGTH_TRAINING",
+        }}
+      />,
+    );
+    expect(screen.queryByText("已完成 0/0 组 · 0 次")).not.toBeInTheDocument();
+    expect(screen.getByText("—")).toBeVisible();
+    view.unmount();
+  });
   it("displays FIT strength facts including reps, active duration, rest, and load", () => {
     render(
       <ActivityStrengthSection
