@@ -2186,6 +2186,33 @@
       "cleared": "세션 RPE가 삭제되었습니다.",
       "invalid": "1에서 10 사이의 숫자를 입력하세요.",
       "failed": "세션 RPE를 업데이트할 수 없습니다."
+    },
+    "strength": {
+      "title": "근력 운동 기록",
+      "loading": "근력 운동 기록을 불러오는 중…",
+      "readOnly": "읽기 전용",
+      "summary": "완료 {completed}/{total}세트 · {reps}회",
+      "activeDuration": "운동 {seconds}s",
+      "restDuration": "휴식 {seconds}s",
+      "seconds": "{seconds}s",
+      "reps": "{count}회",
+      "openSet": "자유 세트",
+      "actual": "실제: {value}",
+      "notRecorded": "기록 없음",
+      "completed": "완료",
+      "notCompleted": "미완료",
+      "plan": "계획: 본 세트 {count}세트",
+      "sessionRpe": "세션 RPE {value}",
+      "rpe": "RPE {value}",
+      "emptyPlanned": "근력 운동 처방이 연결되어 있으나 수행한 세트 기록은 없습니다.",
+      "empty": "연결된 근력 운동 처방이나 수행한 세트가 없습니다.",
+      "unrecognizedExercise": "인식되지 않은 운동",
+      "completedVolume": "완료한 볼륨: {value}",
+      "load": {
+        "open": "중량 자유",
+        "bodyweight": "맨몸",
+        "assisted": "보조 {value}{unit}"
+      }
     }
   },
   "SwimOverview": {

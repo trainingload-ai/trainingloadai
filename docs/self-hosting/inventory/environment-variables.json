@@ -129,7 +129,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2011
+          "line": 2013
         }
       ]
     },
@@ -1078,7 +1078,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 3044
+          "line": 3046
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1099,23 +1099,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2564
+          "line": 2566
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2625
+          "line": 2627
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2712
+          "line": 2714
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2908
+          "line": 2910
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 3028
+          "line": 3030
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -2825,7 +2825,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1362
+          "line": 1364
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
@@ -5572,7 +5572,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-client:1.3.2",
+      "exampleDefault": "trainingload-selfhost-client:1.3.3",
       "owners": [
         "compose.yml"
       ],
@@ -5798,7 +5798,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-migrate:1.3.2",
+      "exampleDefault": "trainingload-selfhost-migrate:1.3.3",
       "owners": [
         "compose.yml"
       ],
@@ -5982,7 +5982,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-server:1.3.2",
+      "exampleDefault": "trainingload-selfhost-server:1.3.3",
       "owners": [
         "compose.yml"
       ],
@@ -6103,7 +6103,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "1.3.2",
+      "exampleDefault": "1.3.3",
       "owners": [
         "compose.build.yml",
         "compose.yml"

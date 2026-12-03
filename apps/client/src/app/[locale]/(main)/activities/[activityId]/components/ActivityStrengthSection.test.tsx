@@ -1,14 +1,20 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
+import type { Activity } from "@/api/activities";
+import requestConfig from "@/i18n/request";
 import { ActivityStrengthSection } from "./ActivityStrengthSection";
+import { useQuery } from "@tanstack/react-query";
 
-vi.mock("next-intl", () => ({
-  useLocale: () => "zh",
-  useTranslations: () => (key: string) => key,
+vi.mock("next-intl/server", () => ({
+  getRequestConfig: (config: unknown) => config,
+}));
+vi.mock("@deployment/managed-messages", () => ({
+  loadDeploymentMessages: async (_locale: string, core: object) => core,
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({
+  useQuery: vi.fn(() => ({
     isLoading: false,
     data: {
       activityId: 42,
@@ -46,24 +52,84 @@ vi.mock("@tanstack/react-query", () => ({
       },
       planned: null,
     },
-  }),
+  })),
 }));
 
 vi.mock("@/api/activity", () => ({
   fetchActivityStrength: vi.fn(),
 }));
 
+const activity: Activity = {
+  hashId: "fr955-strength",
+  sportType: "UNKNOWN",
+  sportDefinitionCode: "STRENGTH_TRAINING",
+};
+
+type TestLocale = "zh" | "zh-hant" | "fr";
+const catalogs = {} as Record<TestLocale, AbstractIntlMessages>;
+beforeAll(async () => {
+  await Promise.all(
+    (["zh", "zh-hant", "fr"] as const).map(async (locale) => {
+      const config = await requestConfig({
+        requestLocale: Promise.resolve(locale),
+      } as never);
+      catalogs[locale] = config.messages as AbstractIntlMessages;
+    }),
+  );
+});
+
+function localizedSection(
+  locale: TestLocale = "zh",
+  currentActivity: Activity = activity,
+) {
+  return (
+    <NextIntlClientProvider
+      locale={locale}
+      messages={catalogs[locale]}
+      timeZone="UTC"
+    >
+      <ActivityStrengthSection activity={currentActivity} />
+    </NextIntlClientProvider>
+  );
+}
+
+afterEach(cleanup);
+
 describe("ActivityStrengthSection", () => {
-  it("displays FIT strength facts including reps, active duration, rest, and load", () => {
-    render(
-      <ActivityStrengthSection
-        activity={{
-          hashId: "fr955-strength",
-          sportType: "UNKNOWN",
-          sportDefinitionCode: "STRENGTH_TRAINING",
-        }}
-      />,
+  it("does not show zero sets when the source did not provide set details", () => {
+    vi.mocked(useQuery).mockReturnValueOnce({
+      isLoading: false,
+      data: {
+        activityId: 42,
+        activityHashId: "strength-summary",
+        exercises: [],
+        planned: null,
+        detailsAvailability: "UNKNOWN",
+        summary: {
+          kind: "STRENGTH_ACTUAL",
+          exerciseCount: 0,
+          setCount: 0,
+          completedSetCount: 0,
+          workingSetCount: 0,
+          completedReps: 0,
+          timedSetSeconds: 0,
+          volumeLoadKg: 0,
+          volumeLoadLb: 0,
+        },
+      },
+    } as ReturnType<typeof useQuery>);
+    const view = render(
+      localizedSection("zh", {
+        ...activity,
+        hashId: "strength-summary",
+      }),
     );
+    expect(screen.queryByText("已完成 0/0 组 · 0 次")).not.toBeInTheDocument();
+    expect(screen.getByText("—")).toBeVisible();
+    view.unmount();
+  });
+  it("displays FIT strength facts including reps, active duration, rest, and load", () => {
+    render(localizedSection());
 
     expect(screen.getByText("力量训练记录")).toBeVisible();
     expect(screen.getByText("已完成 1/1 组 · 10 次")).toBeVisible();
@@ -73,5 +139,96 @@ describe("ActivityStrengthSection", () => {
     expect(screen.getByText("40kg")).toBeVisible();
     expect(screen.getByText("FIT")).toBeVisible();
     expect(screen.getByText("已完成容量: 400 kg")).toBeVisible();
+  });
+  it("updates labels and accessibility text when switching to French and Traditional Chinese", () => {
+    const view = render(localizedSection());
+    expect(screen.getByText("力量训练记录")).toBeVisible();
+
+    view.rerender(localizedSection("fr"));
+    expect(screen.getByText("Journal de musculation")).toBeVisible();
+    expect(screen.getByText("1/1 séries · 10 répétitions")).toBeVisible();
+    expect(screen.getByText("Réalisé : 10 répétitions · 46s")).toBeVisible();
+    expect(screen.getByText("Effort 46s · Repos 269s")).toBeVisible();
+    expect(screen.getByText("Volume réalisé : 400 kg")).toBeVisible();
+    expect(screen.getByLabelText("Terminé")).toBeVisible();
+    expect(screen.queryByText("力量训练记录")).not.toBeInTheDocument();
+
+    view.rerender(localizedSection("zh-hant"));
+    expect(screen.getByText("肌力訓練紀錄")).toBeVisible();
+    expect(screen.getByText("實際: 10 次 · 46s")).toBeVisible();
+    expect(screen.getByText("動作 46s · 休息 269s")).toBeVisible();
+    expect(screen.getByText("已完成訓練量: 400 kg")).toBeVisible();
+  });
+
+  it("localizes loading text", () => {
+    vi.mocked(useQuery).mockReturnValueOnce({ isLoading: true } as ReturnType<
+      typeof useQuery
+    >);
+    render(localizedSection("fr"));
+    expect(
+      screen.getByText("Chargement du journal de musculation…"),
+    ).toBeVisible();
+  });
+
+  it("localizes planned loads, missing actual records, and completion status", () => {
+    vi.mocked(useQuery).mockReturnValueOnce({
+      isLoading: false,
+      data: {
+        exercises: [],
+        summary: {
+          completedSetCount: 0,
+          setCount: 0,
+          completedReps: 0,
+          volumeLoadKg: 0,
+          volumeLoadLb: 0,
+        },
+        planned: {
+          summary: { workingSetCount: 3, plannedSessionRpe: 7 },
+          structure: {
+            exercises: [
+              {
+                name: "Custom exercise",
+                setGroups: [
+                  {
+                    id: "open",
+                    setCount: 1,
+                    setType: "WORK",
+                    load: { kind: "OPEN" },
+                  },
+                  {
+                    id: "bodyweight",
+                    setCount: 1,
+                    setType: "WORK",
+                    load: { kind: "BODYWEIGHT" },
+                  },
+                  {
+                    id: "assisted",
+                    setCount: 1,
+                    setType: "WORK",
+                    load: {
+                      kind: "BODYWEIGHT_OFFSET",
+                      direction: "ASSISTED",
+                      value: 10,
+                      unit: "KG",
+                    },
+                  },
+                ].map((group) => ({
+                  ...group,
+                  prescription: { kind: "REPS", repsMin: 5, repsMax: 5 },
+                })),
+              },
+            ],
+          },
+        },
+      },
+    } as ReturnType<typeof useQuery>);
+    render(localizedSection("fr"));
+    expect(screen.getByText("Plan : 3 séries de travail")).toBeVisible();
+    expect(screen.getByText("RPE de séance 7")).toBeVisible();
+    expect(screen.getByText("Charge libre")).toBeVisible();
+    expect(screen.getByText("Poids du corps")).toBeVisible();
+    expect(screen.getByText("Assistance 10kg")).toBeVisible();
+    expect(screen.getAllByText("Réalisé : Non enregistré")).toHaveLength(3);
+    expect(screen.getAllByLabelText("Non terminé")).toHaveLength(3);
   });
 });

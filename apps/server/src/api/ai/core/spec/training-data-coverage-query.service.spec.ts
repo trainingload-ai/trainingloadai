@@ -2,6 +2,60 @@ import { ImportBatchJobStatus, ImportSourceKind } from '@prisma/client';
 import { TrainingDataCoverageQueryService } from '../training-data-coverage-query.service';
 
 describe('TrainingDataCoverageQueryService', () => {
+  it('recognizes a strength summary without inventing missing load, heart rate or sets', async () => {
+    const findMany = jest.fn(async () => [
+      {
+        hashId: 'strength-summary',
+        activityName: 'Synthetic strength session',
+        sportType: 'UNKNOWN',
+        sportDefinitionCode: 'STRENGTH_TRAINING',
+        startTime: new Date('2026-12-01T08:00:00Z'),
+        timerTime: null,
+        elapsedTime: 3600,
+        calories: 300,
+        distance: null,
+        avgHeartRate: null,
+        avgPower: null,
+        sessionRpe: null,
+        updatedAt: new Date('2026-12-01T09:00:00Z'),
+        readyAt: new Date('2026-12-01T09:00:00Z'),
+        activitySources: [
+          { metadata: { dataAvailability: { kind: 'SUMMARY_ONLY' } } },
+        ],
+        fitnessMetricsSnapshot: { actualLoad: null, actualLoadSource: null },
+      },
+    ]);
+    const service = new TrainingDataCoverageQueryService(
+      { findMany } as never,
+      {} as never,
+      {} as never,
+    );
+    const facts = await service.recentActivityFacts(
+      'owner',
+      new Date('2026-11-30T00:00:00Z'),
+    );
+    expect(facts).toEqual([
+      expect.objectContaining({
+        sportDefinitionCode: 'STRENGTH_TRAINING',
+        durationMinutes: 60,
+        elapsedMinutes: 60,
+        calories: 300,
+        dataAvailability: 'SUMMARY_ONLY',
+        avgHeartRate: null,
+        avgPower: null,
+        sessionRpe: null,
+        strengthSetCount: null,
+        actualLoad: null,
+        actualLoadSource: null,
+      }),
+    ]);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ AND: expect.any(Array) }),
+        select: expect.objectContaining({ sportDefinitionCode: true }),
+      }),
+    );
+  });
   it('reads lightweight activity evidence without inspecting provider connections', async () => {
     const activities = {
       dataCoverageSince: jest.fn(async () => ({

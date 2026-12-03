@@ -1230,9 +1230,11 @@ export class AiService {
     // 读取 DB 中的摘要与最近消息，再追加当前用户消息，交给 agent 循环处理工具调用。
     const { session, sid, prompt, intent, signal } = params;
     const currentTurnStartedAt = new Date();
-    const lang = resolveCoachReplyLanguage(prompt, params.lang);
-    const userId = session?.user?.id ?? '';
     const background = params.executionMode === 'background';
+    const lang = background
+      ? resolveSupportedLocale(params.lang)
+      : resolveCoachReplyLanguage(prompt, params.lang);
+    const userId = session?.user?.id ?? '';
     if (!params.allowWithoutConsent) {
       await this.aiDataConsent.assertGranted(userId);
     }

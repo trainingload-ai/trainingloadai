@@ -1,4 +1,5 @@
 import {
+  todaySuggestionHasExpectedScript,
   validateTodaySuggestionDraft,
   validateTodaySuggestionDraftForProjection,
 } from './today-suggestion-draft.validator';
@@ -30,6 +31,38 @@ describe('validateTodaySuggestionDraft', () => {
     pendingInquiry: null,
     todayWorkouts: [],
   } as unknown as TodaySuggestionConstraintProjection;
+
+  it.each(['headline', 'summary', 'details', 'uncertainty'])(
+    'detects a wrong-script %s even when the other fields are English',
+    (field) => {
+      const text = '今天请保持轻松活动，不再增加训练，剩余时间用来恢复休息。';
+      const candidate = {
+        ...valid,
+        ...(field === 'details'
+          ? { recommendation: { ...valid.recommendation, details: [text] } }
+          : { [field]: text }),
+      };
+      expect(todaySuggestionHasExpectedScript(candidate, 'en')).toBe(false);
+    },
+  );
+
+  it('allows proper names and metric abbreviations inside matching prose', () => {
+    expect(todaySuggestionHasExpectedScript({
+      ...valid,
+      headline: 'Recovery ride near 太湖',
+      summary: 'Keep the ride easy and conversational. FTP and CTL are context, not targets.',
+      recommendation: { kind: 'RECOVER', details: ['Enjoy an easy ride past 太湖.'] },
+    }, 'en')).toBe(true);
+  });
+
+  it.each([
+    '今天休息',
+    '```text\n今天休息\n```',
+    '> 今天请保持轻松活动，不再叠加训练，给身体充分的恢复时间。',
+    '```text\n今天请保持轻松活动，不再叠加训练，给身体充分的恢复时间。\n```',
+  ])('checks short and Markdown-wrapped visible prose: %s', (headline) => {
+    expect(todaySuggestionHasExpectedScript({ ...valid, headline }, 'en')).toBe(false);
+  });
 
   it('accepts a bounded structured draft and drops unknown fields', () => {
     expect(validateTodaySuggestionDraft({ ...valid, url: '/admin' })).toEqual(

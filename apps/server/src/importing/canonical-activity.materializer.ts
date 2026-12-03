@@ -1404,7 +1404,18 @@ export class CanonicalActivityMaterializer {
             current: currentQuality,
             sameChecksum,
           }));
+      const incomingAvailability = args.payload.metadata?.dataAvailability as
+        | { kind?: string }
+        | undefined;
+      // A missing-stream revision must not replace the source's sampled dataset.
+      const preserveRicherPrimary = Boolean(
+        existingSource?.isPrimary &&
+        incomingAvailability?.kind === 'SUMMARY_ONLY' &&
+        ((currentQuality?.recordCount ?? 0) > 0 ||
+          (currentQuality?.strengthSetCount ?? 0) > 0),
+      );
       const primaryDatasetChanged = Boolean(
+        !preserveRicherPrimary &&
         existingSource?.isPrimary &&
         (existingSource.sourceChecksum !== incomingChecksum ||
           (currentPayload != null &&
@@ -1416,6 +1427,7 @@ export class CanonicalActivityMaterializer {
           (incomingActiveStrengthSetCount != null &&
             currentFitStrengthSetCount !== incomingActiveStrengthSetCount)),
       );
+
       const primaryChanged = promote;
       // Activity/primary source 会先于 Parquet 落库。若 Parquet 或 LIGHT
       // 分析失败，重试时 checksum 与 primary 都不会变化，必须根据活动处理
@@ -1431,11 +1443,20 @@ export class CanonicalActivityMaterializer {
           recoveringCommittedItem) &&
         (existingSource?.isPrimary || sameChecksum || !currentPrimary),
       );
+      if (
+        preserveRicherPrimary &&
+        (activity.processingStatus !== ActivityProcessingStatus.READY ||
+          args.repair)
+      ) {
+        // Recover the sampled input instead of reporting its summary revision as done.
+        throw new Error('SAMPLED_PRIMARY_RECOVERY_REQUIRED');
+      }
       const shouldRebuild =
-        primaryChanged ||
-        primaryDatasetChanged ||
-        recoveryRequired ||
-        Boolean(args.repair && !repairCommitted);
+        !preserveRicherPrimary &&
+        (primaryChanged ||
+          primaryDatasetChanged ||
+          recoveryRequired ||
+          Boolean(args.repair && !repairCommitted));
       const isPrimary = Boolean(existingSource?.isPrimary || promote);
 
       const previousOwner = currentPrimary?.canonicalSnapshot?.itemJob;
@@ -1527,9 +1548,10 @@ export class CanonicalActivityMaterializer {
       // source 的 snapshot 指针改到另一个 item，否则原提交 item 崩溃恢复时会
       // 失去“这是我提交的数据集”这一 fencing token。
       const bind = async (client?: PrismaTx) => {
-        const boundSource = preserveInFlightPrimarySnapshot
-          ? currentPrimary!
-          : await this.bindSource({ ...bindArgs, client });
+        const boundSource =
+          preserveInFlightPrimarySnapshot || preserveRicherPrimary
+            ? currentPrimary!
+            : await this.bindSource({ ...bindArgs, client });
         await this.upsertThirdPartyMapping({
           client,
           activityId: activity.id,

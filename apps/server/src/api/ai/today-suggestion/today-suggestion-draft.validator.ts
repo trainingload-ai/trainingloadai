@@ -4,6 +4,7 @@ import {
   type TodaySuggestionRecommendationKind,
 } from '@shared/ai-today-suggestion-contract';
 import { CoachTaskResultValidationError } from '../core/coach-task-result-error';
+import { coachReplyHasExpectedScript } from '../core/coach-reply-script';
 import { groundTodaySuggestionNumbers } from './today-suggestion-number-grounding';
 import type {
   TodaySuggestionConstraintProjection,
@@ -47,6 +48,31 @@ export const TODAY_SUGGESTION_DRAFT_LIMITS = {
 
 /** At or below this many ready activities, low recorded load cannot justify extra training. */
 export const TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT = 3;
+
+export function todaySuggestionHasExpectedScript(
+  draft: Pick<
+    TodaySuggestionDraft,
+    'headline' | 'summary' | 'recommendation' | 'uncertainty'
+  >,
+  locale: string,
+) {
+  const details = draft.recommendation?.details;
+  if (details !== undefined && !Array.isArray(details)) return false;
+  return [
+    draft.headline,
+    draft.summary,
+    ...(details ?? []),
+    draft.uncertainty ?? '',
+  ].every(
+    (text) =>
+      typeof text === 'string' &&
+      coachReplyHasExpectedScript(
+        text.replace(/^ {0,3}(?:`{3,}|~{3,})[^\n]*$/gm, ''),
+        locale,
+        4,
+      ),
+  );
+}
 
 const LOW_RECORDED_LOAD =
   /\b(?:low|light|minimal)\b.{0,28}\bload\b|\bload\s+(?:is|was|remains)\s+(?:low|light|minimal)\b|\b(?:niedrige|geringe)\w*\s+(?:Trainings)?(?:last|belastung)\b|(?:负荷|負荷).{0,6}(?:低|不高|不大|较少|較少)|(?:低|很少).{0,4}(?:负荷|負荷)/iu;

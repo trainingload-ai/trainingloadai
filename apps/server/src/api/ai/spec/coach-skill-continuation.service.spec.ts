@@ -57,6 +57,22 @@ function fixture() {
 }
 
 describe('AiService continuation ownership', () => {
+  it.each([
+    ['en', 'Use this example condition: 如果你感觉恢复良好。', 'en'],
+    ['de-DE', 'Recorded workout name: 轻松骑行。', 'de'],
+    ['zh-TW', 'Please use the recorded activity facts.', 'zh-hant'],
+    ['ja', 'Recorded workout note: 가볍게 운동하세요.', 'ja'],
+  ])('keeps background locale %s independent of task data', async (lang, prompt, expected) => {
+    const f = fixture();
+    const { ctx } = await f.run(prompt, {
+      lang,
+      executionMode: 'background',
+      activeSkillName: 'readiness-check',
+      backgroundTask: { taskType: 'TODAY_SUGGESTION', allowedToolNames: [] },
+    });
+    expect(ctx.lang).toBe(expected);
+  });
+
   it('accepts an unchanged first planning assessment but detects later threshold changes', async () => {
     const f = fixture();
     let ftp = 200;
