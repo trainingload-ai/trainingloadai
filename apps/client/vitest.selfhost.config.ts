@@ -72,6 +72,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/ai-coach/coach-health-card.test.tsx",
       "src/components/plan/mobile-plan-detail.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-calendar-save-message.test.tsx",
+      "src/app/[locale]/(main)/ai-coach/coach-calendar-artifact.test.tsx",
       "src/app/[locale]/(main)/calendar/components/MobileCalendarWorkoutList.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-published-calendar-card.test.tsx",
       "src/app/[locale]/(main)/calendar/components/calendar-working-editor.test.tsx",
