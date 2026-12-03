@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { HealthDataQueryService } from '../health-data-query.service';
+import { classifySleep } from '../sleep/sleep-classifier';
 import { HealthDataRepository } from '../persistence/health-data.repository';
 
 function createService() {
@@ -24,13 +25,20 @@ function createService() {
     readMetricRows:
       jest.fn<(args: { localDates: Date[] }) => Promise<unknown>>(),
   };
+  const sleep = {
+    getWindow: jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValue({ ruleVersion: '1.2', sessions: [], days: [] }),
+  };
   return {
+    sleep,
     prisma,
     seriesStorage,
     service: new HealthDataQueryService(
       seriesStorage as never,
       new HealthDataRepository(prisma as never),
       { todayYmd: jest.fn(async () => '2026-07-18') } as never,
+      sleep as never,
     ),
   };
 }
@@ -82,7 +90,7 @@ describe('HealthDataQueryService provider selection', () => {
     ]);
   });
   it('keeps a revised sleep status distinct even when the duration is unchanged', async () => {
-    const { prisma, service } = createService();
+    const { prisma, service, sleep } = createService();
     prisma.userDailyHealthMetric.findMany.mockResolvedValue([]);
     const session = {
       id: 'sleep',
@@ -100,6 +108,29 @@ describe('HealthDataQueryService provider selection', () => {
       durationSeconds: session.durationSeconds,
     });
     prisma.canonicalHealthSession.findMany.mockResolvedValue([session]);
+    sleep.getWindow.mockImplementation(async () =>
+      classifySleep({
+        from: '2026-07-18',
+        to: '2026-07-18',
+        asOf: new Date('2026-07-18T08:00Z'),
+        sources: [
+          {
+            ...session,
+            id: 'source',
+            provider: 'GARMIN',
+            sourceNamespace: 'garmin',
+            externalId: 'sleep',
+            sessionType: 'SLEEP',
+            timezone: 'UTC',
+            summary: {
+              ...session.selectedSource.summary,
+              asleepSeconds: 25200,
+            },
+            segments: [],
+          },
+        ],
+      }),
+    );
     const before = await service.getCoachingFacts(
       'user-1',
       '2026-07-18',
@@ -321,7 +352,7 @@ describe('HealthDataQueryService provider selection', () => {
     ).rejects.toThrow('Unsupported HRV metric type');
   });
 
-  it('filters sleep sessions by the provider selected for that date', async () => {
+  it('does not turn daily-only sleep totals into a fabricated timeline', async () => {
     const { prisma, service } = createService();
     prisma.userDailyHealthMetric.findMany.mockImplementation(async (args) =>
       args.where.date.toISOString().startsWith('2026-07-18')
@@ -366,20 +397,11 @@ describe('HealthDataQueryService provider selection', () => {
 
     const result = await service.getIntraday('user-1', 'sleep', '2026-07-18');
 
-    expect(result.current).toEqual([
-      expect.objectContaining({
-        provider: 'APPLE_HEALTH',
-        stage: 'sleep',
-        summaryOnly: true,
-      }),
-    ]);
-    expect(result.current).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ provider: 'GARMIN' })]),
-    );
+    expect(result.current).toEqual([]);
   });
 
-  it('uses the canonical selected source when one provider has multiple devices', async () => {
-    const { prisma, service } = createService();
+  it('uses the classified selected source when one provider has multiple devices', async () => {
+    const { prisma, service, sleep } = createService();
     prisma.userDailyHealthMetric.findMany.mockImplementation(async (args) =>
       args.where.date.toISOString().startsWith('2026-07-18')
         ? [
@@ -424,13 +446,34 @@ describe('HealthDataQueryService provider selection', () => {
       },
     ]);
 
+    sleep.getWindow.mockResolvedValue(
+      classifySleep({
+        from: '2026-07-17',
+        to: '2026-07-18',
+        asOf: new Date('2026-07-19'),
+        sources: [
+          {
+            id: 'watch-source',
+            provider: 'GARMIN',
+            sourceNamespace: 'watch',
+            externalId: 'watch',
+            sessionType: 'SLEEP',
+            timezone: 'UTC',
+            startTime: new Date('2026-07-17T22:00Z'),
+            endTime: new Date('2026-07-18T06:00Z'),
+            summary: { asleepSeconds: 28800 },
+            segments: [],
+          },
+        ],
+      }),
+    );
     const result = await service.getIntraday('user-1', 'sleep', '2026-07-18');
 
     expect(result.current).toEqual([
       expect.objectContaining({
         time: '2026-07-17T22:00:00.000Z',
         value: 28_800,
-        provider: 'APPLE_HEALTH',
+        provider: 'GARMIN',
       }),
     ]);
   });

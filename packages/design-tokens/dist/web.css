@@ -272,6 +272,11 @@
   --color-visual-system-green-dark: var(--visual-system-green-dark);
   --color-visual-system-pink: var(--visual-system-pink);
   --color-visual-system-sleep-rem: var(--visual-system-sleep-rem);
+  --color-visual-sleep-awake: var(--visual-sleep-awake);
+  --color-visual-sleep-rem: var(--visual-sleep-rem);
+  --color-visual-sleep-core: var(--visual-sleep-core);
+  --color-visual-sleep-deep: var(--visual-sleep-deep);
+  --color-visual-sleep-average: var(--visual-sleep-average);
   --color-visual-assessment-accent: var(--visual-assessment-accent);
   --color-visual-assessment-accent-dark: var(--visual-assessment-accent-dark);
   --color-visual-metric-heart-rate: var(--visual-metric-heart-rate);
@@ -755,6 +760,11 @@
   --visual-system-green-dark: #30D158;
   --visual-system-pink: #FF2D55;
   --visual-system-sleep-rem: #32ADE6;
+  --visual-sleep-awake: #F4F4F5;
+  --visual-sleep-rem: #67D1FF;
+  --visual-sleep-core: #4496C3;
+  --visual-sleep-deep: #244C78;
+  --visual-sleep-average: #2185B4;
   --visual-assessment-accent: #009689;
   --visual-assessment-accent-dark: #00BC7D;
   --visual-metric-heart-rate: #DC3545;

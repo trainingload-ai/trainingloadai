@@ -123,6 +123,10 @@
     "@nestjs/core": "^11.1.0"
   },
   "exports": {
+    "./health-data/sleep/sleep-classifier": {
+      "types": "./src/health-data/sleep/sleep-classifier.ts",
+      "default": "./src/health-data/sleep/sleep-classifier.ts"
+    },
     "./access/feature-access-policy.port": {
       "types": "./src/access/feature-access-policy.port.ts",
       "default": "./src/access/feature-access-policy.port.ts"

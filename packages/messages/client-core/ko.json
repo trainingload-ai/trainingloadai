@@ -6694,6 +6694,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "주 수면",
+      "NAP": "낮잠",
+      "UNKNOWN": "미분류",
+      "conflict": "수면 유형 충돌: 확인 대기 중"
+    },
     "overview": {
       "title": "일일 건강",
       "description": "최신 측정값 또는 여러 날의 추세를 확인하세요",
@@ -6720,6 +6726,10 @@
       "rangeDays": "{count}일"
     },
     "chart": {
+      "start": "시작",
+      "end": "종료",
+      "rem": "REM",
+      "recentAverage": "평균",
       "current": "현재",
       "previous": "이전",
       "range": "범위",

@@ -6,20 +6,46 @@ import {
   Get,
   ParseIntPipe,
   Query,
+  Body,
+  Param,
+  Patch,
 } from '@nestjs/common';
+import { IsIn, IsString, Matches } from 'class-validator';
+import type { SleepRole } from '@shared/health-sleep';
+import { SleepClassificationService } from './sleep/sleep-classification.service';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { HealthDataQueryService } from './health-data-query.service';
 import type { HealthIntradayMetricKey } from './health-data-query.service';
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
 import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
 
-/** 每日及日内健康投影的鉴权只读 HTTP API。 */
+class SleepRoleCorrection {
+  @IsString()
+  @Matches(/^[a-f0-9]{64}$/)
+  revision: string;
+
+  @IsIn(['MAIN', 'NAP', 'UNKNOWN', null])
+  role: SleepRole | null;
+}
+
+/** Authenticated Health projections and revision-scoped sleep corrections. */
 @Controller('health-data')
 export class HealthDataController {
   constructor(
     private readonly healthDataQuery: HealthDataQueryService,
     private readonly observations: HealthObservationService,
+    private readonly sleep: SleepClassificationService,
   ) {}
+
+  @Patch('sleep/:sourceId/role')
+  @SessionOnly()
+  correctSleepRole(
+    @CurrentUserId() userId: string,
+    @Param('sourceId') sourceId: string,
+    @Body() body: SleepRoleCorrection,
+  ) {
+    return this.sleep.correctRole(userId, sourceId, body.revision, body.role);
+  }
 
   /** 返回有界的每日概览；服务层会限制请求范围。 */
   @Get('overview')

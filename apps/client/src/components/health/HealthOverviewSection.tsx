@@ -32,13 +32,14 @@ import {
   calculateHealthBaseline,
   formatHealthCardValue,
   formatHealthDate,
-  formatHealthHrvLabel,
   getComparableHealthIntraday,
   getHealthBaselineStatus,
+  getHealthHrvReference,
   getRecentHealthDate,
   type HealthCardKey,
   type HealthOverviewCard,
 } from "./health-overview-model";
+import { getHealthValueColorClass } from "./health-value-colors";
 
 const HealthMetricMiniChart = dynamic(
   () =>
@@ -142,8 +143,10 @@ export function HealthMetricCard({
   className,
   height = "h-[112px]",
   appearance = "default",
+  span,
 }: {
   card: HealthOverviewCard;
+  span?: 1 | 2;
   referenceDate?: string;
   locale: string;
   copy: HealthOverviewCopy;
@@ -151,10 +154,13 @@ export function HealthMetricCard({
   height?: string;
   appearance?: "default" | "soft";
 }) {
+  const t = useTranslations("HealthOverview");
   const [rangeDays, setRangeDays] = useState(
     getHealthMetricChartPolicy(card.key).defaultRangeDays,
   );
   const isLatest = rangeDays === "latest";
+  const isLatestSleep = isLatest && card.key === "sleep";
+  const compactOnly = span === 1 ? "" : "@[34rem]/sleep:hidden";
   const recentDate = getRecentHealthDate(card.latestDate, referenceDate);
   const Icon = HEALTH_CARD_ICONS[card.key];
   const accentColor = getMetricColor(card.key);
@@ -175,7 +181,6 @@ export function HealthMetricCard({
     showIntraday && recentDate
       ? getComparableHealthIntraday(card, intradayQuery.data, recentDate)
       : undefined;
-  const hrv = formatHealthHrvLabel(card);
   const period = useMemo(
     () => buildHealthCardPeriod(card, rangeDays, intraday, referenceDate),
     [card, intraday, rangeDays, referenceDate],
@@ -186,25 +191,36 @@ export function HealthMetricCard({
     period.currentAggregate,
     period.previousAggregate,
   );
-  const value =
-    period.currentAggregate == null
-      ? "—"
-      : formatHealthCardValue(card, locale, period.currentAggregate);
   const usesPersonalBaseline =
-    !isLatest &&
-    ((card.key === "hrv" && !intraday?.current.length) ||
-      card.key === "restingHeartRate");
-  const baseline = usesPersonalBaseline
-    ? calculateHealthBaseline(period.baselinePoints)
-    : null;
-  const baselineStatus =
-    baseline != null && period.currentAggregate != null
-      ? getHealthBaselineStatus(period.currentAggregate, baseline)
+    !isLatest && (card.key === "hrv" || card.key === "restingHeartRate");
+  const hrvReference =
+    !isLatest && card.key === "hrv"
+      ? getHealthHrvReference(
+          card,
+          period.currentAggregate,
+          period.currentPoints[0]?.date,
+        )
       : null;
+  const baseline = usesPersonalBaseline
+    ? hrvReference
+      ? hrvReference.baseline
+      : calculateHealthBaseline(period.baselinePoints)
+    : null;
+  const displayedAggregate = hrvReference?.value ?? period.currentAggregate;
+  const value =
+    displayedAggregate == null
+      ? "—"
+      : formatHealthCardValue(card, locale, displayedAggregate);
+  const baselineStatus =
+    baseline != null && displayedAggregate != null
+      ? getHealthBaselineStatus(displayedAggregate, baseline)
+      : null;
+  const valueColorClass = getHealthValueColorClass(
+    card.key,
+    hrvReference?.status,
+  );
   const showsLatestValueSummary =
-    isLatest &&
-    ((card.key === "hrv" && !intraday?.current.length) ||
-      card.key === "restingHeartRate");
+    isLatest && (card.key === "hrv" || card.key === "restingHeartRate");
   const periodContext = usesPersonalBaseline
     ? baselineStatus
       ? copy[`${baselineStatus}Baseline`]
@@ -214,12 +230,33 @@ export function HealthMetricCard({
       : period.currentAggregate != null
         ? copy.noComparison
         : null;
+  const sleepSummary =
+    card.key === "sleep" && isLatest
+      ? intradayQuery.data?.sleepClassification?.days.find(
+          (day) => day.date === recentDate,
+        )
+      : undefined;
   return (
     <ChartContainer
-      title={hrv ? `${copy.hrv} · ${hrv}` : copy[card.key]}
+      title={
+        isLatestSleep ? (
+          <>
+            <span>{copy.sleep}</span>
+            <span
+              className={`ml-1.5 font-mono font-semibold tabular-nums text-foreground ${compactOnly}`}
+            >
+              {value}
+            </span>
+          </>
+        ) : (
+          copy[card.key]
+        )
+      }
       titleIcon={<Icon className="h-4 w-4" />}
       accentColor={accentColor}
-      className={className}
+      className={
+        isLatestSleep ? `@container/sleep ${className ?? ""}` : className
+      }
       height={height}
       appearance={appearance}
       isLoading={showIntraday && intradayQuery.isLoading}
@@ -239,7 +276,9 @@ export function HealthMetricCard({
       ) : (
         <div className="flex h-full min-h-0 flex-col">
           {!showsLatestValueSummary ? (
-            <div className="flex min-h-9 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-2.5 py-1.5">
+            <div
+              className={`${isLatestSleep ? (span === 1 ? "hidden" : "hidden @[34rem]/sleep:flex") : "flex"} min-h-9 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-2.5 py-1.5`}
+            >
               <div className="flex min-w-0 items-baseline gap-1.5">
                 {card.key === "sleep" || !isLatest ? (
                   <span className="shrink-0 text-mobile-unit text-muted-foreground pc:text-[10px]">
@@ -252,7 +291,10 @@ export function HealthMetricCard({
                           : copy.averageTimeAsleep}
                   </span>
                 ) : null}
-                <span className="truncate font-mono text-sm font-semibold tabular-nums text-foreground">
+                <span
+                  className={`truncate font-mono text-sm font-semibold tabular-nums ${valueColorClass}`}
+                  data-health-period-value={card.key}
+                >
                   {value}
                 </span>
                 {card.key !== "sleep" && card.latestUnit ? (
@@ -274,9 +316,55 @@ export function HealthMetricCard({
                     </time>
                   </>
                 ) : (
-                  <span className="truncate">{periodContext}</span>
+                  <span
+                    className={`truncate ${card.key === "hrv" ? valueColorClass : ""}`}
+                    data-health-period-status={
+                      card.key === "hrv" ? hrvReference?.status : undefined
+                    }
+                  >
+                    {periodContext}
+                  </span>
                 )}
               </div>
+            </div>
+          ) : null}
+          {sleepSummary ? (
+            <div className="flex shrink-0 items-center justify-between gap-2 px-2.5 py-1 text-mobile-unit text-muted-foreground pc:text-[10px]">
+              <p className="min-w-0 truncate">
+                {t("sleepRole.MAIN")}{" "}
+                {formatHealthCardValue(
+                  card,
+                  locale,
+                  sleepSummary.mainAsleepSeconds,
+                )}
+                {" · "}
+                {t("sleepRole.NAP")}{" "}
+                {formatHealthCardValue(
+                  card,
+                  locale,
+                  sleepSummary.napAsleepSeconds,
+                )}
+                {sleepSummary.unknownAsleepSeconds > 0
+                  ? ` · ${t("sleepRole.UNKNOWN")} ${formatHealthCardValue(card, locale, sleepSummary.unknownAsleepSeconds)}`
+                  : ""}
+                {sleepSummary.conflictCount > 0
+                  ? ` · ${t("sleepRole.conflict")}`
+                  : ""}
+              </p>
+              <span
+                className={`flex shrink-0 items-center gap-1 ${compactOnly}`}
+              >
+                {comparison ? (
+                  <span>
+                    {copy.comparison} {comparison}
+                  </span>
+                ) : null}
+                {recentDate ? (
+                  <time dateTime={recentDate}>
+                    {formatHealthDate(recentDate, locale)}
+                  </time>
+                ) : null}
+              </span>
             </div>
           ) : null}
           <div className="min-h-0 flex-1">
@@ -288,6 +376,7 @@ export function HealthMetricCard({
               previousPoints={period.previousPoints}
               baseline={baseline}
               intraday={intraday}
+              span={span}
             />
           </div>
         </div>
@@ -401,7 +490,7 @@ export function HealthOverviewSection({
 } = {}) {
   const locale = useLocale();
   const copy = useHealthOverviewCopy();
-  const query = useHealthOverview(30);
+  const query = useHealthOverview(35);
   const cards = useMemo(
     () =>
       buildHealthOverviewCards(query.data?.days ?? []).filter((card) =>

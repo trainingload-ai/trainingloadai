@@ -6792,6 +6792,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "主要睡眠",
+      "NAP": "小睡",
+      "UNKNOWN": "未判定",
+      "conflict": "睡眠類型有衝突，待確認"
+    },
     "overview": {
       "title": "全天健康",
       "description": "查看最新紀錄或多日趨勢",
@@ -6818,6 +6824,10 @@
       "rangeDays": "{count}天"
     },
     "chart": {
+      "start": "開始",
+      "end": "結束",
+      "rem": "快速眼動",
+      "recentAverage": "平均",
       "current": "本期",
       "previous": "上期",
       "range": "範圍",

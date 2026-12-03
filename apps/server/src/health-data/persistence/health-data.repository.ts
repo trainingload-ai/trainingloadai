@@ -28,6 +28,10 @@ export class HealthDataRepository {
     return prismaModel(this.prisma, tx).externalHealthSession;
   }
 
+  activities(tx?: PrismaClientSlice<'activity'>) {
+    return prismaModel(this.prisma, tx).activity;
+  }
+
   providerSegments(tx?: PrismaClientSlice<'externalHealthSessionSegment'>) {
     return prismaModel(this.prisma, tx).externalHealthSessionSegment;
   }

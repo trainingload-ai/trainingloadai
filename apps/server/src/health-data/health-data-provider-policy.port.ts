@@ -1,7 +1,20 @@
 import { HealthDataProvider, ThirdPartyProvider } from '@prisma/client';
+import type { SleepSourceRole } from '@shared/health-sleep';
+
+export type LegacySleepRoleSource = {
+  provider: string;
+  sourceNamespace: string;
+  sessionType: string;
+  summary?: unknown;
+  metadata?: unknown;
+};
 
 export interface HealthDataProviderPolicyExtension {
   priority(provider: string): number | undefined;
+  legacySleepRoleContractVerified?(
+    source: LegacySleepRoleSource,
+  ): boolean | undefined;
+  legacySleepRole?(source: LegacySleepRoleSource): SleepSourceRole | undefined;
 }
 
 const corePriority: Readonly<Record<string, number>> = {
@@ -13,6 +26,27 @@ const corePriority: Readonly<Record<string, number>> = {
 };
 
 const extensions: HealthDataProviderPolicyExtension[] = [];
+
+export function legacyHealthSleepRole(
+  source: LegacySleepRoleSource,
+): SleepSourceRole {
+  for (const extension of extensions) {
+    const role = extension.legacySleepRole?.(source);
+    if (role !== undefined) return role;
+  }
+  return 'UNSPECIFIED';
+}
+
+/** A missing verification claim stays unspecified; deployment contracts own legacy semantics. */
+export function legacyHealthSleepRoleContractVerified(
+  source: LegacySleepRoleSource,
+) {
+  for (const extension of extensions) {
+    const verified = extension.legacySleepRoleContractVerified?.(source);
+    if (verified !== undefined) return verified;
+  }
+  return undefined;
+}
 
 export function registerHealthDataProviderPolicyExtension(
   extension: HealthDataProviderPolicyExtension,

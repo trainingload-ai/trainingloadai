@@ -6695,6 +6695,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "Sommeil principal",
+      "NAP": "Sieste",
+      "UNKNOWN": "Non classé",
+      "conflict": "Type de sommeil contradictoire ; confirmation requise"
+    },
     "overview": {
       "title": "Santé quotidienne",
       "description": "Consultez la dernière mesure ou les tendances sur plusieurs jours",
@@ -6721,6 +6727,10 @@
       "rangeDays": "{count} j"
     },
     "chart": {
+      "start": "Début",
+      "end": "Fin",
+      "rem": "REM",
+      "recentAverage": "Moyenne",
       "current": "Actuel",
       "previous": "Précédent",
       "range": "Plage",

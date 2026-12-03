@@ -6694,6 +6694,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "主睡眠",
+      "NAP": "仮眠",
+      "UNKNOWN": "未判定",
+      "conflict": "睡眠の種類が競合しています。確認待ち"
+    },
     "overview": {
       "title": "日々の健康",
       "description": "最新の測定値や数日間の傾向を確認",
@@ -6720,6 +6726,10 @@
       "rangeDays": "{count}日"
     },
     "chart": {
+      "start": "開始",
+      "end": "終了",
+      "rem": "REM",
+      "recentAverage": "平均",
       "current": "今回",
       "previous": "前回",
       "range": "範囲",

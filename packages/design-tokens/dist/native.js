@@ -359,6 +359,13 @@ export const visualColors = Object.freeze({
     "pink": "#FF2D55",
     "sleepRem": "#32ADE6"
   },
+  "sleep": {
+    "awake": "#F4F4F5",
+    "rem": "#67D1FF",
+    "core": "#4496C3",
+    "deep": "#244C78",
+    "average": "#2185B4"
+  },
   "assessment": {
     "accent": "#009689",
     "accentDark": "#00BC7D"

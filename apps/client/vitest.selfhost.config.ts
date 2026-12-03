@@ -67,6 +67,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
     include: [
+      "src/components/home/HomeMetricsOverviewSection.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-independent-workout-draft.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-chart-activity-feed.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-health-card.test.tsx",

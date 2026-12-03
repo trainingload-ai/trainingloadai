@@ -14,6 +14,7 @@ import { HealthDataRepository } from './persistence/health-data.repository';
 import { HealthFileQueryModule } from './health-file-query.module';
 import { UserQueryModule } from '@/api/user/user-query.module';
 import { TimezoneModule } from '@/timezone/timezone.module';
+import { SleepClassificationService } from './sleep/sleep-classification.service';
 
 /**
  * 健康数据摄取、规范化、存储、关联和查询的模块边界。
@@ -32,6 +33,7 @@ import { TimezoneModule } from '@/timezone/timezone.module';
   ],
   controllers: [HealthDataController],
   providers: [
+    SleepClassificationService,
     HealthObservationService,
     HealthDataRepository,
     HealthDataIngestService,
@@ -40,6 +42,7 @@ import { TimezoneModule } from '@/timezone/timezone.module';
     HealthSessionAssociationService,
   ],
   exports: [
+    SleepClassificationService,
     HealthObservationService,
     HealthDataIngestService,
     HealthDataQueryService,

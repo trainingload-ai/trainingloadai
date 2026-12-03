@@ -1,3 +1,9 @@
+import type {
+  SleepClassification,
+  SleepWindowResponse,
+  SleepDaySummary,
+} from "./health-sleep";
+
 export type DailyHealthMetric = {
   type: string;
   value: number;
@@ -9,6 +15,7 @@ export type DailyHealthData = {
   date: string;
   timezone: string | null;
   metrics: DailyHealthMetric[];
+  sleepSummary?: SleepDaySummary;
 };
 
 export type HealthOverviewResponse = {
@@ -31,6 +38,8 @@ export type HealthIntradayPoint = {
   stage?: string;
   provider?: string;
   summaryOnly?: boolean;
+  sessionId?: string;
+  classification?: SleepClassification;
 };
 
 export type HealthIntradayResponse = {
@@ -41,6 +50,7 @@ export type HealthIntradayResponse = {
   previousDate: string;
   current: HealthIntradayPoint[];
   previous: HealthIntradayPoint[];
+  sleepClassification?: SleepWindowResponse;
 };
 
 const DAY_MS = 86_400_000;
@@ -81,6 +91,7 @@ export type HealthBaseline = {
 };
 
 export type HealthBaselineStatus = "below" | "within" | "above";
+export type HealthHrvReferenceStatus = HealthBaselineStatus | "building";
 
 export type HealthOverviewCard = {
   key: HealthCardKey;
@@ -200,6 +211,79 @@ export function getHealthBaselineStatus(
   if (value < baseline.lower) return "below";
   if (value > baseline.upper) return "above";
   return "within";
+}
+
+export function getHealthHrvValueStatus(
+  value: number | undefined,
+  baseline: HealthBaseline | null | undefined,
+): HealthHrvReferenceStatus {
+  if (!baseline || value == null || !Number.isFinite(value) || value <= 0)
+    return "building";
+  return getHealthBaselineStatus(Math.round(value * 10) / 10, baseline);
+}
+
+/**
+ * App reference band, not a diagnosis or a vendor's seven-day HRV Status.
+ * Cards contain one provider and one HRV metric. Compare today's value with
+ * P20–P80 of the preceding 28 calendar days, requiring 21 distinct valid days.
+ * The current reading never trains its own reference range.
+ * Reading and bounds use the same 0.1 ms resolution for consistent presentation.
+ */
+export function getHealthHrvReference(
+  card: HealthOverviewCard,
+  value: number | undefined,
+  date = card.latestDate,
+): {
+  status: HealthHrvReferenceStatus;
+  baseline: HealthBaseline | null;
+  value: number | undefined;
+} {
+  const round = (value: number) => Math.round(value * 10) / 10;
+  const normalized =
+    value != null && Number.isFinite(value) ? round(value) : undefined;
+  const unavailable = {
+    status: "building" as const,
+    baseline: null,
+    value: normalized,
+  };
+  if (
+    card.key !== "hrv" ||
+    !card.hrvType ||
+    !card.provider ||
+    value == null ||
+    !Number.isFinite(value) ||
+    value <= 0
+  )
+    return unavailable;
+  const end = Date.parse(`${date}T00:00:00Z`);
+  if (!Number.isFinite(end)) return unavailable;
+  const start = end - 28 * DAY_MS;
+  const history = new Map<string, HealthChartPoint>();
+  for (const point of card.points) {
+    const time = Date.parse(`${point.date}T00:00:00Z`);
+    if (
+      time >= start &&
+      time < end &&
+      point.value != null &&
+      Number.isFinite(point.value) &&
+      point.value > 0 &&
+      (!point.provider || point.provider === card.provider)
+    )
+      history.set(point.date, point);
+  }
+  if (history.size < 21) return unavailable;
+  const raw = calculateHealthBaseline([...history.values()])!;
+  const baseline = {
+    ...raw,
+    lower: round(raw.lower),
+    upper: round(raw.upper),
+    center: round(raw.center),
+  };
+  return {
+    status: getHealthHrvValueStatus(normalized, baseline),
+    baseline,
+    value: normalized,
+  };
 }
 
 function buildLineCard(
@@ -323,7 +407,20 @@ function buildSleepCard(days: DailyHealthData[]): HealthOverviewCard | null {
       rem &&
       core.provider === deep.provider &&
       core.provider === rem.provider;
+    const unified = day.sleepSummary;
+    if (unified && unified.unquantifiedSessionCount > 0)
+      return inBed
+        ? {
+            date: day.date,
+            value: inBed.value,
+            provider: inBed.provider,
+            sleepValueKind: "timeInBed",
+          }
+        : { date: day.date };
     const total =
+      (unified && unified.unquantifiedSessionCount === 0
+        ? { value: unified.totalAsleepSeconds, provider: "UNIFIED" }
+        : undefined) ??
       asleep ??
       (completeStages
         ? {
@@ -343,9 +440,9 @@ function buildSleepCard(days: DailyHealthData[]): HealthOverviewCard | null {
     }
     const stageFromSource = (metric: ReturnType<typeof finiteValue>) =>
       metric && metric.provider === total.provider ? metric.value : undefined;
-    const knownCore = stageFromSource(core);
-    const knownDeep = stageFromSource(deep);
-    const knownRem = stageFromSource(rem);
+    const knownCore = unified?.stageSeconds?.core ?? stageFromSource(core);
+    const knownDeep = unified?.stageSeconds?.deep ?? stageFromSource(deep);
+    const knownRem = unified?.stageSeconds?.rem ?? stageFromSource(rem);
     const classifiedSeconds =
       (knownCore ?? 0) + (knownDeep ?? 0) + (knownRem ?? 0);
     const stagesFitTotal = classifiedSeconds <= total.value;
@@ -357,7 +454,9 @@ function buildSleepCard(days: DailyHealthData[]): HealthOverviewCard | null {
       core: stagesFitTotal ? knownCore : undefined,
       deep: stagesFitTotal ? knownDeep : undefined,
       rem: stagesFitTotal ? knownRem : undefined,
-      awake: stageFromSource(finiteValue(metrics, "SLEEP_AWAKE_SECONDS")),
+      awake:
+        unified?.stageSeconds?.awake ??
+        stageFromSource(finiteValue(metrics, "SLEEP_AWAKE_SECONDS")),
       unclassifiedSleep: stagesFitTotal
         ? total.value - classifiedSeconds
         : total.value,
@@ -457,6 +556,15 @@ export function getComparableHealthIntraday(
   }
   if (card.key === "sleep") {
     const day = card.points.find((point) => point.date === date);
+    if (intraday.sleepClassification) {
+      return {
+        ...intraday,
+        current: intraday.current.filter(
+          (point) => point.stage?.toLowerCase() !== "in_bed",
+        ),
+        previous: [],
+      };
+    }
     if (day?.sleepValueKind !== "timeAsleep" || !day.provider) return;
     const current = intraday.current.filter(
       (point) =>
@@ -494,6 +602,341 @@ export function getSleepTimelineRow(stage?: string) {
     default:
       return 4;
   }
+}
+
+export type SleepTimelineEpisode = {
+  id: string;
+  start: number;
+  end: number;
+  timezone?: string;
+  classification?: SleepClassification;
+  asleepSeconds: number | null;
+  score?: number | null;
+  points: HealthIntradayPoint[];
+};
+
+/** Keep episode identity and bounds; a wake-date aggregate is not one sleep. */
+export function groupSleepTimelineEpisodes(
+  intraday: HealthIntradayResponse,
+): SleepTimelineEpisode[] {
+  const sessions = new Map(
+    intraday.sleepClassification?.sessions.map((session) => [
+      session.id,
+      session,
+    ]),
+  );
+  const groups = new Map<string, HealthIntradayPoint[]>();
+  let previous: HealthIntradayPoint | undefined;
+  let legacyId = "";
+  const ordered = intraday.current
+    .filter(
+      (point) =>
+        !point.summaryOnly &&
+        point.endTime &&
+        Date.parse(point.endTime) > Date.parse(point.time),
+    )
+    .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  for (const point of ordered) {
+    if (
+      !point.sessionId &&
+      (!previous ||
+        previous.sessionId ||
+        previous.provider !== point.provider ||
+        Date.parse(point.time) - Date.parse(previous.endTime!) > 30 * 60_000)
+    ) {
+      legacyId = `observed-${point.time}`;
+    }
+    const id = point.sessionId ?? legacyId;
+    const points = groups.get(id) ?? [];
+    points.push(point);
+    groups.set(id, points);
+    previous = point;
+  }
+  return [...groups]
+    .map(([id, points]) => {
+      const session = sessions.get(id);
+      return {
+        id,
+        start: session
+          ? Date.parse(session.startTime)
+          : Math.min(...points.map((point) => Date.parse(point.time))),
+        end: session
+          ? Date.parse(session.endTime)
+          : Math.max(...points.map((point) => Date.parse(point.endTime!))),
+        timezone: session?.timezone ?? undefined,
+        classification: session?.classification ?? points[0].classification,
+        asleepSeconds: session?.asleepSeconds ?? null,
+        score: session?.score ?? null,
+        points,
+      };
+    })
+    .sort((a, b) => a.start - b.start);
+}
+
+/** Compress only the gaps between episodes; never fill them or connect their stages. */
+export function buildSleepOverviewTimeline(episodes: SleepTimelineEpisode[]) {
+  const ordered = [...episodes].sort((a, b) => a.start - b.start);
+  const rowCount = ordered.some((episode) =>
+    episode.points.some((point) => getSleepTimelineRow(point.stage) === 4),
+  )
+    ? 5
+    : 4;
+  const separated = ordered.map((episode, index) =>
+    Boolean(ordered[index + 1] && ordered[index + 1].start > episode.end),
+  );
+  const gapCount = separated.filter(Boolean).length;
+  const gapWidth = gapCount ? Math.min(24, 250 / gapCount) : 0;
+  const available = 1000 - gapWidth * gapCount;
+  const elapsed = ordered.reduce(
+    (sum, episode) => sum + episode.end - episode.start,
+    0,
+  );
+  let cursor = 0;
+  const windows = ordered.map((episode, index) => {
+    const width =
+      elapsed > 0 ? ((episode.end - episode.start) / elapsed) * available : 0;
+    const window = { episode, x: cursor, width };
+    cursor += width + (separated[index] ? gapWidth : 0);
+    return window;
+  });
+  const segments = windows.flatMap((window) =>
+    buildSleepTimelineLayout(
+      window.episode.points,
+      window.episode,
+    ).segments.map((segment) => ({
+      ...segment,
+      x: window.x + (segment.x / 1000) * window.width,
+      width: (segment.width / 1000) * window.width,
+      top: (segment.row / rowCount) * 100,
+      height: 100 / rowCount,
+      center: ((segment.row + 0.5) / rowCount) * 100,
+      episodeId: window.episode.id,
+    })),
+  );
+  const spine = segments
+    .map((segment, index) => {
+      const previous = segments[index - 1];
+      return previous?.episodeId === segment.episodeId &&
+        adjacentSleepStages(previous.point, segment.point)
+        ? `V ${segment.center} H ${segment.x + segment.width}`
+        : `M ${segment.x} ${segment.center} H ${segment.x + segment.width}`;
+    })
+    .join(" ");
+  const gaps = windows.slice(1).flatMap((window, index) =>
+    separated[index]
+      ? [
+          {
+            x: window.x - gapWidth / 2,
+            from: windows[index].episode.end,
+            to: window.episode.start,
+            fromTimezone: windows[index].episode.timezone,
+            toTimezone: window.episode.timezone,
+          },
+        ]
+      : [],
+  );
+  return {
+    start: ordered[0]?.start ?? 0,
+    end: ordered.at(-1)?.end ?? 0,
+    rowCount,
+    windows,
+    segments,
+    spine,
+    gaps,
+  };
+}
+
+/** A 12-hour clock: angular distance is elapsed time, radius is sleep stage. */
+export function buildSleepClockLayout(episode: SleepTimelineEpisode) {
+  if (episode.end - episode.start >= 12 * 3_600_000) return null;
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZone: episode.timezone,
+  });
+  const clockSeconds = (timestamp: number) => {
+    const parts = formatter.formatToParts(timestamp);
+    const part = (name: string) =>
+      Number(parts.find((value) => value.type === name)?.value ?? 0);
+    return (part("hour") % 12) * 3600 + part("minute") * 60 + part("second");
+  };
+  const startSeconds = clockSeconds(episode.start);
+  const clockSpan =
+    (clockSeconds(episode.end) - startSeconds + 43_200) % 43_200;
+  // A daylight-saving transition cannot be represented faithfully on one clock face.
+  if (Math.abs(clockSpan - (episode.end - episode.start) / 1000) > 1)
+    return null;
+  const startAngle = startSeconds / 120;
+  const polar = (angle: number, radius: number) => ({
+    x: 120 + Math.sin((angle * Math.PI) / 180) * radius,
+    y: 120 - Math.cos((angle * Math.PI) / 180) * radius,
+  });
+  const segments = buildSleepTimelineLayout(episode.points).segments.map(
+    ({ point, row }) => {
+      const from =
+        startAngle + (Date.parse(point.time) - episode.start) / 120_000;
+      const to =
+        startAngle + (Date.parse(point.endTime!) - episode.start) / 120_000;
+      const outer = 95 - row * 12;
+      const inner = outer - 10;
+      const a = polar(from, outer),
+        b = polar(to, outer),
+        c = polar(to, inner),
+        d = polar(from, inner);
+      const large = to - from > 180 ? 1 : 0;
+      return {
+        point,
+        from,
+        to,
+        radius: (outer + inner) / 2,
+        path: `M ${a.x} ${a.y} A ${outer} ${outer} 0 ${large} 1 ${b.x} ${b.y} L ${c.x} ${c.y} A ${inner} ${inner} 0 ${large} 0 ${d.x} ${d.y} Z`,
+      };
+    },
+  );
+  const connections = segments.flatMap((segment, index) => {
+    const previous = segments[index - 1];
+    if (!previous || !adjacentSleepStages(previous.point, segment.point))
+      return [];
+    const a = polar(segment.from, previous.radius),
+      b = polar(segment.from, segment.radius);
+    return [{ x1: a.x, y1: a.y, x2: b.x, y2: b.y }];
+  });
+  return { segments, connections, polar };
+}
+
+function adjacentSleepStages(
+  previous: HealthIntradayPoint | undefined,
+  point: HealthIntradayPoint,
+) {
+  return Boolean(
+    previous &&
+    !previous.summaryOnly &&
+    !point.summaryOnly &&
+    previous.endTime &&
+    Date.parse(previous.endTime) === Date.parse(point.time) &&
+    (previous.sessionId || point.sessionId
+      ? previous.sessionId === point.sessionId
+      : previous.provider === point.provider) &&
+    !["unmeasurable", "unknown", "in_bed"].includes(
+      (previous.stage ?? "").toLowerCase(),
+    ) &&
+    !["unmeasurable", "unknown", "in_bed"].includes(
+      (point.stage ?? "").toLowerCase(),
+    ),
+  );
+}
+
+/** Join observed adjacent stages, never the gap between independent episodes. */
+export function getSleepTimelineConnections(points: HealthIntradayPoint[]) {
+  const ordered = [...points].sort(
+    (a, b) => Date.parse(a.time) - Date.parse(b.time),
+  );
+  return ordered.flatMap((point, index) => {
+    const previous = ordered[index - 1];
+    if (!previous || !adjacentSleepStages(previous, point)) return [];
+    const from = getSleepTimelineRow(previous.stage);
+    const to = getSleepTimelineRow(point.stage);
+    return from === to
+      ? []
+      : [{ time: point.time, from, to, stage: point.stage }];
+  });
+}
+
+/** All bands and their stepped spine share one SVG coordinate system. */
+export function buildSleepTimelineLayout(
+  points: HealthIntradayPoint[],
+  bounds?: { start: number; end: number },
+) {
+  const ordered = points
+    .filter(
+      (point) =>
+        point.endTime &&
+        Number.isFinite(Date.parse(point.time)) &&
+        Date.parse(point.endTime) > Date.parse(point.time),
+    )
+    .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  if (!ordered.length)
+    return { start: 0, end: 0, rowCount: 4, segments: [], spine: "" };
+  const start =
+    bounds?.start ??
+    Math.min(...ordered.map((point) => Date.parse(point.time)));
+  const end =
+    bounds?.end ??
+    Math.max(...ordered.map((point) => Date.parse(point.endTime!)));
+  const span = end - start;
+  const rowCount = ordered.some(
+    (point) => getSleepTimelineRow(point.stage) === 4,
+  )
+    ? 5
+    : 4;
+  const rowHeight = 100 / rowCount;
+  const segments = ordered.map((point) => {
+    const row = getSleepTimelineRow(point.stage);
+    return {
+      point,
+      row,
+      x: ((Date.parse(point.time) - start) / span) * 1000,
+      width:
+        ((Date.parse(point.endTime!) - Date.parse(point.time)) / span) * 1000,
+      center: (row + 0.5) * rowHeight,
+      top: row * rowHeight,
+      height: rowHeight,
+    };
+  });
+  const spine = segments
+    .map((segment, index) => {
+      const previous = segments[index - 1];
+      return previous && adjacentSleepStages(previous.point, segment.point)
+        ? `V ${segment.center} H ${segment.x + segment.width}`
+        : `M ${segment.x} ${segment.center} H ${segment.x + segment.width}`;
+    })
+    .join(" ");
+  return { start, end, rowCount, segments, spine };
+}
+
+/** Calendar-window mean over available, comparable sleep totals; gaps remain unknown. */
+export function buildSleepTrendPoints(
+  points: HealthChartPoint[],
+  history: HealthChartPoint[] = points,
+  windowDays = 3,
+) {
+  return points.map((point) => {
+    const end = Date.parse(`${point.date}T00:00:00Z`);
+    const start = end - (windowDays - 1) * DAY_MS;
+    const samples = history.filter((sample) => {
+      const time = Date.parse(`${sample.date}T00:00:00Z`);
+      return (
+        time >= start &&
+        time <= end &&
+        sample.value != null &&
+        Number.isFinite(sample.value) &&
+        sample.sleepValueKind === point.sleepValueKind &&
+        sample.provider === point.provider
+      );
+    });
+    const averageStage = (stage: "core" | "deep" | "rem" | "awake") =>
+      point.value != null &&
+      samples.length > 0 &&
+      samples.every((sample) => sample[stage] != null)
+        ? samples.reduce((sum, sample) => sum + sample[stage]!, 0) /
+          samples.length
+        : undefined;
+    return {
+      ...point,
+      rollingAverage:
+        point.value != null && samples.length
+          ? samples.reduce((sum, sample) => sum + sample.value!, 0) /
+            samples.length
+          : undefined,
+      averageSampleCount: samples.length,
+      averageCore: averageStage("core"),
+      averageDeep: averageStage("deep"),
+      averageRem: averageStage("rem"),
+      averageAwake: averageStage("awake"),
+    };
+  });
 }
 
 export function buildHealthPeriod(

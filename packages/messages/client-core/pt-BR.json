@@ -6695,6 +6695,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "Sono principal",
+      "NAP": "Cochilo",
+      "UNKNOWN": "Não classificado",
+      "conflict": "Conflito no tipo de sono; aguardando confirmação"
+    },
     "overview": {
       "title": "Saúde diária",
       "description": "Veja a última medição ou tendências de vários dias",
@@ -6721,6 +6727,10 @@
       "rangeDays": "{count} d"
     },
     "chart": {
+      "start": "Início",
+      "end": "Fim",
+      "rem": "REM",
+      "recentAverage": "Média",
       "current": "Atual",
       "previous": "Anterior",
       "range": "Faixa",

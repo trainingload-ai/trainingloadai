@@ -21,13 +21,10 @@ import { coachingHealthReadiness } from './health-coaching-readiness';
  * 则返回一个每日点，而不是伪造日内曲线。
  */
 import { BadRequestException, Injectable } from '@nestjs/common';
-import {
-  ExternalHealthSessionType,
-  HealthMetricType,
-  type HealthDataProvider,
-} from '@prisma/client';
+import { HealthMetricType, type HealthDataProvider } from '@prisma/client';
 import { HealthSeriesStorageService } from './health-series-storage.service';
 import { HealthDataRepository } from './persistence/health-data.repository';
+import { SleepClassificationService } from './sleep/sleep-classification.service';
 import { AthleteClockService } from '@/timezone/athlete-clock.service';
 
 const OVERVIEW_METRIC_TYPES = [
@@ -108,6 +105,7 @@ export class HealthDataQueryService {
     private readonly seriesStorage: HealthSeriesStorageService,
     private readonly health: HealthDataRepository,
     private readonly athleteClock: AthleteClockService,
+    private readonly sleep: SleepClassificationService,
   ) {}
 
   /** A bounded coaching view of current selected observations and their use limits. */
@@ -385,7 +383,7 @@ export class HealthDataQueryService {
         ),
       ];
     });
-    const sleepSessions = sessions.flatMap((row) => {
+    sessions.forEach((row) => {
       if (
         !row.selectedSource ||
         !isHealthSnapshotReady(row.selectedSource) ||
@@ -401,39 +399,44 @@ export class HealthDataQueryService {
           metric: 'SLEEP_SESSION_SECONDS',
           reason: 'NORMALIZATION_OR_SESSION_PROJECTION_PENDING',
         });
-        return [];
+        return;
       }
-      const summary = row.selectedSource?.summary;
-      const validation =
-        summary && typeof summary === 'object' && !Array.isArray(summary)
-          ? summary.validation
-          : null;
-      return [
-        coachingHealthReadiness(
-          {
-            key: row.id,
-            date: dateKey(row.calendarDate ?? row.endTime),
-            provider: String(row.selectedProvider),
-            metric: 'SLEEP_SESSION_SECONDS',
-            sessionType: row.sessionType,
-            evidenceRevision: row.selectedSource.id,
-            value: row.durationSeconds,
-            unit: 's',
-            range: {
-              start: row.startTime.toISOString(),
-              end: row.endTime.toISOString(),
-            },
-            sourceStatus: typeof validation === 'string' ? validation : null,
-          },
-          asOf,
-        ),
-      ];
     });
+    const sleepClassification = await this.sleep.getWindow(
+      userId,
+      dateKey(start),
+      to,
+      asOf,
+    );
+    const sleepSessions = sleepClassification.sessions.flatMap((row) =>
+      row.confirmedAsleepSeconds == null
+        ? []
+        : [
+            {
+              ...coachingHealthReadiness(
+                {
+                  key: row.id,
+                  date: row.date,
+                  provider: row.provider,
+                  metric: 'SLEEP_SESSION_SECONDS',
+                  value: row.confirmedAsleepSeconds,
+                  unit: 's',
+                  evidenceRevision: row.classification.inputRevision,
+                  range: { start: row.startTime, end: row.endTime },
+                  sourceStatus: row.sourceStatus,
+                },
+                asOf,
+              ),
+              classification: row.classification,
+            },
+          ],
+    );
     return {
       policy: 'health-coaching-observation-v3',
       window: { from: dateKey(start), to },
       observations,
       sleepSessions,
+      sleepClassification,
       withdrawn,
       publishedChanges,
       pending,
@@ -589,7 +592,7 @@ export class HealthDataQueryService {
     const start = new Date(end);
     start.setUTCDate(start.getUTCDate() - days + 1);
 
-    const { observations } = await this.getCoachingFacts(
+    const { observations, sleepClassification } = await this.getCoachingFacts(
       userId,
       dateKey(end),
       new Date(),
@@ -652,7 +655,12 @@ export class HealthDataQueryService {
     return {
       startDate: dateKey(start),
       endDate: dateKey(end),
-      days: overviewDays,
+      days: overviewDays.map((day) => ({
+        ...day,
+        sleepSummary: sleepClassification.days.find(
+          (sleepDay) => sleepDay.date === day.date,
+        ),
+      })),
     };
   }
 
@@ -684,128 +692,45 @@ export class HealthDataQueryService {
     previousDate.setUTCDate(previousDate.getUTCDate() - 1);
 
     if (key === 'sleep') {
-      const sleepMetricTypes = [
-        HealthMetricType.SLEEP_ASLEEP_SECONDS,
-        HealthMetricType.SLEEP_IN_BED_SECONDS,
-      ] as const;
-      const [previousSelection, currentSelection] = await Promise.all([
-        this.selectedDailyMetric(userId, previousDate, sleepMetricTypes),
-        this.selectedDailyMetric(userId, currentDate, sleepMetricTypes),
-      ]);
-      const selectionByDate = new Map(
-        [
-          [dateKey(previousDate), previousSelection],
-          [dateKey(currentDate), currentSelection],
-        ].filter(
-          (entry): entry is [string, NonNullable<typeof previousSelection>] =>
-            Boolean(entry[1]),
-        ),
+      const sleepClassification = await this.sleep.getWindow(
+        userId,
+        dateKey(previousDate),
+        dateKey(currentDate),
       );
-      const sessions = await this.health.sessions().findMany({
-        where: {
-          userId,
-          sessionType: ExternalHealthSessionType.SLEEP,
-          deletedAt: null,
-          calendarDate: { in: [previousDate, currentDate] },
-        },
-        orderBy: [{ calendarDate: 'asc' }, { startTime: 'asc' }],
-        select: {
-          calendarDate: true,
-          startTime: true,
-          endTime: true,
-          durationSeconds: true,
-          score: true,
-          selectedProvider: true,
-          selectedSourceId: true,
-          sources: {
-            where: {
-              ...healthSessionFactSource,
-              deletedAt: null,
-              OR: [
-                { snapshotId: null },
+      const pointsFor = (date: Date) => {
+        const classified = sleepClassification.sessions.filter(
+          (session) => session.date === dateKey(date),
+        );
+        const points = classified.flatMap((session) => {
+          const context = {
+            provider: session.provider,
+            sessionId: session.id,
+            classification: session.classification,
+          };
+          return session.segments.length > 0
+            ? session.segments.map((segment) => ({
+                ...context,
+                time: segment.startTime,
+                endTime: segment.endTime,
+                value: segment.durationSeconds,
+                stage: segment.stage,
+                summaryOnly: false,
+              }))
+            : [
                 {
-                  snapshot: {
-                    manifest: { path: ['status'], equals: 'READY' },
-                  },
+                  ...context,
+                  time: session.startTime,
+                  endTime: session.endTime,
+                  value: session.asleepSeconds ?? session.elapsedSeconds,
+                  stage: session.asleepSeconds == null ? 'in_bed' : 'sleep',
+                  summaryOnly: true,
                 },
-              ],
-            },
-            select: {
-              id: true,
-              provider: true,
-              startTime: true,
-              endTime: true,
-              durationSeconds: true,
-              score: true,
-              segments: {
-                where: { status: 'valid' },
-                orderBy: { position: 'asc' },
-                select: {
-                  segmentType: true,
-                  startTime: true,
-                  endTime: true,
-                  durationSeconds: true,
-                },
-              },
-            },
-          },
-        },
-      });
-      const pointsFor = async (date: Date) => {
-        const selected = selectionByDate.get(dateKey(date));
-        if (!selected?.selectedProvider) return [];
-        const selectedSessions = sessions
-          .filter(
-            (session) =>
-              session.calendarDate &&
-              dateKey(session.calendarDate) === dateKey(date),
-          )
-          .flatMap((session) => {
-            const source = session.sources.find(
-              (entry) =>
-                entry.provider === selected.selectedProvider &&
-                (session.selectedProvider !== selected.selectedProvider ||
-                  session.selectedSourceId == null ||
-                  entry.id === session.selectedSourceId),
-            );
-            if (!source) return [];
-            return source.segments.length > 0
-              ? source.segments.map((segment) => ({
-                  time: segment.startTime.toISOString(),
-                  endTime: segment.endTime.toISOString(),
-                  value: segment.durationSeconds,
-                  stage: segment.segmentType,
-                  summaryOnly: false,
-                  provider: source.provider,
-                }))
-              : [
-                  {
-                    time: source.startTime.toISOString(),
-                    endTime: source.endTime.toISOString(),
-                    value: source.durationSeconds,
-                    stage: 'sleep',
-                    summaryOnly: true,
-                    provider: source.provider,
-                  },
-                ];
-          });
-        if (selectedSessions.length > 0) return selectedSessions;
-        const fallback = await this.selectedCandidatePoints({
-          userId,
-          date,
-          metricType: selected.metricType,
-          provider: selected.selectedProvider,
+              ];
         });
-        return fallback.map((point) => ({
-          ...point,
-          stage: 'sleep',
-          summaryOnly: true,
-        }));
+        return points;
       };
-      const [current, previous] = await Promise.all([
-        pointsFor(currentDate),
-        pointsFor(previousDate),
-      ]);
+      const current = pointsFor(currentDate);
+      const previous = pointsFor(previousDate);
       return {
         key,
         granularity: 'intraday' as const,
@@ -813,6 +738,7 @@ export class HealthDataQueryService {
         previousDate: dateKey(previousDate),
         current,
         previous,
+        sleepClassification,
       };
     }
 

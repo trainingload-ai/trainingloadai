@@ -6695,6 +6695,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "Hauptschlaf",
+      "NAP": "Nickerchen",
+      "UNKNOWN": "Unbestimmt",
+      "conflict": "Schlaftyp widersprüchlich; Bestätigung ausstehend"
+    },
     "overview": {
       "title": "Gesundheit im Tagesverlauf",
       "description": "Letzte Messung und Trends über mehrere Tage ansehen",
@@ -6721,6 +6727,10 @@
       "rangeDays": "{count} T."
     },
     "chart": {
+      "start": "Beginn",
+      "end": "Ende",
+      "rem": "REM",
+      "recentAverage": "Durchschnitt",
       "current": "Aktuell",
       "previous": "Vorherig",
       "range": "Bereich",

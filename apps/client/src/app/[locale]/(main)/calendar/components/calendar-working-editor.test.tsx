@@ -347,7 +347,7 @@ it("saves manual edits into the current coaching turn without applying them", as
     </QueryClientProvider>,
   );
   await screen.findByText("草稿中已有 1 项变更");
-  fireEvent.click(screen.getByRole("button", { name: "保存", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
   await waitFor(() =>
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ id: "draft", revision: 5, stage: "EDITING" }),
@@ -355,14 +355,14 @@ it("saves manual edits into the current coaching turn without applying them", as
   );
   expect(api.write).not.toHaveBeenCalled();
   expect(
-    screen.queryByRole("button", { name: "确认", exact: true }),
+    screen.queryByRole("button", { name: "确认" }),
   ).toBeNull();
 });
 it("confirms only an already assessed draft", async () => {
   server = { ...initial(), stage: "READY" };
   mount();
-  await screen.findByRole("button", { name: "确认", exact: true });
-  fireEvent.click(screen.getByRole("button", { name: "确认", exact: true }));
+  await screen.findByRole("button", { name: "确认" });
+  fireEvent.click(screen.getByRole("button", { name: "确认" }));
   await waitFor(() => expect(api.write).toHaveBeenCalledTimes(1));
   expect(api.write.mock.calls[0][1]).toBe("confirm");
 });
@@ -370,6 +370,6 @@ it("confirms only an already assessed draft", async () => {
 it("keeps saving available when validation passed but the coaching reply is incomplete", async () => {
   server = {...initial(),stage:"READY",review:{adjustmentId:"draft",versionId:"version",revision:5,coaching:{runId:"run",attemptId:"attempt"},coachAssessmentComplete:false}};
   mount();
-  await screen.findByRole("button", {name:"保存",exact:true});
-  expect(screen.queryByRole("button",{name:"确认",exact:true})).toBeNull();
+  await screen.findByRole("button", {name:"保存"});
+  expect(screen.queryByRole("button",{name:"确认"})).toBeNull();
 });

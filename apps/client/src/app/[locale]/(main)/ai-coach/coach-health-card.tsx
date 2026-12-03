@@ -91,7 +91,7 @@ function HealthChart({
           onRetry={() => void intraday.refetch({ cancelRefetch: false })}
         />
       ) : (
-        <div className="h-52 min-w-0">
+        <div className="@container/sleep h-52 min-w-0">
           <HealthMetricMiniChart
             card={chart}
             locale={locale}
