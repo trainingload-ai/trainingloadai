@@ -7325,6 +7325,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "Main sleep",
+      "NAP": "Nap",
+      "UNKNOWN": "Unclassified",
+      "conflict": "Sleep type conflict; awaiting confirmation"
+    },
     "overview": {
       "title": "Daily health",
       "description": "View the latest reading or trends over several days",
@@ -7351,6 +7357,10 @@
       "rangeDays": "{count}d"
     },
     "chart": {
+      "start": "Start",
+      "end": "End",
+      "rem": "REM",
+      "recentAverage": "Average",
       "current": "Current",
       "previous": "Previous",
       "range": "Range",

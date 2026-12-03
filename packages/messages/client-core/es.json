@@ -6668,6 +6668,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "Sueño principal",
+      "NAP": "Siesta",
+      "UNKNOWN": "Sin clasificar",
+      "conflict": "Conflicto de tipo de sueño; pendiente de confirmación"
+    },
     "overview": {
       "title": "Salud diaria",
       "description": "Consulta la última lectura o las tendencias de varios días",
@@ -6694,6 +6700,10 @@
       "rangeDays": "{count} d"
     },
     "chart": {
+      "start": "Inicio",
+      "end": "Fin",
+      "rem": "REM",
+      "recentAverage": "Media",
       "current": "Actual",
       "previous": "Anterior",
       "range": "Intervalo",

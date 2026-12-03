@@ -7324,6 +7324,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "主睡眠",
+      "NAP": "小睡",
+      "UNKNOWN": "未判定",
+      "conflict": "睡眠类型有冲突，待确认"
+    },
     "overview": {
       "title": "全天健康",
       "description": "查看最近一次记录或多日趋势",
@@ -7338,7 +7344,7 @@
       "averageTimeAsleep": "平均睡眠时间",
       "average": "平均值",
       "sleepScoreShort": "评分",
-      "latest": "最近一次",
+      "latest": "最近",
       "noRecentData": "近 3 天暂无数据",
       "noPeriodData": "所选时段暂无数据",
       "noComparison": "暂无环比数据",
@@ -7350,6 +7356,10 @@
       "rangeDays": "{count}天"
     },
     "chart": {
+      "start": "开始",
+      "end": "结束",
+      "rem": "快速眼动",
+      "recentAverage": "平均",
       "current": "本期",
       "previous": "上期",
       "range": "范围",

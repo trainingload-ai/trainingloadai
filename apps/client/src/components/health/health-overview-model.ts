@@ -1,8 +1,15 @@
 export {
   buildHealthOverviewCards,
+  buildSleepTrendPoints,
   formatHealthHrvLabel,
   getComparableHealthIntraday,
   getSleepTimelineRow,
+  getSleepTimelineConnections,
+  buildSleepTimelineLayout,
+  buildSleepOverviewTimeline,
+  groupSleepTimelineEpisodes,
+  buildSleepClockLayout,
+  type SleepTimelineEpisode,
   type HealthCardKey,
   type HealthChartPoint,
   type HealthOverviewCard,
@@ -10,6 +17,9 @@ export {
   calculateHealthBaseline,
   formatHealthDate,
   getHealthBaselineStatus,
+  getHealthHrvReference,
+  getHealthHrvValueStatus,
+  type HealthHrvReferenceStatus,
   getRecentHealthDate,
   type HealthBaseline,
 } from "@shared/health-overview";
@@ -22,7 +32,7 @@ export function formatHealthCardValue(
 ) {
   if (card.key === "sleep") return formatHealthDuration(value, locale);
   return new Intl.NumberFormat(locale, {
-    maximumFractionDigits: card.key === "spo2" ? 1 : 0,
+    maximumFractionDigits: card.key === "spo2" || card.key === "hrv" ? 1 : 0,
   }).format(value);
 }
 
@@ -36,6 +46,8 @@ export function formatHealthDuration(seconds: number, locale: string) {
       unit: name,
       unitDisplay: "short",
     }).format(value);
-  return new Intl.ListFormat(locale, { style: "narrow", type: "unit" })
-    .format([unit(hours, "hour"), unit(rest, "minute")]);
+  return new Intl.ListFormat(locale, { style: "narrow", type: "unit" }).format([
+    unit(hours, "hour"),
+    unit(rest, "minute"),
+  ]);
 }

@@ -13,6 +13,9 @@ export const visualColors = {
     orange: '#FF9500', orangeDark: '#FF9F0A', red: '#FF3B30', redDark: '#FF453A',
     green: '#34C759', greenDark: '#30D158', pink: '#FF2D55', sleepRem: '#32ADE6',
   },
+  sleep: {
+    awake: '#F4F4F5', rem: '#67D1FF', core: '#4496C3', deep: '#244C78', average: '#2185B4',
+  },
   assessment: { accent: '#009689', accentDark: '#00BC7D' },
   metric: { heartRate: '#DC3545', flightRatio: '#7C6F1E' },
   recording: {

@@ -134,7 +134,7 @@ export function HomeMetricsOverviewSection() {
   const tDashboard = useTranslations("dashboard");
   const tFitness = useTranslations("dashboard.fitnessStatus");
   const tOverview = useTranslations("dashboard.overview");
-  const healthQuery = useHealthOverview(30);
+  const healthQuery = useHealthOverview(35);
   const healthCards = useMemo(
     () => buildHealthOverviewCards(healthQuery.data?.days ?? []),
     [healthQuery.data?.days],
@@ -207,13 +207,12 @@ export function HomeMetricsOverviewSection() {
   const metricTitle = (key: DashboardOverviewMetricKey) =>
     getDashboardMetricTitle({ tDashboard, tFitness, metricKey: key });
 
+  const preferredPreviewKey =
+    metricOptions.find((option) => !selectedKeys.has(option.key))?.key ??
+    metricOptions[0]?.key;
   useEffect(() => {
-    if (!addOpen) return;
-    const preferred =
-      metricOptions.find((option) => !selectedKeys.has(option.key))?.key ??
-      metricOptions[0]?.key;
-    if (preferred) setPreviewKey(preferred);
-  }, [addOpen, metricOptions, selectedKeys]);
+    if (addOpen && preferredPreviewKey) setPreviewKey(preferredPreviewKey);
+  }, [addOpen, preferredPreviewKey]);
 
   const renderEntry = (entry: HomeMetricEntry) => {
     if (entry.kind === "health-loading") {
@@ -240,6 +239,7 @@ export function HomeMetricsOverviewSection() {
       return (
         <HealthMetricCard
           card={entry.healthCard}
+          span={entry.item.span}
           referenceDate={healthQuery.data?.endDate}
           locale={locale}
           copy={healthCopy}
@@ -509,7 +509,10 @@ export function HomeMetricsOverviewSection() {
                     <div className="mb-2 text-mobile-caption pc:text-xs text-muted-foreground">
                       {group.title}
                     </div>
-                    <TabsList className="w-full justify-start overflow-x-auto">
+                    <TabsList
+                      aria-label={group.title}
+                      className="w-full justify-start overflow-x-auto"
+                    >
                       {group.options.map((option) => (
                         <TabsTrigger
                           key={option.key}

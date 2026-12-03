@@ -6668,6 +6668,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "Sonno principale",
+      "NAP": "Pisolino",
+      "UNKNOWN": "Non classificato",
+      "conflict": "Tipo di sonno in conflitto; conferma in attesa"
+    },
     "overview": {
       "title": "Salute giornaliera",
       "description": "Consulta l’ultima misura o gli andamenti di più giorni",
@@ -6694,6 +6700,10 @@
       "rangeDays": "{count} g"
     },
     "chart": {
+      "start": "Inizio",
+      "end": "Fine",
+      "rem": "REM",
+      "recentAverage": "Media",
       "current": "Attuale",
       "previous": "Precedente",
       "range": "Intervallo",
