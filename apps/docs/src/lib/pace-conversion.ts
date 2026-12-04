@@ -69,7 +69,78 @@ export function conversionRow(secPerKm: number) {
   };
 }
 
-export type ConversionRow = ReturnType<typeof conversionRow>;
+export type ConversionRow = ReturnType<typeof conversionRow> & {
+  matchedUnit?: ConversionUnit;
+};
+
+export type ConversionSearchUnit = "" | "km" | "mi";
+
+const SEARCH_UNITS: Record<ConversionSearchUnit, readonly ConversionUnit[]> = {
+  "": ["km", "mi", "kph", "mph"],
+  km: ["km", "kph"],
+  mi: ["mi", "mph"],
+};
+
+/** Resolve complete values exactly instead of depending on rounded rows in the reference grid. */
+export function searchConversionRows(
+  rows: ConversionRow[],
+  query: string,
+  scope: ConversionSearchUnit = "",
+) {
+  const search = query.toLowerCase().replace(/\s+/g, "");
+  const pace = /^(\d{1,2}:[0-5]\d)(?:(?:min)?\/(km|mi|mile|miles))?$/.exec(
+    search,
+  );
+  const speed = /^(\d{1,3}(?:\.\d{1,4})?)(km\/h|kph|mph)?$/.exec(search);
+  const allowed = SEARCH_UNITS[scope];
+  if (pace || speed) {
+    const value = pace?.[1] ?? speed![1];
+    const units: ConversionUnit[] = pace
+      ? pace[2]
+        ? [pace[2] === "km" ? "km" : "mi"]
+        : ["km", "mi"]
+      : speed![2]
+        ? [speed![2] === "mph" ? "mph" : "kph"]
+        : ["kph", "mph"];
+    return {
+      exact: true,
+      rows: units
+        .filter((unit) => allowed.includes(unit))
+        .flatMap((unit): ConversionRow[] => {
+          const secPerKm = readConversionPace(unit, value);
+          return secPerKm == null
+            ? []
+            : [
+                {
+                  ...conversionRow(secPerKm),
+                  matchedUnit: unit,
+                  milePreset: unit === "mi" || unit === "mph",
+                },
+              ];
+        })
+        .sort((a, b) => a.secPerKm - b.secPerKm),
+    };
+  }
+  return {
+    exact: false,
+    rows: rows.filter((row) =>
+      allowed.some((unit) => row[unit].includes(search)),
+    ),
+  };
+}
+
+export const PACE_CONVERSION_RANGES = [
+  { value: "all", label: "All paces", min: null, max: null },
+  { value: "fast", label: "Fast", min: 170, max: 270 },
+  { value: "popular", label: "Popular", min: 270, max: 360 },
+  { value: "easy", label: "Easy", min: 360, max: 585 },
+].map((range) => ({
+  ...range,
+  details:
+    range.min == null || range.max == null
+      ? null
+      : `${formatPaceClock(range.min)}–${formatPaceClock(range.max)} /km · ${formatPaceClock(range.min * KM_PER_MILE)}–${formatPaceClock(range.max * KM_PER_MILE)} /mile`,
+}));
 
 export function buildConversionRows(): ConversionRow[] {
   // Anchor the three-second grid to whole minutes, then include the lower endpoint and exact mile presets.

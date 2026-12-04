@@ -7,6 +7,73 @@ import { PaceConversionClient } from "./client";
 
 vi.mock("@/lib/analytics", () => ({ trackMarketingEvent: vi.fn() }));
 
+it("finds exact kilometer and mile paces even when the chart grid has no matching mile row", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const search = async (value: string) => {
+    await act(async () => {
+      const input =
+        container.querySelector<HTMLInputElement>("#conversion-search")!;
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  try {
+    await act(async () => root.render(<PaceConversionClient />));
+    await search("5:30");
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(
+      [...container.querySelectorAll("tbody tr")].map(
+        (row) => row.children[1].textContent,
+      ),
+    ).toEqual(["5:30", "8:51"]);
+    await search("5:30/mi");
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(container.querySelector("tbody tr")?.children[1].textContent).toBe(
+      "5:30",
+    );
+    expect(
+      container.querySelector("tbody tr")?.children[0].textContent,
+    ).toContain("3:25");
+    await search("5:30/km");
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(container.querySelector("tbody tr")?.children[1].textContent).toBe(
+      "8:51",
+    );
+    await search("5:30");
+    const toggles = [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        '[data-slot="tool-choice-toggle-group"] button',
+      ),
+    ];
+    const mileToggle = toggles.find((button) => button.textContent === "mile")!;
+    const kmToggle = toggles.find((button) => button.textContent === "km")!;
+    await act(async () => mileToggle.click());
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(container.querySelector("tbody tr")?.children[1].textContent).toBe(
+      "5:30",
+    );
+    await act(async () => kmToggle.click());
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(container.querySelector("tbody tr")?.children[1].textContent).toBe(
+      "8:51",
+    );
+    await act(async () => kmToggle.click());
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+    await search("");
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(143);
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("renders the complete conversion chart and default results in server HTML", () => {
   const html = renderToStaticMarkup(<PaceConversionClient />);
   const doc = new DOMParser().parseFromString(html, "text/html");
@@ -20,7 +87,7 @@ it("renders the complete conversion chart and default results in server HTML", (
   expect(doc.querySelector("dl")?.textContent).toContain("3:30:59");
 });
 
-it("preserves edited values, clears invalid results, filters rows and restores the selected preset", async () => {
+it("preserves edited values, clears invalid results and restores the selected preset", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("requestAnimationFrame", vi.fn());
   const container = document.createElement("div");
@@ -53,17 +120,12 @@ it("preserves edited values, clears invalid results, filters rows and restores t
       container.querySelector('a[href*="running-pace-calculator?"]'),
     ).toBeNull();
     const select =
-      container.querySelector<HTMLSelectElement>("#conversion-range")!;
-    await act(async () => {
-      select.value = "fast";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect(container.querySelectorAll("tbody tr").length).toBeLessThan(143);
+      container.querySelector<HTMLButtonElement>("#conversion-range")!;
     const preset = [...container.querySelectorAll("button")].find(
       (button) => button.textContent === "5:30 /km",
     )!;
     await act(async () => preset.click());
-    expect(select.value).toBe("all");
+    expect(select.textContent).toContain("All paces");
     expect(container.querySelectorAll("tbody tr")).toHaveLength(143);
     expect(field("km").value).toBe("5:30");
     expect(field("mi").value).toBe("8:51");

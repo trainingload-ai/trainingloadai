@@ -6,10 +6,45 @@ import {
   conversionRow,
   conversionSplitsHref,
   readConversionPace,
+  searchConversionRows,
+  PACE_CONVERSION_RANGES,
 } from "./pace-conversion";
 import { parsePaceCalculatorQuery, calculatePace } from "./running-pace";
 
 describe("race pace conversion", () => {
+  it("looks up exact paces and speeds in both unit systems or the selected one", () => {
+    const rows = buildConversionRows();
+    expect(
+      searchConversionRows(rows, "5:30").rows.map((row) => row.matchedUnit),
+    ).toEqual(["mi", "km"]);
+    expect(searchConversionRows(rows, "5:30", "mi").rows[0]).toMatchObject({
+      km: "3:25",
+      mi: "5:30",
+      matchedUnit: "mi",
+    });
+    expect(searchConversionRows(rows, "5:30", "km").rows[0]).toMatchObject({
+      km: "5:30",
+      mi: "8:51",
+      matchedUnit: "km",
+    });
+    expect(searchConversionRows(rows, "12 mph").rows[0]).toMatchObject({
+      mph: "12.00",
+      matchedUnit: "mph",
+    });
+    expect(searchConversionRows(rows, "12", "km").rows[0]).toMatchObject({
+      kph: "12.00",
+      km: "5:00",
+    });
+    expect(searchConversionRows(rows, " 5:30 min/mile ").rows[0].mi).toBe(
+      "5:30",
+    );
+    expect(searchConversionRows(rows, "0").rows).toEqual([]);
+    expect(searchConversionRows(rows, "5:99").rows).toEqual([]);
+    expect(searchConversionRows(rows, "").rows).toHaveLength(143);
+    expect(
+      PACE_CONVERSION_RANGES.find((range) => range.value === "fast")?.details,
+    ).toBe("2:50–4:30 /km · 4:34–7:15 /mile");
+  });
   it("converts all four units using exact mile and race distances", () => {
     expect(conversionRow(readConversionPace("km", "5:00")!)).toMatchObject({
       km: "5:00",

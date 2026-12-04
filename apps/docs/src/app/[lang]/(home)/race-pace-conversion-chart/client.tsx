@@ -7,18 +7,31 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ToolChoiceToggleGroup } from "@/components/ToolChoiceGroup";
 import { TrackedLink } from "@/components/TrackedLink";
 import { trackMarketingEvent } from "@/lib/analytics";
 import {
   POPULAR_CONVERSIONS,
+  PACE_CONVERSION_RANGES,
   buildConversionRows,
   conversionRow,
   conversionSplitsHref,
   readConversionPace,
+  searchConversionRows,
   type ConversionRow,
   type ConversionUnit,
+  type ConversionSearchUnit,
 } from "@/lib/pace-conversion";
 import styles from "./pace-conversion.module.css";
 
@@ -30,6 +43,26 @@ const INPUTS = [
   { unit: "mph", label: "Speed · mph", hint: "Miles per hour" },
 ] as const;
 const RACES = ["5K", "10K", "Half marathon", "Marathon"];
+const UNIT_LABELS = { km: "min/km", mi: "min/mile", kph: "km/h", mph: "mph" };
+const SEARCH_UNIT_OPTIONS = [
+  { value: "km", label: "km" },
+  { value: "mi", label: "mile" },
+] as const;
+
+function RangeLabel({
+  range,
+}: {
+  range: (typeof PACE_CONVERSION_RANGES)[number];
+}) {
+  return (
+    <span className={styles.rangeText}>
+      <span>{range.label}</span>
+      {range.details ? (
+        <span className={styles.rangeDetails}>{range.details}</span>
+      ) : null}
+    </span>
+  );
+}
 
 function track(event: string, properties: Record<string, string> = {}) {
   trackMarketingEvent(event, {
@@ -59,6 +92,7 @@ export function PaceConversionClient() {
   );
   const [range, setRange] = useState("all");
   const [query, setQuery] = useState("");
+  const [searchUnit, setSearchUnit] = useState<ConversionSearchUnit>("");
   const started = useRef(false);
   const tableRef = useRef<HTMLDivElement>(null);
   const secPerKm = readConversionPace(source.unit, source.value);
@@ -72,16 +106,14 @@ export function PaceConversionClient() {
             ? row
             : best,
         );
-  const search = query.trim().toLowerCase();
-  const visibleRows = ROWS.filter(
+  const activeRange =
+    PACE_CONVERSION_RANGES.find((item) => item.value === range) ??
+    PACE_CONVERSION_RANGES[0];
+  const searchResult = searchConversionRows(ROWS, query, searchUnit);
+  const visibleRows = searchResult.rows.filter(
     (row) =>
-      (range === "all" ||
-        (range === "fast" && row.secPerKm <= 270) ||
-        (range === "popular" && row.secPerKm >= 270 && row.secPerKm <= 360) ||
-        (range === "easy" && row.secPerKm >= 360)) &&
-      [row.km, row.mi, row.kph, row.mph].some((value) =>
-        value.includes(search),
-      ),
+      (activeRange.min == null || row.secPerKm >= activeRange.min) &&
+      (activeRange.max == null || row.secPerKm <= activeRange.max),
   );
 
   function edit(unit: ConversionUnit, value: string) {
@@ -96,6 +128,7 @@ export function PaceConversionClient() {
     edit(preset.unit, preset.value);
     setRange("all");
     setQuery("");
+    setSearchUnit("");
     scrollToChartRow(
       conversionRow(readConversionPace(preset.unit, preset.value)!).id,
     );
@@ -121,6 +154,7 @@ export function PaceConversionClient() {
   function showSelectedRow() {
     setRange("all");
     setQuery("");
+    setSearchUnit("");
     if (nearest) scrollToChartRow(nearest.id, true);
   }
 
@@ -240,38 +274,75 @@ export function PaceConversionClient() {
           The chart spans 2:50–9:45 min/km, with exact 7:30, 8:00, and 10:00
           mile entries.
         </p>
-        <FieldGroup className={styles.filters}>
-          <Field>
-            <FieldLabel htmlFor="conversion-search">
-              Find a pace or speed
-            </FieldLabel>
-            <Input
-              id="conversion-search"
-              type="search"
-              placeholder="e.g. 5:30 or 8:00"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="conversion-range">Pace range</FieldLabel>
-            <select
-              id="conversion-range"
-              className={styles.select}
-              value={range}
-              onChange={(event) => setRange(event.target.value)}
-            >
-              <option value="all">All paces</option>
-              <option value="fast">Fast · 2:50–4:30 /km</option>
-              <option value="popular">Popular · 4:30–6:00 /km</option>
-              <option value="easy">Easy · 6:00–9:45 /km</option>
-            </select>
-          </Field>
-        </FieldGroup>
+        <search className={styles.searchControls} aria-label="Pace chart">
+          <FieldGroup className={styles.filters}>
+            <Field>
+              <FieldLabel htmlFor="conversion-search">
+                Find a pace or speed
+              </FieldLabel>
+              <Input
+                id="conversion-search"
+                type="search"
+                placeholder="e.g. 5:30 or 8:00"
+                aria-describedby="conversion-search-hint"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="conversion-range">Pace range</FieldLabel>
+              <Select
+                value={range}
+                onValueChange={(value) => {
+                  if (value) setRange(value);
+                }}
+              >
+                <SelectTrigger
+                  id="conversion-range"
+                  className={styles.rangeTrigger}
+                >
+                  <SelectValue>
+                    {activeRange.label}
+                    {activeRange.details ? ` · ${activeRange.details}` : ""}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent position="popper" align="start">
+                  <SelectGroup>
+                    {PACE_CONVERSION_RANGES.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        <RangeLabel range={item} />
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field className={styles.unitFilter}>
+              <FieldTitle id="conversion-unit-label">Search units</FieldTitle>
+              <ToolChoiceToggleGroup
+                value={searchUnit}
+                onValueChange={setSearchUnit}
+                labelledBy="conversion-unit-label"
+                descriptionId="conversion-search-hint"
+                options={SEARCH_UNIT_OPTIONS}
+              />
+            </Field>
+          </FieldGroup>
+          <p id="conversion-search-hint" className={styles.note}>
+            Searches both units unless km or mile is selected. Click again to
+            clear.
+          </p>
+        </search>
         <div className={styles.sectionHeading}>
           <p className={styles.note}>
-            {visibleRows.length} of {ROWS.length} rows · Scroll sideways for
-            race times.
+            {searchResult.exact
+              ? `${visibleRows.length} exact conversions`
+              : `${visibleRows.length} of ${ROWS.length} rows`}{" "}
+            · Scroll sideways for race times.
           </p>
           <Button
             variant="outline"
@@ -296,13 +367,13 @@ export function PaceConversionClient() {
           />
           {visibleRows.length === 0 ? (
             <p className={styles.noResults}>
-              No matching rows. Clear the search or choose All paces.
+              No matching conversions. Clear the search, unit or range filters.
             </p>
           ) : null}
         </div>
         <p className={styles.note}>
-          * Exact mile preset. Kilometer pace is rounded for display; speed and
-          finish times use the unrounded value.
+          * Mile-based conversion. Kilometer pace is rounded for display; speed
+          and finish times use the unrounded value.
         </p>
       </section>
     </>
@@ -341,6 +412,11 @@ export function ConversionTable({
             <th scope="row">
               {row.km}
               {row.milePreset ? " *" : null}
+              {row.matchedUnit ? (
+                <span className={styles.matchLabel}>
+                  {row[row.matchedUnit]} {UNIT_LABELS[row.matchedUnit]}
+                </span>
+              ) : null}
               {row.id === selectedId ? (
                 <span className="sr-only"> (closest to your pace)</span>
               ) : null}
