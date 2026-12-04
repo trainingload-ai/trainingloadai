@@ -79,6 +79,7 @@ const COPY_BY_LOCALE = {
     ],
     relatedTitle: "Related Pace Tools & Charts",
     related: [
+      ["/race-pace-conversion-chart", "Race Pace Conversion Chart"],
       ["/running-pace-calculator", "Running Pace Calculator"],
       ["/pace-charts", "All Running Pace Charts"],
       ["/pace-charts/5k", "5K Pace Chart"],

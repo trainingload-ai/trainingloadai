@@ -14,6 +14,22 @@ const proxyMatcher = new RegExp(`^${PROXY_MATCHER}$`);
 const event = {} as NextFetchEvent;
 
 describe("locale proxy", () => {
+  it("serves the English pace conversion chart despite a saved language preference", () => {
+    const response = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/race-pace-conversion-chart",
+        {
+          headers: { cookie: "NEXT_LOCALE=de" },
+        },
+      ),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/race-pace-conversion-chart",
+    );
+  });
   it("suggests browser languages on the client without redirecting an English URL", () => {
     const response = proxy(
       new NextRequest("https://www.trainingload.ai/docs", {

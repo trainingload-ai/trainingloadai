@@ -2865,6 +2865,20 @@
     },
     {
       "host": "worldathletics.org",
+      "url": "https://worldathletics.org/disciplines/road-running/marathon",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
+          "line": 282
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "worldathletics.org",
       "url": "https://worldathletics.org/download/download?filename=175739a3-b6be-4e84-914c-15d7ce791665.pdf&urlslug=Terms%2Band%2Babbreviations",
       "references": [
         {
@@ -3537,6 +3551,10 @@
           "line": 96
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
+          "line": 39
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
           "line": 44
         },
@@ -3602,11 +3620,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 171
+          "line": 172
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 225
+          "line": 226
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",

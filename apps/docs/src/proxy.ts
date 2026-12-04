@@ -138,6 +138,7 @@ export default function proxy(
       if (
         preferredLocale &&
         preferredLocale !== DEFAULT_LOCALE &&
+        pathname !== "/race-pace-conversion-chart" &&
         !isPrefetch
       ) {
         const url = request.nextUrl.clone();

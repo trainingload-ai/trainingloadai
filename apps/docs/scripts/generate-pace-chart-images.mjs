@@ -31,12 +31,22 @@ function formatPace(secPerUnit) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function buildChartSvg({ kicker, title, subtitle, columns, rows, colXs }) {
+function buildChartSvg({
+  kicker,
+  title,
+  subtitle,
+  columns,
+  rows,
+  colXs,
+  rowHeight = 39,
+  footerPath = "trainingload.ai/pace-charts",
+  footerNote = "Even-split reference · Free printable chart",
+}) {
   const width = 1200;
   const padX = 48;
   const headerH = 152;
   const tableHeadH = 44;
-  const rowH = 39;
+  const rowH = rowHeight;
   const footerH = 60;
   const tableW = width - padX * 2;
   const tableH = tableHeadH + rows.length * rowH;
@@ -112,8 +122,8 @@ function buildChartSvg({ kicker, title, subtitle, columns, rows, colXs }) {
     `<rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
 
     // Clean footer
-    `<text x="${padX}" y="${height - 24}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">trainingload.ai/pace-charts</text>`,
-    `<text x="${width - padX}" y="${height - 24}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">Even-split reference · Free printable chart</text>`,
+    `<text x="${padX}" y="${height - 24}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">${escapeXml(footerPath)}</text>`,
+    `<text x="${width - padX}" y="${height - 24}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(footerNote)}</text>`,
     `</svg>`,
   );
 
@@ -125,6 +135,45 @@ async function writePng(fileName, svg) {
   const target = path.join(OUT_DIR, fileName);
   await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(target);
   console.log(`Generated ${path.relative(process.cwd(), target)}`);
+}
+
+if (process.argv.includes("--conversion")) {
+  const { buildPrintableConversionRows } =
+    await import("../src/lib/pace-conversion.ts");
+  await writePng(
+    "race-pace-conversion-chart-km-to-miles.png",
+    buildChartSvg({
+      kicker: "Running pace · Kilometers & miles",
+      title: "Race Pace Conversion Chart",
+      subtitle:
+        "Pace, speed and constant-pace finish times · 1 mile = 1.609344 km",
+      columns: [
+        "MIN/KM",
+        "MIN/MILE",
+        "KM/H",
+        "MPH",
+        "5K",
+        "10K",
+        "HALF",
+        "MARATHON",
+      ],
+      colXs: [72, 260, 390, 500, 650, 800, 960, 1128],
+      rowHeight: 38.4,
+      footerPath: "trainingload.ai/race-pace-conversion-chart",
+      footerNote: "* Mile presets use unrounded pace",
+      rows: buildPrintableConversionRows().map((row) => ({
+        highlight: row.popular,
+        cells: [
+          row.km + (row.milePreset ? " *" : ""),
+          row.mi,
+          row.kph,
+          row.mph,
+          ...row.races,
+        ],
+      })),
+    }),
+  );
+  process.exit(0);
 }
 
 // 1. Treadmill Pace Chart
