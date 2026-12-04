@@ -11,6 +11,7 @@ import {
 } from "@/lib/blog-source";
 import {
   ALL_LOCALE_INDEXED_PATHS,
+  ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForLocales,
   absoluteAlternatesForPath,
   localePrefix,
@@ -151,6 +152,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/vo2-max-calculator" ||
     pathname === "/vdot-calculator" ||
     pathname === "/running-pace-calculator" ||
+    pathname === "/steps-to-miles-calculator" ||
     pathname === "/race-time-predictor" ||
     pathname === "/daniels-running-formula" ||
     pathname === "/power-zones-calculator" ||
@@ -201,6 +203,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/css-calculator": "2026-09-18",
   "/race-time-predictor": "2026-10-26",
   "/running-pace-calculator": "2026-10-26",
+  "/steps-to-miles-calculator": "2026-12-04",
 };
 
 async function safeStatMtimeMs(filePath: string) {
@@ -291,6 +294,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy",
     "/terms-and-conditions",
     ...ALL_LOCALE_INDEXED_PATHS,
+    ...ENGLISH_ONLY_INDEXED_PATHS,
   ];
 
   for (const pathname of staticPaths) {
