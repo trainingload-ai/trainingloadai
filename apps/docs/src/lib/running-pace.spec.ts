@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_PACE_CALCULATOR,
   EMPTY_PACE_CALCULATOR,
   calculatePace,
   changePaceSolveFor,
+  changePaceUnit,
   buildPaceComparison,
+  buildPaceMatrix,
+  buildRacePredictorHref,
+  buildVdotCalculatorHref,
   KM_PER_MILE,
   PACE_CALCULATOR_EXAMPLE,
   RACE_DISTANCES_KM,
@@ -28,6 +33,39 @@ import {
 } from "./running-pace";
 
 describe("running pace math", () => {
+  it.each([90, 300.5, 720, 1080, 1200])(
+    "preserves a %s sec/km pace and finish time through unit changes",
+    (secPerKm) => {
+      const initial = {
+        ...DEFAULT_PACE_CALCULATOR,
+        paceMinutes: String(Math.floor(secPerKm / 60)),
+        paceSeconds: String(secPerKm % 60),
+      };
+      const perMile = changePaceUnit(initial, "min_per_mi");
+      expect(calculatePace(perMile)?.secPerKm).toBeCloseTo(secPerKm, 5);
+      expect(calculatePace(perMile)?.timeSec).toBeCloseTo(
+        calculatePace(initial)!.timeSec,
+        4,
+      );
+      const restored = changePaceUnit(perMile, "min_per_km");
+      expect(calculatePace(restored)?.secPerKm).toBeCloseTo(secPerKm, 5);
+    },
+  );
+
+  it("preserves a custom distance when pace and distance units change together", () => {
+    const initial = {
+      ...DEFAULT_PACE_CALCULATOR,
+      preset: "custom" as const,
+      distanceText: "8.125",
+    };
+    const converted = changePaceUnit(initial, "min_per_mi");
+    expect(calculatePace(converted)?.distanceKm).toBeCloseTo(8.125, 5);
+    expect(calculatePace(converted)?.timeSec).toBeCloseTo(
+      calculatePace(initial)!.timeSec,
+      3,
+    );
+  });
+
   it("keeps a valid calculation when switching the unknown, including fractional seconds", () => {
     let state = { ...PACE_CALCULATOR_EXAMPLE, seconds: "02.5" };
     for (const mode of ["time", "distance", "pace", "time", "pace"] as const) {
@@ -327,11 +365,12 @@ describe("running pace math", () => {
     expect(parsePaceCalculatorQuery(search)).toEqual(shared);
   });
 
-  it("keeps a fresh visit empty and loads the example only from example=1", () => {
+  it("opens with Half Marathon 2:00:00 prefill, keeps URL clean, and loads example from example=1", () => {
+    expect(buildPaceCalculatorSearch("", DEFAULT_PACE_CALCULATOR)).toBe("");
     expect(buildPaceCalculatorSearch("", EMPTY_PACE_CALCULATOR)).toBe("");
-    expect(parsePaceCalculatorQuery("")).toEqual(EMPTY_PACE_CALCULATOR);
+    expect(parsePaceCalculatorQuery("")).toEqual(DEFAULT_PACE_CALCULATOR);
     expect(parsePaceCalculatorQuery("?solve=nope&race=ultra")).toEqual(
-      EMPTY_PACE_CALCULATOR,
+      DEFAULT_PACE_CALCULATOR,
     );
     expect(buildPaceCalculatorSearch("", PACE_CALCULATOR_EXAMPLE)).toBe(
       "?example=1",
@@ -341,5 +380,56 @@ describe("running pace math", () => {
     );
     expect(parsePaceCalculatorQuery("?example=1&m=20").example).toBe(false);
     expect(parsePaceCalculatorQuery("?example=1&m=20").minutes).toBe("20");
+  });
+
+  it("supports negative and positive split strategies while preserving exact finish time", () => {
+    const distanceKm = RACE_DISTANCES_KM.half;
+    const totalSec = 2 * 3600;
+    const avgPace = totalSec / distanceKm;
+
+    const negRows = buildSplitChart({
+      distanceKm,
+      paceSecPerKm: avgPace,
+      unit: "km",
+      splitStrategyPercent: -2,
+    })!;
+    expect(negRows.at(-1)!.elapsedSec).toBeCloseTo(totalSec, 6);
+    // Negative split: start slower than finish (first full km > 20th full km).
+    expect(negRows[0].splitSec).toBeGreaterThan(negRows[19].splitSec);
+
+    const posRows = buildSplitChart({
+      distanceKm,
+      paceSecPerKm: avgPace,
+      unit: "km",
+      splitStrategyPercent: 2,
+    })!;
+    expect(posRows.at(-1)!.elapsedSec).toBeCloseTo(totalSec, 6);
+    // Positive split: start faster than finish (first full km < 20th full km).
+    expect(posRows[0].splitSec).toBeLessThan(posRows[19].splitSec);
+  });
+
+  it("builds a Runna-style distance x pace matrix from 1 km to Marathon with milestones", () => {
+    const matrix = buildPaceMatrix(5 * 60, "min_per_km", "km")!;
+    expect(matrix.columns.map((c) => c.offset)).toEqual([-10, -5, 0, 5, 10]);
+    expect(matrix.columns[2].label).toBe("5:00/km");
+    expect(matrix.rows[0].label).toBe("1 km");
+    expect(matrix.rows.find((r) => r.milestoneKey === "5k")?.isMilestone).toBe(true);
+    expect(matrix.rows.find((r) => r.milestoneKey === "half")?.isMilestone).toBe(true);
+    expect(matrix.rows.at(-1)?.milestoneKey).toBe("marathon");
+    // 5K at 5:00/km (index 2) is 25:00 (1500s)
+    const fiveK = matrix.rows.find((r) => r.milestoneKey === "5k")!;
+    expect(fiveK.times[2]).toBeCloseTo(1500, 6);
+  });
+
+  it("builds parameterized deep links for VDOT calculator and race time predictor", () => {
+    const result = calculatePace(DEFAULT_PACE_CALCULATOR)!;
+    // Default is 5:00/km over Half Marathon (21.0975 km -> 6329s = 1:45:29)
+    const vdotHref = buildVdotCalculatorHref("/ja", result, "km");
+    expect(vdotHref).toBe("/ja/vdot-calculator?d=21098&t=6329&unit=km");
+
+    const predHref = buildRacePredictorHref("", DEFAULT_PACE_CALCULATOR, result);
+    expect(predHref).toBe(
+      "/race-time-predictor?mode=race&race=half&unit=km&h=1&m=45&s=29",
+    );
   });
 });

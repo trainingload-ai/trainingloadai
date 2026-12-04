@@ -14800,21 +14800,21 @@
     },
     "page": {
       "title": "러닝 페이스 계산기",
-      "subtitle": "페이스, 시간, 거리를 계산하고 킬로미터와 마일을 비교하며 5K, 10K, 하프 마라톤, 마라톤 스플릿을 계획하세요.",
+      "subtitle": "왼쪽에서 목표 페이스(min/km · min/mi)를 선택하면 오른쪽에서 1km부터 마라톤까지의 예상 완주 기록표(±5초·±10초 비교)와 페이스 밴드를 바로 확인할 수 있습니다.",
       "howTo": {
-        "title": "페이스 계산기 사용 방법",
+        "title": "러닝 페이스 계산기 사용법",
         "steps": {
           "known": {
-            "title": "알고 있는 두 값을 입력하세요",
-            "body": "페이스, 시간, 거리 중 계산할 항목을 선택한 뒤 나머지 두 값을 입력합니다. 표준 대회 거리라면 5K, 10K, 하프 마라톤, 마라톤 프리셋을 선택하세요."
+            "title": "목표 페이스와 단위 선택",
+            "body": "왼쪽에서 분·초를 고르고 우측 상단에서 min/km와 min/mi를 언제든 전환할 수 있습니다."
           },
           "solve": {
-            "title": "결과와 단위 변환을 확인하세요",
-            "body": "입력하는 즉시 결과가 계산되며 min/km 및 min/mile 페이스, 속도, 그리고 같은 페이스로 달렸을 때 4개 주요 대회 거리의 완주 시간이 표시됩니다."
+            "title": "거리별 예상 완주 기록표 확인",
+            "body": "1km부터 마라톤(5K·10K·15K·하프·풀 강조)까지 현재 페이스와 ±5초·±10초 차이를 한눈에 비교합니다."
           },
           "chart": {
-            "title": "구간별 스플릿 시간을 확인하세요",
-            "body": "대회 거리와 킬로미터 또는 마일 단위 구간을 선택하세요. 마지막 행에는 결승선까지 남은 잔여 거리 구간이 포함됩니다."
+            "title": "스플릿 조정 및 페이스 밴드 출력",
+            "body": "스플릿 · 페이스 밴드 탭에서 네거티브 스플릿을 설정하고 PNG 저장 또는 손목 밴드 인쇄를 할 수 있습니다."
           }
         }
       },
@@ -14964,17 +14964,18 @@
         },
         "goals": {
           "title": "주요 목표 기록별 레이스 페이스 차트",
-          "body": "원하는 완주 시간의 평균 페이스를 찾은 뒤, 계산기에 해당 시간과 거리를 입력해 킬로미터 또는 마일 스플릿 표를 만드세요. 이 표는 현재 체력 기반 예측이 아니라 목표 시간 환산표입니다.",
+          "body": "아래 거리 카드를 선택하면 대표 목표 페이스가 바로 적용되어 스플릿과 출력용 페이스 밴드를 확인할 수 있습니다.",
           "caption": "{race}: 완주 시간 및 평균 페이스",
           "goal": "완주 시간",
           "titles": {
             "5k": "5K 페이스 차트",
             "10k": "10K 페이스 차트",
             "half": "하프 마라톤 페이스 차트",
-            "marathon": "마라톤 페이스 계산기 및 차트"
+            "marathon": "마라톤 페이스표"
           },
           "note": "표시되는 목표 페이스는 초 단위로 반올림되지만 실제 계산에는 정확한 값이 사용됩니다. 목표 기록 이내에 들어오려면 정확한 평균보다 약간 빠르게 잡고 정차 여유를 두세요.",
-          "tableHint": "화면이 좁을 경우 표를 좌우로 밀어 확인하세요."
+          "tableHint": "화면이 좁을 경우 표를 좌우로 밀어 확인하세요.",
+          "cardAction": "{time} 스플릿 불러오기"
         },
         "reading": {
           "title": "페이스와 스플릿 시간 읽는 방법",
@@ -15012,7 +15013,182 @@
           "units": "NIST 단위 변환표",
           "distances": "대회 거리 기준: 5 km, 10 km, 21.0975 km, 42.195 km. 하프 마라톤 및 마라톤 공식 정의:"
         }
-      }
+      },
+      "faqGroups": [
+        {
+          "id": "5k",
+          "title": "5K 페이스 배분 가이드",
+          "items": [
+            {
+              "question": "How fast do I need to run to get a 20 minute 5K?",
+              "answer": "To finish a 5K in 20 minutes, hold an average pace of 4:00 min/km or 6:26 min/mile (15.00 km/h / 9.32 mph)."
+            },
+            {
+              "question": "How fast do I need to run to get a 25 minute 5K?",
+              "answer": "A 25-minute 5K requires an average pace of 5:00 min/km or 8:03 min/mile (12.00 km/h / 7.46 mph)."
+            },
+            {
+              "question": "How fast do I need to run to get a 30 minute 5K?",
+              "answer": "To finish a 5K in 30 minutes, average 6:00 min/km or 9:39 min/mile (10.00 km/h / 6.21 mph)."
+            },
+            {
+              "question": "What 5K pace do I need for my goal time?",
+              "answer": "Use the calculator above to check any target pace, or start from these common 5K benchmarks:",
+              "bullets": [
+                "18-minute 5K: 3:36/km or 5:48/mile",
+                "20-minute 5K: 4:00/km or 6:26/mile",
+                "25-minute 5K: 5:00/km or 8:03/mile",
+                "30-minute 5K: 6:00/km or 9:39/mile"
+              ]
+            },
+            {
+              "question": "What is the best way to pace a 5K?",
+              "answer": "Most runners get their best 5K time with even splits or a mild 1%–2% negative split rather than sprinting off the line:",
+              "bullets": [
+                "First 1 km (0–0.6 mi): settle 3–5 seconds slower than goal pace so adrenaline does not spike heart rate early.",
+                "2–3 km (0.6–2 mi): lock into target pace and focus on relaxed breathing.",
+                "4th km (2–2.5 mi): hold effort steady as fatigue builds—this is where most races are won.",
+                "Final 1 km (last 0.6 mi): gradually lift cadence and empty the tank in the last 400 m."
+              ]
+            },
+            {
+              "question": "How do I improve my 5K pace?",
+              "answer": "Improving your 5K pace combines aerobic base mileage with weekly threshold work and VO2 max intervals (such as 400 m–1,000 m repeats) while keeping easy days genuinely easy.",
+              "link": {
+                "label": "5K 훈련 플랜 보기",
+                "href": "/5k-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "10k",
+          "title": "10K 페이스 배분 가이드",
+          "items": [
+            {
+              "question": "How fast do I need to run to get a 45 minute 10K?",
+              "answer": "To finish a 10K in 45 minutes, hold 4:30 min/km or 7:15 min/mile, passing 5K in 22:30."
+            },
+            {
+              "question": "How fast do I need to run to get a 50 minute 10K?",
+              "answer": "A 50-minute 10K requires 5:00 min/km or 8:03 min/mile (12.00 km/h / 7.46 mph), passing 5K in 25:00."
+            },
+            {
+              "question": "How fast do I need to run to get a 1 hour 10K?",
+              "answer": "To finish a 10K in under an hour, hold 6:00 min/km or 9:39 min/mile (aim for 5:58–5:59/km for a small buffer)."
+            },
+            {
+              "question": "What pace do I need for common 10K goal times?",
+              "answer": "Match your target finish time with the exact average pace below:",
+              "bullets": [
+                "40-minute 10K: 4:00/km or 6:26/mile",
+                "45-minute 10K: 4:30/km or 7:15/mile",
+                "50-minute 10K: 5:00/km or 8:03/mile",
+                "60-minute 10K: 6:00/km or 9:39/mile"
+              ]
+            },
+            {
+              "question": "What is the best way to pace a 10K?",
+              "answer": "A controlled negative split prevents blowing up after halfway:",
+              "bullets": [
+                "First 3 km (miles 0–2): start about 5s/km slower than goal pace to let breathing settle.",
+                "4–7 km (miles 2–4.5): dial into your exact target pace and cruise rhythmically.",
+                "7–9 km (miles 4.5–5.6): press slightly faster if legs feel responsive.",
+                "Final 1 km: commit to a strong kick through the finish line."
+              ]
+            },
+            {
+              "question": "How do I improve my 10K pace?",
+              "answer": "Raising your lactate threshold is the biggest lever for a faster 10K. Pair weekly tempo runs and 1K–2K cruise intervals with consistent aerobic volume.",
+              "link": {
+                "label": "10K 훈련 플랜 보기",
+                "href": "/10k-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "half-marathon",
+          "title": "하프 마라톤 페이스 배분 가이드",
+          "items": [
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 1:30?",
+              "answer": "A 1:30 half marathon (21.0975 km / 13.11 mi) requires 4:16 min/km or 6:52 min/mile. Target 4:14–4:15 min/km to leave room for tangents and aid stations."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 1:45?",
+              "answer": "For a 1:45 half marathon, average 4:59 min/km or 8:01 min/mile, passing 10K around 49:46."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 2 hours?",
+              "answer": "A sub-2 half marathon requires 5:41 min/km or 9:09 min/mile. Passing 10K in roughly 56:53 keeps you on schedule."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in 2:15?",
+              "answer": "To finish a half marathon in 2:15:00, maintain an average pace of 6:24 min/km or 10:18 min/mile."
+            },
+            {
+              "question": "What is the best half marathon pacing strategy?",
+              "answer": "Treat the first 5 km as an extended warm-up so you still have glycogen and leg turnover after 15 km:",
+              "bullets": [
+                "0–5 km (miles 0–3): run 5–8s/km easier than goal pace; stay relaxed in the crowd.",
+                "5–15 km (miles 3–9.3): settle onto target pace and take your planned gels/fluids.",
+                "15–19 km (miles 9.3–11.8): maintain form and hold pace as effort rises.",
+                "Final 2.1 km (last 1.3 mi): open your stride and close faster if you have reserves."
+              ]
+            },
+            {
+              "question": "How do I improve my half marathon pace?",
+              "answer": "Build steady long runs with goal-pace segments alongside weekly threshold sessions so your body becomes efficient at holding race pace while fatigued.",
+              "link": {
+                "label": "하프 마라톤 훈련 플랜 보기",
+                "href": "/half-marathon-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "marathon",
+          "title": "풀 마라톤 페이스 배분 가이드",
+          "items": [
+            {
+              "question": "What pace do I need for a sub-3 hour marathon?",
+              "answer": "A 3:00:00 marathon (42.195 km / 26.22 mi) equals 4:16 min/km or 6:52 min/mile. Most sub-3 runners target 4:14–4:15 min/km to account for extra course distance."
+            },
+            {
+              "question": "What pace do I need for a 3:30 marathon?",
+              "answer": "A 3:30 marathon requires 4:59 min/km or 8:01 min/mile, reaching halfway (21.1 km) right at 1:45:00."
+            },
+            {
+              "question": "What pace do I need for a sub-4 hour marathon?",
+              "answer": "A 4:00:00 marathon requires 5:41 min/km or 9:09 min/mile. Aim for 5:39–5:40 min/km with steady fueling to finish comfortably under 4 hours."
+            },
+            {
+              "question": "What pace do I need for a 4:30 marathon?",
+              "answer": "To finish a marathon in 4:30:00, average 6:24 min/km or 10:18 min/mile, passing halfway in 2:15:00."
+            },
+            {
+              "question": "What is the best marathon pacing strategy?",
+              "answer": "In a marathon, going out even 10 seconds per km too fast in the first 10 km can cost minutes after 32 km:",
+              "bullets": [
+                "0–10 km (miles 0–6): hold back 5–10s/km slower than goal pace—it should feel almost too easy.",
+                "10–30 km (miles 6–18.6): cruise at goal pace and stick strictly to your carb and hydration schedule.",
+                "30–38 km (miles 18.6–23.6): focus on cadence and posture one kilometer at a time.",
+                "38–42.2 km (last 2.6 mi): empty whatever is left to bring it home."
+              ]
+            },
+            {
+              "question": "How do I improve my marathon pace?",
+              "answer": "Consistent weekly mileage, progressive long runs with marathon-pace blocks, and disciplined recovery between hard weeks are the foundation for a faster marathon.",
+              "link": {
+                "label": "풀 마라톤 훈련 플랜 보기",
+                "href": "/marathon-training-plan"
+              }
+            }
+          ]
+        }
+      ],
+      "faqGeneralTitle": "페이스 배분 기본 FAQ"
     },
     "client": {
       "panel": {
@@ -15090,7 +15266,24 @@
         "segment": "구간 시간",
         "unit": "스플릿 단위",
         "distance": "스플릿 거리",
-        "current": "입력한 거리"
+        "current": "입력한 거리",
+        "strategy": {
+          "label": "스플릿 전략",
+          "even": "이븐 스플릿 (0%)",
+          "negative": "네거티브 스플릿 (-{percent}%)",
+          "positive": "포지티브 스플릿 (+{percent}%)",
+          "negativeSummary": "네거티브 스플릿 (-{percent}%): 전반을 약간 여유 있게 달리고 후반에 속도를 높이는 동일한 목표 기록 배분입니다.",
+          "positiveSummary": "포지티브 스플릿 (+{percent}%): 전반을 빠르게 달리고 후반에 페이스를 조절하는 동일한 목표 기록 배분입니다.",
+          "presetNegative": "-2% 네거티브",
+          "presetEven": "0% 이븐",
+          "presetPositive": "+2% 포지티브"
+        },
+        "band": {
+          "title": "레이스 페이스 밴드",
+          "downloadPng": "페이스 밴드 PNG 저장",
+          "printBand": "손목 밴드 인쇄",
+          "cutLine": "점선을 따라 잘라 사용하세요"
+        }
       },
       "example": {
         "action": "5 km 25:00 예시 적용",
@@ -15108,7 +15301,8 @@
         "share": "공유",
         "shareCopied": "링크 복사됨",
         "predict": "완주 기록 예측하기",
-        "shareError": "브라우저 주소창에서 링크를 직접 복사하세요."
+        "shareError": "브라우저 주소창에서 링크를 직접 복사하세요.",
+        "vdot": "VDOT 훈련 페이스 계산"
       },
       "invalid": "거리, 페이스, 시간을 확인해 주세요. 초는 소수를 포함할 수 있으며 60 미만이어야 합니다.",
       "unusable": "이 조합은 차트로 표시할 수 있는 페이스 범위를 벗어납니다. 거리나 시간을 조정해 주세요.",
@@ -15127,7 +15321,9 @@
         "current": "현재 페이스",
         "faster": "{seconds}초 빠름",
         "slower": "{seconds}초 느림",
-        "scrollHint": "좌우로 스와이프해 5개 페이스를 모두 비교하세요."
+        "scrollHint": "좌우로 스와이프해 5개 페이스를 모두 비교하세요.",
+        "tabMatrix": "예상 완주 기록표",
+        "tabSplits": "스플릿 · 페이스 밴드"
       }
     }
   },

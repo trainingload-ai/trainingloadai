@@ -1,0 +1,448 @@
+.page {
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.shell {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: clamp(1.5rem, 2.8vw, 2.5rem) 1rem 4rem;
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+.stack {
+  display: grid;
+  gap: clamp(2.25rem, 4vw, 3.5rem);
+  min-width: 0;
+}
+
+.stack > * {
+  min-width: 0;
+}
+
+.header {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+
+.breadcrumb a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.heroTitle {
+  font-family: var(--tl-font-display);
+  font-size: clamp(2rem, 3.6vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.heroSubtitle {
+  max-width: 50rem;
+  color: var(--muted-foreground);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.hubGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.hubCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+  text-decoration: none;
+  color: var(--foreground);
+  transition: border-color 150ms ease;
+}
+
+.hubCard:hover {
+  border-color: var(--foreground);
+}
+
+.hubCardBadge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--tl-radius-compact);
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.hubCardTitle {
+  font-family: var(--tl-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.hubCardBody {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.hubCardAction {
+  margin-top: auto;
+  padding-top: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+}
+
+.customGoalForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.customGoalLabel {
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.customGoalInputs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.clockInput {
+  width: 3.4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--secondary);
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.table tbody th,
+.table tbody td {
+  padding: 0.62rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody th {
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.highlightRow th,
+.highlightRow td {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--foreground) 5%, var(--card));
+}
+
+.finishCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.rowBadge {
+  display: inline-flex;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--tl-radius-compact);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.expandBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-compact);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.expandBtn:hover {
+  border-color: var(--foreground);
+}
+
+.expandedRow td {
+  padding: 1rem 1.15rem !important;
+  background: var(--secondary);
+  white-space: normal !important;
+}
+
+.expandedPanel {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.expandedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.expandedMeta {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.splitGrid {
+  display: grid;
+  gap: 0.4rem 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+}
+
+.splitChip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.38rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-compact);
+  background: var(--card);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.splitChipFinish {
+  border-color: var(--foreground);
+  font-weight: 700;
+}
+
+.section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.sectionLead {
+  color: var(--muted-foreground);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.pngGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.pngCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+}
+
+.pngImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--tl-radius-compact);
+  border: 1px solid var(--border);
+  background: #040b09;
+}
+
+.pngActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.faqTwoCol {
+  display: grid;
+  gap: 0.75rem 2rem;
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .faqTwoCol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.faqTwoCol [data-slot="tool-faq-item"] {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+}
+
+.faqTwoCol [data-slot="tool-faq-item"] summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.45rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faqTwoCol [data-slot="tool-faq-item"] summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqQuestionHeading {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+
+.faqTwoCol [data-slot="tool-faq-item"] p {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+}
+
+.faqBulletList {
+  margin: 0.55rem 0 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.35rem;
+  list-style: disc;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.faqInlineCta {
+  margin-top: 0.55rem !important;
+}
+
+.faqInlineCta a {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.relatedGrid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.relatedCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.relatedCard:hover {
+  border-color: var(--foreground);
+}
+
+@media print {
+  .breadcrumb,
+  .toolbar,
+  .expandBtn,
+  .pngActions,
+  .relatedGrid {
+    display: none !important;
+  }
+}

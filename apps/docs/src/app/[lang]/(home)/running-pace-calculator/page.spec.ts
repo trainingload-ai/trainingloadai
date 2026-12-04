@@ -17,7 +17,10 @@ describe("Running pace calculator page", () => {
     expect(page).toContain("breadcrumbSchema");
     expect(page).toContain("/running-pace-calculator");
     expect(page).toContain("/vdot-calculator");
-    expect(client).toContain("/race-time-predictor");
+    expect(client).toContain("buildVdotCalculatorHref");
+    expect(client).toContain("buildRacePredictorHref");
+    expect(client).toContain("PaceBandExporter");
+    expect(client).toContain("splitStrategy");
     expect(page).toContain("/5k-training-plan");
     expect(page).toContain("/10k-training-plan");
     expect(page).toContain("/half-marathon-training-plan");
@@ -26,7 +29,7 @@ describe("Running pace calculator page", () => {
     expect(page).toContain('tPage("title")');
     expect(page).toContain("readPaceCalculatorInputs");
     expect(page).toContain("initialInputs");
-    expect(page).toContain("<ProductPreview");
+    expect(page).not.toContain("<ProductPreview");
     expect(page).toContain("<PaceEducation");
     expect(page).not.toContain("permanentRedirect");
     expect(page).not.toMatch(/This page owns/);
@@ -39,19 +42,17 @@ describe("Running pace calculator page", () => {
     );
   });
 
-  it("ships an empty default, an explicit example, and print or share", () => {
+  it("ships default prefill, Runna-style pace matrix, split strategy, pace band, and print or share", () => {
     expect(client).toContain('id="result"');
     expect(client).toContain("window.print()");
     expect(client).toContain("navigator.share");
     expect(client).toContain("navigator.clipboard.writeText");
     expect(client).toContain("buildPaceCalculatorSearch");
-    expect(client).toContain("PACE_CALCULATOR_EXAMPLE");
+    expect(client).toContain("buildPaceMatrix");
     expect(client).toContain("initialInputs");
     expect(client).not.toContain("parsePaceCalculatorQuery");
     expect(client).not.toContain("Copy");
     expect(client).toContain('t("scorecard.title")');
-    expect(client).toContain('t("scorecard.method")');
-    expect(client).toContain('t("example.result")');
     expect(client).toContain('t("chart.hint")');
     expect(client).toContain("disabled={!result}");
     expect(css).toContain("@media print");
