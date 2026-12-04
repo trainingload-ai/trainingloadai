@@ -153,6 +153,12 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/vdot-calculator" ||
     pathname === "/running-pace-calculator" ||
     pathname === "/steps-to-miles-calculator" ||
+    pathname === "/treadmill-pace-calculator" ||
+    pathname === "/pace-charts" ||
+    pathname === "/pace-charts/5k" ||
+    pathname === "/pace-charts/10k" ||
+    pathname === "/pace-charts/half-marathon" ||
+    pathname === "/pace-charts/marathon" ||
     pathname === "/race-time-predictor" ||
     pathname === "/daniels-running-formula" ||
     pathname === "/power-zones-calculator" ||
@@ -202,8 +208,14 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/swim-training-plan": "2026-09-18",
   "/css-calculator": "2026-09-18",
   "/race-time-predictor": "2026-10-26",
-  "/running-pace-calculator": "2026-10-26",
   "/steps-to-miles-calculator": "2026-12-04",
+  "/running-pace-calculator": "2026-12-04",
+  "/treadmill-pace-calculator": "2026-12-04",
+  "/pace-charts": "2026-12-04",
+  "/pace-charts/5k": "2026-12-04",
+  "/pace-charts/10k": "2026-12-04",
+  "/pace-charts/half-marathon": "2026-12-04",
+  "/pace-charts/marathon": "2026-12-04",
 };
 
 async function safeStatMtimeMs(filePath: string) {

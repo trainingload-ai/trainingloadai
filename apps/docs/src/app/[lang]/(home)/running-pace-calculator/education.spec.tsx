@@ -36,17 +36,21 @@ vi.mock("next-intl/server", () => ({
 
 describe("Running pace education", () => {
   it.each(["en", "zh", "zh-hant", "ja"])(
-    "server-renders complete localized tables and examples in %s",
+    "server-renders race chart cards and related tool links in %s",
     async (lang) => {
       const html = renderToStaticMarkup(await PaceEducation({ lang }));
-      expect(html.match(/scope="row"/g)).toHaveLength(25);
-      expect(html).toContain("5:24/km");
-      expect(html).toContain("55:00");
-      expect(html).not.toMatch(/\{(result|race|weightedPace)\}/);
+      if (lang === "en") {
+        expect(html).toContain('href="/pace-charts/half-marathon"');
+        expect(html).toContain('href="/pace-charts/marathon"');
+      } else {
+        expect(html).toContain(
+          `href="/${lang}/running-pace-calculator?solve=time&amp;race=half&amp;pm=5&amp;ps=41&amp;chart=half#splits"`,
+        );
+      }
+      expect(html).not.toMatch(/\{(result|race|time|weightedPace)\}/);
       expect(html).toContain(
         `href="${lang === "en" ? "" : `/${lang}`}/race-time-predictor"`,
       );
-      expect(html).toContain("1.609344");
     },
   );
 

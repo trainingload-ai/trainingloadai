@@ -59,6 +59,12 @@ export const ALL_LOCALE_INDEXED_PATHS = [
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/steps-to-miles-calculator",
+  "/treadmill-pace-calculator",
+  "/pace-charts",
+  "/pace-charts/5k",
+  "/pace-charts/10k",
+  "/pace-charts/half-marathon",
+  "/pace-charts/marathon",
 ] as const;
 
 const allLocaleIndexedPaths = new Set<string>(ALL_LOCALE_INDEXED_PATHS);

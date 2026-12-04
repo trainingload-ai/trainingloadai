@@ -1,28 +1,9 @@
 "use client";
 
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
-
-import { ToolActionButton } from "@/components/ToolActionButton";
-
-import { ToolResultActions } from "@/components/ToolResultActions";
-import { scrollBehavior } from "@/lib/scroll-behavior";
-
-import { useCommittedFields } from "@/lib/use-committed-fields";
-import { FieldErrorAnnouncement } from "@/components/FieldErrorAnnouncement";
-
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSeparator,
-  FieldSet,
-} from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -31,43 +12,44 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
 import { Printer, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { localePrefix } from "@/lib/locale-url";
 import { trackToolEvent } from "@/lib/tool-analytics";
 import { useInstantToolAnalytics } from "@/lib/use-instant-tool-analytics";
 import {
-  type DistanceUnit,
   type PaceCalculatorState,
+  type PaceResult,
   type PaceUnit,
   type RacePreset,
-  KM_PER_MILE,
-  PACE_CALCULATOR_EXAMPLE,
-  EMPTY_PACE_CALCULATOR,
+  MAX_SPLIT_STRATEGY_PERCENT,
+  MIN_SPLIT_STRATEGY_PERCENT,
   calculatePace,
   changePaceSolveFor,
-  buildPaceComparison,
+  changePaceUnit,
+  clampSplitStrategy,
+  buildPaceMatrix,
   buildPaceCalculatorSearch,
+  buildRacePredictorHref,
   buildSplitChart,
-  convertDistanceText,
-  convertPaceParts,
+  buildVdotCalculatorHref,
   formatClock,
   formatDistance,
   formatPaceClock,
   formatSplitTable,
-  kmToDistance,
-  pacePartsToSeconds,
-  paceToSecPerKm,
   paceToSpeed,
-  parsePositiveNumber,
   raceDistanceKm,
   secPerKmToPace,
-  timePartsToSeconds,
+  secondsToPaceParts,
 } from "@/lib/running-pace";
+import { PaceBandExporter } from "@/components/calculators/pace-band-exporter";
 import styles from "./running-pace-calculator.module.css";
 
 const RACE_PRESETS: RacePreset[] = ["5k", "10k", "half", "marathon"];
+const PACE_MINUTE_OPTIONS = Array.from({ length: 17 }, (_, i) => i + 2); // 2..18 min
+const PACE_SECOND_OPTIONS = Array.from({ length: 60 }, (_, i) => i); // 0..59 sec
+
+type ActiveTab = "matrix" | "splits";
 
 function PaceSelect({
   id,
@@ -83,7 +65,13 @@ function PaceSelect({
   options: { value: string; label: string }[];
 }) {
   return (
-    <Select value={value} onValueChange={onValueChange}>
+    <Select
+      value={value}
+      onValueChange={(next) => {
+        // Controlled option updates also emit native form synchronization events.
+        if (next && next !== value) onValueChange(next);
+      }}
+    >
       <SelectTrigger id={id} aria-label={label} className="w-full">
         <SelectValue />
       </SelectTrigger>
@@ -100,46 +88,40 @@ function PaceSelect({
   );
 }
 
-function paceUnitLabel(
-  unit: PaceUnit,
-  labels: { minPerKm: string; minPerMile: string },
-) {
-  return unit === "min_per_mi" ? labels.minPerMile : labels.minPerKm;
-}
-
-function clockInvalid(hours: string, minutes: string, seconds: string) {
-  const any = [hours, minutes, seconds].some((part) => part.trim() !== "");
-  if (!any) return false;
-  return (
-    timePartsToSeconds({
-      hours: Number(hours || 0),
-      minutes: Number(minutes || 0),
-      seconds: Number(seconds || 0),
-    }) == null
-  );
-}
-
 export function RunningPaceCalculatorClient({
   hero,
   method,
   lang,
   initialInputs,
+  showSplitStrategy = true,
+  onResultChange,
 }: {
-  hero: ReactNode;
-  method: ReactNode;
+  hero?: ReactNode;
+  method?: ReactNode;
   lang: string;
   initialInputs: PaceCalculatorState;
+  lockDistance?: boolean;
+  showSplitStrategy?: boolean;
+  onResultChange?: (result: PaceResult | null) => void;
 }) {
   const t = useTranslations("runningPaceCalculator.client");
   const locale = useLocale();
   const prefix = localePrefix(locale);
-  const [state, setState] = useState<PaceCalculatorState>(initialInputs);
+  const [state, setState] = useState<PaceCalculatorState>(() => {
+    const restored = changePaceSolveFor(initialInputs, "time");
+    return {
+      ...restored,
+      paceMinutes: restored.paceMinutes || "5",
+      paceSeconds: restored.paceSeconds || "00",
+    };
+  });
+  const [activeTab, setActiveTab] = useState<ActiveTab>("matrix");
   const [shareCopied, setShareCopied] = useState(false);
   const [shareError, setShareError] = useState(false);
   const shareTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  const comparisonRef = useRef<HTMLDivElement>(null);
+  const matrixRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => clearTimeout(shareTimer.current), []);
 
@@ -156,6 +138,20 @@ export function RunningPaceCalculatorClient({
     trackToolEvent("tool_viewed", "running_pace_calculator", { lang });
   }, [lang]);
 
+  useEffect(() => {
+    const syncHash = () => {
+      if (window.location.hash === "#splits") {
+        setActiveTab("splits");
+      }
+    };
+    const frame = window.requestAnimationFrame(syncHash);
+    window.addEventListener("hashchange", syncHash);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", syncHash);
+    };
+  }, []);
+
   const edit = (
     patch:
       | Partial<PaceCalculatorState>
@@ -166,55 +162,42 @@ export function RunningPaceCalculatorClient({
     setState((current) => {
       const next =
         typeof patch === "function" ? patch(current) : { ...current, ...patch };
-      return { ...next, example: false };
+      return { ...next, solveFor: "time", example: false };
     });
   };
 
-  const distanceKm = (() => {
-    if (state.preset !== "custom") return raceDistanceKm(state.preset);
-    const value = parsePositiveNumber(state.distanceText);
-    if (value == null) return null;
-    return state.distanceUnit === "mi" ? value * KM_PER_MILE : value;
-  })();
-
-  const timeSec = timePartsToSeconds({
-    hours: Number(state.hours || 0),
-    minutes: Number(state.minutes || 0),
-    seconds: Number(state.seconds || 0),
-  });
-
-  const paceSecPerUnit = pacePartsToSeconds({
-    minutes: Number(state.paceMinutes || 0),
-    seconds: Number(state.paceSeconds || 0),
-  });
-  const paceSecPerKm =
-    paceSecPerUnit == null
-      ? null
-      : paceToSecPerKm(paceSecPerUnit, state.paceUnit);
-
-  const result = calculatePace(state);
-  const comparison = result
-    ? buildPaceComparison(result.secPerKm, state.paceUnit)
-    : [];
+  const result = useMemo(() => calculatePace(state), [state]);
+  const matrix = result
+    ? buildPaceMatrix(result.secPerKm, state.paceUnit, state.distanceUnit)
+    : null;
 
   useEffect(() => {
-    const region = comparisonRef.current;
+    onResultChange?.(result);
+  }, [onResultChange, result]);
+
+  useEffect(() => {
+    const region = matrixRef.current;
     const current = region?.querySelector<HTMLElement>("[data-current-pace]");
     if (!region || !current || region.scrollWidth <= region.clientWidth) return;
     region.scrollLeft =
       current.offsetLeft + current.offsetWidth / 2 - region.clientWidth / 2;
-  }, [result?.secPerKm, state.paceUnit]);
+  }, [result?.secPerKm, state.paceUnit, activeTab]);
 
-  const chartRows =
+  const splitStrategy = clampSplitStrategy(state.splitStrategy);
+  const chartDistanceKm =
     result == null
       ? null
+      : state.chart === "custom"
+        ? result.distanceKm
+        : raceDistanceKm(state.chart);
+  const chartRows =
+    result == null || chartDistanceKm == null
+      ? null
       : buildSplitChart({
-          distanceKm:
-            state.chart === "custom"
-              ? result.distanceKm
-              : raceDistanceKm(state.chart),
+          distanceKm: chartDistanceKm,
           paceSecPerKm: result.secPerKm,
           unit: state.distanceUnit,
+          splitStrategyPercent: splitStrategy,
         });
   const displayRows = chartRows ? formatSplitTable(chartRows) : null;
 
@@ -224,172 +207,37 @@ export function RunningPaceCalculatorClient({
     Boolean(result),
   );
 
-  const unitLabels = {
-    minPerKm: t("units.minPerKm"),
-    minPerMile: t("units.minPerMile"),
-  };
-  const distanceOptions = (["km", "mi"] as const).map((value) => ({
-    value,
-    label: t(`units.${value}`),
-  }));
-  const solveOptions = (["pace", "time", "distance"] as const).map((value) => ({
-    value,
-    label: t(`inputs.solveFor.options.${value}`),
-  }));
-  const paceLabel = paceUnitLabel(state.paceUnit, unitLabels);
-  const distanceLabel =
-    state.distanceUnit === "mi" ? t("units.mi") : t("units.km");
-  const solvedPace = result
-    ? formatPaceClock(secPerKmToPace(result.secPerKm, state.paceUnit))
-    : null;
+  const paceLabel =
+    state.paceUnit === "min_per_mi"
+      ? t("units.minPerMile")
+      : t("units.minPerKm");
   const speedFormat = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 
-  const heroFigure = !result
-    ? "—"
-    : result.kind === "pace"
-      ? solvedPace
-      : result.kind === "time"
-        ? formatClock(result.timeSec)
-        : formatDistance(result.distanceKm, state.distanceUnit).replace(
-            /\s?(km|mi)$/,
-            "",
-          );
-  const heroUnit = !result
-    ? ""
-    : result.kind === "pace"
-      ? paceLabel
-      : result.kind === "time"
-        ? ""
-        : distanceLabel;
-
-  const committed = useCommittedFields();
-  const timeKey = `${state.hours}:${state.minutes}:${state.seconds}`;
-  const paceKey = `${state.paceMinutes}:${state.paceSeconds}`;
-  const rawTimeInvalid =
-    state.solveFor !== "time" &&
-    clockInvalid(state.hours, state.minutes, state.seconds);
-  const rawPaceInvalid =
-    state.solveFor !== "pace" &&
-    (state.paceMinutes.trim() !== "" || state.paceSeconds.trim() !== "") &&
-    pacePartsToSeconds({
-      minutes: Number(state.paceMinutes || 0),
-      seconds: Number(state.paceSeconds || 0),
-    }) == null;
-  const rawDistanceInvalid =
-    state.solveFor !== "distance" &&
-    state.preset === "custom" &&
-    state.distanceText.trim() !== "" &&
-    parsePositiveNumber(state.distanceText) == null;
-  const timeInvalid = rawTimeInvalid && committed.isCommitted("time", timeKey);
-  const paceInvalid = rawPaceInvalid && committed.isCommitted("pace", paceKey);
-  const distanceInvalid =
-    rawDistanceInvalid && committed.isCommitted("distance", state.distanceText);
-  const fieldInvalid = timeInvalid || paceInvalid || distanceInvalid;
-  const inputsStarted =
-    state.hours.trim() !== "" ||
-    state.minutes.trim() !== "" ||
-    state.seconds.trim() !== "" ||
-    state.paceMinutes.trim() !== "" ||
-    state.paceSeconds.trim() !== "" ||
-    (state.preset === "custom" && state.distanceText.trim() !== "");
-  const unusable =
-    inputsStarted &&
-    !rawTimeInvalid &&
-    !rawPaceInvalid &&
-    !rawDistanceInvalid &&
-    result == null &&
-    ((state.solveFor === "pace" && timeSec != null && distanceKm != null) ||
-      (state.solveFor === "time" &&
-        paceSecPerKm != null &&
-        distanceKm != null) ||
-      (state.solveFor === "distance" &&
-        timeSec != null &&
-        paceSecPerKm != null));
-
-  const switchDistanceUnit = (next: DistanceUnit) => {
-    if (next === state.distanceUnit) return;
-    edit((current) => {
-      if (next === current.distanceUnit) return current;
-      let distanceText = current.distanceText;
-      if (current.preset === "custom") {
-        const converted = convertDistanceText(
-          current.distanceText,
-          current.distanceUnit,
-          next,
-        );
-        if (converted != null) distanceText = converted;
-      }
-      return { ...current, distanceUnit: next, distanceText };
-    });
+  const switchPaceUnit = (nextPaceUnit: PaceUnit) => {
+    edit((current) => changePaceUnit(current, nextPaceUnit));
   };
 
-  const switchUnitSystem = (next: "metric" | "imperial") => {
-    const nextDistanceUnit: DistanceUnit = next === "metric" ? "km" : "mi";
-    const nextPaceUnit: PaceUnit =
-      next === "metric" ? "min_per_km" : "min_per_mi";
-    edit((current) => {
-      let distanceText = current.distanceText;
-      if (
-        current.preset === "custom" &&
-        current.distanceUnit !== nextDistanceUnit
-      ) {
-        distanceText =
-          convertDistanceText(
-            current.distanceText,
-            current.distanceUnit,
-            nextDistanceUnit,
-          ) ?? current.distanceText;
-      }
-      const paceParts =
-        current.paceUnit === nextPaceUnit
-          ? null
-          : convertPaceParts(
-              {
-                minutes: Number(current.paceMinutes || 0),
-                seconds: Number(current.paceSeconds || 0),
-              },
-              current.paceUnit,
-              nextPaceUnit,
-            );
-      return {
-        ...current,
-        distanceUnit: nextDistanceUnit,
-        paceUnit: nextPaceUnit,
-        distanceText,
-        ...(paceParts == null
-          ? {}
-          : {
-              paceMinutes: String(paceParts.minutes),
-              paceSeconds: `${paceParts.seconds < 10 ? "0" : ""}${paceParts.seconds}`,
-            }),
-      };
-    });
-  };
+  const displayPace = secondsToPaceParts(
+    Number(state.paceMinutes || 5) * 60 + Number(state.paceSeconds || 0),
+  );
+  const currentMinutesValue = String(displayPace.minutes);
+  const currentSecondsValue = String(displayPace.seconds);
 
-  const applyPreset = (next: RacePreset) => {
-    edit((current) => {
-      return {
-        ...current,
-        preset: next,
-        chart: current.solveFor === "distance" ? current.chart : next,
-      };
-    });
-  };
-
-  const distanceValue =
-    state.preset === "custom"
-      ? state.distanceText
-      : String(
-          Number(
-            kmToDistance(
-              raceDistanceKm(state.preset),
-              state.distanceUnit,
-            ).toFixed(3),
-          ),
-        );
+  const minuteOptions = Array.from(
+    new Set([...PACE_MINUTE_OPTIONS, displayPace.minutes]),
+  )
+    .sort((a, b) => a - b)
+    .map((m) => ({
+      value: String(m),
+      label: `${m} ${t("inputs.pace.minutes")}`,
+    }));
+  const secondOptions = PACE_SECOND_OPTIONS.map((s) => ({
+    value: String(s),
+    label: `${s} ${t("inputs.pace.seconds")}`,
+  }));
 
   const onShare = async () => {
     if (!result) return;
@@ -398,7 +246,7 @@ export function RunningPaceCalculatorClient({
     url.search = buildPaceCalculatorSearch(window.location.search, state, {
       full: true,
     });
-    url.hash = "result";
+    url.hash = activeTab === "splits" ? "splits" : "result";
     const href = url.toString();
     window.history.replaceState(
       window.history.state,
@@ -442,520 +290,459 @@ export function RunningPaceCalculatorClient({
     window.print();
   };
 
+  const milestoneLabel = (
+    key: "5k" | "10k" | "15k" | "half" | "marathon" | undefined,
+    fallback: string,
+  ) => {
+    if (!key || key === "15k") return fallback;
+    return t(`presets.${key}`);
+  };
+
   return (
-    <div className={styles.tool}>
-      <div className={styles.hero}>
-        {hero}
+    <div className={styles.tool} data-pace-unit={state.distanceUnit}>
+      {hero}
+      <div className={styles.workbench}>
         <form
           id="calculator"
           className={styles.board}
           aria-labelledby="pace-input-title"
-          onBlurCapture={() => {
-            committed.commit("time", timeKey);
-            committed.commit("pace", paceKey);
-            committed.commit("distance", state.distanceText);
-          }}
           onSubmit={(event) => {
             event.preventDefault();
-            committed.commit("time", timeKey);
-            committed.commit("pace", paceKey);
-            committed.commit("distance", state.distanceText);
-            if (rawDistanceInvalid || rawTimeInvalid || rawPaceInvalid) {
-              const id = rawDistanceInvalid
-                ? "running-pace-distance"
-                : rawTimeInvalid
-                  ? "pace-time-hours"
-                  : "pace-paceMinutes";
-              document.getElementById(id)?.focus();
-              return;
-            }
-            if (!result) return;
             document.getElementById("result")?.scrollIntoView({
-              behavior: scrollBehavior(),
+              behavior: "smooth",
               block: "start",
             });
           }}
         >
-          <FieldErrorAnnouncement message={fieldInvalid ? t("invalid") : ""} />
-          <div className={styles.formHead}>
-            <div className={styles.formTitleRow}>
-              <h2 id="pace-input-title" className={styles.boardLabel}>
-                {t("panel.title")}
-              </h2>
-              <ToolChoiceGroup
-                value={state.distanceUnit === "mi" ? "imperial" : "metric"}
-                onValueChange={switchUnitSystem}
-                label={t("units.systemLabel")}
-                options={(["metric", "imperial"] as const).map((value) => ({
-                  value,
-                  label: t(`units.${value}`),
-                }))}
-              />
-            </div>
-            <p>{t("panel.subtitle")}</p>
+          <div className={styles.formTitleRow}>
+            <h2 id="pace-input-title" className={styles.boardLabel}>
+              {t("inputs.pace.label")}
+            </h2>
+            <ToolChoiceGroup
+              value={state.paceUnit}
+              onValueChange={(next) => switchPaceUnit(next as PaceUnit)}
+              label={t("units.systemLabel")}
+              options={[
+                { value: "min_per_km", label: t("units.minPerKm") },
+                { value: "min_per_mi", label: t("units.minPerMile") },
+              ]}
+            />
           </div>
-          <FieldGroup className={styles.formFields}>
-            <Field className="gap-2">
-              <FieldLabel htmlFor="pace-solve-for">
-                {t("inputs.solveFor.label")}
-              </FieldLabel>
-              <PaceSelect
-                id="pace-solve-for"
-                label={t("inputs.solveFor.label")}
-                value={state.solveFor}
-                onValueChange={(value) =>
-                  edit((current) =>
-                    changePaceSolveFor(
-                      current,
-                      value as PaceCalculatorState["solveFor"],
-                    ),
-                  )
-                }
-                options={solveOptions}
-              />
-              <FieldDescription>
-                {t(`panel.hints.${state.solveFor}`)}
-              </FieldDescription>
-            </Field>
-            <FieldSeparator className={styles.formDivider} />
-            {state.solveFor !== "distance" ? (
-              <Field
-                data-invalid={distanceInvalid || undefined}
-                className="gap-2"
-              >
-                <FieldLabel htmlFor="running-pace-distance">
-                  {t("inputs.distance.label")} · {distanceLabel}
-                </FieldLabel>
-                <Input
-                  id="running-pace-distance"
-                  inputMode="decimal"
-                  aria-invalid={distanceInvalid || undefined}
-                  aria-describedby={
-                    distanceInvalid ? "pace-input-error" : undefined
-                  }
-                  value={distanceValue}
-                  onChange={(event) =>
-                    edit({
-                      preset: "custom",
-                      distanceText: event.target.value,
-                      chart: "custom",
-                    })
-                  }
-                  placeholder={t("inputs.distance.placeholder")}
-                />
-                <ToolChoiceGroup
-                  value={state.preset}
-                  onValueChange={(next) => {
-                    if (next !== "custom") applyPreset(next);
-                  }}
-                  label={t("inputs.preset.label")}
-                  options={RACE_PRESETS.map((value) => ({
-                    value,
-                    label:
-                      value === "half"
-                        ? t("inputs.preset.halfShort")
-                        : t(`presets.${value}`),
-                  }))}
-                  presentation="chips"
-                  fullWidth
-                />
-              </Field>
-            ) : null}
-            {state.solveFor !== "time" ? (
-              <FieldSet className="gap-2">
-                <FieldLegend variant="label" className="mb-0">
-                  {t("inputs.time.label")}
-                </FieldLegend>
-                <FieldGroup className={styles.clockFields}>
-                  {(
-                    [
-                      ["hours", state.hours, "numeric"],
-                      ["minutes", state.minutes, "numeric"],
-                      ["seconds", state.seconds, "decimal"],
-                    ] as const
-                  ).map(([key, value, mode]) => (
-                    <Field
-                      key={key}
-                      data-invalid={timeInvalid || undefined}
-                      className="gap-2"
-                    >
-                      <FieldLabel htmlFor={`pace-time-${key}`}>
-                        {t(`inputs.time.${key}`)}
-                      </FieldLabel>
-                      <Input
-                        id={`pace-time-${key}`}
-                        inputMode={mode}
-                        aria-invalid={timeInvalid || undefined}
-                        aria-describedby={
-                          timeInvalid ? "pace-input-error" : undefined
-                        }
-                        placeholder="00"
-                        value={value}
-                        onChange={(event) =>
-                          edit({ [key]: event.target.value })
-                        }
-                      />
-                    </Field>
-                  ))}
-                </FieldGroup>
-              </FieldSet>
-            ) : null}
-            {state.solveFor !== "pace" ? (
-              <FieldSet className="gap-2">
-                <FieldLegend variant="label" className="mb-0">
-                  {t("inputs.pace.label")} · {paceLabel}
-                </FieldLegend>
-                <FieldGroup className={styles.paceFields}>
-                  {(
-                    [
-                      ["paceMinutes", "minutes", state.paceMinutes, "numeric"],
-                      ["paceSeconds", "seconds", state.paceSeconds, "decimal"],
-                    ] as const
-                  ).map(([key, label, value, mode]) => (
-                    <Field
-                      key={key}
-                      data-invalid={paceInvalid || undefined}
-                      className="gap-2"
-                    >
-                      <FieldLabel htmlFor={`pace-${key}`}>
-                        {t(`inputs.pace.${label}`)}
-                      </FieldLabel>
-                      <Input
-                        id={`pace-${key}`}
-                        inputMode={mode}
-                        aria-invalid={paceInvalid || undefined}
-                        aria-describedby={
-                          paceInvalid ? "pace-input-error" : undefined
-                        }
-                        placeholder="00"
-                        value={value}
-                        onChange={(event) =>
-                          edit({ [key]: event.target.value })
-                        }
-                      />
-                    </Field>
-                  ))}
-                </FieldGroup>
-              </FieldSet>
-            ) : null}
-            {fieldInvalid || unusable ? (
-              <FieldError id="pace-input-error" role={undefined}>
-                {t(fieldInvalid ? "invalid" : "unusable")}
-              </FieldError>
-            ) : null}
-          </FieldGroup>
-          <div className={styles.formUtilities}>
-            <ToolActionButton
-              intent="quiet"
-              type="button"
-              onClick={() => {
-                setState({ ...PACE_CALCULATOR_EXAMPLE });
-                setShareError(false);
-                setShareCopied(false);
-              }}
-            >
-              {t("example.action")}
-            </ToolActionButton>
-            <ToolActionButton
-              intent="quiet"
-              type="button"
-              onClick={() => {
-                setState({ ...EMPTY_PACE_CALCULATOR });
-                setShareError(false);
-                setShareCopied(false);
-              }}
-            >
-              {t("panel.reset")}
-            </ToolActionButton>
-          </div>
-          <ToolActionButton intent="primary" fullWidth type="submit">
+
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor="pace-paceMinutes">
+              {t("inputs.pace.minutes")}
+            </FieldLabel>
+            <PaceSelect
+              id="pace-paceMinutes"
+              label={t("inputs.pace.minutes")}
+              value={currentMinutesValue}
+              onValueChange={(value) =>
+                edit({
+                  paceMinutes: value,
+                  paceSeconds: String(displayPace.seconds).padStart(2, "0"),
+                })
+              }
+              options={minuteOptions}
+            />
+          </Field>
+
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor="pace-paceSeconds">
+              {t("inputs.pace.seconds")}
+            </FieldLabel>
+            <PaceSelect
+              id="pace-paceSeconds"
+              label={t("inputs.pace.seconds")}
+              value={currentSecondsValue}
+              onValueChange={(value) =>
+                edit({
+                  paceMinutes: String(displayPace.minutes),
+                  paceSeconds: value.padStart(2, "0"),
+                })
+              }
+              options={secondOptions}
+            />
+          </Field>
+
+          <Button type="submit" size="lg" className="w-full">
             {t("panel.calculate")}
-          </ToolActionButton>
-          <p className={styles.panelNote}>{t("panel.note")}</p>
+          </Button>
         </form>
-      </div>
-      <div className={styles.scoreWrap}>
-        <section
-          id="result"
-          aria-labelledby="pace-scorecard-title"
-          className={styles.poster}
-        >
-          <div className={styles.posterSheet}>
-            <div className={styles.posterBrand}>
-              <h2 id="pace-scorecard-title" className={styles.posterHeading}>
-                {t("scorecard.title")}
-              </h2>
-              <p className={styles.posterMark}>Trainingload.ai</p>
-            </div>
-            <div
-              className={styles.posterMain}
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              <div>
-                <p className={styles.eyebrow}>
-                  {t(`inputs.solveFor.options.${state.solveFor}`)}
-                </p>
-                <p
-                  className={styles.figure}
-                  data-wide={heroFigure != null && heroFigure.length > 5}
-                >
-                  <span className={styles.figureNumber}>{heroFigure}</span>
-                  {heroUnit ? (
-                    <span className={styles.figureUnit}>{heroUnit}</span>
-                  ) : null}
-                </p>
-                <p className={styles.method}>{t("scorecard.method")}</p>
-                {state.example && result ? (
-                  <p className={styles.posterHint}>{t("example.result")}</p>
-                ) : result ? null : (
-                  <p className={styles.posterHint}>{t("scorecard.empty")}</p>
-                )}
-              </div>
-              <dl className={styles.meta}>
-                <div>
-                  <dt>{t("scorecard.distance")}</dt>
-                  <dd>
-                    {result
-                      ? formatDistance(result.distanceKm, state.distanceUnit)
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("scorecard.time")}</dt>
-                  <dd>{result ? formatClock(result.timeSec) : "—"}</dd>
-                </div>
-                <div>
-                  <dt>{t("scorecard.units")}</dt>
-                  <dd>
-                    {distanceLabel} · {paceLabel}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </div>
+
+        <div id="result" className={styles.workspaceMain}>
           {result ? (
-            <dl className={styles.conversionSummary}>
-              {(
-                [
-                  ["perKm", formatPaceClock(result.secPerKm)],
-                  [
-                    "perMile",
-                    formatPaceClock(
-                      secPerKmToPace(result.secPerKm, "min_per_mi"),
-                    ),
-                  ],
-                  [
-                    "kmh",
-                    speedFormat.format(paceToSpeed(result.secPerKm, "km/h")!),
-                  ],
-                  [
-                    "mph",
-                    speedFormat.format(paceToSpeed(result.secPerKm, "mph")!),
-                  ],
-                ] as const
-              ).map(([key, value]) => (
-                <div key={key}>
-                  <dt>{t(`comparison.${key}`)}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-        </section>
-        <ToolResultActions
-          className="pace-share-actions"
-          leading={
             <>
-              <Button
-                variant="outline"
-                size="lg"
-                nativeButton={false}
-                render={<a href={`${prefix}/race-time-predictor`} />}
-              >
-                {t("scorecard.predict")}
-              </Button>
-            </>
-          }
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={onPrint}
-            disabled={!result}
-          >
-            <Printer data-icon="inline-start" aria-hidden />
-            {t("scorecard.print")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={() => void onShare()}
-            disabled={!result}
-          >
-            <Share2 data-icon="inline-start" aria-hidden />
-            {shareCopied ? t("scorecard.shareCopied") : t("scorecard.share")}
-          </Button>
-        </ToolResultActions>
-        {shareError ? (
-          <FieldError id="pace-input-error" role={undefined}>
-            {t("scorecard.shareError")}
-          </FieldError>
-        ) : null}
-      </div>
-      {result ? (
-        <div className={styles.resultBlock}>
-          <section
-            id="pace-comparison"
-            className={styles.comparison}
-            aria-labelledby="pace-comparison-title"
-          >
-            <div>
-              <h2 id="pace-comparison-title" className={styles.splitsTitle}>
-                {t("comparison.title")}
-              </h2>
-              <p className={styles.hint}>
-                {t("comparison.body", { unit: paceLabel })}
-              </p>
-            </div>
-            <p className={styles.tableHint}>{t("comparison.scrollHint")}</p>
-            <div
-              ref={comparisonRef}
-              className={styles.comparisonWrap}
-              role="region"
-              tabIndex={0}
-              aria-label={t("comparison.caption")}
-            >
-              <table className={`${styles.table} ${styles.comparisonTable}`}>
-                <caption className="sr-only">{t("comparison.caption")}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("comparison.race")}</th>
-                    {comparison.map((col) => (
-                      <th
-                        scope="col"
-                        key={col.offset}
-                        data-current-pace={col.offset === 0 ? true : undefined}
-                        className={
-                          col.offset === 0 ? styles.currentPace : undefined
-                        }
-                      >
-                        <span>{col.label}</span>
-                        <small>
-                          {col.offset === 0
-                            ? t("comparison.current")
-                            : t(
-                                col.offset < 0
-                                  ? "comparison.faster"
-                                  : "comparison.slower",
-                                { seconds: Math.abs(col.offset) },
-                              )}
-                        </small>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {RACE_PRESETS.map((race) => (
-                    <tr key={race}>
-                      <th scope="row">{t(`presets.${race}`)}</th>
-                      {comparison.map((col) => (
-                        <td
-                          key={col.offset}
-                          className={
-                            col.offset === 0 ? styles.currentPace : undefined
-                          }
-                        >
-                          {formatClock(col.times[race])}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className={styles.note}>{t("comparison.note")}</p>
-          </section>
-          <section
-            className={styles.splits}
-            aria-labelledby="pace-splits-title"
-          >
-            <div className={styles.splitsHead}>
-              <div>
-                <h2 id="pace-splits-title" className={styles.splitsTitle}>
-                  {t("chart.label")}
-                </h2>
-                <p className={styles.hint}>{t("chart.hint")}</p>
-              </div>
-              <div className={styles.splitControls}>
-                <PaceSelect
-                  label={t("chart.distance")}
-                  value={state.chart}
-                  onValueChange={(value) =>
-                    edit({ chart: value as PaceCalculatorState["chart"] })
-                  }
-                  options={[
-                    {
-                      value: "custom",
-                      label: `${t("chart.current")} · ${formatDistance(result.distanceKm, state.distanceUnit)}`,
-                    },
-                    ...RACE_PRESETS.map((key) => ({
-                      value: key,
-                      label: t(`presets.${key}`),
-                    })),
-                  ]}
-                />
-                <PaceSelect
-                  label={t("chart.unit")}
-                  value={state.distanceUnit}
-                  onValueChange={(value) =>
-                    switchDistanceUnit(value as DistanceUnit)
-                  }
-                  options={distanceOptions}
-                />
-              </div>
-            </div>
-            <div
-              className={styles.tableWrap}
-              role="region"
-              tabIndex={0}
-              aria-label={t("chart.caption")}
-            >
-              <table className={styles.table}>
-                <caption className="sr-only">{t("chart.caption")}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("chart.split")}</th>
-                    <th scope="col">{t("chart.segment")}</th>
-                    <th scope="col">{t("chart.elapsed")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {displayRows?.map((row) => (
-                    <tr
-                      key={`${row.label}-${row.distanceKm}`}
-                      className={row.isFinish ? styles.finish : undefined}
+              <div className={styles.tableTopBar}>
+                <div className={styles.tableTopHeading}>
+                  <h2
+                    id="pace-comparison-title"
+                    className={styles.splitsTitle}
+                  >
+                    {activeTab === "matrix"
+                      ? t("comparison.tabMatrix")
+                      : t("chart.label")}
+                  </h2>
+                  <p className={styles.inlineMetrics} aria-live="polite">
+                    <span>
+                      {formatPaceClock(result.secPerKm)} {t("comparison.perKm")}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span>
+                      {formatPaceClock(
+                        secPerKmToPace(result.secPerKm, "min_per_mi"),
+                      )}{" "}
+                      {t("comparison.perMile")}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span>
+                      {speedFormat.format(paceToSpeed(result.secPerKm, "km/h")!)}{" "}
+                      {t("comparison.kmh")}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span>
+                      {speedFormat.format(paceToSpeed(result.secPerKm, "mph")!)}{" "}
+                      {t("comparison.mph")}
+                    </span>
+                  </p>
+                </div>
+
+                <div className={styles.tableTopControls}>
+                  <div className={styles.viewTabs} role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "matrix"}
+                      className={styles.viewTab}
+                      data-active={activeTab === "matrix" || undefined}
+                      onClick={() => setActiveTab("matrix")}
                     >
-                      <th scope="row">
-                        {row.isFinish
-                          ? `${t("chart.finish")} · ${formatDistance(row.distanceKm, state.distanceUnit)}`
-                          : row.label}
-                      </th>
-                      <td>{formatClock(row.displaySplitSec)}</td>
-                      <td>{formatClock(row.displayElapsedSec)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      {t("comparison.tabMatrix")}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "splits"}
+                      className={styles.viewTab}
+                      data-active={activeTab === "splits" || undefined}
+                      onClick={() => setActiveTab("splits")}
+                    >
+                      {t("comparison.tabSplits")}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {activeTab === "matrix" && matrix ? (
+                <section
+                  id="pace-comparison"
+                  className={styles.matrixSection}
+                  aria-labelledby="pace-comparison-title"
+                >
+                  <div
+                    ref={matrixRef}
+                    className={styles.matrixWrap}
+                    role="region"
+                    tabIndex={0}
+                    aria-label={t("comparison.caption")}
+                  >
+                    <table className={`${styles.table} ${styles.matrixTable}`}>
+                      <caption className="sr-only">
+                        {t("comparison.caption")}
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">{t("comparison.race")}</th>
+                          {matrix.columns.map((col) => (
+                            <th
+                              scope="col"
+                              key={col.offset}
+                              data-current-pace={
+                                col.offset === 0 ? true : undefined
+                              }
+                              className={
+                                col.offset === 0
+                                  ? styles.currentPace
+                                  : undefined
+                              }
+                            >
+                              {col.label}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {matrix.rows.map((row) => (
+                          <tr
+                            key={row.id}
+                            className={
+                              row.isMilestone ? styles.milestoneRow : undefined
+                            }
+                          >
+                            <th scope="row">
+                              {milestoneLabel(row.milestoneKey, row.label)}
+                            </th>
+                            {row.times.map((sec, idx) => {
+                              const col = matrix.columns[idx];
+                              return (
+                                <td
+                                  key={`${row.id}-${col.offset}`}
+                                  className={
+                                    col.offset === 0
+                                      ? styles.currentPace
+                                      : undefined
+                                  }
+                                >
+                                  {formatClock(sec)}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              ) : (
+                <section
+                  id="splits"
+                  className={styles.splits}
+                  aria-labelledby="pace-comparison-title"
+                >
+                  <div className={styles.strategyBar}>
+                    <div className={styles.strategyHeader}>
+                      <div className={styles.strategyTitleGroup}>
+                        <label
+                          htmlFor="pace-split-strategy"
+                          className={styles.strategyLabel}
+                        >
+                          {t("chart.strategy.label")}
+                        </label>
+                        <span className={styles.strategyBadge}>
+                          {splitStrategy === 0
+                            ? t("chart.strategy.even")
+                            : splitStrategy < 0
+                              ? t("chart.strategy.negative", {
+                                  percent: Math.abs(splitStrategy),
+                                })
+                              : t("chart.strategy.positive", {
+                                  percent: splitStrategy,
+                                })}
+                        </span>
+                      </div>
+                      <div className={styles.splitDistanceSelect}>
+                        <PaceSelect
+                          label={t("chart.distance")}
+                          value={
+                            state.chart === "custom" ? "half" : state.chart
+                          }
+                          onValueChange={(value) =>
+                            edit({
+                              chart: value as PaceCalculatorState["chart"],
+                            })
+                          }
+                          options={RACE_PRESETS.map((key) => ({
+                            value: key,
+                            label: t(`presets.${key}`),
+                          }))}
+                        />
+                      </div>
+                    </div>
+                    {showSplitStrategy ? (
+                      <div className={styles.strategyControls}>
+                        <input
+                          id="pace-split-strategy"
+                          type="range"
+                          min={MIN_SPLIT_STRATEGY_PERCENT}
+                          max={MAX_SPLIT_STRATEGY_PERCENT}
+                          step={0.5}
+                          value={splitStrategy}
+                          onChange={(event) =>
+                            edit({
+                              splitStrategy: clampSplitStrategy(
+                                Number(event.target.value),
+                              ),
+                            })
+                          }
+                          className={styles.strategyRange}
+                          aria-label={t("chart.strategy.label")}
+                        />
+                        <p className={styles.strategySummary}>
+                          {splitStrategy === 0
+                            ? t("chart.hint")
+                            : splitStrategy < 0
+                              ? t("chart.strategy.negativeSummary", {
+                                  percent: Math.abs(splitStrategy),
+                                })
+                              : t("chart.strategy.positiveSummary", {
+                                  percent: splitStrategy,
+                                })}
+                        </p>
+                      </div>
+                    ) : null}
+                    <div className={styles.strategyFooter}>
+                      {showSplitStrategy ? (
+                        <div className={styles.strategyPresets}>
+                          {(
+                            [
+                              [-2, t("chart.strategy.presetNegative")],
+                              [0, t("chart.strategy.presetEven")],
+                              [2, t("chart.strategy.presetPositive")],
+                            ] as const
+                          ).map(([value, label]) => (
+                            <button
+                              key={value}
+                              type="button"
+                              className={styles.strategyPresetBtn}
+                              data-active={splitStrategy === value || undefined}
+                              onClick={() => edit({ splitStrategy: value })}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                      <PaceBandExporter
+                        raceLabel={
+                          state.chart === "custom"
+                            ? formatDistance(
+                                result.distanceKm,
+                                state.distanceUnit,
+                              )
+                            : t(`presets.${state.chart}`)
+                        }
+                        finishTime={formatClock(
+                          displayRows?.[displayRows.length - 1]
+                            ?.displayElapsedSec ?? result.timeSec,
+                        )}
+                        avgPaceLabel={`${formatPaceClock(
+                          secPerKmToPace(result.secPerKm, state.paceUnit),
+                        )} ${paceLabel}`}
+                        strategyLabel={
+                          splitStrategy === 0
+                            ? t("chart.strategy.even")
+                            : splitStrategy < 0
+                              ? t("chart.strategy.negative", {
+                                  percent: Math.abs(splitStrategy),
+                                })
+                              : t("chart.strategy.positive", {
+                                  percent: splitStrategy,
+                                })
+                        }
+                        rows={displayRows}
+                        fileSlug={state.chart}
+                        labels={{
+                          downloadPng: t("chart.band.downloadPng"),
+                          printBand: t("chart.band.printBand"),
+                          bandTitle: t("chart.band.title"),
+                          checkpoint: t("chart.split"),
+                          split: t("chart.segment"),
+                          elapsed: t("chart.elapsed"),
+                          finish: t("chart.finish"),
+                          cutLine: t("chart.band.cutLine"),
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div
+                    className={styles.tableWrap}
+                    role="region"
+                    tabIndex={0}
+                    aria-label={t("chart.caption")}
+                  >
+                    <table className={styles.table}>
+                      <caption className="sr-only">{t("chart.caption")}</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">{t("chart.split")}</th>
+                          <th scope="col">{t("chart.segment")}</th>
+                          <th scope="col">{t("chart.elapsed")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {displayRows?.map((row) => (
+                          <tr
+                            key={`${row.label}-${row.distanceKm}`}
+                            className={row.isFinish ? styles.finish : undefined}
+                          >
+                            <th scope="row">
+                              {row.isFinish
+                                ? `${t("chart.finish")} · ${formatDistance(row.distanceKm, state.distanceUnit)}`
+                                : row.label}
+                            </th>
+                            <td>{formatClock(row.displaySplitSec)}</td>
+                            <td>{formatClock(row.displayElapsedSec)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              <div className={styles.workspaceFooterActions}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={buildVdotCalculatorHref(
+                        prefix,
+                        result,
+                        state.distanceUnit,
+                      )}
+                    />
+                  }
+                >
+                  {t("scorecard.vdot")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={
+                    <a href={buildRacePredictorHref(prefix, state, result)} />
+                  }
+                >
+                  {t("scorecard.predict")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onPrint}
+                  disabled={!result}
+                >
+                  <Printer data-icon="inline-start" aria-hidden />
+                  {t("scorecard.print")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void onShare()}
+                  disabled={!result}
+                >
+                  <Share2 data-icon="inline-start" aria-hidden />
+                  {shareCopied
+                    ? t("scorecard.shareCopied")
+                    : t("scorecard.share")}
+                </Button>
+              </div>
+              {shareError ? (
+                <FieldError id="pace-input-error" role={undefined}>
+                  {t("scorecard.shareError")}
+                </FieldError>
+              ) : null}
+            </>
+          ) : (
+            <div className={styles.emptyWorkspace}>
+              <p>{t("scorecard.empty")}</p>
             </div>
-            {state.example ? (
-              <p className={styles.hint}>{t("example.chart")}</p>
-            ) : null}
-          </section>
+          )}
         </div>
-      ) : null}
+      </div>
       <div id="method" className={styles.methodSlot}>
         {method}
       </div>

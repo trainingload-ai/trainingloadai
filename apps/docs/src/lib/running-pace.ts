@@ -44,11 +44,30 @@ export type PaceCalculatorState = {
   paceMinutes: string;
   paceSeconds: string;
   chart: RacePreset | "custom";
+  /** Split pacing strategy percentage (-5 = negative split, 0 = even, +5 = positive). */
+  splitStrategy: number;
   /** True only after an explicit example request that still matches the sample. */
   example: boolean;
 };
 
-/** Open state: a common race preset, with time and pace left blank. */
+/** Default prefilled state: 5:00 min/km pace so the finish-time matrix opens immediately. */
+export const DEFAULT_PACE_CALCULATOR: PaceCalculatorState = {
+  solveFor: "time",
+  preset: "half",
+  distanceUnit: "km",
+  paceUnit: "min_per_km",
+  distanceText: "",
+  hours: "",
+  minutes: "",
+  seconds: "",
+  paceMinutes: "5",
+  paceSeconds: "00",
+  chart: "half",
+  splitStrategy: 0,
+  example: false,
+};
+
+/** Cleared state used when the user explicitly clicks Reset. */
 export const EMPTY_PACE_CALCULATOR: PaceCalculatorState = {
   solveFor: "pace",
   preset: "5k",
@@ -61,6 +80,7 @@ export const EMPTY_PACE_CALCULATOR: PaceCalculatorState = {
   paceMinutes: "",
   paceSeconds: "",
   chart: "5k",
+  splitStrategy: 0,
   example: false,
 };
 
@@ -77,8 +97,21 @@ export const PACE_CALCULATOR_EXAMPLE: PaceCalculatorState = {
   paceMinutes: "5",
   paceSeconds: "00",
   chart: "5k",
+  splitStrategy: 0,
   example: true,
 };
+
+export const MIN_SPLIT_STRATEGY_PERCENT = -5;
+export const MAX_SPLIT_STRATEGY_PERCENT = 5;
+
+export function clampSplitStrategy(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const clamped = Math.min(
+    MAX_SPLIT_STRATEGY_PERCENT,
+    Math.max(MIN_SPLIT_STRATEGY_PERCENT, value),
+  );
+  return Math.round(clamped * 2) / 2;
+}
 
 const MAX_DISTANCE_KM = 500;
 const MAX_TIME_SEC = 48 * 3600;
@@ -188,10 +221,12 @@ export function isValidDistanceKm(km: number): boolean {
 }
 
 export function isValidPaceSecPerKm(secPerKm: number): boolean {
+  // Unit conversion can land one floating-point step beyond an exact boundary.
+  const tolerance = Number.EPSILON * MAX_PACE_SEC_PER_KM;
   return (
     Number.isFinite(secPerKm) &&
-    secPerKm >= MIN_PACE_SEC_PER_KM &&
-    secPerKm <= MAX_PACE_SEC_PER_KM
+    secPerKm >= MIN_PACE_SEC_PER_KM - tolerance &&
+    secPerKm <= MAX_PACE_SEC_PER_KM + tolerance
   );
 }
 
@@ -283,6 +318,37 @@ export function calculatePace(state: PaceCalculatorState): PaceResult | null {
   return null;
 }
 
+/** Unit changes preserve the calculation, including fractional pace seconds. */
+export function changePaceUnit(
+  state: PaceCalculatorState,
+  paceUnit: PaceUnit,
+): PaceCalculatorState {
+  if (paceUnit === state.paceUnit) return state;
+  const distanceUnit: DistanceUnit = paceUnit === "min_per_mi" ? "mi" : "km";
+  const pace = convertPaceParts(
+    {
+      minutes: Number(state.paceMinutes || 0),
+      seconds: Number(state.paceSeconds || 0),
+    },
+    state.paceUnit,
+    paceUnit,
+  );
+  return {
+    ...state,
+    paceUnit,
+    distanceUnit,
+    distanceText:
+      convertDistanceText(state.distanceText, state.distanceUnit, distanceUnit) ??
+      state.distanceText,
+    ...(pace
+      ? {
+          paceMinutes: String(pace.minutes),
+          paceSeconds: String(pace.seconds).padStart(2, "0"),
+        }
+      : {}),
+  };
+}
+
 /** Switching the unknown keeps the last valid calculation as the new inputs. */
 export function changePaceSolveFor(
   state: PaceCalculatorState,
@@ -318,6 +384,139 @@ export function changePaceSolveFor(
     paceMinutes: String(pace.minutes),
     paceSeconds: `${pace.seconds < 10 ? "0" : ""}${pace.seconds}`,
   };
+}
+
+export type PaceMatrixColumn = {
+  offset: number;
+  label: string;
+  secPerKm: number;
+};
+
+export type PaceMatrixRow = {
+  id: string;
+  label: string;
+  distanceKm: number;
+  milestoneKey?: "5k" | "10k" | "15k" | "half" | "marathon";
+  isMilestone: boolean;
+  times: number[];
+};
+
+export type PaceMatrix = {
+  columns: PaceMatrixColumn[];
+  rows: PaceMatrixRow[];
+};
+
+/**
+ * Build a Runna-style distance x nearby-pace matrix (-10s, -5s, current, +5s, +10s)
+ * from 1 km to Marathon (or 1 mi to 26.2 mi), highlighting key race milestones.
+ */
+export function buildPaceMatrix(
+  secPerKm: number,
+  paceUnit: PaceUnit,
+  distanceUnit: DistanceUnit,
+): PaceMatrix | null {
+  if (!isValidPaceSecPerKm(secPerKm)) return null;
+  const current = secPerKmToPace(secPerKm, paceUnit);
+  const unitSuffix = paceUnit === "min_per_mi" ? "/mi" : "/km";
+  const columns: PaceMatrixColumn[] = [-10, -5, 0, 5, 10].flatMap((offset) => {
+    const candidate = paceToSecPerKm(current + offset, paceUnit);
+    if (!isValidPaceSecPerKm(candidate)) return [];
+    return [
+      {
+        offset,
+        label: `${formatPaceClock(current + offset)}${unitSuffix}`,
+        secPerKm: candidate,
+      },
+    ];
+  });
+  if (columns.length === 0) return null;
+
+  type CheckPoint = {
+    id: string;
+    label: string;
+    distanceKm: number;
+    milestoneKey?: "5k" | "10k" | "15k" | "half" | "marathon";
+    isMilestone: boolean;
+  };
+
+  const checkpoints: CheckPoint[] = [];
+  if (distanceUnit === "km") {
+    for (let km = 1; km <= 42; km += 1) {
+      const milestoneKey =
+        km === 5 ? "5k" : km === 10 ? "10k" : km === 15 ? "15k" : undefined;
+      checkpoints.push({
+        id: `km-${km}`,
+        label: milestoneKey ? `${km}K` : `${km} km`,
+        distanceKm: km,
+        milestoneKey,
+        isMilestone: Boolean(milestoneKey),
+      });
+      if (km === 21) {
+        checkpoints.push({
+          id: "half",
+          label: "Half Marathon",
+          distanceKm: RACE_DISTANCES_KM.half,
+          milestoneKey: "half",
+          isMilestone: true,
+        });
+      }
+    }
+    checkpoints.push({
+      id: "marathon",
+      label: "Marathon",
+      distanceKm: RACE_DISTANCES_KM.marathon,
+      milestoneKey: "marathon",
+      isMilestone: true,
+    });
+  } else {
+    for (let mi = 1; mi <= 26; mi += 1) {
+      checkpoints.push({
+        id: `mi-${mi}`,
+        label: `${mi} mi`,
+        distanceKm: mi * KM_PER_MILE,
+        isMilestone: false,
+      });
+      if (mi === 3) {
+        checkpoints.push({
+          id: "5k",
+          label: "5K (3.11 mi)",
+          distanceKm: RACE_DISTANCES_KM["5k"],
+          milestoneKey: "5k",
+          isMilestone: true,
+        });
+      } else if (mi === 6) {
+        checkpoints.push({
+          id: "10k",
+          label: "10K (6.21 mi)",
+          distanceKm: RACE_DISTANCES_KM["10k"],
+          milestoneKey: "10k",
+          isMilestone: true,
+        });
+      } else if (mi === 13) {
+        checkpoints.push({
+          id: "half",
+          label: "Half Marathon",
+          distanceKm: RACE_DISTANCES_KM.half,
+          milestoneKey: "half",
+          isMilestone: true,
+        });
+      }
+    }
+    checkpoints.push({
+      id: "marathon",
+      label: "Marathon",
+      distanceKm: RACE_DISTANCES_KM.marathon,
+      milestoneKey: "marathon",
+      isMilestone: true,
+    });
+  }
+
+  const rows: PaceMatrixRow[] = checkpoints.map((point) => ({
+    ...point,
+    times: columns.map((col) => col.secPerKm * point.distanceKm),
+  }));
+
+  return { columns, rows };
 }
 
 export function buildPaceComparison(secPerKm: number, unit: PaceUnit) {
@@ -394,14 +593,23 @@ export function buildSplitChart({
   distanceKm,
   paceSecPerKm,
   unit,
+  splitStrategyPercent = 0,
 }: {
   distanceKm: number;
   paceSecPerKm: number;
   unit: DistanceUnit;
+  /** Negative values = negative split (start slower, finish faster); positive = positive split. */
+  splitStrategyPercent?: number;
 }): SplitRow[] | null {
   if (!isValidDistanceKm(distanceKm) || !isValidPaceSecPerKm(paceSecPerKm)) {
     return null;
   }
+
+  const strategy = clampSplitStrategy(splitStrategyPercent) / 100;
+  // Integrate linear instantaneous pace p(x) = paceAvg * (1 - s * (1 - 2x / D))
+  // so elapsed(D) = paceAvg * D is preserved exactly with zero finish drift.
+  const elapsedAt = (markKm: number) =>
+    paceSecPerKm * ((1 - strategy) * markKm + (strategy / distanceKm) * markKm * markKm);
 
   const stepKm = splitStepKm(unit);
   const rows: SplitRow[] = [];
@@ -414,7 +622,7 @@ export function buildSplitChart({
   for (let i = 1; i <= maxMarks; i += 1) {
     const markKm = i * stepKm;
     if (markKm >= distanceKm - 1e-6) break;
-    const elapsedSec = paceSecPerKm * markKm;
+    const elapsedSec = elapsedAt(markKm);
     rows.push({
       label: unit === "mi" ? `${i} mi` : `${i} km`,
       distanceKm: markKm,
@@ -462,6 +670,7 @@ const PACE_QUERY_KEYS = [
   "unit",
   "pu",
   "chart",
+  "split",
   "h",
   "m",
   "s",
@@ -495,6 +704,15 @@ export function cleanSeconds(value: string): string {
   return `${whole}${frac}`;
 }
 
+function readSplitStrategy(value: string | null): number | null {
+  if (value == null) return null;
+  const trimmed = value.trim();
+  if (!trimmed || !/^[+-]?\d+(\.\d+)?$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed)) return null;
+  return clampSplitStrategy(parsed);
+}
+
 function samePaceInputs(
   left: PaceCalculatorState,
   right: PaceCalculatorState,
@@ -510,12 +728,17 @@ function samePaceInputs(
     left.seconds === right.seconds &&
     left.paceMinutes === right.paceMinutes &&
     left.paceSeconds === right.paceSeconds &&
-    left.chart === right.chart
+    left.chart === right.chart &&
+    left.splitStrategy === right.splitStrategy
   );
 }
 
-function isBlankPaceState(state: PaceCalculatorState): boolean {
-  return !state.example && samePaceInputs(state, EMPTY_PACE_CALCULATOR);
+function isDefaultOrBlankPaceState(state: PaceCalculatorState): boolean {
+  return (
+    !state.example &&
+    (samePaceInputs(state, DEFAULT_PACE_CALCULATOR) ||
+      samePaceInputs(state, EMPTY_PACE_CALCULATOR))
+  );
 }
 
 function cleanDistanceText(value: string): string {
@@ -569,14 +792,15 @@ function readPaceUnit(value: string | null): PaceUnit | null {
 
 /**
  * Restore a shared calculator link.
- * A blank URL stays empty. `example=1` restores the sample only when the
- * other fields still match it. Present keys win, including an explicit empty part.
+ * A blank URL opens with the default Half Marathon 2:00:00 prefill so visitors
+ * see instant results. `example=1` restores the 5K sample only when other
+ * fields still match it. Present keys win, including an explicit empty part.
  */
 export function paceStateFromParams(
   read: (key: string) => string | null,
   totalLength = 0,
 ): PaceCalculatorState {
-  if (totalLength > MAX_QUERY_LENGTH) return { ...EMPTY_PACE_CALCULATOR };
+  if (totalLength > MAX_QUERY_LENGTH) return { ...DEFAULT_PACE_CALCULATOR };
 
   const raw = (key: string) => {
     const value = read(key);
@@ -585,7 +809,7 @@ export function paceStateFromParams(
   };
 
   const present = PACE_QUERY_KEYS.some((key) => raw(key) != null);
-  if (!present) return { ...EMPTY_PACE_CALCULATOR };
+  if (!present) return { ...DEFAULT_PACE_CALCULATOR };
 
   const exampleRequested = raw("example") === "1";
   const base: PaceCalculatorState = exampleRequested
@@ -597,6 +821,14 @@ export function paceStateFromParams(
   const distanceUnit = readDistanceUnit(raw("unit"));
   const paceUnit = readPaceUnit(raw("pu"));
   const chart = readChart(raw("chart"));
+  const splitStrategy = readSplitStrategy(raw("split"));
+
+  const distance = raw("d");
+  const hours = raw("h");
+  const minutes = raw("m");
+  const seconds = raw("s");
+  const paceMinutes = raw("pm");
+  const paceSeconds = raw("ps");
 
   const next: PaceCalculatorState = {
     ...base,
@@ -605,21 +837,21 @@ export function paceStateFromParams(
     ...(distanceUnit ? { distanceUnit } : {}),
     ...(paceUnit ? { paceUnit } : {}),
     ...(chart ? { chart } : {}),
+    ...(splitStrategy != null ? { splitStrategy } : {}),
     example: false,
   };
 
-  const distance = raw("d");
   if (distance != null) next.distanceText = cleanDistanceText(distance);
-  const hours = raw("h");
   if (hours != null) next.hours = cleanInt(hours, 2);
-  const minutes = raw("m");
   if (minutes != null) next.minutes = cleanInt(minutes, 2);
-  const seconds = raw("s");
   if (seconds != null) next.seconds = cleanSeconds(seconds);
-  const paceMinutes = raw("pm");
   if (paceMinutes != null) next.paceMinutes = cleanInt(paceMinutes, 2);
-  const paceSeconds = raw("ps");
   if (paceSeconds != null) next.paceSeconds = cleanSeconds(paceSeconds);
+
+  // If every provided parameter sanitized away to nothing, fall back cleanly to default.
+  if (!exampleRequested && samePaceInputs(next, EMPTY_PACE_CALCULATOR)) {
+    return { ...DEFAULT_PACE_CALCULATOR };
+  }
 
   next.example =
     exampleRequested && samePaceInputs(next, PACE_CALCULATOR_EXAMPLE);
@@ -639,9 +871,8 @@ function paceUnitParam(unit: PaceUnit): string {
 }
 
 /**
- * Encode solve-for, inputs, units, race preset, and chart selection.
- * A blank calculator clears this page's parameters. The explicit example
- * compacts to `example=1`. Share mode writes every field.
+ * Encode solve-for, inputs, units, race preset, split strategy, and chart selection.
+ * Default prefilled or blank states keep the URL clean unless full share mode is requested.
  */
 export function buildPaceCalculatorSearch(
   currentSearch: string,
@@ -651,12 +882,12 @@ export function buildPaceCalculatorSearch(
   const params = searchParamsFrom(currentSearch);
   for (const key of PACE_QUERY_KEYS) params.delete(key);
 
-  if (isBlankPaceState(state)) {
+  const full = options?.full === true;
+  if (!full && isDefaultOrBlankPaceState(state)) {
     const query = params.toString();
     return query ? `?${query}` : "";
   }
 
-  const full = options?.full === true;
   if (
     !full &&
     state.example &&
@@ -668,12 +899,14 @@ export function buildPaceCalculatorSearch(
   }
 
   const blank = EMPTY_PACE_CALCULATOR;
+  const splitValue = String(clampSplitStrategy(state.splitStrategy));
   const fields: Array<[string, string, string]> = [
     ["solve", state.solveFor, blank.solveFor],
     ["race", state.preset, blank.preset],
     ["unit", state.distanceUnit, blank.distanceUnit],
     ["pu", paceUnitParam(state.paceUnit), "km"],
     ["chart", state.chart, blank.chart],
+    ["split", splitValue, "0"],
     ["h", cleanInt(state.hours, 2), ""],
     ["m", cleanInt(state.minutes, 2), ""],
     ["s", cleanSeconds(state.seconds), ""],
@@ -693,4 +926,48 @@ export function buildPaceCalculatorSearch(
 
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+/** Build a deep link to /vdot-calculator carrying the solved distance, time, and unit. */
+export function buildVdotCalculatorHref(
+  prefix: string,
+  result: PaceResult | null,
+  distanceUnit: DistanceUnit,
+): string {
+  if (!result) return `${prefix}/vdot-calculator`;
+  const params = new URLSearchParams({
+    d: String(Math.round(result.distanceKm * 1000)),
+    t: String(Math.round(result.timeSec)),
+    unit: distanceUnit,
+  });
+  return `${prefix}/vdot-calculator?${params.toString()}`;
+}
+
+/** Build a deep link to /race-time-predictor carrying the solved distance and finish time. */
+export function buildRacePredictorHref(
+  prefix: string,
+  state: PaceCalculatorState,
+  result: PaceResult | null,
+): string {
+  if (!result) return `${prefix}/race-time-predictor`;
+  const timeParts = secondsToTimeParts(result.timeSec);
+  const matchedPreset = (
+    Object.entries(RACE_DISTANCES_KM) as Array<[RacePreset, number]>
+  ).find(([, km]) => Math.abs(km - result.distanceKm) < 0.01)?.[0];
+  const race = matchedPreset ?? "custom";
+  const params = new URLSearchParams({
+    mode: "race",
+    race,
+    unit: state.distanceUnit,
+    h: String(timeParts.hours),
+    m: String(timeParts.minutes).padStart(2, "0"),
+    s: String(timeParts.seconds).padStart(2, "0"),
+  });
+  if (race === "custom") {
+    params.set(
+      "d",
+      String(Number(kmToDistance(result.distanceKm, state.distanceUnit).toFixed(3))),
+    );
+  }
+  return `${prefix}/race-time-predictor?${params.toString()}`;
 }
