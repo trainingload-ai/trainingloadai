@@ -1,5 +1,4 @@
-import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
-import { ProductPreview } from "@/components/calculators/product-preview";
+import { ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
@@ -111,7 +110,84 @@ export default async function RunningPaceCalculatorPage({
     namespace: "runningPaceCalculator.jsonLd",
   });
 
+  type RichFaqItem = {
+    question: string;
+    answer: string;
+    bullets?: string[];
+    link?: { label: string; href: string };
+  };
   const pageFaq = normalizeFaqItems(tPage.raw("faq"));
+  const rawFaqGroups = tPage.raw("faqGroups");
+  const faqGroups: Array<{
+    id: string;
+    title: string;
+    items: RichFaqItem[];
+  }> = Array.isArray(rawFaqGroups)
+    ? rawFaqGroups
+        .filter(
+          (group): group is { id: string; title: string; items: unknown } =>
+            Boolean(group) &&
+            typeof group === "object" &&
+            typeof (group as { id?: unknown }).id === "string" &&
+            typeof (group as { title?: unknown }).title === "string",
+        )
+        .map((group) => {
+          const items = Array.isArray(group.items)
+            ? group.items
+                .filter(
+                  (item): item is Record<string, unknown> =>
+                    Boolean(item) &&
+                    typeof item === "object" &&
+                    typeof (item as { question?: unknown }).question ===
+                      "string" &&
+                    typeof (item as { answer?: unknown }).answer === "string",
+                )
+                .map((item) => {
+                  const bullets = Array.isArray(item.bullets)
+                    ? item.bullets.filter(
+                        (b): b is string =>
+                          typeof b === "string" && b.trim().length > 0,
+                      )
+                    : undefined;
+                  const rawLink = item.link;
+                  const link =
+                    rawLink &&
+                    typeof rawLink === "object" &&
+                    typeof (rawLink as { label?: unknown }).label ===
+                      "string" &&
+                    typeof (rawLink as { href?: unknown }).href === "string"
+                      ? {
+                          label: (rawLink as { label: string }).label,
+                          href: (rawLink as { href: string }).href,
+                        }
+                      : undefined;
+                  return {
+                    question: (item.question as string).trim(),
+                    answer: (item.answer as string).trim(),
+                    ...(bullets && bullets.length > 0 ? { bullets } : {}),
+                    ...(link ? { link } : {}),
+                  };
+                })
+            : [];
+          return {
+            id: group.id,
+            title: group.title,
+            items,
+          };
+        })
+        .filter((group) => group.items.length > 0)
+    : [];
+  const allFaqItems = [
+    ...pageFaq,
+    ...faqGroups.flatMap((group) =>
+      group.items.map((item) => ({
+        question: item.question,
+        answer: item.bullets?.length
+          ? `${item.answer} ${item.bullets.join(" ")}`
+          : item.answer,
+      })),
+    ),
+  ];
   const ui = tPage.raw("ui") as {
     badge: string;
     primary: string;
@@ -172,7 +248,7 @@ export default async function RunningPaceCalculatorPage({
     }),
     faqPageSchema({
       id: schemaId(pageUrl, "faq"),
-      mainEntity: normalizeSchemaFaqItems(pageFaq),
+      mainEntity: normalizeSchemaFaqItems(allFaqItems),
     }),
   ]);
 
@@ -219,57 +295,10 @@ export default async function RunningPaceCalculatorPage({
             lang={lang}
             method={method}
             hero={
-              <div key="pace-hero">
-                <p className={styles.kicker}>{ui.badge}</p>
+              <header key="pace-hero" className={styles.compactHeader}>
                 <h1 className={styles.heroTitle}>{tPage("title")}</h1>
                 <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                {proof.length > 0 ? (
-                  <p className={styles.proof}>
-                    {proof.map((item, index) => (
-                      <span key={item}>
-                        {index > 0 ? (
-                          <span className={styles.dot}> · </span>
-                        ) : null}
-                        {item}
-                      </span>
-                    ))}
-                  </p>
-                ) : null}
-                <div className={styles.heroActions}>
-                  <a className={styles.heroLink} href="#calculator">
-                    {ui.primary}
-                  </a>
-                  <a
-                    className={styles.heroLinkQuiet}
-                    href={`${prefix}/docs/metrics/pace/zones`}
-                  >
-                    {ui.docs}
-                  </a>
-                </div>
-                <ProductPreview
-                  lang={lang}
-                  title={tPage("heroProduct.title")}
-                  body={tPage("heroProduct.body")}
-                  cta={tPage("heroProduct.cta")}
-                  href={`${prefix}/marathon-training-plan`}
-                />
-                <nav aria-label={ui.onThisPage} className={styles.jumpList}>
-                  {(
-                    [
-                      ["#calculator", ui.jump.calculator],
-                      ["#result", ui.jump.scorecard],
-                      ["#race-pace-charts", ui.jump.charts],
-                      ["#pace-conversion", ui.jump.conversion],
-                      ["#what-is-running-pace", ui.jump.definition],
-                      ["#faq", ui.jump.faq],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
+              </header>
             }
           />
         </div>
@@ -278,15 +307,76 @@ export default async function RunningPaceCalculatorPage({
         <div className={styles.stack}>
           <section id="faq" className={styles.section}>
             <h2 className={styles.sectionTitle}>{tPage("faqTitle")}</h2>
-            <ToolFaqList>
-              {pageFaq.map((item) => (
-                <ToolFaqItem key={item.question} question={item.question}>
-                  {item.answer.split(/\n\n+/).map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
+            <div className={styles.faqGroups}>
+              <div id="faq-general" className={styles.faqGroup}>
+                <h3 className={styles.faqGroupTitle}>
+                  {tPage("faqGeneralTitle")}
+                </h3>
+                <div className={styles.faqTwoCol}>
+                  {pageFaq.map((item) => (
+                    <ToolFaqItem
+                      key={item.question}
+                      question={
+                        <h4 className={styles.faqQuestionHeading}>
+                          {item.question}
+                        </h4>
+                      }
+                    >
+                      {item.answer.split(/\n\n+/).map((paragraph) => (
+                        <p key={paragraph}>{paragraph}</p>
+                      ))}
+                    </ToolFaqItem>
                   ))}
-                </ToolFaqItem>
+                </div>
+              </div>
+              {faqGroups.map((group) => (
+                <div
+                  key={group.id}
+                  id={`faq-${group.id}`}
+                  className={styles.faqGroup}
+                >
+                  <h3 className={styles.faqGroupTitle}>{group.title}</h3>
+                  <div className={styles.faqTwoCol}>
+                    {group.items.map((item) => (
+                      <ToolFaqItem
+                        key={item.question}
+                        question={
+                          <h4 className={styles.faqQuestionHeading}>
+                            {item.question}
+                          </h4>
+                        }
+                      >
+                        {item.answer.split(/\n\n+/).map((paragraph) => (
+                          <p key={paragraph}>{paragraph}</p>
+                        ))}
+                        {item.bullets ? (
+                          <ul className={styles.faqBulletList}>
+                            {item.bullets.map((bullet) => (
+                              <li key={bullet}>{bullet}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        {item.link ? (
+                          <p className={styles.faqInlineCta}>
+                            <TrackedLink
+                              href={`${prefix}${item.link.href}`}
+                              eventName="related_tool_clicked"
+                              eventProperties={{
+                                href: `${prefix}${item.link.href}`,
+                                label: item.link.label,
+                                location: "faq_inline_link",
+                              }}
+                            >
+                              {item.link.label} →
+                            </TrackedLink>
+                          </p>
+                        ) : null}
+                      </ToolFaqItem>
+                    ))}
+                  </div>
+                </div>
               ))}
-            </ToolFaqList>
+            </div>
           </section>
 
           <section id="related" className={styles.section}>

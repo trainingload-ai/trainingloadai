@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  EMPTY_PACE_CALCULATOR,
+  DEFAULT_PACE_CALCULATOR,
   PACE_CALCULATOR_EXAMPLE,
 } from "@/lib/running-pace";
 import { readPaceCalculatorInputs } from "./share-inputs";
@@ -13,6 +13,7 @@ describe("running pace shared inputs", () => {
       unit: "mi",
       pu: "mi",
       chart: "half",
+      split: "-2",
       h: "3",
       m: "30",
       s: "00",
@@ -29,10 +30,11 @@ describe("running pace shared inputs", () => {
     expect(restored.hours).toBe("3");
     expect(restored.minutes).toBe("30");
     expect(restored.chart).toBe("half");
+    expect(restored.splitStrategy).toBe(-2);
   });
 
-  it("loads the labeled example only from example=1", () => {
-    expect(readPaceCalculatorInputs({})).toEqual(EMPTY_PACE_CALCULATOR);
+  it("opens with default Half Marathon 2:00:00 prefill and loads example on example=1", () => {
+    expect(readPaceCalculatorInputs({})).toEqual(DEFAULT_PACE_CALCULATOR);
     expect(readPaceCalculatorInputs({ example: "1" })).toEqual(
       PACE_CALCULATOR_EXAMPLE,
     );
@@ -45,12 +47,12 @@ describe("running pace shared inputs", () => {
         m: "NaN",
         d: "x".repeat(33),
       }),
-    ).toEqual(EMPTY_PACE_CALCULATOR);
+    ).toEqual(DEFAULT_PACE_CALCULATOR);
     expect(
       readPaceCalculatorInputs({
         d: "x".repeat(600),
         m: "25",
       }),
-    ).toEqual(EMPTY_PACE_CALCULATOR);
+    ).toEqual(DEFAULT_PACE_CALCULATOR);
   });
 });

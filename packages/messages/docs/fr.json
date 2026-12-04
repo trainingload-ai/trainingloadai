@@ -14796,21 +14796,21 @@
     },
     "page": {
       "title": "Calculateur d'allure de course",
-      "subtitle": "Calculez allure, temps ou distance, comparez kilomètres et miles, et planifiez vos temps de passage pour 5 km, 10 km, semi-marathon ou marathon.",
+      "subtitle": "Choisissez votre allure cible en min/km ou min/mi à gauche pour afficher instantanément les temps de 1 km au marathon (±5s et ±10s) et imprimer un bracelet d’allure.",
       "howTo": {
-        "title": "Comment utiliser ce calculateur d'allure",
+        "title": "Comment utiliser ce calculateur d’allure",
         "steps": {
           "known": {
-            "title": "Saisissez les deux valeurs connues",
-            "body": "Choisissez de calculer l'allure, le temps ou la distance, puis renseignez les deux autres champs. Utilisez un préréglage 5 km, 10 km, semi-marathon ou marathon pour une distance officielle."
+            "title": "Choisissez l’allure et l’unité",
+            "body": "Sélectionnez les minutes et secondes à gauche et basculez entre min/km et min/mi à tout moment."
           },
           "solve": {
-            "title": "Lisez le résultat et les conversions d'unités",
-            "body": "Le résultat s'actualise au fil de la saisie, avec l'allure en min/km et min/mile, la vitesse et les temps correspondants sur quatre distances de course à cette même allure."
+            "title": "Consultez le tableau des temps estimés",
+            "body": "Visualisez chaque distance de 1 km au marathon (5K, 10K, 15K, semi et marathon mis en avant) avec les colonnes ±5s et ±10s."
           },
           "chart": {
-            "title": "Vérifiez vos temps de passage",
-            "body": "Sélectionnez une distance de course et un découpage par kilomètre ou par mile. La dernière ligne inclut la fraction restante jusqu'à l'arrivée."
+            "title": "Préparez vos temps de passage et bracelet",
+            "body": "Ouvrez l’onglet Allures & Bracelet pour régler un negative split et télécharger ou imprimer votre bracelet."
           }
         }
       },
@@ -14960,17 +14960,18 @@
         },
         "goals": {
           "title": "Tableaux d'allure pour les chronos de course courants",
-          "body": "Trouvez l'allure moyenne pour un chrono visé, puis utilisez ce temps et cette distance dans le calculateur pour générer vos passages par kilomètre ou par mile. Il s'agit de conversions d'objectifs, pas de prédictions de votre forme actuelle.",
+          "body": "Cliquez sur une distance ci-dessous pour charger une allure cible classique avec ses temps de passage et son bracelet imprimable.",
           "caption": "{race} : temps final et allure moyenne",
           "goal": "Temps final",
           "titles": {
             "5k": "Tableau d'allure 5 km",
             "10k": "Tableau d'allure 10 km",
             "half": "Tableau d'allure semi-marathon",
-            "marathon": "Calculateur et tableau d'allure marathon"
+            "marathon": "Tableau d’allure marathon"
           },
           "note": "Les allures cibles sont arrondies à la seconde la plus proche pour l'affichage ; les calculs utilisent la valeur exacte. Pour passer sous un chrono, visez légèrement plus vite que la moyenne exacte et intégrez vos arrêts éventuels.",
-          "tableHint": "Sur petit écran, faites défiler le tableau latéralement si besoin."
+          "tableHint": "Sur petit écran, faites défiler le tableau latéralement si besoin.",
+          "cardAction": "Charger les temps {time}"
         },
         "reading": {
           "title": "Comment lire votre allure et vos temps de passage",
@@ -15008,7 +15009,182 @@
           "units": "Tables de conversion d'unités du NIST",
           "distances": "Distances officielles : 5 km, 10 km, 21,0975 km et 42,195 km. Définitions du semi-marathon et du marathon :"
         }
-      }
+      },
+      "faqGroups": [
+        {
+          "id": "5k",
+          "title": "Allure 5 km : bien gérer son 5K",
+          "items": [
+            {
+              "question": "How fast do I need to run to get a 20 minute 5K?",
+              "answer": "To finish a 5K in 20 minutes, hold an average pace of 4:00 min/km or 6:26 min/mile (15.00 km/h / 9.32 mph)."
+            },
+            {
+              "question": "How fast do I need to run to get a 25 minute 5K?",
+              "answer": "A 25-minute 5K requires an average pace of 5:00 min/km or 8:03 min/mile (12.00 km/h / 7.46 mph)."
+            },
+            {
+              "question": "How fast do I need to run to get a 30 minute 5K?",
+              "answer": "To finish a 5K in 30 minutes, average 6:00 min/km or 9:39 min/mile (10.00 km/h / 6.21 mph)."
+            },
+            {
+              "question": "What 5K pace do I need for my goal time?",
+              "answer": "Use the calculator above to check any target pace, or start from these common 5K benchmarks:",
+              "bullets": [
+                "18-minute 5K: 3:36/km or 5:48/mile",
+                "20-minute 5K: 4:00/km or 6:26/mile",
+                "25-minute 5K: 5:00/km or 8:03/mile",
+                "30-minute 5K: 6:00/km or 9:39/mile"
+              ]
+            },
+            {
+              "question": "What is the best way to pace a 5K?",
+              "answer": "Most runners get their best 5K time with even splits or a mild 1%–2% negative split rather than sprinting off the line:",
+              "bullets": [
+                "First 1 km (0–0.6 mi): settle 3–5 seconds slower than goal pace so adrenaline does not spike heart rate early.",
+                "2–3 km (0.6–2 mi): lock into target pace and focus on relaxed breathing.",
+                "4th km (2–2.5 mi): hold effort steady as fatigue builds—this is where most races are won.",
+                "Final 1 km (last 0.6 mi): gradually lift cadence and empty the tank in the last 400 m."
+              ]
+            },
+            {
+              "question": "How do I improve my 5K pace?",
+              "answer": "Improving your 5K pace combines aerobic base mileage with weekly threshold work and VO2 max intervals (such as 400 m–1,000 m repeats) while keeping easy days genuinely easy.",
+              "link": {
+                "label": "Voir le plan d’entraînement 5 km",
+                "href": "/5k-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "10k",
+          "title": "Allure 10 km : bien gérer son 10K",
+          "items": [
+            {
+              "question": "How fast do I need to run to get a 45 minute 10K?",
+              "answer": "To finish a 10K in 45 minutes, hold 4:30 min/km or 7:15 min/mile, passing 5K in 22:30."
+            },
+            {
+              "question": "How fast do I need to run to get a 50 minute 10K?",
+              "answer": "A 50-minute 10K requires 5:00 min/km or 8:03 min/mile (12.00 km/h / 7.46 mph), passing 5K in 25:00."
+            },
+            {
+              "question": "How fast do I need to run to get a 1 hour 10K?",
+              "answer": "To finish a 10K in under an hour, hold 6:00 min/km or 9:39 min/mile (aim for 5:58–5:59/km for a small buffer)."
+            },
+            {
+              "question": "What pace do I need for common 10K goal times?",
+              "answer": "Match your target finish time with the exact average pace below:",
+              "bullets": [
+                "40-minute 10K: 4:00/km or 6:26/mile",
+                "45-minute 10K: 4:30/km or 7:15/mile",
+                "50-minute 10K: 5:00/km or 8:03/mile",
+                "60-minute 10K: 6:00/km or 9:39/mile"
+              ]
+            },
+            {
+              "question": "What is the best way to pace a 10K?",
+              "answer": "A controlled negative split prevents blowing up after halfway:",
+              "bullets": [
+                "First 3 km (miles 0–2): start about 5s/km slower than goal pace to let breathing settle.",
+                "4–7 km (miles 2–4.5): dial into your exact target pace and cruise rhythmically.",
+                "7–9 km (miles 4.5–5.6): press slightly faster if legs feel responsive.",
+                "Final 1 km: commit to a strong kick through the finish line."
+              ]
+            },
+            {
+              "question": "How do I improve my 10K pace?",
+              "answer": "Raising your lactate threshold is the biggest lever for a faster 10K. Pair weekly tempo runs and 1K–2K cruise intervals with consistent aerobic volume.",
+              "link": {
+                "label": "Voir le plan d’entraînement 10 km",
+                "href": "/10k-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "half-marathon",
+          "title": "Allure semi-marathon : réussir son 21,1 km",
+          "items": [
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 1:30?",
+              "answer": "A 1:30 half marathon (21.0975 km / 13.11 mi) requires 4:16 min/km or 6:52 min/mile. Target 4:14–4:15 min/km to leave room for tangents and aid stations."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 1:45?",
+              "answer": "For a 1:45 half marathon, average 4:59 min/km or 8:01 min/mile, passing 10K around 49:46."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 2 hours?",
+              "answer": "A sub-2 half marathon requires 5:41 min/km or 9:09 min/mile. Passing 10K in roughly 56:53 keeps you on schedule."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in 2:15?",
+              "answer": "To finish a half marathon in 2:15:00, maintain an average pace of 6:24 min/km or 10:18 min/mile."
+            },
+            {
+              "question": "What is the best half marathon pacing strategy?",
+              "answer": "Treat the first 5 km as an extended warm-up so you still have glycogen and leg turnover after 15 km:",
+              "bullets": [
+                "0–5 km (miles 0–3): run 5–8s/km easier than goal pace; stay relaxed in the crowd.",
+                "5–15 km (miles 3–9.3): settle onto target pace and take your planned gels/fluids.",
+                "15–19 km (miles 9.3–11.8): maintain form and hold pace as effort rises.",
+                "Final 2.1 km (last 1.3 mi): open your stride and close faster if you have reserves."
+              ]
+            },
+            {
+              "question": "How do I improve my half marathon pace?",
+              "answer": "Build steady long runs with goal-pace segments alongside weekly threshold sessions so your body becomes efficient at holding race pace while fatigued.",
+              "link": {
+                "label": "Voir le plan semi-marathon",
+                "href": "/half-marathon-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "marathon",
+          "title": "Allure marathon : gérer ses 42,195 km",
+          "items": [
+            {
+              "question": "What pace do I need for a sub-3 hour marathon?",
+              "answer": "A 3:00:00 marathon (42.195 km / 26.22 mi) equals 4:16 min/km or 6:52 min/mile. Most sub-3 runners target 4:14–4:15 min/km to account for extra course distance."
+            },
+            {
+              "question": "What pace do I need for a 3:30 marathon?",
+              "answer": "A 3:30 marathon requires 4:59 min/km or 8:01 min/mile, reaching halfway (21.1 km) right at 1:45:00."
+            },
+            {
+              "question": "What pace do I need for a sub-4 hour marathon?",
+              "answer": "A 4:00:00 marathon requires 5:41 min/km or 9:09 min/mile. Aim for 5:39–5:40 min/km with steady fueling to finish comfortably under 4 hours."
+            },
+            {
+              "question": "What pace do I need for a 4:30 marathon?",
+              "answer": "To finish a marathon in 4:30:00, average 6:24 min/km or 10:18 min/mile, passing halfway in 2:15:00."
+            },
+            {
+              "question": "What is the best marathon pacing strategy?",
+              "answer": "In a marathon, going out even 10 seconds per km too fast in the first 10 km can cost minutes after 32 km:",
+              "bullets": [
+                "0–10 km (miles 0–6): hold back 5–10s/km slower than goal pace—it should feel almost too easy.",
+                "10–30 km (miles 6–18.6): cruise at goal pace and stick strictly to your carb and hydration schedule.",
+                "30–38 km (miles 18.6–23.6): focus on cadence and posture one kilometer at a time.",
+                "38–42.2 km (last 2.6 mi): empty whatever is left to bring it home."
+              ]
+            },
+            {
+              "question": "How do I improve my marathon pace?",
+              "answer": "Consistent weekly mileage, progressive long runs with marathon-pace blocks, and disciplined recovery between hard weeks are the foundation for a faster marathon.",
+              "link": {
+                "label": "Voir le plan marathon",
+                "href": "/marathon-training-plan"
+              }
+            }
+          ]
+        }
+      ],
+      "faqGeneralTitle": "Questions générales sur l’allure"
     },
     "client": {
       "panel": {
@@ -15086,7 +15262,24 @@
         "segment": "Temps du tronçon",
         "unit": "Unité de passage",
         "distance": "Distance de passage",
-        "current": "Votre distance"
+        "current": "Votre distance",
+        "strategy": {
+          "label": "Stratégie d'allure",
+          "even": "Allure régulière (0%)",
+          "negative": "Negative split (-{percent}%)",
+          "positive": "Positive split (+{percent}%)",
+          "negativeSummary": "Negative split (-{percent}%) : départ légèrement plus prudent et fin plus rapide pour le même chrono final.",
+          "positiveSummary": "Positive split (+{percent}%) : départ plus rapide puis léger relâchement pour le même chrono final.",
+          "presetNegative": "-2% Négatif",
+          "presetEven": "0% Régulier",
+          "presetPositive": "+2% Positif"
+        },
+        "band": {
+          "title": "Bracelet d'allure",
+          "downloadPng": "Télécharger le bracelet PNG",
+          "printBand": "Imprimer le bracelet",
+          "cutLine": "Découper le long des pointillés"
+        }
       },
       "example": {
         "action": "Essayer 5 km en 25:00",
@@ -15104,7 +15297,8 @@
         "share": "Partager",
         "shareCopied": "Lien copié",
         "predict": "Prédire un temps de course",
-        "shareError": "Copiez le lien depuis la barre d'adresse de votre navigateur."
+        "shareError": "Copiez le lien depuis la barre d'adresse de votre navigateur.",
+        "vdot": "Allures d'entraînement VDOT"
       },
       "invalid": "Vérifiez la distance, l'allure et le temps. Les secondes peuvent comporter une décimale et doivent rester inférieures à 60.",
       "unusable": "Cette combinaison sort de la plage d'allure affichable dans ce tableau. Ajustez la distance ou le temps.",
@@ -15123,7 +15317,9 @@
         "current": "Votre allure",
         "faster": "{seconds} s plus vite",
         "slower": "{seconds} s plus lent",
-        "scrollHint": "Faites glisser latéralement pour comparer les cinq allures."
+        "scrollHint": "Faites glisser latéralement pour comparer les cinq allures.",
+        "tabMatrix": "Temps d’arrivée estimés",
+        "tabSplits": "Allures & Bracelet"
       }
     }
   },

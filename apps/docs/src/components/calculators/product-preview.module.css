@@ -37,14 +37,14 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.copy h2 {
+.copy .title {
   margin-top: 0.65rem;
   font-size: clamp(1.1rem, 1.7vw, 1.5rem);
   font-weight: 700;
   line-height: 1.4;
   text-wrap: balance;
 }
-.copy > p:not(.kicker) {
+.copy > p:not(.kicker):not(.title) {
   margin-top: 0.7rem;
   color: var(--preview-muted);
   font-size: 0.9rem;
@@ -70,7 +70,7 @@
     gap: 1rem;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
   }
-  .copy > p:not(.kicker) {
+  .copy > p:not(.kicker):not(.title) {
     font-size: 0.82rem;
     line-height: 1.65;
   }

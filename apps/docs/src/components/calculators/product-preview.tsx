@@ -42,7 +42,7 @@ export function ProductPreview({
       </div>
       <div className={styles.copy}>
         <p className={styles.kicker}>Trainingload.ai</p>
-        <h2>{title}</h2>
+        <p className={styles.title}>{title}</p>
         <p>{body}</p>
         <TrackedLink
           href={href}

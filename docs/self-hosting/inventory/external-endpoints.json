@@ -3311,6 +3311,22 @@
           "line": 14
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
+          "line": 41
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
+          "line": 89
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
+          "line": 137
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
+          "line": 174
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
           "line": 113
         },
@@ -3372,11 +3388,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 46
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 98
+          "line": 97
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -3413,6 +3429,14 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
           "line": 30
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
+          "line": 171
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
+          "line": 225
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
@@ -3492,7 +3516,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 29
+          "line": 30
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",
