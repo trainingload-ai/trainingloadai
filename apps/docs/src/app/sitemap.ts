@@ -152,6 +152,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/vo2-max-calculator" ||
     pathname === "/vdot-calculator" ||
     pathname === "/running-pace-calculator" ||
+    pathname === "/race-pace-conversion-chart" ||
     pathname === "/steps-to-miles-calculator" ||
     pathname === "/treadmill-pace-calculator" ||
     pathname === "/pace-charts" ||
@@ -210,6 +211,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/race-time-predictor": "2026-10-26",
   "/steps-to-miles-calculator": "2026-12-04",
   "/running-pace-calculator": "2026-12-04",
+  "/race-pace-conversion-chart": "2026-12-04",
   "/treadmill-pace-calculator": "2026-12-04",
   "/pace-charts": "2026-12-04",
   "/pace-charts/5k": "2026-12-04",

@@ -58,6 +58,7 @@ export const ALL_LOCALE_INDEXED_PATHS = [
 
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
+  "/race-pace-conversion-chart",
   "/steps-to-miles-calculator",
   "/treadmill-pace-calculator",
   "/pace-charts",

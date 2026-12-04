@@ -3989,6 +3989,10 @@
           "line": 96
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
+          "line": 37
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
           "line": 44
         },
@@ -4054,11 +4058,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 171
+          "line": 172
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 225
+          "line": 226
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",

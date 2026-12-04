@@ -1,0 +1,420 @@
+.page {
+  background: var(--background);
+  color: var(--foreground);
+  min-width: 0;
+}
+.shell {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: 2rem 1rem 4rem;
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 4rem);
+  min-width: 0;
+}
+.header {
+  display: grid;
+  gap: 1rem;
+}
+.header h1 {
+  font-family: var(--tl-font-display);
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  max-width: 54rem;
+  text-wrap: balance;
+}
+.header p {
+  max-width: 47rem;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+}
+.breadcrumb,
+.jumpLinks,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.breadcrumb {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.jumpLinks {
+  font-size: 0.85rem;
+}
+.page a {
+  text-underline-offset: 0.2em;
+}
+.breadcrumb a,
+.jumpLinks a {
+  text-decoration: none;
+}
+.page a:hover {
+  text-decoration: underline;
+}
+.page :is(a, button, select, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.converter {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+}
+.converterHeader {
+  display: grid;
+  gap: 0.4rem;
+}
+.converterHeader h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.converterHeader p,
+.note,
+.inputHelp {
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+.inputGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.inputGrid input {
+  min-height: 3rem;
+  font-variant-numeric: tabular-nums;
+}
+.inputHelp {
+  margin-top: -0.65rem;
+}
+.popular {
+  display: grid;
+  gap: 0.6rem;
+}
+.popular > p {
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.raceStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--border);
+}
+.raceStrip div {
+  display: grid;
+  gap: 0.35rem;
+}
+.raceStrip dt {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.raceStrip dd {
+  margin: 0;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.primaryLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.textLink {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  scroll-margin-top: 6rem;
+}
+.section h2 {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.4rem, 2.8vw, 1.9rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.section > p,
+.formulaGrid p,
+.faqGrid p {
+  font-size: 0.93rem;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+  max-width: 56rem;
+}
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 1fr);
+  gap: 1rem;
+  max-width: 42rem;
+}
+.select {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.65rem;
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--tl-radius-control);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.tableScroll,
+.distanceScroll {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  min-width: 0;
+  max-inline-size: 100%;
+}
+.tableScroll {
+  max-block-size: 34rem;
+  scroll-padding-block: 4rem;
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.table :is(th, td) {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  text-align: right;
+  background: var(--card);
+}
+.table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+.table thead th {
+  background: var(--secondary);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+.table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 650;
+}
+.table thead th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  text-align: left;
+}
+.table tbody tr[data-popular] > * {
+  background: var(--secondary);
+  font-weight: 650;
+}
+.table tbody tr[data-current] > * {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.table a {
+  color: inherit;
+}
+.noResults {
+  padding: 1.5rem;
+  font-size: 0.9rem;
+}
+.chartFigure {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+.chartImage {
+  width: min(100%, 600px);
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  background: white;
+}
+.chartFigure figcaption {
+  max-width: 40rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.formulaGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+}
+.formulaGrid > div,
+.faqGrid > div {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+}
+.formulaGrid h3,
+.faqGrid h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.formulaGrid .formula {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.faqGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+.faqGrid a {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.relatedGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.relatedLink {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.printSheet {
+  display: none;
+}
+@media (max-width: 900px) {
+  .inputGrid,
+  .relatedGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .formulaGrid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+@media (max-width: 560px) {
+  .shell {
+    padding-top: 1.25rem;
+  }
+  .inputGrid {
+    gap: 1rem;
+  }
+  .raceStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters,
+  .faqGrid,
+  .relatedGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .table :is(th, td) {
+    padding: 0.6rem 0.7rem;
+  }
+}
+@media (pointer: coarse) {
+  .select,
+  .actions button {
+    min-height: 2.75rem;
+  }
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  :global(body):has(.page) {
+    background: white !important;
+  }
+  :global(body):has(.page) * {
+    visibility: hidden;
+  }
+  :global(body):has(.page) :is(header, footer, nav),
+  .shell {
+    display: none !important;
+  }
+  .page {
+    background: white;
+    color: black;
+  }
+  .printSheet {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 190mm;
+    color: black;
+    background: white;
+  }
+  .printSheet,
+  .printSheet * {
+    visibility: visible !important;
+  }
+  .printSheet h2 {
+    font-size: 17pt;
+    font-weight: 700;
+    margin-bottom: 2mm;
+  }
+  .printSheet p {
+    font-size: 8pt;
+    line-height: 1.4;
+    margin-block: 2mm;
+  }
+  .printSheet .table {
+    font-size: 8.5pt;
+    line-height: 1.15;
+  }
+  .printSheet .table :is(th, td) {
+    position: static;
+    padding: 1.1mm 1.7mm;
+    background: white;
+    color: black;
+    border-color: #ccc;
+  }
+  .printSheet .table thead {
+    position: static;
+  }
+  .printSheet .table thead th,
+  .printSheet .table tr[data-popular] > * {
+    background: #f1f1f1;
+  }
+  .printSheet * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

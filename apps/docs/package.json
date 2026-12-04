@@ -15,6 +15,7 @@
     "seo:check": "node scripts/check-docs-seo.mjs",
     "screenshots:check": "node scripts/check-docs-screenshots.mjs",
     "og:generate": "node scripts/generate-open-graph-assets.mjs",
+    "charts:conversion": "node --experimental-strip-types scripts/generate-pace-chart-images.mjs --conversion",
     "geo:check": "node scripts/geo-check.mjs"
   },
   "dependencies": {

@@ -118,6 +118,7 @@ export default async function RacePaceChartPage({
   ]);
 
   const relatedLinks: Array<readonly [string, string]> = [
+    ["/race-pace-conversion-chart", "Race Pace Conversion Chart"],
     ["/running-pace-calculator", "Running Pace Calculator"],
     ["/pace-charts", "All Running Pace Charts"],
     ...cfg.siblingSlugs.map(
