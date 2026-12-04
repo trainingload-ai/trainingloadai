@@ -3926,19 +3926,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 41
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 89
+          "line": 88
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 137
+          "line": 136
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 174
+          "line": 173
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -4002,11 +4002,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 45
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 97
+          "line": 90
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",

@@ -27,13 +27,6 @@ import {
   webPageSchema,
 } from "@/lib/seo-schema";
 
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
-
 export async function generateMetadata({
   params,
 }: {
@@ -196,7 +189,6 @@ export default async function RunningPaceCalculatorPage({
     jump: Record<string, string>;
     related: string;
   };
-  const proof = readProof(tPage.raw("proof"));
 
   const howToSteps = [
     {

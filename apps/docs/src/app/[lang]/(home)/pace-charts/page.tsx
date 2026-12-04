@@ -3,7 +3,6 @@ import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
-  localePrefix,
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import { optimizeSeoText } from "@/lib/seo-metadata";

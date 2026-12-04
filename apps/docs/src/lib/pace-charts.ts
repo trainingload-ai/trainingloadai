@@ -376,7 +376,7 @@ export const PACE_CHART_SLUGS = Object.keys(
 ) as PaceChartSlug[];
 
 export function isPaceChartSlug(value: string): value is PaceChartSlug {
-  return value in PACE_CHART_CONFIGS;
+  return Object.hasOwn(PACE_CHART_CONFIGS, value);
 }
 
 export function buildRaceChartRows(slug: PaceChartSlug): PaceChartRow[] {

@@ -4,6 +4,7 @@ import {
   EMPTY_PACE_CALCULATOR,
   calculatePace,
   changePaceSolveFor,
+  changePaceUnit,
   buildPaceComparison,
   buildPaceMatrix,
   buildRacePredictorHref,
@@ -32,6 +33,39 @@ import {
 } from "./running-pace";
 
 describe("running pace math", () => {
+  it.each([90, 300.5, 720, 1080, 1200])(
+    "preserves a %s sec/km pace and finish time through unit changes",
+    (secPerKm) => {
+      const initial = {
+        ...DEFAULT_PACE_CALCULATOR,
+        paceMinutes: String(Math.floor(secPerKm / 60)),
+        paceSeconds: String(secPerKm % 60),
+      };
+      const perMile = changePaceUnit(initial, "min_per_mi");
+      expect(calculatePace(perMile)?.secPerKm).toBeCloseTo(secPerKm, 5);
+      expect(calculatePace(perMile)?.timeSec).toBeCloseTo(
+        calculatePace(initial)!.timeSec,
+        4,
+      );
+      const restored = changePaceUnit(perMile, "min_per_km");
+      expect(calculatePace(restored)?.secPerKm).toBeCloseTo(secPerKm, 5);
+    },
+  );
+
+  it("preserves a custom distance when pace and distance units change together", () => {
+    const initial = {
+      ...DEFAULT_PACE_CALCULATOR,
+      preset: "custom" as const,
+      distanceText: "8.125",
+    };
+    const converted = changePaceUnit(initial, "min_per_mi");
+    expect(calculatePace(converted)?.distanceKm).toBeCloseTo(8.125, 5);
+    expect(calculatePace(converted)?.timeSec).toBeCloseTo(
+      calculatePace(initial)!.timeSec,
+      3,
+    );
+  });
+
   it("keeps a valid calculation when switching the unknown, including fractional seconds", () => {
     let state = { ...PACE_CALCULATOR_EXAMPLE, seconds: "02.5" };
     for (const mode of ["time", "distance", "pace", "time", "pace"] as const) {

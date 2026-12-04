@@ -83,6 +83,7 @@
     "baseline-browser-mapping": "^2.11.17",
     "eslint": "^9",
     "eslint-config-next": "16.3.2",
+    "jsdom": "^26.1.0",
     "postcss": "^8.5.6",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",

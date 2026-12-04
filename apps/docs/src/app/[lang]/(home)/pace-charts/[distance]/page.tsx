@@ -5,7 +5,6 @@ import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
-  localePrefix,
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import {

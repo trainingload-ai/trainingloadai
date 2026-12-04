@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import Image from "next/image";
 import { ChevronDown, ChevronUp, Download, Printer } from "lucide-react";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { PaceBandExporter } from "@/components/calculators/pace-band-exporter";
@@ -323,11 +324,12 @@ export function RacePaceChartClient({
             },
           ].map((item) => (
             <figure key={item.src} className={styles.pngCard}>
-              <img
+              <Image
                 src={item.src}
                 alt={item.label}
                 width={1200}
                 height={1020}
+                unoptimized
                 loading="lazy"
                 className={styles.pngImg}
               />

@@ -221,10 +221,12 @@ export function isValidDistanceKm(km: number): boolean {
 }
 
 export function isValidPaceSecPerKm(secPerKm: number): boolean {
+  // Unit conversion can land one floating-point step beyond an exact boundary.
+  const tolerance = Number.EPSILON * MAX_PACE_SEC_PER_KM;
   return (
     Number.isFinite(secPerKm) &&
-    secPerKm >= MIN_PACE_SEC_PER_KM &&
-    secPerKm <= MAX_PACE_SEC_PER_KM
+    secPerKm >= MIN_PACE_SEC_PER_KM - tolerance &&
+    secPerKm <= MAX_PACE_SEC_PER_KM + tolerance
   );
 }
 
@@ -314,6 +316,37 @@ export function calculatePace(state: PaceCalculatorState): PaceResult | null {
       : { kind: "distance", secPerKm, timeSec, distanceKm: km };
   }
   return null;
+}
+
+/** Unit changes preserve the calculation, including fractional pace seconds. */
+export function changePaceUnit(
+  state: PaceCalculatorState,
+  paceUnit: PaceUnit,
+): PaceCalculatorState {
+  if (paceUnit === state.paceUnit) return state;
+  const distanceUnit: DistanceUnit = paceUnit === "min_per_mi" ? "mi" : "km";
+  const pace = convertPaceParts(
+    {
+      minutes: Number(state.paceMinutes || 0),
+      seconds: Number(state.paceSeconds || 0),
+    },
+    state.paceUnit,
+    paceUnit,
+  );
+  return {
+    ...state,
+    paceUnit,
+    distanceUnit,
+    distanceText:
+      convertDistanceText(state.distanceText, state.distanceUnit, distanceUnit) ??
+      state.distanceText,
+    ...(pace
+      ? {
+          paceMinutes: String(pace.minutes),
+          paceSeconds: String(pace.seconds).padStart(2, "0"),
+        }
+      : {}),
+  };
 }
 
 /** Switching the unknown keeps the last valid calculation as the new inputs. */

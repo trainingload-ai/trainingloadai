@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Download, Printer } from "lucide-react";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { Button } from "@/components/ui/button";
@@ -368,11 +369,12 @@ export function TreadmillPaceClient({
 
       <section id="printable-chart" className={styles.section}>
         <figure className={styles.chartFigure}>
-          <img
+          <Image
             src="/images/charts/treadmill-pace-chart-mph-to-min-mile.png"
             alt={copy.pngAlt}
             width={1200}
             height={874}
+            unoptimized
             loading="lazy"
             className={styles.chartImage}
           />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -18,7 +18,6 @@ import { localePrefix } from "@/lib/locale-url";
 import { trackToolEvent } from "@/lib/tool-analytics";
 import { useInstantToolAnalytics } from "@/lib/use-instant-tool-analytics";
 import {
-  type DistanceUnit,
   type PaceCalculatorState,
   type PaceResult,
   type PaceUnit,
@@ -26,13 +25,14 @@ import {
   MAX_SPLIT_STRATEGY_PERCENT,
   MIN_SPLIT_STRATEGY_PERCENT,
   calculatePace,
+  changePaceSolveFor,
+  changePaceUnit,
   clampSplitStrategy,
   buildPaceMatrix,
   buildPaceCalculatorSearch,
   buildRacePredictorHref,
   buildSplitChart,
   buildVdotCalculatorHref,
-  convertPaceParts,
   formatClock,
   formatDistance,
   formatPaceClock,
@@ -40,6 +40,7 @@ import {
   paceToSpeed,
   raceDistanceKm,
   secPerKmToPace,
+  secondsToPaceParts,
 } from "@/lib/running-pace";
 import { PaceBandExporter } from "@/components/calculators/pace-band-exporter";
 import styles from "./running-pace-calculator.module.css";
@@ -64,7 +65,13 @@ function PaceSelect({
   options: { value: string; label: string }[];
 }) {
   return (
-    <Select value={value} onValueChange={onValueChange}>
+    <Select
+      value={value}
+      onValueChange={(next) => {
+        // Controlled option updates also emit native form synchronization events.
+        if (next && next !== value) onValueChange(next);
+      }}
+    >
       <SelectTrigger id={id} aria-label={label} className="w-full">
         <SelectValue />
       </SelectTrigger>
@@ -100,12 +107,14 @@ export function RunningPaceCalculatorClient({
   const t = useTranslations("runningPaceCalculator.client");
   const locale = useLocale();
   const prefix = localePrefix(locale);
-  const [state, setState] = useState<PaceCalculatorState>(() => ({
-    ...initialInputs,
-    solveFor: "time",
-    paceMinutes: initialInputs.paceMinutes || "5",
-    paceSeconds: initialInputs.paceSeconds || "00",
-  }));
+  const [state, setState] = useState<PaceCalculatorState>(() => {
+    const restored = changePaceSolveFor(initialInputs, "time");
+    return {
+      ...restored,
+      paceMinutes: restored.paceMinutes || "5",
+      paceSeconds: restored.paceSeconds || "00",
+    };
+  });
   const [activeTab, setActiveTab] = useState<ActiveTab>("matrix");
   const [shareCopied, setShareCopied] = useState(false);
   const [shareError, setShareError] = useState(false);
@@ -130,9 +139,17 @@ export function RunningPaceCalculatorClient({
   }, [lang]);
 
   useEffect(() => {
-    if (window.location.hash === "#splits") {
-      setActiveTab("splits");
-    }
+    const syncHash = () => {
+      if (window.location.hash === "#splits") {
+        setActiveTab("splits");
+      }
+    };
+    const frame = window.requestAnimationFrame(syncHash);
+    window.addEventListener("hashchange", syncHash);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", syncHash);
+    };
   }, []);
 
   const edit = (
@@ -149,20 +166,14 @@ export function RunningPaceCalculatorClient({
     });
   };
 
-  const result = calculatePace(state);
+  const result = useMemo(() => calculatePace(state), [state]);
   const matrix = result
     ? buildPaceMatrix(result.secPerKm, state.paceUnit, state.distanceUnit)
     : null;
 
   useEffect(() => {
     onResultChange?.(result);
-  }, [
-    onResultChange,
-    result?.distanceKm,
-    result?.secPerKm,
-    result?.timeSec,
-    result?.kind,
-  ]);
+  }, [onResultChange, result]);
 
   useEffect(() => {
     const region = matrixRef.current;
@@ -206,50 +217,23 @@ export function RunningPaceCalculatorClient({
   });
 
   const switchPaceUnit = (nextPaceUnit: PaceUnit) => {
-    const nextDistanceUnit: DistanceUnit =
-      nextPaceUnit === "min_per_mi" ? "mi" : "km";
-    edit((current) => {
-      if (current.paceUnit === nextPaceUnit) return current;
-      const converted = convertPaceParts(
-        {
-          minutes: Number(current.paceMinutes || 5),
-          seconds: Number(current.paceSeconds || 0),
-        },
-        current.paceUnit,
-        nextPaceUnit,
-      );
-      if (!converted) {
-        return {
-          ...current,
-          paceUnit: nextPaceUnit,
-          distanceUnit: nextDistanceUnit,
-        };
-      }
-      const roundedSec = Math.round(converted.seconds);
-      const extraMin = roundedSec >= 60 ? 1 : 0;
-      const finalMin = Math.min(18, Math.max(2, converted.minutes + extraMin));
-      const finalSec = roundedSec >= 60 ? 0 : roundedSec;
-      return {
-        ...current,
-        paceUnit: nextPaceUnit,
-        distanceUnit: nextDistanceUnit,
-        paceMinutes: String(finalMin),
-        paceSeconds: String(finalSec).padStart(2, "0"),
-      };
-    });
+    edit((current) => changePaceUnit(current, nextPaceUnit));
   };
 
-  const currentMinutesValue = String(
-    Math.min(18, Math.max(2, Math.floor(Number(state.paceMinutes || 5)))),
+  const displayPace = secondsToPaceParts(
+    Number(state.paceMinutes || 5) * 60 + Number(state.paceSeconds || 0),
   );
-  const currentSecondsValue = String(
-    Math.min(59, Math.max(0, Math.round(Number(state.paceSeconds || 0)))),
-  );
+  const currentMinutesValue = String(displayPace.minutes);
+  const currentSecondsValue = String(displayPace.seconds);
 
-  const minuteOptions = PACE_MINUTE_OPTIONS.map((m) => ({
-    value: String(m),
-    label: `${m} ${t("inputs.pace.minutes")}`,
-  }));
+  const minuteOptions = Array.from(
+    new Set([...PACE_MINUTE_OPTIONS, displayPace.minutes]),
+  )
+    .sort((a, b) => a - b)
+    .map((m) => ({
+      value: String(m),
+      label: `${m} ${t("inputs.pace.minutes")}`,
+    }));
   const secondOptions = PACE_SECOND_OPTIONS.map((s) => ({
     value: String(s),
     label: `${s} ${t("inputs.pace.seconds")}`,
@@ -353,7 +337,12 @@ export function RunningPaceCalculatorClient({
               id="pace-paceMinutes"
               label={t("inputs.pace.minutes")}
               value={currentMinutesValue}
-              onValueChange={(value) => edit({ paceMinutes: value })}
+              onValueChange={(value) =>
+                edit({
+                  paceMinutes: value,
+                  paceSeconds: String(displayPace.seconds).padStart(2, "0"),
+                })
+              }
               options={minuteOptions}
             />
           </Field>
@@ -367,7 +356,10 @@ export function RunningPaceCalculatorClient({
               label={t("inputs.pace.seconds")}
               value={currentSecondsValue}
               onValueChange={(value) =>
-                edit({ paceSeconds: value.padStart(2, "0") })
+                edit({
+                  paceMinutes: String(displayPace.minutes),
+                  paceSeconds: value.padStart(2, "0"),
+                })
               }
               options={secondOptions}
             />
