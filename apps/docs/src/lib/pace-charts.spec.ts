@@ -1,7 +1,42 @@
 import { describe, expect, it } from "vitest";
 import { buildRaceChartRows, PACE_CHART_CONFIGS } from "./pace-charts";
+import { buildSplitChart, formatSplitTable, KM_PER_MILE } from "./running-pace";
 
 describe("pace charts data", () => {
+  it("keeps the 15K goal and partial final mile exact for even and negative splits", () => {
+    const rows = buildRaceChartRows("15k");
+    expect(rows).toHaveLength(37);
+    expect(rows[0].finishTime).toBe("45:00");
+    expect(rows.at(-1)?.finishTime).toBe("2:15:00");
+    expect(rows.find((row) => row.timeSec === 4500)).toMatchObject({
+      pacePerKm: "5:00",
+      pacePerMile: "8:03",
+      splits: ["25:00", "50:00"],
+      isHighlight: true,
+    });
+    for (const splitStrategyPercent of [0, -2]) {
+      const splits = buildSplitChart({
+        distanceKm: 15,
+        paceSecPerKm: 300,
+        unit: "mi",
+        splitStrategyPercent,
+      })!;
+      expect(splits).toHaveLength(10);
+      expect(splits[8].distanceKm).toBeCloseTo(9 * KM_PER_MILE, 10);
+      expect(
+        (splits[9].distanceKm - splits[8].distanceKm) / KM_PER_MILE,
+      ).toBeCloseTo(0.32056788356, 10);
+      expect(splits[9].elapsedSec).toBe(4500);
+      expect(
+        formatSplitTable(splits).reduce(
+          (sum, split) => sum + split.displaySplitSec,
+          0,
+        ),
+      ).toBe(4500);
+      if (splitStrategyPercent < 0)
+        expect(splits[0].splitSec).toBeGreaterThan(splits[8].splitSec);
+    }
+  });
   it("builds half marathon rows from 1:10:00 to 3:15:00 with accurate 2:00:00 pace", () => {
     const rows = buildRaceChartRows("half-marathon");
     expect(rows).toHaveLength(26);

@@ -65,6 +65,10 @@ const COPY = {
   relatedTitle: "Related Guides & Calculators",
   related: [
     [
+      "/blog/how-many-miles-is-10000-steps",
+      "How Many Miles Is 10,000 Steps? Distance, Time & Calories",
+    ],
+    [
       "/blog/how-many-miles-is-5000-steps",
       "How Many Miles Is 5,000 Steps? Full Guide",
     ],

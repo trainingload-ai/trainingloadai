@@ -8,6 +8,8 @@ import { PaceBandExporter } from "@/components/calculators/pace-band-exporter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  KM_PER_MILE,
+  isValidPaceSecPerKm,
   buildSplitChart,
   formatClock,
   formatPaceClock,
@@ -48,12 +50,23 @@ export function RacePaceChartClient({
   const [customMinutes, setCustomMinutes] = useState(defaultCustomMinutes);
   const [customSeconds, setCustomSeconds] = useState("00");
   const [showCustomSplits, setShowCustomSplits] = useState(false);
+  const [showGoalError, setShowGoalError] = useState(false);
+  const [splitStrategy, setSplitStrategy] = useState("0");
+  const is15k = slug === "15k";
+  const strategyPercent = is15k ? Number(splitStrategy) : 0;
+  const strategyLabel =
+    strategyPercent === 0 ? "Even splits" : "Negative split (2%)";
 
   const splitUnit: DistanceUnit = unitMode === "mi" ? "mi" : "km";
   const showKm = unitMode === "both" || unitMode === "km";
   const showMi = unitMode === "both" || unitMode === "mi";
   const totalCols =
-    1 + (showKm ? 1 : 0) + (showMi ? 1 : 0) + splitHeaders.length + 1;
+    1 +
+    (showKm ? 1 : 0) +
+    (showMi ? 1 : 0) +
+    splitHeaders.length +
+    (is15k ? 1 : 0) +
+    1;
 
   const customTimeSec = timePartsToSeconds({
     hours: Number(customHours || 0),
@@ -61,13 +74,17 @@ export function RacePaceChartClient({
     seconds: Number(customSeconds || 0),
   });
   const customSecPerKm =
-    customTimeSec != null ? customTimeSec / distanceKm : null;
+    customTimeSec != null &&
+    (!is15k || isValidPaceSecPerKm(customTimeSec / distanceKm))
+      ? customTimeSec / distanceKm
+      : null;
   const customSplits =
     showCustomSplits && customSecPerKm != null
       ? buildSplitChart({
           distanceKm,
           paceSecPerKm: customSecPerKm,
           unit: splitUnit,
+          splitStrategyPercent: strategyPercent,
         })
       : null;
   const customDisplaySplits = customSplits
@@ -98,39 +115,80 @@ export function RacePaceChartClient({
             { value: "km", label: "min/km" },
           ]}
         />
+        {is15k ? (
+          <ToolChoiceGroup
+            label="Pacing strategy"
+            value={splitStrategy}
+            onValueChange={setSplitStrategy}
+            presentation="chips"
+            options={[
+              { value: "0", label: "Even" },
+              { value: "-2", label: "Negative split" },
+            ]}
+          />
+        ) : null}
 
         <form
           className={styles.customGoalForm}
+          aria-label={`${raceTitle} goal time`}
           onSubmit={(e) => {
             e.preventDefault();
-            if (customTimeSec != null) setShowCustomSplits(true);
+            if (customSecPerKm != null) setShowCustomSplits(true);
+            else if (is15k) {
+              setShowGoalError(true);
+              e.currentTarget.querySelector<HTMLInputElement>("input")?.focus();
+            }
           }}
         >
           <span className={styles.customGoalLabel}>Custom goal:</span>
           <div className={styles.customGoalInputs}>
             <Input
               aria-label="Hours"
+              name="goal-hours"
               inputMode="numeric"
               value={customHours}
-              onChange={(e) => setCustomHours(e.target.value)}
+              onChange={(e) => {
+                setShowGoalError(false);
+                setCustomHours(e.target.value);
+              }}
+              aria-invalid={(is15k && showGoalError) || undefined}
+              aria-describedby={
+                is15k && showGoalError ? "pace-chart-goal-error" : undefined
+              }
               className={styles.clockInput}
               placeholder="h"
             />
             <span>:</span>
             <Input
               aria-label="Minutes"
+              name="goal-minutes"
               inputMode="numeric"
               value={customMinutes}
-              onChange={(e) => setCustomMinutes(e.target.value)}
+              onChange={(e) => {
+                setShowGoalError(false);
+                setCustomMinutes(e.target.value);
+              }}
+              aria-invalid={(is15k && showGoalError) || undefined}
+              aria-describedby={
+                is15k && showGoalError ? "pace-chart-goal-error" : undefined
+              }
               className={styles.clockInput}
               placeholder="mm"
             />
             <span>:</span>
             <Input
               aria-label="Seconds"
+              name="goal-seconds"
               inputMode="numeric"
               value={customSeconds}
-              onChange={(e) => setCustomSeconds(e.target.value)}
+              onChange={(e) => {
+                setShowGoalError(false);
+                setCustomSeconds(e.target.value);
+              }}
+              aria-invalid={(is15k && showGoalError) || undefined}
+              aria-describedby={
+                is15k && showGoalError ? "pace-chart-goal-error" : undefined
+              }
               className={styles.clockInput}
               placeholder="ss"
             />
@@ -140,6 +198,59 @@ export function RacePaceChartClient({
           </Button>
         </form>
       </div>
+      {is15k && showGoalError ? (
+        <p
+          id="pace-chart-goal-error"
+          className={styles.sectionLead}
+          role="alert"
+        >
+          Enter a goal from 22:30 to 5:00:00. Use whole hours and
+          minutes/seconds from 0 to 59.
+        </p>
+      ) : null}
+
+      {is15k ? (
+        <section className={styles.section} aria-labelledby="pace-chart-title">
+          <dl className={styles.quickAnswer}>
+            <div>
+              <dt>15K distance</dt>
+              <dd>
+                9.32 miles <span>· 15 km</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Goal pace</dt>
+              <dd>
+                {customSecPerKm
+                  ? `${formatPaceClock(customSecPerKm)} /km`
+                  : "—"}
+                <span>
+                  {customSecPerKm
+                    ? `${formatPaceClock(customSecPerKm * KM_PER_MILE)} /mile`
+                    : ""}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Even 5K / 10K checkpoints</dt>
+              <dd>
+                {customSecPerKm
+                  ? `${formatClock(customSecPerKm * 5)} / ${formatClock(customSecPerKm * 10)}`
+                  : "—"}
+              </dd>
+            </div>
+          </dl>
+          <h2 id="pace-chart-title" className={styles.sectionTitle}>
+            Complete 15K pace chart: minutes per mile & per km
+          </h2>
+          <p className={styles.sectionLead}>
+            The reference table assumes an even pace. Build goal splits or
+            expand a row for a kilometer or mile breakdown. Negative split
+            starts slightly slower and finishes faster while keeping the same
+            finish time.
+          </p>
+        </section>
+      ) : null}
 
       {showCustomSplits &&
       customTimeSec != null &&
@@ -162,7 +273,7 @@ export function RacePaceChartClient({
                   splitUnit === "mi" ? "min_per_mi" : "min_per_km",
                 ),
               )} ${splitUnit === "mi" ? "min/mile" : "min/km"}`}
-              strategyLabel="Even splits"
+              strategyLabel={strategyLabel}
               rows={customDisplaySplits}
               fileSlug={`${slug}-custom`}
               labels={bandLabels}
@@ -184,7 +295,12 @@ export function RacePaceChartClient({
         </section>
       ) : null}
 
-      <div className={styles.tableWrap} role="region" tabIndex={0}>
+      <div
+        className={styles.tableWrap}
+        role="region"
+        tabIndex={0}
+        aria-label={`${raceTitle} pace chart`}
+      >
         <table className={styles.table}>
           <caption className="sr-only">
             {raceTitle} pace chart in min/mile and min/km
@@ -199,6 +315,7 @@ export function RacePaceChartClient({
                   {h}
                 </th>
               ))}
+              {is15k ? <th scope="col">Speed · mph / km/h</th> : null}
               <th scope="col">Splits & Band</th>
             </tr>
           </thead>
@@ -210,6 +327,7 @@ export function RacePaceChartClient({
                     distanceKm,
                     paceSecPerKm: row.secPerKm,
                     unit: splitUnit,
+                    splitStrategyPercent: strategyPercent,
                   })
                 : null;
               const displaySplits = rawSplits
@@ -236,14 +354,19 @@ export function RacePaceChartClient({
                     {row.splits.map((s, idx) => (
                       <td key={`${row.id}-${splitHeaders[idx]}`}>{s}</td>
                     ))}
+                    {is15k ? (
+                      <td>
+                        {(3600 / row.secPerKm / KM_PER_MILE).toFixed(2)} /{" "}
+                        {(3600 / row.secPerKm).toFixed(2)}
+                      </td>
+                    ) : null}
                     <td>
                       <button
                         type="button"
                         className={styles.expandBtn}
                         aria-expanded={isOpen}
-                        onClick={() =>
-                          setExpandedId(isOpen ? null : row.id)
-                        }
+                        aria-label={`${isOpen ? "Hide" : "Show"} splits for ${row.finishTime}`}
+                        onClick={() => setExpandedId(isOpen ? null : row.id)}
                       >
                         {isOpen ? (
                           <>
@@ -276,7 +399,7 @@ export function RacePaceChartClient({
                                   ? `${row.pacePerMile} min/mile`
                                   : `${row.pacePerKm} min/km`
                               }
-                              strategyLabel="Even splits"
+                              strategyLabel={strategyLabel}
                               rows={displaySplits}
                               fileSlug={`${slug}-${row.finishTime.replace(/:/g, "-")}`}
                               labels={bandLabels}
@@ -310,25 +433,35 @@ export function RacePaceChartClient({
         <h2 className={styles.sectionTitle}>
           Printable {raceTitle} Pace Charts (PNG & PDF)
         </h2>
-        <div className={styles.pngGrid}>
-          {[
-            {
-              src: pngMiles,
-              label: `${raceTitle} Pace Chart — Miles (min/mile)`,
-              file: `${slug}-pace-chart-miles.png`,
-            },
-            {
-              src: pngKm,
-              label: `${raceTitle} Pace Chart — Kilometers (min/km)`,
-              file: `${slug}-pace-chart-km.png`,
-            },
-          ].map((item) => (
+        <div className={is15k ? styles.singleChart : styles.pngGrid}>
+          {(is15k
+            ? [
+                {
+                  src: pngMiles,
+                  label:
+                    "15K pace chart showing finish times from 45 minutes to 2 hours 15 minutes with minutes per mile, minutes per km, 5K and 10K splits",
+                  file: "15k-pace-chart-miles-km.png",
+                },
+              ]
+            : [
+                {
+                  src: pngMiles,
+                  label: `${raceTitle} Pace Chart — Miles (min/mile)`,
+                  file: `${slug}-pace-chart-miles.png`,
+                },
+                {
+                  src: pngKm,
+                  label: `${raceTitle} Pace Chart — Kilometers (min/km)`,
+                  file: `${slug}-pace-chart-km.png`,
+                },
+              ]
+          ).map((item) => (
             <figure key={item.src} className={styles.pngCard}>
               <Image
                 src={item.src}
                 alt={item.label}
                 width={1200}
-                height={1020}
+                height={is15k ? 1500 : 1020}
                 unoptimized
                 loading="lazy"
                 className={styles.pngImg}

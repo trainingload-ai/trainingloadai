@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -779,10 +780,17 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                   className={row.highlight ? styles.highlightRow : undefined}
                 >
                   <th scope="row">
-                    {row.steps === 5000 ? (
-                      <a href={blog5kHref} className={styles.tableLink}>
+                    {row.steps === 5000 || row.steps === 10000 ? (
+                      <Link
+                        href={
+                          row.steps === 5000
+                            ? blog5kHref
+                            : "/blog/how-many-miles-is-10000-steps"
+                        }
+                        className={styles.tableLink}
+                      >
                         {row.steps.toLocaleString("en-US")} steps
-                      </a>
+                      </Link>
                     ) : (
                       `${row.steps.toLocaleString("en-US")} steps`
                     )}

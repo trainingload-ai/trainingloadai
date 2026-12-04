@@ -26,6 +26,13 @@ const HUB_COPY = {
     charts: "Pace Charts",
     cards: [
       {
+        badge: "15 km / 9.32 mi",
+        title: "15K Pace Chart",
+        body: "Goal times from 45:00 to 2:15:00, with mile and kilometer paces, 5K/10K checkpoints, full splits and a printable pace band.",
+        href: "/pace-charts/15k",
+        action: "Open 15K Chart",
+      },
+      {
         badge: "21.1 km / 13.1 mi",
         title: "Half Marathon Pace Chart",
         body: "Goal times from 1:10 to 3:15 with 5K/10K/15K splits, Sub-1:30 / 1:45 / Sub-2 highlights, expandable splits, and printable PNG charts.",
@@ -225,9 +232,7 @@ export default async function PaceChartsIndexPage({
                 <span className={styles.hubCardBadge}>{card.badge}</span>
                 <h2 className={styles.hubCardTitle}>{card.title}</h2>
                 <p className={styles.hubCardBody}>{card.body}</p>
-                <span className={styles.hubCardAction}>
-                  {card.action} →
-                </span>
+                <span className={styles.hubCardAction}>{card.action} →</span>
               </TrackedLink>
             ))}
           </div>
