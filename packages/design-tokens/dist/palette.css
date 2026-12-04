@@ -272,6 +272,11 @@
   --color-visual-system-green-dark: #30D158;
   --color-visual-system-pink: #FF2D55;
   --color-visual-system-sleep-rem: #32ADE6;
+  --color-visual-sleep-awake: #F4F4F5;
+  --color-visual-sleep-rem: #67D1FF;
+  --color-visual-sleep-core: #4496C3;
+  --color-visual-sleep-deep: #244C78;
+  --color-visual-sleep-average: #2185B4;
   --color-visual-assessment-accent: #009689;
   --color-visual-assessment-accent-dark: #00BC7D;
   --color-visual-metric-heart-rate: #DC3545;

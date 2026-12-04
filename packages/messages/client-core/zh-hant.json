@@ -2279,6 +2279,33 @@
       "cleared": "已清除主觀強度",
       "invalid": "請輸入 1～10 之間的數字",
       "failed": "儲存主觀強度失敗"
+    },
+    "strength": {
+      "title": "肌力訓練紀錄",
+      "loading": "載入肌力訓練紀錄…",
+      "readOnly": "唯讀",
+      "summary": "已完成 {completed}/{total} 組 · {reps} 次",
+      "activeDuration": "動作 {seconds}s",
+      "restDuration": "休息 {seconds}s",
+      "seconds": "{seconds}s",
+      "reps": "{count} 次",
+      "openSet": "自由組",
+      "actual": "實際: {value}",
+      "notRecorded": "未記錄",
+      "completed": "已完成",
+      "notCompleted": "未完成",
+      "plan": "計畫: {count} 工作組",
+      "sessionRpe": "訓練 RPE {value}",
+      "rpe": "RPE {value}",
+      "emptyPlanned": "已連結肌力處方，暫無實際訓練紀錄。",
+      "empty": "目前活動沒有已連結的肌力處方或實際組數。",
+      "unrecognizedExercise": "未辨識動作",
+      "completedVolume": "已完成訓練量: {value}",
+      "load": {
+        "open": "重量自選",
+        "bodyweight": "自體重量",
+        "assisted": "輔助 {value}{unit}"
+      }
     }
   },
   "SwimOverview": {
@@ -6765,6 +6792,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "主要睡眠",
+      "NAP": "小睡",
+      "UNKNOWN": "未判定",
+      "conflict": "睡眠類型有衝突，待確認"
+    },
     "overview": {
       "title": "全天健康",
       "description": "查看最新紀錄或多日趨勢",
@@ -6791,6 +6824,10 @@
       "rangeDays": "{count}天"
     },
     "chart": {
+      "start": "開始",
+      "end": "結束",
+      "rem": "快速眼動",
+      "recentAverage": "平均",
       "current": "本期",
       "previous": "上期",
       "range": "範圍",

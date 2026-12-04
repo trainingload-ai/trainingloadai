@@ -5,7 +5,7 @@ import LOGO from "@/components/ui/LOGO";
 import { cn } from "@/lib/utils";
 
 interface ChartContainerProps {
-  title?: string;
+  title?: React.ReactNode;
   infoContent?: React.ReactNode;
   tools?: React.ReactNode;
   children?: React.ReactNode;

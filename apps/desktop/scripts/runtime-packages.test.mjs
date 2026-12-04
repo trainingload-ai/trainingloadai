@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +18,59 @@ function fixture(directory, metadata, code = "") {
   writeFileSync(join(directory, "package.json"), JSON.stringify(metadata));
   writeFileSync(join(directory, "index.js"), code);
 }
+
+test("production graph omits release histories while preserving runtime files and legal notices", () => {
+  const root = mkdtempSync(join(tmpdir(), "desktop-package-history-"));
+  try {
+    const source = join(root, "source");
+    const target = join(root, "app");
+    fixture(source, { name: "app", dependencies: { library: "1" } });
+    const library = join(source, "node_modules/library");
+    fixture(
+      library,
+      { name: "library", version: "1.0.0" },
+      'module.exports = require("./history.js");',
+    );
+    writeFileSync(
+      join(library, "history.js"),
+      'module.exports = require("./HISTORY");',
+    );
+    writeFileSync(
+      join(library, "HISTORY"),
+      'module.exports = require("./runtime/history");',
+    );
+    mkdirSync(join(library, "runtime/history"), { recursive: true });
+    writeFileSync(
+      join(library, "runtime/history/index.js"),
+      'module.exports = require("../../data.json");',
+    );
+    writeFileSync(join(library, "data.json"), '{"value":42}');
+    const histories = [
+      "CHANGELOG.md",
+      "changelog.txt",
+      "CHANGES.md",
+      "History.md",
+    ];
+    const notices = ["LICENSE", "NOTICE", "COPYING", "README.md"];
+    for (const name of [...histories, ...notices])
+      writeFileSync(join(library, name), name);
+    fixture(target, { name: "app" });
+    collectRuntimePackages(target).addDependencies(
+      join(source, "package.json"),
+      join(target, "node_modules"),
+    );
+    rmSync(source, { recursive: true });
+    const require = createRequire(join(target, "package.json"));
+    assert.deepEqual(require("library"), { value: 42 });
+    const packaged = join(target, "node_modules/library");
+    for (const name of histories)
+      assert.equal(existsSync(join(packaged, name)), false, name);
+    for (const name of notices)
+      assert.equal(readFileSync(join(packaged, name), "utf8"), name);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test("production graph preserves conflicting transitive versions and works after source removal", () => {
   const root = mkdtempSync(join(tmpdir(), "desktop-packages-"));

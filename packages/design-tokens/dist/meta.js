@@ -1,4 +1,4 @@
 export const designTokenMeta = Object.freeze({
   "schemaVersion": 1,
-  "digest": "d6b47b040b1edb715d96ead0832dc0f9eaa7c7dc071a76d114043602bf98e931"
+  "digest": "f08e6b4ad822e165d4e0be3798b041c5ca5c30438e48c01d010026651c0cecdd"
 });

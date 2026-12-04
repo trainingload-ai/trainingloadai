@@ -7,6 +7,48 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-03
+
+### en
+
+Version 1.3.4.
+
+- Sleep summaries now distinguish main sleep, naps and unclassified sleep. Multiple sessions keep separate start and end times while contributing to the day's totals.
+- Sleep cards adapt to their width, with a compact clock view or a shared timeline. Three- and seven-day views show stacked sleep stages, recent averages and details for each hovered stage.
+- The latest HRV reading is easier to scan, with colours showing its position relative to your personal baseline. Resting heart rate uses a consistent red accent, and metric selection responds correctly when adding cards.
+- Strava strength activities can be imported when detailed streams are unavailable, with clearer, translated activity details.
+- Coach pages handle missing account names and older calendar drafts more reliably.
+
+### zh-Hans
+
+1.3.4 版本更新。
+
+- 睡眠汇总可以区分主睡眠、小睡和未判定睡眠；多段睡眠分别保留起止时间，并聚合到当天总量中。
+- 睡眠卡片会随宽度切换紧凑时钟视图或统一时间轴。近 3 天和近 7 天展示分期堆叠柱图与近期平均，悬停时可查看对应分期的详情。
+- HRV 最近读数更清晰，并通过颜色表达相对个人基线的位置；静息心率采用统一的红色强调，添加指标时的切换操作也已修复。
+- Strava 力量活动在缺少详细数据流时也可导入，活动详情的内容和翻译更加清晰。
+- 教练页面能更稳妥地处理缺失的账号名称和旧版日历草稿。
+
+## 2026-12-02
+
+### en
+
+Version 1.3.3.
+
+- Today's AI training suggestions and background activity reviews follow the requested reply language more consistently.
+- Fixed activity uploads to Strava and updates to activity details on Strava.
+- Expanded the VDOT reference table, added an FTP quick reference table, and improved calculator links in the training guides. Updated the Runalyze, Intervals.icu and FormBeat comparison guides.
+- Directory badges now appear in a compact scrolling strip at the bottom of the homepage.
+
+### zh-Hans
+
+1.3.3 版本更新。
+
+- 今日 AI 训练建议和后台活动复盘会更准确地使用你要求的回复语言。
+- 修复了向 Strava 上传活动和更新 Strava 活动信息的问题。
+- 扩充了 VDOT 参考表，新增 FTP 快速参考表，并完善训练指南中的计算器入口；更新了 Runalyze、Intervals.icu 和 FormBeat 的对比指南。
+- 导航站收录徽章整合为首页底部的紧凑跑马灯。
+
 ## 2026-12-01
 
 ### en

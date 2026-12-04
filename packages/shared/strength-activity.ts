@@ -50,6 +50,8 @@ export type ActivityStrengthResponse = {
   activityHashId: string;
   exercises: ActivityStrengthExerciseV1[];
   summary: ActivityStrengthActualSummary;
+  /** Counts describe recorded rows; absent provider details do not establish zero sets. */
+  detailsAvailability?: "RECORDED" | "UNKNOWN";
   planned: {
     workoutId: string;
     structure: StrengthWorkoutIrV1;

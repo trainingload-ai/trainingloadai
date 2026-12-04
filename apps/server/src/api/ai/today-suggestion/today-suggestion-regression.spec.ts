@@ -294,7 +294,7 @@ function attachCoachRuntime(
 }
 
 describe('activity-first today suggestion regressions', () => {
-  const args = { userId: 'athlete', locale: 'zh', allowAi: true };
+  const args = { userId: 'athlete', locale: 'en', allowAi: true };
   const previousSecret = process.env.SELF_HOST_AUTH_SECRET;
   beforeAll(() => {
     process.env.SELF_HOST_AUTH_SECRET = 'today-suggestion-test-signing-secret';
@@ -610,6 +610,40 @@ describe('activity-first today suggestion regressions', () => {
     expect(agent.run).toHaveBeenCalledTimes(2);
   });
 
+  it.each([false, true])(
+    'replaces a live wrong-language cache even when generation fails=%s',
+    async (generationFails) => {
+      const { service, prisma, agent } = harness();
+      const original = await service.get(args);
+      const wrongSummary = '今天请保持轻松活动，不再增加训练，剩余时间用来恢复休息。';
+      await prisma.aiTodaySuggestion.upsert({
+        create: {},
+        update: {
+          summary: wrongSummary,
+          structuredResult: { ...original, summary: wrongSummary },
+        },
+      });
+      if (generationFails) {
+        agent.run.mockRejectedValueOnce(
+          new Error('TODAY_SUGGESTION_OUTPUT_REJECTED_LANGUAGE'),
+        );
+      }
+      const result = await service.get(args);
+      expect(agent.run).toHaveBeenCalledTimes(2);
+      expect(result.summary).not.toBe(wrongSummary);
+      expect(result.summary).not.toMatch(/\p{Script=Han}/u);
+      expect(result.delivery).toMatchObject({
+        state: generationFails ? 'FACT_FALLBACK' : 'GENERATED',
+        reasonCode: generationFails ? 'OUTPUT_REJECTED' : 'GENERATED',
+      });
+      await expect(service.get(args)).resolves.toMatchObject({
+        summary: result.summary,
+        delivery: { cached: true },
+      });
+      expect(agent.run).toHaveBeenCalledTimes(2);
+    },
+  );
+
   describe('draft rejection in a background run', () => {
     const draft = {
       headline: 'A short easy workout',
@@ -654,6 +688,20 @@ describe('activity-first today suggestion regressions', () => {
       ],
     };
     const scenarios = [
+      ...[true, false].map((repaired) => ({
+        code: 'TODAY_SUGGESTION_LANGUAGE_MISMATCH',
+        correction: 'Rewrite the headline, summary, recommendation details and uncertainty in English',
+        input: {
+          ...draft,
+          summary: '今天请保持轻松活动，不再增加训练，剩余时间用来恢复休息。',
+          recommendation: { kind: 'RECOVER' },
+        },
+        decision: false,
+        repaired,
+        attempts: repaired ? 2 : 1,
+        maxSteps: repaired ? 3 : 1,
+        category: 'TODAY_SUGGESTION_OUTPUT_REJECTED_LANGUAGE',
+      })),
       ...rejectedDrafts.flatMap((scenario) =>
         [true, false].map((repaired) => ({
           ...scenario,
@@ -934,7 +982,7 @@ describe('activity-first today suggestion regressions', () => {
     agent.run.mockRejectedValueOnce(
       new Error('BACKGROUND_COACH_TASK_RESULT_MISSING'),
     );
-    const result = await service.get(args);
+    const result = await service.get({ ...args, locale: 'zh' });
     expect(result.delivery.reasonCode).toBe('OUTPUT_REJECTED');
     expect(result.summary).toContain('10.0 公里');
     expect(result.summary).toContain('52 分钟');
@@ -1081,7 +1129,7 @@ describe('activity-first today suggestion regressions', () => {
       count: 1,
     } as never);
     agent.run.mockRejectedValueOnce(new Error('upstream unavailable'));
-    const result = await service.get(args);
+    const result = await service.get({ ...args, locale: 'zh' });
     expect(result.summary).toContain('无需额外反馈');
     expect(result.primaryIntent).toBeNull();
     expect(Date.parse(result.validUntil) - Date.now()).toBe(30_000);

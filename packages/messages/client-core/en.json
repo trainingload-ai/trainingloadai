@@ -2467,6 +2467,33 @@
       "cleared": "Session RPE cleared",
       "invalid": "Enter a number between 1 and 10",
       "failed": "Could not update Session RPE"
+    },
+    "strength": {
+      "title": "Strength training record",
+      "loading": "Loading strength log…",
+      "readOnly": "Read only",
+      "summary": "{completed}/{total} sets · {reps} reps",
+      "activeDuration": "Active {seconds}s",
+      "restDuration": "Rest {seconds}s",
+      "seconds": "{seconds}s",
+      "reps": "{count} reps",
+      "openSet": "Open set",
+      "actual": "Actual: {value}",
+      "notRecorded": "Not recorded",
+      "completed": "Completed",
+      "notCompleted": "Not completed",
+      "plan": "Plan: {count} work sets",
+      "sessionRpe": "Session RPE {value}",
+      "rpe": "RPE {value}",
+      "emptyPlanned": "A strength prescription is linked; no actual sets were recorded.",
+      "empty": "No linked strength prescription or actual sets.",
+      "unrecognizedExercise": "Unrecognized exercise",
+      "completedVolume": "Completed volume: {value}",
+      "load": {
+        "open": "Open load",
+        "bodyweight": "Bodyweight",
+        "assisted": "Assisted {value}{unit}"
+      }
     }
   },
   "SwimOverview": {
@@ -7325,6 +7352,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "Main sleep",
+      "NAP": "Nap",
+      "UNKNOWN": "Unclassified",
+      "conflict": "Sleep type conflict; awaiting confirmation"
+    },
     "overview": {
       "title": "Daily health",
       "description": "View the latest reading or trends over several days",
@@ -7351,6 +7384,10 @@
       "rangeDays": "{count}d"
     },
     "chart": {
+      "start": "Start",
+      "end": "End",
+      "rem": "REM",
+      "recentAverage": "Average",
       "current": "Current",
       "previous": "Previous",
       "range": "Range",

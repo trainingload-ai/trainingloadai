@@ -96,6 +96,8 @@ function TopBarComponent({
   const [signOutConfirmOpen, setSignOutConfirmOpen] = React.useState(false);
   const tPublicDemo = useGuestAccessText();
   const { canSignOut } = useSelfHostSessionPolicy();
+  const userName = session?.user.name?.trim() ?? "";
+  const accountLabel = userName || t("account");
   const showSessionPending = !hydrated || isPending;
   const isSidebar = placement !== "header";
   const inWorkspace = placement === "workspace";
@@ -304,8 +306,8 @@ function TopBarComponent({
               <DropdownMenuTrigger
                 variant="ghost"
                 size="sm"
-                aria-label={`${t("account")}: ${session.user.name}`}
-                title={session.user.name}
+                aria-label={userName ? `${t("account")}: ${userName}` : accountLabel}
+                title={accountLabel}
                 className={cn(
                   "min-w-0 flex-1 justify-start gap-2 px-1",
                   collapsed && "size-9 flex-none justify-center px-0",
@@ -317,10 +319,10 @@ function TopBarComponent({
                 <Avatar className={inWorkspace ? "size-5" : "size-7"}>
                   <AvatarImage
                     src={session.user.image ?? undefined}
-                    alt={session.user.name}
+                    alt={accountLabel}
                   />
                   <AvatarFallback>
-                    {session.user.name.trim().slice(0, 1).toUpperCase() || (
+                    {userName.slice(0, 1).toUpperCase() || (
                       <User />
                     )}
                   </AvatarFallback>
@@ -328,7 +330,7 @@ function TopBarComponent({
                 {!collapsed ? (
                   <span className="flex min-w-0 flex-1 items-center gap-2 transition-opacity duration-150 group-data-[sidebar-collapsed=true]/workspace:opacity-0 motion-reduce:transition-none">
                     <span className="min-w-0 flex-1 truncate text-left">
-                      {session.user.name}
+                      {accountLabel}
                     </span>
                     <ChevronsUpDown aria-hidden="true" />
                   </span>

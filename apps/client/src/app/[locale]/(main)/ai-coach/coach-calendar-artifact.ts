@@ -279,7 +279,7 @@ export function useCoachCalendarArtifacts(planId?: string) {
   return useMemo(
     () =>
       [
-        ...working.toReversed().map((d) => ({
+        ...working.slice().reverse().map((d) => ({
           kind: "published-calendar" as const,
           id: `working:${d.planId}`,
           planId: d.planId,

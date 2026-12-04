@@ -2187,6 +2187,33 @@
       "cleared": "RPE de sesión borrado",
       "invalid": "Introduzca un número entre 1 y 10",
       "failed": "No se pudo actualizar el RPE de la sesión"
+    },
+    "strength": {
+      "title": "Registro de entrenamiento de fuerza",
+      "loading": "Cargando el registro de fuerza…",
+      "readOnly": "Solo lectura",
+      "summary": "{completed}/{total} series · {reps} repeticiones",
+      "activeDuration": "Activo {seconds}s",
+      "restDuration": "Descanso {seconds}s",
+      "seconds": "{seconds}s",
+      "reps": "{count} repeticiones",
+      "openSet": "Serie libre",
+      "actual": "Realizado: {value}",
+      "notRecorded": "Sin registrar",
+      "completed": "Completado",
+      "notCompleted": "Sin completar",
+      "plan": "Plan: {count} series de trabajo",
+      "sessionRpe": "RPE de la sesión {value}",
+      "rpe": "RPE {value}",
+      "emptyPlanned": "Hay una prescripción de fuerza vinculada; no se han registrado series realizadas.",
+      "empty": "No hay prescripción de fuerza vinculada ni series realizadas.",
+      "unrecognizedExercise": "Ejercicio no reconocido",
+      "completedVolume": "Volumen completado: {value}",
+      "load": {
+        "open": "Carga libre",
+        "bodyweight": "Peso corporal",
+        "assisted": "Asistencia {value}{unit}"
+      }
     }
   },
   "SwimOverview": {
@@ -6668,6 +6695,12 @@
     }
   },
   "HealthOverview": {
+    "sleepRole": {
+      "MAIN": "Sueño principal",
+      "NAP": "Siesta",
+      "UNKNOWN": "Sin clasificar",
+      "conflict": "Conflicto de tipo de sueño; pendiente de confirmación"
+    },
     "overview": {
       "title": "Salud diaria",
       "description": "Consulta la última lectura o las tendencias de varios días",
@@ -6694,6 +6727,10 @@
       "rangeDays": "{count} d"
     },
     "chart": {
+      "start": "Inicio",
+      "end": "Fin",
+      "rem": "REM",
+      "recentAverage": "Media",
       "current": "Actual",
       "previous": "Anterior",
       "range": "Intervalo",

@@ -7,6 +7,38 @@ import {
 import type { TodaySuggestionConstraintProjection } from './today-suggestion.types';
 
 describe('TodaySuggestionAgentService', () => {
+  it('rejects Chinese prose submitted for an English suggestion', async () => {
+    const runBackgroundCoachTask = jest.fn(async (input) => ({
+      result: input.validateResult({
+        headline: 'Recover today',
+        summary: '今天的训练已经足够，剩余时间请放松休息，不要再叠加强度。',
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'MEDIUM',
+        evidenceCodes: [],
+        preferredIntent: null,
+        secondaryIntents: [],
+        tags: [],
+      }),
+    }));
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+
+    await expect(
+      service.run({
+        projection: {
+          userId: 'athlete',
+          locale: 'en',
+          date: '2026-11-19',
+          lightContext: {},
+          constraints: [],
+          todayWorkouts: [],
+          requiredToolNames: [],
+        } as unknown as TodaySuggestionConstraintProjection,
+      }),
+    ).rejects.toMatchObject({ code: 'TODAY_SUGGESTION_LANGUAGE_MISMATCH' });
+  });
+
   it('uses the normal background Agent loop and readiness skill with progressive tools', async () => {
     const runBackgroundCoachTask = jest.fn(async (input) => ({
       result: input.validateResult({
@@ -117,6 +149,30 @@ describe('TodaySuggestionAgentService', () => {
     ]) {
       expect(instructions).toContain(expected);
     }
+  });
+  it('keeps task instructions in English while preserving multilingual fact data', async () => {
+    const runBackgroundCoachTask = jest.fn(
+      async (_input: { instructions: string }) => ({ result: {} }),
+    );
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+    await service.run({
+      projection: {
+        userId: 'athlete',
+        locale: 'zh',
+        date: '2026-11-19',
+        lightContext: { workoutName: '轻松骑行' },
+        todayWorkouts: [],
+        requiredToolNames: [],
+      } as unknown as TodaySuggestionConstraintProjection,
+    });
+    const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
+    const [rules, facts] = instructions.split('SERVER_PROJECTION_BEGIN');
+    expect(rules).not.toMatch(/\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u);
+    expect(rules).toContain('English example: "if you feel recovered"');
+    expect(rules).toContain('Write athlete-facing fields in locale zh');
+    expect(facts).toContain('轻松骑行');
   });
   it('accepts the documented feel conditions for sparse optional training', () => {
     const projection = {

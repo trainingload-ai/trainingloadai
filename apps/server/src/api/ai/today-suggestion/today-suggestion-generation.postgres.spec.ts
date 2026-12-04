@@ -10,6 +10,7 @@ import {
 } from './today-suggestion-guidance.service';
 import { HealthDataIngestService } from '@/health-data/health-data-ingest.service';
 import { HealthDataRepository } from '@/health-data/persistence/health-data.repository';
+import { SleepClassificationService } from '@/health-data/sleep/sleep-classification.service';
 import { HealthDataQueryService } from '@/health-data/health-data-query.service';
 import { PrismaAthleteMemoryStore } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory.store';
 import { AmbientMemoryContextService } from '@/athlete-memory/application/ambient-memory-context.service';
@@ -199,6 +200,7 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
       {} as never,
       repository,
       {} as never,
+      new SleepClassificationService(repository),
     );
     const candidate = {
       provider: 'INTERVALS_ICU' as const,
@@ -250,7 +252,7 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     const ingest = new HealthDataIngestService(db as never, repo, {
       requestUpdate: async () => {},
     } as never);
-    const query = new HealthDataQueryService({} as never, repo, {} as never);
+    const query = new HealthDataQueryService({} as never, repo, {} as never, new SleepClassificationService(repo));
     const localDate = new Date(date);
     const metricType = 'SLEEP_ASLEEP_SECONDS';
     const externalId = 'intervals:fact-versions:sleep';
@@ -371,7 +373,7 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     const ingest = new HealthDataIngestService(db as never, repo, {
       requestUpdate: async () => {},
     } as never);
-    const query = new HealthDataQueryService({} as never, repo, {} as never);
+    const query = new HealthDataQueryService({} as never, repo, {} as never, new SleepClassificationService(repo));
     const localDate = new Date(date);
     const evidence = {
       userId,
@@ -461,7 +463,7 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
       repo,
       state as never,
     );
-    const query = new HealthDataQueryService({} as never, repo, {} as never);
+    const query = new HealthDataQueryService({} as never, repo, {} as never, new SleepClassificationService(repo));
     const start = new Date(date);
     const daily = {
       provider: 'GARMIN' as const,
@@ -527,7 +529,7 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     const ingest = new HealthDataIngestService(db as never, repo, {
       requestUpdate: async () => {},
     } as never);
-    const query = new HealthDataQueryService({} as never, repo, {} as never);
+    const query = new HealthDataQueryService({} as never, repo, {} as never, new SleepClassificationService(repo));
     const localDate = new Date(date);
     const replace = (revision: Date | null, value?: number) =>
       ingest.replaceProviderDailyCandidates({

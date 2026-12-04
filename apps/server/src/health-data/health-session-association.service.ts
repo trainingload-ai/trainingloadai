@@ -1,3 +1,5 @@
+import { SLEEP_METADATA } from '@shared/health-sleep';
+import { healthSessionLockKey } from './health-session-lock';
 import {
   healthSessionFactSource,
   isHealthSessionFactSource,
@@ -20,10 +22,12 @@ import type { PrismaTx } from '@/prisma/prisma-db';
 import { HealthDataRepository } from './persistence/health-data.repository';
 import { healthDataProviderPriority } from './health-data-provider-policy.port';
 
-const SLEEP_DAILY_METRICS = [
-  'SLEEP_ASLEEP_SECONDS',
-  'SLEEP_IN_BED_SECONDS',
-] as const;
+const sleepFamily = (type: ExternalHealthSessionType) =>
+  type === 'SLEEP' || type === 'NAP';
+const sessionScope = (type: ExternalHealthSessionType) =>
+  sleepFamily(type)
+    ? { in: [ExternalHealthSessionType.SLEEP, ExternalHealthSessionType.NAP] }
+    : type;
 
 /** 跨 provider 规范关联前的 provider session 事实。 */
 export type ExternalHealthSessionCandidate = {
@@ -126,8 +130,7 @@ export function healthSessionMatchScore(
   switch (source.sessionType) {
     case ExternalHealthSessionType.SLEEP:
     case ExternalHealthSessionType.NAP:
-      matches =
-        overlapRatio >= 0.6 || (startDiffMinutes <= 45 && endDiffMinutes <= 90);
+      matches = overlap / Math.max(sourceDuration, canonicalDuration) >= 0.6;
       break;
     case ExternalHealthSessionType.HEALTH_SNAPSHOT:
       matches = startDiffMinutes <= 5;
@@ -145,7 +148,9 @@ function metadataQualityRank(metadata: unknown) {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
     return 0;
   }
-  const value = Number((metadata as Record<string, unknown>).qualityRank);
+  const value = Number(
+    (metadata as Record<string, unknown>)[SLEEP_METADATA.QUALITY_RANK],
+  );
   return Number.isFinite(value) ? value : 0;
 }
 
@@ -204,20 +209,21 @@ export class HealthSessionAssociationService {
       async (tx) => {
         await acquireHashtextAdvisoryXactLock(
           tx,
-          `health-session|${args.userId}|${candidate.sessionType}`,
+          healthSessionLockKey(args.userId, candidate.sessionType),
         );
         const existing = await this.health.providerSessions(tx).findFirst({
           where: {
             userId: args.userId,
             provider: candidate.provider,
             sourceNamespace: candidate.sourceNamespace,
-            sessionType: candidate.sessionType,
+            sessionType: sessionScope(candidate.sessionType),
             externalId: candidate.externalId,
           },
           select: {
             id: true,
             canonicalSessionId: true,
             sourceUpdatedAt: true,
+            metadata: true,
           },
         });
         if (
@@ -232,6 +238,18 @@ export class HealthSessionAssociationService {
           };
         }
 
+        const incomingMetadata = { ...(candidate.metadata ?? {}) };
+        const previousMetadata = existing?.metadata;
+        if (
+          previousMetadata &&
+          typeof previousMetadata === 'object' &&
+          !Array.isArray(previousMetadata) &&
+          previousMetadata[SLEEP_METADATA.USER_ROLE] &&
+          !(SLEEP_METADATA.USER_ROLE in incomingMetadata)
+        ) {
+          incomingMetadata[SLEEP_METADATA.USER_ROLE] =
+            previousMetadata[SLEEP_METADATA.USER_ROLE];
+        }
         const createData: Prisma.ExternalHealthSessionUncheckedCreateInput = {
           userId: args.userId,
           connectionId: candidate.connectionId ?? undefined,
@@ -256,9 +274,9 @@ export class HealthSessionAssociationService {
           deletedAt: candidate.deletedAt ?? null,
           snapshotId: candidate.snapshotId ?? undefined,
           metadata:
-            candidate.metadata == null
+            Object.keys(incomingMetadata).length === 0
               ? Prisma.DbNull
-              : (candidate.metadata as Prisma.InputJsonValue),
+              : (incomingMetadata as Prisma.InputJsonValue),
         };
         const updateData: Prisma.ExternalHealthSessionUncheckedUpdateInput = {
           ...createData,
@@ -292,9 +310,9 @@ export class HealthSessionAssociationService {
               ? undefined
               : candidate.snapshotId,
           metadata:
-            candidate.metadata == null
+            Object.keys(incomingMetadata).length === 0
               ? Prisma.DbNull
-              : (candidate.metadata as Prisma.InputJsonValue),
+              : (incomingMetadata as Prisma.InputJsonValue),
         };
         const session = existing
           ? await this.health.providerSessions(tx).update({
@@ -379,7 +397,7 @@ export class HealthSessionAssociationService {
     if (args.sessionType) {
       await acquireHashtextAdvisoryXactLock(
         db,
-        `health-session|${args.userId}|${args.sessionType}`,
+        healthSessionLockKey(args.userId, args.sessionType),
       );
     }
     const sessions = await this.health.sessions(db).findMany({
@@ -419,7 +437,7 @@ export class HealthSessionAssociationService {
       )) {
         await acquireHashtextAdvisoryXactLock(
           tx,
-          `health-session|${scope.userId}|${scope.sessionType}`,
+          healthSessionLockKey(scope.userId, scope.sessionType),
         );
       }
       const missing = await this.health.providerSessions(tx).findMany({
@@ -470,7 +488,7 @@ export class HealthSessionAssociationService {
     return this.health.runTransaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(
         tx,
-        `health-session|${args.userId}|${args.sessionType}`,
+        healthSessionLockKey(args.userId, args.sessionType),
       );
       const missing = await this.health.providerSessions(tx).findMany({
         where: {
@@ -549,7 +567,7 @@ export class HealthSessionAssociationService {
     const canonicals = await this.health.sessions(tx).findMany({
       where: {
         userId,
-        sessionType: source.sessionType,
+        sessionType: sessionScope(source.sessionType),
         deletedAt: null,
         selectedSource: associatedSource,
       },
@@ -659,29 +677,8 @@ export class HealthSessionAssociationService {
       return;
     }
 
-    const first = sources[0]!;
-    const preferredProvider =
-      first.sessionType === ExternalHealthSessionType.SLEEP &&
-      first.calendarDate
-        ? (
-            await this.health.dailyMetrics(tx).findFirst({
-              where: {
-                userId: first.userId,
-                date: first.calendarDate,
-                metricType: { in: [...SLEEP_DAILY_METRICS] },
-                selectedProvider: { not: null },
-              },
-              orderBy: { metricType: 'asc' },
-              select: { selectedProvider: true },
-            })
-          )?.selectedProvider
-        : null;
     const winner = [...sources].sort((a, b) => {
-      const preferredDelta =
-        Number(b.provider === preferredProvider) -
-        Number(a.provider === preferredProvider);
       return (
-        preferredDelta ||
         metadataQualityRank(b.metadata) - metadataQualityRank(a.metadata) ||
         healthDataProviderPriority(b.provider) -
           healthDataProviderPriority(a.provider) ||

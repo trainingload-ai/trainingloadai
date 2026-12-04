@@ -38,6 +38,10 @@ export function isRuntimeFile(path) {
   return (
     !name.startsWith(".env") &&
     name !== ".DS_Store" &&
+    !(
+      /^(?:changelog|changes|history)\.(?:md|txt)$/i.test(name) &&
+      lstatSync(path).isFile()
+    ) &&
     !/\.(?:map|d\.(?:ts|mts|cts)|tsbuildinfo)$/.test(name) &&
     !/\.(?:test|spec)\.[cm]?js$/.test(name)
   );
