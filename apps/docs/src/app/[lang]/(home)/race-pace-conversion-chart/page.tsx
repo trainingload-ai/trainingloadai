@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
+import { CalculatorPromo } from "@/components/calculators/app-promo";
 import {
   absoluteAlternatesForPath,
   robotsForPublicPath,
@@ -377,6 +378,12 @@ export default async function PaceConversionPage({
           </div>
         </section>
       </div>
+      <CalculatorPromo
+        lang="en"
+        toolId="running_pace_calculator"
+        namespace="runningPaceCalculator.page.promo"
+        variant="plan"
+      />
       <section
         className={styles.printSheet}
         aria-label="Printable pace conversion chart"
