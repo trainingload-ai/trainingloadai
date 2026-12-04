@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { localePrefix } from "@/lib/locale-url";
 import {
@@ -108,7 +109,11 @@ export async function PaceEducation({ lang }: { lang: string }) {
       <Section id="choose-a-running-tool" title={t("next.title")}>
         <p>{t("next.body")}</p>
         <div className={styles.toolLinks}>
-          {lang === "en" ? <a href="/race-pace-conversion-chart">Full min/km to min/mile conversion chart →</a> : null}
+          {lang === "en" ? (
+            <Link href="/race-pace-conversion-chart">
+              Full min/km to min/mile conversion chart →
+            </Link>
+          ) : null}
           <a href={`${prefix}/vdot-calculator`}>{t("next.vdot")} →</a>
           <a href={`${prefix}/race-time-predictor`}>{t("next.predictor")} →</a>
           <a href={`${prefix}/docs/metrics/pace/zones`}>{t("next.zones")} →</a>
