@@ -9,6 +9,7 @@ import { DocsScreenshot } from "@/components/DocsScreenshot";
 import { DocsTaskCard, DocsTaskGrid } from "@/components/DocsTaskGrid";
 
 import { PDCChart } from "@/components/charts/PDCChart";
+import { StepsToMilesWidget } from "@/components/calculators/StepsToMilesWidget";
 import {
   AcRatioStatPreviewCard,
   AtlStatPreviewCard,
@@ -35,6 +36,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
       />
     ),
     PDCChart,
+    StepsToMilesWidget,
     AcRatioStatPreviewCard,
     AtlStatPreviewCard,
     CtlStatPreviewCard,
