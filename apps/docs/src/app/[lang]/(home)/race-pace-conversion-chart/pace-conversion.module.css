@@ -45,19 +45,25 @@
 .jumpLinks {
   font-size: 0.85rem;
 }
-.page a {
+.shell a {
   text-underline-offset: 0.2em;
 }
 .breadcrumb a,
 .jumpLinks a {
   text-decoration: none;
 }
-.page a:hover {
+.shell a:not([data-slot="button"]):hover {
   text-decoration: underline;
 }
-.page :is(a, button, select, input, [tabindex]):focus-visible {
+.shell a:not([data-slot="button"]):focus-visible,
+.tableScroll:focus-visible,
+.distanceScroll:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
+}
+.converter,
+.section {
+  scroll-margin-top: 8rem;
 }
 .converter {
   display: grid;
@@ -88,8 +94,10 @@
   gap: 1.25rem;
 }
 .inputGrid input {
-  min-height: 3rem;
   font-variant-numeric: tabular-nums;
+}
+.inputGrid [data-slot="field-description"] {
+  flex: 1;
 }
 .inputHelp {
   margin-top: -0.65rem;
@@ -124,17 +132,6 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.primaryLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0.6rem 1rem;
-  border-radius: var(--tl-radius-control);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
 .textLink {
   font-size: 0.85rem;
   font-weight: 600;
@@ -143,7 +140,6 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
-  scroll-margin-top: 6rem;
 }
 .section h2 {
   font-family: var(--tl-font-display);
@@ -159,6 +155,9 @@
   line-height: 1.7;
   color: var(--muted-foreground);
   max-width: 56rem;
+}
+.section > p a {
+  text-decoration: underline;
 }
 .sectionHeading {
   display: flex;
@@ -375,7 +374,7 @@
   }
 }
 @media (pointer: coarse) {
-  .actions button {
+  .actions [data-slot="button"] {
     min-height: 2.75rem;
   }
 }

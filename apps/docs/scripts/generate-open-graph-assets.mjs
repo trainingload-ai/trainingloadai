@@ -183,6 +183,17 @@ const assets = {
     preview: "pace",
     tabs: ["PACE", "TIME", "DISTANCE"],
   },
+  "race-pace-conversion-chart": {
+    kicker: "RUNNING REFERENCE",
+    title: ["Race Pace", "Conversion Chart"],
+    description: "Kilometers, miles, speed & printable chart",
+    screenTitle: "Pace and speed equivalents",
+    metric: "5:00",
+    unit: "MIN/KM",
+    detail: "8:03 /mile · 12.00 km/h · 7.46 mph",
+    preview: "conversion",
+    tabs: ["KM", "MILES", "PNG / PDF"],
+  },
   "race-time-predictor": {
     kicker: "RUNNING TOOL",
     title: ["Race Time", "Predictor"],
@@ -304,6 +315,21 @@ function barsPreview(type) {
 }
 
 function mainVisualization(asset) {
+  if (asset.preview === "conversion") {
+    const columns = [48, 150, 270, 380];
+    const headings = ["MIN/KM", "MIN/MILE", "KM/H", "MPH"];
+    const rows = [
+      ["5:00", "8:03", "12.00", "7.46"],
+      ["5:30", "8:51", "10.91", "6.78"],
+      ["6:00", "9:39", "10.00", "6.21"],
+    ];
+    return `${headings.map((label, index) => text(label, columns[index], 126, { size: 11, weight: 800, fill: "#64748B" })).join("")}
+      ${rows.map((row, index) => {
+        const y = 140 + index * 42;
+        return `<rect x="28" y="${y}" width="430" height="36" rx="6" fill="${index === 0 ? "#C9F7E7" : "#F1F5F4"}"/>
+          ${row.map((value, column) => text(value, columns[column], y + 24, { size: 16, weight: index === 0 ? 800 : 600 })).join("")}`;
+      }).join("")}`;
+  }
   if (["zones", "pace"].includes(asset.preview))
     return barsPreview(asset.preview);
 

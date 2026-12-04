@@ -34,6 +34,7 @@ const TITLE = "Race Pace Conversion Chart — min/km to min/mile & Speed (PDF)";
 const DESCRIPTION =
   "Convert min/km to min/mile, km/h, and mph instantly. Compare 5K, 10K, half marathon and marathon times, download a pace chart PNG, or print an A4 PDF.";
 const H1 = "Race Pace Conversion Chart: min/km to min/mile";
+const SHARE_IMAGE = "/og/race-pace-conversion-chart.png";
 const siteUrl = (
   process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
 ).replace(/\/+$/, "");
@@ -62,10 +63,10 @@ export async function generateMetadata({
       url: pageUrl,
       images: [
         {
-          url: `${siteUrl}${PACE_CONVERSION_IMAGE}`,
+          url: `${siteUrl}${SHARE_IMAGE}`,
           width: 1200,
-          height: 1600,
-          alt: H1,
+          height: 630,
+          alt: "Running pace equivalents: 5:00 min/km equals 8:03 min/mile, 12.00 km/h and 7.46 mph",
         },
       ],
     },
@@ -73,7 +74,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: TITLE,
       description: DESCRIPTION,
-      images: [`${siteUrl}${PACE_CONVERSION_IMAGE}`],
+      images: [`${siteUrl}${SHARE_IMAGE}`],
     },
   };
 }
@@ -87,7 +88,7 @@ const faqs = [
   {
     question: "What is an 8-minute mile in min/km?",
     answer:
-      "8:00 min/mile equals 4:58 min/km, 12.07 km/h, or 7.50 mph. The exact kilometer pace is about 298.258 seconds; race times use that unrounded value.",
+      "8:00 min/mile equals 4:58 min/km, 12.07 km/h, or 7.50 mph. At that constant pace, 5K takes 24:51 and 10K takes 49:43. Finish times use the unrounded pace, so rounding does not build up over the distance.",
   },
   {
     question: "What is 5:30 min/km in min/mile?",

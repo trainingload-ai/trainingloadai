@@ -114,11 +114,17 @@ it("preserves edited values, clears invalid results and restores the selected pr
     expect(field("mph").value).toBe("7.5000");
     expect(field("mi").value).toBe("8:00");
     await setInput("mph", "0");
-    expect(field("mph").getAttribute("aria-invalid")).toBe("true");
+    expect(field("mph").hasAttribute("aria-invalid")).toBe(false);
     expect(field("km").value).toBe("");
     expect(
       container.querySelector('a[href*="running-pace-calculator?"]'),
     ).toBeNull();
+    await act(async () => {
+      field("mph").dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    });
+    expect(field("mph").getAttribute("aria-invalid")).toBe("true");
+    await setInput("mph", "7.");
+    expect(field("mph").hasAttribute("aria-invalid")).toBe(false);
     const select =
       container.querySelector<HTMLButtonElement>("#conversion-range")!;
     const preset = [...container.querySelectorAll("button")].find(

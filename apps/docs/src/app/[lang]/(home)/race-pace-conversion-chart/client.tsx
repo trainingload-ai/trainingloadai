@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
@@ -93,11 +93,13 @@ export function PaceConversionClient() {
   const [range, setRange] = useState("all");
   const [query, setQuery] = useState("");
   const [searchUnit, setSearchUnit] = useState<ConversionSearchUnit>("");
+  const [showError, setShowError] = useState(false);
   const started = useRef(false);
   const tableRef = useRef<HTMLDivElement>(null);
   const secPerKm = readConversionPace(source.unit, source.value);
   const result = secPerKm == null ? null : conversionRow(secPerKm);
   const invalid = secPerKm == null && source.value.trim() !== "";
+  const displayError = showError && invalid;
   const nearest =
     secPerKm == null
       ? null
@@ -118,6 +120,7 @@ export function PaceConversionClient() {
 
   function edit(unit: ConversionUnit, value: string) {
     setSource({ unit, value });
+    setShowError(false);
     if (!started.current) {
       started.current = true;
       track("tool_started", { input_unit: unit });
@@ -169,21 +172,23 @@ export function PaceConversionClient() {
           {INPUTS.map(({ unit, label, hint }) => (
             <Field
               key={unit}
-              data-invalid={(source.unit === unit && invalid) || undefined}
+              data-invalid={(source.unit === unit && displayError) || undefined}
             >
               <FieldLabel htmlFor={`conversion-${unit}`}>{label}</FieldLabel>
               <FieldDescription id={`hint-${unit}`}>{hint}</FieldDescription>
               <Input
                 id={`conversion-${unit}`}
+                name={`conversion-${unit}`}
                 type="text"
                 inputMode={unit === "km" || unit === "mi" ? "text" : "decimal"}
                 value={
                   source.unit === unit ? source.value : (result?.[unit] ?? "")
                 }
-                aria-describedby={`hint-${unit}${source.unit === unit && invalid ? " conversion-error" : ""}`}
-                aria-invalid={(source.unit === unit && invalid) || undefined}
+                aria-describedby={`hint-${unit}${source.unit === unit && displayError ? " conversion-error" : ""}`}
+                aria-invalid={(source.unit === unit && displayError) || undefined}
                 onChange={(event) => edit(unit, event.target.value)}
                 onBlur={() => {
+                  if (source.unit === unit) setShowError(invalid);
                   if (result)
                     track("tool_completed", { input_unit: source.unit });
                 }}
@@ -199,7 +204,7 @@ export function PaceConversionClient() {
           className={styles.inputHelp}
           aria-live="polite"
         >
-          {invalid
+          {displayError
             ? "Enter a valid m:ss pace or positive speed, equivalent to 1:30–20:00 min/km."
             : "Paces use m:ss, not decimal minutes. Supported range: 1:30–20:00 min/km."}
         </p>
@@ -233,16 +238,17 @@ export function PaceConversionClient() {
         <div className={styles.actions}>
           {result ? (
             <TrackedLink
-              className={styles.primaryLink}
+              className={buttonVariants({ size: "lg" })}
+              data-slot="button"
               href={conversionSplitsHref(result.secPerKm)}
               eventName="related_tool_clicked"
               eventProperties={{
                 tool_id: "race_pace_conversion_chart",
                 location: "conversion_result",
-                label: "Build splits & pace band",
+                label: "Marathon splits & pace band",
               }}
             >
-              Build splits & pace band →
+              Marathon splits & pace band →
             </TrackedLink>
           ) : null}
           <TrackedLink
@@ -282,8 +288,9 @@ export function PaceConversionClient() {
               </FieldLabel>
               <Input
                 id="conversion-search"
+                name="pace-search"
                 type="search"
-                placeholder="e.g. 5:30 or 8:00"
+                placeholder="e.g. 5:30 or 12 km/h…"
                 aria-describedby="conversion-search-hint"
                 autoComplete="off"
                 autoCorrect="off"
@@ -333,14 +340,15 @@ export function PaceConversionClient() {
             </Field>
           </FieldGroup>
           <p id="conversion-search-hint" className={styles.note}>
-            Searches both units unless km or mile is selected. Click again to
-            clear.
+            Enter a pace such as 5:30 or a speed such as 12 km/h. Paces match
+            both km and mile by default; select one unit to narrow the search,
+            then select it again to clear.
           </p>
         </search>
         <div className={styles.sectionHeading}>
-          <p className={styles.note}>
+          <p className={styles.note} role="status">
             {searchResult.exact
-              ? `${visibleRows.length} exact conversions`
+              ? `${visibleRows.length} exact conversion${visibleRows.length === 1 ? "" : "s"}`
               : `${visibleRows.length} of ${ROWS.length} rows`}{" "}
             · Scroll sideways for race times.
           </p>
