@@ -2,18 +2,24 @@
 
 import { useState } from "react";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   ACTIVITY_PRESETS,
   CM_PER_INCH,
   LBS_PER_KG,
+  KM_PER_MILE,
+  MIN_HEIGHT_CM,
+  MAX_HEIGHT_CM,
+  MIN_STEP_LENGTH_CM,
+  MAX_STEP_LENGTH_CM,
+  MIN_WEIGHT_KG,
+  MAX_WEIGHT_KG,
   STEP_PRESETS,
   buildHeightReferenceTable,
   buildStepsReferenceTable,
   calculateDistanceToSteps,
   calculateStepsToDistance,
-  cmToFeetInches,
   feetInchesToCm,
   formatDurationMinutes,
   type DistanceUnit,
@@ -28,14 +34,63 @@ type Direction = "steps_to_distance" | "distance_to_steps";
 
 const HEIGHT_REFERENCE_ROWS = buildHeightReferenceTable();
 
-export function StepsToMilesClient({
-  blog5kHref,
-}: {
-  blog5kHref: string;
-}) {
+function readNumber(text: string): number | null {
+  if (!text.trim()) return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : null;
+}
+
+function displayNumber(value: number): string {
+  if (!Number.isFinite(value)) return "";
+  return String(
+    Number(
+      value !== 0 && Math.abs(value) < 0.01
+        ? value.toPrecision(3)
+        : value.toFixed(2),
+    ),
+  );
+}
+
+function displayMeasurement(
+  value: number,
+  minimum: number,
+  maximum: number,
+): string {
+  const text = displayNumber(value);
+  if (value >= minimum && value <= maximum) {
+    if (Number(text) < minimum) return String(Math.ceil(minimum * 100) / 100);
+    if (Number(text) > maximum) return String(Math.floor(maximum * 100) / 100);
+  }
+  return text;
+}
+
+function readImperialHeight(
+  feetText: string,
+  inchesText: string,
+): number | null {
+  const feet = readNumber(feetText);
+  const inches = readNumber(inchesText);
+  if (
+    feet == null ||
+    inches == null ||
+    !Number.isInteger(feet) ||
+    feet < 0 ||
+    inches < 0 ||
+    inches >= 12
+  )
+    return null;
+  return feetInchesToCm(feet, inches);
+}
+
+type InputKey = "steps" | "distance" | "height" | "customStep" | "weight";
+
+export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
   const [direction, setDirection] = useState<Direction>("steps_to_distance");
   const [stepsText, setStepsText] = useState("5000");
-  const [distanceText, setDistanceText] = useState("2.25");
+  const [distance, setDistance] = useState<{
+    text: string;
+    kilometers: number | null;
+  }>({ text: "2.25", kilometers: 2.25 * KM_PER_MILE });
   const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>("mi");
 
   const [activityMode, setActivityMode] =
@@ -43,51 +98,90 @@ export function StepsToMilesClient({
   const [sex, setSex] = useState<StepSex>("average");
 
   const [heightUnit, setHeightUnit] = useState<HeightUnit>("imperial");
-  const [heightFeet, setHeightFeet] = useState("5");
-  const [heightInches, setHeightInches] = useState("7");
-  const [heightCmText, setHeightCmText] = useState("170");
+  const [height, setHeight] = useState<{
+    feet: string;
+    inches: string;
+    text: string;
+    centimeters: number | null;
+  }>({
+    feet: "5",
+    inches: "7",
+    text: "170.18",
+    centimeters: feetInchesToCm(5, 7),
+  });
 
   const [useCustomStep, setUseCustomStep] = useState(false);
-  const [customStepText, setCustomStepText] = useState("28");
+  const [customStep, setCustomStep] = useState<{
+    text: string;
+    centimeters: number | null;
+  }>({ text: "28", centimeters: 28 * CM_PER_INCH });
 
   const [weightUnit, setWeightUnit] = useState<WeightUnit>("lbs");
-  const [weightText, setWeightText] = useState("160");
+  const [weight, setWeight] = useState<{
+    text: string;
+    kilograms: number | null;
+  }>({ text: "160", kilograms: 160 / LBS_PER_KG });
+  const [shownErrors, setShownErrors] = useState<
+    Partial<Record<InputKey, boolean>>
+  >({});
 
-  const heightCm =
-    heightUnit === "imperial"
-      ? feetInchesToCm(Number(heightFeet || 0), Number(heightInches || 0))
-      : Number(heightCmText || 170);
-
-  const safeHeightCm =
-    Number.isFinite(heightCm) && heightCm >= 120 ? heightCm : 170;
-
-  const customStepLengthCm = (() => {
-    if (!useCustomStep) return null;
-    const raw = Number(customStepText);
-    if (!Number.isFinite(raw) || raw <= 0) return null;
-    return heightUnit === "imperial" ? raw * CM_PER_INCH : raw;
-  })();
-
-  const weightKg = (() => {
-    const raw = Number(weightText);
-    if (!Number.isFinite(raw) || raw <= 0) return 72;
-    return weightUnit === "lbs" ? raw / LBS_PER_KG : raw;
-  })();
+  // Physical values remain unchanged when only their displayed units change.
+  const heightCm = height.centimeters ?? NaN;
+  const customStepLengthCm = useCustomStep
+    ? (customStep.centimeters ?? NaN)
+    : null;
+  const weightKg = weight.kilograms ?? NaN;
+  const activeStepsNum = Number(stepsText);
+  const errors: Record<InputKey, string | null> = {
+    steps:
+      Number.isSafeInteger(activeStepsNum) && activeStepsNum > 0
+        ? null
+        : "Enter a positive whole number of steps.",
+    distance:
+      distance.kilometers != null && distance.kilometers > 0
+        ? null
+        : "Enter a positive distance.",
+    height:
+      heightCm >= MIN_HEIGHT_CM && heightCm <= MAX_HEIGHT_CM
+        ? null
+        : "Enter a height between 120 and 240 cm (about 3 ft 11 in to 7 ft 10 in).",
+    customStep:
+      customStepLengthCm != null &&
+      customStepLengthCm >= MIN_STEP_LENGTH_CM &&
+      customStepLengthCm <= MAX_STEP_LENGTH_CM
+        ? null
+        : "Enter a measured step length between 20 and 250 cm (about 7.9 to 98.4 in).",
+    weight:
+      weightKg >= MIN_WEIGHT_KG && weightKg <= MAX_WEIGHT_KG
+        ? null
+        : "Enter a body weight between 30 and 250 kg (about 66 to 551 lbs).",
+  };
+  const clearError = (key: InputKey) =>
+    setShownErrors((current) =>
+      current[key] ? { ...current, [key]: false } : current,
+    );
+  const validate = (key: InputKey) =>
+    setShownErrors((current) => ({ ...current, [key]: Boolean(errors[key]) }));
+  const invalid = (key: InputKey) => Boolean(shownErrors[key] && errors[key]);
+  const errorMessage = (key: InputKey) =>
+    invalid(key) ? (
+      <FieldError id={`steps-${key}-error`}>{errors[key]}</FieldError>
+    ) : null;
 
   const result =
     direction === "steps_to_distance"
       ? calculateStepsToDistance({
           steps: Number(stepsText),
-          heightCm: safeHeightCm,
+          heightCm,
           sex,
           mode: activityMode,
           customStepLengthCm,
           weightKg,
         })
       : calculateDistanceToSteps({
-          distance: Number(distanceText),
-          unit: distanceUnit,
-          heightCm: safeHeightCm,
+          distance: distance.kilometers ?? NaN,
+          unit: "km",
+          heightCm,
           sex,
           mode: activityMode,
           customStepLengthCm,
@@ -95,7 +189,7 @@ export function StepsToMilesClient({
         });
 
   const referenceRows = buildStepsReferenceTable({
-    heightCm: safeHeightCm,
+    heightCm,
     sex,
     mode: activityMode,
     customStepLengthCm,
@@ -105,38 +199,97 @@ export function StepsToMilesClient({
   const handleHeightUnitChange = (next: HeightUnit) => {
     if (next === heightUnit) return;
     if (next === "metric") {
-      setHeightCmText(String(Math.round(safeHeightCm)));
-      if (useCustomStep) {
-        const inches = Number(customStepText);
-        if (Number.isFinite(inches) && inches > 0) {
-          setCustomStepText((inches * CM_PER_INCH).toFixed(1));
-        }
-      }
+      setHeight((current) => ({
+        ...current,
+        text:
+          current.centimeters == null ? "" : displayNumber(current.centimeters),
+      }));
     } else {
-      const { feet, inches } = cmToFeetInches(safeHeightCm);
-      setHeightFeet(String(feet));
-      setHeightInches(String(inches));
-      if (useCustomStep) {
-        const cm = Number(customStepText);
-        if (Number.isFinite(cm) && cm > 0) {
-          setCustomStepText((cm / CM_PER_INCH).toFixed(1));
+      setHeight((current) => {
+        if (current.centimeters == null || current.centimeters <= 0)
+          return { ...current, feet: "", inches: "" };
+        const totalInches = current.centimeters / CM_PER_INCH;
+        let feet = Math.floor(totalInches / 12);
+        if (Number((totalInches - feet * 12).toFixed(2)) === 12) {
+          feet += 1;
         }
-      }
+        return {
+          ...current,
+          feet: String(feet),
+          inches: displayMeasurement(
+            Math.max(0, totalInches - feet * 12),
+            MIN_HEIGHT_CM / CM_PER_INCH - feet * 12,
+            MAX_HEIGHT_CM / CM_PER_INCH - feet * 12,
+          ),
+        };
+      });
     }
+    setCustomStep((current) => ({
+      ...current,
+      text:
+        current.centimeters == null
+          ? ""
+          : displayMeasurement(
+              next === "metric"
+                ? current.centimeters
+                : current.centimeters / CM_PER_INCH,
+              MIN_STEP_LENGTH_CM / (next === "metric" ? 1 : CM_PER_INCH),
+              MAX_STEP_LENGTH_CM / (next === "metric" ? 1 : CM_PER_INCH),
+            ),
+    }));
     setHeightUnit(next);
   };
 
   const handleWeightUnitChange = (next: WeightUnit) => {
     if (next === weightUnit) return;
-    const raw = Number(weightText);
-    if (Number.isFinite(raw) && raw > 0) {
-      const converted = next === "kg" ? raw / LBS_PER_KG : raw * LBS_PER_KG;
-      setWeightText(String(Math.round(converted)));
-    }
+    setWeight((current) => ({
+      ...current,
+      text:
+        current.kilograms == null
+          ? ""
+          : displayMeasurement(
+              next === "kg"
+                ? current.kilograms
+                : current.kilograms * LBS_PER_KG,
+              MIN_WEIGHT_KG * (next === "kg" ? 1 : LBS_PER_KG),
+              MAX_WEIGHT_KG * (next === "kg" ? 1 : LBS_PER_KG),
+            ),
+    }));
     setWeightUnit(next);
   };
 
-  const activeStepsNum = Number(stepsText);
+  const handleDistanceUnitChange = (next: DistanceUnit) => {
+    if (next === distanceUnit) return;
+    setDistance((current) => ({
+      ...current,
+      text:
+        current.kilometers == null
+          ? ""
+          : displayNumber(
+              next === "km"
+                ? current.kilometers
+                : current.kilometers / KM_PER_MILE,
+            ),
+    }));
+    setDistanceUnit(next);
+  };
+
+  const handleDirectionChange = (next: Direction) => {
+    if (next === direction) return;
+    if (result) {
+      if (next === "distance_to_steps") {
+        setDistance({
+          text: displayNumber(
+            distanceUnit === "km" ? result.kilometers : result.miles,
+          ),
+          kilometers: result.kilometers,
+        });
+      } else {
+        setStepsText(String(result.steps));
+      }
+    }
+    setDirection(next);
+  };
 
   return (
     <>
@@ -160,45 +313,39 @@ export function StepsToMilesClient({
             />
           </div>
 
-          <div
-            className={styles.modeTabs}
-            role="tablist"
-            aria-label="Conversion direction"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={direction === "steps_to_distance"}
-              data-active={direction === "steps_to_distance"}
-              className={styles.modeTab}
-              onClick={() => setDirection("steps_to_distance")}
-            >
-              Steps → Miles
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={direction === "distance_to_steps"}
-              data-active={direction === "distance_to_steps"}
-              className={styles.modeTab}
-              onClick={() => setDirection("distance_to_steps")}
-            >
-              Miles → Steps
-            </button>
-          </div>
+          <ToolChoiceGroup
+            label="Conversion direction"
+            value={direction}
+            onValueChange={(value) => handleDirectionChange(value as Direction)}
+            fullWidth
+            options={[
+              { value: "steps_to_distance", label: "Steps → Distance" },
+              { value: "distance_to_steps", label: "Distance → Steps" },
+            ]}
+          />
 
           {direction === "steps_to_distance" ? (
-            <Field>
+            <Field data-invalid={invalid("steps")}>
               <FieldLabel htmlFor="steps-count-input">Step count</FieldLabel>
               <Input
                 id="steps-count-input"
                 type="number"
                 inputMode="numeric"
                 min="1"
-                step="100"
+                step="1"
+                max={Number.MAX_SAFE_INTEGER}
                 value={stepsText}
-                onChange={(e) => setStepsText(e.target.value)}
+                aria-invalid={invalid("steps")}
+                aria-describedby={
+                  invalid("steps") ? "steps-steps-error" : undefined
+                }
+                onBlur={() => validate("steps")}
+                onChange={(e) => {
+                  clearError("steps");
+                  setStepsText(e.target.value);
+                }}
               />
+              {errorMessage("steps")}
               <div className={styles.presetRow} aria-label="Common step counts">
                 {STEP_PRESETS.map((preset) => (
                   <button
@@ -214,13 +361,17 @@ export function StepsToMilesClient({
               </div>
             </Field>
           ) : (
-            <Field>
+            <Field data-invalid={invalid("distance")}>
               <div className={styles.fieldRowHead}>
-                <FieldLabel htmlFor="distance-input">Target distance</FieldLabel>
+                <FieldLabel htmlFor="distance-input">
+                  Target distance
+                </FieldLabel>
                 <ToolChoiceGroup
                   label="Distance unit"
                   value={distanceUnit}
-                  onValueChange={(v) => setDistanceUnit(v as DistanceUnit)}
+                  onValueChange={(v) =>
+                    handleDistanceUnitChange(v as DistanceUnit)
+                  }
                   options={[
                     { value: "mi", label: "mi" },
                     { value: "km", label: "km" },
@@ -231,43 +382,65 @@ export function StepsToMilesClient({
                 id="distance-input"
                 type="number"
                 inputMode="decimal"
-                min="0.1"
-                step="0.25"
-                value={distanceText}
-                onChange={(e) => setDistanceText(e.target.value)}
+                min="0"
+                step="any"
+                value={distance.text}
+                aria-invalid={invalid("distance")}
+                aria-describedby={
+                  invalid("distance") ? "steps-distance-error" : undefined
+                }
+                onBlur={() => validate("distance")}
+                onChange={(e) => {
+                  clearError("distance");
+                  const raw = readNumber(e.target.value);
+                  const kilometers =
+                    raw == null
+                      ? null
+                      : raw * (distanceUnit === "mi" ? KM_PER_MILE : 1);
+                  setDistance({
+                    text: e.target.value,
+                    kilometers:
+                      kilometers != null && Number.isFinite(kilometers)
+                        ? kilometers
+                        : null,
+                  });
+                }}
               />
+              {errorMessage("distance")}
             </Field>
           )}
 
           <Field>
             <FieldLabel>Activity &amp; pace</FieldLabel>
-            <div
-              className={styles.activityGrid}
-              role="radiogroup"
-              aria-label="Activity and pace"
-            >
-              {ACTIVITY_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={activityMode === preset.id}
-                  data-active={activityMode === preset.id}
-                  className={styles.activityBtn}
-                  onClick={() => setActivityMode(preset.id)}
-                >
-                  <span className={styles.activityName}>
-                    {preset.shortLabel}
-                  </span>
-                  <span className={styles.activityMeta}>
-                    {preset.speedMph.toFixed(1)} mph / {preset.speedKph.toFixed(1)} km/h
-                  </span>
-                </button>
-              ))}
+            <div className={styles.activityGrid}>
+              <ToolChoiceGroup
+                label="Activity and pace"
+                value={activityMode}
+                presentation="chips"
+                onValueChange={(value) =>
+                  setActivityMode(value as StepActivityMode)
+                }
+                options={ACTIVITY_PRESETS.map((preset) => ({
+                  value: preset.id,
+                  label: (
+                    <span className={styles.activityLabel}>
+                      <span className={styles.activityName}>
+                        {preset.shortLabel}
+                      </span>
+                      <span className={styles.activityMeta}>
+                        {preset.speedMph.toFixed(1)} mph /{" "}
+                        {preset.speedKph.toFixed(1)} km/h
+                      </span>
+                    </span>
+                  ),
+                }))}
+              />
             </div>
           </Field>
 
-          <Field>
+          <Field
+            data-invalid={invalid(useCustomStep ? "customStep" : "height")}
+          >
             <div className={styles.fieldRowHead}>
               <FieldLabel>Step length source</FieldLabel>
               <ToolChoiceGroup
@@ -291,10 +464,25 @@ export function StepsToMilesClient({
                         id="height-ft-input"
                         type="number"
                         inputMode="numeric"
-                        min="4"
+                        min="3"
                         max="7"
-                        value={heightFeet}
-                        onChange={(e) => setHeightFeet(e.target.value)}
+                        value={height.feet}
+                        aria-invalid={invalid("height")}
+                        aria-describedby={
+                          invalid("height") ? "steps-height-error" : undefined
+                        }
+                        onBlur={() => validate("height")}
+                        onChange={(e) => {
+                          clearError("height");
+                          setHeight((current) => ({
+                            ...current,
+                            feet: e.target.value,
+                            centimeters: readImperialHeight(
+                              e.target.value,
+                              current.inches,
+                            ),
+                          }));
+                        }}
                       />
                     </div>
                     <div>
@@ -302,11 +490,27 @@ export function StepsToMilesClient({
                       <Input
                         id="height-in-input"
                         type="number"
-                        inputMode="numeric"
+                        inputMode="decimal"
                         min="0"
-                        max="11"
-                        value={heightInches}
-                        onChange={(e) => setHeightInches(e.target.value)}
+                        max="11.99"
+                        step="any"
+                        value={height.inches}
+                        aria-invalid={invalid("height")}
+                        aria-describedby={
+                          invalid("height") ? "steps-height-error" : undefined
+                        }
+                        onBlur={() => validate("height")}
+                        onChange={(e) => {
+                          clearError("height");
+                          setHeight((current) => ({
+                            ...current,
+                            inches: e.target.value,
+                            centimeters: readImperialHeight(
+                              current.feet,
+                              e.target.value,
+                            ),
+                          }));
+                        }}
                       />
                     </div>
                   </div>
@@ -315,13 +519,27 @@ export function StepsToMilesClient({
                     id="height-cm-input"
                     aria-label="Height in centimeters"
                     type="number"
-                    inputMode="numeric"
+                    inputMode="decimal"
                     min="120"
                     max="240"
-                    value={heightCmText}
-                    onChange={(e) => setHeightCmText(e.target.value)}
+                    step="any"
+                    value={height.text}
+                    aria-invalid={invalid("height")}
+                    aria-describedby={
+                      invalid("height") ? "steps-height-error" : undefined
+                    }
+                    onBlur={() => validate("height")}
+                    onChange={(e) => {
+                      clearError("height");
+                      setHeight((current) => ({
+                        ...current,
+                        text: e.target.value,
+                        centimeters: readNumber(e.target.value),
+                      }));
+                    }}
                   />
                 )}
+                {errorMessage("height")}
 
                 <ToolChoiceGroup
                   label="Default stride profile"
@@ -344,17 +562,41 @@ export function StepsToMilesClient({
                 }
                 type="number"
                 inputMode="decimal"
-                min="12"
-                max="150"
-                step="0.5"
-                value={customStepText}
-                onChange={(e) => setCustomStepText(e.target.value)}
+                min={
+                  heightUnit === "imperial"
+                    ? MIN_STEP_LENGTH_CM / CM_PER_INCH
+                    : MIN_STEP_LENGTH_CM
+                }
+                max={
+                  heightUnit === "imperial"
+                    ? MAX_STEP_LENGTH_CM / CM_PER_INCH
+                    : MAX_STEP_LENGTH_CM
+                }
+                step="any"
+                value={customStep.text}
+                aria-invalid={invalid("customStep")}
+                aria-describedby={
+                  invalid("customStep") ? "steps-customStep-error" : undefined
+                }
+                onBlur={() => validate("customStep")}
+                onChange={(e) => {
+                  clearError("customStep");
+                  const raw = readNumber(e.target.value);
+                  setCustomStep({
+                    text: e.target.value,
+                    centimeters:
+                      raw == null
+                        ? null
+                        : raw * (heightUnit === "imperial" ? CM_PER_INCH : 1),
+                  });
+                }}
                 placeholder={heightUnit === "imperial" ? "28 in" : "71 cm"}
               />
             )}
+            {useCustomStep ? errorMessage("customStep") : null}
           </Field>
 
-          <Field>
+          <Field data-invalid={invalid("weight")}>
             <div className={styles.fieldRowHead}>
               <FieldLabel htmlFor="weight-input">
                 Body weight (for calories)
@@ -372,12 +614,35 @@ export function StepsToMilesClient({
             <Input
               id="weight-input"
               type="number"
-              inputMode="numeric"
-              min="65"
-              max="500"
-              value={weightText}
-              onChange={(e) => setWeightText(e.target.value)}
+              inputMode="decimal"
+              min={
+                weightUnit === "kg" ? MIN_WEIGHT_KG : MIN_WEIGHT_KG * LBS_PER_KG
+              }
+              max={
+                weightUnit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_KG * LBS_PER_KG
+              }
+              step="any"
+              value={weight.text}
+              aria-invalid={invalid("weight")}
+              aria-describedby={
+                invalid("weight") ? "steps-weight-error" : undefined
+              }
+              onBlur={() => validate("weight")}
+              onChange={(e) => {
+                clearError("weight");
+                const raw = readNumber(e.target.value);
+                setWeight({
+                  text: e.target.value,
+                  kilograms:
+                    raw == null
+                      ? null
+                      : weightUnit === "lbs"
+                        ? raw / LBS_PER_KG
+                        : raw,
+                });
+              }}
             />
+            {errorMessage("weight")}
           </Field>
         </section>
 
@@ -385,7 +650,9 @@ export function StepsToMilesClient({
           <div className={styles.resultGrid}>
             <div className={`${styles.metricCard} ${styles.metricCardPrimary}`}>
               <span className={styles.metricLabel}>
-                {direction === "steps_to_distance" ? "Distance (Miles)" : "Estimated Steps"}
+                {direction === "steps_to_distance"
+                  ? "Distance (Miles)"
+                  : "Estimated Steps"}
               </span>
               <span className={styles.metricValue}>
                 {result
@@ -480,7 +747,7 @@ export function StepsToMilesClient({
       </div>
 
       <section id="steps-chart" className={styles.section}>
-        <h2 className={styles.sectionTitle}>
+        <h2 id="steps-chart-title" className={styles.sectionTitle}>
           Steps to Miles Conversion Chart (Personalized to Your Settings)
         </h2>
         <p className={styles.sectionLead}>
@@ -488,7 +755,12 @@ export function StepsToMilesClient({
           step length, activity pace, and body weight. Highlighted rows show
           5,000 steps (a practical daily baseline) and 10,000 steps.
         </p>
-        <div className={styles.tableWrap}>
+        <div
+          className={styles.tableWrap}
+          role="region"
+          tabIndex={0}
+          aria-labelledby="steps-chart-title"
+        >
           <table className={styles.table}>
             <thead>
               <tr>
@@ -528,7 +800,7 @@ export function StepsToMilesClient({
       </section>
 
       <section id="height-chart" className={styles.section}>
-        <h2 className={styles.sectionTitle}>
+        <h2 id="height-chart-title" className={styles.sectionTitle}>
           5,000 &amp; 10,000 Steps to Miles by Height
         </h2>
         <p className={styles.sectionLead}>
@@ -537,7 +809,12 @@ export function StepsToMilesClient({
           phase, adding roughly 45–50% more distance per 5,000 steps than
           everyday walking.
         </p>
-        <div className={styles.tableWrap}>
+        <div
+          className={styles.tableWrap}
+          role="region"
+          tabIndex={0}
+          aria-labelledby="height-chart-title"
+        >
           <table className={styles.table}>
             <thead>
               <tr>

@@ -54,7 +54,7 @@ const COPY = {
     {
       question: "How many calories do 5,000 steps burn?",
       answer:
-        "For a 160 lb (72 kg) adult walking at 3.0 mph, 5,000 steps burns roughly 175–195 total calories (about 125–140 net calories above rest). Heavier body weights, brisker paces, inclines, or jogging raise that total.",
+        "For a 160 lb (about 73 kg) adult walking at 3.0 mph, 5,000 steps burns roughly 190–210 total calories (about 140–155 net calories above rest), depending on step length. Body weight, pace, and terrain change the estimate.",
     },
     {
       question: "How long does it take to walk 5,000 steps?",
@@ -76,14 +76,8 @@ const COPY = {
       "/zone-2-heart-rate-calculator",
       "Calculate Zone 2 from max HR, LTHR, or age",
     ],
-    [
-      "/couch-to-5k-training-plan",
-      "Free 9-Week Couch to 5K Training Plan",
-    ],
-    [
-      "/vo2-max-calculator",
-      "Estimate VO2 Max for load readiness",
-    ],
+    ["/couch-to-5k-training-plan", "Free 9-Week Couch to 5K Training Plan"],
+    ["/vo2-max-calculator", "Estimate VO2 Max for load readiness"],
   ] as const,
 };
 
@@ -194,7 +188,7 @@ export default async function StepsToMilesCalculatorPage({
   ]);
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang="en">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -216,6 +210,26 @@ export default async function StepsToMilesCalculatorPage({
           <StepsToMilesClient
             blog5kHref={`${prefix}/blog/how-many-miles-is-5000-steps`}
           />
+
+          <section
+            className={styles.section}
+            aria-labelledby="steps-method-title"
+          >
+            <h2 id="steps-method-title" className={styles.sectionTitle}>
+              How these estimates work
+            </h2>
+            <p className={styles.sectionLead}>
+              Height-based step lengths and pace adjustments are estimates; use
+              a measured step length for a more personal distance estimate. Time
+              assumes the selected constant speed. Calories use MET × body
+              weight in kg × hours; net calories subtract resting energy. MET
+              values follow the 2024 Adult Compendium for{" "}
+              <a href="https://pacompendium.com/walking/">walking</a> and{" "}
+              <a href="https://pacompendium.com/running/">running</a>. Walking
+              pad mode assumes a level treadmill. These estimates do not account
+              for individual fitness or incline.
+            </p>
+          </section>
 
           <section id="faq" className={styles.section}>
             <h2 className={styles.sectionTitle}>{COPY.faqTitle}</h2>

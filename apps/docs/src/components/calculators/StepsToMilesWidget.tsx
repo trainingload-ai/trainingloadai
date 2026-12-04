@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
+import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
+import { FieldError } from "@/components/ui/field";
 import {
   ACTIVITY_PRESETS,
   CM_PER_INCH,
   INCHES_PER_FOOT,
+  LBS_PER_KG,
   calculateStepsToDistance,
   formatDurationMinutes,
   type StepActivityMode,
@@ -33,13 +36,17 @@ export function StepsToMilesWidget({
   const [heightCm, setHeightCm] = useState(170); // ~5'7"
   const [sex, setSex] = useState<StepSex>("average");
   const [mode, setMode] = useState<StepActivityMode>("average_walk");
+  const [showStepsError, setShowStepsError] = useState(false);
+  const errorId = useId();
+  const steps = Number(stepsText);
+  const validSteps = Number.isSafeInteger(steps) && steps > 0;
 
   const result = calculateStepsToDistance({
-    steps: Number(stepsText),
+    steps,
     heightCm,
     sex,
     mode,
-    weightKg: 72,
+    weightKg: 160 / LBS_PER_KG,
   });
 
   return (
@@ -50,7 +57,8 @@ export function StepsToMilesWidget({
             Interactive Estimator
           </p>
           <h3 className="mt-0.5 text-base font-bold tracking-tight text-foreground">
-            Calculate your exact distance for {Number(stepsText) > 0 ? Number(stepsText).toLocaleString("en-US") : "5,000"} steps
+            Estimate distance for{" "}
+            {validSteps ? steps.toLocaleString("en-US") : "your"} steps
           </h3>
         </div>
         <Link
@@ -62,18 +70,34 @@ export function StepsToMilesWidget({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-          <span>Steps</span>
+        <div className="grid content-start gap-1 text-xs font-semibold text-muted-foreground">
+          <label htmlFor={`${errorId}-input`}>Steps</label>
           <input
+            id={`${errorId}-input`}
             type="number"
             inputMode="numeric"
-            min={100}
-            step={500}
+            min={1}
+            max={Number.MAX_SAFE_INTEGER}
+            step={1}
+            required
             value={stepsText}
-            onChange={(e) => setStepsText(e.target.value)}
+            onChange={(e) => {
+              setShowStepsError(false);
+              setStepsText(e.target.value);
+            }}
+            onBlur={() => setShowStepsError(!validSteps)}
+            aria-invalid={showStepsError && !validSteps}
+            aria-describedby={
+              showStepsError && !validSteps ? errorId : undefined
+            }
             className="h-9 rounded-compact border border-border bg-card px-3 text-sm font-medium text-foreground tabular-nums focus:border-foreground focus:outline-none"
           />
-        </label>
+          {showStepsError && !validSteps ? (
+            <FieldError id={errorId}>
+              Enter a positive whole number of steps.
+            </FieldError>
+          ) : null}
+        </div>
 
         <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
           <span>Your height</span>
@@ -104,30 +128,17 @@ export function StepsToMilesWidget({
         </label>
       </div>
 
-      <div
-        className="mt-3 flex flex-wrap gap-1.5"
-        role="radiogroup"
-        aria-label="Activity pace"
-      >
-        {ACTIVITY_PRESETS.map((preset) => {
-          const active = mode === preset.id;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => setMode(preset.id)}
-              className={`rounded-compact border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                active
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground"
-              }`}
-            >
-              {preset.shortLabel} ({preset.speedMph.toFixed(1)} mph)
-            </button>
-          );
-        })}
+      <div className="mt-3">
+        <ToolChoiceGroup
+          label="Activity pace"
+          value={mode}
+          onValueChange={(value) => setMode(value as StepActivityMode)}
+          presentation="chips"
+          options={ACTIVITY_PRESETS.map((preset) => ({
+            value: preset.id,
+            label: `${preset.shortLabel} (${preset.speedMph.toFixed(1)} mph)`,
+          }))}
+        />
       </div>
 
       <div
@@ -175,8 +186,9 @@ export function StepsToMilesWidget({
       </div>
 
       <p className="mt-3 text-xs text-muted-foreground">
-        Need custom body weight, measured step length, or reverse miles-to-steps
-        conversion?{" "}
+        Height-based distances, preset times, and calories are estimates.
+        Walking pad mode assumes a level treadmill. Need custom body weight,
+        measured step length, or reverse miles-to-steps conversion?{" "}
         <Link
           href="/steps-to-miles-calculator"
           className="font-semibold text-foreground underline underline-offset-4"

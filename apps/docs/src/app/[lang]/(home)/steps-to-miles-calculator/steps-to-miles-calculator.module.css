@@ -97,32 +97,6 @@
   font-weight: 700;
 }
 
-.modeTabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.3rem;
-  padding: 0.25rem;
-  border-radius: var(--tl-radius-compact);
-  background: var(--background);
-}
-
-.modeTab {
-  padding: 0.45rem 0.6rem;
-  border: 0;
-  border-radius: calc(var(--tl-radius-compact) - 2px);
-  background: transparent;
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.modeTab[data-active="true"] {
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-}
-
 .presetRow {
   display: flex;
   flex-wrap: wrap;
@@ -159,30 +133,13 @@
 }
 
 .activityGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
+  min-width: 0;
 }
 
-.activityBtn {
+.activityLabel {
   display: grid;
   gap: 0.1rem;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: var(--tl-radius-compact);
-  background: var(--card);
-  color: var(--foreground);
   text-align: left;
-  cursor: pointer;
-}
-
-.activityBtn:hover {
-  border-color: var(--foreground);
-}
-
-.activityBtn[data-active="true"] {
-  border-color: var(--foreground);
-  background: color-mix(in srgb, var(--foreground) 7%, var(--card));
 }
 
 .activityName {
@@ -199,9 +156,14 @@
 
 .fieldRowHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+.fieldRowHead > [data-slot="tool-choice-group"] {
+  flex-shrink: 0;
 }
 
 .resultsCol {
@@ -326,11 +288,21 @@
   max-width: 52rem;
 }
 
+.sectionLead a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .tableWrap {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--card);
+}
+
+.tableWrap:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .table {

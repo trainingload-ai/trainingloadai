@@ -1887,6 +1887,42 @@
       ]
     },
     {
+      "host": "pacompendium.com",
+      "url": "https://pacompendium.com/running/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 228
+        },
+        {
+          "file": "apps/docs/src/lib/steps-to-miles.ts",
+          "line": 44
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "pacompendium.com",
+      "url": "https://pacompendium.com/walking/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 227
+        },
+        {
+          "file": "apps/docs/src/lib/steps-to-miles.ts",
+          "line": 44
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "perfprostudio.com",
       "url": "https://perfprostudio.com/Help/BikeScore.htm",
       "references": [
@@ -3522,11 +3558,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 97
+          "line": 91
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 151
+          "line": 145
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",

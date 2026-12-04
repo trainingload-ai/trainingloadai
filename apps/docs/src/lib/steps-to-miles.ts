@@ -27,6 +27,12 @@ export const FEET_PER_MILE = 5280;
 export const CM_PER_INCH = 2.54;
 export const INCHES_PER_FOOT = 12;
 export const LBS_PER_KG = 2.2046226218;
+export const MIN_HEIGHT_CM = 120;
+export const MAX_HEIGHT_CM = 240;
+export const MIN_STEP_LENGTH_CM = 20;
+export const MAX_STEP_LENGTH_CM = 250;
+export const MIN_WEIGHT_KG = 30;
+export const MAX_WEIGHT_KG = 250;
 
 const BASE_STEP_RATIO_BY_SEX: Readonly<Record<StepSex, number>> = {
   female: 0.413,
@@ -34,6 +40,8 @@ const BASE_STEP_RATIO_BY_SEX: Readonly<Record<StepSex, number>> = {
   male: 0.415,
 };
 
+// 2024 Adult Compendium: walking codes 17352/17190/17200, running 12045/12070.
+// https://pacompendium.com/walking/ and https://pacompendium.com/running/
 export const ACTIVITY_PRESETS: readonly ActivityPreset[] = [
   {
     id: "casual_walk",
@@ -42,7 +50,7 @@ export const ACTIVITY_PRESETS: readonly ActivityPreset[] = [
     speedMph: 2.5,
     speedKph: 4.0,
     stepLengthMultiplier: 0.96,
-    met: 3.0,
+    met: 3.5,
   },
   {
     id: "average_walk",
@@ -51,7 +59,7 @@ export const ACTIVITY_PRESETS: readonly ActivityPreset[] = [
     speedMph: 3.0,
     speedKph: 4.8,
     stepLengthMultiplier: 1.0,
-    met: 3.5,
+    met: 3.8,
   },
   {
     id: "brisk_walk",
@@ -69,7 +77,7 @@ export const ACTIVITY_PRESETS: readonly ActivityPreset[] = [
     speedMph: 5.5,
     speedKph: 8.9,
     stepLengthMultiplier: 1.32,
-    met: 8.3,
+    met: 9.0,
   },
   {
     id: "run",
@@ -78,7 +86,7 @@ export const ACTIVITY_PRESETS: readonly ActivityPreset[] = [
     speedMph: 7.0,
     speedKph: 11.3,
     stepLengthMultiplier: 1.52,
-    met: 10.5,
+    met: 11.0,
   },
 ] as const;
 
@@ -113,7 +121,7 @@ export function estimateStepLengthCm(
   sex: StepSex = "average",
   mode: StepActivityMode = "average_walk",
 ): number {
-  const safeHeight = Math.min(240, Math.max(120, heightCm));
+  const safeHeight = Math.min(MAX_HEIGHT_CM, Math.max(MIN_HEIGHT_CM, heightCm));
   const ratio = BASE_STEP_RATIO_BY_SEX[sex];
   const preset = getActivityPreset(mode);
   return safeHeight * ratio * preset.stepLengthMultiplier;
@@ -147,24 +155,52 @@ export interface StepsCalculationResult {
 export function calculateStepsToDistance(
   input: StepsCalculationInput,
 ): StepsCalculationResult | null {
-  if (!Number.isFinite(input.steps) || input.steps <= 0) {
+  if (!Number.isSafeInteger(input.steps)) return null;
+  return calculateForStepCount(input);
+}
+
+function resolveStepLength(
+  input: Omit<StepsCalculationInput, "steps">,
+): number | null {
+  const custom = input.customStepLengthCm;
+  if (custom != null) {
+    return Number.isFinite(custom) &&
+      custom >= MIN_STEP_LENGTH_CM &&
+      custom <= MAX_STEP_LENGTH_CM
+      ? custom
+      : null;
+  }
+  if (
+    !Number.isFinite(input.heightCm) ||
+    input.heightCm < MIN_HEIGHT_CM ||
+    input.heightCm > MAX_HEIGHT_CM
+  )
+    return null;
+  return estimateStepLengthCm(input.heightCm, input.sex, input.mode);
+}
+
+function calculateForStepCount(
+  input: StepsCalculationInput,
+): StepsCalculationResult | null {
+  if (
+    !Number.isFinite(input.steps) ||
+    input.steps <= 0 ||
+    input.steps > Number.MAX_SAFE_INTEGER
+  ) {
     return null;
   }
 
-  const sex = input.sex ?? "average";
   const mode = input.mode ?? "average_walk";
   const preset = getActivityPreset(mode);
-  const weightKg =
-    input.weightKg != null && Number.isFinite(input.weightKg) && input.weightKg > 0
-      ? Math.min(250, Math.max(30, input.weightKg))
-      : 72;
-
-  const stepLengthCm =
-    input.customStepLengthCm != null &&
-    Number.isFinite(input.customStepLengthCm) &&
-    input.customStepLengthCm > 20
-      ? Math.min(250, input.customStepLengthCm)
-      : estimateStepLengthCm(input.heightCm, sex, mode);
+  const weightKg = input.weightKg ?? 72;
+  if (
+    !Number.isFinite(weightKg) ||
+    weightKg < MIN_WEIGHT_KG ||
+    weightKg > MAX_WEIGHT_KG
+  )
+    return null;
+  const stepLengthCm = resolveStepLength(input);
+  if (stepLengthCm == null) return null;
 
   const totalMeters = (input.steps * stepLengthCm) / 100;
   const miles = totalMeters / METERS_PER_MILE;
@@ -180,7 +216,7 @@ export function calculateStepsToDistance(
   const caloriesNet = Math.max(0, (preset.met - 1) * weightKg * hours);
 
   return {
-    steps: Math.round(input.steps),
+    steps: Math.max(1, Math.round(input.steps)),
     stepLengthCm,
     stepLengthInches: stepLengthCm / CM_PER_INCH,
     miles,
@@ -192,7 +228,7 @@ export function calculateStepsToDistance(
     caloriesGross: Math.round(caloriesGross),
     caloriesNet: Math.round(caloriesNet),
     speedMph: preset.speedMph,
-    speedKph: preset.speedKph,
+    speedKph: preset.speedMph * KM_PER_MILE,
   };
 }
 
@@ -209,24 +245,20 @@ export function calculateDistanceToSteps(input: {
     return null;
   }
 
-  const sex = input.sex ?? "average";
-  const mode = input.mode ?? "average_walk";
-  const stepLengthCm =
-    input.customStepLengthCm != null &&
-    Number.isFinite(input.customStepLengthCm) &&
-    input.customStepLengthCm > 20
-      ? Math.min(250, input.customStepLengthCm)
-      : estimateStepLengthCm(input.heightCm, sex, mode);
+  const stepLengthCm = resolveStepLength(input);
+  if (stepLengthCm == null) return null;
 
   const meters =
-    input.unit === "mi" ? input.distance * METERS_PER_MILE : input.distance * 1000;
+    input.unit === "mi"
+      ? input.distance * METERS_PER_MILE
+      : input.distance * 1000;
   const steps = meters / (stepLengthCm / 100);
 
-  return calculateStepsToDistance({
+  return calculateForStepCount({
     steps,
     heightCm: input.heightCm,
-    sex,
-    mode,
+    sex: input.sex,
+    mode: input.mode,
     customStepLengthCm: stepLengthCm,
     weightKg: input.weightKg,
   });
@@ -235,6 +267,7 @@ export function calculateDistanceToSteps(input: {
 export function formatDurationMinutes(minutes: number): string {
   if (!Number.isFinite(minutes) || minutes <= 0) return "—";
   const rounded = Math.round(minutes);
+  if (rounded === 0) return "<1 min";
   if (rounded < 60) {
     return `${rounded} min`;
   }

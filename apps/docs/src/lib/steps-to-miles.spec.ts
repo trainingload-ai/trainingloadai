@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACTIVITY_PRESETS,
+  LBS_PER_KG,
   buildHeightReferenceTable,
   buildStepsReferenceTable,
   calculateDistanceToSteps,
@@ -11,6 +13,123 @@ import {
 } from "./steps-to-miles";
 
 describe("steps-to-miles calculations", () => {
+  it.each([130, 160, 190, 220])(
+    "keeps the guide's %s lb calorie row consistent with the calculator",
+    (pounds) => {
+      const guide = readFileSync(
+        new URL(
+          "../../content/blog/en/how-many-miles-is-5000-steps.mdx",
+          import.meta.url,
+        ),
+        "utf8",
+      );
+      const row = guide
+        .split("\n")
+        .find((line) => line.startsWith(`| ${pounds} lb`));
+      for (const mode of ["average_walk", "brisk_walk", "jog"] as const) {
+        const result = calculateStepsToDistance({
+          steps: 5000,
+          heightCm: 170,
+          weightKg: pounds / LBS_PER_KG,
+          mode,
+        })!;
+        expect(row).toContain(
+          `~${result.caloriesGross} kcal (~${result.caloriesNet} net)`,
+        );
+      }
+    },
+  );
+  it("honors the minimum measured step length instead of falling back to height", () => {
+    const result = calculateStepsToDistance({
+      steps: 5000,
+      heightCm: 170,
+      customStepLengthCm: 20,
+    })!;
+    expect(result.stepLengthCm).toBe(20);
+    expect(result.kilometers).toBe(1);
+  });
+
+  it.each([NaN, Infinity, 119, 241])(
+    "rejects an invalid active height: %s",
+    (heightCm) => {
+      expect(calculateStepsToDistance({ steps: 5000, heightCm })).toBeNull();
+      expect(
+        calculateDistanceToSteps({ distance: 1, unit: "mi", heightCm }),
+      ).toBeNull();
+    },
+  );
+
+  it.each([NaN, Infinity, 0, 19, 251])(
+    "rejects an invalid measured step length: %s",
+    (customStepLengthCm) => {
+      expect(
+        calculateStepsToDistance({
+          steps: 5000,
+          heightCm: 170,
+          customStepLengthCm,
+        }),
+      ).toBeNull();
+      expect(
+        calculateDistanceToSteps({
+          distance: 1,
+          unit: "mi",
+          heightCm: 170,
+          customStepLengthCm,
+        }),
+      ).toBeNull();
+    },
+  );
+
+  it.each([NaN, Infinity, 0, 29, 251])(
+    "rejects an invalid supplied weight: %s",
+    (weightKg) => {
+      expect(
+        calculateStepsToDistance({ steps: 5000, heightCm: 170, weightKg }),
+      ).toBeNull();
+    },
+  );
+
+  it.each([0.5, 5000.5, Number.MAX_VALUE])(
+    "rejects non-integer or unsafe step counts: %s",
+    (steps) => {
+      expect(calculateStepsToDistance({ steps, heightCm: 170 })).toBeNull();
+    },
+  );
+
+  it("does not require height when a valid measured step length is supplied", () => {
+    expect(
+      calculateStepsToDistance({
+        steps: 5000,
+        heightCm: NaN,
+        customStepLengthCm: 80,
+      })?.kilometers,
+    ).toBe(4);
+  });
+
+  it("uses the 2024 Compendium METs for the selected speeds", () => {
+    expect(ACTIVITY_PRESETS.map(({ met }) => met)).toEqual([
+      3.5, 3.8, 4.8, 9, 11,
+    ]);
+    const walk = calculateStepsToDistance({
+      steps: 5000,
+      heightCm: 170,
+      weightKg: 72,
+    })!;
+    expect(walk.caloriesGross).toBe(199);
+    expect(walk.caloriesNet).toBe(147);
+  });
+
+  it("preserves the target distance while rounding reverse estimates to whole steps", () => {
+    const result = calculateDistanceToSteps({
+      distance: 1,
+      unit: "mi",
+      heightCm: 170,
+      customStepLengthCm: 70,
+    })!;
+    expect(result.steps).toBe(2299);
+    expect(result.miles).toBeCloseTo(1, 12);
+    expect(result.kilometers).toBeCloseTo(1.609344, 12);
+  });
   it("converts height between imperial and metric accurately", () => {
     const cm = feetInchesToCm(5, 4);
     expect(cm).toBeCloseTo(162.56, 2);
@@ -91,12 +210,8 @@ describe("steps-to-miles calculations", () => {
   });
 
   it("rejects non-positive inputs safely", () => {
-    expect(
-      calculateStepsToDistance({ steps: 0, heightCm: 170 }),
-    ).toBeNull();
-    expect(
-      calculateStepsToDistance({ steps: -100, heightCm: 170 }),
-    ).toBeNull();
+    expect(calculateStepsToDistance({ steps: 0, heightCm: 170 })).toBeNull();
+    expect(calculateStepsToDistance({ steps: -100, heightCm: 170 })).toBeNull();
     expect(
       calculateDistanceToSteps({ distance: 0, unit: "mi", heightCm: 170 }),
     ).toBeNull();
@@ -109,6 +224,7 @@ describe("steps-to-miles calculations", () => {
   });
 
   it("formats durations cleanly", () => {
+    expect(formatDurationMinutes(0.25)).toBe("<1 min");
     expect(formatDurationMinutes(45.2)).toBe("45 min");
     expect(formatDurationMinutes(60)).toBe("1 hr");
     expect(formatDurationMinutes(95)).toBe("1 hr 35 min");
@@ -134,3 +250,4 @@ describe("steps-to-miles calculations", () => {
     );
   });
 });
+import { readFileSync } from "node:fs";
