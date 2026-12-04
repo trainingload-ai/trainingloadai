@@ -265,7 +265,7 @@
 }
 .chartFigure {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 1rem;
 }
 .chartImage {
@@ -276,7 +276,7 @@
   background: white;
 }
 .chartFigure figcaption {
-  max-width: 40rem;
+  max-width: 600px;
   font-size: 0.82rem;
   line-height: 1.6;
   color: var(--muted-foreground);
@@ -433,6 +433,9 @@
   }
   .printSheet .table thead {
     position: static;
+  }
+  .printSheet .table thead th {
+    white-space: normal;
   }
   .printSheet .table thead th,
   .printSheet .table tr[data-popular] > * {

@@ -394,7 +394,13 @@ export function ConversionTable({
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
-          {["min/km", "min/mile", "km/h", "mph", ...RACES].map((label) => (
+          {[
+            "Pace · min/km",
+            "Pace · min/mile",
+            "Speed · km/h",
+            "Speed · mph",
+            ...RACES.map((race) => `${race} finish`),
+          ].map((label) => (
             <th key={label} scope="col">
               {label}
             </th>
