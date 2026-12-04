@@ -3993,6 +3993,14 @@
           "line": 98
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 97
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 151
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
           "line": 14
         },
@@ -4106,7 +4114,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 29
+          "line": 30
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",
