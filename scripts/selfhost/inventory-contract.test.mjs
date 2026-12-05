@@ -45,11 +45,13 @@ test("generated inventory covers the self-host release configuration", async () 
   for (const name of [
     "NEXT_PUBLIC_GA_MEASUREMENT_ID",
     "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN",
-    "NEXT_PUBLIC_SENTRY_DSN",
     "NEXT_PUBLIC_TELEMETRY_ENABLED",
   ]) {
     assert.equal(entries.get(name)?.capability, "telemetry", name);
     assert.equal(entries.get(name)?.mode, "optional", name);
+  }
+  for (const name of ["NEXT_PUBLIC_SENTRY_DSN", "NEXT_PUBLIC_CLARITY_PROJECT_ID"]) {
+    assert.equal(entries.has(name), false, `${name} is no longer configured`);
   }
   for (const [name, capability] of [
     ["ACCOUNT_DELETION_STORAGE_HOSTS", "storage"],

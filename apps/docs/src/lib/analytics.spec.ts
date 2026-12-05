@@ -1,13 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  addBreadcrumb: vi.fn(),
   capture: vi.fn(),
   postHogEnabled: true,
-}));
-
-vi.mock("@sentry/nextjs", () => ({
-  addBreadcrumb: mocks.addBreadcrumb,
 }));
 
 vi.mock("@/lib/posthog-client", () => ({
@@ -26,7 +21,6 @@ describe("marketing analytics routing", () => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "test-token");
     gtag.mockReset();
     dataLayer.length = 0;
-    mocks.addBreadcrumb.mockReset();
     mocks.capture.mockReset();
     mocks.postHogEnabled = true;
 
@@ -70,13 +64,7 @@ describe("marketing analytics routing", () => {
     });
     expect(dataLayer).toEqual([]);
     expect(mocks.capture).toHaveBeenCalledWith("tool_started", expectedPayload);
-    expect(mocks.addBreadcrumb).toHaveBeenCalledWith(
-      expect.objectContaining({
-        category: "marketing",
-        data: expectedPayload,
-        message: "tool_started",
-      }),
-    );
+
   });
 
   it("keeps PostHog working when another analytics sink throws", () => {
@@ -105,7 +93,6 @@ describe("marketing analytics routing", () => {
     });
     expect(gtag).not.toHaveBeenCalled();
     expect(dataLayer).toHaveLength(0);
-    expect(mocks.addBreadcrumb).not.toHaveBeenCalled();
   });
 
   it("does not call PostHog when the production token is absent", () => {

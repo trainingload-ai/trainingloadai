@@ -3,7 +3,6 @@ import {
   LACTATE_METHOD_IDS,
 } from "@trainingloadai/shared/lactate-analysis";
 import { trackToolEvent, type ToolEventName } from "./tool-analytics";
-import { captureToolFailure } from "./tool-sentry";
 
 export type LactateOrigin = "example" | "example_edited" | "user";
 export const LACTATE_TOOL_ID = "lactate_curve_calculator";
@@ -140,16 +139,4 @@ export function createLactateAttempt() {
       return running;
     },
   };
-}
-
-export function captureLactateFailure(
-  stage: "load" | "analysis" | "visualization" | "export" | "clipboard",
-) {
-  captureToolFailure({
-    tool: LACTATE_TOOL_ID,
-    action: stage,
-    reason: "runtime_failed",
-    error: new Error(`Lactate tool ${stage} failed`),
-    properties: { engine_version: LACTATE_ENGINE_VERSION },
-  });
 }

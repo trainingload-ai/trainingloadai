@@ -1,9 +1,8 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { NextIntlClientProvider } from "next-intl";
-import { Suspense, useEffect } from "react";
+import { Suspense } from "react";
 
 import "@/app/global.css";
 import { CustomHeader } from "@/components/CustomHeader";
@@ -18,10 +17,6 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
-
   return (
     <html lang="en" className={docsFontVariables} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col font-sans">

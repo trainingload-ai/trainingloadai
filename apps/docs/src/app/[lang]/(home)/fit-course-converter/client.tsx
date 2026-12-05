@@ -38,7 +38,6 @@ import {
   isFileInputToolRequestError,
   ToolRequestError,
 } from "@/lib/tool-request-error";
-import { captureToolFailure } from "@/lib/tool-sentry";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
 import { DOCS_BROWSER_API_BASE_URL } from "@/lib/docs-api-base-url";
 
@@ -187,18 +186,6 @@ export function FitCourseConverterClient({ lang }: { lang: string }) {
           ...requestErrorInfo,
         },
       );
-
-      captureToolFailure({
-        action: "create_fit_course",
-        endpoint: url,
-        error: e,
-        properties: {
-          ...analyticsProps,
-          ...requestErrorInfo,
-        },
-        reason,
-        tool: "fit_course_converter",
-      });
 
       trackToolEvent("tool_failed", "fit_course_converter", {
         action: "create_fit_course",
