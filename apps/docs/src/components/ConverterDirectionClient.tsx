@@ -38,7 +38,6 @@ import {
   isFileInputToolRequestError,
   ToolRequestError,
 } from "@/lib/tool-request-error";
-import { captureToolFailure } from "@/lib/tool-sentry";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
 import { DOCS_BROWSER_API_BASE_URL } from "@/lib/docs-api-base-url";
 import {
@@ -234,21 +233,6 @@ export function ConverterDirectionClient({
           ...requestErrorInfo,
         },
       );
-
-      captureToolFailure({
-        action: "convert_file",
-        endpoint: url,
-        error: e,
-        properties: {
-          conversion: direction.slug,
-          source_format: direction.source,
-          target_format: direction.target,
-          ...fileAnalyticsProperties(file),
-          ...requestErrorInfo,
-        },
-        reason,
-        tool: "activity_file_direction_converter",
-      });
 
       trackToolEvent("tool_failed", toolId, {
         action: "convert_file",

@@ -16,8 +16,8 @@
     },
     {
       "name": "Lactate Tool Health",
-      "source": "PostHog and Sentry",
-      "trends": ["tool_failed(stage in load,analysis) / tool_started: event counts", "tool_failed by stage, reason_code and engine_version", "tool_completed and tool_no_result duration_ms: P50/P95", "tool_completed to tool_visualization_rendered within 30 seconds", "Sentry tool=lactate_curve_calculator by release and browser"],
+      "source": "PostHog",
+      "trends": ["tool_failed(stage in load,analysis) / tool_started: event counts", "tool_failed by stage, reason_code and engine_version", "tool_completed and tool_no_result duration_ms: P50/P95", "tool_completed to tool_visualization_rendered within 30 seconds"],
       "limitations": ["duration_ms includes module loading and calculation, not chart paint", "rendered event follows a positive chart size and an SVG animation frame; the event gap approximates render delay", "missing terminal events are tracked separately; never classify every departure as a runtime failure"]
     },
     {

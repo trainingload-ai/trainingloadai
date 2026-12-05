@@ -33,8 +33,6 @@ const rootFiles = [
   "apps/docs/Dockerfile",
   "apps/docs/next.config.mjs",
   "apps/docs/security-headers.mjs",
-  "apps/docs/sentry.edge.config.ts",
-  "apps/docs/sentry.server.config.ts",
 ];
 const sourceExtensions = new Set([
   ".ts",

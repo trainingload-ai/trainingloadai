@@ -4078,7 +4078,7 @@
             "Provedores de infraestrutura e armazenamento, incluindo Cloudflare R2 quando configurado, além de provedores de banco de dados, cache, hospedagem, entrega de conteúdo e segurança que operam o Serviço.",
             "Provedores de autenticação e serviços conectados, incluindo Apple, Google, GitHub, Garmin, COROS, Intervals.icu, Strava, Polar, Wahoo e Suunto, quando você faz login, conecta, importa, exporta ou desconecta.",
             "Provedores de cobrança, incluindo Apple e RevenueCat para compras na App Store e provedores de cobrança web compatíveis, como Creem ou Waffo. Eles recebem informações de conta, produto, assinatura e transação necessárias para processar e conciliar compras.",
-            "Provedores de análise e confiabilidade, incluindo PostHog, Microsoft Clarity, Google Analytics e Sentry quando ativados. Configuramos esses serviços para limitar a coleta e não enviamos intencionalmente conteúdo de treino, percursos precisos, amostras do HealthKit ou comandos e respostas de IA como eventos de análise.",
+            "Provedores de análise e confiabilidade, incluindo PostHog e Google Analytics quando ativados. Configuramos esses serviços para limitar a coleta e não enviamos intencionalmente conteúdo de treino, percursos precisos, amostras do HealthKit ou comandos e respostas de IA como eventos de análise.",
             "Apple WeatherKit para contexto climático da atividade, Apple Speech Recognition para ditado opcional, provedores de envio de e-mail para mensagens de conta e suporte e DeepSeek para solicitações de IA após permissão.",
             "Consultores profissionais, autoridades ou terceiros quando razoavelmente necessário para cumprir a lei, proteger direitos e segurança, investigar abusos, resolver disputas ou concluir fusão, financiamento, aquisição ou venda de ativos sujeita às proteções adequadas."
           ],
@@ -4091,9 +4091,7 @@
             "O armazenamento essencial mantém você conectado, lembra configurações, protege sessões e sustenta as funcionalidades solicitadas.",
             "PostHog e Google Analytics podem receber eventos como visualizações de página ou tela, interações com recursos, versão do app, plataforma, idioma, fuso horário e um identificador de conta ou dispositivo quando ativados.",
             "A análise móvel desativa replay de sessão e coleta remota automática de recursos, desativa geolocalização baseada em IP no PostHog e filtra nomes de propriedades ligados a comandos, mensagens, coordenadas precisas, métricas de saúde, IDs de atividades e conteúdos sensíveis semelhantes.",
-            "O Sentry pode receber metadados de falhas, requisições, dispositivo, rede e usuário ou sessão necessários para diagnosticar erros nas propriedades web afetadas. Conteúdos de comandos e respostas de IA não são incluídos intencionalmente.",
-            "Você pode usar controles do navegador, do dispositivo e do próprio produto para limitar armazenamento ou análises não essenciais. Onde a legislação aplicável exigir consentimento prévio (opt-in), tecnologias não essenciais só devem ser ativadas após esse consentimento.",
-            "Quando ativado em nosso site público, o Microsoft Clarity usa dados de interação para mapas de calor e reprodução de sessões com conteúdo mascarado. Mascaramos textos e imagens antes da gravação, negamos por padrão o armazenamento para análise e publicidade e respeitamos os sinais Do Not Track e Global Privacy Control do navegador. Essa integração não identifica contas conectadas. Ferramentas interativas e páginas com parâmetros de entrada são excluídas da gravação."
+            "Você pode usar controles do navegador, do dispositivo e do próprio produto para limitar armazenamento ou análises não essenciais. Onde a legislação aplicável exigir consentimento prévio (opt-in), tecnologias não essenciais só devem ser ativadas após esse consentimento."
           ]
         },
         "retention": {

@@ -1916,23 +1916,6 @@
       ]
     },
     {
-      "name": "CI",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 259
-        }
-      ]
-    },
-    {
       "name": "CLIENT_INTERNAL_API_URL",
       "capability": "core-runtime",
       "mode": "core-or-feature",
@@ -3518,7 +3501,7 @@
         },
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 22
+          "line": 21
         }
       ]
     },
@@ -3535,7 +3518,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 23
+          "line": 22
         }
       ]
     },
@@ -3553,23 +3536,6 @@
         {
           "file": "apps/client/src/api/ai-today-suggestion.ts",
           "line": 91
-        }
-      ]
-    },
-    {
-      "name": "NEXT_PUBLIC_ANALYTICS_LOCAL_ENABLED",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/src/lib/clarity-client.ts",
-          "line": 99
         }
       ]
     },
@@ -4195,27 +4161,6 @@
       ]
     },
     {
-      "name": "NEXT_PUBLIC_CLARITY_PROJECT_ID",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 45
-        },
-        {
-          "file": "apps/docs/src/lib/clarity-client.ts",
-          "line": 91
-        }
-      ]
-    },
-    {
       "name": "NEXT_PUBLIC_DEMO_HOST",
       "capability": "public-demo",
       "mode": "core-or-feature",
@@ -4228,7 +4173,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 29
+          "line": 25
         },
         {
           "file": "apps/docs/src/lib/public-demo-url.ts",
@@ -4424,24 +4369,7 @@
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 18
-        }
-      ]
-    },
-    {
-      "name": "NEXT_PUBLIC_SENTRY_DSN",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 20
+          "line": 16
         }
       ]
     },
@@ -4458,28 +4386,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 19
-        }
-      ]
-    },
-    {
-      "name": "NEXT_RUNTIME",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/src/instrumentation.ts",
-          "line": 4
-        },
-        {
-          "file": "apps/docs/src/instrumentation.ts",
-          "line": 8
+          "line": 17
         }
       ]
     },
@@ -4528,15 +4435,11 @@
         },
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 41
+          "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
           "line": 107
-        },
-        {
-          "file": "apps/docs/src/lib/clarity-client.ts",
-          "line": 93
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
@@ -6168,74 +6071,6 @@
         {
           "file": "compose.yml",
           "line": 12
-        }
-      ]
-    },
-    {
-      "name": "SENTRY_AUTH_TOKEN",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": true,
-      "documented": false,
-      "exampleDefault": "",
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 27
-        }
-      ]
-    },
-    {
-      "name": "SENTRY_DSN",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 22
-        }
-      ]
-    },
-    {
-      "name": "SENTRY_ORG",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 253
-        }
-      ]
-    },
-    {
-      "name": "SENTRY_PROJECT",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 255
         }
       ]
     },

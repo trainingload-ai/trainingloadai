@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/nextjs";
 import { capturePostHogEvent, isPostHogEnabled } from "@/lib/posthog-client";
 import { toGa4ToolName } from "@shared/product-analytics";
 
@@ -259,17 +258,6 @@ export function trackMarketingEvent(
     if (isPostHogEnabled()) capturePostHogEvent(eventName, payload);
   } catch {
     // One analytics sink must never block another sink or the user path.
-  }
-
-  try {
-    Sentry.addBreadcrumb({
-      category: "marketing",
-      data: payload,
-      level: eventName.endsWith("_failed") ? "warning" : "info",
-      message: eventName,
-    });
-  } catch {
-    // Sentry breadcrumbs must never block analytics or the user path.
   }
 }
 
