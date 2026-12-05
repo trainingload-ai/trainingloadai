@@ -12,8 +12,8 @@ export function FifteenKDetails() {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>How many miles is a 15K?</h2>
         <p className={styles.sectionLead}>
-          A 15K race covers 15,000 meters: 15 ÷ 1.609344 = 9.320568 miles. That
-          is 37.5 laps of a standard 400-meter track in lane one. A{" "}
+          A 15K race covers 15,000 meters, or about 9.320568 miles. That is 37.5
+          laps of a standard 400-meter track in lane one. A{" "}
           <Link href="/pace-charts/10k">10K is 6.21 miles</Link>; a{" "}
           <Link href="/pace-charts/half-marathon">
             half marathon is 13.11 miles
@@ -33,11 +33,9 @@ export function FifteenKDetails() {
           15K finish times: choosing a realistic goal
         </h2>
         <p className={styles.sectionLead}>
-          There is no single average 15K time that describes every age,
-          experience level and race field. The examples below are arithmetic
-          pace references, rather than beginner, advanced or male/female
-          standards. Choose a goal using recent training or a comparable race
-          result.
+          Average 15K times vary with age, experience and the race field. Use
+          the examples below to compare goal paces, then choose a target based
+          on your recent training or a comparable race result.
         </p>
         <div
           className={styles.tableWrap}
@@ -47,7 +45,7 @@ export function FifteenKDetails() {
         >
           <table className={styles.table}>
             <caption className="sr-only">
-              Illustrative 15K goals, not population averages
+              Example 15K goal times and the paces needed to reach them
             </caption>
             <thead>
               <tr>

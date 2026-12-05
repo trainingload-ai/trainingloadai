@@ -262,12 +262,12 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       {
         question: "How many miles is a 15K run?",
         answer:
-          "A 15K is 15 kilometers, equal to 9.320568 miles, rounded to 9.32 miles. That is 15,000 meters or 37.5 laps of a standard 400-meter track, measured in lane one.",
+          "A 15K is 15 kilometers, or about 9.320568 miles, usually rounded to 9.32 miles. That is 15,000 meters or 37.5 laps of a standard 400-meter track, measured in lane one.",
       },
       {
         question: "How long does it take to run a 15K?",
         answer:
-          "Your finish time depends on your sustainable pace. At 5:00/km a 15K takes 1:15:00; at 6:00/km it takes 1:30:00; at 7:00/km it takes 1:45:00. These are goal examples, not population averages or fitness categories.",
+          "Your finish time depends on the pace you can sustain. At 5:00/km a 15K takes 1:15:00; at 6:00/km it takes 1:30:00; at 7:00/km it takes 1:45:00. Use a recent race or training run to help choose your goal.",
       },
       {
         question: "What pace do I need for a 1-hour 15K?",
@@ -282,7 +282,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       {
         question: "Is a 15K good preparation for a half marathon?",
         answer:
-          "A 15K covers about 71% of the half marathon distance. It can help you practice pacing, kit and fueling. Fit its intensity and recovery into your training plan; a hard 15K race and an easy training run create different recovery needs.",
+          "A 15K covers about 71% of the half marathon distance. It can help you practice pacing, race gear and fueling. Allow recovery time in your training plan based on how hard you run it.",
         link: {
           label: "Compare half marathon goal paces",
           href: "/pace-charts/half-marathon",
