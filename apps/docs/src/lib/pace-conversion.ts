@@ -182,7 +182,7 @@ export const COMMON_RACE_DISTANCES = [
   { name: "10K", km: 10, chart: "10k" },
   { name: "12K", km: 12 },
   { name: "14K", km: 14 },
-  { name: "15K", km: 15 },
+  { name: "15K", km: 15, chart: "15k" },
   { name: "10 miles", km: 10 * KM_PER_MILE },
   { name: "Half marathon", km: RACE_DISTANCES_KM.half, chart: "half-marathon" },
   { name: "25K", km: 25 },

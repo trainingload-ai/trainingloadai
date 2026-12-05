@@ -137,6 +137,86 @@ async function writePng(fileName, svg) {
   console.log(`Generated ${path.relative(process.cwd(), target)}`);
 }
 
+if (process.argv.includes("--15k")) {
+  const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
+  const rows = buildRaceChartRows("15k");
+  await writePng(
+    "15k-pace-chart-miles-km.png",
+    buildChartSvg({
+      kicker: "15 kilometers · 9.32 miles",
+      title: "15K Pace Chart",
+      subtitle:
+        "Goal times from 45:00 to 2:15:00 · Even-pace splits · 1 mile = 1.609344 km",
+      columns: [
+        "FINISH",
+        "MIN/MILE",
+        "MIN/KM",
+        "5K SPLIT",
+        "10K SPLIT",
+        "MPH",
+        "KM/H",
+      ],
+      colXs: [72, 320, 480, 650, 810, 960, 1128],
+      rowHeight: (1500 - 256) / rows.length,
+      footerPath: "trainingload.ai/pace-charts/15k",
+      footerNote: "Constant-pace references · Not race predictions",
+      rows: rows.map((row) => ({
+        highlight: row.isHighlight,
+        cells: [
+          row.finishTime,
+          row.pacePerMile,
+          row.pacePerKm,
+          ...row.splits,
+          (3600 / row.secPerKm / KM_PER_MILE).toFixed(2),
+          (3600 / row.secPerKm).toFixed(2),
+        ],
+      })),
+    }),
+  );
+  process.exit(0);
+}
+
+if (process.argv.includes("--10000-steps")) {
+  const { tenThousandStepsTables } =
+    await import("../src/lib/ten-thousand-steps.ts");
+  const data = tenThousandStepsTables();
+  const font = "Inter, Arial, sans-serif";
+  const text = (value, x, y, size = 20, weight = 500) =>
+    `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="#18181B">${escapeXml(value)}</text>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+    <rect width="1200" height="900" fill="white"/>
+    ${text("TrainingLoad.ai · Walking & jogging reference", 48, 46, 16, 600)}
+    ${text("How Many Miles Is 10,000 Steps?", 48, 103, 38, 800)}
+    ${text("Walking is roughly 4–5 miles (6.4–8.0 km). Your step length changes the estimate.", 48, 145, 23)}
+    ${text("HEIGHT", 58, 205, 17, 700)}${text("WALK · MILES / KM", 405, 205, 17, 700)}${text("JOG · MILES / KM", 830, 205, 17, 700)}
+    ${data.heights
+      .map(({ label, walk, jog }, index) => {
+        const y = 222 + index * 44;
+        return `<rect x="48" y="${y}" width="1104" height="44" fill="${index % 2 === 0 ? "#F4F4F5" : "white"}"/>${text(label, 58, y + 29, 21, 600)}${text(`${walk.miles.toFixed(2)} mi / ${walk.kilometers.toFixed(2)} km`, 405, y + 29, 21)}${text(`${jog.miles.toFixed(2)} mi / ${jog.kilometers.toFixed(2)} km`, 830, y + 29, 21)}`;
+      })
+      .join("")}
+    ${text("170 cm · 70 kg · Level ground: estimated time and total calories", 48, 752, 21, 700)}
+    ${text(
+      data.activities
+        .filter(({ preset }) =>
+          ["average_walk", "brisk_walk"].includes(preset.id),
+        )
+        .map(
+          ({ preset, result, duration }) =>
+            `${preset.shortLabel} ${preset.speedMph} mph: ${duration}, ~${result.caloriesGross} kcal`,
+        )
+        .join("    |    "),
+      48,
+      790,
+      21,
+    )}
+    ${text("Height and activity presets are approximate. A measured step length improves distance estimates.", 48, 836, 18)}
+    ${text("trainingload.ai/blog/how-many-miles-is-10000-steps", 48, 878, 17, 600)}
+  </svg>`;
+  await writePng("how-many-miles-is-10000-steps-chart.png", svg);
+  process.exit(0);
+}
+
 if (process.argv.includes("--conversion")) {
   const { buildPrintableConversionRows } =
     await import("../src/lib/pace-conversion.ts");
@@ -344,14 +424,7 @@ await writePng(
     title: "Marathon Pace Chart (Kilometers)",
     subtitle:
       "Goal finish times from 2:30 to 5:30 with min/km pace, 10K, Half, 30K & 40K splits",
-    columns: [
-      "FINISH TIME",
-      "PACE / KM",
-      "10K",
-      "HALF (21.1K)",
-      "30K",
-      "40K",
-    ],
+    columns: ["FINISH TIME", "PACE / KM", "10K", "HALF (21.1K)", "30K", "40K"],
     colXs: [72, 300, 505, 720, 930, 1128],
     rows: marathonMinutes.map((m) => {
       const sec = m * 60;
@@ -385,7 +458,14 @@ await writePng(
     title: "5K Pace Chart (Miles)",
     subtitle:
       "Goal finish times from 15 to 42 minutes with min/mile pace & Mile 1–3 splits",
-    columns: ["FINISH TIME", "PACE / MILE", "MILE 1", "MILE 2", "MILE 3", "5K FINISH"],
+    columns: [
+      "FINISH TIME",
+      "PACE / MILE",
+      "MILE 1",
+      "MILE 2",
+      "MILE 3",
+      "5K FINISH",
+    ],
     colXs: [72, 300, 505, 710, 920, 1128],
     rows: fiveKMinutes.map((m) => {
       const sec = m * 60;
@@ -448,7 +528,14 @@ await writePng(
     title: "10K Pace Chart (Miles)",
     subtitle:
       "Goal finish times from 30 to 76 minutes with min/mile pace & Mile 1/3/5 splits",
-    columns: ["FINISH TIME", "PACE / MILE", "MILE 1", "MILE 3", "MILE 5", "10K FINISH"],
+    columns: [
+      "FINISH TIME",
+      "PACE / MILE",
+      "MILE 1",
+      "MILE 3",
+      "MILE 5",
+      "10K FINISH",
+    ],
     colXs: [72, 300, 505, 710, 920, 1128],
     rows: tenKMinutes.map((m) => {
       const sec = m * 60;

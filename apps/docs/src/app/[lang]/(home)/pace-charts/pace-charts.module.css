@@ -297,6 +297,51 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
+  scroll-margin-top: 8rem;
+}
+.sectionLead a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.quickAnswer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+}
+.quickAnswer dt {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.quickAnswer dd {
+  margin: 0.4rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.quickAnswer dd span {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.singleChart {
+  display: grid;
+  justify-items: center;
+}
+.singleChart > figure {
+  width: min(100%, 600px);
+}
+.printSheet {
+  display: none;
+}
+@media (max-width: 600px) {
+  .quickAnswer {
+    grid-template-columns: 1fr;
+  }
 }
 
 .sectionTitle {
@@ -438,6 +483,57 @@
 }
 
 @media print {
+  @page fifteen-k-chart {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  :global(body):has(.fifteenKPage) {
+    page: fifteen-k-chart;
+  }
+  :global(body):has(.fifteenKPage) * {
+    visibility: hidden;
+  }
+  :global(body):has(.fifteenKPage) :is(header, footer, nav) {
+    display: none !important;
+  }
+  :global(body):has(.fifteenKPage) main,
+  .fifteenKPage {
+    min-height: 0 !important;
+  }
+  .fifteenKPage .shell {
+    display: none !important;
+  }
+  .fifteenKPage .printSheet {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 190mm;
+    background: white;
+    color: black;
+  }
+  .fifteenKPage .printSheet,
+  .fifteenKPage .printSheet * {
+    visibility: visible !important;
+  }
+  .printSheet h2 {
+    font-size: 16pt;
+    font-weight: 700;
+  }
+  .printSheet p {
+    font-size: 8pt;
+    margin-block: 2mm;
+  }
+  .printSheet .table {
+    font-size: 8pt;
+    line-height: 1.15;
+  }
+  .printSheet .table :is(th, td) {
+    position: static;
+    padding: 1.1mm 1.5mm;
+    background: white;
+    color: black;
+    border-color: #ccc;
+  }
   .breadcrumb,
   .toolbar,
   .expandBtn,

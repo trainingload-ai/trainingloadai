@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
+import {
+  FifteenKDetails,
+  FifteenKPrintChart,
+} from "@/components/calculators/FifteenKDetails";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -20,6 +24,7 @@ import {
   schemaGraph,
   schemaId,
   webPageSchema,
+  webApplicationSchema,
 } from "@/lib/seo-schema";
 import { RacePaceChartClient } from "./client";
 import styles from "../pace-charts.module.css";
@@ -35,13 +40,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang, distance } = await params;
   if (!isPaceChartSlug(distance)) return {};
+  if (distance === "15k" && lang !== "en") notFound();
   const cfg = PACE_CHART_CONFIGS[distance];
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
   const routePath = `/pace-charts/${cfg.slug}`;
   const pageUrl = `${siteUrl}${routePath}`;
-  const ogImageUrl = `${siteUrl}${cfg.pngMiles}`;
+  const ogImageUrl = `${siteUrl}${distance === "15k" ? "/og/15k-pace-chart.png" : cfg.pngMiles}`;
   const seo = optimizeSeoText({
     locale: "en",
     context: "calculator",
@@ -81,6 +87,7 @@ export default async function RacePaceChartPage({
 }) {
   const { lang, distance } = await params;
   if (!isPaceChartSlug(distance)) notFound();
+  if (distance === "15k" && lang !== "en") notFound();
   const cfg = PACE_CHART_CONFIGS[distance];
   const rows = buildRaceChartRows(cfg.slug);
   const prefix = "";
@@ -106,15 +113,32 @@ export default async function RacePaceChartPage({
         { name: cfg.h1, item: pageUrl },
       ],
     }),
-    faqPageSchema({
-      id: schemaId(pageUrl, "faq"),
-      mainEntity: cfg.faqs.map((item) => ({
-        question: item.question,
-        answer: item.bullets?.length
-          ? `${item.answer} ${item.bullets.join(" ")}`
-          : item.answer,
-      })),
-    }),
+    ...(distance === "15k"
+      ? [
+          webApplicationSchema({
+            id: schemaId(pageUrl, "calculator"),
+            url: pageUrl,
+            name: "15K pace and split calculator",
+            description: cfg.metadata.description,
+            applicationCategory: "SportsApplication",
+            featureList: [
+              "Convert 15K goal time to mile and kilometer pace",
+              "Build even or negative splits",
+              "Download a chart or printable pace band",
+            ],
+          }),
+        ]
+      : [
+          faqPageSchema({
+            id: schemaId(pageUrl, "faq"),
+            mainEntity: cfg.faqs.map((item) => ({
+              question: item.question,
+              answer: item.bullets?.length
+                ? `${item.answer} ${item.bullets.join(" ")}`
+                : item.answer,
+            })),
+          }),
+        ]),
   ]);
 
   const relatedLinks: Array<readonly [string, string]> = [
@@ -127,10 +151,15 @@ export default async function RacePaceChartPage({
     ["/treadmill-pace-calculator", "Treadmill Pace Chart & Calculator"],
     [cfg.relatedPlanHref, cfg.relatedPlanLabelEn],
     ["/vdot-calculator", "VDOT Training Pace Calculator"],
+    ...(distance === "15k"
+      ? [["/race-time-predictor", "Race Time Predictor"] as const]
+      : []),
   ];
 
   return (
-    <div className={styles.page}>
+    <div
+      className={`${styles.page} ${distance === "15k" ? styles.fifteenKPage : ""}`}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -161,6 +190,8 @@ export default async function RacePaceChartPage({
             defaultCustomMinutes={cfg.defaultCustomMinutes}
           />
 
+          {distance === "15k" ? <FifteenKDetails /> : null}
+
           <section id="faq" className={styles.section}>
             <h2 className={styles.sectionTitle}>{cfg.h1} FAQ</h2>
             <div className={styles.faqTwoCol}>
@@ -168,9 +199,9 @@ export default async function RacePaceChartPage({
                 <ToolFaqItem
                   key={item.question}
                   question={
-                    <h4 className={styles.faqQuestionHeading}>
+                    <h3 className={styles.faqQuestionHeading}>
                       {item.question}
-                    </h4>
+                    </h3>
                   }
                 >
                   <p>{item.answer}</p>
@@ -230,6 +261,7 @@ export default async function RacePaceChartPage({
         namespace="runningPaceCalculator.page.promo"
         variant="plan"
       />
+      {distance === "15k" ? <FifteenKPrintChart /> : null}
     </div>
   );
 }

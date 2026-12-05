@@ -4,9 +4,9 @@ import {
   formatPaceClock,
   secPerKmToPace,
   type RacePreset,
-} from "./running-pace";
+} from "./running-pace.ts";
 
-export type PaceChartSlug = "5k" | "10k" | "half-marathon" | "marathon";
+export type PaceChartSlug = "5k" | "10k" | "15k" | "half-marathon" | "marathon";
 
 export type PaceChartRow = {
   id: string;
@@ -30,7 +30,7 @@ export type PaceChartFaq = {
 export type PaceChartConfig = {
   slug: PaceChartSlug;
   shortTitle: string;
-  preset: RacePreset;
+  preset: RacePreset | null;
   distanceKm: number;
   distanceLabelEn: string;
   defaultCustomHours: string;
@@ -168,7 +168,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     pngKm: "/images/charts/10k-pace-chart-km.png",
     relatedPlanHref: "/10k-training-plan",
     relatedPlanLabelEn: "10K training plan",
-    siblingSlugs: ["5k", "half-marathon", "marathon"],
+    siblingSlugs: ["5k", "15k", "half-marathon", "marathon"],
     metadata: {
       title: "10K Pace Chart (Miles & KM) — Goal Splits 30 to 80 Min",
       description:
@@ -217,6 +217,79 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       },
     ],
   },
+  "15k": {
+    slug: "15k",
+    shortTitle: "15K",
+    preset: null,
+    distanceKm: 15,
+    distanceLabelEn: "15K (15 km / 9.32 mi)",
+    defaultCustomHours: "1",
+    defaultCustomMinutes: "15",
+    splitCheckpointsKm: [
+      { label: "5K Split", km: 5 },
+      { label: "10K Split", km: 10 },
+    ],
+    goalTimesSec: [
+      ...rangeSeconds(45, 90, 2, [50, 60, 70, 80, 90]),
+      ...rangeSeconds(95, 135, 5),
+    ],
+    highlightMap: {
+      [3600]: "1 hour",
+      [4500]: "1:15 goal",
+      [5400]: "1:30 goal",
+    },
+    pngMiles: "/images/charts/15k-pace-chart-miles-km.png",
+    pngKm: "/images/charts/15k-pace-chart-miles-km.png",
+    relatedPlanHref: "/half-marathon-training-plan",
+    relatedPlanLabelEn: "Half marathon training plan",
+    siblingSlugs: ["10k", "half-marathon", "marathon"],
+    metadata: {
+      title: "15K Pace Chart (9.32 Miles) — Splits, Finish Times & PDF",
+      description:
+        "A 15K is 9.32 miles (15 km). Use our pace chart and calculator for min/mile and min/km splits from 45:00 to 2:15:00, goal times, and a printable chart.",
+      keywords: [
+        "15k pace chart",
+        "15k to miles",
+        "15k in miles",
+        "how many miles is a 15k",
+        "15k pace calculator",
+      ],
+    },
+    h1: "15K Pace Chart (15 km = 9.32 Miles)",
+    subtitle:
+      "A 15K is 15 kilometers, or 9.32 miles. Find your goal pace, compare 5K and 10K checkpoints, and build kilometer or mile splits with a printable pace band.",
+    faqs: [
+      {
+        question: "How many miles is a 15K run?",
+        answer:
+          "A 15K is 15 kilometers, or about 9.320568 miles, usually rounded to 9.32 miles. That is 15,000 meters or 37.5 laps of a standard 400-meter track, measured in lane one.",
+      },
+      {
+        question: "How long does it take to run a 15K?",
+        answer:
+          "Your finish time depends on the pace you can sustain. At 5:00/km a 15K takes 1:15:00; at 6:00/km it takes 1:30:00; at 7:00/km it takes 1:45:00. Use a recent race or training run to help choose your goal.",
+      },
+      {
+        question: "What pace do I need for a 1-hour 15K?",
+        answer:
+          "A 60-minute 15K requires 4:00 min/km or 6:26 min/mile. At an even pace, pass 5K in 20:00 and 10K in 40:00.",
+      },
+      {
+        question: "What pace do I need for a 1:15 15K?",
+        answer:
+          "A 1:15:00 15K requires 5:00 min/km or 8:03 min/mile, with 5K in 25:00 and 10K in 50:00. Speed is 12.00 km/h or 7.46 mph.",
+      },
+      {
+        question: "Is a 15K good preparation for a half marathon?",
+        answer:
+          "A 15K covers about 71% of the half marathon distance. It can help you practice pacing, race gear and fueling. Allow recovery time in your training plan based on how hard you run it.",
+        link: {
+          label: "Compare half marathon goal paces",
+          href: "/pace-charts/half-marathon",
+        },
+      },
+    ],
+  },
   "half-marathon": {
     slug: "half-marathon",
     shortTitle: "Half Marathon",
@@ -242,7 +315,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     pngKm: "/images/charts/half-marathon-pace-chart-km.png",
     relatedPlanHref: "/half-marathon-training-plan",
     relatedPlanLabelEn: "Half marathon training plan",
-    siblingSlugs: ["5k", "10k", "marathon"],
+    siblingSlugs: ["5k", "10k", "15k", "marathon"],
     metadata: {
       title: "Half Marathon Pace Chart (Miles & KM) — Goal Splits",
       description:

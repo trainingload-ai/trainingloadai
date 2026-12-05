@@ -194,6 +194,28 @@ const assets = {
     preview: "conversion",
     tabs: ["KM", "MILES", "PNG / PDF"],
   },
+  "15k-pace-chart": {
+    kicker: "RUNNING REFERENCE",
+    title: ["15K Pace Chart", "9.32 Miles"],
+    description: "Goal paces, splits & a printable pace band",
+    screenTitle: "1:15:00 goal · 15 kilometers",
+    metric: "5:00",
+    unit: "MIN/KM",
+    detail: "8:03 /mile · 5K 25:00 · 10K 50:00",
+    preview: "conversion",
+    tabs: ["15 KM", "9.32 MILES", "PNG / PDF"],
+  },
+  "how-many-miles-is-10000-steps": {
+    kicker: "WALKING GUIDE",
+    title: ["10,000 Steps", "In Miles & KM"],
+    description: "Estimate distance, walking time & calories",
+    screenTitle: "Distance depends on step length",
+    metric: "4–5",
+    unit: "MILES WALKING",
+    detail: "6.4–8.0 km · Personalize by height & pace",
+    preview: "steps",
+    tabs: ["DISTANCE", "TIME", "CALORIES"],
+  },
   "race-time-predictor": {
     kicker: "RUNNING TOOL",
     title: ["Race Time", "Predictor"],
@@ -315,6 +337,12 @@ function barsPreview(type) {
 }
 
 function mainVisualization(asset) {
+  if (asset.preview === "steps") {
+    return `<rect x="28" y="116" width="430" height="144" rx="6" fill="#F1F5F4"/>
+      ${text("10,000 steps · 170 cm example", 48, 149, { size: 17, weight: 800 })}
+      ${text("Everyday walk: 4.37 mi / 7.04 km", 48, 192, { size: 18, weight: 600 })}
+      ${text("Brisk walk: 4.64 mi / 7.46 km", 48, 232, { size: 18, weight: 600 })}`;
+  }
   if (asset.preview === "conversion") {
     const columns = [48, 150, 270, 380];
     const headings = ["MIN/KM", "MIN/MILE", "KM/H", "MPH"];
@@ -324,11 +352,13 @@ function mainVisualization(asset) {
       ["6:00", "9:39", "10.00", "6.21"],
     ];
     return `${headings.map((label, index) => text(label, columns[index], 126, { size: 11, weight: 800, fill: "#64748B" })).join("")}
-      ${rows.map((row, index) => {
-        const y = 140 + index * 42;
-        return `<rect x="28" y="${y}" width="430" height="36" rx="6" fill="${index === 0 ? "#C9F7E7" : "#F1F5F4"}"/>
+      ${rows
+        .map((row, index) => {
+          const y = 140 + index * 42;
+          return `<rect x="28" y="${y}" width="430" height="36" rx="6" fill="${index === 0 ? "#C9F7E7" : "#F1F5F4"}"/>
           ${row.map((value, column) => text(value, columns[column], y + 24, { size: 16, weight: index === 0 ? 800 : 600 })).join("")}`;
-      }).join("")}`;
+        })
+        .join("")}`;
   }
   if (["zones", "pace"].includes(asset.preview))
     return barsPreview(asset.preview);

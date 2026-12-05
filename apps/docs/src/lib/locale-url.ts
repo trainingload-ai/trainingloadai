@@ -23,9 +23,7 @@ export function seoHreflangCodeForLocale(locale: string) {
 
 function normalizeSitePath(path: string) {
   const withLeadingSlash = path.startsWith("/") ? path : `/${path}`;
-  return withLeadingSlash === "/"
-    ? "/"
-    : withLeadingSlash.replace(/\/+$/, "");
+  return withLeadingSlash === "/" ? "/" : withLeadingSlash.replace(/\/+$/, "");
 }
 
 export const ALL_LOCALE_INDEXED_PATHS = [
@@ -64,6 +62,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/pace-charts",
   "/pace-charts/5k",
   "/pace-charts/10k",
+  "/pace-charts/15k",
   "/pace-charts/half-marathon",
   "/pace-charts/marathon",
 ] as const;
