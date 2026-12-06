@@ -3736,7 +3736,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-training-plan/page.tsx",
-          "line": 30
+          "line": 31
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
@@ -3916,11 +3916,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 113
+          "line": 114
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 163
+          "line": 164
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -4028,7 +4028,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 30
+          "line": 31
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import {
   breadcrumbSchema,
+  FREE_WEB_OFFER,
   schemaGraph,
   schemaId,
   schemaLanguage,
@@ -110,6 +111,7 @@ export default async function AiTrainingPlanPage({
       applicationCategory: "HealthApplication",
       operatingSystem: "Web",
       isAccessibleForFree: true,
+      offers: FREE_WEB_OFFER,
       inLanguage: schemaLanguage(lang),
       featureList: cards.map(([title]) => title).filter(Boolean),
     },
