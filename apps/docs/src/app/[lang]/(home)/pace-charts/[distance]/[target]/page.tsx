@@ -107,6 +107,7 @@ export default async function MarathonTargetPacePage({
       name: cfg.h1,
       description: cfg.metadata.description,
       lang,
+      primaryImageUrl: `${siteUrl}${cfg.quickChartPng}`,
     }),
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),

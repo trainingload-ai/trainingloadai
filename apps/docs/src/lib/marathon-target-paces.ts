@@ -51,6 +51,7 @@ export type MarathonTargetConfig = {
   vdotApprox: string;
   roundingNoteTitle: string;
   roundingNoteBody: string;
+  quickChartPng: string;
   ogImage: string;
   metadata: {
     title: string;
@@ -202,6 +203,7 @@ export const MARATHON_TARGET_CONFIGS: Record<
     roundingNoteTitle: "Watch out for the 2-second rounding trap",
     roundingNoteBody:
       "A 2:59:59 marathon requires 4:15.9/km (6:51.9/mile). If you run exactly 4:16/km or 6:52/mile for the whole race, you finish in 3:00:02—missing sub-3 by 2 seconds. Most runners pace for 2:59:30 (4:15.2/km or 6:50.8/mile) to absorb GPS drift and course tangents.",
+    quickChartPng: "/images/charts/sub-3-marathon-pace-chart-quick.png",
     ogImage: "/og/sub-3-marathon-pace-chart.png",
     metadata: {
       title: "Sub-3 Hour Marathon Pace Chart — 6:52/mi & 4:16/km Splits",
@@ -331,6 +333,7 @@ export const MARATHON_TARGET_CONFIGS: Record<
     roundingNoteTitle: "Why 8:00/mile and 4:58/km are ideal mental anchors",
     roundingNoteBody:
       "A 3:30:00 marathon averages 8:00.6/mile (4:58.6/km). Holding a clean 8:00/mile brings you home in 3:29:45 (15-second cushion), and holding 4:58/km finishes in 3:29:34 (26-second cushion for GPS drift and aid stations).",
+    quickChartPng: "/images/charts/3-30-marathon-pace-chart-quick.png",
     ogImage: "/og/3-30-marathon-pace-chart.png",
     metadata: {
       title: "3:30 Marathon Pace Chart — 8:01/mi & 4:59/km Splits & Band",

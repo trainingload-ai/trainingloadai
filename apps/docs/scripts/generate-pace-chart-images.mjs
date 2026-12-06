@@ -259,79 +259,196 @@ if (process.argv.includes("--10-miles")) {
 if (process.argv.includes("--steps-in-a-mile")) {
   const { stepsInAMileTables } = await import("../src/lib/steps-in-a-mile.ts");
   const data = stepsInAMileTables();
-  const font = "Inter, Arial, sans-serif";
-  const text = (value, x, y, size = 20, weight = 500, fill = "#18181B") =>
-    `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${fill}">${escapeXml(value)}</text>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
-    <rect width="1200" height="900" fill="white"/>
-    ${text("TrainingLoad.ai · Walking & running reference", 48, 46, 16, 600, "#71717A")}
-    ${text("How Many Steps Are in a Mile?", 48, 98, 38, 800)}
-    ${text("Walking: ~2,000–2,500 steps/mile   ·   Running: ~1,400–1,950 steps/mile", 48, 138, 22, 500, "#3F3F46")}
-    ${text("HEIGHT", 58, 194, 16, 700, "#3F3F46")}${text("WALK (FEMALE)", 320, 194, 16, 700, "#3F3F46")}${text("WALK (MALE)", 540, 194, 16, 700, "#3F3F46")}${text("EASY JOG", 760, 194, 16, 700, "#3F3F46")}${text("RUNNING", 980, 194, 16, 700, "#3F3F46")}
-    ${data.heights
-      .map((row, index) => {
-        const y = 210 + index * 46;
-        return `<rect x="48" y="${y}" width="1104" height="46" fill="${index % 2 === 0 ? "#F4F4F5" : "white"}"/>${text(row.label, 58, y + 30, 20, 600)}${text(row.femaleWalk.toLocaleString("en-US"), 320, y + 30, 20)}${text(row.maleWalk.toLocaleString("en-US"), 540, y + 30, 20)}${text(row.easyJog.toLocaleString("en-US"), 760, y + 30, 20)}${text(row.run.toLocaleString("en-US"), 980, y + 30, 20)}`;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  // Pick 6 high-frequency heights from 5'0" to 6'0" (indices 1, 2, 4, 5, 6, 7)
+  const picked = [1, 2, 4, 5, 6, 7].map((i) => data.heights[i]);
+  const highlightIdx = new Set([1, 3, 5]); // 5'2", 5'8", 6'0"
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none">
+    <rect width="1200" height="800" fill="#09090B"/>
+    <rect x="1" y="1" width="1198" height="798" stroke="#27272A" stroke-width="2"/>
+    <rect width="1200" height="10" fill="#10B981"/>
+    <text x="52" y="100" font-family="${sans}" font-size="74" font-weight="900" letter-spacing="-2.2" fill="#FFFFFF">STEPS IN A MILE</text>
+    <text x="54" y="146" font-family="${sans}" font-size="25" font-weight="600" fill="#34D399">WALK: ~2,000–2,500 STEPS  ·  RUN: ~1,400–1,950 STEPS</text>
+    <g transform="translate(900 46) scale(0.4)">
+      <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#FFFFFF"/>
+      <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#FFFFFF"/>
+    </g>
+    <text x="1148" y="76" text-anchor="end" font-family="${sans}" font-size="24" font-weight="800" fill="#FFFFFF">TrainingLoad.ai</text>
+
+    <rect x="48" y="182" width="1104" height="546" rx="16" fill="#18181B" stroke="#27272A" stroke-width="2"/>
+    <rect x="48" y="182" width="1104" height="62" rx="16" fill="#27272A"/>
+    <rect x="48" y="220" width="1104" height="24" fill="#27272A"/>
+    <text x="92" y="222" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">HEIGHT</text>
+    <text x="560" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">WALK (F)</text>
+    <text x="830" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">WALK (M)</text>
+    <text x="1108" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">RUNNING</text>
+
+    ${picked
+      .map((row, idx) => {
+        const y = 248 + idx * 79;
+        const isHl = highlightIdx.has(idx);
+        return `
+          ${idx > 0 ? `<line x1="48" y1="${y}" x2="1152" y2="${y}" stroke="#27272A" stroke-width="1.5"/>` : ""}
+          ${isHl ? `<rect x="48" y="${y}" width="1104" height="79" fill="#10B981" fill-opacity="0.11"/>` : ""}
+          ${isHl ? `<rect x="48" y="${y}" width="8" height="79" fill="#10B981"/>` : ""}
+          <text x="92" y="${y + 52}" font-family="${mono}" font-size="33" font-weight="900" fill="${isHl ? "#34D399" : "#FFFFFF"}">${escapeXml(row.label)}</text>
+          <text x="560" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="800" fill="#FFFFFF">${row.femaleWalk.toLocaleString("en-US")}</text>
+          <text x="830" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="800" fill="#FFFFFF">${row.maleWalk.toLocaleString("en-US")}</text>
+          <text x="1108" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="700" fill="#A1A1AA">${row.run.toLocaleString("en-US")}</text>
+        `;
       })
       .join("")}
-    ${text("By pace & cadence: 20:00/mi walk ≈ 2,240 steps  ·  10:00/mi run ≈ 1,680 steps  ·  7:00/mi run ≈ 1,260 steps", 48, 766, 19, 600, "#27272A")}
-    ${text("Height ratios match trainingload.ai/steps-to-miles-calculator (1 mile = 1,609.344 m).", 48, 814, 17, 500, "#52525B")}
-    ${text("trainingload.ai/blog/how-many-steps-in-a-mile", 48, 864, 17, 700)}
+
+    <text x="52" y="772" font-family="${sans}" font-size="20" font-weight="700" fill="#E4E4E7">trainingload.ai/blog/how-many-steps-in-a-mile</text>
+    <text x="1148" y="772" text-anchor="end" font-family="${sans}" font-size="20" font-weight="600" fill="#A1A1AA">Interactive height &amp; pace calculator →</text>
   </svg>`;
   await writePng("how-many-steps-in-a-mile-chart.png", svg);
   process.exit(0);
 }
 
 if (process.argv.includes("--what-to-eat")) {
-  const font = "Inter, Arial, sans-serif";
-  const text = (value, x, y, size = 20, weight = 500, fill = "#18181B") =>
-    `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${fill}">${escapeXml(value)}</text>`;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
   const windows = [
     {
       label: "3–4 HOURS BEFORE",
-      carbs: "3.0–4.0 g carbs / kg",
-      rule: "Full meal · Moderate lean protein · Low-to-moderate fat & fiber",
+      carbs: "3–4 g/kg CARBS",
       eat: "Oatmeal + banana + honey  ·  Bagel + eggs  ·  White rice + lean protein",
       avoid: "Avoid: fried foods, large raw salads, spicy dishes, heavy bran",
     },
     {
       label: "1–2 HOURS BEFORE",
-      carbs: "1.0–2.0 g carbs / kg",
-      rule: "Carb-focused snack · Minimal fat & fiber · Easy digestion",
-      eat: "White toast + honey + thin PB  ·  Plain bagel + jam  ·  Banana + granola bar",
+      carbs: "1–2 g/kg CARBS",
+      eat: "White toast + honey + thin PB  ·  Plain bagel + jam  ·  Banana + bar",
       avoid: "Avoid: heavy dairy smoothies, pastries, beans, high-fat snacks",
     },
     {
-      label: "15–30 MINUTES BEFORE",
-      carbs: "0.3–0.5 g carbs / kg (~20–35 g)",
-      rule: "Simple carbs only · Near-zero fat, protein & fiber",
+      label: "15–30 MIN BEFORE",
+      carbs: "20–35 g SIMPLE",
       eat: "Half or whole banana  ·  Energy gel  ·  2–3 dates  ·  Sports drink",
-      avoid: "Avoid: peanut butter, nuts, cheese, protein shakes, fibrous fruit skins",
+      avoid: "Avoid: peanut butter, nuts, cheese, protein shakes, fibrous skins",
     },
   ];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
-    <rect width="1200" height="900" fill="white"/>
-    ${text("TrainingLoad.ai · Pre-run fueling reference (ACSM / ISSN)", 48, 46, 16, 600, "#71717A")}
-    ${text("What and When to Eat Before a Run", 48, 98, 38, 800)}
-    ${text("Match carbohydrate quantity and digestibility to the time remaining before you start.", 48, 138, 22, 500, "#3F3F46")}
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none">
+    <rect width="1200" height="800" fill="#09090B"/>
+    <rect x="1" y="1" width="1198" height="798" stroke="#27272A" stroke-width="2"/>
+    <rect width="1200" height="10" fill="#10B981"/>
+    <text x="52" y="96" font-family="${sans}" font-size="64" font-weight="900" letter-spacing="-2" fill="#FFFFFF">WHAT TO EAT BEFORE A RUN</text>
+    <text x="54" y="140" font-family="${sans}" font-size="24" font-weight="600" fill="#34D399">PRE-RUN CARB &amp; TIMING CHEAT SHEET (ACSM / ISSN)</text>
+
     ${windows
       .map((w, idx) => {
-        const y = 180 + idx * 206;
+        const y = 176 + idx * 184;
         return `
-          <rect x="48" y="${y}" width="1104" height="184" rx="14" fill="#FAFAFA" stroke="#D4D4D8" stroke-width="1.5"/>
-          <rect x="48" y="${y}" width="8" height="184" rx="4" fill="#18181B"/>
-          ${text(w.label, 80, y + 40, 18, 800, "#09090B")}
-          ${text(w.carbs, 420, y + 40, 20, 700, "#18181B")}
-          ${text(w.rule, 80, y + 76, 17, 500, "#52525B")}
-          ${text(`Best picks: ${w.eat}`, 80, y + 118, 19, 600, "#09090B")}
-          ${text(w.avoid, 80, y + 154, 17, 500, "#71717A")}
+          <rect x="48" y="${y}" width="1104" height="164" rx="14" fill="#18181B" stroke="#27272A" stroke-width="2"/>
+          <rect x="48" y="${y}" width="10" height="164" rx="4" fill="#10B981"/>
+          <text x="84" y="${y + 46}" font-family="${sans}" font-size="28" font-weight="900" fill="#FFFFFF">${escapeXml(w.label)}</text>
+          <text x="1116" y="${y + 46}" text-anchor="end" font-family="${mono}" font-size="28" font-weight="900" fill="#34D399">${escapeXml(w.carbs)}</text>
+          <text x="84" y="${y + 96}" font-family="${sans}" font-size="24" font-weight="700" fill="#F4F4F5">${escapeXml(w.eat)}</text>
+          <text x="84" y="${y + 136}" font-family="${sans}" font-size="20" font-weight="500" fill="#A1A1AA">${escapeXml(w.avoid)}</text>
         `;
       })
       .join("")}
-    ${text("Hydration: drink 5–7 ml/kg (~400–600 ml) 2–4 hours pre-run; practice race-day fueling in training.", 48, 824, 18, 600, "#27272A")}
-    ${text("trainingload.ai/blog/what-to-eat-before-running", 48, 868, 17, 700)}
+
+    <text x="52" y="768" font-family="${sans}" font-size="20" font-weight="700" fill="#E4E4E7">trainingload.ai/blog/what-to-eat-before-running</text>
+    <text x="1148" y="768" text-anchor="end" font-family="${sans}" font-size="20" font-weight="600" fill="#A1A1AA">Pre-run carb calculator &amp; food chart →</text>
   </svg>`;
   await writePng("what-to-eat-before-running-timing-chart.png", svg);
+  process.exit(0);
+}
+
+if (process.argv.includes("--marathon-targets")) {
+  const { MARATHON_TARGET_CONFIGS, getMarathonTargetMetrics } =
+    await import("../src/lib/marathon-target-paces.ts");
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const targets = [
+    {
+      slug: "3-00",
+      file: "sub-3-marathon-pace-chart-quick.png",
+      title: "SUB-3 MARATHON",
+    },
+    {
+      slug: "3-30",
+      file: "3-30-marathon-pace-chart-quick.png",
+      title: "3:30 MARATHON",
+    },
+  ];
+
+  for (const item of targets) {
+    const cfg = MARATHON_TARGET_CONFIGS[item.slug];
+    const even = getMarathonTargetMetrics(cfg.targetSeconds);
+    const buf = getMarathonTargetMetrics(cfg.bufferSeconds);
+    const halfKm = MARATHON_KM / 2;
+    const firstPaceKm = cfg.negativeFirstHalfSec / halfKm;
+    const secondPaceKm =
+      (cfg.targetSeconds - cfg.negativeFirstHalfSec) / halfKm;
+    const negAt = (km) =>
+      km <= halfKm
+        ? formatClock(km * firstPaceKm)
+        : formatClock(cfg.negativeFirstHalfSec + (km - halfKm) * secondPaceKm);
+
+    const checkpoints = [
+      { label: "5K", km: 5, hl: false },
+      { label: "10K", km: 10, hl: false },
+      { label: "Half (21.1K)", km: halfKm, hl: true },
+      { label: "30K", km: 30, hl: false },
+      { label: "40K", km: 40, hl: false },
+      { label: "Finish (42.2K)", km: MARATHON_KM, hl: true },
+    ];
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none">
+      <rect width="1200" height="800" fill="#09090B"/>
+      <rect x="1" y="1" width="1198" height="798" stroke="#27272A" stroke-width="2"/>
+      <rect width="1200" height="10" fill="#10B981"/>
+      <text x="52" y="102" font-family="${sans}" font-size="80" font-weight="900" letter-spacing="-2.4" fill="#FFFFFF">${escapeXml(item.title)}</text>
+      <text x="54" y="148" font-family="${sans}" font-size="25" font-weight="600" fill="#34D399">${escapeXml(even.finishClock)}  ·  ${escapeXml(even.exactPacePerMile)} /MILE  ·  ${escapeXml(even.exactPacePerKm)} /KM  ·  VDOT ${escapeXml(cfg.vdotApprox)}</text>
+      <g transform="translate(900 48) scale(0.4)">
+        <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#FFFFFF"/>
+        <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#FFFFFF"/>
+      </g>
+      <text x="1148" y="78" text-anchor="end" font-family="${sans}" font-size="24" font-weight="800" fill="#FFFFFF">TrainingLoad.ai</text>
+
+      <rect x="48" y="182" width="1104" height="546" rx="16" fill="#18181B" stroke="#27272A" stroke-width="2"/>
+      <rect x="48" y="182" width="1104" height="62" rx="16" fill="#27272A"/>
+      <rect x="48" y="220" width="1104" height="24" fill="#27272A"/>
+      <text x="92" y="222" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">CHECKPOINT</text>
+      <text x="580" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">EVEN SPLIT</text>
+      <text x="850" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">NEG SPLIT</text>
+      <text x="1108" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">GPS BUFFER</text>
+
+      ${checkpoints
+        .map((cp, idx) => {
+          const y = 248 + idx * 79;
+          const evenT = formatClock(even.secPerKm * cp.km);
+          const negT = negAt(cp.km);
+          const bufT = formatClock(buf.secPerKm * cp.km);
+          return `
+            ${idx > 0 ? `<line x1="48" y1="${y}" x2="1152" y2="${y}" stroke="#27272A" stroke-width="1.5"/>` : ""}
+            ${cp.hl ? `<rect x="48" y="${y}" width="1104" height="79" fill="#10B981" fill-opacity="0.11"/>` : ""}
+            ${cp.hl ? `<rect x="48" y="${y}" width="8" height="79" fill="#10B981"/>` : ""}
+            <text x="92" y="${y + 52}" font-family="${sans}" font-size="30" font-weight="800" fill="${cp.hl ? "#34D399" : "#FFFFFF"}">${escapeXml(cp.label)}</text>
+            <text x="580" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="34" font-weight="800" fill="#FFFFFF">${escapeXml(evenT)}</text>
+            <text x="850" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="34" font-weight="700" fill="#E4E4E7">${escapeXml(negT)}</text>
+            <text x="1108" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="34" font-weight="600" fill="#A1A1AA">${escapeXml(bufT)}</text>
+          `;
+        })
+        .join("")}
+
+      <text x="52" y="772" font-family="${sans}" font-size="20" font-weight="700" fill="#E4E4E7">trainingload.ai/pace-charts/marathon/${escapeXml(item.slug)}</text>
+      <text x="1148" y="772" text-anchor="end" font-family="${sans}" font-size="20" font-weight="600" fill="#A1A1AA">Full 26.2 mi / 42.2 km splits &amp; wristband →</text>
+    </svg>`;
+
+    await writePng(item.file, svg);
+  }
   process.exit(0);
 }
 

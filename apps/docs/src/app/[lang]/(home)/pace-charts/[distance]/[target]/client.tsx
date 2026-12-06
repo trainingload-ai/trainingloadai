@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
+import { Download } from "lucide-react";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { PaceBandExporter } from "@/components/calculators/pace-band-exporter";
+import { Button } from "@/components/ui/button";
 import { formatClock, type DistanceUnit } from "@/lib/running-pace";
 import {
   buildMarathonTargetSplits,
@@ -219,6 +222,38 @@ export function MarathonTargetClient({
               labels={bandLabels}
             />
           </div>
+        </div>
+        <div className={`${styles.singleChart} mt-5`}>
+          <figure className={styles.pngCard}>
+            <Image
+              src={config.quickChartPng}
+              alt={`${config.shortLabel} pace chart showing 5K, 10K, halfway, 30K, 40K, and finish splits`}
+              width={1200}
+              height={800}
+              unoptimized
+              className={styles.pngImg}
+            />
+            <div className={styles.pngActions}>
+              <figcaption className={styles.sectionLead}>
+                {config.shortLabel} Checkpoint Card — Save to Phone or Share
+                (PNG)
+              </figcaption>
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={
+                  <a
+                    href={config.quickChartPng}
+                    download={`marathon-${config.slug}-pace-chart.png`}
+                  />
+                }
+              >
+                <Download className="size-4 shrink-0" aria-hidden />
+                PNG
+              </Button>
+            </div>
+          </figure>
         </div>
       </section>
     </>
