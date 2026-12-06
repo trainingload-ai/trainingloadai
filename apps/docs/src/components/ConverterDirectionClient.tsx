@@ -2,6 +2,7 @@
 
 import { ToolActionButton } from "@/components/ToolActionButton";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { EmailOff } from "@/components/EmailOff";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -38,7 +39,6 @@ import {
   isFileInputToolRequestError,
   ToolRequestError,
 } from "@/lib/tool-request-error";
-import { captureToolFailure } from "@/lib/tool-sentry";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
 import { DOCS_BROWSER_API_BASE_URL } from "@/lib/docs-api-base-url";
 import {
@@ -234,21 +234,6 @@ export function ConverterDirectionClient({
           ...requestErrorInfo,
         },
       );
-
-      captureToolFailure({
-        action: "convert_file",
-        endpoint: url,
-        error: e,
-        properties: {
-          conversion: direction.slug,
-          source_format: direction.source,
-          target_format: direction.target,
-          ...fileAnalyticsProperties(file),
-          ...requestErrorInfo,
-        },
-        reason,
-        tool: "activity_file_direction_converter",
-      });
 
       trackToolEvent("tool_failed", toolId, {
         action: "convert_file",
@@ -448,12 +433,14 @@ export function ConverterDirectionClient({
             </div>
             <p className="text-center text-xs leading-5 text-muted-foreground">
               {ui.feedbackTitle}{" "}
-              <a
-                href="mailto:support@trainingload.ai"
-                className="inline-block py-0.5 font-medium underline underline-offset-4 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              >
-                support@trainingload.ai
-              </a>
+              <EmailOff>
+                <a
+                  href="mailto:support@trainingload.ai"
+                  className="inline-block py-0.5 font-medium underline underline-offset-4 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                >
+                  support@trainingload.ai
+                </a>
+              </EmailOff>
             </p>
           </section>
         }

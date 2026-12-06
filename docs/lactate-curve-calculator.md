@@ -98,16 +98,13 @@ be excluded from the calculation error rate.
 Only enum properties, stage-count/file-size buckets and bounded software
 duration leave this module. Never send lactate, HR, power, speed/pace, stage
 duration, sampling location, file name, file content, input text, exported text
-or input hashes. Sentry uses fixed errors; automatic event sanitization removes
-messages, user/request/context/breadcrumb data and frame variables while keeping
-code locations. Existing PostHog disables autocapture and session recording.
+or input hashes. Failures emit fixed stage and reason codes through the same
+explicit event contract. Existing PostHog disables autocapture and session recording.
 Existing telemetry/environment controls continue to apply. No new visitor ID,
 replay, cloud save or share-by-input-URL is introduced.
 
-The optional website Clarity integration excludes this and all other
-input-driven tools. A transition from public content stops its recorder before
-the tool renders, and recording stays off for the rest of that document.
-Text masking alone does not protect chart geometry, CSS, or shared input URLs.
+The website uses explicit interaction events without session recording. The
+event-property whitelist above applies to all configured analytics sinks.
 
 CTA URLs contain only `from=docs-tool`, `tool=lactate_curve_calculator`,
 `cta=result|tool_footer`. App entry reports `source_tool_id`; registration

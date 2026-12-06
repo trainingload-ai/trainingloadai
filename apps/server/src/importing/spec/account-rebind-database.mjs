@@ -43,7 +43,12 @@ DROP INDEX "t_activity_third_party_provider_third_party_activity_id_key";`;
 if (admin) await db.query(contract);
 else await db.exec(contract);
 if (!admin) {
-  socket = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0 });
+  socket = new PGLiteSocketServer({
+    db,
+    host: '127.0.0.1',
+    port: 0,
+    maxConnections: 10,
+  });
   await socket.start();
   url = `postgresql://postgres:postgres@${socket.getServerConn()}/postgres?connection_limit=1&sslmode=disable`;
 }

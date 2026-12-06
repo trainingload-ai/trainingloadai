@@ -23,9 +23,7 @@ export function seoHreflangCodeForLocale(locale: string) {
 
 function normalizeSitePath(path: string) {
   const withLeadingSlash = path.startsWith("/") ? path : `/${path}`;
-  return withLeadingSlash === "/"
-    ? "/"
-    : withLeadingSlash.replace(/\/+$/, "");
+  return withLeadingSlash === "/" ? "/" : withLeadingSlash.replace(/\/+$/, "");
 }
 
 export const ALL_LOCALE_INDEXED_PATHS = [
@@ -56,10 +54,31 @@ export const ALL_LOCALE_INDEXED_PATHS = [
   ...getConverterDirectionSlugs().map((slug) => `/${slug}`),
 ] as const;
 
+/** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
+export const ENGLISH_ONLY_INDEXED_PATHS = [
+  "/race-pace-conversion-chart",
+  "/steps-to-miles-calculator",
+  "/treadmill-pace-calculator",
+  "/pace-charts",
+  "/pace-charts/5k",
+  "/pace-charts/10k",
+  "/pace-charts/15k",
+  "/pace-charts/10-miles",
+  "/pace-charts/half-marathon",
+  "/pace-charts/marathon",
+  "/pace-charts/marathon/3-00",
+  "/pace-charts/marathon/3-30",
+] as const;
+
 const allLocaleIndexedPaths = new Set<string>(ALL_LOCALE_INDEXED_PATHS);
+const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);
 
 export function seoIndexedLanguagesForPath(path: string): readonly string[] {
-  return allLocaleIndexedPaths.has(normalizeSitePath(path))
+  const normalized = normalizeSitePath(path);
+  if (englishOnlyIndexedPaths.has(normalized)) {
+    return [i18n.defaultLanguage];
+  }
+  return allLocaleIndexedPaths.has(normalized)
     ? i18n.languages
     : SEO_INDEXED_LANGUAGES;
 }

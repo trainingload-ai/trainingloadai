@@ -2,8 +2,57 @@
 
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
-import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import {
+  RadioGroup as RadioGroupPrimitive,
+  ToggleGroup as ToggleGroupPrimitive,
+} from "radix-ui";
 import styles from "./tool-choices.module.css";
+
+export function ToolChoiceToggleGroup<Value extends string>({
+  value,
+  onValueChange,
+  labelledBy,
+  descriptionId,
+  options,
+}: {
+  value: Value | "";
+  onValueChange: (value: Value | "") => void;
+  labelledBy: string;
+  descriptionId?: string;
+  options: readonly { value: Value; label: ReactNode }[];
+}) {
+  return (
+    <ToggleGroupPrimitive.Root
+      type="single"
+      value={value}
+      onValueChange={(next) => onValueChange(next as Value | "")}
+      orientation="horizontal"
+      aria-labelledby={labelledBy}
+      aria-describedby={descriptionId}
+      data-slot="tool-choice-toggle-group"
+      data-presentation="chips"
+      className={styles.group}
+    >
+      {options.map((option) => (
+        <ToggleGroupPrimitive.Item
+          key={option.value}
+          value={option.value}
+          className={styles.item}
+          type="button"
+        >
+          <span>{option.label}</span>
+          <span
+            className={styles.check}
+            data-state={value === option.value ? "checked" : "unchecked"}
+            aria-hidden="true"
+          >
+            <Check />
+          </span>
+        </ToggleGroupPrimitive.Item>
+      ))}
+    </ToggleGroupPrimitive.Root>
+  );
+}
 
 export function ToolChoiceGroup<Value extends string>({
   value,

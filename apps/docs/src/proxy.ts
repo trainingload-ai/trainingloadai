@@ -10,8 +10,7 @@ import {
 
 const DEFAULT_LOCALE = i18n.defaultLanguage;
 const LOCALES = new Set<string>(i18n.languages);
-const INTERNAL_LOCALE_REWRITE_HEADER =
-  "x-trainingload-internal-locale-rewrite";
+const INTERNAL_LOCALE_REWRITE_HEADER = "x-trainingload-internal-locale-rewrite";
 
 function isPrefetchRequest(request: NextRequest): boolean {
   return (
@@ -45,10 +44,7 @@ const i18nMiddleware = createI18nMiddleware({
   },
 });
 
-export default function proxy(
-  request: NextRequest,
-  event: NextFetchEvent,
-) {
+export default function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
   const isPrefetch = isPrefetchRequest(request);
   const withXRobotsTag = (res: Response, value?: string) => {
@@ -138,6 +134,14 @@ export default function proxy(
       if (
         preferredLocale &&
         preferredLocale !== DEFAULT_LOCALE &&
+        pathname !== "/race-pace-conversion-chart" &&
+        pathname !== "/pace-charts/15k" &&
+        pathname !== "/pace-charts/10-miles" &&
+        pathname !== "/pace-charts/marathon/3-00" &&
+        pathname !== "/pace-charts/marathon/3-30" &&
+        pathname !== "/blog/how-many-miles-is-10000-steps" &&
+        pathname !== "/blog/how-many-steps-in-a-mile" &&
+        pathname !== "/blog/what-to-eat-before-running" &&
         !isPrefetch
       ) {
         const url = request.nextUrl.clone();

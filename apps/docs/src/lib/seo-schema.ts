@@ -129,6 +129,7 @@ export function webPageSchema({
   lang,
   type = "WebPage",
   mainEntityId,
+  primaryImageUrl,
 }: {
   id: string;
   url: string;
@@ -137,6 +138,7 @@ export function webPageSchema({
   lang: string;
   type?: "WebPage" | "CollectionPage";
   mainEntityId?: string;
+  primaryImageUrl?: string;
 }) {
   return {
     "@type": type,
@@ -146,8 +148,22 @@ export function webPageSchema({
     description,
     inLanguage: schemaLanguage(lang),
     ...(mainEntityId ? { mainEntity: { "@id": mainEntityId } } : {}),
+    ...(primaryImageUrl
+      ? {
+          primaryImageOfPage: {
+            "@type": "ImageObject",
+            url: primaryImageUrl,
+          },
+        }
+      : {}),
   };
 }
+
+export const FREE_WEB_OFFER = {
+  "@type": "Offer",
+  price: "0",
+  priceCurrency: "USD",
+} as const;
 
 export function webApplicationSchema({
   id,
@@ -156,6 +172,7 @@ export function webApplicationSchema({
   description,
   applicationCategory,
   featureList,
+  offers = FREE_WEB_OFFER,
 }: {
   id: string;
   url: string;
@@ -163,6 +180,7 @@ export function webApplicationSchema({
   description: string;
   applicationCategory: string;
   featureList?: string[];
+  offers?: SchemaNode | SchemaNode[];
 }) {
   return {
     "@type": "WebApplication",
@@ -173,6 +191,7 @@ export function webApplicationSchema({
     applicationCategory,
     operatingSystem: "Web",
     isAccessibleForFree: true,
+    offers,
     ...(featureList && featureList.length > 0 ? { featureList } : {}),
   };
 }
@@ -225,15 +244,9 @@ export function itemListSchema({
     itemListElement: items.map((item, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      item: {
-        "@type": "WebApplication",
-        name: item.name,
-        description: item.description,
-        url: item.url,
-        applicationCategory: "HealthApplication",
-        operatingSystem: "Web",
-        isAccessibleForFree: true,
-      },
+      name: item.name,
+      description: item.description,
+      url: item.url,
     })),
   };
 }
@@ -299,13 +312,11 @@ export function itemListComparisonSchema({
       "@type": "ListItem",
       position: index + 1,
       item: {
-        "@type": "SoftwareApplication",
+        "@type": "Thing",
         name: item.name,
         description: item.description,
         url: item.url,
-        applicationCategory: "HealthApplication",
-        operatingSystem: "Web",
-        ...(item.strengths.length > 0 ? { featureList: item.strengths } : {}),
+        ...(item.bestFor ? { disambiguatingDescription: item.bestFor } : {}),
       },
     })),
   };

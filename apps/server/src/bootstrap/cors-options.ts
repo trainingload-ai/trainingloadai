@@ -11,7 +11,6 @@ export const CORS_ALLOWED_HEADERS = [
   'Accept',
   'x-lang',
   'baggage',
-  'sentry-trace',
   'traceparent',
   'tracestate',
   'X-Client-Trace-Id',

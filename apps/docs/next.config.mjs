@@ -2,7 +2,6 @@ import { createRequire } from "node:module";
 import { createMDX } from "fumadocs-mdx/next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { fileURLToPath } from "node:url";
-import { withSentryConfig } from "@sentry/nextjs";
 import { createSiteSecurityHeaders } from "./security-headers.mjs";
 import { PRODUCT_SCREENSHOT_SEARCH } from "./src/lib/product-screenshot-url.mjs";
 import {
@@ -23,9 +22,6 @@ const nextBuildCpus = Number.parseInt(process.env.NEXT_BUILD_CPUS ?? "", 10);
 const nextDistDir = process.env.NEXT_DIST_DIR?.trim();
 const selfHosted = isSelfHostedDocs();
 const telemetryEnabled = isDocsTelemetryEnabled();
-const sentryAuthToken = telemetryEnabled
-  ? process.env.SENTRY_AUTH_TOKEN
-  : undefined;
 const configuredDemoHost = process.env.NEXT_PUBLIC_DEMO_HOST?.trim();
 const validDemoHost =
   configuredDemoHost && /^[a-z0-9.-]+(?::\d+)?$/i.test(configuredDemoHost)
@@ -41,8 +37,6 @@ const siteSecurityHeaders = createSiteSecurityHeaders({
   allowDevelopmentEval: process.env.NODE_ENV === "development",
   allowManagedApi: !selfHosted,
   allowTelemetry: telemetryEnabled,
-  allowClarity:
-    !selfHosted && Boolean(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID?.trim()),
   demoFrameOrigin: `${demoFrameProtocol}://${validDemoHost}`,
 });
 
@@ -85,7 +79,6 @@ const config = {
     ],
     "/\\[lang\\]/releases": ["./content/releases/cloud.md"],
   },
-  productionBrowserSourceMaps: Boolean(sentryAuthToken),
   poweredByHeader: false,
   // Source maps used only to improve build-time prerender stack traces are
   // too expensive for the memory-constrained production image builder.
@@ -101,7 +94,6 @@ const config = {
         : undefined,
     // Release the compiler processes before collecting page data.
     webpackBuildWorker: true,
-    serverSourceMaps: Boolean(sentryAuthToken),
   },
   devIndicators: {
     position: "bottom-right",
@@ -156,7 +148,7 @@ const config = {
     const legalPageHeaders = [
       {
         key: "Cache-Control",
-        value: "public, max-age=0, must-revalidate, no-transform",
+        value: "public, max-age=0, must-revalidate",
       },
     ];
     const localizedLegalSources = ["privacy", "terms-and-conditions"].map(
@@ -246,49 +238,4 @@ const config = {
 
 const nextConfig = withNextIntl(withMDX(config));
 
-export default withSentryConfig(nextConfig, {
-  // For all available options, see:
-  // https://www.npmjs.com/package/@sentry/webpack-plugin#options
-
-  org: process.env.SENTRY_ORG,
-
-  project: process.env.SENTRY_PROJECT,
-  // Upload source maps for readable stack traces
-  authToken: sentryAuthToken,
-  // Only print logs for uploading source maps in CI
-  silent: !process.env.CI,
-
-  // For all available options, see:
-  // https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
-
-  // Keep source-map upload scoped to the default set. Widening it materially
-  // increases build time and peak memory on the self-hosted runner.
-  widenClientFileUpload: false,
-
-  // The production Docker build does not receive an upload token. Generating
-  // Turbopack source maps without being able to upload them only increases
-  // memory and image-build time. Builds with an explicit token keep them.
-  sourcemaps: {
-    disable: !sentryAuthToken,
-  },
-
-  // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-  // This can increase your server load as well as your hosting bill.
-  // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
-  // side errors will fail.
-  tunnelRoute: telemetryEnabled ? "/monitoring" : undefined,
-
-  webpack: {
-    // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
-    // See the following for more information:
-    // https://docs.sentry.io/product/crons/
-    // https://vercel.com/docs/cron-jobs
-    automaticVercelMonitors: telemetryEnabled,
-
-    // Tree-shaking options for reducing bundle size
-    treeshake: {
-      // Automatically tree-shake Sentry logger statements to reduce bundle size
-      removeDebugLogging: true,
-    },
-  },
-});
+export default nextConfig;

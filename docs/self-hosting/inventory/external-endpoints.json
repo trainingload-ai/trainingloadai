@@ -8,28 +8,10 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 41
+          "line": 39
         }
       ],
       "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "*.clarity.ms",
-      "url": "https://*.clarity.ms",
-      "references": [
-        {
-          "file": "apps/docs/security-headers.mjs",
-          "line": 32
-        },
-        {
-          "file": "apps/docs/security-headers.mjs",
-          "line": 45
-        }
-      ],
-      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -40,7 +22,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 40
+          "line": 38
         }
       ],
       "capability": "telemetry",
@@ -54,21 +36,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 43
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "*.sentry.io",
-      "url": "https://*.sentry.io",
-      "references": [
-        {
-          "file": "apps/docs/security-headers.mjs",
-          "line": 44
+          "line": 41
         }
       ],
       "capability": "telemetry",
@@ -304,7 +272,7 @@
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 36
+          "line": 34
         }
       ],
       "capability": "product-internal",
@@ -332,7 +300,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 242
+          "line": 243
         }
       ],
       "capability": "third-party-sync",
@@ -358,7 +326,7 @@
         },
         {
           "file": "apps/docs/src/lib/analytics.ts",
-          "line": 176
+          "line": 175
         }
       ],
       "capability": "product-internal",
@@ -388,7 +356,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-training-plan/page.tsx",
-          "line": 93
+          "line": 94
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
@@ -404,7 +372,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 71
+          "line": 72
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
@@ -412,7 +380,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 167
+          "line": 168
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -432,7 +400,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 87
+          "line": 88
         },
         {
           "file": "apps/docs/src/components/calculators/app-promo.tsx",
@@ -612,7 +580,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 257
+          "line": 253
         }
       ],
       "capability": "ai",
@@ -626,7 +594,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 261
+          "line": 257
         }
       ],
       "capability": "ai",
@@ -728,11 +696,11 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 7
+          "line": 6
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 24
+          "line": 23
         }
       ],
       "capability": "product-internal",
@@ -768,7 +736,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/client.tsx",
-          "line": 1134
+          "line": 1126
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -800,70 +768,6 @@
         }
       ],
       "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "docs.sentry.io",
-      "url": "https://docs.sentry.io/platforms/javascript/guides/nextjs/",
-      "references": [
-        {
-          "file": "apps/docs/sentry.edge.config.ts",
-          "line": 4
-        },
-        {
-          "file": "apps/docs/sentry.server.config.ts",
-          "line": 3
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "docs.sentry.io",
-      "url": "https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii",
-      "references": [
-        {
-          "file": "apps/docs/sentry.edge.config.ts",
-          "line": 22
-        },
-        {
-          "file": "apps/docs/sentry.server.config.ts",
-          "line": 21
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "docs.sentry.io",
-      "url": "https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/",
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 262
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "docs.sentry.io",
-      "url": "https://docs.sentry.io/product/crons/",
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 284
-        }
-      ],
-      "capability": "telemetry",
       "owners": [
         "apps"
       ]
@@ -1167,7 +1071,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/layout.config.tsx",
-          "line": 40
+          "line": 41
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1305,7 +1209,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 249
+          "line": 250
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
@@ -1412,7 +1316,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/client.tsx",
-          "line": 1141
+          "line": 1133
         }
       ],
       "capability": "third-party-sync",
@@ -1901,6 +1805,42 @@
       ]
     },
     {
+      "host": "pacompendium.com",
+      "url": "https://pacompendium.com/running/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 236
+        },
+        {
+          "file": "apps/docs/src/lib/steps-to-miles.ts",
+          "line": 44
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "pacompendium.com",
+      "url": "https://pacompendium.com/walking/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 235
+        },
+        {
+          "file": "apps/docs/src/lib/steps-to-miles.ts",
+          "line": 44
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "perfprostudio.com",
       "url": "https://perfprostudio.com/Help/BikeScore.htm",
       "references": [
@@ -1974,7 +1914,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 255
+          "line": 251
         }
       ],
       "capability": "auth",
@@ -1988,24 +1928,10 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 249
+          "line": 250
         }
       ],
       "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "privacy.microsoft.com",
-      "url": "https://privacy.microsoft.com/privacystatement",
-      "references": [
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 251
-        }
-      ],
-      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -2340,7 +2266,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 79
+          "line": 80
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
@@ -2348,15 +2274,23 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 179
+          "line": 180
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 61
+          "line": 62
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 120
+          "line": 210
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
+          "line": 251
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
+          "line": 268
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -2438,20 +2372,6 @@
         }
       ],
       "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "sentry.io",
-      "url": "https://sentry.io/privacy/",
-      "references": [
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 254
-        }
-      ],
-      "capability": "telemetry",
       "owners": [
         "apps"
       ]
@@ -2551,7 +2471,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 42
+          "line": 40
         }
       ],
       "capability": "telemetry",
@@ -2828,12 +2748,12 @@
       ]
     },
     {
-      "host": "vercel.com",
-      "url": "https://vercel.com/docs/cron-jobs",
+      "host": "worldathletics.org",
+      "url": "https://worldathletics.org/disciplines/road-running/marathon",
       "references": [
         {
-          "file": "apps/docs/next.config.mjs",
-          "line": 285
+          "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
+          "line": 282
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2876,6 +2796,20 @@
         {
           "file": "apps/docs/src/lib/running-plan-schedules.ts",
           "line": 269
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.acsm.org",
+      "url": "https://www.acsm.org/education-resources/books/guidelines-exercise-testing-prescription",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
+          "line": 110
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2931,7 +2865,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 240
+          "line": 241
         }
       ],
       "capability": "third-party-sync",
@@ -2973,7 +2907,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 237
+          "line": 238
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2987,11 +2921,11 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 31
+          "line": 30
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 39
+          "line": 37
         }
       ],
       "capability": "telemetry",
@@ -3064,20 +2998,6 @@
       ]
     },
     {
-      "host": "www.npmjs.com",
-      "url": "https://www.npmjs.com/package/@sentry/webpack-plugin#options",
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 251
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
       "host": "www.physfarm.com",
       "url": "http://www.physfarm.com/swimscore.pdf",
       "references": [
@@ -3111,7 +3031,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 248
+          "line": 249
         }
       ],
       "capability": "billing",
@@ -3175,7 +3095,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 245
+          "line": 246
         }
       ],
       "capability": "third-party-sync",
@@ -3203,7 +3123,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 247
+          "line": 248
         }
       ],
       "capability": "third-party-sync",
@@ -3296,7 +3216,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-training-plan/page.tsx",
-          "line": 30
+          "line": 31
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
@@ -3312,11 +3232,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 28
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 68
+          "line": 69
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter-direction-page.tsx",
@@ -3451,12 +3371,36 @@
           "line": 14
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 113
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 45
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 98
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
+          "line": 51
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
+          "line": 108
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
+          "line": 150
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
+          "line": 187
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 163
+          "line": 114
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
+          "line": 164
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -3492,11 +3436,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 55
+          "line": 56
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 96
+          "line": 97
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
@@ -3512,11 +3460,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 46
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 98
+          "line": 90
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 99
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 153
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -3524,11 +3480,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 15
+          "line": 16
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 56
+          "line": 57
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
@@ -3552,7 +3508,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 30
+          "line": 31
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
+          "line": 172
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
+          "line": 226
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
@@ -3572,11 +3536,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 193
+          "line": 200
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 268
+          "line": 275
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
@@ -3596,7 +3560,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 22
+          "line": 24
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
@@ -3608,7 +3572,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 44
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
@@ -3632,7 +3596,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 29
+          "line": 30
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",
@@ -3930,7 +3894,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 246
+          "line": 247
         }
       ],
       "capability": "third-party-sync",
@@ -3972,11 +3936,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/client.tsx",
-          "line": 798
+          "line": 856
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 460
+          "line": 474
         }
       ],
       "capability": "web-asset-or-tooling",

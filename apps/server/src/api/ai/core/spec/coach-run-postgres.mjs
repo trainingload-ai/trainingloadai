@@ -27,7 +27,14 @@ await db.exec(`ALTER TABLE t_user ALTER COLUMN name SET DEFAULT 'Test athlete';
   ALTER TABLE t_user ALTER COLUMN created_at SET DEFAULT now();
   ALTER TABLE t_user ALTER COLUMN email SET DEFAULT gen_random_uuid()::text;
   ALTER TABLE t_user ALTER COLUMN updated_at SET DEFAULT now();`);
-const socket = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0 });
+// Allow brief overlap between a closing Prisma pool socket and its replacement
+// under CI load; QueryQueueManager still serializes all PGlite execution.
+const socket = new PGLiteSocketServer({
+  db,
+  host: '127.0.0.1',
+  port: 0,
+  maxConnections: 10,
+});
 await socket.start();
 process.send?.({ address: socket.getServerConn() });
 let closing = false;

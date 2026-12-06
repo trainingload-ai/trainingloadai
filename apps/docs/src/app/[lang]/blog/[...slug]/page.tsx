@@ -10,6 +10,8 @@ import type { Metadata } from "next";
 import { HOME_OPEN_GRAPH_IMAGE_PATH } from "@/lib/social-metadata";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { JsonLd } from "@/components/JsonLd";
+import { ClientMessages } from "@/components/ClientMessages";
+import { CalculatorPromo } from "@/components/calculators/app-promo";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { localePrefix } from "@/lib/locale-url";
@@ -48,18 +50,31 @@ export async function generateMetadata(props: {
   const publishedTime = page.data.date
     ? new Date(page.data.date).toISOString()
     : undefined;
-  const ogImageRaw = page.data.image || HOME_OPEN_GRAPH_IMAGE_PATH;
+  const ogImageRaw =
+    page.data.socialImage || page.data.image || HOME_OPEN_GRAPH_IMAGE_PATH;
   const ogImage = resolveAbsoluteUrl(siteUrl, ogImageRaw);
 
+  const rawTitle = page.data.seoTitle || page.data.title;
+  const brandSuffix =
+    contentLanguage === "zh" ||
+    contentLanguage === "zh-hant" ||
+    contentLanguage === "ja"
+      ? "｜Trainingload.ai"
+      : " | Trainingload.ai";
+  const resolvedTitle =
+    page.data.seoTitle || rawTitle.includes("Trainingload.ai")
+      ? rawTitle
+      : `${rawTitle}${brandSuffix}`;
+
   return {
-    title: page.data.title,
+    title: resolvedTitle,
     description: page.data.description,
     alternates: {
       canonical: url,
       languages: blogAlternatesForSlug(siteUrl, params.slug),
     },
     openGraph: {
-      title: page.data.title,
+      title: resolvedTitle,
       description: page.data.description,
       type: "article",
       publishedTime,
@@ -78,7 +93,7 @@ export async function generateMetadata(props: {
     },
     twitter: {
       card: "summary_large_image",
-      title: page.data.title,
+      title: resolvedTitle,
       description: page.data.description,
       images: [ogImage],
     },
@@ -113,6 +128,81 @@ export default async function BlogPostPage(props: {
   const canonicalPrefix = localePrefix(contentLanguage);
   const url = `${siteUrl}${canonicalPrefix}/blog/${params.slug.join("/")}`;
 
+  const slugPath = params.slug.join("/");
+  const isCompactToolBlog =
+    slugPath === "how-many-miles-is-10000-steps" ||
+    slugPath === "how-many-steps-in-a-mile" ||
+    slugPath === "what-to-eat-before-running";
+
+  const blogFaqItems: ReadonlyArray<{ question: string; answer: string }> =
+    slugPath === "how-many-steps-in-a-mile"
+      ? [
+          {
+            question: "How many steps is a mile for a 5'2\" woman?",
+            answer:
+              "Using the female-average walking ratio (157.5 cm x 0.413 = 65.0 cm per step), a 5'2\" woman takes roughly 2,475 to 2,480 walking steps per mile.",
+          },
+          {
+            question: "How many steps is 3 miles?",
+            answer:
+              "Three miles is roughly 6,150 to 7,200 walking steps for most adults, or about 4,350 to 5,550 running steps depending on height and pace.",
+          },
+          {
+            question: "Why does running a mile take fewer steps than walking?",
+            answer:
+              "Running includes a flight phase that dramatically lengthens each step, so even at a higher cadence you cover a mile in 400 to 800 fewer steps than walking.",
+          },
+          {
+            question: "How many steps are in a 5K and a marathon?",
+            answer:
+              "A 5K takes about 6,400 to 7,450 walking steps or 4,500 to 5,750 running steps. A marathon typically totals 38,000 to 48,500 running steps.",
+          },
+          {
+            question: "How many miles should I walk a day?",
+            answer:
+              "Most health studies show strong benefits between 7,000 and 10,000 steps per day, equal to roughly 3 to 5 miles.",
+          },
+          {
+            question: "How do I measure my exact stride length at home?",
+            answer:
+              "Walk 20 natural steps along a flat surface, measure total distance, divide by 20 for your step length, and divide 1,609.344 meters by that step length.",
+          },
+        ]
+      : slugPath === "what-to-eat-before-running"
+        ? [
+            {
+              question: "Can I eat peanut butter before running?",
+              answer:
+                "Yes, in small amounts with enough lead time. Keep it to 1 tablespoon on white toast or with a banana about 1.5 to 2 hours before running, and avoid it within 30 minutes of starting.",
+            },
+            {
+              question: "Can I eat 20 minutes before running?",
+              answer:
+                "Yes, stick to 20 to 30 grams of simple, low-fiber, near-zero-fat carbs such as half a banana, an energy gel, 2 to 3 dates, an applesauce pouch, or a sports drink.",
+            },
+            {
+              question: "Is it better to run on an empty stomach?",
+              answer:
+                "For an easy jog under 45 minutes, running fasted is fine for most healthy runners. For tempo runs, intervals, or runs over 60 minutes, eating carbohydrates beforehand preserves pace and recovery.",
+            },
+            {
+              question: "Can I drink coffee before a run?",
+              answer:
+                "Yes. A moderate caffeine dose (1 to 3 mg/kg) 30 to 60 minutes before running can lower perceived effort and support endurance performance.",
+            },
+            {
+              question: "How much water should I drink before a run?",
+              answer:
+                "Aim for 5 to 7 ml per kg of body weight (roughly 400 to 600 ml) over the 2 to 4 hours before running, with small sips 15 minutes before starting.",
+            },
+            {
+              question: "What if I get an upset stomach when eating before a run?",
+              answer:
+                "Eat solid meals 2.5 to 3 hours out, choose low-FODMAP, low-fiber carbs like white rice, sourdough toast, ripe banana, or sports drink, and train your gut on easy runs.",
+            },
+          ]
+        : [];
+
   const MDXContent = page.data.body;
   const date = page.data.date ? new Date(page.data.date) : null;
 
@@ -130,7 +220,7 @@ export default async function BlogPostPage(props: {
     datePublished: date?.toISOString(),
     dateModified: date?.toISOString(),
     author: {
-      "@type": "Person",
+      "@type": page.data.authorType || "Person",
       name: page.data.author || "Trainingload.ai Team",
     },
     publisher: {
@@ -141,45 +231,101 @@ export default async function BlogPostPage(props: {
         url: `${siteUrl}/LOGO_LIGHT.svg`,
       },
     },
-    image: page.data.image
-      ? resolveAbsoluteUrl(siteUrl, page.data.image)
-      : undefined,
+    image:
+      page.data.socialImage || page.data.image
+        ? resolveAbsoluteUrl(
+            siteUrl,
+            page.data.socialImage || page.data.image || "",
+          )
+        : undefined,
     keywords: page.data.tags?.join(", "),
   };
 
   return (
     <>
       <JsonLd id="structured-data" data={structuredData} />
+      {blogFaqItems.length > 0 ? (
+        <JsonLd
+          id="blog-faq"
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: blogFaqItems.map((item) => ({
+              "@type": "Question",
+              name: item.question,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: item.answer,
+              },
+            })),
+          }}
+        />
+      ) : null}
+      {isCompactToolBlog ? (
+        <JsonLd
+          id="blog-breadcrumb"
+          data={{
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Home",
+                item: `${siteUrl}/`,
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: "Blog",
+                item: `${siteUrl}/blog`,
+              },
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: page.data.title,
+                item: url,
+              },
+            ],
+          }}
+        />
+      ) : null}
       <article
         lang={schemaLanguage(contentLanguage)}
-        className="mx-auto max-w-5xl px-4 py-12 md:px-6 md:py-16 sm:px-6 lg:px-8"
+        className={`mx-auto max-w-5xl px-4 md:px-6 sm:px-6 lg:px-8 ${isCompactToolBlog ? "py-6 md:py-8" : "py-12 md:py-16"}`}
       >
         <Link
           href={`${prefix}/blog`}
-          className="mb-10 inline-flex items-center font-mono text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
+          className={`${isCompactToolBlog ? "mb-4" : "mb-10"} inline-flex items-center font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground`}
         >
           <ChevronLeft className="mr-1 size-4" />
           {t("backToBlog")}
         </Link>
 
-        <header className="mb-10">
-          {page.data.tags && page.data.tags.length > 0 && (
-            <p className="mb-5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
-              {page.data.tags.slice(0, 4).join("  /  ")}
-            </p>
-          )}
+        <header className={isCompactToolBlog ? "mb-4" : "mb-10"}>
+          {!isCompactToolBlog &&
+            page.data.tags &&
+            page.data.tags.length > 0 && (
+              <p className="mb-5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
+                {page.data.tags.slice(0, 4).join("  /  ")}
+              </p>
+            )}
 
-          <h1 className="max-w-4xl text-balance text-4xl font-black leading-[1.02] tracking-[-0.04em] text-neutral-950 dark:text-white sm:text-5xl md:text-6xl">
+          <h1
+            className={`max-w-4xl text-balance font-black tracking-[-0.04em] text-neutral-950 dark:text-white ${isCompactToolBlog ? "text-3xl leading-[1.08] sm:text-4xl" : "text-4xl leading-[1.02] sm:text-5xl md:text-6xl"}`}
+          >
             {page.data.title}
           </h1>
 
-          {page.data.description && (
+          {!isCompactToolBlog && page.data.description && (
             <p className="mt-6 max-w-3xl text-lg leading-8 text-neutral-600 dark:text-neutral-300 sm:text-xl">
               {page.data.description}
             </p>
           )}
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-neutral-300 pt-5 font-mono text-xs uppercase tracking-[0.07em] text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
+          <div
+            className={`${isCompactToolBlog ? "mt-4 pt-3" : "mt-8 pt-5"} flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-neutral-300 font-mono text-xs uppercase tracking-[0.07em] text-muted-foreground dark:border-neutral-700`}
+          >
             {date && (
               <time className="whitespace-nowrap" dateTime={date.toISOString()}>
                 {date.toLocaleDateString(dateLocale(contentLanguage), {
@@ -264,6 +410,19 @@ export default async function BlogPostPage(props: {
           />
         </div>
       </article>
+      {isCompactToolBlog ? (
+        <ClientMessages
+          locale="en"
+          namespaces={["runningPaceCalculator", "calculatorProduct"]}
+        >
+          <CalculatorPromo
+            lang="en"
+            toolId="running_pace_calculator"
+            namespace="runningPaceCalculator.page.promo"
+            variant="recording"
+          />
+        </ClientMessages>
+      ) : null}
     </>
   );
 }

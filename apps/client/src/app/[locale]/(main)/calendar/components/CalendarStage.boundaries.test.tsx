@@ -19,13 +19,13 @@ describe("calendar plan boundaries", () => {
   it("announces both boundaries for a one-day fixed plan", () => {
     const date = dayjs("2026-12-05");
     render(<CalendarStage {...props} range={{ startOfWeek: date, end: date }} planEndDate={date} />);
-    expect(screen.getByRole("button", { name: "2026-12-05", exact: true }))
+    expect(screen.getByRole("button", { name: "2026-12-05" }))
       .toHaveAccessibleDescription("planStart · planEnd");
   });
 
   it("does not call a generated range boundary the end of a plan", () => {
     render(<CalendarStage {...props} range={{ startOfWeek: dayjs("2026-12-01"), end: dayjs("2026-12-06") }} />);
-    expect(screen.getByRole("button", { name: "2026-12-06", exact: true }))
+    expect(screen.getByRole("button", { name: "2026-12-06" }))
       .not.toHaveAccessibleDescription();
     expect(screen.queryByText("planEnd")).not.toBeInTheDocument();
   });

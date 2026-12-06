@@ -183,6 +183,39 @@ const assets = {
     preview: "pace",
     tabs: ["PACE", "TIME", "DISTANCE"],
   },
+  "race-pace-conversion-chart": {
+    kicker: "RUNNING REFERENCE",
+    title: ["Race Pace", "Conversion Chart"],
+    description: "Kilometers, miles, speed & printable chart",
+    screenTitle: "Pace and speed equivalents",
+    metric: "5:00",
+    unit: "MIN/KM",
+    detail: "8:03 /mile · 12.00 km/h · 7.46 mph",
+    preview: "conversion",
+    tabs: ["KM", "MILES", "PNG / PDF"],
+  },
+  "15k-pace-chart": {
+    kicker: "RUNNING REFERENCE",
+    title: ["15K Pace Chart", "9.32 Miles"],
+    description: "Goal paces, splits & a printable pace band",
+    screenTitle: "1:15:00 goal · 15 kilometers",
+    metric: "5:00",
+    unit: "MIN/KM",
+    detail: "8:03 /mile · 5K 25:00 · 10K 50:00",
+    preview: "conversion",
+    tabs: ["15 KM", "9.32 MILES", "PNG / PDF"],
+  },
+  "how-many-miles-is-10000-steps": {
+    kicker: "WALKING GUIDE",
+    title: ["10,000 Steps", "In Miles & KM"],
+    description: "Estimate distance, walking time & calories",
+    screenTitle: "Distance depends on step length",
+    metric: "4–5",
+    unit: "MILES WALKING",
+    detail: "6.4–8.0 km · Personalize by height & pace",
+    preview: "steps",
+    tabs: ["DISTANCE", "TIME", "CALORIES"],
+  },
   "race-time-predictor": {
     kicker: "RUNNING TOOL",
     title: ["Race Time", "Predictor"],
@@ -249,6 +282,61 @@ const assets = {
     preview: "oxygen",
     tabs: ["COOPER", "ROCKPORT", "BEEP"],
   },
+  "10-mile-pace-chart": {
+    kicker: "PACE CHART",
+    title: ["10 Mile", "Pace Chart"],
+    description: "10 miles = 16.09 km · Splits from 50:00 to 2:30:00",
+    screenTitle: "10-mile race splits",
+    metric: "8:00",
+    unit: "/MILE",
+    detail: "1:20:00 finish · 4:58 /km · 5-mi 40:00",
+    preview: "pace",
+    tabs: ["MILES", "KM", "BAND"],
+  },
+  "sub-3-marathon-pace-chart": {
+    kicker: "MARATHON GOAL",
+    title: ["Sub-3 Hour", "Marathon Pace"],
+    description: "2:59:59 exact mile & km splits, VDOT & wristband",
+    screenTitle: "Sub-3 marathon splits",
+    metric: "6:51.9",
+    unit: "/MILE",
+    detail: "4:15.9 /km · Half 1:30:00 · VDOT ~53.5",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "BAND"],
+  },
+  "3-30-marathon-pace-chart": {
+    kicker: "MARATHON GOAL",
+    title: ["3:30 Marathon", "Pace Chart"],
+    description: "3:30:00 exact mile & km splits, VDOT & wristband",
+    screenTitle: "3:30 marathon splits",
+    metric: "8:00.6",
+    unit: "/MILE",
+    detail: "4:58.6 /km · Half 1:45:00 · VDOT ~44.7",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "BAND"],
+  },
+  "how-many-steps-in-a-mile": {
+    kicker: "RUNNING & WALKING",
+    title: ["How Many Steps", "in a Mile?"],
+    description: "Walking & running charts by height, pace & cadence",
+    screenTitle: "Steps per mile",
+    metric: "2,100",
+    unit: "STEPS/MI",
+    detail: "Walk 2,000–2,500 · Run 1,400–1,950",
+    preview: "pace",
+    tabs: ["HEIGHT", "PACE", "DISTANCE"],
+  },
+  "what-to-eat-before-running": {
+    kicker: "RUNNING NUTRITION",
+    title: ["What to Eat", "Before a Run"],
+    description: "Pre-run carb calculator, timing guide & food chart",
+    screenTitle: "Pre-run fueling",
+    metric: "1–4",
+    unit: "G/KG CARB",
+    detail: "3–4h meal · 1–2h snack · 15–30m quick fuel",
+    preview: "zones",
+    tabs: ["3–4H", "1–2H", "15–30M"],
+  },
 };
 
 const escapeXml = (value) =>
@@ -304,6 +392,29 @@ function barsPreview(type) {
 }
 
 function mainVisualization(asset) {
+  if (asset.preview === "steps") {
+    return `<rect x="28" y="116" width="430" height="144" rx="6" fill="#F1F5F4"/>
+      ${text("10,000 steps · 170 cm example", 48, 149, { size: 17, weight: 800 })}
+      ${text("Everyday walk: 4.37 mi / 7.04 km", 48, 192, { size: 18, weight: 600 })}
+      ${text("Brisk walk: 4.64 mi / 7.46 km", 48, 232, { size: 18, weight: 600 })}`;
+  }
+  if (asset.preview === "conversion") {
+    const columns = [48, 150, 270, 380];
+    const headings = ["MIN/KM", "MIN/MILE", "KM/H", "MPH"];
+    const rows = [
+      ["5:00", "8:03", "12.00", "7.46"],
+      ["5:30", "8:51", "10.91", "6.78"],
+      ["6:00", "9:39", "10.00", "6.21"],
+    ];
+    return `${headings.map((label, index) => text(label, columns[index], 126, { size: 11, weight: 800, fill: "#64748B" })).join("")}
+      ${rows
+        .map((row, index) => {
+          const y = 140 + index * 42;
+          return `<rect x="28" y="${y}" width="430" height="36" rx="6" fill="${index === 0 ? "#C9F7E7" : "#F1F5F4"}"/>
+          ${row.map((value, column) => text(value, columns[column], y + 24, { size: 16, weight: index === 0 ? 800 : 600 })).join("")}`;
+        })
+        .join("")}`;
+  }
   if (["zones", "pace"].includes(asset.preview))
     return barsPreview(asset.preview);
 

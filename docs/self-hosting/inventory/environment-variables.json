@@ -1916,23 +1916,6 @@
       ]
     },
     {
-      "name": "CI",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 259
-        }
-      ]
-    },
-    {
       "name": "CLIENT_INTERNAL_API_URL",
       "capability": "core-runtime",
       "mode": "core-or-feature",
@@ -3518,7 +3501,7 @@
         },
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 22
+          "line": 21
         }
       ]
     },
@@ -3535,7 +3518,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 23
+          "line": 22
         }
       ]
     },
@@ -3553,23 +3536,6 @@
         {
           "file": "apps/client/src/api/ai-today-suggestion.ts",
           "line": 91
-        }
-      ]
-    },
-    {
-      "name": "NEXT_PUBLIC_ANALYTICS_LOCAL_ENABLED",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/src/lib/clarity-client.ts",
-          "line": 99
         }
       ]
     },
@@ -3770,7 +3736,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-training-plan/page.tsx",
-          "line": 30
+          "line": 31
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
@@ -3786,11 +3752,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 28
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 68
+          "line": 69
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter-direction-page.tsx",
@@ -3925,12 +3891,36 @@
           "line": 14
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 113
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 45
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 98
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
+          "line": 51
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
+          "line": 108
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
+          "line": 150
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
+          "line": 187
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 163
+          "line": 114
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
+          "line": 164
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -3966,11 +3956,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 55
+          "line": 56
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 96
+          "line": 97
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
@@ -3986,11 +3980,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 46
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 98
+          "line": 90
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 99
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 153
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -3998,11 +4000,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 15
+          "line": 16
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 56
+          "line": 57
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
@@ -4026,7 +4028,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 30
+          "line": 31
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
+          "line": 172
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
+          "line": 226
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
@@ -4046,11 +4056,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 193
+          "line": 200
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 268
+          "line": 275
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
@@ -4070,7 +4080,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 22
+          "line": 24
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
@@ -4082,7 +4092,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 44
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
@@ -4106,7 +4116,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 29
+          "line": 30
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",
@@ -4159,27 +4169,6 @@
       ]
     },
     {
-      "name": "NEXT_PUBLIC_CLARITY_PROJECT_ID",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 45
-        },
-        {
-          "file": "apps/docs/src/lib/clarity-client.ts",
-          "line": 91
-        }
-      ]
-    },
-    {
       "name": "NEXT_PUBLIC_DEMO_HOST",
       "capability": "public-demo",
       "mode": "core-or-feature",
@@ -4192,7 +4181,7 @@
       "references": [
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 29
+          "line": 25
         },
         {
           "file": "apps/docs/src/lib/public-demo-url.ts",
@@ -4234,7 +4223,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 110
+          "line": 111
         }
       ]
     },
@@ -4388,24 +4377,7 @@
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 18
-        }
-      ]
-    },
-    {
-      "name": "NEXT_PUBLIC_SENTRY_DSN",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 20
+          "line": 16
         }
       ]
     },
@@ -4422,28 +4394,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 19
-        }
-      ]
-    },
-    {
-      "name": "NEXT_RUNTIME",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/src/instrumentation.ts",
-          "line": 4
-        },
-        {
-          "file": "apps/docs/src/instrumentation.ts",
-          "line": 8
+          "line": 17
         }
       ]
     },
@@ -4492,15 +4443,11 @@
         },
         {
           "file": "apps/docs/next.config.mjs",
-          "line": 41
+          "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 107
-        },
-        {
-          "file": "apps/docs/src/lib/clarity-client.ts",
-          "line": 93
+          "line": 108
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
@@ -6132,74 +6079,6 @@
         {
           "file": "compose.yml",
           "line": 12
-        }
-      ]
-    },
-    {
-      "name": "SENTRY_AUTH_TOKEN",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": true,
-      "documented": false,
-      "exampleDefault": "",
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 27
-        }
-      ]
-    },
-    {
-      "name": "SENTRY_DSN",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/src/lib/telemetry-config.mjs",
-          "line": 22
-        }
-      ]
-    },
-    {
-      "name": "SENTRY_ORG",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 253
-        }
-      ]
-    },
-    {
-      "name": "SENTRY_PROJECT",
-      "capability": "telemetry",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 255
         }
       ]
     },

@@ -1,7 +1,7 @@
 {
   "danielsRunningFormula": {
     "content": {
-      "metadataTitle": "Daniels' Running Formula: guía de VDOT e intensidades E/M/T/I/R | Trainingload.ai",
+      "metadataTitle": "Daniels' Running Formula: guía VDOT y E/M/T/I/R | Trainingload.ai",
       "metadataDescription": "Comprende los principios públicamente documentados de Jack Daniels, el VDOT, las intensidades E/M/T/I/R y lo que debe considerar una adaptación no oficial responsable.",
       "eyebrow": "Guía de métodos de entrenamiento",
       "title": "Daniels' Running Formula: del VDOT a un plan que realmente puedas seguir",
@@ -4078,7 +4078,7 @@
             "Proveedores de infraestructura y almacenamiento, incluido Cloudflare R2 cuando está configurado, así como proveedores de bases de datos, caché, alojamiento, distribución de contenidos y seguridad que operan el Servicio.",
             "Proveedores de autenticación y servicios conectados, incluidos Apple, Google, GitHub, Garmin, COROS, Intervals.icu, Strava, Polar, Wahoo y Suunto, cuando inicias sesión, conectas, importas, exportas o desconectas.",
             "Proveedores de facturación, incluidos Apple y RevenueCat para compras en el App Store y proveedores de cobro web compatibles como Creem o Waffo. Reciben la información de cuenta, producto, suscripción y transacción necesaria para procesar y conciliar pagos.",
-            "Proveedores de analítica y fiabilidad, incluidos PostHog, Microsoft Clarity, Google Analytics y Sentry cuando están activados. Configuramos estos servicios para limitar la recopilación y no enviamos intencionadamente contenido de entrenamientos, rutas precisas, muestras de HealthKit ni consultas y respuestas de IA como eventos de analítica.",
+            "Proveedores de analítica y fiabilidad, incluidos PostHog y Google Analytics cuando están activados. Configuramos estos servicios para limitar la recopilación y no enviamos intencionadamente contenido de entrenamientos, rutas precisas, muestras de HealthKit ni consultas y respuestas de IA como eventos de analítica.",
             "Apple WeatherKit para el contexto meteorológico de la actividad, Apple Speech Recognition para el dictado opcional, proveedores de envío de correo para mensajes de cuenta y soporte, y DeepSeek para solicitudes de IA tras tu permiso.",
             "Asesores profesionales, autoridades u otras partes cuando resulte razonablemente necesario para cumplir la ley, proteger derechos y seguridad, investigar abusos, resolver disputas o completar una fusión, financiación, adquisición o venta de activos con las garantías adecuadas."
           ],
@@ -4091,9 +4091,7 @@
             "El almacenamiento esencial mantiene tu sesión iniciada, recuerda preferencias, protege las sesiones y respalda la funcionalidad solicitada.",
             "PostHog y Google Analytics pueden recibir eventos como vistas de página o pantalla, interacciones con funciones, versión de la app, plataforma, idioma, zona horaria y un identificador de cuenta o dispositivo cuando están activados.",
             "La analítica móvil desactiva la reproducción de sesiones y la recopilación remota automática de funciones, desactiva la geolocalización por IP en PostHog y filtra nombres de propiedades asociados a consultas, mensajes, coordenadas precisas, métricas de salud, IDs de actividad y contenido sensible similar.",
-            "Sentry puede recibir metadatos de fallos, solicitudes, dispositivo, red y usuario o sesión necesarios para diagnosticar errores en las propiedades web afectadas. El contenido de las consultas y respuestas de IA no se incluye intencionadamente.",
-            "Puedes utilizar los controles de tu navegador, dispositivo y los ajustes disponibles en el producto para limitar el almacenamiento o la analítica no esenciales. Cuando la legislación aplicable exija consentimiento previo, las tecnologías no esenciales solo se activarán tras obtener dicho consentimiento.",
-            "Cuando se activa en nuestro sitio web público, Microsoft Clarity utiliza datos de interacción para mapas de calor y reproducciones de sesiones con contenido oculto. Ocultamos el texto y las imágenes antes de grabar, denegamos por defecto el almacenamiento para análisis y publicidad y respetamos las señales Do Not Track y Global Privacy Control del navegador. Esta integración no identifica cuentas con sesión iniciada. Las herramientas interactivas y las páginas con parámetros de entrada quedan excluidas de la grabación."
+            "Puedes utilizar los controles de tu navegador, dispositivo y los ajustes disponibles en el producto para limitar el almacenamiento o la analítica no esenciales. Cuando la legislación aplicable exija consentimiento previo, las tecnologías no esenciales solo se activarán tras obtener dicho consentimiento."
           ]
         },
         "retention": {
@@ -6691,9 +6689,11 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "Calculadora VO2max — Test Cooper, Rockport y Léger",
-      "description": "Estima gratis tu VO2max con Cooper, Rockport, test Léger o pulso en reposo. Compara baremos por edad y sexo y entiende cada fórmula sin registrarte hoy.",
+      "title": "Calculadora VO2 Max — Calcular con Cooper, Rockport y Bici",
+      "description": "Calcula gratis tu VO2 max con Cooper, Rockport, potencia en bici, test Léger o pulso en reposo. Compara baremos por edad y sexo y cada fórmula online.",
       "keywords": [
+        "calculadora vo2 max",
+        "calcular vo2 max",
         "calculadora VO2max",
         "test Cooper VO2max",
         "test 12 minutos VO2max",
@@ -6706,14 +6706,14 @@
         "VO2max por edad"
       ],
       "openGraph": {
-        "title": "Calculadora VO2max — Test Cooper, Rockport y Léger",
-        "description": "Estima gratis tu VO2max con Cooper, Rockport, test Léger o pulso en reposo. Compara baremos por edad y sexo y entiende cada fórmula sin registrarte hoy."
+        "title": "Calculadora VO2 max — Test Cooper, Rockport y Léger",
+        "description": "Estima gratis tu VO2 max con Cooper, Rockport, test Léger o pulso en reposo. Compara baremos por edad y sexo y entiende cada fórmula sin registrarte hoy."
       }
     },
     "jsonLd": {
-      "name": "Calculadora de VO2max",
+      "name": "Calculadora de VO2 Max",
       "applicationCategory": "HealthApplication",
-      "description": "Estima gratis tu VO2max con Cooper, Rockport, test Léger o pulso en reposo. Compara baremos por edad y sexo y entiende cada fórmula sin registrarte hoy.",
+      "description": "Calcula gratis tu VO2 max con Cooper, Rockport, potencia en bici, test Léger o pulso en reposo. Compara baremos por edad y sexo y cada fórmula online.",
       "breadcrumb": {
         "home": "Inicio",
         "tools": "Herramientas"
@@ -6724,7 +6724,8 @@
         "Test de ida y vuelta de 20 m de Léger",
         "Frecuencia cardíaca en reposo",
         "Carrera o contrarreloj: VDOT",
-        "Referencias por edad y sexo"
+        "Referencias por edad y sexo",
+        "Test de potencia en ciclismo de 5 min (ecuación ACSM)"
       ],
       "faq": [
         {
@@ -6761,7 +6762,7 @@
         },
         {
           "@type": "Question",
-          "name": "¿Qué VO2max corresponde a la etapa 10 de Léger?",
+          "name": "¿Qué VO2 max corresponde a la etapa 10 de Léger?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Con etapas de un minuto, son 13,0 km/h y unos 50,6 ml/kg/min en adultos. Antes de 18 se usa la edad real; en adultos, 18. Inicio a 8,5 km/h y aumento de 0,5 por minuto. Otros audios o recorridos de 15 m no son equivalentes."
@@ -6772,7 +6773,7 @@
           "name": "¿Cómo funciona el pulso en reposo?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "VO2max ≈ 15,3 × FC máxima / FC en reposo. Con 190 y 60 bpm da 48,5 ml/kg/min. Sin máximo medido se usa 220 − edad. Sueño, cafeína, fatiga y postura influyen; la fórmula no es igual de precisa en todos."
+            "text": "VO2 max ≈ 15,3 × FC máxima / FC en reposo. Con 190 y 60 bpm da 48,5 ml/kg/min. Sin máximo medido se usa 220 − edad. Sueño, cafeína, fatiga y postura influyen; la fórmula no es igual de precisa en todos."
           }
         },
         {
@@ -6806,12 +6807,28 @@
             "@type": "Answer",
             "text": "Aproximadamente cada 4–8 semanas, con el mismo método y condiciones similares. No hace falta hacerlo a diario. Confirma los cambios pequeños con varios registros comparables."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo calcular el VO2 max en ciclismo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Usa la ecuación ACSM de cicloergometría con tu potencia aeróbica máxima de 5 minutos (MAP) en vatios y tu peso en kilogramos: VO2 max = (10.8 × W / kg) + 7. Por ejemplo, 300 W con 70 kg estiman (10.8 × 300 / 70) + 7 = 53,3 ml/kg/min.\n\nIntroduce un esfuerzo máximo real de 5 minutos (o el MAP de un test incremental), no tu FTP de 1 hora, ya que el FTP suele ser el 72–77 % del MAP y subestimaría el VO2 max."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cuál es la fórmula del VO2 max (VO2 max relativo vs. absoluto)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "El VO2 max relativo (ml/kg/min) equivale al consumo absoluto de oxígeno (L/min) × 1.000 ÷ peso corporal (kg). Por ejemplo, 3,5 L/min en 70 kg equivalen a 50,0 ml/kg/min.\n\nSin analizador de gases, las calculadoras usan ecuaciones validadas como Cooper (distancia − 504,9) / 44,73, FC en reposo 15,3 × FCmax / FCreposo o la ecuación ACSM de ciclismo (10.8 × W / kg) + 7."
+          }
         }
       ]
     },
     "page": {
       "kicker": "Capacidad aeróbica",
-      "title": "Calculadora de VO2max",
+      "title": "Calculadora de VO2 Max",
       "subtitle": "Usa un registro de carrera, caminata o frecuencia cardíaca para estimar tu capacidad aeróbica y saber en qué punto estás.",
       "proof": [
         "Sin registro",
@@ -6874,6 +6891,13 @@
             "effort": "Esfuerzo de competición",
             "repeatability": "Usa un resultado reciente",
             "bestFor": "Estimar VDOT desde un tiempo de carrera"
+          },
+          {
+            "method": "Ciclismo, 5 min MAP",
+            "input": "Vatios máx. 5 min, peso",
+            "effort": "Esfuerzo máximo 5 min",
+            "repeatability": "Usa el mismo potenciómetro calibrado",
+            "bestFor": "Ciclistas con potenciómetro o rodillo inteligente"
           }
         ]
       },
@@ -6886,7 +6910,7 @@
         "body": "Observa la capacidad aeróbica junto al ritmo, la frecuencia cardíaca y la carga. Un primer resultado es solo el punto de partida.",
         "button": "Registrar actividad",
         "trust": "Tus actividades, planes y análisis en Trainingload.ai.",
-        "phoneAlt": "Evolución de VO2max en la app en modo oscuro, con datos de ejemplo",
+        "phoneAlt": "Evolución de VO2 max en la app en modo oscuro, con datos de ejemplo",
         "steps": [
           {
             "title": "Guarda los datos",
@@ -6908,7 +6932,7 @@
         "subtitle": "Qué datos necesita cada método y qué significa el resultado.",
         "cooper": {
           "title": "Test Cooper (carrera de 12 minutos)",
-          "text": "Introduce la distancia de 12 minutos. VO2max = (distancia en metros − 504,9) / 44,73. Por ejemplo, 2800 m dan 51,3 ml/kg/min."
+          "text": "Introduce la distancia de 12 minutos. VO2 max = (distancia en metros − 504,9) / 44,73. Por ejemplo, 2800 m dan 51,3 ml/kg/min."
         },
         "rockport": {
           "title": "Test Rockport (caminata de 1 milla)",
@@ -6920,26 +6944,30 @@
         },
         "restingHr": {
           "title": "Frecuencia cardíaca en reposo",
-          "text": "VO2max ≈ 15,3 × FC máxima / FC en reposo. Con 60 bpm en reposo y un máximo de 190, el resultado es 48,5 ml/kg/min. Si no indicas el máximo, se usa 220 − edad."
+          "text": "VO2 max ≈ 15,3 × FC máxima / FC en reposo. Con 60 bpm en reposo y un máximo de 190, el resultado es 48,5 ml/kg/min. Si no indicas el máximo, se usa 220 − edad."
         },
         "race": {
           "title": "Carrera o contrarreloj",
           "text": "Un tiempo en 5 km, 10 km o media maratón da un VDOT de Daniels / Gilbert, que refleja también la economía de carrera y la resistencia."
+        },
+        "cycling": {
+          "title": "Test de potencia en ciclismo (5 min MAP)",
+          "text": "Introduce tu potencia aeróbica máxima de 5 minutos (W) y tu peso corporal. Ecuación ACSM: VO2 max = (10.8 × W / kg) + 7. Ejemplo: 300 W con 70 kg estiman 53,3 ml/kg/min."
         }
       },
       "explainer": {
-        "title": "Cómo usar las estimaciones de VO2max",
+        "title": "Cómo usar las estimaciones de VO2 max",
         "intro": "Mantén un método de referencia. La ficha muestra el test, el valor estimado y la categoría por edad y sexo.",
         "bullets": {
-          "methodChoice": "Cada test estima VO2max de forma distinta; los resultados pueden no coincidir exactamente.",
+          "methodChoice": "Cada test estima VO2 max de forma distinta; los resultados pueden no coincidir exactamente.",
           "repeatability": "Repite el mismo tipo de test en condiciones similares para comparar mejor.",
           "context": "Sueño, calor, recorrido, ritmo y medición del pulso pueden cambiar la estimación."
         }
       },
       "learnMore": {
         "title": "Aprende más",
-        "vo2Doc": "¿Qué es VO2max?",
-        "levelsDoc": "Niveles de VO2max (tabla por edad/sexo)"
+        "vo2Doc": "¿Qué es VO2 max?",
+        "levelsDoc": "Niveles de VO2 max (tabla por edad/sexo)"
       },
       "methodsTable": {
         "title": "¿Test de campo, laboratorio o VDOT?",
@@ -6975,11 +7003,11 @@
             "need": "Un tiempo de carrera reciente",
             "prosStrong": "Ritmos de entrenamiento y tiempos equivalentes",
             "pros": "Pensada para entrenar carrera",
-            "cons": "Índice de rendimiento, no VO2max medida",
+            "cons": "Índice de rendimiento, no VO2 max medida",
             "bestFor": "Definir ritmos desde un resultado reciente"
           },
           {
-            "method": "VO2max del reloj",
+            "method": "VO2 max del reloj",
             "need": "Reloj y su propio modelo",
             "prosStrong": "Seguimiento automático",
             "pros": "No necesita un día de test",
@@ -6990,14 +7018,14 @@
         "shortcut": "Compara con el mismo método. Para obtener ritmos desde un tiempo de carrera, usa VDOT."
       },
       "levels": {
-        "title": "Niveles de VO2max",
+        "title": "Niveles de VO2 max",
         "intro": "El mismo valor puede tener otra categoría según la edad y el sexo. Son referencias, no una clasificación de usuarios.",
         "bullets": [
           "Las cinco categorías usan los umbrales Garmin / Cooper Institute de 20–79 años. Fuera de ese rango, el grupo más cercano solo orienta de forma aproximada.",
           "51,3 ml/kg/min es «Muy bueno» en hombres de 30–39 años: esa categoría empieza en 48,3 y «Excelente» en 54,0.",
           "Repite el mismo método en condiciones parecidas para comparar."
         ],
-        "link": "Ver niveles de VO2max"
+        "link": "Ver niveles de VO2 max"
       },
       "relatedTools": {
         "title": "Herramientas relacionadas",
@@ -7011,8 +7039,8 @@
         "subtitle": "Cómo elegir los datos, leer el resultado y entender sus límites."
       },
       "answer": {
-        "title": "¿Qué estima una calculadora de VO2max?",
-        "description": "VO2max describe el máximo oxígeno que utilizas por kilogramo y minuto. Aquí se estima desde el rendimiento o el pulso. La opción de carrera calcula VDOT, que también refleja economía y resistencia."
+        "title": "¿Qué estima una calculadora de VO2 max?",
+        "description": "VO2 max describe el máximo oxígeno que utilizas por kilogramo y minuto. Aquí se estima desde el rendimiento o el pulso. La opción de carrera calcula VDOT, que también refleja economía y resistencia."
       },
       "heroProduct": {
         "title": "Registra tus sesiones.\nMira cómo avanzas.",
@@ -7027,24 +7055,28 @@
       },
       "formulas": {
         "cooper": {
-          "equation": "VO2max = (D − 504.9) / 44.73",
+          "equation": "VO2 max = (D − 504.9) / 44.73",
           "explanation": "D es la distancia en metros durante 12 minutos. Ejemplo: (2800 − 504,9) ÷ 44,73 = 51,3. Un esfuerzo suave suele subestimar tu capacidad máxima."
         },
         "rockport": {
-          "equation": "VO2max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
+          "equation": "VO2 max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
           "explanation": "W es el peso en libras, A la edad, S vale 1 para hombre y 0 para mujer, T es el tiempo en minutos y HR el pulso al terminar. Los kg se convierten en libras. Usa el pulso final, no el promedio."
         },
         "beep": {
-          "equation": "v = 8 + 0.5 × L\nVO2max = 31.025 + 3.238v − 3.248A + 0.1536Av",
+          "equation": "v = 8 + 0.5 × L\nVO2 max = 31.025 + 3.238v − 3.248A + 0.1536Av",
           "explanation": "L es la etapa del último recorrido completado y v su velocidad en km/h. A es la edad real antes de 18 y 18 en adultos. Se estudió en jóvenes de 8–19 y adultos de 18–50 años; fuera de esos grupos hay más incertidumbre. No se interpolan recorridos. Solo para inicio a 8,5 km/h y aumento de 0,5 km/h por minuto."
         },
         "restingHr": {
-          "equation": "VO2max ≈ 15.3 × HRmax / HRrest",
+          "equation": "VO2 max ≈ 15.3 × HRmax / HRrest",
           "explanation": "HRmax es la FC máxima y HRrest la FC en reposo. Sin máximo medido se usa 220 − edad, con mayor incertidumbre. Mide despierto y en reposo; no uses el promedio de una actividad."
         },
         "race": {
           "equation": "VDOT = (−4.60 + 0.182258v + 0.000104v²) / f(t)\nf(t) = 0.8 + 0.1894393e^(−0.012778t) + 0.2989558e^(−0.1932605t)",
-          "explanation": "v es la velocidad en metros por minuto, t el tiempo en minutos y f(t) la fracción sostenible. El modelo calcula VDOT estimando la demanda de oxígeno y ajustándola por duración. También influyen economía y resistencia; no es una medición directa de VO2max."
+          "explanation": "v es la velocidad en metros por minuto, t el tiempo en minutos y f(t) la fracción sostenible. El modelo calcula VDOT estimando la demanda de oxígeno y ajustándola por duración. También influyen economía y resistencia; no es una medición directa de VO2 max."
+        },
+        "cycling": {
+          "equation": "VO2 max = (10.8 × W / kg) + 7",
+          "explanation": "W es la potencia aeróbica máxima de 5 minutos (MAP) en vatios y kg es la masa corporal en kilogramos. Ejemplo: (10.8 × 300 / 70) + 7 = 53,3 ml/kg/min. Usa un esfuerzo máximo de 5 minutos en lugar de tu FTP de 20 o 60 minutos y mantén el mismo potenciómetro calibrado."
         }
       },
       "relatedDescriptions": {
@@ -7055,7 +7087,7 @@
       },
       "education": {
         "navigation": {
-          "whatIs": "¿Qué es VO2max?",
+          "whatIs": "¿Qué es VO2 max?",
           "why": "Por qué importa",
           "accuracy": "Fiabilidad",
           "improve": "Cómo mejorar",
@@ -7064,16 +7096,16 @@
           "differences": "Por qué cambian los resultados"
         },
         "definition": {
-          "title": "¿Qué es el VO2max?",
-          "answer": "El VO2max es la cantidad máxima de oxígeno que tu cuerpo puede captar y utilizar durante un esfuerzo intenso. Describe tu capacidad aeróbica y se expresa en ml/kg/min: mililitros de oxígeno por kilogramo y minuto. Aquí se estima desde un test, el pulso o un tiempo de carrera.",
-          "oxygen": "Los pulmones captan oxígeno, el corazón y los vasos lo transportan y los músculos lo usan para producir energía. El VO2max refleja cómo trabaja ese conjunto. El laboratorio analiza el aire respirado; la calculadora lo deduce de otras mediciones.",
+          "title": "¿Qué es el VO2 max?",
+          "answer": "El VO2 max es la cantidad máxima de oxígeno que tu cuerpo puede captar y utilizar durante un esfuerzo intenso. Describe tu capacidad aeróbica y se expresa en ml/kg/min: mililitros de oxígeno por kilogramo y minuto. Aquí se estima desde un test, el pulso o un tiempo de carrera.",
+          "oxygen": "Los pulmones captan oxígeno, el corazón y los vasos lo transportan y los músculos lo usan para producir energía. El VO2 max refleja cómo trabaja ese conjunto. El laboratorio analiza el aire respirado; la calculadora lo deduce de otras mediciones.",
           "units": "40 ml/kg/min equivalen a 40 mililitros por kilogramo y minuto a esfuerzo máximo: 2,8 litros por minuto para 70 kg. Si cambia el peso, el valor relativo puede cambiar aunque el consumo total de oxígeno siga igual."
         },
         "importance": {
-          "title": "¿Para qué sirve conocer el VO2max?",
+          "title": "¿Para qué sirve conocer el VO2 max?",
           "endurance": {
             "title": "Entender tu capacidad aeróbica",
-            "text": "Los deportes de resistencia necesitan un aporte continuo de oxígeno. Un VO2max mayor permite más producción aeróbica de energía. La parte que mantienes depende también del umbral, la economía del movimiento y la resistencia."
+            "text": "Los deportes de resistencia necesitan un aporte continuo de oxígeno. Un VO2 max mayor permite más producción aeróbica de energía. La parte que mantienes depende también del umbral, la economía del movimiento y la resistencia."
           },
           "progress": {
             "title": "Poner tus progresos en contexto",
@@ -7081,11 +7113,11 @@
           },
           "context": {
             "title": "No reducir tu forma a un número",
-            "text": "El VO2max no resume toda tu condición física, no decide por sí solo una marca ni demuestra tu estado de salud. La estimación orienta el entrenamiento; una evaluación clínica necesita más información."
+            "text": "El VO2 max no resume toda tu condición física, no decide por sí solo una marca ni demuestra tu estado de salud. La estimación orienta el entrenamiento; una evaluación clínica necesita más información."
           }
         },
         "interpretation": {
-          "title": "¿Qué VO2max es bueno para mi edad?",
+          "title": "¿Qué VO2 max es bueno para mi edad?",
           "example": "En esta tabla, 45 ml/kg/min es «Bueno» para un hombre de 30–39 años; «Muy bueno» comienza en 48,3. Son referencias por edad y sexo, no percentiles exactos ni una clasificación de usuarios.",
           "factors": "Edad, sexo, peso, entrenamiento y deporte influyen en la interpretación. Una categoría no es un objetivo personal. Para ver avances, mantén método y condiciones parecidas y guarda los datos originales."
         },
@@ -7094,10 +7126,10 @@
           "title": "¿Qué precisión tiene esta calculadora?",
           "intro": "Es una estimación indirecta. Su utilidad depende de la fórmula, de cómo sigues el test y de tu parecido con el grupo estudiado. No hay un porcentaje de error único para todos.",
           "population": "Rockport se estudió en adultos sanos de 30–69 años; la fórmula del pulso, en hombres bien entrenados. Fuera de esos grupos aumenta la incertidumbre. Un máximo estimado, una distancia incorrecta u otro protocolo de Léger añaden posibles errores.",
-          "vdot": "VO2max y VDOT responden a preguntas distintas. El laboratorio mide oxígeno; VDOT describe el rendimiento de carrera, con economía y resistencia. La opción de carrera da ese índice. Para ritmos y tiempos equivalentes, introduce un resultado reciente en VDOT."
+          "vdot": "VO2 max y VDOT responden a preguntas distintas. El laboratorio mide oxígeno; VDOT describe el rendimiento de carrera, con economía y resistencia. La opción de carrera da ese índice. Para ritmos y tiempos equivalentes, introduce un resultado reciente en VDOT."
         },
         "improvement": {
-          "title": "¿Cómo puedo mejorar mi VO2max?",
+          "title": "¿Cómo puedo mejorar mi VO2 max?",
           "intro": "La regularidad ayuda a mejorar la capacidad aeróbica, pero el ritmo de progreso varía. Empieza desde tu nivel y busca una rutina sostenible, sin perseguir una cifra concreta.",
           "consistency": {
             "title": "Crea primero una rutina constante",
@@ -7105,7 +7137,7 @@
           },
           "intensity": {
             "title": "Añade intensidad cuando tengas base",
-            "text": "Los intervalos aeróbicos pueden mejorar el VO2max. Si ya toleras esfuerzos intensos, alterna tramos exigentes y controlados con recuperación. La investigación citada apoya este enfoque, no una sesión ideal para todos."
+            "text": "Los intervalos aeróbicos pueden mejorar el VO2 max. Si ya toleras esfuerzos intensos, alterna tramos exigentes y controlados con recuperación. La investigación citada apoya este enfoque, no una sesión ideal para todos."
           },
           "recovery": {
             "title": "Recupera y compara en condiciones similares",
@@ -7126,7 +7158,8 @@
             "beep": "Protocolo original de 20 m con etapas de un minuto y edad 18 fija en adultos.",
             "garmin": "Información del fabricante sobre estimaciones de carrera y ciclismo.",
             "apple": "Información del fabricante sobre estimaciones y actividades al aire libre compatibles.",
-            "trainingDefinitions": "Jack Daniels explica rodajes suaves, umbral e intervalos."
+            "trainingDefinitions": "Jack Daniels explica rodajes suaves, umbral e intervalos.",
+            "acsm": "Ecuación metabólica estándar del ACSM para cicloergometría que relaciona los W/kg con el consumo de oxígeno."
           }
         },
         "testing": {
@@ -7185,6 +7218,16 @@
             ],
             "record": "Esta opción calcula VDOT según Daniels / Gilbert. Para ritmos y tiempos equivalentes, continúa en la calculadora VDOT.",
             "mistake": "No trates un rodaje suave como esfuerzo máximo ni VDOT como oxígeno medido directamente."
+          },
+          "cycling": {
+            "setup": "Un potenciómetro o rodillo inteligente calibrado, tu peso reciente y un tramo llano o sesión indoor estable. Realiza este test máximo solo si el esfuerzo intenso es seguro para ti.",
+            "steps": [
+              "Calienta 15–20 minutos incluyendo breves aceleraciones y recupera 5 minutos pedaleando suave.",
+              "Pedalea al máximo esfuerzo sostenible de forma uniforme durante 5 minutos y anota la potencia media en vatios.",
+              "Pésate en condiciones consistentes e introduce la potencia media y el peso."
+            ],
+            "record": "Elige Ciclismo e introduce tu potencia media de 5 minutos (W) y tu peso. La edad y el sexo seleccionan la categoría de referencia sin alterar la fórmula ACSM.",
+            "mistake": "Introducir el FTP de 20 o 60 minutos en vez de la potencia máxima de 5 minutos, o comparar dos rodillos sin calibrar."
           }
         },
         "differences": {
@@ -7201,7 +7244,7 @@
               "answer": "Pueden usar otras fórmulas, unidades, máximos estimados o protocolos. En Léger importa la secuencia de velocidades y qué significa cada etapa.\n\nRepite el cálculo con los mismos datos y unidades. Que un resultado sea mayor no lo hace más correcto."
             },
             {
-              "question": "Corro más rápido, ¿por qué mi VO2max no sube?",
+              "question": "Corro más rápido, ¿por qué mi VO2 max no sube?",
               "answer": "Economía, resistencia y estrategia de ritmo también mejoran tus marcas. La capacidad de consumir oxígeno no tiene por qué crecer al mismo ritmo. VDOT y relojes usan además datos distintos.\n\nMira varias sesiones comparables: calor, fatiga, terreno y medición del pulso afectan a un resultado aislado."
             },
             {
@@ -7212,7 +7255,7 @@
         },
         "training": {
           "title": "¿Qué trabaja cada tipo de sesión?",
-          "intro": "Estos ejemplos explican su función. Ajusta el volumen a tu base actual: un VO2max no define por sí solo un ritmo seguro ni un plan completo.",
+          "intro": "Estos ejemplos explican su función. Ajusta el volumen a tu base actual: un VO2 max no define por sí solo un ritmo seguro ni un plan completo.",
           "headers": {
             "type": "Sesión",
             "purpose": "Objetivo y para quién",
@@ -7233,7 +7276,7 @@
               "intensity": "Usa un ritmo umbral VDOT reciente o un umbral medido; no lo conviertas en carrera."
             },
             "interval": {
-              "type": "Intervalos de VO2max",
+              "type": "Intervalos de VO2 max",
               "purpose": "Trabajar potencia aeróbica con una base sólida y experiencia en sesiones intensas.",
               "example": "4 × 4 minutos intensos, con 3 minutos suaves de recuperación activa entre repeticiones.",
               "intensity": "Exigente pero repetible. Usa una referencia adecuada; no esprintes para alcanzar un pulso objetivo."
@@ -7267,7 +7310,7 @@
         },
         "buttons": {
           "calculate": "Calcular",
-          "calculateAria": "Calcular VO2max"
+          "calculateAria": "Calcular VO2 max"
         },
         "errors": {
           "compute": "No se pudo calcular. Revisa tus datos."
@@ -7399,14 +7442,31 @@
           "errors": {
             "time": "Revisa que el tiempo corresponda a la distancia elegida."
           }
+        },
+        "cycling": {
+          "tab": "Ciclismo",
+          "intro": "Usa un esfuerzo máximo de 5 minutos (MAP) con potenciómetro o rodillo inteligente, más tu peso corporal.",
+          "inputs": {
+            "power": {
+              "label": "Potencia máxima 5 min",
+              "help": "Por ejemplo, 300 W con 70 kg estiman 53,3 ml/kg/min."
+            },
+            "weight": {
+              "label": "Peso corporal"
+            }
+          },
+          "errors": {
+            "power": "Introduce una potencia de 5 minutos entre 50 y 1.000 W.",
+            "weight": "Introduce tu peso en la unidad seleccionada."
+          }
         }
       },
       "scorecard": {
-        "kicker": "TU RESULTADO VO2max",
+        "kicker": "TU RESULTADO VO2 max",
         "sexMale": "hombre",
         "sexFemale": "mujer",
         "brand": "Trainingload.ai",
-        "valueLabel": "VO2max estimado",
+        "valueLabel": "VO2 max estimado",
         "unit": "ml/kg/min",
         "empty": "Introduce los datos y pulsa Calcular. Tu resultado aparecerá aquí.",
         "line": "{level} para {sex} de {age} años ({band}). {description}",
@@ -7427,14 +7487,15 @@
           "beepShuttle": "Etapa {level}, recorrido {shuttle} · unos {speed} km/h",
           "restingEstimated": "Pulso en reposo {resting} bpm · máximo {max} (220 − edad)",
           "restingEntered": "Pulso en reposo {resting} bpm · máximo {max}",
-          "race": "{event} en {time}"
+          "race": "{event} en {time}",
+          "cycling": "{power} W (5 min MAP) · {weight} kg"
         },
         "profile": "{age} años · {sex} · {band}",
         "source": "Fuente de los umbrales:",
         "ageLimit": "La referencia cubre 20–79 años. A esta edad se usa el grupo más cercano solo como orientación.",
         "raceValueLabel": "Rendimiento en carrera · VDOT",
         "evidence": "Cómo se ha calculado",
-        "raceNote": "La opción de carrera calcula VDOT. Las categorías son una comparación numérica, no una clasificación de VO2max medida.",
+        "raceNote": "La opción de carrera calcula VDOT. Las categorías son una comparación numérica, no una clasificación de VO2 max medida.",
         "referenceNote": "Referencia: 20–79 años. Valores con un decimal; fuente más abajo. Fuera de ese rango, la interpretación es aproximada."
       },
       "fitnessLevel": {
@@ -7476,16 +7537,17 @@
         "percentileByGenderAge": "Percentil aprox.: top {percent}% ({gender}, por grupo de edad)."
       },
       "panel": {
-        "title": "Calculadora de VO2max",
+        "title": "Calculadora de VO2 Max",
         "lead": "Elige el método que corresponda a tus datos y completa los campos.",
         "note": "¿Ya tienes un registro? Úsalo aquí. Anota el esfuerzo y las condiciones para comparar mejor la próxima vez."
       },
       "calculation": {
-        "cooper": "VO2max = (D − 504.9) / 44.73",
-        "rockport": "VO2max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
-        "beep": "VO2max = 31.025 + 3.238v − 3.248A + 0.1536Av",
-        "restingHr": "VO2max ≈ 15.3 × HRmax / HRrest",
-        "race": "Daniels / Gilbert · VDOT"
+        "cooper": "VO2 max = (D − 504.9) / 44.73",
+        "rockport": "VO2 max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
+        "beep": "VO2 max = 31.025 + 3.238v − 3.248A + 0.1536Av",
+        "restingHr": "VO2 max ≈ 15.3 × HRmax / HRrest",
+        "race": "Daniels / Gilbert · VDOT",
+        "cycling": "VO2 max = (10.8 × W / kg) + 7"
       },
       "units": {
         "label": "Unidades",
@@ -7499,7 +7561,7 @@
       },
       "result": {
         "title": "Resultado",
-        "estimatedVo2Max": "VO2max estimado",
+        "estimatedVo2Max": "VO2 max estimado",
         "vo2maxUnit": "ml/kg/min",
         "disclaimer": "Es una estimación. Úsala como referencia constante y céntrate en las tendencias.",
         "empty": "Introduce los datos arriba y calcula para ver el resultado."
@@ -14797,21 +14859,21 @@
     },
     "page": {
       "title": "Calculadora de ritmo de carrera",
-      "subtitle": "Calcula ritmo, tiempo o distancia, compara kilómetros y millas y planifica tus parciales para 5K, 10K, media maratón o maratón.",
+      "subtitle": "Elige tu ritmo objetivo en min/km o min/mi a la izquierda para ver los tiempos estimados de 1 km al maratón (±5s y ±10s) e imprimir una pulsera de ritmo.",
       "howTo": {
         "title": "Cómo usar esta calculadora de ritmo",
         "steps": {
           "known": {
-            "title": "Introduce los dos valores que ya conoces",
-            "body": "Elige calcular ritmo, tiempo o distancia y rellena los otros dos campos. Usa un ajuste predefinido de 5K, 10K, media maratón o maratón si se trata de una distancia oficial."
+            "title": "Elige tu ritmo y unidad",
+            "body": "Selecciona minutos y segundos a la izquierda y cambia entre min/km y min/mi cuando quieras."
           },
           "solve": {
-            "title": "Lee el resultado y las conversiones de unidades",
-            "body": "Tu resultado aparece mientras escribes, con ritmo en min/km y min/milla, velocidad y tiempos al mismo ritmo para cuatro distancias de competición."
+            "title": "Consulta la tabla de tiempos estimados",
+            "body": "Ve los tiempos desde 1 km hasta maratón (con 5K, 10K, 15K, media y maratón destacados) junto a ritmos ±5s y ±10s."
           },
           "chart": {
-            "title": "Consulta tus tiempos de paso",
-            "body": "Elige una distancia de carrera y parciales por kilómetro o milla. La última fila incluye cualquier fracción restante hasta la meta."
+            "title": "Ajusta parciales y genera tu pulsera",
+            "body": "Cambia a Parciales y pulsera para probar parciales negativos y descargar o imprimir tu pulsera de carrera."
           }
         }
       },
@@ -14961,17 +15023,18 @@
         },
         "goals": {
           "title": "Tablas de ritmo para marcas frecuentes",
-          "body": "Encuentra el ritmo medio para un tiempo objetivo y usa ese tiempo y distancia en la calculadora para generar parciales por kilómetro o milla. Son conversiones por marca objetivo, no predicciones a partir de tu estado de forma actual.",
+          "body": "Elige una distancia abajo para cargar un ritmo objetivo clásico y abrir sus parciales y pulsera imprimible.",
           "caption": "{race}: tiempo en meta y ritmo medio",
           "goal": "Tiempo en meta",
           "titles": {
             "5k": "Tabla de ritmo 5K",
             "10k": "Tabla de ritmo 10K",
             "half": "Tabla de ritmo de media maratón",
-            "marathon": "Calculadora y tabla de ritmo de maratón"
+            "marathon": "Tabla de ritmos de maratón"
           },
           "note": "Los ritmos objetivo se redondean al segundo más cercano para mostrarse; los cálculos usan el valor exacto. Si quieres bajar de una marca, apunta ligeramente más rápido que la media exacta y prevé posibles paradas.",
-          "tableHint": "En pantallas estrechas, desliza la tabla lateralmente si es necesario."
+          "tableHint": "En pantallas estrechas, desliza la tabla lateralmente si es necesario.",
+          "cardAction": "Cargar parciales {time}"
         },
         "reading": {
           "title": "Cómo interpretar tu ritmo y tus parciales",
@@ -15009,7 +15072,182 @@
           "units": "Tablas de conversión de unidades NIST",
           "distances": "Distancias de competición: 5 km, 10 km, 21,0975 km y 42,195 km. Definiciones de media maratón y maratón:"
         }
-      }
+      },
+      "faqGroups": [
+        {
+          "id": "5k",
+          "title": "Ritmo 5K: cómo regular un 5K",
+          "items": [
+            {
+              "question": "How fast do I need to run to get a 20 minute 5K?",
+              "answer": "To finish a 5K in 20 minutes, hold an average pace of 4:00 min/km or 6:26 min/mile (15.00 km/h / 9.32 mph)."
+            },
+            {
+              "question": "How fast do I need to run to get a 25 minute 5K?",
+              "answer": "A 25-minute 5K requires an average pace of 5:00 min/km or 8:03 min/mile (12.00 km/h / 7.46 mph)."
+            },
+            {
+              "question": "How fast do I need to run to get a 30 minute 5K?",
+              "answer": "To finish a 5K in 30 minutes, average 6:00 min/km or 9:39 min/mile (10.00 km/h / 6.21 mph)."
+            },
+            {
+              "question": "What 5K pace do I need for my goal time?",
+              "answer": "Use the calculator above to check any target pace, or start from these common 5K benchmarks:",
+              "bullets": [
+                "18-minute 5K: 3:36/km or 5:48/mile",
+                "20-minute 5K: 4:00/km or 6:26/mile",
+                "25-minute 5K: 5:00/km or 8:03/mile",
+                "30-minute 5K: 6:00/km or 9:39/mile"
+              ]
+            },
+            {
+              "question": "What is the best way to pace a 5K?",
+              "answer": "Most runners get their best 5K time with even splits or a mild 1%–2% negative split rather than sprinting off the line:",
+              "bullets": [
+                "First 1 km (0–0.6 mi): settle 3–5 seconds slower than goal pace so adrenaline does not spike heart rate early.",
+                "2–3 km (0.6–2 mi): lock into target pace and focus on relaxed breathing.",
+                "4th km (2–2.5 mi): hold effort steady as fatigue builds—this is where most races are won.",
+                "Final 1 km (last 0.6 mi): gradually lift cadence and empty the tank in the last 400 m."
+              ]
+            },
+            {
+              "question": "How do I improve my 5K pace?",
+              "answer": "Improving your 5K pace combines aerobic base mileage with weekly threshold work and VO2 max intervals (such as 400 m–1,000 m repeats) while keeping easy days genuinely easy.",
+              "link": {
+                "label": "Ver plan de entrenamiento 5K",
+                "href": "/5k-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "10k",
+          "title": "Ritmo 10K: cómo regular un 10K",
+          "items": [
+            {
+              "question": "How fast do I need to run to get a 45 minute 10K?",
+              "answer": "To finish a 10K in 45 minutes, hold 4:30 min/km or 7:15 min/mile, passing 5K in 22:30."
+            },
+            {
+              "question": "How fast do I need to run to get a 50 minute 10K?",
+              "answer": "A 50-minute 10K requires 5:00 min/km or 8:03 min/mile (12.00 km/h / 7.46 mph), passing 5K in 25:00."
+            },
+            {
+              "question": "How fast do I need to run to get a 1 hour 10K?",
+              "answer": "To finish a 10K in under an hour, hold 6:00 min/km or 9:39 min/mile (aim for 5:58–5:59/km for a small buffer)."
+            },
+            {
+              "question": "What pace do I need for common 10K goal times?",
+              "answer": "Match your target finish time with the exact average pace below:",
+              "bullets": [
+                "40-minute 10K: 4:00/km or 6:26/mile",
+                "45-minute 10K: 4:30/km or 7:15/mile",
+                "50-minute 10K: 5:00/km or 8:03/mile",
+                "60-minute 10K: 6:00/km or 9:39/mile"
+              ]
+            },
+            {
+              "question": "What is the best way to pace a 10K?",
+              "answer": "A controlled negative split prevents blowing up after halfway:",
+              "bullets": [
+                "First 3 km (miles 0–2): start about 5s/km slower than goal pace to let breathing settle.",
+                "4–7 km (miles 2–4.5): dial into your exact target pace and cruise rhythmically.",
+                "7–9 km (miles 4.5–5.6): press slightly faster if legs feel responsive.",
+                "Final 1 km: commit to a strong kick through the finish line."
+              ]
+            },
+            {
+              "question": "How do I improve my 10K pace?",
+              "answer": "Raising your lactate threshold is the biggest lever for a faster 10K. Pair weekly tempo runs and 1K–2K cruise intervals with consistent aerobic volume.",
+              "link": {
+                "label": "Ver plan de entrenamiento 10K",
+                "href": "/10k-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "half-marathon",
+          "title": "Ritmo media maratón: estrategia para 21,1 km",
+          "items": [
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 1:30?",
+              "answer": "A 1:30 half marathon (21.0975 km / 13.11 mi) requires 4:16 min/km or 6:52 min/mile. Target 4:14–4:15 min/km to leave room for tangents and aid stations."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 1:45?",
+              "answer": "For a 1:45 half marathon, average 4:59 min/km or 8:01 min/mile, passing 10K around 49:46."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in under 2 hours?",
+              "answer": "A sub-2 half marathon requires 5:41 min/km or 9:09 min/mile. Passing 10K in roughly 56:53 keeps you on schedule."
+            },
+            {
+              "question": "How fast do I need to run to finish a half marathon in 2:15?",
+              "answer": "To finish a half marathon in 2:15:00, maintain an average pace of 6:24 min/km or 10:18 min/mile."
+            },
+            {
+              "question": "What is the best half marathon pacing strategy?",
+              "answer": "Treat the first 5 km as an extended warm-up so you still have glycogen and leg turnover after 15 km:",
+              "bullets": [
+                "0–5 km (miles 0–3): run 5–8s/km easier than goal pace; stay relaxed in the crowd.",
+                "5–15 km (miles 3–9.3): settle onto target pace and take your planned gels/fluids.",
+                "15–19 km (miles 9.3–11.8): maintain form and hold pace as effort rises.",
+                "Final 2.1 km (last 1.3 mi): open your stride and close faster if you have reserves."
+              ]
+            },
+            {
+              "question": "How do I improve my half marathon pace?",
+              "answer": "Build steady long runs with goal-pace segments alongside weekly threshold sessions so your body becomes efficient at holding race pace while fatigued.",
+              "link": {
+                "label": "Ver plan de media maratón",
+                "href": "/half-marathon-training-plan"
+              }
+            }
+          ]
+        },
+        {
+          "id": "marathon",
+          "title": "Ritmo maratón: estrategia para 42,2 km",
+          "items": [
+            {
+              "question": "What pace do I need for a sub-3 hour marathon?",
+              "answer": "A 3:00:00 marathon (42.195 km / 26.22 mi) equals 4:16 min/km or 6:52 min/mile. Most sub-3 runners target 4:14–4:15 min/km to account for extra course distance."
+            },
+            {
+              "question": "What pace do I need for a 3:30 marathon?",
+              "answer": "A 3:30 marathon requires 4:59 min/km or 8:01 min/mile, reaching halfway (21.1 km) right at 1:45:00."
+            },
+            {
+              "question": "What pace do I need for a sub-4 hour marathon?",
+              "answer": "A 4:00:00 marathon requires 5:41 min/km or 9:09 min/mile. Aim for 5:39–5:40 min/km with steady fueling to finish comfortably under 4 hours."
+            },
+            {
+              "question": "What pace do I need for a 4:30 marathon?",
+              "answer": "To finish a marathon in 4:30:00, average 6:24 min/km or 10:18 min/mile, passing halfway in 2:15:00."
+            },
+            {
+              "question": "What is the best marathon pacing strategy?",
+              "answer": "In a marathon, going out even 10 seconds per km too fast in the first 10 km can cost minutes after 32 km:",
+              "bullets": [
+                "0–10 km (miles 0–6): hold back 5–10s/km slower than goal pace—it should feel almost too easy.",
+                "10–30 km (miles 6–18.6): cruise at goal pace and stick strictly to your carb and hydration schedule.",
+                "30–38 km (miles 18.6–23.6): focus on cadence and posture one kilometer at a time.",
+                "38–42.2 km (last 2.6 mi): empty whatever is left to bring it home."
+              ]
+            },
+            {
+              "question": "How do I improve my marathon pace?",
+              "answer": "Consistent weekly mileage, progressive long runs with marathon-pace blocks, and disciplined recovery between hard weeks are the foundation for a faster marathon.",
+              "link": {
+                "label": "Ver plan de maratón",
+                "href": "/marathon-training-plan"
+              }
+            }
+          ]
+        }
+      ],
+      "faqGeneralTitle": "Preguntas generales sobre ritmo"
     },
     "client": {
       "panel": {
@@ -15087,7 +15325,24 @@
         "segment": "Tiempo del parcial",
         "unit": "Unidad de parcial",
         "distance": "Distancia de parcial",
-        "current": "Tu distancia"
+        "current": "Tu distancia",
+        "strategy": {
+          "label": "Estrategia de parciales",
+          "even": "Ritmo constante (0%)",
+          "negative": "Parcial negativo (-{percent}%)",
+          "positive": "Parcial positivo (+{percent}%)",
+          "negativeSummary": "Parcial negativo (-{percent}%): empieza un poco más suave y termina más rápido con el mismo tiempo final.",
+          "positiveSummary": "Parcial positivo (+{percent}%): empieza más rápido y regula al final con el mismo tiempo final.",
+          "presetNegative": "-2% Negativo",
+          "presetEven": "0% Constante",
+          "presetPositive": "+2% Positivo"
+        },
+        "band": {
+          "title": "Pulsera de ritmo",
+          "downloadPng": "Descargar pulsera PNG",
+          "printBand": "Imprimir pulsera",
+          "cutLine": "Recortar por la línea punteada"
+        }
       },
       "example": {
         "action": "Probar 5 km en 25:00",
@@ -15105,7 +15360,8 @@
         "share": "Compartir",
         "shareCopied": "Enlace copiado",
         "predict": "Predecir un tiempo de carrera",
-        "shareError": "Copia el enlace desde la barra de direcciones de tu navegador."
+        "shareError": "Copia el enlace desde la barra de direcciones de tu navegador.",
+        "vdot": "Calcular ritmos VDOT"
       },
       "invalid": "Revisa la distancia, el ritmo y el tiempo. Los segundos pueden llevar decimales y deben ser menores de 60.",
       "unusable": "Esa combinación queda fuera del rango de ritmos que puede dibujar esta tabla. Ajusta la distancia o el tiempo.",
@@ -15124,7 +15380,9 @@
         "current": "Tu ritmo",
         "faster": "{seconds}s más rápido",
         "slower": "{seconds}s más lento",
-        "scrollHint": "Desliza lateralmente para comparar los cinco ritmos."
+        "scrollHint": "Desliza lateralmente para comparar los cinco ritmos.",
+        "tabMatrix": "Tiempo estimado",
+        "tabSplits": "Parciales y pulsera"
       }
     }
   },

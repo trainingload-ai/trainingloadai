@@ -38,7 +38,8 @@
     outline-offset: -2px;
   }
 
-  &[data-state="checked"] {
+  &[data-state="checked"],
+  &[data-state="on"] {
     background: var(--brand-soft);
     color: var(--accent-foreground);
   }
@@ -82,7 +83,8 @@
   background: transparent;
 }
 
-.group[data-presentation="chips"] .item:not([data-state="checked"]) {
+.group[data-presentation="chips"]
+  .item:not([data-state="checked"], [data-state="on"]) {
   background: var(--card);
 }
 
@@ -125,7 +127,7 @@
 }
 
 @media (hover: hover) {
-  .item:hover:not(:disabled, [data-state="checked"]) {
+  .item:hover:not(:disabled, [data-state="checked"], [data-state="on"]) {
     background: var(--muted);
     color: var(--foreground);
   }
@@ -146,7 +148,8 @@
     outline-color: Highlight;
   }
 
-  .item[data-state="checked"] {
+  .item[data-state="checked"],
+  .item[data-state="on"] {
     color: Highlight;
   }
 

@@ -78,7 +78,7 @@ export default async function FitnessFatigueFormPage({
       homeLabel={tCommon("home")}
       docsHref={`${prefix}/docs/metrics/pmc/chronic-training-load`}
       toolsHref={`${prefix}/tools`}
-      primaryHref={`${prefix}/pmc-fitness-chart`}
+      primaryHref={`${prefix}/features/pmc-fitness-chart`}
       secondaryHref={`${prefix}/training-load`}
       pageKey="fitness-fatigue-form"
       icon={<BarChart3 className="size-3.5" />}

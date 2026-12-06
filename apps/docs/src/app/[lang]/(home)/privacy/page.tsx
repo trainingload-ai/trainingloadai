@@ -2,6 +2,7 @@ import { cn } from "fumadocs-ui/utils/cn";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
+import { EmailOff } from "@/components/EmailOff";
 import { tiltWarp } from "@/lib/fonts";
 
 type PolicySection = {
@@ -91,7 +92,7 @@ export default async function PrivacyPage({
     namespace: "privacy.metadata",
   });
   const t = await getTranslations({ locale: lang, namespace: "privacy.page" });
-  const lastUpdated = "2026-11-30";
+  const lastUpdated = "2026-12-05";
   const rawSiteUrl =
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
   const siteUrl = rawSiteUrl.replace(/\/+$/, "");
@@ -247,11 +248,6 @@ export default async function PrivacyPage({
                   ["https://www.suunto.com/Privacy-Policy/", "Suunto"],
                   ["https://www.revenuecat.com/privacy", "RevenueCat"],
                   ["https://posthog.com/privacy", "PostHog"],
-                  [
-                    "https://privacy.microsoft.com/privacystatement",
-                    "Microsoft Clarity",
-                  ],
-                  ["https://sentry.io/privacy/", "Sentry"],
                   ["https://policies.google.com/privacy", "Google"],
                   [
                     "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
@@ -281,12 +277,14 @@ export default async function PrivacyPage({
               </h2>
               <p className="leading-7 text-neutral-600 dark:text-neutral-300">
                 {t("sections.contact.bodyPrefix")}{" "}
-                <a
-                  href={`mailto:${t("sections.contact.email")}`}
-                  className="text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  {t("sections.contact.email")}
-                </a>
+                <EmailOff>
+                  <a
+                    href={`mailto:${t("sections.contact.email")}`}
+                    className="text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    {t("sections.contact.email")}
+                  </a>
+                </EmailOff>
                 {t("sections.contact.bodySuffix")}
               </p>
             </section>

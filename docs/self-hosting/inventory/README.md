@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 299 |
-| External URL literals | 218 |
+| Environment variables | 290 |
+| External URL literals | 212 |
 | Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 235 |
+| Runtime variables missing from configuration docs | 226 |
 
 ## Undocumented runtime variables
 
@@ -97,7 +97,6 @@
 - `ATHLETE_STATE_UPDATE_DELAY_MS` — apps
 - `AUTH_SECRET` — apps
 - `BETTER_AUTH_URL` — apps
-- `CI` — apps
 - `CLIENT_INTERNAL_API_URL` — apps
 - `CLIENT_INTERNAL_ORIGIN` — apps
 - `CLIENT_PUBLIC_URL` — apps
@@ -159,11 +158,9 @@
 - `NEXT_BUILD_CPUS` — apps
 - `NEXT_DIST_DIR` — apps
 - `NEXT_PUBLIC_AI_TODAY_WEATHER_ENABLED` — apps
-- `NEXT_PUBLIC_ANALYTICS_LOCAL_ENABLED` — apps
 - `NEXT_PUBLIC_APP_VERSION` — apps
 - `NEXT_PUBLIC_ASSET_BASE_URL` — apps
 - `NEXT_PUBLIC_BASE_URL` — apps
-- `NEXT_PUBLIC_CLARITY_PROJECT_ID` — apps
 - `NEXT_PUBLIC_DEMO_HOST` — apps
 - `NEXT_PUBLIC_DOCS_URL` — apps
 - `NEXT_PUBLIC_GA_MEASUREMENT_ID` — apps
@@ -173,9 +170,7 @@
 - `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` — apps
 - `NEXT_PUBLIC_REACT_SCAN` — apps
 - `NEXT_PUBLIC_SELF_HOST_MODE` — apps
-- `NEXT_PUBLIC_SENTRY_DSN` — apps
 - `NEXT_PUBLIC_TELEMETRY_ENABLED` — apps
-- `NEXT_RUNTIME` — apps
 - `NODE_ENV` — apps
 - `OAUTH_MOBILE_CLIENT_ID` — apps
 - `OAUTH_MOBILE_REDIRECT_URI` — apps
@@ -219,10 +214,6 @@
 - `SELF_HOST_PUBLIC_API_URL` — apps
 - `SELF_HOST_SOURCE_REVISION` — compose.build.yml
 - `SELF_HOST_SOURCE_URL` — compose.build.yml
-- `SENTRY_AUTH_TOKEN` — apps
-- `SENTRY_DSN` — apps
-- `SENTRY_ORG` — apps
-- `SENTRY_PROJECT` — apps
 - `SERVER_MESSAGE_CATALOG_PATH` — apps
 - `STORAGE_OBJECT_GARBAGE_CRON` — apps
 - `THIRD_PARTY_SCHEDULER_BATCH_SIZE` — apps
