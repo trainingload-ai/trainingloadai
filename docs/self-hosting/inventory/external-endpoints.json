@@ -254,7 +254,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/settings/component/SelfHostAiSettings.tsx",
-          "line": 472
+          "line": 474
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -636,7 +636,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/personal-connection-dialog.tsx",
-          "line": 322
+          "line": 325
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -650,7 +650,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/personal-connection-dialog.tsx",
-          "line": 323
+          "line": 326
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1029,7 +1029,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/heartRate/components/TrimpInfo.tsx",
-          "line": 68
+          "line": 69
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1164,6 +1164,20 @@
         {
           "file": "apps/server/src/fitness-calculation/fitness-methods.ts",
           "line": 126
+        }
+      ],
+      "capability": "auth",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "github.com",
+      "url": "https://github.com/google/material-design-icons",
+      "references": [
+        {
+          "file": "apps/client/src/components/plan/plan-week-sport-icon.tsx",
+          "line": 8
         }
       ],
       "capability": "auth",
@@ -2865,7 +2879,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/heartRate/components/TrimpInfo.tsx",
-          "line": 88
+          "line": 89
         }
       ],
       "capability": "web-asset-or-tooling",

@@ -10,7 +10,6 @@ import {
   AdaptiveDialogHeader,
   AdaptiveDialogTitle,
 } from "@/components/ui/adaptive-dialog";
-import { DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,6 +49,7 @@ import {
   createDefaultStrengthWorkout,
   StrengthWorkoutBuilder,
 } from "@/components/plan/StrengthWorkoutBuilder";
+import { StrengthCourseEditor } from "./strength-course-editor";
 import type { StrengthWorkoutIrV1 } from "@shared/strength-workout-ir";
 import type {
   WorkoutDefinitionInput,
@@ -65,7 +65,7 @@ import {
   type WorkoutStructureModule,
 } from "@/components/plan/plan-workout-builder-model";
 import { buildZoneResolutionContext } from "@/components/plan/zone-target-resolution";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useUserZones } from "@/hooks/useUserZones";
 import {
@@ -118,6 +118,7 @@ type WorkoutEditorSheetProps = {
   mobileScheduleLabel?: string;
   mobilePlanLayout?: boolean;
   readOnly?: boolean;
+  editScope?: "full" | "content";
   initialValue?: WorkoutEditorInitialValue;
   resetKey?: string;
   onSave: (payload: WorkoutEditorPayload) => Promise<void>;
@@ -156,6 +157,7 @@ export function WorkoutEditorSheet({
   mobileScheduleLabel,
   mobilePlanLayout: useMobilePlanLayout = false,
   readOnly = false,
+  editScope = "full",
   initialValue,
   resetKey,
   onSave,
@@ -168,6 +170,7 @@ export function WorkoutEditorSheet({
   showNameField = false,
 }: WorkoutEditorSheetProps) {
   const isMobile = useIsMobile();
+  const isPc = usePcViewport();
   const { actionBarRef, paddingBottom } = useSidebarActionBarSpacing();
   const mobilePlanLayout = useMobilePlanLayout && !inline;
   const t = useTranslations("WorkoutEditor");
@@ -243,7 +246,11 @@ export function WorkoutEditorSheet({
 
   React.useEffect(() => {
     if (!open) return;
-    const seed = { ...DEFAULT_INITIAL, ...initialValue };
+    const seed = {
+      ...DEFAULT_INITIAL,
+      ...(mobilePlanLayout ? { text: "" } : {}),
+      ...initialValue,
+    };
     const nextSportType = seed.sportType || "RUN";
     const nextStructureKind =
       seed.structureKind ??
@@ -341,7 +348,7 @@ export function WorkoutEditorSheet({
             blocks: nextParsedPlan,
           },
         };
-      } else if (mode === "manual" && structureKind === "STRENGTH") {
+      } else if (structureKind === "STRENGTH") {
         if (strengthStructure.exercises.length === 0) {
           setError(t("errors.definition.exerciseRequired"));
           return;
@@ -547,22 +554,28 @@ export function WorkoutEditorSheet({
   React.useEffect(() => {
     if (inline && open) inlinePanel.current?.focus({ preventScroll: true });
   }, [inline, open]);
-  const Header = inline ? DialogHeader : AdaptiveDialogHeader;
-  const Footer = inline ? DialogFooter : AdaptiveDialogFooter;
+  const Header = inline ? "div" : AdaptiveDialogHeader;
+  const Footer = inline ? "div" : AdaptiveDialogFooter;
   const Title = inline ? "h2" : AdaptiveDialogTitle;
   const errorMessage = error ? (
-    <div role="alert" aria-live="polite" className={inline
-      ? "basis-full px-2 py-1 text-sm text-destructive"
-      : "shrink-0 border-t border-border/60 bg-destructive/5 px-5 py-2 text-sm text-destructive"}>
+    <div role="alert" aria-live="polite"
+      className={
+        inline
+          ? "basis-full px-2 py-1 text-sm text-destructive"
+      : "shrink-0 border-t border-border/60 bg-destructive/5 px-5 py-2 text-sm text-destructive"
+      }
+    >
       {error}
     </div>
   ) : null;
-  const content = (
+  const legacyContent = (
     <>
-        {!inline && <AdaptiveDialogDescription className="sr-only">
+        {!inline && (
+        <AdaptiveDialogDescription className="sr-only">
           {mobileScheduleLabel ?? title}
-        </AdaptiveDialogDescription>}
-        {mobilePlanLayout ? (
+        </AdaptiveDialogDescription>
+      )}
+      {mobilePlanLayout ? (
           <div className="shrink-0 px-4 pb-4 pt-2 pc:hidden">
             <AdaptiveDialogHeader className="grid min-h-11 grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-0 p-0 text-center">
               <button
@@ -600,19 +613,19 @@ export function WorkoutEditorSheet({
           </div>
         ) : null}
 
+        {!(mobilePlanLayout && isMobile) ? (
+          <Header className={cn("shrink-0 px-4 py-3 text-left", inline && "pc:px-4")}>
+            <Title id={titleId}>{title}</Title>
+          </Header>
+        ) : null}
+
         <div
+          data-testid="workout-editor-header"
           className={cn(
             "shrink-0 space-y-3 border-b border-border/60 px-4 pb-4 pt-2 pc:space-y-2 pc:px-4 pc:pb-3 pc:pt-4",
             mobilePlanLayout && "hidden pc:block",
           )}
         >
-          <Header className="space-y-0 text-left">
-            {!(mobilePlanLayout && isMobile) && (
-              <Title id={inline || !isMobile ? titleId : undefined} className="text-base font-semibold leading-snug">
-                {title}
-              </Title>
-            )}
-          </Header>
           {headerExtra}
           <div className="flex flex-wrap items-center gap-3">
             {showNameField ? (
@@ -632,7 +645,7 @@ export function WorkoutEditorSheet({
               <div className="text-sm font-medium">
                 {t("fields.sportType.label")}
               </div>
-              {readOnly ? (
+              {readOnly || editScope === "content" ? (
                 <div className="text-sm text-muted-foreground">
                   {selectedSportDefinition
                     ? getLocalizedSportDefinitionName(
@@ -650,10 +663,8 @@ export function WorkoutEditorSheet({
                     className="h-11 w-full rounded-lg bg-background pc:h-9 pc:w-52"
                     disabled={readOnly}
                   >
-                    <SelectValue
-                      placeholder={t("fields.sportType.placeholder")}
-                    >
-                      {selectedSportDefinition
+                    <SelectValue placeholder={t("fields.sportType.placeholder")}>
+                    {selectedSportDefinition
                         ? getLocalizedSportDefinitionName(
                             selectedSportDefinition,
                             tSports,
@@ -694,6 +705,7 @@ export function WorkoutEditorSheet({
             className="min-h-0 flex-1 overflow-y-auto px-2 pb-8 pc:hidden"
           >
             <div className="space-y-5">
+            {editScope === "full" ? (
               <section className="space-y-2">
                 <div className="px-1 text-[13px] font-medium text-muted-foreground">
                   {t("mobile.workoutType")}
@@ -721,11 +733,26 @@ export function WorkoutEditorSheet({
                   ))}
                 </div>
               </section>
+            ) : (
+              <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-control-lg bg-surface px-4 py-2 text-sm">
+                <span>{t("mobile.workoutType")}</span>
+                <span className="text-muted-foreground">
+                  {structureKind === "STRENGTH"
+                    ? t("mobile.strength")
+                    : selectedSportDefinition
+                      ? getLocalizedSportDefinitionName(
+                          selectedSportDefinition,
+                          tSports,
+                        )
+                      : t("mobile.endurance")}
+                </span>
+              </div>
+            )}
 
-              {mobileScheduleLabel ? (
+            {mobileScheduleLabel ? (
                 <section
                   data-testid="mobile-workout-schedule"
-                  className="flex min-h-[52px] items-center gap-3 rounded-control-lg bg-background px-4 py-2 dark:bg-zinc-900"
+                  className="flex min-h-[52px] items-center gap-3 rounded-control-lg bg-surface px-4 py-2"
                 >
                   <div className="shrink-0 text-[16px] text-foreground">
                     {t("mobile.scheduledAt")}
@@ -752,7 +779,7 @@ export function WorkoutEditorSheet({
                   onChange={(event) => setName(event.target.value)}
                   placeholder={t("fields.name.placeholder")}
                   disabled={readOnly}
-                  className="h-[52px] rounded-lg border-0 bg-background px-4 text-base shadow-none focus-visible:ring-0 dark:bg-zinc-900"
+                  className="h-[52px] rounded-lg border-0 bg-card px-4 text-base shadow-none focus-visible:ring-0"
                 />
               </section>
 
@@ -770,7 +797,7 @@ export function WorkoutEditorSheet({
                   placeholder={t("fields.notes.placeholder")}
                   readOnly={readOnly}
                   disabled={readOnly}
-                  className="min-h-24 resize-none rounded-lg border-0 bg-background px-4 py-3 text-base leading-6 shadow-none focus-visible:ring-0 dark:bg-zinc-900"
+                  className="min-h-24 resize-none rounded-lg border-0 bg-card px-4 py-3 text-base leading-6 shadow-none focus-visible:ring-0"
                 />
               </section>
 
@@ -786,7 +813,7 @@ export function WorkoutEditorSheet({
                 />
               ) : (
                 <div className="space-y-4">
-                  <section className="rounded-surface bg-background px-4 py-3 dark:bg-zinc-900">
+                  <section className="rounded-surface bg-surface px-4 py-3">
                     <div className="text-[13px] font-medium text-muted-foreground">
                       {t("mobile.sport")}
                     </div>
@@ -798,8 +825,8 @@ export function WorkoutEditorSheet({
                             type="button"
                             aria-pressed={sportType === option}
                             onClick={() => handleMobileSportChange(option)}
-                            disabled={readOnly}
-                            className={cn(
+                          disabled={readOnly || editScope === "content"}
+                          className={cn(
                               "min-h-[42px] rounded-compact px-3 text-[15px] font-medium",
                               sportType === option
                                 ? "bg-emerald-500/10 font-semibold text-emerald-700 dark:text-emerald-300"
@@ -851,7 +878,7 @@ export function WorkoutEditorSheet({
                   ) : (
                     <section
                       data-testid="mobile-workout-dsl-editor"
-                      className="overflow-hidden rounded-surface bg-background dark:bg-zinc-900"
+                      className="overflow-hidden rounded-surface bg-surface"
                     >
                       <div className="flex items-start gap-3 px-4 pb-3 pt-4">
                         <span className="grid size-9 shrink-0 place-items-center rounded-compact bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
@@ -866,7 +893,7 @@ export function WorkoutEditorSheet({
                           </p>
                         </div>
                       </div>
-                      <div className="mx-3 mb-3 overflow-hidden rounded-lg bg-neutral-100 dark:bg-zinc-800">
+                      <div className="mx-3 mb-3 overflow-hidden rounded-lg bg-card">
                         <Textarea
                           aria-label={t("fields.rules.label")}
                           value={raw}
@@ -895,12 +922,10 @@ export function WorkoutEditorSheet({
           )}
           style={inline ? { paddingBottom } : undefined}
         >
-          <div className="flex min-h-0 min-w-0 flex-col gap-0 px-4 py-4 pc:col-span-2 pc:h-full pc:border-r pc:border-border/60 pc:px-4 pc:py-3">
+          <div data-testid="workout-editor-sidebar" className="flex min-h-0 min-w-0 flex-col gap-0 px-4 py-4 pc:col-span-2 pc:h-full pc:border-r pc:border-border/60 pc:px-4 pc:py-3">
             <div className="shrink-0 space-y-2">
-              <div className="text-sm font-medium">
-                {t("fields.notes.label")}
-              </div>
-              <div className="h-28 overflow-hidden rounded-control-lg bg-neutral-100 dark:bg-muted/45 pc:h-32 pc:border pc:border-border/60 pc:bg-background pc:dark:bg-background">
+              <div className="text-sm font-medium">{t("fields.notes.label")}</div>
+            <div className="h-28 overflow-hidden rounded-control-lg bg-surface pc:h-32 pc:border pc:border-border/60 pc:bg-background pc:dark:bg-background">
                 <Textarea
                   value={notes}
                   onChange={(e) => {
@@ -914,14 +939,15 @@ export function WorkoutEditorSheet({
                 />
               </div>
             </div>
-            <div className="mt-2.5 flex min-h-0 flex-1 flex-col overflow-hidden">
+            {structureKind !== "STRENGTH" || !isPc || strengthStructure.exercises.length > 0 ? (
+            <div className={cn("mt-2.5 flex min-h-0 flex-1 flex-col overflow-hidden", structureKind === "STRENGTH" && "pc:overflow-y-auto")}>
               {/* 运动种类：{structureKind} */}
               <div
                 data-testid="workout-editor-preview"
                 className={cn(
                   "max-h-48 min-h-32 flex-1 rounded-control-lg bg-neutral-100 p-2 dark:bg-muted/45 pc:max-h-none pc:border pc:border-border/60",
                   structureKind === "STRENGTH"
-                    ? "overflow-y-auto"
+                    ? "overflow-y-auto pc:min-h-0 pc:flex-none pc:border-0 pc:bg-transparent pc:p-0 pc:dark:bg-transparent"
                     : "overflow-hidden",
                 )}
               >
@@ -938,7 +964,7 @@ export function WorkoutEditorSheet({
                       text: raw,
                       sportType,
                     }}
-                    density="CARD"
+                    density={isPc ? "SHEET" : "CARD"}
                   />
                 ) : (
                   <WorkoutPlanChart
@@ -950,9 +976,23 @@ export function WorkoutEditorSheet({
                 )}
               </div>
             </div>
+            ) : null}
           </div>
 
-          <div className="flex min-h-[52dvh] min-w-0 flex-col overflow-hidden border-t border-border/60 pc:col-span-3 pc:h-full pc:min-h-0 pc:border-t-0">
+          <div data-testid="workout-editor-main" className="flex min-h-[52dvh] min-w-0 flex-col overflow-hidden border-t border-border/60 pc:col-span-3 pc:h-full pc:min-h-0 pc:border-t-0">
+            {structureKind === "STRENGTH" ? (
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+                <StrengthWorkoutBuilder
+                  value={strengthStructure}
+                  readOnly={readOnly}
+                  onChange={(next) => {
+                    setError(null);
+                    setStrengthStructure(next);
+                    setWorkoutSummary(null);
+                  }}
+                />
+              </div>
+            ) : (
             <Tabs
               value={mode}
               onValueChange={(value) => setMode(value as "rules" | "manual")}
@@ -971,7 +1011,7 @@ export function WorkoutEditorSheet({
                 <div className="mb-2 shrink-0 text-sm font-medium">
                   {t("fields.rules.label")}
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-control-lg bg-neutral-100 dark:bg-muted/45">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-control-lg bg-surface">
                   <Textarea
                     value={raw}
                     onChange={(e) => {
@@ -989,33 +1029,22 @@ export function WorkoutEditorSheet({
                 value="manual"
                 className="mt-0 flex min-h-[44dvh] flex-1 flex-col overflow-hidden px-4 pb-4 pt-3 pc:min-h-0"
               >
-                <div className="mb-2 shrink-0 text-sm font-medium">
+                <div className="mb-2 shrink-0 text-sm font-medium pc:hidden">
                   {t("manual.title")}
                 </div>
-                <div className="min-h-0 flex-1 overflow-hidden rounded-control-lg bg-neutral-100 dark:bg-muted/45 pc:border pc:border-border/60">
+                <div className="min-h-0 flex-1 overflow-hidden rounded-control-lg bg-surface pc:border-0 pc:bg-transparent">
                   <div className="h-full max-h-full overflow-y-auto overscroll-contain p-2 pr-1">
-                    {structureKind === "STRENGTH" ? (
-                      <StrengthWorkoutBuilder
-                        value={strengthStructure}
-                        readOnly={readOnly}
-                        onChange={(next) => {
-                          setError(null);
-                          setStrengthStructure(next);
-                          setWorkoutSummary(null);
-                        }}
-                      />
-                    ) : (
                       <StructuredWorkoutBuilder
                         value={structure}
                         sportType={sportType}
                         readOnly={readOnly}
                         onChange={handleStructureChange}
                       />
-                    )}
                   </div>
                 </div>
               </TabsContent>
             </Tabs>
+            )}
           </div>
         </div>
 
@@ -1026,8 +1055,9 @@ export function WorkoutEditorSheet({
             ? "absolute inset-x-0 bottom-1 z-10 mx-auto flex w-fit max-w-[calc(100%-1rem)] flex-row flex-wrap items-center justify-center gap-2 rounded-control bg-background/95 p-1 shadow-sm"
             : "shrink-0 gap-2 border-t border-border/60 px-4 py-3 pc:px-4 pc:py-2.5",
           readOnly && footerActions && "flex-row flex-wrap items-center justify-between sm:justify-between",
-        )}>
-          {inline ? errorMessage : null}
+        )}
+      >
+        {inline ? errorMessage : null}
           {readOnly ? footerActions : null}
           <Button
             size={readOnly && !inline ? "touch-sm" : "sm"}
@@ -1086,7 +1116,7 @@ export function WorkoutEditorSheet({
                   />
                 </div>
               ) : null}
-              <Button
+              {structureKind === "ENDURANCE" ? <Button
                 size="sm"
                 variant="secondary"
                 onClick={async () => {
@@ -1104,10 +1134,8 @@ export function WorkoutEditorSheet({
                     if (resolved.structure.kind === "ENDURANCE") {
                       const parsed = resolved.structure.blocks as ParsedPlan;
                       setParsedPlan(parsed);
-                      setStructure(
-                        structureModulesFromBlocks(parsed, sportType),
-                      );
-                    } else if (resolved.structure.kind === "STRENGTH") {
+                    setStructure(structureModulesFromBlocks(parsed, sportType));
+                  } else if (resolved.structure.kind === "STRENGTH") {
                       setParsedPlan(null);
                       setStrengthStructure(resolved.structure);
                     }
@@ -1124,7 +1152,7 @@ export function WorkoutEditorSheet({
                 className={DESKTOP_FOOTER_BUTTON_LAYOUT_CLASS}
               >
                 {validating ? t("buttons.validating") : t("buttons.validate")}
-              </Button>
+              </Button> : null}
               <Button
                 size={inline ? "sm" : "touch-sm"}
                 onClick={handleSave}
@@ -1138,6 +1166,18 @@ export function WorkoutEditorSheet({
         </Footer>
     </>
   );
+  const content = structureKind === "STRENGTH" && !readOnly && !isPc ? (
+    <StrengthCourseEditor
+      Title={Title} titleId={titleId} title={mobileTitle ?? title}
+      name={name} notes={notes} value={strengthStructure}
+      scheduleLabel={mobileScheduleLabel} headerExtra={headerExtra} editScope={editScope}
+      saving={validating} saveLabel={saveLabel} error={errorMessage}
+      onNameChange={setName} onNotesChange={setNotes}
+      onChange={(next) => { setError(null); setStrengthStructure(next); setWorkoutSummary(null); }}
+      onKindChange={handleStructureKindChange} onClose={() => onOpenChange(false)}
+      onSave={() => void handleSave()} onDelete={showDelete && onDelete ? () => void handleDelete() : undefined} canDelete={canDelete}
+    />
+  ) : legacyContent;
   if (inline) return open ? (
     <section
       ref={inlinePanel}
@@ -1156,15 +1196,23 @@ export function WorkoutEditorSheet({
   ) : null;
 
   return (
-    <AdaptiveDialog open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
+    <AdaptiveDialog open={open} onOpenChange={onOpenChange}
+      shouldScaleBackground={false}
+    >
       <AdaptiveDialogContent
-        desktopProps={{ "aria-labelledby": titleId }}
+        desktopProps={{
+          "aria-labelledby": titleId,
+          desktopLayout: "workspace",
+          ...(structureKind === "STRENGTH" && !readOnly && !isPc
+            ? { showCloseButton: false, showFallbackTitle: false }
+            : {}),
+        }}
         className="flex flex-col gap-0 overflow-hidden p-0"
         mobileClassName={cn(
           "h-[96dvh] max-h-[96dvh] rounded-t-overlay border-0",
-          mobilePlanLayout ? "bg-muted" : "bg-background",
+          "bg-background",
         )}
-        desktopClassName="h-[min(90vh,760px)] max-h-[90vh] w-[min(92vw,900px)] max-w-none sm:max-w-none"
+        desktopClassName="h-[min(90vh,760px)] max-h-[90vh] w-[min(92vw,900px)] max-w-none sm:max-w-none pc:max-h-[90vh] pc:max-w-none pc:p-0"
       >
         {content}
       </AdaptiveDialogContent>

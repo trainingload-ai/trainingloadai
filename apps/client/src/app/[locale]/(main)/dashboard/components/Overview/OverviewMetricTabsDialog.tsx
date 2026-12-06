@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import {
   AdaptiveDialog,
   AdaptiveDialogContent,
+  AdaptiveDialogHeader,
+  AdaptiveDialogTitle,
 } from "@/components/ui/adaptive-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -26,6 +28,7 @@ export function OverviewMetricTabsDialog({
   activeMetrics: DashboardOverviewMetricKey[];
   onAddMetric: (metricKey: DashboardOverviewMetricKey) => void;
 }) {
+  const titleId = React.useId();
   const tDashboard = useTranslations("dashboard");
   const tFitness = useTranslations("dashboard.fitnessStatus");
   const tOverview = useTranslations("dashboard.overview");
@@ -59,17 +62,18 @@ export function OverviewMetricTabsDialog({
   return (
     <AdaptiveDialog open={open} onOpenChange={onOpenChange}>
       <AdaptiveDialogContent
+        desktopProps={{ "aria-labelledby": titleId }}
         className="max-w-4xl max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden"
         mobileClassName="max-h-[90vh] flex flex-col overflow-hidden"
       >
-        <div className="flex items-center justify-between gap-3 shrink-0">
-          <div className="text-base font-semibold">
+        <AdaptiveDialogHeader className="flex flex-row items-center justify-between gap-3 shrink-0 p-0 text-left">
+          <AdaptiveDialogTitle id={titleId} className="text-base font-semibold leading-normal">
             {tOverview("addMetricTitle")}
-          </div>
+          </AdaptiveDialogTitle>
           <div className="text-sm text-muted-foreground">
             {activeMetrics.length}/{MAX_DASHBOARD_OVERVIEW_METRICS}
           </div>
-        </div>
+        </AdaptiveDialogHeader>
         <div className="flex-1 min-h-0 overflow-y-auto">
           <Tabs
             value={tab}
@@ -106,7 +110,7 @@ export function OverviewMetricTabsDialog({
                   return (
                     <TabsContent key={option.key} value={option.key} className="mt-0">
                       <PreviewChart metricKey={option.key} />
-                      <div className="mt-3 flex justify-end">
+                      <div className="tl-dialog-footer mt-3 flex justify-end">
                         <Button
                           disabled={disabled}
                           onClick={() => {

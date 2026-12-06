@@ -667,7 +667,7 @@ exercise "Push-Up" {
     });
     expect(output.workouts[1]).toMatchObject({
       structureKind: 'STRENGTH',
-      sportType: 'UNKNOWN',
+      sportType: 'STRENGTH',
       sportDefinitionCode: 'STRENGTH_TRAINING',
       structure: { kind: 'STRENGTH', exercises: expect.any(Array) },
       summary: {

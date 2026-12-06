@@ -120,10 +120,11 @@ export function FitnessStatusAddMetricDialog({
         </AdaptiveDialogTrigger>
       ) : null}
       <AdaptiveDialogContent
+        desktopLayout="workspace"
         desktopClassName="sm:max-w-[80vw] lg:max-w-[70vw] max-h-[85vh] overflow-hidden flex flex-col p-0"
         mobileClassName="max-h-[85vh] overflow-hidden"
       >
-        <div className="p-4 sm:p-6 border-b">
+        <div className="p-4 sm:p-6 border-b pc:border-0 pc:p-0">
           <AdaptiveDialogHeader>
             <AdaptiveDialogTitle>{t("addMetric")}</AdaptiveDialogTitle>
           </AdaptiveDialogHeader>

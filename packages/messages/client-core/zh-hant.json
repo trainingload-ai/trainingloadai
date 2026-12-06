@@ -95,6 +95,9 @@
     "resize": "調整側邊欄寬度"
   },
   "MobileCalendarTimeline": {
+    "durationMinutes": "{minutes} 分鐘",
+    "durationHoursMinutes": "{hours} 小時 {minutes} 分鐘",
+    "durationHours": "{hours} 小時",
     "rest": "休息日",
     "summary": "{workouts} 項計畫 · {activities} 項已完成",
     "plannedWorkout": "計畫訓練",
@@ -3739,6 +3742,8 @@
     "activityCountShort": "次",
     "loadLabel": "負荷",
     "plannedBadge": "計劃",
+    "planStart": "開始",
+    "planEnd": "結束",
     "moreActivities": "個活動",
     "activitiesCount": "個活動",
     "plannedTraining": "計劃訓練",
@@ -4545,6 +4550,7 @@
       "CYCLING": "騎行",
       "SWIM": "游泳",
       "STRETCHING": "伸展",
+      "STRENGTH": "力量訓練",
       "UNKNOWN": "其他"
     },
     "sports": {
@@ -4590,7 +4596,8 @@
         "namePlaceholder": "例如：槓鈴深蹲…",
         "equipment": "器械",
         "equipmentPlaceholder": "例如：BARBELL…",
-        "remove": "刪除動作 {number}"
+        "remove": "刪除動作 {number}",
+        "edit": "編輯"
       },
       "setGroup": {
         "title": "組方案 {number}",
@@ -4599,8 +4606,8 @@
         "sets": "組數",
         "prescription": "訓練方式",
         "seconds": "時長（秒）",
-        "minReps": "最少次數",
-        "maxReps": "最多次數",
+        "minReps": "最少",
+        "maxReps": "最多",
         "load": "負重方式",
         "loadValue": "負重值",
         "loadUnit": "負重單位",
@@ -5049,11 +5056,11 @@
         "other": "其他"
       },
       "status": {
-        "done": "完成",
-        "inProgress": "进行中",
-        "skipped": "跳过",
-        "moved": "已调整",
-        "planned": "计划"
+        "done": "已完成",
+        "inProgress": "進行中",
+        "skipped": "已跳過",
+        "moved": "已推遲",
+        "planned": "計畫中"
       },
       "activityStatus": {
         "processing": "處理中",
@@ -5189,8 +5196,8 @@
         "inProgress": "進行中",
         "skipped": "已跳過",
         "moved": "已推遲",
-        "today": "待執行",
-        "planned": "待執行"
+        "today": "計畫中",
+        "planned": "計畫中"
       },
       "linkedActivityLine": "關聯活動",
       "linkedActivityFallback": "活動"
@@ -5198,7 +5205,9 @@
     "today": {
       "title": "今日訓練",
       "viewTodayPlan": "查看計畫",
-      "empty": "今天沒有計劃訓練"
+      "empty": "今天沒有計劃訓練",
+      "selectedDay": "{date}訓練",
+      "emptyDay": "當天沒有計畫訓練"
     },
     "actions": {
       "pending": "處理中...",
@@ -5229,7 +5238,10 @@
     "coach": {
       "title": "教練建議",
       "description": "目前計劃狀態：{status}。已完成 {completed}/{total} 個 session，剩餘約 {remainingWeeks} 週。建議根據執行情況繼續微調。",
-      "ask": "詢問教練"
+      "ask": "詢問教練",
+      "todayLoad": "今日負荷",
+      "weekCompleted": "本週完成",
+      "weekValue": "第 {current} / {total} 週"
     },
     "manage": {
       "cancel": "取消",
@@ -5264,13 +5276,16 @@
       "inProgress": "進行中",
       "skipped": "已跳過",
       "moved": "已推遲",
-      "planned": "待執行",
+      "planned": "計畫中",
       "incomplete": "未完成",
-      "upcoming": "待執行"
+      "upcoming": "計畫中"
     },
     "movedBy": {
       "user": "我推遲",
       "coach": "教練推遲"
+    },
+    "weekSchedule": {
+      "title": "本週安排"
     }
   },
   "UsagePage": {
@@ -5326,6 +5341,13 @@
       "linkFailed": "關聯失敗，請重試",
       "unlinkSuccess": "已解除關聯",
       "unlinkFailed": "解除失敗，請重試"
+    },
+    "page": {
+      "title": "關聯活動",
+      "emptyTitle": "當天暫無可關聯訓練",
+      "emptyHint": "同步或匯入這一天的訓練紀錄後，即可在這裡關聯。",
+      "retry": "重試",
+      "loadFailed": "活動載入失敗，請重試。"
     }
   },
   "ActivityPlanLink": {
@@ -5449,6 +5471,11 @@
       "title": "活動統計",
       "subtitle": "目前視圖內 {count} 筆活動",
       "open": "開啟"
+    },
+    "logStrength": {
+      "cardTitle": "補錄力量訓練",
+      "description": "手動紀錄已完成的力量訓練動作、組次、負重與整體 RPE。",
+      "action": "補錄力量活動"
     }
   },
   "V2PlansPage": {
@@ -5552,11 +5579,11 @@
     "dynamic": {
       "dateLabel": "{month}月{day}日",
       "status": {
-        "done": "完成",
+        "done": "已完成",
         "inProgress": "進行中",
-        "skipped": "跳過",
-        "moved": "已調整",
-        "planned": "計劃"
+        "skipped": "已跳過",
+        "moved": "已推遲",
+        "planned": "計畫中"
       },
       "noDetail": "暫無詳情",
       "weekLabel": "第 {current} / {total} 週",
@@ -5822,6 +5849,7 @@
       "loadChart": {
         "title": "訓練負荷",
         "plannedLoad": "計畫負荷",
+        "estimatedLoad": "預估負荷",
         "fitness": "體能",
         "fatigue": "疲勞"
       }
@@ -5840,9 +5868,9 @@
       "inProgress": "進行中",
       "skipped": "已跳過",
       "moved": "已推遲",
-      "planned": "待執行",
+      "planned": "計畫中",
       "incomplete": "未完成",
-      "upcoming": "待執行"
+      "upcoming": "計畫中"
     },
     "movedBy": {
       "user": "我推遲",
@@ -5952,7 +5980,7 @@
     "execution": {
       "notStarted": "未完成",
       "incomplete": "未完成",
-      "upcoming": "待執行",
+      "upcoming": "計畫中",
       "inProgress": "進行中",
       "done": "已完成",
       "skipped": "已跳過",
@@ -5988,7 +6016,8 @@
       "title": "智能教練",
       "continueAsk": "繼續詢問這個計畫",
       "description": "帶上計畫上下文繼續對話",
-      "enter": "進入智能教練"
+      "enter": "進入智能教練",
+      "ask": "詢問智能教練"
     },
     "weekday": {
       "mon": "周一",
@@ -6036,6 +6065,65 @@
       "exportPlan": "傳送到 {provider}",
       "exporting": "正在傳送到 {provider}…",
       "connectRequired": "請先連接 {provider}，再傳送此計畫。"
+    }
+  },
+  "StrengthLibrary": {
+    "reference": "內建建議",
+    "unsupported": "此動作的建議包含距離或組合要求，請依實際需要設定訓練組。",
+    "title": "動作庫",
+    "add": "新增動作",
+    "chooseTitle": "選擇動作",
+    "searchCatalog": "搜尋動作",
+    "searchPersonal": "搜尋個人動作",
+    "custom": "自訂動作",
+    "personalPreset": "個人預設",
+    "sets": "{count} 組",
+    "nameOnly": "僅名稱",
+    "emptyTitle": "還沒有個人動作",
+    "emptyDescription": "選擇一個動作，設定訓練組後儲存至動作庫。",
+    "noResults": "沒有符合的動作",
+    "save": "儲存",
+    "saved": "動作已儲存",
+    "removed": "動作已移除",
+    "invalidPreset": "請檢查動作名稱與每組數值後重試。",
+    "duplicate": "已存在同名動作。",
+    "saveError": "儲存失敗，修改已保留，請重試。",
+    "deleteNamed": "移除{name}",
+    "deleteTitle": "移除這個動作？",
+    "deleteDescription": "確定從動作庫移除「{name}」？已記錄的訓練資料會保留。",
+    "delete": "移除",
+    "cancel": "取消",
+    "back": "返回",
+    "filters": {
+      "bodyPart": "訓練部位",
+      "equipmentLabel": "器材",
+      "allBodyParts": "全部部位",
+      "allEquipment": "全部器材",
+      "clear": "清除篩選",
+      "results": "{count} 個動作",
+      "unspecified": "未指定",
+      "bodyParts": {
+        "chest": "胸部",
+        "back": "背部",
+        "shoulders": "肩部",
+        "arms": "手臂",
+        "legs": "腿臀",
+        "core": "核心",
+        "unclassified": "未分類"
+      },
+      "equipment": {
+        "cable": "滑輪/龍門架",
+        "suspension_trainer": "懸吊訓練帶",
+        "medicine_ball": "藥球",
+        "box": "跳箱"
+      }
+    },
+    "table": {
+      "exercise": "動作",
+      "preset": "組配置",
+      "actions": "操作",
+      "reps": "{value} 次",
+      "seconds": "{value} 秒"
     }
   },
   "StrengthCatalog": {
@@ -6438,6 +6526,8 @@
     "moreActions": "更多操作",
     "deleteWorkoutDescription": "這節計劃訓練將被永久移除，不會刪除已上傳的活動記錄。",
     "mobile": {
+      "modify": "修改",
+      "linkShort": "關聯",
       "plannedWorkout": "計畫訓練",
       "workoutDetailMeta": "課次詳情",
       "workoutDescriptionLabel": "描述",
@@ -6501,7 +6591,8 @@
       "thu": "週四",
       "fri": "週五",
       "sat": "週六"
-    }
+    },
+    "logStrengthActivity": "補錄力量訓練"
   },
   "SharedUI": {
     "close": "關閉",
@@ -6512,7 +6603,15 @@
     "pickDate": "選擇日期",
     "platformTitleWithVersion": "Trainingload.ai - 訓練分析管理平台 版本：{version}",
     "commandPaletteTitle": "命令面板",
-    "commandPaletteDescription": "搜尋要執行嘅命令..."
+    "commandPaletteDescription": "搜尋要執行嘅命令...",
+    "coachThinking": "教練思考中…",
+    "sortable": {
+      "drag": "調整{item}順序",
+      "instructions": "按空白鍵選取，使用上下方向鍵移動，再按空白鍵放下。按 Escape 取消。",
+      "picked": "已選取{item}。",
+      "position": "{item}，第{position}位。",
+      "cancelled": "已取消調整{item}順序。"
+    }
   },
   "DateTimePicker": {
     "startDate": "開始時間",
@@ -7300,5 +7399,80 @@
       "FAILED": "本次未能更新",
       "CANCELLED": "本次任務已取消"
     }
+  },
+  "LogStrengthActivityDialog": {
+    "titleFree": "記錄力量訓練",
+    "titlePlanned": "記錄力量訓練",
+    "fields": {
+      "name": "訓練標題",
+      "namePlaceholder": "力量訓練",
+      "date": "日期",
+      "startTime": "時間",
+      "durationMinutes": "時長",
+      "sessionRpe": "本次訓練 RPE（選填）",
+      "sessionRpeShort": "本次訓練 RPE"
+    },
+    "pickerPlaceholder": "搜尋或輸入自訂動作...",
+    "addCustomExercise": "新增「{name}」",
+    "exerciseOptions": "動作設定",
+    "menu": {
+      "loadUnit": "負重方式",
+      "metricMode": "計量方式"
+    },
+    "removeExercise": "刪除動作",
+    "addExercise": "新增動作",
+    "addSet": "新增一組",
+    "removeSet": "刪除該組",
+    "table": {
+      "set": "組",
+      "weight": "重量",
+      "weightWithUnit": "重量 ({unit})",
+      "reps": "次數",
+      "seconds": "秒數"
+    },
+    "setType": {
+      "chooseType": "選擇組類型",
+      "work": "正式組",
+      "warmup": "熱身組",
+      "warmupShort": "熱身",
+      "failure": "力竭組",
+      "failureShort": "力竭",
+      "drop": "遞減組",
+      "dropShort": "遞減"
+    },
+    "load": {
+      "bodyweight": "自重",
+      "open": "開放",
+      "weighted": "負重"
+    },
+    "unit": {
+      "min": "分鐘",
+      "reps": "次數",
+      "sec": "秒數"
+    },
+    "footerSummary": "{exercises} 個動作 · {total} 組",
+    "cancel": "取消",
+    "save": "儲存",
+    "toast": {
+      "saved": "力量訓練紀錄已儲存"
+    },
+    "errors": {
+      "invalidDuration": "請輸入有效時長（1-1440 分鐘）。",
+      "exerciseRequired": "請至少新增一個動作。",
+      "invalidDate": "請輸入有效的日期和開始時間。",
+      "invalidRpe": "整體 RPE 需在 1 到 10 之間。",
+      "submitFailed": "儲存失敗，請重試。"
+    },
+    "linkedBanner": "關聯課次：{name}",
+    "unlinkPlanned": "取消關聯",
+    "suggestedBanner": "當天計畫：{name}",
+    "applySuggested": "帶入並關聯",
+    "back": "返回",
+    "pickerDone": "完成",
+    "pickerClear": "清除",
+    "linkedCourse": "關聯課程",
+    "chooseCourse": "選擇課程",
+    "skipCourse": "不關聯課程",
+    "noCourses": "當天沒有可關聯的力量課程。"
   }
 }

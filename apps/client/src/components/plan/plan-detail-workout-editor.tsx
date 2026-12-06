@@ -60,6 +60,7 @@ export function PlanDetailWorkoutEditor({
 
   return (
     <WorkoutEditorSheet
+      editScope={"content"}
       open={open}
       onOpenChange={onOpenChange}
       title={`${t("title.edit")} · ${t("title.weekLabel", { week: workout.weekIndex })}`}

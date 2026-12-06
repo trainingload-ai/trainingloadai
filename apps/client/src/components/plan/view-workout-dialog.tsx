@@ -1,6 +1,9 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
 import React from "react";
+import { Dumbbell } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +24,7 @@ import { WorkoutEditorSheet } from "./WorkoutEditorSheet";
 import { usePlanWorkoutDetail } from "@/api/usePlans";
 import type { WorkoutExpressionSportType } from "@/components/plan/workout-expression-codec";
 import { WorkoutLoadBadge } from "@/components/plan/workout-load-badge";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 import { useMobileViewport } from "@/hooks/use-mobile";
@@ -32,6 +35,8 @@ import {
 import { WorkoutDetailActions } from "./workout-detail-actions";
 import { useWorkoutDetailCommands } from "./use-workout-detail-commands";
 import { PlanWorkoutActivityLinkControl } from "./plan-workout-activity-link-control";
+import { LogStrengthActivityDialog } from "@/components/activities/LogStrengthActivityDialog";
+import { MobileSheetNavigationContext } from "@/components/mobile-app/components/mobile-sheet-navigation";
 import { ManagedWorkoutExternalActions } from "@deployment/managed-ui";
 
 interface ViewWorkoutDialogProps {
@@ -69,14 +74,26 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
   mobile,
   mobileEmbedded = false,
 }) => {
+  const locale = useLocale();
   const t = useTranslations("ViewWorkoutDialog");
   const tSports = useTranslations("SportCatalog");
   const titleId = React.useId();
   const queryClient = useQueryClient();
   const tEditor = useTranslations("WorkoutEditor");
+  const logT = useTranslations("LogStrengthActivityDialog");
+  const sheetNavigation = React.useContext(MobileSheetNavigationContext);
   const [editWorkout, setEditWorkout] = React.useState<PlanWorkout | null>(
     null,
   );
+  const [logStrengthOpen, setLogStrengthOpen] = React.useState(false);
+  const logStrengthTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const previousLogStrengthOpen = React.useRef(false);
+  React.useEffect(() => setLogStrengthOpen(false), [open, workoutId]);
+  React.useEffect(() => {
+    if (!logStrengthOpen && previousLogStrengthOpen.current)
+      logStrengthTriggerRef.current?.focus({ preventScroll: true });
+    previousLogStrengthOpen.current = logStrengthOpen;
+  }, [logStrengthOpen]);
   const { data: detail, isLoading } = usePlanWorkoutDetail(
     planId,
     workoutId,
@@ -138,10 +155,28 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
   const openingMove = React.useRef(false);
   const detectedMobile = useMobileViewport() === true;
   const isMobile = mobile ?? detectedMobile;
+  const embeddedSheetNavigation =
+    isMobile && mobileEmbedded ? sheetNavigation : null;
+  const closeStrengthLog = () => {
+    if (embeddedSheetNavigation) embeddedSheetNavigation.back();
+    else setLogStrengthOpen(false);
+  };
 
   const actions = (
     <WorkoutDetailActions
       {...commands}
+      presentation={isMobile ? "capsule" : "menu"}
+      trailingAction={
+        isMobile && detail ? (
+          <PlanWorkoutActivityLinkControl
+            workoutId={detail.id}
+            sportType={detail.sportType}
+            scheduledDateKey={detail.scheduledDate?.slice(0, 10) ?? null}
+            links={detail.links}
+            capsule
+          />
+        ) : undefined
+      }
       pending={commands.pending || isLoading}
       onEdit={
         detail?.capabilities?.edit ? () => setEditWorkout(detail) : undefined
@@ -160,9 +195,56 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
     />
   );
 
+  const canLogStrength =
+    Boolean(detail && workoutId) &&
+    detail?.structureKind === "STRENGTH" &&
+    (detail?.status === "PLANNED" || detail?.status === "IN_PROGRESS") &&
+    !detail?.links?.some((link) => link.role === "PRIMARY" && !link.unlinkedAt);
+
+  const logPage =
+    detail && workoutId ? (
+      <LogStrengthActivityDialog
+        open={open}
+        embedded={isMobile}
+        onDismiss={
+          embeddedSheetNavigation?.close ?? (() => onOpenChange(false))
+        }
+        onOpenChange={(next) => {
+          if (!next) closeStrengthLog();
+        }}
+        plannedWorkout={{
+          planId: planId ?? detail.planId ?? null,
+          workoutId,
+          name: detail.name,
+          notes: detail.notes,
+          scheduledDate: detail.scheduledDate,
+          structure:
+            detail.structure?.kind === "STRENGTH" ? detail.structure : null,
+        }}
+        onLogged={() => {
+          closeStrengthLog();
+          if (!isMobile) onOpenChange(false);
+          void invalidateAfterPlanMutation(queryClient, {
+            planId: planId ?? detail.planId ?? undefined,
+          });
+        }}
+      />
+    ) : undefined;
+  const openStrengthLog = () => {
+    if (embeddedSheetNavigation && logPage)
+      embeddedSheetNavigation.openPage({
+        title: logT("titleFree"),
+        content: logPage,
+        returnFocusKey: `strength-log-${workoutId}`,
+      });
+    else setLogStrengthOpen(true);
+  };
+  if (logStrengthOpen && logPage && !isMobile) return logPage;
+
   if (editWorkout) {
     return (
       <WorkoutEditorSheet
+        editScope="content"
         open={open}
         onOpenChange={(next) => {
           if (!next) setEditWorkout(null);
@@ -171,6 +253,17 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
         saveLabel={t("saveWorkout")}
         showNameField
         mobilePlanLayout={isMobile}
+        mobileScheduleLabel={
+          editWorkout.scheduledDate
+            ? new Intl.DateTimeFormat(locale, {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              }).format(
+                new Date(`${editWorkout.scheduledDate.slice(0, 10)}T12:00:00`),
+              )
+            : undefined
+        }
         resetKey={`${editWorkout.id}:${editWorkout.revision}`}
         initialValue={{
           ...editWorkout,
@@ -182,8 +275,9 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
         }}
         onSave={async (payload) => {
           const fields = {
-            sportType: payload.sportType,
-            sportDefinitionCode: payload.sportDefinitionCode,
+            sportType: editWorkout.sportType,
+            sportDefinitionCode:
+              editWorkout.sportDefinitionCode ?? payload.sportDefinitionCode,
             definition: payload.definition,
             name: payload.name,
             notes: payload.notes,
@@ -212,12 +306,27 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
 
   if (isMobile) {
     if (mobileEmbedded) {
+      if (logStrengthOpen && logPage) return logPage;
       return (
         <MobileViewWorkoutContent
           workout={detail ?? workout ?? null}
           loading={isLoading}
           pending={commands.pending || isLoading}
           actions={actions}
+          primaryAction={
+            canLogStrength ? (
+              <Button
+                ref={logStrengthTriggerRef}
+                data-sheet-page-trigger={`strength-log-${workoutId}`}
+                variant="secondary"
+                className="h-10 w-full rounded-control-lg px-4 text-xs font-medium"
+                onClick={openStrengthLog}
+              >
+                <Dumbbell className="size-3.5" aria-hidden="true" />
+                {t("logStrengthActivity")}
+              </Button>
+            ) : undefined
+          }
           onPostpone={async () => {
             await commands.onPostpone();
           }}
@@ -229,12 +338,26 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
     }
     return (
       <MobileViewWorkoutDialog
+        page={logStrengthOpen ? logPage : undefined}
         open={open}
         onOpenChange={onOpenChange}
         workout={detail ?? workout ?? null}
         loading={isLoading}
         pending={commands.pending || isLoading}
         actions={actions}
+        primaryAction={
+          canLogStrength ? (
+            <Button
+              ref={logStrengthTriggerRef}
+              variant="secondary"
+              className="h-10 w-full rounded-control-lg px-4 text-xs font-medium"
+              onClick={openStrengthLog}
+            >
+              <Dumbbell className="size-3.5" aria-hidden="true" />
+              {t("logStrengthActivity")}
+            </Button>
+          ) : undefined
+        }
         onPostpone={async () => {
           await commands.onPostpone();
         }}
@@ -267,7 +390,7 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pc:p-0 pc:pr-1">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pc:p-1">
           <WorkoutDetailContent
             sportLabel={sportLabel}
             notes={resolvedNotes}
@@ -291,7 +414,10 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
         </div>
 
         <DialogFooter className="relative z-10 shrink-0 flex-row gap-1.5 border-t border-border/60 px-4 py-3 pc:gap-2 pc:px-0 pc:pb-0 pc:pt-3 sm:justify-between">
-          <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 pc:flex-wrap pc:gap-2">
+          <div
+            data-dialog-actions
+            className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 pc:flex-wrap pc:gap-2"
+          >
             {detail && workoutId ? (
               <PlanWorkoutActivityLinkControl
                 workoutId={workoutId}
@@ -309,14 +435,28 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
             />
             {actions}
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            className={`${footerActionLayoutClassName} hidden pc:inline-flex`}
-          >
-            {t("close")}
-          </Button>
+          <div className="flex shrink-0 items-center gap-1.5 pc:gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              className={`${footerActionLayoutClassName} hidden pc:inline-flex`}
+            >
+              {t("close")}
+            </Button>
+            {canLogStrength ? (
+              <Button
+                ref={logStrengthTriggerRef}
+                type="button"
+                size="sm"
+                variant="default"
+                onClick={openStrengthLog}
+                className={footerActionLayoutClassName}
+              >
+                {t("logStrengthActivity")}
+              </Button>
+            ) : null}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -361,9 +501,9 @@ function WorkoutLoadEstimateSection({ detail }: { detail: DetailLike }) {
   const partialEstimate = bySteps.some((s) => s.partialEstimate);
 
   return (
-    <div className="mt-4 rounded-md border border-border/60 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium">{t("sectionTitle")}</div>
+    <section className="flex min-w-0 flex-col ">
+      <div className={`${sectionHeaderInsetClassName} flex-wrap flex-wrap`}>
+        <h3 className="text-sm font-medium">{t("sectionTitle")}</h3>
         <WorkoutLoadBadge
           estimatedLoad={detail.estimatedLoad ?? null}
           estimatedLoadSource={
@@ -399,55 +539,61 @@ function WorkoutLoadEstimateSection({ detail }: { detail: DetailLike }) {
           partialEstimate={partialEstimate}
         />
       </div>
-      {bySteps.length > 0 ? (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-mobile-caption pc:text-xs">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="px-2 py-1 text-left">#</th>
-                <th className="px-2 py-1 text-left">{t("table.bucket")}</th>
-                <th className="px-2 py-1 text-right">{t("table.if")}</th>
-                <th className="px-2 py-1 text-right">{t("table.duration")}</th>
-                <th className="px-2 py-1 text-right">
-                  {t("table.contribution")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {bySteps.map((step, idx) => (
-                <tr
-                  key={`${step.stepId ?? idx}`}
-                  className="border-t border-border/40"
-                >
-                  <td className="px-2 py-1 text-muted-foreground">{idx + 1}</td>
-                  <td className="px-2 py-1">
-                    {t(`source.${step.bucket}` as const)}
-                    {step.partialEstimate ? (
-                      <span className="ml-1 text-amber-600 dark:text-amber-400">
-                        *
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="px-2 py-1 text-right">
-                    {step.ifValue.toFixed(2)}
-                  </td>
-                  <td className="px-2 py-1 text-right">
-                    {Math.round(step.durationSec / 60)}m
-                  </td>
-                  <td className="px-2 py-1 text-right">
-                    {Math.round(step.contribution)}
-                  </td>
+      <div className="flex flex-col gap-2">
+        {bySteps.length > 0 ? (
+          <div className="overflow-x-auto rounded-control bg-surface p-3">
+            <table className="w-full text-mobile-caption pc:text-xs">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="px-2 py-1 text-left">#</th>
+                  <th className="px-2 py-1 text-left">{t("table.bucket")}</th>
+                  <th className="px-2 py-1 text-right">{t("table.if")}</th>
+                  <th className="px-2 py-1 text-right">
+                    {t("table.duration")}
+                  </th>
+                  <th className="px-2 py-1 text-right">
+                    {t("table.contribution")}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-      {partialEstimate ? (
-        <div className="mt-2 text-mobile-caption pc:text-[11px] text-amber-600 dark:text-amber-400">
-          {t("partialEstimateTip")}
-        </div>
-      ) : null}
-    </div>
+              </thead>
+              <tbody>
+                {bySteps.map((step, idx) => (
+                  <tr
+                    key={`${step.stepId ?? idx}`}
+                    className="border-t border-border/40"
+                  >
+                    <td className="px-2 py-1 text-muted-foreground">
+                      {idx + 1}
+                    </td>
+                    <td className="px-2 py-1">
+                      {t(`source.${step.bucket}` as const)}
+                      {step.partialEstimate ? (
+                        <span className="ml-1 text-amber-600 dark:text-amber-400">
+                          *
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-1 text-right">
+                      {step.ifValue.toFixed(2)}
+                    </td>
+                    <td className="px-2 py-1 text-right">
+                      {Math.round(step.durationSec / 60)}m
+                    </td>
+                    <td className="px-2 py-1 text-right">
+                      {Math.round(step.contribution)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {partialEstimate ? (
+          <div className="text-mobile-caption pc:text-[11px] text-amber-600 dark:text-amber-400">
+            {t("partialEstimateTip")}
+          </div>
+        ) : null}
+      </div>
+    </section>
   );
 }

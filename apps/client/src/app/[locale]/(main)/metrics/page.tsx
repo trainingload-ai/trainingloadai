@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader, sectionActionClassName } from "@/components/ui/section-header";
+
 import {
   ArrowRight,
   Activity,
@@ -96,29 +98,24 @@ function Panel({
   );
 }
 
-function SectionTitle({
-  title,
-  action,
-  t,
-}: {
-  title: string;
-  action?: string;
-  t: TranslateFn;
-}) {
+function SectionTitle({ title, action, t }: { title: string; action?: string; t: TranslateFn }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {action ? (
-        <button
-          type="button"
-          onClick={() => toast.message(t("toast.inProgress"))}
-          className="flex items-center gap-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {action}
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
-      ) : null}
-    </div>
+    <SectionHeader
+      inset
+      title={title}
+      action={
+        action ? (
+          <button
+            type="button"
+            onClick={() => toast.message(t("toast.inProgress"))}
+            className={sectionActionClassName}
+          >
+            {action}
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </button>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -223,7 +220,7 @@ export default function V2MetricsPage() {
 
       <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-4">
         <div className="order-4 min-w-0 md:col-start-2 md:row-start-1 md:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("explanation.title")} t={t} />
             <p className="text-sm leading-5 text-muted-foreground">
               {t("explanation.body")}
@@ -232,7 +229,7 @@ export default function V2MetricsPage() {
         </div>
 
         <div className="order-2 min-w-0 md:col-start-2 md:row-start-2 md:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("weeklyFocus.title")} t={t} />
             <div className="space-y-2 text-sm">
               <div className="flex items-center justify-between rounded-md bg-muted/35 px-3 py-2">
@@ -273,7 +270,7 @@ export default function V2MetricsPage() {
         </div>
 
         <main className="order-1 flex min-w-0 flex-col gap-3 md:gap-4 md:col-start-1 md:row-span-2 md:row-start-1 md:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle
               title={t("loadTrend.title")}
               action={t("loadTrend.viewLoad")}
@@ -330,7 +327,7 @@ export default function V2MetricsPage() {
             </div>
           </Panel>
 
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("entry.title")} t={t} />
             <div className="grid gap-2 sm:grid-cols-2">
               {metricCards.map((metric) => {
@@ -362,7 +359,7 @@ export default function V2MetricsPage() {
             </div>
           </Panel>
 
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("recentTrends.title")} t={t} />
             <div className="grid gap-2 sm:grid-cols-3">
               <div className="rounded-md bg-muted/35 p-3">

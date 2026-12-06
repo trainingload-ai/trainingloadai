@@ -1,0 +1,127 @@
+/* PC dialog chrome is shared by standard, adaptive and legacy modals. */
+@media (min-width: 1024px) {
+  .tl-dialog-content {
+    padding: 1rem;
+    gap: 1rem;
+  }
+
+  .tl-dialog-content[data-desktop-layout="workspace"] {
+    padding: 0;
+    gap: 0;
+  }
+
+  .tl-dialog-content .tl-dialog-header {
+    flex-shrink: 0;
+    min-block-size: 1.5rem;
+    margin: 0;
+    padding: 0 2rem 0 0;
+    gap: 0.5rem;
+    text-align: start;
+  }
+
+  .tl-dialog-content[data-desktop-layout="workspace"] .tl-dialog-header {
+    padding: 1rem 3.5rem 1rem 1rem;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .tl-dialog-content .tl-dialog-header > * {
+    margin-block: 0;
+  }
+
+  .tl-dialog-content .tl-dialog-title {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    text-align: start;
+  }
+
+  .tl-dialog-content .tl-dialog-close {
+    position: absolute;
+    inset: 0.75rem 0.75rem auto auto;
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    padding: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    opacity: 0.7;
+  }
+
+  .tl-dialog-content .tl-dialog-close:hover {
+    background: var(--muted);
+    opacity: 1;
+  }
+
+  .tl-dialog-content .tl-dialog-footer {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.75rem 0 0;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .tl-dialog-content[data-desktop-layout="workspace"] .tl-dialog-footer {
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  .tl-dialog-content[data-desktop-layout="workspace"] .tl-dialog-footer[data-dialog-inset="content"] {
+    padding-inline: 0;
+    padding-block-end: 0;
+  }
+
+  .tl-dialog-content .tl-dialog-footer > :where(button, a, [role="button"]),
+  .tl-dialog-content .tl-dialog-footer > [data-dialog-actions] > :where(button, a, [role="button"]) {
+    block-size: 2rem;
+    min-block-size: 2rem;
+    inline-size: auto;
+    flex: 0 0 auto;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-control);
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  /* Text controls share the PC rhythm; specialized pickers keep their own targets. */
+  .tl-dialog-content :where(
+    input:not([type]),
+    input[type="text"], input[type="search"], input[type="number"], input[type="email"],
+    input[type="password"], input[type="url"], input[type="tel"],
+    input[type="date"], input[type="time"], input[type="datetime-local"],
+    select, [data-slot="select-trigger"]
+  ):not([data-input-otp]):not([cmdk-input]):not([data-slot="command-input"]):not([data-slot="input-group-control"]) {
+    background-color: var(--card);
+    block-size: 2rem;
+    min-block-size: 2rem;
+    padding-block: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    border-radius: var(--radius-control);
+  }
+
+  .tl-dialog-content [data-slot="input-group"]:not(:has(textarea, [data-align="block-start"], [data-align="block-end"])) {
+    background-color: var(--card);
+    block-size: 2rem;
+    min-block-size: 2rem;
+    border-radius: var(--radius-control);
+  }
+
+  .tl-dialog-content [data-slot="input-group-control"]:not(textarea) {
+    background-color: transparent;
+    block-size: 100%;
+    min-block-size: 0;
+    border-radius: 0;
+  }
+
+  .tl-dialog-content textarea {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    border-radius: var(--radius-control);
+  }
+
+}

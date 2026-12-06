@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { ArrowLeft } from "lucide-react";
 import * as React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -333,63 +335,60 @@ export function ActivitiesSearchPageClient() {
   }, [isFetchingMore, isInitialLoading, isMobile, loadMore, nextPage]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 pb-3">
-      <header className="hidden items-center justify-between gap-3 pc:flex">
-        <Link
-          href="/activities"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground tablet:hidden"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t("back")}
-        </Link>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col pb-3">
+      <div className="flex flex-col gap-3">
+        <header className="hidden items-center justify-between gap-3 pc:flex">
+          <Link
+            href="/activities"
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground tablet:hidden"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            {t("back")}
+          </Link>
+        </header>
 
-      <section>
-        <div className="flex flex-wrap gap-2">
-          {quickFilters.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => {
-                const nextFilter = activeQuickFilter === item ? null : item;
-                setIsFilterSwitching(true);
-                const params = new URLSearchParams();
-                appendFilterQueryParams(params, queryModel);
-                params.delete("sportType");
-                params.delete("startDate");
-                params.delete("endDate");
-                if (nextFilter) {
-                  const mapped = quickFilterToQuery(nextFilter);
-                  if (mapped.sportType)
-                    params.set("sportType", mapped.sportType);
-                  if (mapped.startDate)
-                    params.set("startDate", mapped.startDate);
-                  if (mapped.endDate) params.set("endDate", mapped.endDate);
-                }
-                const qs = params.toString();
-                router.push(
-                  qs ? `/activities/search?${qs}` : "/activities/search",
-                );
-              }}
-              className={`cursor-pointer rounded-md px-2.5 py-1.5 text-mobile-caption pc:text-xs transition-colors ${
-                activeQuickFilter === item
-                  ? "bg-foreground text-background"
-                  : "bg-neutral-200/45 dark:bg-muted/45 text-muted-foreground hover:bg-neutral-200 dark:hover:bg-muted"
-              }`}
-            >
-              {t(`quickFilters.${item}`)}
-            </button>
-          ))}
-        </div>
-        {isFilterSwitching ? (
-          <div className="mt-2 text-mobile-caption pc:text-[11px] text-muted-foreground">
-            {t("feed.filtering")}
+        <section>
+          <div className="flex flex-wrap gap-2">
+            {quickFilters.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => {
+                  const nextFilter = activeQuickFilter === item ? null : item;
+                  setIsFilterSwitching(true);
+                  const params = new URLSearchParams();
+                  appendFilterQueryParams(params, queryModel);
+                  params.delete("sportType");
+                  params.delete("startDate");
+                  params.delete("endDate");
+                  if (nextFilter) {
+                    const mapped = quickFilterToQuery(nextFilter);
+                    if (mapped.sportType) params.set("sportType", mapped.sportType);
+                    if (mapped.startDate) params.set("startDate", mapped.startDate);
+                    if (mapped.endDate) params.set("endDate", mapped.endDate);
+                  }
+                  const qs = params.toString();
+                  router.push(qs ? `/activities/search?${qs}` : "/activities/search");
+                }}
+                className={`cursor-pointer rounded-md px-2.5 py-1.5 text-mobile-caption pc:text-xs transition-colors ${
+                  activeQuickFilter === item
+                    ? "bg-foreground text-background"
+                    : "bg-neutral-200/45 dark:bg-muted/45 text-muted-foreground hover:bg-neutral-200 dark:hover:bg-muted"
+                }`}
+              >
+                {t(`quickFilters.${item}`)}
+              </button>
+            ))}
           </div>
-        ) : null}
-      </section>
-
+          {isFilterSwitching ? (
+            <div className="mt-2 text-mobile-caption pc:text-[11px] text-muted-foreground">
+              {t("feed.filtering")}
+            </div>
+          ) : null}
+        </section>
+      </div>
       <section>
-        <div className="mb-2 flex items-center justify-between">
+        <div className={sectionHeaderClassName}>
           <h2 className="text-sm font-semibold">{t("feed.title")}</h2>
           <span className="text-mobile-caption pc:text-xs text-muted-foreground">
             {t("feed.total", { count: total })}
@@ -429,10 +428,7 @@ export function ActivitiesSearchPageClient() {
                 ))}
               </div>
             ) : (
-              <div
-                className="relative w-full"
-                style={{ height: `${virtualizer.getTotalSize()}px` }}
-              >
+              <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
                 {virtualItems.map((vi) => {
                   const activity = items[vi.index];
                   if (!activity) return null;

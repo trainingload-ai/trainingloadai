@@ -73,6 +73,7 @@ export function CoachReviewCard({ title: heading, summary, status, icon: Icon, c
         </button>
       </DialogTrigger>
       <DialogContent
+        desktopLayout="workspace"
         aria-labelledby={titleId}
         className="flex flex-col gap-0 overflow-hidden p-0 pc:max-w-3xl pc:p-0"
         onOpenAutoFocus={(event) => {
@@ -80,15 +81,15 @@ export function CoachReviewCard({ title: heading, summary, status, icon: Icon, c
           title.current?.focus();
         }}
       >
-        <DialogHeader className="shrink-0 p-4 pe-16 text-start pc:px-6 pc:pt-6">
+        <DialogHeader className="shrink-0 p-4 pe-16 text-start pc:px-4 pc:pt-6">
           <DialogTitle id={titleId} ref={title} tabIndex={-1} className="break-words outline-none">{heading}</DialogTitle>
           <DialogDescription>{summary || status}</DialogDescription>
         </DialogHeader>
-        <div tabIndex={0} role="region" aria-labelledby={titleId} className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pc:px-6">
+        <div tabIndex={0} role="region" aria-labelledby={titleId} className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pc:px-4">
           {children}
         </div>
         {footer ? (
-          <DialogFooter className="shrink-0 flex-row flex-wrap items-center justify-end border-t border-border/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pc:px-6">
+          <DialogFooter className="shrink-0 flex-row flex-wrap items-center justify-end border-t border-border/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pc:px-4">
             {typeof footer === "function" ? footer(() => setOpen(false)) : footer}
           </DialogFooter>
         ) : null}

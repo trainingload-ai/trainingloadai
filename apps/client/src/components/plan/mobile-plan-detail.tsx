@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader } from "@/components/ui/section-header";
+
 import { isOfficialPlanDraft } from "@shared/plan-calendar";
 
 import { isRollingPlan, isPlanDateNotGenerated } from "@/lib/rolling-plan";
@@ -285,14 +287,9 @@ export function MobilePlanDetailContent({
           {plan.title}
         </h1>
         {isRollingPlan(plan) ? <RollingPlanCoverage plan={plan} /> : null}
-        {plan.goal ? (
-          <p className="text-sm text-muted-foreground">{plan.goal}</p>
-        ) : null}
+        {plan.goal ? <p className="text-sm text-muted-foreground">{plan.goal}</p> : null}
         {plan.description && plan.description !== plan.goal ? (
-          <ExpandablePlanDescription
-            key={plan.id}
-            description={plan.description}
-          />
+          <ExpandablePlanDescription key={plan.id} description={plan.description} />
         ) : null}
       </section>
 
@@ -308,89 +305,75 @@ export function MobilePlanDetailContent({
                 })
           }
         />
-        <PlanMetric
-          label={t("execution.incomplete")}
-          value={String(execution.incomplete)}
-        />
-        <PlanMetric
-          label={plansT("stats.completed")}
-          value={String(doneCount)}
-        />
+        <PlanMetric label={t("execution.incomplete")} value={String(execution.incomplete)} />
+        <PlanMetric label={plansT("stats.completed")} value={String(doneCount)} />
         <PlanMetric label={mobileT("openSessions")} value={String(openCount)} />
       </section>
 
       {!isRollingPlan(plan) ? <MobilePlanLoadChart plan={plan} /> : null}
 
-      <section className="space-y-2">
-        <h2 className="px-1 text-sm font-semibold text-foreground">
-          {mobileT("training")}
-        </h2>
-        {workouts.length === 0 ? (
-          <div className="rounded-surface bg-neutral-100 px-3 py-4 text-sm text-muted-foreground dark:bg-muted/45">
-            {t("weekBreakdown.emptyPlanTitle")}
-          </div>
-        ) : isRollingPlan(plan) && plan.status === "DRAFT" ? (
-          workouts.map((workout) => (
-            <MobilePlanWorkoutRow
-              key={workout.id}
-              plan={plan}
-              workout={workout}
-              onClick={onWorkoutClick}
-              emptyTitle={mobileT("plannedWorkout")}
-              emptyDetail={mobileT("noPlannedWorkout")}
-            />
-          ))
-        ) : (
-          <div className="space-y-2">
-            <MobilePlanWorkoutRow
-              plan={plan}
-              workout={currentWorkout}
-              emptyTitle={
-                todayNotGenerated
-                  ? rollingT("notGenerated")
-                  : mobileT("restDay")
-              }
-              emptyDetail={
-                todayNotGenerated
-                  ? rollingT("notGenerated")
-                  : mobileT("noPlannedWorkout")
-              }
-              onClick={onWorkoutClick}
-            />
-            <MobilePlanWorkoutRow
-              plan={plan}
-              workout={nextWorkout}
-              emptyTitle={mobileT("noOpenSession")}
-              emptyDetail={mobileT("noOpenSession")}
-              onClick={onWorkoutClick}
-            />
-            {expanded
-              ? additionalWorkouts.map((workout) => (
-                  <MobilePlanWorkoutRow
-                    key={workout.id}
-                    plan={plan}
-                    workout={workout}
-                    onClick={onWorkoutClick}
-                    emptyTitle={mobileT("plannedWorkout")}
-                    emptyDetail={
-                      todayNotGenerated
-                        ? rollingT("notGenerated")
-                        : mobileT("noPlannedWorkout")
-                    }
-                  />
-                ))
-              : null}
-            {!expanded && additionalWorkouts.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setExpanded(true)}
-                className="min-h-11 w-full rounded-control-lg bg-neutral-100 px-4 text-sm font-semibold text-emerald-600 active:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45 dark:text-emerald-400"
-              >
-                {mobileT("showAll")}
-              </button>
-            ) : null}
-          </div>
-        )}
+      <section className="">
+        <SectionHeader title={mobileT("training")} className="px-1" />
+        <div className="space-y-2">
+          {workouts.length === 0 ? (
+            <div className="rounded-surface bg-neutral-100 px-3 py-4 text-sm text-muted-foreground dark:bg-muted/45">
+              {t("weekBreakdown.emptyPlanTitle")}
+            </div>
+          ) : isRollingPlan(plan) && plan.status === "DRAFT" ? (
+            workouts.map((workout) => (
+              <MobilePlanWorkoutRow
+                key={workout.id}
+                plan={plan}
+                workout={workout}
+                onClick={onWorkoutClick}
+                emptyTitle={mobileT("plannedWorkout")}
+                emptyDetail={mobileT("noPlannedWorkout")}
+              />
+            ))
+          ) : (
+            <div className="space-y-2">
+              <MobilePlanWorkoutRow
+                plan={plan}
+                workout={currentWorkout}
+                emptyTitle={todayNotGenerated ? rollingT("notGenerated") : mobileT("restDay")}
+                emptyDetail={
+                  todayNotGenerated ? rollingT("notGenerated") : mobileT("noPlannedWorkout")
+                }
+                onClick={onWorkoutClick}
+              />
+              <MobilePlanWorkoutRow
+                plan={plan}
+                workout={nextWorkout}
+                emptyTitle={mobileT("noOpenSession")}
+                emptyDetail={mobileT("noOpenSession")}
+                onClick={onWorkoutClick}
+              />
+              {expanded
+                ? additionalWorkouts.map((workout) => (
+                    <MobilePlanWorkoutRow
+                      key={workout.id}
+                      plan={plan}
+                      workout={workout}
+                      onClick={onWorkoutClick}
+                      emptyTitle={mobileT("plannedWorkout")}
+                      emptyDetail={
+                        todayNotGenerated ? rollingT("notGenerated") : mobileT("noPlannedWorkout")
+                      }
+                    />
+                  ))
+                : null}
+              {!expanded && additionalWorkouts.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setExpanded(true)}
+                  className="min-h-11 w-full rounded-control-lg bg-neutral-100 px-4 text-sm font-semibold text-emerald-600 active:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45 dark:text-emerald-400"
+                >
+                  {mobileT("showAll")}
+                </button>
+              ) : null}
+            </div>
+          )}
+        </div>
       </section>
       <RollingPlanMonthDirection plan={plan} />
       <RollingPlanAutomation plan={plan} />
@@ -688,9 +671,8 @@ export function MobilePlanDetailSheet({
           }
           fullScreen
           backgroundVariant={viewingWorkout ? "grouped" : "default"}
-          contentClassName={
-            viewingWorkout ? "flex overflow-hidden p-0" : undefined
-          }
+          contentPadding={viewingWorkout ? "none" : "default"}
+          contentClassName={viewingWorkout ? "flex overflow-hidden" : undefined}
         >
           {content}
         </MobileSheet>

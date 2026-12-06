@@ -1,4 +1,7 @@
 "use client";
+
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 
@@ -241,34 +244,41 @@ export function MobileZonesPanel() {
 
   return (
     <>
-      <div className="space-y-4">
-        <div className="grid h-9 grid-cols-3 rounded-lg bg-muted p-0.5 text-mobile-control">
-          {(["POWER", "HEART_RATE", "PACE"] as ZoneType[]).map((value) => (
-            <button key={value} type="button" onClick={() => changeWithGuard(() => setZoneType(value))} className={cn("rounded-xs", zoneType === value && "bg-background font-medium shadow-sm")}>{value === "POWER" ? t("power") : value === "HEART_RATE" ? t("heartRate") : t("pace")}</button>
-          ))}
+      <div>
+        <div className="flex flex-col space-y-4">
+          <div className="grid h-9 grid-cols-3 rounded-lg bg-muted p-0.5 text-mobile-control">
+            {(["POWER", "HEART_RATE", "PACE"] as ZoneType[]).map((value) => (
+              <button key={value} type="button" onClick={() => changeWithGuard(() => setZoneType(value))} className={cn("rounded-xs", zoneType === value && "bg-background font-medium shadow-sm")}>{value === "POWER" ? t("power") : value === "HEART_RATE" ? t("heartRate") : t("pace")}</button>
+            ))}
+          </div>
         </div>
-
-        <section className="space-y-2">
-          <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.benchmarkSection}</h2>
+        <section>
+          <header className={`${sectionHeaderClassName} px-1`}>
+            <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.benchmarkSection}</h2>
+          </header>
           <MobileGroupedList>
             <button type="button" onClick={() => setSelector("sport")} className="flex min-h-[50px] w-full items-center border-b border-border/60 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.sport}</span><span className="text-mobile-body text-muted-foreground">{sportLabel(sport)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
             <button type="button" onClick={() => setSelector("benchmark")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.benchmark}</span><span className="text-mobile-body text-muted-foreground">{benchmarkLabel(benchmark)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
           </MobileGroupedList>
         </section>
-
-        <section className="space-y-2">
-          <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.ranges}</h2>
-          <div className="flex items-center gap-2 px-3 text-mobile-caption font-medium text-muted-foreground">
-            <span className="w-8 text-center">{labels.order}</span><span className="w-7 text-center">{labels.color}</span><span className="flex-1">{labels.name}</span><span className="w-[46px] text-right">{labels.min}</span><span className="w-[46px] text-right">{labels.max}</span><span className="w-[13px]" />
-          </div>
-          <MobileGroupedList>
-            {rows.map((row, index) => <ZoneRowItem key={row.id} row={row} index={index} description={description} deleteLabel={labels.delete} onEdit={() => setEditingId(row.id)} onDelete={() => setRows((current) => current.filter((item) => item.id !== row.id))} onMove={moveRow} />)}
-          </MobileGroupedList>
-          <button type="button" onClick={addRow} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-control-lg bg-card text-mobile-subtitle font-medium active:bg-muted"><PlusCircle className="size-[18px] text-muted-foreground" />{labels.add}</button>
+        <section>
+          <header className={`${sectionHeaderClassName} px-1`}>
+            <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.ranges}</h2>
+          </header>
+          <div className="flex flex-col space-y-2">
+            <div className="flex items-center gap-2 px-3 text-mobile-caption font-medium text-muted-foreground">
+              <span className="w-8 text-center">{labels.order}</span><span className="w-7 text-center">{labels.color}</span><span className="flex-1">{labels.name}</span><span className="w-[46px] text-right">{labels.min}</span><span className="w-[46px] text-right">{labels.max}</span><span className="w-[13px]" />
+            </div>
+            <MobileGroupedList>
+              {rows.map((row, index) => <ZoneRowItem key={row.id} row={row} index={index} description={description} deleteLabel={labels.delete} onEdit={() => setEditingId(row.id)} onDelete={() => setRows((current) => current.filter((item) => item.id !== row.id))} onMove={moveRow} />)}
+            </MobileGroupedList>
+            <button type="button" onClick={addRow} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-control-lg bg-card text-mobile-subtitle font-medium active:bg-muted"><PlusCircle className="size-[18px] text-muted-foreground" />{labels.add}</button>
+                    </div>
         </section>
-
-        <p className="px-1 text-mobile-control leading-5 text-muted-foreground">{labels.hint}</p>
-        <button type="button" disabled={!dirty || update.isPending} onClick={() => void saveZones()} className="min-h-12 w-full rounded-control-lg bg-zinc-200 text-mobile-subtitle font-semibold text-zinc-800 disabled:opacity-45 dark:bg-zinc-700 dark:text-zinc-100">{update.isPending ? labels.saving : labels.save}</button>
+        <div className="flex flex-col space-y-4 mt-4">
+          <p className="px-1 text-mobile-control leading-5 text-muted-foreground">{labels.hint}</p>
+          <button type="button" disabled={!dirty || update.isPending} onClick={() => void saveZones()} className="min-h-12 w-full rounded-control-lg bg-zinc-200 text-mobile-subtitle font-semibold text-zinc-800 disabled:opacity-45 dark:bg-zinc-700 dark:text-zinc-100">{update.isPending ? labels.saving : labels.save}</button>
+        </div>
       </div>
 
       <MobileSheet

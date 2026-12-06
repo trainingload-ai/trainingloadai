@@ -6,6 +6,7 @@ import { XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
+import { dialogChrome as chrome } from "./dialog-chrome";
 
 function Dialog({
   ...props
@@ -52,10 +53,12 @@ function DialogContent({
   children,
   showCloseButton = true,
   showFallbackTitle = true,
+  desktopLayout = "default",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
   showFallbackTitle?: boolean;
+  desktopLayout?: "default" | "workspace";
 }) {
   const t = useTranslations("SharedUI");
 
@@ -64,10 +67,12 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-desktop-layout={desktopLayout}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 grid max-h-[96dvh] w-full max-w-none translate-x-0 translate-y-0 gap-4 overflow-y-auto overscroll-contain rounded-t-overlay border border-border/70 border-b-0 bg-card/95 p-4 text-card-foreground shadow-lg backdrop-blur-xl duration-300",
+          "fixed inset-x-0 bottom-0 z-50 grid max-h-[96dvh] w-full max-w-none translate-x-0 translate-y-0 gap-4 overflow-y-auto overscroll-contain rounded-t-overlay border border-border/70 border-b-0 bg-background p-4 text-foreground shadow-lg duration-300",
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-          "pc:left-[50%] pc:top-[50%] pc:bottom-auto pc:max-h-[85vh] pc:max-w-lg pc:translate-x-[-50%] pc:translate-y-[-50%] pc:rounded-overlay pc:border pc:p-6 pc:duration-200 pc:data-[state=closed]:zoom-out-95 pc:data-[state=open]:zoom-in-95",
+          "pc:left-[50%] pc:top-[50%] pc:bottom-auto pc:max-h-[85vh] pc:max-w-lg pc:translate-x-[-50%] pc:translate-y-[-50%] pc:rounded-overlay pc:border pc:p-4 pc:duration-200 pc:data-[state=closed]:zoom-out-95 pc:data-[state=open]:zoom-in-95",
+          chrome.content,
           className,
         )}
         {...props}
@@ -79,12 +84,8 @@ function DialogContent({
         )}
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-muted opacity-100 ring-offset-background transition-opacity hover:bg-muted/80 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none pc:right-4 pc:top-4 pc:size-auto pc:rounded-xs pc:bg-transparent pc:opacity-70 pc:hover:opacity-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px] pc:[&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon />
-            <span className="sr-only">{t("close")}</span>
+          <DialogPrimitive.Close asChild>
+            <DialogDismissButton />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -92,11 +93,30 @@ function DialogContent({
   );
 }
 
+function DialogDismissButton({ className, children, ...props }: React.ComponentProps<"button">) {
+  const t = useTranslations("SharedUI");
+  return (
+    <button
+      type="button"
+      data-slot="dialog-close"
+      className={cn(
+        "absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-muted ring-offset-background transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none pc:right-3 pc:top-3 pc:size-8 pc:rounded-control pc:bg-transparent pc:text-muted-foreground pc:hover:bg-muted",
+        chrome.close,
+        className,
+      )}
+      {...props}
+    >
+      {children ?? <XIcon aria-hidden="true" className="size-4" />}
+      <span className="sr-only">{t("close")}</span>
+    </button>
+  );
+}
+
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn("flex flex-col gap-2 text-center sm:text-left", chrome.header, className)}
       {...props}
     />
   );
@@ -108,6 +128,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="dialog-footer"
       className={cn(
         "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        chrome.footer,
         className,
       )}
       {...props}
@@ -122,7 +143,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-base leading-none font-semibold", className)}
+      className={cn("text-base leading-none font-semibold", chrome.title, className)}
       {...props}
     />
   );
@@ -146,6 +167,7 @@ export {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogDismissButton,
   DialogFooter,
   DialogHeader,
   DialogOverlay,

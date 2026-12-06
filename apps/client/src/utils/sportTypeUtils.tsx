@@ -32,6 +32,10 @@ export function getSportTypeIcon(
       return <PersonSimpleBikeIcon weight="fill" {...iconProps} />;
     case "SWIM":
       return <PersonSimpleSwimIcon weight="fill" {...iconProps} />;
+    case "STRENGTH":
+      return <BarbellIcon weight="fill" {...iconProps} />;
+    case "STRETCHING":
+      return <PersonSimpleTaiChiIcon weight="fill" {...iconProps} />;
     case "UNKNOWN":
     default:
       return <QuestionIcon {...iconProps} />;
@@ -58,6 +62,10 @@ export function getSportTypeColor(
       return "text-blue-600 bg-blue-50 border-blue-200 dark:text-blue-400 dark:bg-blue-900/20 dark:border-blue-800";
     case "SWIM":
       return "text-cyan-600 bg-cyan-50 border-cyan-200 dark:text-cyan-400 dark:bg-cyan-900/20 dark:border-cyan-800";
+    case "STRENGTH":
+      return "text-orange-600 bg-orange-50 border-orange-200 dark:text-orange-400 dark:bg-orange-900/20 dark:border-orange-800";
+    case "STRETCHING":
+      return "text-violet-600 bg-violet-50 border-violet-200 dark:text-violet-400 dark:bg-violet-900/20 dark:border-violet-800";
     case "UNKNOWN":
     default:
       return "text-gray-600 bg-gray-50 border-gray-200 dark:text-gray-400 dark:bg-gray-900/20 dark:border-gray-800";

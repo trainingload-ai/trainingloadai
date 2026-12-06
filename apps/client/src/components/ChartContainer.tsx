@@ -1,3 +1,4 @@
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import CardLoader from "@/components/ui/CardLoader";
@@ -61,9 +62,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
         <CardContent
           className={cn(
             "flex flex-col",
-            activityDetailAppearance
-              ? "relative gap-0 p-0"
-              : "gap-1.5 p-1.5 md:gap-2 md:p-2",
+            activityDetailAppearance ? "relative gap-0 p-0" : "gap-1.5 p-1.5 md:max-pc:gap-2 md:p-2 pc:gap-0 pc:p-3",
           )}
         >
           {isLoading && <CardLoader />}
@@ -73,7 +72,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
                 "flex items-center justify-between gap-2",
                 activityDetailAppearance
                   ? "pointer-events-none absolute inset-x-2 top-2 z-20"
-                  : "min-h-6 px-1 md:min-h-7 md:px-0",
+                  : cn(sectionHeaderInsetClassName, "px-1 md:px-0"),
               )}
             >
               {title || titleIcon || !activityDetailAppearance ? (
@@ -88,9 +87,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
                     <div
                       className="hidden h-6 w-6 shrink-0 items-center justify-center rounded-md md:flex"
                       style={{
-                        backgroundColor: accentColor
-                          ? `${accentColor}14`
-                          : undefined,
+                        backgroundColor: accentColor ? `${accentColor}14` : undefined,
                         color: accentColor,
                       }}
                     >
@@ -124,9 +121,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
                   )}
                 >
                   {infoContent ? (
-                    <div className="flex items-center justify-center">
-                      {infoContent}
-                    </div>
+                    <div className="flex items-center justify-center">{infoContent}</div>
                   ) : null}
                   {tools ? (
                     <div

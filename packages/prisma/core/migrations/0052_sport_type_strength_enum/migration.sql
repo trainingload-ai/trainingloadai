@@ -1,0 +1,3 @@
+ALTER TYPE "enum_sport_type" ADD VALUE IF NOT EXISTS 'STRENGTH';
+ALTER TYPE "enum_strength_set_type" ADD VALUE IF NOT EXISTS 'FAILURE';
+ALTER TYPE "enum_strength_set_type" ADD VALUE IF NOT EXISTS 'DROP';

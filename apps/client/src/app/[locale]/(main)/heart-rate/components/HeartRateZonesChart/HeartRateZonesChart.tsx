@@ -140,7 +140,7 @@ export function HeartRateZonesChart({
   if (error || chartData.length === 0) {
     return (
       <ChartContainer
-        appearance="mobile-soft"
+        appearance="soft"
         title={tPage("charts.zoneDistribution.title")}
         isLoading={isLoading}
       >
@@ -153,7 +153,7 @@ export function HeartRateZonesChart({
 
   return (
     <ChartContainer
-      appearance="mobile-soft"
+      appearance="soft"
       title={tPage("charts.zoneDistribution.title")}
       isLoading={isLoading}
     >

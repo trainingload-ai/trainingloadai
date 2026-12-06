@@ -1,4 +1,5 @@
 "use client";
+import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { palette as tokenPalette, visualColors as tokenVisual } from '@trainingloadai/design-tokens/colors';
 
 
@@ -198,17 +199,11 @@ export function PlanCycleProgressChart({
   }, [selectedKey, data.length]);
 
   return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      className={cn("flex flex-col gap-2 tabular-nums", className)}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+    <div role="group" aria-label={ariaLabel} className={cn("flex flex-col tabular-nums", className)}>
+      <div className={cn(sectionHeaderClassName, "flex-wrap gap-x-4 gap-y-1.5")}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <h2 className="text-sm font-semibold text-foreground">{ariaLabel}</h2>
-          <span>
-            {tSummary("completionHint", { done: totals.completed, total })}
-          </span>
+          <span>{tSummary("completionHint", { done: totals.completed, total })}</span>
           {currentPoint && (
             <button
               type="button"
@@ -220,10 +215,11 @@ export function PlanCycleProgressChart({
                 aria-hidden="true"
                 className="size-1.5 rounded-full bg-palette-violet-600 dark:bg-palette-violet-400"
               />
-              {currentPositionLabel ?? t("currentPosition", {
-                current: currentPoint.selectionKey,
-                total: data.length,
-              })}
+              {currentPositionLabel ??
+                t("currentPosition", {
+                  current: currentPoint.selectionKey,
+                  total: data.length,
+                })}
             </button>
           )}
         </div>
@@ -241,9 +237,7 @@ export function PlanCycleProgressChart({
           <span className="ml-auto hidden sm:inline">{t("sessionsUnit")}</span>
         </div>
         <div ref={viewportRef} className="overflow-x-auto overscroll-x-contain">
-          <div
-            style={{ minWidth: Math.max(280, data.length * weekWidth + 56) }}
-          >
+          <div style={{ minWidth: Math.max(280, data.length * weekWidth + 56) }}>
             <ChartContainer
               config={config}
               className="aspect-auto h-[128px] w-full rounded-none bg-transparent dark:bg-transparent [&_.recharts-wrapper]:cursor-pointer"
@@ -251,9 +245,7 @@ export function PlanCycleProgressChart({
               <BarChart
                 data={data.map((point) => ({
                   ...point,
-                  ...Object.fromEntries(
-                    STATUSES.map((status) => [status, point[status] ?? 0]),
-                  ),
+                  ...Object.fromEntries(STATUSES.map((status) => [status, point[status] ?? 0])),
                 }))}
                 margin={{ top: 12, right: 8, bottom: 1, left: 12 }}
                 maxBarSize={22}
@@ -265,18 +257,8 @@ export function PlanCycleProgressChart({
                 }}
               >
                 <defs>
-                  <pattern
-                    id={patternId}
-                    width="6"
-                    height="6"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <rect
-                      width="6"
-                      height="6"
-                      fill="var(--color-missed)"
-                      fillOpacity={0.1}
-                    />
+                  <pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse">
+                    <rect width="6" height="6" fill="var(--color-missed)" fillOpacity={0.1} />
                     <path
                       d="M-1 1L1-1 M0 6L6 0 M5 7L7 5"
                       stroke="var(--color-missed)"
@@ -304,9 +286,7 @@ export function PlanCycleProgressChart({
                     fillOpacity: 0.04,
                   }}
                   content={({ active, payload }) => {
-                    const point = payload?.[0]?.payload as
-                      | PlanCycleProgressChartPoint
-                      | undefined;
+                    const point = payload?.[0]?.payload as PlanCycleProgressChartPoint | undefined;
                     if (!active || !point) return null;
                     return (
                       <div className="min-w-36 rounded-lg border border-border/60 bg-background px-3 py-2.5 text-xs shadow-sm">
@@ -319,20 +299,13 @@ export function PlanCycleProgressChart({
                           )}
                         </div>
                         <div className="space-y-1.5">
-                          {STATUSES.filter(
-                            (status) => (point[status] ?? 0) > 0,
-                          ).map((status) => (
-                            <div
-                              key={status}
-                              className="flex items-center justify-between gap-6"
-                            >
+                          {STATUSES.filter((status) => (point[status] ?? 0) > 0).map((status) => (
+                            <div key={status} className="flex items-center justify-between gap-6">
                               <span className="inline-flex items-center gap-2 text-muted-foreground">
                                 <StatusSwatch status={status} />
                                 {labels[status]}
                               </span>
-                              <span className="font-medium">
-                                {point[status]}
-                              </span>
+                              <span className="font-medium">{point[status]}</span>
                             </div>
                           ))}
                         </div>
@@ -365,11 +338,7 @@ export function PlanCycleProgressChart({
                           y={y}
                           width={width}
                           height={height}
-                          fill={
-                            status === "missed"
-                              ? `url(#${patternId})`
-                              : `var(--color-${status})`
-                          }
+                          fill={status === "missed" ? `url(#${patternId})` : `var(--color-${status})`}
                           fillOpacity={STATUS_STYLE[status].opacity}
                           stroke={`var(--color-${status})`}
                           strokeOpacity={0.25}

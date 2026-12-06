@@ -1,3 +1,5 @@
+import { strengthActivitySessionHashId } from '../../../../../packages/shared/strength-activity';
+import { createHash } from 'node:crypto';
 import {
   Injectable,
   Logger,
@@ -16,6 +18,7 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { WorkoutPersistenceService } from '@/api/plan/workout-persistence.service';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
+import { PlanLinkMatcherService } from '@/api/plan/plan-link-matcher.service';
 import { summarizeStrengthWorkout } from '@/api/workout/strength/strength-dsl';
 import { generateRandomDights } from '@/utils';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
@@ -41,6 +44,7 @@ import type {
   AddActivityStrengthExerciseDto,
   CompleteActivityStrengthSetDto,
   FinishStrengthActivityDto,
+  LogStrengthActivityDto,
   ReplaceActivityStrengthDto,
   StartStrengthActivityDto,
   StrengthActualLoadDto,
@@ -61,7 +65,288 @@ export class StrengthActivityService {
     private readonly prisma: PrismaService,
     private readonly workoutPersistence: WorkoutPersistenceService,
     private readonly planQuery: PlanQueryService,
+    private readonly planLinkMatcher: PlanLinkMatcherService,
   ) {}
+
+  /**
+   * Atomically log a completed strength activity (retrospective web entry).
+   * Optionally links and completes a planned or independent STRENGTH workout.
+   */
+  async log(userId: string, input: LogStrengthActivityDto) {
+    const startedAt = this.parseSessionDate(input.startedAt);
+    if (!startedAt) {
+      throw new UnprocessableEntityException('Invalid startedAt timestamp');
+    }
+    const durationSeconds = Math.round(Number(input.durationSeconds));
+    if (
+      !Number.isFinite(durationSeconds) ||
+      durationSeconds <= 0 ||
+      durationSeconds > 86_400
+    ) {
+      throw new UnprocessableEntityException('Invalid durationSeconds');
+    }
+    const exercisesInput = input.exercises ?? [];
+    this.validateExercises(exercisesInput);
+
+    const planId = input.planId?.trim() || null;
+    const workoutId = input.workoutId?.trim() || null;
+    if (planId && !workoutId) {
+      throw new UnprocessableEntityException(
+        'workoutId is required when planId is provided',
+      );
+    }
+
+    // A stable, owner-scoped Activity identity makes retrying an offline upload safe.
+    const uploadHashId = input.clientSessionId
+      ? await strengthActivitySessionHashId(userId, input.clientSessionId, value => createHash('sha256').update(value).digest('hex'))
+      : null;
+    const finishedAt = input.finishedAt
+      ? this.parseSessionDate(input.finishedAt)
+      : new Date(startedAt.getTime() + durationSeconds * 1000);
+    if (!finishedAt || finishedAt.getTime() < startedAt.getTime()) {
+      throw new UnprocessableEntityException('Invalid finishedAt timestamp');
+    }
+    const elapsedSeconds = Math.max(
+      durationSeconds,
+      Math.round((finishedAt.getTime() - startedAt.getTime()) / 1000),
+    );
+    const result = await this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      if (uploadHashId) {
+        const existing = await tx.activity.findFirst({
+          where: { hashId: uploadHashId, userId },
+          select: {
+            id: true,
+            hashId: true,
+            timerTime: true,
+            endTime: true,
+            planWorkoutLinks: {
+              where: { role: 'PRIMARY', unlinkedAt: null },
+              select: { planWorkoutId: true },
+              take: 1,
+            },
+          },
+        });
+        if (existing)
+          return {
+            activityId: existing.id,
+            activityHashId: existing.hashId,
+            workoutId: existing.planWorkoutLinks[0]?.planWorkoutId ?? null,
+            durationSeconds: existing.timerTime ?? durationSeconds,
+            finishedAt: (existing.endTime ?? finishedAt).toISOString(),
+          };
+      }
+
+      let linkedWorkout: {
+        id: string;
+        planId: string | null;
+        name: string | null;
+        notes: string | null;
+        revision: number;
+        status: string;
+      } | null = null;
+      let plannedStructure: StrengthWorkoutIrV1 | undefined;
+
+      if (workoutId) {
+        const workout = await this.planQuery.findWorkout(
+          {
+            where: {
+              id: workoutId,
+              userId,
+              ...(planId ? { planId } : {}),
+            },
+            include: {
+              plan: { select: { id: true, status: true } },
+              strengthExercises: {
+                orderBy: { orderIndex: 'asc' },
+                include: { setGroups: { orderBy: { orderIndex: 'asc' } } },
+              },
+            },
+          },
+          tx,
+        );
+        if (!workout || workout.structureKind !== 'STRENGTH') {
+          this.throwWorkoutNotFound();
+        }
+        if (workout.plan && workout.plan.status !== 'ACTIVE') {
+          throw new UnprocessableEntityException(
+            'Only a workout in an active plan can be logged',
+          );
+        }
+        const existingLink = await this.planQuery.findLink(
+          {
+            where: {
+              planWorkoutId: workout.id,
+              role: 'PRIMARY',
+              unlinkedAt: null,
+            },
+            select: { id: true },
+          },
+          tx,
+        );
+        if (existingLink) {
+          throw new UnprocessableEntityException(
+            'This strength workout is already linked to an activity',
+          );
+        }
+        linkedWorkout = {
+          id: workout.id,
+          planId: workout.planId ?? null,
+          name: workout.name ?? null,
+          notes: workout.notes ?? null,
+          revision: workout.revision,
+          status: workout.status,
+        };
+        plannedStructure = this.workoutPersistence.buildStrengthStructure(
+          workout.strengthExercises,
+          {
+            durationSeconds: workout.plannedDurationSeconds,
+            plannedSessionRpe: workout.plannedSessionRpe,
+          },
+        );
+      }
+
+      // Local sessions already retain exact imported group IDs. Added exercises
+      // must never acquire a prescription merely by occupying the same index.
+      const normalizedExercises = input.clientSessionId
+        ? exercisesInput
+        : this.attachPlannedSetGroupIds(exercisesInput, plannedStructure);
+      await this.assertPlannedSetGroupsOwned(
+        userId,
+        normalizedExercises.flatMap((exercise) =>
+          exercise.sets
+            .map((set) => set.plannedSetGroupId)
+            .filter((id): id is string => Boolean(id)),
+        ),
+        tx,
+      );
+
+      const activity = await tx.activity.create({
+        data: {
+          hashId: uploadHashId ?? generateRandomDights(),
+          userId,
+          activityName:
+            input.activityName?.trim() ||
+            linkedWorkout?.name?.trim() ||
+            'Strength Training',
+          description:
+            input.description?.trim() || linkedWorkout?.notes?.trim() || null,
+          sportType: SportType.STRENGTH,
+          sportDefinitionCode: 'STRENGTH_TRAINING',
+          timestamp: startedAt,
+          startTime: startedAt,
+          endTime: finishedAt,
+          timerTime: durationSeconds,
+          elapsedTime: elapsedSeconds,
+          timezone: input.timezone?.trim() || null,
+          ...(input.sessionRpe != null ? { sessionRpe: input.sessionRpe } : {}),
+          status: ActivityStatus.FINISHED,
+          processingStatus: ActivityProcessingStatus.ANALYZING,
+          processingUpdatedAt: finishedAt,
+          readyAt: null,
+        },
+      });
+
+      for (const [orderIndex, exercise] of normalizedExercises.entries()) {
+        const createdExercise = await tx.activityStrengthExercise.create({
+          data: {
+            activityId: activity.id,
+            orderIndex,
+            exerciseCode: exercise.exerciseCode?.trim() || null,
+            name: exercise.name.trim(),
+            equipmentCode: exercise.equipmentCode?.trim() || null,
+            notes: exercise.notes?.trim() || null,
+          },
+        });
+        for (const [setPos, set] of exercise.sets.entries()) {
+          await tx.activityStrengthSet.create({
+            data: {
+              exerciseId: createdExercise.id,
+              plannedSetGroupId: set.plannedSetGroupId ?? null,
+              setIndex: Number.isInteger(set.setIndex) ? set.setIndex : setPos,
+              sourceSequenceIndex: set.sourceSequenceIndex ?? null,
+              setType: set.setType,
+              completedReps: set.completedReps ?? null,
+              completedDurationSeconds: set.completedDurationSeconds ?? null,
+              startedAt: this.parseSessionDate(set.startedAt),
+              restAfterSeconds: set.restAfterSeconds ?? null,
+              ...strengthLoadToColumns(set.load as StrengthLoadV1),
+              actualRpe: set.actualRpe ?? null,
+              actualRir: set.actualRir ?? null,
+              completedAt:
+                this.parseCompletedAt(set.completedAt) ??
+                (set.completedReps != null ||
+                set.completedDurationSeconds != null
+                  ? finishedAt
+                  : null),
+              source: set.source ?? 'MANUAL',
+            } satisfies Prisma.ActivityStrengthSetUncheckedCreateInput,
+          });
+        }
+      }
+
+      if (linkedWorkout) {
+        await this.planQuery.createLink(
+          {
+            data: {
+              planId: linkedWorkout.planId,
+              planWorkoutId: linkedWorkout.id,
+              activityId: activity.id,
+              source: 'MANUAL',
+              role: 'PRIMARY',
+              autoMarkedWorkoutDone: true,
+            },
+          },
+          tx,
+        );
+        await this.planQuery.updateWorkout(
+          {
+            where: {
+              id: linkedWorkout.id,
+              revision: linkedWorkout.revision,
+            },
+            data: {
+              status: 'DONE',
+              completedAt: finishedAt,
+              skippedAt: null,
+              revision: { increment: 1 },
+            },
+          },
+          tx,
+        );
+      }
+
+      await createActivityInputReplayJob(tx, {
+        userId,
+        effectiveFrom: startedAt,
+        includeActivityIds: [activity.id],
+        triggerSource: 'strength_activity_logged',
+        affectedPipelines: ['TRAINING_LOAD', 'PMC'],
+      });
+
+      return {
+        activityId: activity.id,
+        activityHashId: activity.hashId,
+        workoutId: linkedWorkout?.id ?? null,
+        durationSeconds,
+        finishedAt: finishedAt.toISOString(),
+      };
+    });
+
+    if (!result.workoutId) {
+      await this.planLinkMatcher
+        .tryAutoLinkForActivity(result.activityId)
+        .catch((error) => {
+          this.logger.warn(
+            `Auto-link after manual strength log failed activityId=${result.activityId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+    }
+
+    return result;
+  }
 
   /**
    * 开始力量会话。planId 与 workoutId 必须成对出现：都有走计划练，都没有走自由练。
@@ -150,7 +435,7 @@ export class StrengthActivityService {
             userId,
             activityName: workout.name?.trim() || 'Strength Training',
             description: workout.notes?.trim() || null,
-            sportType: SportType.UNKNOWN,
+            sportType: SportType.STRENGTH,
             sportDefinitionCode: 'STRENGTH_TRAINING',
             timestamp: startedAt,
             startTime: startedAt,
@@ -240,7 +525,7 @@ export class StrengthActivityService {
         hashId: generateRandomDights(),
         userId,
         activityName: 'Strength Training',
-        sportType: SportType.UNKNOWN,
+        sportType: SportType.STRENGTH,
         sportDefinitionCode: 'STRENGTH_TRAINING',
         timestamp: startedAt,
         startTime: startedAt,
@@ -807,7 +1092,7 @@ export class StrengthActivityService {
         setCount += 1;
         if (!set.completedAt) continue;
         completedSetCount += 1;
-        if (set.setType !== 'WORK') continue;
+        if (set.setType === 'WARMUP') continue;
         workingSetCount += 1;
         const reps = Math.max(0, Number(set.completedReps ?? 0));
         completedReps += reps;
@@ -885,7 +1170,7 @@ export class StrengthActivityService {
       exerciseCode?: string | null;
       sets: Array<{
         setIndex: number;
-        setType: 'WORK' | 'WARMUP';
+        setType: 'WORK' | 'WARMUP' | 'FAILURE' | 'DROP';
         plannedSetGroupId?: string | null;
       }>;
     },
@@ -915,7 +1200,11 @@ export class StrengthActivityService {
       orderedSets.forEach((set) => {
         const matchingOffset = expandedGroups
           .slice(groupCursor)
-          .findIndex((group) => group.setType === set.setType);
+          .findIndex(
+            (group) =>
+              group.setType === set.setType ||
+              (group.setType === 'WORK' && set.setType !== 'WARMUP'),
+          );
         if (matchingOffset < 0) return;
         const groupIndex = groupCursor + matchingOffset;
         const group = expandedGroups[groupIndex];

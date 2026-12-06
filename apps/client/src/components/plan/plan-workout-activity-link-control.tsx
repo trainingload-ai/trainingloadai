@@ -3,7 +3,15 @@
 import { useGuestAccessText } from "@deployment/managed-ui";
 
 import * as React from "react";
-import { Check, Link2, Link2Off, Loader2 } from "lucide-react";
+import {
+  Activity,
+  Check,
+  ChevronLeft,
+  Link2,
+  Link2Off,
+  Loader2,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -17,6 +25,7 @@ import {
   type V2ActivityListItem,
 } from "@/api/v2-activities";
 import { Button } from "@/components/ui/button";
+import { MobileSheetNavigationContext } from "@/components/mobile-app/components/mobile-sheet-navigation";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +54,13 @@ function primaryLink(workoutLinks: PlanWorkoutLink[] | undefined) {
   return workoutLinks?.find((l) => l.role === "PRIMARY" && !l.unlinkedAt);
 }
 
+export type WorkoutActivityLinkSource = {
+  workoutId: string;
+  sportType: PlanSportType | string;
+  scheduledDateKey: string | null;
+  links?: PlanWorkoutLink[];
+};
+
 export function PlanWorkoutActivityLinkControl({
   workoutId,
   sportType,
@@ -53,38 +69,58 @@ export function PlanWorkoutActivityLinkControl({
   compact,
   buttonSize,
   mobileAction,
-}: {
-  workoutId: string;
-  sportType: PlanSportType | string;
-  scheduledDateKey: string | null;
-  links?: PlanWorkoutLink[];
+  capsule = false,
+  presentation = "menu",
+  onPageBack,
+  onPageClose,
+}: WorkoutActivityLinkSource & {
   /** 今日卡片略紧凑 */
   compact?: boolean;
   buttonSize?: "xs" | "compact" | "sm";
   /** 移动端训练详情底部的整行操作 */
   mobileAction?: boolean;
+  capsule?: boolean;
+  presentation?: "menu" | "page";
+  onPageBack?: () => void;
+  onPageClose?: () => void;
 }) {
   const t = useTranslations("PlanWorkoutActivityLink");
   const mobileT = useTranslations("ViewWorkoutDialog.mobile");
+  const navigationT = useTranslations("LogStrengthActivityDialog");
+  const sharedT = useTranslations("SharedUI");
   const tActivityTitle = useTranslations("ActivityTitle");
   const demoText = useGuestAccessText();
   const publicDemo = usePublicDemo();
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [items, setItems] = React.useState<V2ActivityListItem[] | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(
+    presentation === "page" && Boolean(scheduledDateKey),
+  );
   const [pending, setPending] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [pendingActivity, setPendingActivity] =
     React.useState<V2ActivityListItem | null>(null);
+  const sheetNavigation = React.useContext(MobileSheetNavigationContext);
+  const [loadError, setLoadError] = React.useState(false);
+  const [loadVersion, setLoadVersion] = React.useState(0);
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  const useMobilePage =
+    (mobileAction || capsule) && sheetNavigation && presentation !== "page";
+
+  React.useEffect(() => {
+    if (presentation === "page")
+      headingRef.current?.focus({ preventScroll: true });
+  }, [presentation]);
 
   const primary = primaryLink(links);
   const linkedActivity = primary?.activity ?? null;
 
   React.useEffect(() => {
-    if (!menuOpen || !scheduledDateKey) return;
+    if ((!menuOpen && presentation !== "page") || !scheduledDateKey) return;
     let cancelled = false;
     setLoading(true);
+    setLoadError(false);
     setItems(null);
     void getV2ActivitiesFeed(
       {
@@ -96,15 +132,21 @@ export function PlanWorkoutActivityLinkControl({
         orderDirection: "desc",
       },
       { forceRefresh: true },
-    ).then((res) => {
-      if (cancelled) return;
-      setItems(res?.items ?? []);
-      setLoading(false);
-    });
+    )
+      .then((res) => {
+        if (cancelled) return;
+        setItems(res?.items ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [menuOpen, scheduledDateKey, sportType]);
+  }, [menuOpen, presentation, scheduledDateKey, sportType, loadVersion]);
 
   const invalidatePlans = React.useCallback(async () => {
     await invalidateAfterPlanMutation(queryClient);
@@ -126,6 +168,7 @@ export function PlanWorkoutActivityLinkControl({
       await invalidatePlans();
       toast.success(t("toast.linkSuccess"));
       setMenuOpen(false);
+      onPageBack?.();
     } catch {
       toast.error(t("toast.linkFailed"));
     } finally {
@@ -147,6 +190,7 @@ export function PlanWorkoutActivityLinkControl({
       await invalidatePlans();
       toast.success(t("toast.unlinkSuccess"));
       setMenuOpen(false);
+      onPageBack?.();
     } catch {
       toast.error(t("toast.unlinkFailed"));
     } finally {
@@ -161,157 +205,333 @@ export function PlanWorkoutActivityLinkControl({
       t("dropdown.activityFallback"),
     );
 
+  const triggerButton = (
+    <Button
+      data-sheet-page-trigger={`workout-link-${workoutId}`}
+      type="button"
+      variant="ghost"
+      size={
+        capsule
+          ? "sm"
+          : mobileAction
+            ? "touch"
+            : (buttonSize ?? (compact ? "xs" : "compact"))
+      }
+      disabled={pending || !scheduledDateKey || publicDemo.active}
+      onClick={
+        useMobilePage
+          ? () =>
+              sheetNavigation?.openPage({
+                title: t("page.title"),
+                returnFocusKey: `workout-link-${workoutId}`,
+                content: (
+                  <PlanWorkoutActivityLinkControl
+                    workoutId={workoutId}
+                    sportType={sportType}
+                    scheduledDateKey={scheduledDateKey}
+                    links={links}
+                    presentation="page"
+                    onPageBack={sheetNavigation.back}
+                    onPageClose={sheetNavigation.close}
+                  />
+                ),
+              })
+          : undefined
+      }
+      className={cn(
+        capsule
+          ? "min-h-9 h-auto rounded-full bg-transparent px-2 text-xs font-medium text-muted-foreground shadow-none hover:bg-muted"
+          : mobileAction
+            ? "h-11 w-full max-w-none rounded-control-lg bg-neutral-100 px-4 font-semibold text-foreground shadow-none hover:bg-neutral-200 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+            : buttonSize === "sm"
+              ? "min-w-0 max-w-full font-medium shadow-none"
+              : compact
+                ? "min-w-0 max-w-full font-normal shadow-none pc:text-[11px]"
+                : "min-w-0 max-w-[min(100%,14rem)] font-normal shadow-none",
+        "[&_svg]:size-3.5 data-[state=open]:bg-muted/80",
+        !capsule && linkedActivity
+          ? "bg-muted/60 text-foreground hover:bg-muted/80 hover:text-foreground"
+          : !capsule
+            ? "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
+            : undefined,
+      )}
+      title={
+        publicDemo.active
+          ? demoText("readOnlyAction")
+          : !scheduledDateKey
+            ? t("dropdown.noScheduledDate")
+            : undefined
+      }
+    >
+      <span
+        className={cn(
+          "flex min-w-0 items-center gap-1.5",
+          mobileAction ? "justify-center" : "flex-1",
+        )}
+      >
+        {pending ? (
+          <Loader2 className="shrink-0 animate-spin text-muted-foreground" />
+        ) : linkedActivity || capsule ? (
+          <Link2 className="shrink-0 text-primary" />
+        ) : (
+          <Link2Off className="shrink-0 opacity-80" />
+        )}
+        <span
+          className={cn(
+            "min-w-0 truncate",
+            mobileAction ? "text-center" : "flex-1 text-left",
+          )}
+        >
+          {capsule
+            ? mobileT("linkShort")
+            : linkedActivity
+              ? mobileAction
+                ? mobileT("linkedActivityAction")
+                : getLocalizedActivityTitle(
+                    linkedActivity,
+                    tActivityTitle,
+                    t("label.linkedFallback"),
+                  )
+              : mobileAction
+                ? mobileT("linkActivityAction")
+                : t("label.unlinked")}
+        </span>
+      </span>
+    </Button>
+  );
+
   return (
     <>
-      <div onClick={(e) => e.stopPropagation()}>
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenuTrigger asChild>
-            <Button
+      {presentation === "page" ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="relative flex h-14 shrink-0 items-center justify-center px-14">
+            <button
               type="button"
-              variant="ghost"
-              size={mobileAction ? "touch" : (buttonSize ?? (compact ? "xs" : "compact"))}
-              disabled={pending || !scheduledDateKey || publicDemo.active}
-              className={cn(
-                mobileAction
-                  ? "h-11 w-full max-w-none rounded-control-lg bg-neutral-100 px-4 font-semibold text-foreground shadow-none hover:bg-neutral-200 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-                  : buttonSize === "sm"
-                    ? "min-w-0 max-w-full font-medium shadow-none"
-                    : compact
-                      ? "min-w-0 max-w-full font-normal shadow-none pc:text-[11px]"
-                      : "min-w-0 max-w-[min(100%,14rem)] font-normal shadow-none",
-                "[&_svg]:size-3.5 data-[state=open]:bg-muted/80",
-                linkedActivity
-                  ? "bg-muted/60 text-foreground hover:bg-muted/80 hover:text-foreground"
-                  : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-              title={
-                publicDemo.active
-                  ? demoText("readOnlyAction")
-                  : !scheduledDateKey
-                    ? t("dropdown.noScheduledDate")
-                    : undefined
-              }
+              aria-label={navigationT("back")}
+              disabled={pending}
+              onClick={onPageBack}
+              className="absolute left-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <span
-                className={cn(
-                  "flex min-w-0 items-center gap-1.5",
-                  mobileAction ? "justify-center" : "flex-1",
-                )}
+              <ChevronLeft className="size-5" />
+            </button>
+            <h2
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-center text-base font-semibold"
+            >
+              {t("page.title")}
+            </h2>
+            <button
+              type="button"
+              aria-label={sharedT("close")}
+              disabled={pending}
+              onClick={onPageClose}
+              className="absolute right-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <X className="size-[18px]" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-safe-or-4 pt-2">
+            {loading ? (
+              <div
+                role="status"
+                className="flex justify-center gap-2 py-10 text-sm text-muted-foreground"
               >
-                {pending ? (
-                  <Loader2 className="shrink-0 animate-spin text-muted-foreground" />
-                ) : linkedActivity ? (
-                  <Link2 className="shrink-0 text-primary" />
-                ) : (
-                  <Link2Off className="shrink-0 opacity-80" />
-                )}
-                <span
-                  className={cn(
-                    "min-w-0 truncate",
-                    mobileAction ? "text-center" : "flex-1 text-left",
-                  )}
+                <Loader2 className="size-4 animate-spin" />
+                {t("dropdown.loading")}
+              </div>
+            ) : loadError ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center gap-3 rounded-surface bg-secondary p-6 text-center"
+              >
+                <p className="text-sm">{t("page.loadFailed")}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="touch-sm"
+                  onClick={() => setLoadVersion((value) => value + 1)}
                 >
-                  {linkedActivity
-                    ? mobileAction
-                      ? mobileT("linkedActivityAction")
-                      : getLocalizedActivityTitle(
-                          linkedActivity,
-                          tActivityTitle,
-                          t("label.linkedFallback"),
-                        )
-                    : mobileAction
-                      ? mobileT("linkActivityAction")
-                      : t("label.unlinked")}
-                </span>
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="flex w-72 max-h-[min(22rem,var(--radix-dropdown-menu-content-available-height))] flex-col overflow-hidden p-0"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <DropdownMenuLabel className="shrink-0 px-2 py-2 text-mobile-caption pc:text-xs font-normal text-muted-foreground">
-              {t("dropdown.heading")}
-            </DropdownMenuLabel>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
-              {!scheduledDateKey ? (
-                <div className="px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
-                  {t("dropdown.noScheduledDate")}
-                </div>
-              ) : loading ? (
-                <div className="flex items-center gap-2 px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {t("dropdown.loading")}
-                </div>
-              ) : !items?.length ? (
-                <div className="px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
-                  {t("dropdown.empty")}
-                </div>
-              ) : (
-                items.map((a) => {
-                  const isCurrent =
-                    linkedActivity?.hashId &&
-                    a.hashId === linkedActivity.hashId;
-                  const lp = a.linkedPlanWorkout;
-                  const linkedHere = lp && lp.workoutId === workoutId;
-                  const linkedElsewhere = lp && lp.workoutId !== workoutId;
+                  {t("page.retry")}
+                </Button>
+              </div>
+            ) : !items?.length ? (
+              <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-surface bg-secondary px-6 py-8 text-center">
+                <Activity
+                  className="mb-1 size-7 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <p className="text-sm font-medium">
+                  {scheduledDateKey
+                    ? t("page.emptyTitle")
+                    : t("dropdown.noScheduledDate")}
+                </p>
+                {scheduledDateKey ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("page.emptyHint")}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {items.map((activity) => {
+                  const current =
+                    linkedActivity?.hashId === activity.hashId ||
+                    activity.linkedPlanWorkout?.workoutId === workoutId;
+                  const elsewhere =
+                    activity.linkedPlanWorkout &&
+                    activity.linkedPlanWorkout.workoutId !== workoutId;
                   return (
+                    <button
+                      key={activity.hashId}
+                      type="button"
+                      disabled={pending || current}
+                      onClick={() => void runReplace(activity)}
+                      className="flex min-h-14 w-full items-center gap-3 rounded-surface bg-secondary px-3 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">
+                          {displayActivityTitle(activity)}
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {activity.duration != null
+                            ? t("dropdown.durationMinutes", {
+                                minutes: Math.max(
+                                  1,
+                                  Math.round(activity.duration / 60),
+                                ),
+                              })
+                            : "—"}
+                          {elsewhere
+                            ? ` · ${t("dropdown.linkedOtherPlanWorkout", { name: activity.linkedPlanWorkout?.name?.trim() || t("dropdown.sessionFallback") })}`
+                            : ""}
+                        </span>
+                      </span>
+                      {current ? (
+                        <Check className="size-4 shrink-0" aria-hidden="true" />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {linkedActivity ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="touch-sm"
+                className="mt-4 w-full"
+                disabled={pending}
+                onClick={() => void handleRemove()}
+              >
+                {t("dropdown.removeLink")}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : useMobilePage ? (
+        <div onClick={(event) => event.stopPropagation()}>{triggerButton}</div>
+      ) : (
+        <div onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+            <DropdownMenuTrigger asChild>{triggerButton}</DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              className="flex w-72 max-h-[min(22rem,var(--radix-dropdown-menu-content-available-height))] flex-col overflow-hidden p-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DropdownMenuLabel className="shrink-0 px-2 py-2 text-mobile-caption pc:text-xs font-normal text-muted-foreground">
+                {t("dropdown.heading")}
+              </DropdownMenuLabel>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
+                {!scheduledDateKey ? (
+                  <div className="px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
+                    {t("dropdown.noScheduledDate")}
+                  </div>
+                ) : loading ? (
+                  <div className="flex items-center gap-2 px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {t("dropdown.loading")}
+                  </div>
+                ) : loadError ? (
+                  <div
+                    role="alert"
+                    className="px-2 py-3 text-xs text-muted-foreground"
+                  >
+                    {t("page.loadFailed")}
+                  </div>
+                ) : !items?.length ? (
+                  <div className="px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
+                    {t("dropdown.empty")}
+                  </div>
+                ) : (
+                  items.map((a) => {
+                    const isCurrent =
+                      linkedActivity?.hashId &&
+                      a.hashId === linkedActivity.hashId;
+                    const lp = a.linkedPlanWorkout;
+                    const linkedHere = lp && lp.workoutId === workoutId;
+                    const linkedElsewhere = lp && lp.workoutId !== workoutId;
+                    return (
+                      <DropdownMenuItem
+                        key={a.hashId}
+                        className="flex cursor-pointer flex-col items-start gap-0.5 py-2"
+                        onSelect={(e) => {
+                          e.preventDefault();
+                          if (isCurrent || pending || linkedHere) return;
+                          void runReplace(a);
+                        }}
+                      >
+                        <div className="flex w-full items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate text-sm">
+                            {displayActivityTitle(a)}
+                          </span>
+                          {linkedHere || isCurrent ? (
+                            <Check className="h-4 w-4 shrink-0 text-primary" />
+                          ) : null}
+                        </div>
+                        <span className="text-mobile-caption pc:text-[11px] text-muted-foreground">
+                          {a.duration != null
+                            ? t("dropdown.durationMinutes", {
+                                minutes: Math.max(
+                                  1,
+                                  Math.round(a.duration / 60),
+                                ),
+                              })
+                            : "—"}
+                          {linkedElsewhere
+                            ? ` · ${t("dropdown.linkedOtherPlanWorkout", {
+                                name:
+                                  lp?.name?.trim() ||
+                                  t("dropdown.sessionFallback"),
+                              })}`
+                            : ""}
+                        </span>
+                      </DropdownMenuItem>
+                    );
+                  })
+                )}
+              </div>
+              {linkedActivity ? (
+                <>
+                  <DropdownMenuSeparator className="shrink-0" />
+                  <div className="shrink-0 p-1 pt-0">
                     <DropdownMenuItem
-                      key={a.hashId}
-                      className="flex cursor-pointer flex-col items-start gap-0.5 py-2"
+                      className="cursor-pointer text-destructive focus:text-destructive"
                       onSelect={(e) => {
                         e.preventDefault();
-                        if (isCurrent || pending || linkedHere) return;
-                        void runReplace(a);
+                        void handleRemove();
                       }}
                     >
-                      <div className="flex w-full items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-sm">
-                          {displayActivityTitle(a)}
-                        </span>
-                        {linkedHere || isCurrent ? (
-                          <Check className="h-4 w-4 shrink-0 text-primary" />
-                        ) : null}
-                      </div>
-                      <span className="text-mobile-caption pc:text-[11px] text-muted-foreground">
-                        {a.duration != null
-                          ? t("dropdown.durationMinutes", {
-                              minutes: Math.max(1, Math.round(a.duration / 60)),
-                            })
-                          : "—"}
-                        {linkedElsewhere
-                          ? ` · ${t("dropdown.linkedOtherPlanWorkout", {
-                              name:
-                                lp?.name?.trim() ||
-                                t("dropdown.sessionFallback"),
-                            })}`
-                          : ""}
-                      </span>
+                      {t("dropdown.removeLink")}
                     </DropdownMenuItem>
-                  );
-                })
-              )}
-            </div>
-            {linkedActivity ? (
-              <>
-                <DropdownMenuSeparator className="shrink-0" />
-                <div className="shrink-0 p-1 pt-0">
-                  <DropdownMenuItem
-                    className="cursor-pointer text-destructive focus:text-destructive"
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      void handleRemove();
-                    }}
-                  >
-                    {t("dropdown.removeLink")}
-                  </DropdownMenuItem>
-                </div>
-              </>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+                  </div>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

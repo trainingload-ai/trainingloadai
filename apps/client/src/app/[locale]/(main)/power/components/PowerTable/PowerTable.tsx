@@ -111,7 +111,7 @@ export function PowerTable({ times = [], sportType = "all" }: PowerTableProps) {
           );
         })}
       </div>
-      <div className="hidden md:block overflow-x-auto overflow-hidden rounded-md border relative">
+      <div className="hidden md:block overflow-x-auto overflow-hidden rounded-md border relative bg-neutral-100 dark:bg-muted/45">
         {isLoading && <CardLoader />}
         <Table>
           <TableHeader>

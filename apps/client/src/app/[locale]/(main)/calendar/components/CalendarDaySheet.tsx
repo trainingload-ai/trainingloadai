@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader, sectionStackClassName } from "@/components/ui/section-header";
+
 import React from "react";
 import type { Dayjs } from "dayjs";
 import { Link } from "@/i18n/navigation";
@@ -256,10 +258,7 @@ export function CalendarDaySheet({
 
   return (
     <section
-      className={cn(
-        "flex gap-3 min-h-0 min-w-0 flex-col overflow-hidden rounded-md",
-        className,
-      )}
+      className={cn("flex gap-3 min-h-0 min-w-0 flex-col overflow-hidden rounded-md", className, sectionStackClassName)}
     >
       <div className="shrink-0">
         <div className="space-y-2">
@@ -274,9 +273,7 @@ export function CalendarDaySheet({
                   {selectedDate.format("MM/DD")}
                 </div>
                 <div className="truncate text-sm text-muted-foreground">
-                  {new Intl.DateTimeFormat(locale, { weekday: "long" }).format(
-                    selectedDate.toDate(),
-                  )}
+                  {new Intl.DateTimeFormat(locale, { weekday: "long" }).format(selectedDate.toDate())}
                 </div>
               </div>
             </div>
@@ -293,17 +290,13 @@ export function CalendarDaySheet({
               <div className="text-mobile-unit pc:text-[10px] uppercase tracking-[0.10em] text-muted-foreground">
                 {t("loadLabel")}
               </div>
-              <div className="mt-0.5 text-sm font-semibold text-load">
-                {Math.round(tss)}
-              </div>
+              <div className="mt-0.5 text-sm font-semibold text-load">{Math.round(tss)}</div>
             </div>
             <div className="rounded-md bg-muted px-3 py-2">
               <div className="text-mobile-unit pc:text-[10px] uppercase tracking-[0.10em] text-muted-foreground">
                 {t("activityTab")}
               </div>
-              <div className="mt-0.5 text-sm font-semibold">
-                {activities.length}
-              </div>
+              <div className="mt-0.5 text-sm font-semibold">{activities.length}</div>
             </div>
             {planWorkouts.length > 0 ? (
               <div className="col-span-2 rounded-md bg-muted/55 px-3 py-2">
@@ -324,9 +317,7 @@ export function CalendarDaySheet({
             onClick={() => setMobileTab("training")}
             className={cn(
               "flex-1 rounded-md px-3 py-1.5 text-mobile-caption pc:text-xs font-medium transition-colors",
-              mobileTab === "training"
-                ? "bg-background text-foreground"
-                : "text-muted-foreground",
+              mobileTab === "training" ? "bg-background text-foreground" : "text-muted-foreground",
             )}
           >
             {t("trainingTab")}
@@ -336,9 +327,7 @@ export function CalendarDaySheet({
             onClick={() => setMobileTab("activity")}
             className={cn(
               "flex-1 rounded-md px-3 py-1.5 text-mobile-caption pc:text-xs font-medium transition-colors",
-              mobileTab === "activity"
-                ? "bg-background text-foreground"
-                : "text-muted-foreground",
+              mobileTab === "activity" ? "bg-background text-foreground" : "text-muted-foreground",
             )}
           >
             {t("activityTab")}
@@ -346,29 +335,31 @@ export function CalendarDaySheet({
         </div>
       </div>
 
-      <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain">
+      <div className={cn("min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain", mobileTab === "activity" && "pc:pt-3", sectionStackClassName)}>
         {mobileTab === "training" && (
-          <section className="min-w-0 space-y-2">
-            <div className="flex items-center justify-between gap-3 px-1">
-              <h2 className="text-sm font-semibold">{t("trainingTab")}</h2>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={t("createWorkoutButton")}
-                    onClick={onCreateWorkout}
-                  >
-                    <Plus aria-hidden="true" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={6}>
-                  {t("createWorkoutButton")}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-            <div className="min-w-0 rounded-md bg-neutral-100 p-2 dark:bg-muted/45">
+          <section className="min-w-0">
+            <SectionHeader
+              title={t("trainingTab")}
+              action={
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t("createWorkoutButton")}
+                      onClick={onCreateWorkout}
+                    >
+                      <Plus aria-hidden="true" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" sideOffset={6}>
+                    {t("createWorkoutButton")}
+                  </TooltipContent>
+                </Tooltip>
+              }
+            />
+            <div className="min-w-0 rounded-md p-2 pc:p-0">
               {planWorkouts.length > 0 ? (
                 <div className="min-w-0 space-y-2">
                   {planWorkouts.map((planWorkout) => (
@@ -400,10 +391,7 @@ export function CalendarDaySheet({
             ) : (
               <div className="space-y-2">
                 {activities.map((activity) => {
-                  const showDistance = activitySupportsDistance(
-                    sportCatalog,
-                    activity,
-                  );
+                  const showDistance = activitySupportsDistance(sportCatalog, activity);
                   return (
                     <Link
                       key={activity.hashId}
@@ -411,38 +399,18 @@ export function CalendarDaySheet({
                       className="block rounded-md bg-background p-2.5 transition-colors hover:bg-slate-50 dark:bg-neutral-950 dark:hover:bg-neutral-900"
                     >
                       <div className="truncate text-sm font-semibold">
-                        {getLocalizedActivityTitle(
-                          activity,
-                          tActivityTitle,
-                          tDay("activity"),
-                        )}
+                        {getLocalizedActivityTitle(activity, tActivityTitle, tDay("activity"))}
                       </div>
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-mobile-caption pc:text-xs opacity-80">
                         {showDistance ? (
                           <span>
-                            {formatValue(
-                              activity.distance || 0,
-                              "distance",
-                              systemUnit,
-                            )}{" "}
+                            {formatValue(activity.distance || 0, "distance", systemUnit)}{" "}
                             {getUnit("distance", systemUnit)}
                           </span>
                         ) : null}
-                        <span>
-                          {formatValue(
-                            activity.duration || 0,
-                            "duration",
-                            systemUnit,
-                          )}
-                        </span>
+                        <span>{formatValue(activity.duration || 0, "duration", systemUnit)}</span>
                         {activity.sportType ? (
-                          <span>
-                            {getSportDisplayName(
-                              sportCatalog,
-                              activity,
-                              tSports,
-                            )}
-                          </span>
+                          <span>{getSportDisplayName(sportCatalog, activity, tSports)}</span>
                         ) : null}
                       </div>
                     </Link>
@@ -453,25 +421,23 @@ export function CalendarDaySheet({
           </div>
         )}
 
-        <section className="space-y-2">
-          <div className="flex items-center justify-between gap-3 px-1">
-            <h2 className="text-sm font-semibold">
-              {tCompetition("calendar.title")}
-            </h2>
-            <Button asChild size="sm" variant="ghost">
-              <Link href="/competitions">
-                {tCompetition("calendar.viewAll")}
-                <ArrowRight aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </div>
+        <section className="">
+          <SectionHeader
+            title={tCompetition("calendar.title")}
+            action={
+              <Button asChild size="sm" variant="ghost">
+                <Link href="/competitions">
+                  {tCompetition("calendar.viewAll")}
+                  <ArrowRight aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            }
+          />
           <div className="rounded-md bg-neutral-100 p-2 dark:bg-muted/45">
             {competitionEvents.length > 0 ? (
               <div className="space-y-2">
                 {planWorkouts.length > 0 &&
-                competitionEvents.some(
-                  (event) => event.status === "PLANNED",
-                ) ? (
+                competitionEvents.some((event) => event.status === "PLANNED") ? (
                   <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-mobile-caption pc:text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200">
                     {tCompetition("calendar.conflict")}
                   </div>
@@ -484,9 +450,7 @@ export function CalendarDaySheet({
                     className="block w-full rounded-md bg-[hsl(var(--blue-50)/0.78)] px-3 py-2.5 text-left transition-colors hover:bg-[hsl(var(--blue-100))] dark:bg-[hsl(var(--blue-950)/0.24)] dark:hover:bg-[hsl(var(--blue-900)/0.34)]"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
-                        {event.title}
-                      </span>
+                      <span className="block truncate text-sm font-semibold">{event.title}</span>
                       <span className="mt-1 block text-mobile-caption pc:text-xs text-muted-foreground">
                         {tCompetition(`status.${event.status}`)} ·{" "}
                         {tCompetition(`importance.${event.importance}.label`)} ·{" "}
@@ -510,9 +474,7 @@ export function CalendarDaySheet({
         <div className="rounded-md bg-neutral-100 p-2 dark:bg-muted/45">
           <div className="flex items-start justify-between gap-3 px-1 pb-2">
             <div className="min-w-0">
-              <div className="text-sm font-semibold">
-                {activeSummaryScope.title}
-              </div>
+              <div className="text-sm font-semibold">{activeSummaryScope.title}</div>
             </div>
             {summaryScopes.plan ? (
               <div className="flex shrink-0 rounded-md bg-background p-0.5 dark:bg-black/20">
@@ -545,19 +507,11 @@ export function CalendarDaySheet({
           </div>
           <div className="grid grid-cols-2 gap-2">
             {summaryItems.map((item) => (
-              <div
-                key={item.key}
-                className="rounded-md bg-background px-3 py-2.5 dark:bg-black/20"
-              >
+              <div key={item.key} className="rounded-md bg-background px-3 py-2.5 dark:bg-black/20">
                 <div className="text-mobile-unit pc:text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                   {item.label}
                 </div>
-                <div
-                  className={cn(
-                    "mt-1 text-sm font-semibold",
-                    item.key === "tss" && "text-load",
-                  )}
-                >
+                <div className={cn("mt-1 text-sm font-semibold", item.key === "tss" && "text-load")}>
                   {item.value}
                 </div>
                 <div

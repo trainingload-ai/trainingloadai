@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import {
   Activity,
   BatteryCharging,
@@ -522,12 +524,9 @@ export function HealthOverviewSection({
   if (cards.length === 0) return null;
 
   return (
-    <section className="space-y-3" aria-labelledby="health-overview-full">
-      <div className="flex items-baseline gap-2">
-        <h2
-          id="health-overview-full"
-          className="text-sm font-semibold text-foreground"
-        >
+    <section aria-labelledby="health-overview-full">
+      <div className={`${sectionHeaderClassName} justify-start`}>
+        <h2 id="health-overview-full" className="text-sm font-semibold text-foreground">
           {copy.title}
         </h2>
         <span

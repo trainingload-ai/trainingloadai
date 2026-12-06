@@ -12,6 +12,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import {
   getActiveMobileTab,
+  getRouteRoot,
   type MobileTabId,
 } from "../models/mobile-route-model";
 import { useUnreadNotificationCount } from "../hooks/use-unread-notification-count";
@@ -34,6 +35,7 @@ const TABS: Array<{
 
 export function MobileTabBar() {
   const pathname = usePathname();
+  if (getRouteRoot(pathname) === "day") return null;
   return <MobileTabBarContent pathname={pathname} />;
 }
 

@@ -2,9 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
+import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MobilePushSidePage } from "./MobilePushSidePage";
-import { MobileTopBar } from "./MobileTopBar";
+import { MobileTopBar, MobileTopBarAction } from "./MobileTopBar";
 
 export function MobileSidePage({
   open,
@@ -12,6 +13,7 @@ export function MobileSidePage({
   title,
   description,
   children,
+  leading,
   trailing,
   contentClassName,
 }: {
@@ -20,6 +22,7 @@ export function MobileSidePage({
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
+  leading?: ReactNode;
   trailing?: ReactNode;
   contentClassName?: string;
 }) {
@@ -36,13 +39,6 @@ export function MobileSidePage({
       ariaLabelledBy={titleId}
       ariaDescribedBy={descriptionId}
     >
-      <button
-        type="button"
-        className="sr-only"
-        onClick={() => onOpenChange(false)}
-      >
-        {t("close")}
-      </button>
       <MobileTopBar
         placement="inline"
         titleAs="h2"
@@ -50,11 +46,17 @@ export function MobileSidePage({
         subtitle={description}
         titleId={titleId}
         descriptionId={descriptionId}
+        leading={leading ?? (
+          <MobileTopBarAction aria-label={t("close")} onClick={() => onOpenChange(false)}>
+            <ChevronLeft aria-hidden="true" />
+          </MobileTopBarAction>
+        )}
         trailing={trailing}
+        className="border-0 shadow-none tablet:block"
       />
       <div
         className={cn(
-          "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-muted/25 px-safe-or-3 py-4",
+          "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-background px-3 py-2",
           contentClassName,
         )}
       >

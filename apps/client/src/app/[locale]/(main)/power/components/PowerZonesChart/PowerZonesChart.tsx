@@ -144,7 +144,7 @@ export function PowerZonesChart({
 
   if (error || chartData.length === 0) {
     return (
-      <ChartContainer appearance="mobile-soft" title={t("zones")} isLoading={isLoading}>
+      <ChartContainer appearance="soft" title={t("zones")} isLoading={isLoading}>
         <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
           {t("noData")}
         </div>
@@ -153,7 +153,7 @@ export function PowerZonesChart({
   }
 
   return (
-    <ChartContainer appearance="mobile-soft" title={t("zones")} isLoading={isLoading}>
+    <ChartContainer appearance="soft" title={t("zones")} isLoading={isLoading}>
       <RechartsChartContainer
         config={chartConfig}
         className="aspect-auto h-full"

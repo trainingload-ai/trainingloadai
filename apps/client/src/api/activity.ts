@@ -96,6 +96,46 @@ export const completeActivityStrengthSet = async (
   );
 };
 
+export type LogStrengthActivityInput = {
+  activityName?: string;
+  description?: string;
+  startedAt: string;
+  timezone?: string;
+  durationSeconds: number;
+  sessionRpe?: number;
+  planId?: string;
+  workoutId?: string;
+  exercises: ActivityStrengthExerciseV1[];
+};
+
+export type LogStrengthActivityResponse = {
+  activityId: number;
+  activityHashId: string;
+  workoutId: string | null;
+  durationSeconds: number;
+  finishedAt: string;
+};
+
+export const logStrengthActivity = async (
+  input: LogStrengthActivityInput,
+): Promise<LogStrengthActivityResponse | undefined> => {
+  return await apiFetch<LogStrengthActivityResponse>(
+    `/activities/strength/log`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        ...input,
+        exercises: input.exercises.map(
+          ({ id: _exerciseId, sets, ...exercise }) => ({
+            ...exercise,
+            sets: sets.map(({ id: _setId, ...set }) => set),
+          }),
+        ),
+      }),
+    },
+  );
+};
+
 export type ActivityAiReviewApiResult =
   | { found: false; reason: "ACTIVITY_NOT_FOUND" }
   | {

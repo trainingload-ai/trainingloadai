@@ -1,3 +1,4 @@
+import { SectionHeader } from "@/components/ui/section-header";
 import type { ReactNode } from "react";
 
 export function Panel({
@@ -11,9 +12,5 @@ export function Panel({
 }
 
 export function SectionTitle({ title }: { title: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-    </div>
-  );
+  return <SectionHeader title={title} />;
 }

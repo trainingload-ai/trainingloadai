@@ -371,20 +371,20 @@ export function PowerChart({ times, sportType }: PowerChartProps) {
   ]);
 
   if (error && !hasLineData) {
-    return <ChartContainer appearance="mobile-soft" isLoading={isLoading} title={t("tabs.curve")} />;
+    return <ChartContainer appearance="soft" isLoading={isLoading} title={t("tabs.curve")} />;
   }
 
   if (isLoading && !hasLineData) {
-    return <ChartContainer appearance="mobile-soft" isLoading={isLoading} title={t("tabs.curve")} />;
+    return <ChartContainer appearance="soft" isLoading={isLoading} title={t("tabs.curve")} />;
   }
 
   if (!hasLineData) {
-    return <ChartContainer appearance="mobile-soft" isLoading={isLoading} title={t("tabs.curve")} />;
+    return <ChartContainer appearance="soft" isLoading={isLoading} title={t("tabs.curve")} />;
   }
 
   return (
     <ChartContainer
-      appearance="mobile-soft"
+      appearance="soft"
       isLoading={isLoading}
       title={t("tabs.curve")}
       infoContent={<PowerChartLegend items={legendItems} />}

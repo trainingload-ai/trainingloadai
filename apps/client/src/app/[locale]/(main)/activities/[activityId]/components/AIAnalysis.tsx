@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
 import {
   Dialog,
   DialogContent,
@@ -311,8 +313,8 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
           )}
 
           <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="flex h-[92dvh] max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 pc:h-[min(86vh,780px)] pc:max-w-[800px] pc:p-0">
-              <DialogHeader className="shrink-0 border-b border-border px-4 py-3 pr-14 text-left pc:px-5">
+            <DialogContent desktopLayout="workspace" className="flex h-[92dvh] max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 pc:h-[min(86vh,780px)] pc:max-w-[800px] pc:p-0">
+              <DialogHeader className="shrink-0 border-b border-border px-4 py-3 pr-14 text-left pc:px-4">
                 <div className="flex min-w-0 items-center gap-2">
                   <Sparkles
                     className="size-3.5 shrink-0 text-muted-foreground"
@@ -331,7 +333,7 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
               </DialogHeader>
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 {readOnly ? (
-                  <div className="prose prose-sm max-w-none overflow-y-auto px-4 py-3 dark:prose-invert pc:px-5">
+                  <div className="prose prose-sm max-w-none overflow-y-auto px-4 py-3 dark:prose-invert pc:px-4">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdownBody}</ReactMarkdown>
                   </div>
                 ) : open && activityId && markdownBody ? (
@@ -354,11 +356,11 @@ export function ActivityCoachReview({ readOnly = false }: { readOnly?: boolean }
   const tAi = useTranslations("AIAnalysis");
 
   return (
-    <section className="relative overflow-clip rounded-md bg-neutral-50 px-4 py-3.5 dark:bg-visual-artwork-inset-dark @min-[42rem]/activity-detail:px-5">
+    <section className="relative overflow-clip rounded-md bg-neutral-50 px-4 py-3.5 dark:bg-visual-artwork-inset-dark pc:py-3 @min-[42rem]/activity-detail:px-5">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_srgb,var(--visual-review-gradient-start)_20%,transparent),transparent_46%)] dark:bg-[radial-gradient(ellipse_at_top_left,color-mix(in_srgb,var(--visual-review-gradient-start-dark)_20%,transparent),transparent_46%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-visual-review-accent/45 via-visual-review-accent/15 to-transparent" />
       <div className="pointer-events-none absolute bottom-3.5 left-0 top-3.5 w-px bg-gradient-to-b from-visual-review-accent/30 to-transparent" />
-      <div className="relative flex items-center justify-between gap-3">
+      <div className={`relative ${sectionHeaderInsetClassName}`}>
         <h2 className="text-mobile-caption font-semibold tracking-[0.2px] text-visual-review-title pc:text-xs dark:text-visual-review-title-dark">
           {t("coachReview")}
         </h2>
@@ -366,7 +368,7 @@ export function ActivityCoachReview({ readOnly = false }: { readOnly?: boolean }
           {tAi("generated")}
         </span>
       </div>
-      <div className="relative mt-2.5">
+      <div className="relative">
         <AIAnalysis readOnly={readOnly} />
       </div>
     </section>

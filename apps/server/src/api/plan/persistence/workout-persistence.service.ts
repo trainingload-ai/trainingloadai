@@ -134,7 +134,12 @@ export class WorkoutPersistenceService {
             .sort((a, b) => Number(a.orderIndex) - Number(b.orderIndex))
             .map((group) => ({
               id: group.id,
-              setType: group.setType === 'WARMUP' ? 'WARMUP' : 'WORK',
+              setType:
+                group.setType === 'WARMUP' ||
+                group.setType === 'FAILURE' ||
+                group.setType === 'DROP'
+                  ? group.setType
+                  : 'WORK',
               setCount: Number(group.setCount),
               prescription:
                 group.prescriptionType === 'TIME'

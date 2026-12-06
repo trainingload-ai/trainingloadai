@@ -1,5 +1,9 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { Link } from "@/i18n/navigation";
 
 import { useGuestAccessText } from "@deployment/managed-ui";
@@ -348,13 +352,10 @@ export function HomeMetricsOverviewSection() {
   const gridClass = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 
   return (
-    <section className="space-y-3" aria-labelledby="home-metrics-overview">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section aria-labelledby="home-metrics-overview">
+      <div className={cn(sectionHeaderClassName, "flex-wrap")}>
         <div className="flex items-baseline gap-2">
-          <h2
-            id="home-metrics-overview"
-            className="text-sm font-semibold text-foreground"
-          >
+          <h2 id="home-metrics-overview" className="text-sm font-semibold text-foreground">
             {copy.title}
           </h2>
           <span className="text-mobile-caption pc:text-xs text-muted-foreground">
@@ -377,12 +378,7 @@ export function HomeMetricsOverviewSection() {
             <Button type="button" size="sm" onClick={commitDraft}>
               {copy.save}
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setAddOpen(true)}
-            >
+            <Button type="button" size="sm" variant="secondary" onClick={() => setAddOpen(true)}>
               <Plus className="mr-1 h-3.5 w-3.5" />
               {copy.add}
             </Button>
@@ -393,9 +389,7 @@ export function HomeMetricsOverviewSection() {
             size="sm"
             variant="ghost"
             aria-label={copy.configure}
-            title={
-              publicDemo.active ? demoText("readOnlyAction") : copy.configure
-            }
+            title={publicDemo.active ? demoText("readOnlyAction") : copy.configure}
             disabled={publicDemo.active}
             onClick={() => {
               if (!publicDemo.active) startEditing();
@@ -405,155 +399,143 @@ export function HomeMetricsOverviewSection() {
           </Button>
         )}
       </div>
-
-      {isEditing ? (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={({ active }) =>
-            setActiveDragKey(active.id as HomeOverviewMetricKey)
-          }
-          onDragEnd={handleDragEnd}
-          onDragCancel={() => setActiveDragKey(null)}
-        >
-          <SortableContext
-            items={visibleEntries.map(({ item }) => item.key)}
-            strategy={rectSortingStrategy}
+      <div className="space-y-3">
+        {isEditing ? (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={({ active }) => setActiveDragKey(active.id as HomeOverviewMetricKey)}
+            onDragEnd={handleDragEnd}
+            onDragCancel={() => setActiveDragKey(null)}
           >
-            <div className={gridClass}>
-              {visibleEntries.map((entry) => (
-                <SortableHomeOverviewCard
-                  key={entry.item.key}
-                  item={entry.item}
-                  labels={editLabels}
-                  onRemove={() =>
-                    setDraftLayout((current) =>
-                      current.filter((item) => item.key !== entry.item.key),
-                    )
-                  }
-                  onSpanChange={(span) =>
-                    setDraftLayout((current) =>
-                      current.map((item) =>
-                        item.key === entry.item.key ? { ...item, span } : item,
-                      ),
-                    )
-                  }
-                >
-                  {renderEntry(entry)}
-                </SortableHomeOverviewCard>
-              ))}
-              {visibleEntries.length === 0 ? (
-                <div className="col-span-1 rounded-xl border border-dashed border-border/70 px-4 py-10 text-center text-sm text-muted-foreground sm:col-span-2">
-                  {copy.empty}
+            <SortableContext
+              items={visibleEntries.map(({ item }) => item.key)}
+              strategy={rectSortingStrategy}
+            >
+              <div className={gridClass}>
+                {visibleEntries.map((entry) => (
+                  <SortableHomeOverviewCard
+                    key={entry.item.key}
+                    item={entry.item}
+                    labels={editLabels}
+                    onRemove={() =>
+                      setDraftLayout((current) =>
+                        current.filter((item) => item.key !== entry.item.key),
+                      )
+                    }
+                    onSpanChange={(span) =>
+                      setDraftLayout((current) =>
+                        current.map((item) =>
+                          item.key === entry.item.key ? { ...item, span } : item,
+                        ),
+                      )
+                    }
+                  >
+                    {renderEntry(entry)}
+                  </SortableHomeOverviewCard>
+                ))}
+                {visibleEntries.length === 0 ? (
+                  <div className="col-span-1 rounded-xl border border-dashed border-border/70 px-4 py-10 text-center text-sm text-muted-foreground sm:col-span-2">
+                    {copy.empty}
+                  </div>
+                ) : null}
+              </div>
+            </SortableContext>
+            <DragOverlay adjustScale={false}>
+              {activeDragEntry ? (
+                <div className={homeOverviewSpanClass(activeDragEntry.item.span)}>
+                  {renderEntry(activeDragEntry)}
                 </div>
               ) : null}
-            </div>
-          </SortableContext>
-          <DragOverlay adjustScale={false}>
-            {activeDragEntry ? (
-              <div className={homeOverviewSpanClass(activeDragEntry.item.span)}>
-                {renderEntry(activeDragEntry)}
+            </DragOverlay>
+          </DndContext>
+        ) : visibleEntries.length > 0 ? (
+          <div className={gridClass}>
+            {visibleEntries.map((entry) => (
+              <div key={entry.item.key} className={homeOverviewSpanClass(entry.item.span)}>
+                {renderEntry(entry)}
               </div>
-            ) : null}
-          </DragOverlay>
-        </DndContext>
-      ) : visibleEntries.length > 0 ? (
-        <div className={gridClass}>
-          {visibleEntries.map((entry) => (
-            <div
-              key={entry.item.key}
-              className={homeOverviewSpanClass(entry.item.span)}
-            >
-              {renderEntry(entry)}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-xl border border-dashed border-border/70 px-4 py-8 text-center text-sm text-muted-foreground">
-          {copy.empty}
-        </div>
-      )}
-
-      <div className="flex justify-end">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/health">{recordsT("title")}</Link>
-        </Button>
-      </div>
-
-      <AdaptiveDialog open={addOpen} onOpenChange={setAddOpen}>
-        <AdaptiveDialogContent
-          className="max-h-[calc(100vh-2rem)] max-w-4xl overflow-hidden flex flex-col"
-          mobileClassName="max-h-[90vh] overflow-hidden flex flex-col"
-        >
-          <div className="flex shrink-0 items-start justify-between gap-3">
-            <AdaptiveDialogHeader>
-              <AdaptiveDialogTitle>{copy.addTitle}</AdaptiveDialogTitle>
-              <AdaptiveDialogDescription>
-                {copy.addDescription}
-              </AdaptiveDialogDescription>
-            </AdaptiveDialogHeader>
-            <div className="pt-0.5 text-sm text-muted-foreground">
-              {draftLayout.length}/{metricOptions.length}
-            </div>
+            ))}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <Tabs
-              value={previewKey}
-              onValueChange={(value) =>
-                setPreviewKey(value as HomeOverviewMetricKey)
-              }
-            >
-              <div className="mt-3 space-y-2">
-                {metricOptionGroups.map((group) => (
-                  <div key={group.group}>
-                    <div className="mb-2 text-mobile-caption pc:text-xs text-muted-foreground">
-                      {group.title}
-                    </div>
-                    <TabsList
-                      aria-label={group.title}
-                      className="w-full justify-start overflow-x-auto"
-                    >
-                      {group.options.map((option) => (
-                        <TabsTrigger
-                          key={option.key}
-                          value={option.key}
-                          className="shrink-0"
-                          disabled={selectedKeys.has(option.key)}
-                        >
-                          {option.title}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                  </div>
-                ))}
+        ) : (
+          <div className="rounded-xl border border-dashed border-border/70 px-4 py-8 text-center text-sm text-muted-foreground">
+            {copy.empty}
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/health">{recordsT("title")}</Link>
+          </Button>
+        </div>
+
+        <AdaptiveDialog open={addOpen} onOpenChange={setAddOpen}>
+          <AdaptiveDialogContent
+            className="max-h-[calc(100vh-2rem)] max-w-4xl overflow-hidden flex flex-col"
+            mobileClassName="max-h-[90vh] overflow-hidden flex flex-col"
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 pc:pe-8">
+              <AdaptiveDialogHeader>
+                <AdaptiveDialogTitle>{copy.addTitle}</AdaptiveDialogTitle>
+                <AdaptiveDialogDescription>{copy.addDescription}</AdaptiveDialogDescription>
+              </AdaptiveDialogHeader>
+              <div className="pt-0.5 text-sm text-muted-foreground">
+                {draftLayout.length}/{metricOptions.length}
               </div>
-              <div className="mt-3">
-                {metricOptions.map((option) => {
-                  const selected = selectedKeys.has(option.key);
-                  return (
-                    <TabsContent
-                      key={option.key}
-                      value={option.key}
-                      className="mt-0"
-                    >
-                      {renderMetricPreview(option.key)}
-                      <div className="mt-3 flex justify-end">
-                        <Button
-                          type="button"
-                          disabled={selected}
-                          onClick={() => addMetric(option.key)}
-                        >
-                          {selected ? copy.added : copy.addAction}
-                        </Button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <Tabs
+                value={previewKey}
+                onValueChange={(value) => setPreviewKey(value as HomeOverviewMetricKey)}
+              >
+                <div className="mt-3 space-y-2">
+                  {metricOptionGroups.map((group) => (
+                    <div key={group.group}>
+                      <div className="mb-2 text-mobile-caption pc:text-xs text-muted-foreground">
+                        {group.title}
                       </div>
-                    </TabsContent>
-                  );
-                })}
-              </div>
-            </Tabs>
-          </div>
-        </AdaptiveDialogContent>
-      </AdaptiveDialog>
+                      <TabsList
+                        aria-label={group.title}
+                        className="w-full justify-start overflow-x-auto"
+                      >
+                        {group.options.map((option) => (
+                          <TabsTrigger
+                            key={option.key}
+                            value={option.key}
+                            className="shrink-0"
+                            disabled={selectedKeys.has(option.key)}
+                          >
+                            {option.title}
+                          </TabsTrigger>
+                        ))}
+                      </TabsList>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3">
+                  {metricOptions.map((option) => {
+                    const selected = selectedKeys.has(option.key);
+                    return (
+                      <TabsContent key={option.key} value={option.key} className="mt-0">
+                        {renderMetricPreview(option.key)}
+                        <div className="tl-dialog-footer mt-3 flex justify-end">
+                          <Button
+                            type="button"
+                            disabled={selected}
+                            onClick={() => addMetric(option.key)}
+                          >
+                            {selected ? copy.added : copy.addAction}
+                          </Button>
+                        </div>
+                      </TabsContent>
+                    );
+                  })}
+                </div>
+              </Tabs>
+            </div>
+          </AdaptiveDialogContent>
+        </AdaptiveDialog>
+      </div>
     </section>
   );
 }

@@ -105,7 +105,7 @@ function ProfileTable({
     });
 
   return (
-    <div className="overflow-hidden rounded-surface bg-neutral-100 p-2 dark:bg-muted/45 pc:bg-transparent pc:p-0">
+    <div className="overflow-hidden rounded-surface bg-neutral-100 p-2 dark:bg-muted/45 pc:p-0">
       <div className="px-3 py-2 text-sm font-medium">{title}</div>
       <div ref={wrapperRef} className="relative">
         {polylinePoints ? (

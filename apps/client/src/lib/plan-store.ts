@@ -224,7 +224,7 @@ type ExistingPlanWorkout = {
   sessionIndex?: number;
   text: string;
   notes?: string | null;
-  sportType?: "RUN" | "CYCLING" | "SWIM" | "STRETCHING" | "UNKNOWN";
+  sportType?: "RUN" | "CYCLING" | "SWIM" | "STRETCHING" | "STRENGTH" | "UNKNOWN";
   sportDefinitionCode?: string | null;
   blocks?: string | ParsedPlan | unknown[] | Record<string, unknown> | null;
   structureKind?: WorkoutStructureKind;

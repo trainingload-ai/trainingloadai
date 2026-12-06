@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader, sectionHeaderClassName, sectionActionClassName, sectionStackClassName } from "@/components/ui/section-header";
+
 import {
   generatedPlanThrough,
   isPlanDateNotGenerated,
@@ -70,6 +72,7 @@ import { usePlanWorkoutActions } from "@/hooks/usePlanWorkoutActions";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { cn } from "@/lib/utils";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
+import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 import { PlanPageSkeleton } from "./plan-page-skeleton";
 import { CompetitionPlanImpactCard } from "@/components/competition/competition-plan-impact-card";
 import { MobilePlanNavigation } from "@/components/mobile-app/components/MobilePlanNavigation";
@@ -79,6 +82,7 @@ import {
 } from "@/components/plan/mobile-plan-workout-row";
 import { getPlanFocusWorkouts } from "@/components/plan/mobile-plan-load-model";
 import { MobilePlanDetailSheet } from "@/components/plan/mobile-plan-detail";
+import { MobilePlanWeekStrip } from "@/components/plan/mobile-plan-week-strip";
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { summarizePlanCycleProgress } from "@/components/plan/plan-cycle-progress-model";
 import {
@@ -235,9 +239,7 @@ function Panel({
 }
 
 function SectionTitle({ title }: { title: string }) {
-  return (
-    <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-  );
+  return <SectionHeader title={title} />;
 }
 
 function LoadingState() {
@@ -551,7 +553,7 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
         </div>
       </div>
 
-      <div className="mx-auto hidden w-full max-w-6xl flex-col gap-3 pb-2 pc:flex">
+      <div className={cn("mx-auto hidden w-full max-w-6xl flex-col gap-3 pb-2 pc:flex", sectionStackClassName)}>
         <header className="px-1 py-1">
           <section className="rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
             <div className="flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
@@ -591,21 +593,23 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
         <div
           className={cn(
             "flex flex-col gap-2 pc:grid pc:grid-cols-[minmax(0,1fr)_320px] pc:items-start pc:gap-3",
-            "pc:[grid-template-areas:'main_aside']",
+            "pc:[grid-template-areas:'main_aside']", sectionStackClassName,
           )}
         >
           <aside className="order-1 min-w-0 pc:order-none pc:[grid-area:aside]">
-            <Panel className="space-y-3">
+            <Panel className="">
               <SectionTitle title={t("empty.includesTitle")} />
-              <div className="space-y-3 text-sm text-muted-foreground">
-                <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
-                  {t("empty.includes.structure")}
-                </div>
-                <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
-                  {t("empty.includes.daily")}
-                </div>
-                <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
-                  {t("empty.includes.review")}
+              <div className="space-y-3">
+                <div className="space-y-3 text-sm text-muted-foreground">
+                  <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
+                    {t("empty.includes.structure")}
+                  </div>
+                  <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
+                    {t("empty.includes.daily")}
+                  </div>
+                  <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
+                    {t("empty.includes.review")}
+                  </div>
                 </div>
               </div>
             </Panel>
@@ -614,39 +618,35 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
           <main
             className={cn(
               "order-2 flex min-w-0 flex-col gap-2 pc:gap-3 pc:order-none",
-              "pc:[grid-area:main] pc:min-h-0",
+              "pc:[grid-area:main] pc:min-h-0", sectionStackClassName,
             )}
           >
-            <Panel className="space-y-3">
+            <Panel className="">
               <SectionTitle title={t("empty.nextSteps.title")} />
-              <div className="grid gap-3 sm:grid-cols-3">
-                <PlanCreateLauncher
-                  mode="ai"
-                  className={emptyPlanActionClassName}
-                >
-                  <EmptyPlanActionContent
-                    icon={Sparkles}
-                    title={t("empty.nextSteps.aiTitle")}
-                    description={t("empty.nextSteps.aiDescription")}
-                  />
-                </PlanCreateLauncher>
-                <Link href="/plans" className={emptyPlanActionClassName}>
-                  <EmptyPlanActionContent
-                    icon={Layers3}
-                    title={t("empty.nextSteps.historyTitle")}
-                    description={t("empty.nextSteps.historyDescription")}
-                  />
-                </Link>
-                <AccessGuardedLink
-                  href="/ai-coach"
-                  className={emptyPlanActionClassName}
-                >
-                  <EmptyPlanActionContent
-                    icon={MessageCircle}
-                    title={t("empty.nextSteps.coachTitle")}
-                    description={t("empty.nextSteps.coachDescription")}
-                  />
-                </AccessGuardedLink>
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <PlanCreateLauncher mode="ai" className={emptyPlanActionClassName}>
+                    <EmptyPlanActionContent
+                      icon={Sparkles}
+                      title={t("empty.nextSteps.aiTitle")}
+                      description={t("empty.nextSteps.aiDescription")}
+                    />
+                  </PlanCreateLauncher>
+                  <Link href="/plans" className={emptyPlanActionClassName}>
+                    <EmptyPlanActionContent
+                      icon={Layers3}
+                      title={t("empty.nextSteps.historyTitle")}
+                      description={t("empty.nextSteps.historyDescription")}
+                    />
+                  </Link>
+                  <AccessGuardedLink href="/ai-coach" className={emptyPlanActionClassName}>
+                    <EmptyPlanActionContent
+                      icon={MessageCircle}
+                      title={t("empty.nextSteps.coachTitle")}
+                      description={t("empty.nextSteps.coachDescription")}
+                    />
+                  </AccessGuardedLink>
+                </div>
               </div>
             </Panel>
           </main>
@@ -751,7 +751,7 @@ function WorkoutList({
   const tLoad = useTranslations("V2PlanDetailPage.mobile.loadChart");
   const { data: sportCatalog = [] } = useSportCatalog();
   return (
-    <Panel className="flex flex-col gap-3">
+    <Panel className="flex flex-col">
       <SectionTitle title={t("workout.title")} />
       <div className="space-y-1.5">
         {workouts.length === 0 ? (
@@ -760,6 +760,7 @@ function WorkoutList({
           </div>
         ) : (
           workouts.map((workout) => {
+            const isStrength = resolveWorkoutSportLabelKind(workout) === "strength";
             const canMutate = canMutatePlanWorkoutSchedule(workout);
             const postponing = pendingWorkoutId === workout.id;
             const isGhost = workout.displayKind === "moved";
@@ -794,7 +795,7 @@ function WorkoutList({
                 title={title}
                 meta={meta}
                 chart={<WorkoutMiniChart workout={workout} />}
-                metrics={[
+                metrics={isStrength ? undefined : [
                   { label: tActivities("distance"), value: "—" },
                   {
                     label: tActivities("duration"),
@@ -870,31 +871,57 @@ function WorkoutList({
   );
 }
 
-// 侧边栏 今日训练模块
-function TodayWorkout({
-  workout,
+function TodayWorkoutList({
+  workouts,
+  plan,
+  onOpenWorkout,
+  t,
+}: {
+  workouts: DerivedWorkout[];
+  plan: TrainingPlanDetail;
+  onOpenWorkout: (workout: DerivedWorkout) => void;
+  t: TranslateFn;
+}) {
+  return (
+    <ul role="list" className="flex flex-col gap-3">
+      {workouts.map((workout) => (
+        <li key={workout.id}>
+          <MobilePlanWorkoutRow
+            plan={plan}
+            workout={workout}
+            showDateBlock={false}
+            emptyTitle={t("today.empty")}
+            emptyDetail={t("today.empty")}
+            onClick={() => onOpenWorkout(workout)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TodayWorkouts({
+  workouts,
   emptyLabel,
   plan,
   onOpenWorkout,
   t,
 }: {
-  workout?: DerivedWorkout;
+  workouts: DerivedWorkout[];
   emptyLabel?: string;
   plan: TrainingPlanDetail;
   onOpenWorkout: (workout: DerivedWorkout) => void;
   t: TranslateFn;
 }) {
   return (
-    <Panel className="flex flex-col gap-3">
+    <Panel className="flex flex-col">
       <SectionTitle title={t("today.title")} />
-      {workout ? (
-        <MobilePlanWorkoutRow
+      {workouts.length > 0 ? (
+        <TodayWorkoutList
           plan={plan}
-          workout={workout}
-          showDateBlock={false}
-          emptyTitle={t("today.empty")}
-          emptyDetail={t("today.empty")}
-          onClick={() => onOpenWorkout(workout)}
+          workouts={workouts}
+          onOpenWorkout={onOpenWorkout}
+          t={t}
         />
       ) : (
         <div className="rounded-surface bg-neutral-100 px-4 py-6 text-sm text-muted-foreground dark:bg-muted/45">
@@ -925,32 +952,32 @@ function WeekGoal({
   t: TranslateFn;
 }) {
   return (
-    <Panel className="flex flex-col gap-3">
+    <Panel className="flex flex-col">
       <SectionTitle title={t("goal.title")} />
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-muted-foreground">
-          <Target className="h-4 w-4" />
-          {t("goal.weekSessions")}
-        </span>
-        <span className="font-semibold">{totalSessions}</span>
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-muted-foreground">
-          <CheckCircle2 className="h-4 w-4" />
-          {t("goal.completed")}
-        </span>
-        <span className="font-semibold">{completedSessions}</span>
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-muted-foreground">
-          <Mountain className="h-4 w-4" />
-          {t("goal.progressTo")}
-        </span>
-        <span className="font-semibold">
-          {currentDayIndex
-            ? t("goal.dayNumber", { day: currentDayIndex })
-            : t("goal.notStarted")}
-        </span>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-muted-foreground">
+            <Target className="h-4 w-4" />
+            {t("goal.weekSessions")}
+          </span>
+          <span className="font-semibold">{totalSessions}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-muted-foreground">
+            <CheckCircle2 className="h-4 w-4" />
+            {t("goal.completed")}
+          </span>
+          <span className="font-semibold">{completedSessions}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-muted-foreground">
+            <Mountain className="h-4 w-4" />
+            {t("goal.progressTo")}
+          </span>
+          <span className="font-semibold">
+            {currentDayIndex ? t("goal.dayNumber", { day: currentDayIndex }) : t("goal.notStarted")}
+          </span>
+        </div>
       </div>
     </Panel>
   );
@@ -974,6 +1001,8 @@ function CoachSuggestion({
   t: TranslateFn;
 }) {
   const rollingT = useTranslations("RollingPlan");
+  const tHome = useTranslations("V2HomePage");
+  const tMobile = useTranslations("V2PlanDetailPage.mobile");
   const rolling = isRollingPlan(plan);
   const through = generatedPlanThrough(plan)?.slice(0, 10);
   const fallbackSummary = rolling
@@ -996,31 +1025,36 @@ function CoachSuggestion({
   return (
     <PlanExecutionAdviceCard
       title={t("coach.title")}
-      askLabel={t("coach.ask")}
+      askLabel={mobile ? tHome("header.askCoach") : t("coach.ask")}
       askHref={`/ai-coach?${coachParams.toString()}`}
       surface="PLAN_SIDEBAR"
       planId={plan.id}
       fallbackSummary={fallbackSummary}
       fallbackTags={[describePlanStatus(t, plan)]}
-      className={mobile ? "" : "space-y-3"}
-      mobilePlanPresentation={{
+      className=""
+      planPresentation={{
+        layout: mobile ? "mobile" : "sidebar",
         planTitle: plan.title,
         metrics: [
-          rolling
+          !mobile && rolling
             ? { label: rollingT("title"), value: through ?? rollingT("notGenerated") }
             : {
-                label: t("header.currentCycle"),
-                value: `${plan.currentWeekIndex ?? 1}/${plan.periodWeeks}`,
+                label: mobile ? tMobile("currentWeek") : t("header.currentCycle"),
+                value: !mobile
+                  ? `${plan.currentWeekIndex ?? 1}/${plan.periodWeeks}`
+                  : plan.periodWeeks
+                  ? t("coach.weekValue", { current: plan.currentWeekIndex ?? 1, total: plan.periodWeeks })
+                  : t("weekLoad.currentWeek", { week: plan.currentWeekIndex ?? 1 }),
               },
           {
-            label: t("weekLoad.title"),
+            label: mobile ? t("coach.todayLoad") : t("weekLoad.title"),
             value:
               typeof currentWorkout?.estimatedLoad === "number"
                 ? String(Math.round(currentWorkout.estimatedLoad))
                 : "--",
           },
           {
-            label: t("goal.completed"),
+            label: mobile ? t("coach.weekCompleted") : t("goal.completed"),
             value: `${completedSessions}/${totalSessions}`,
           },
         ],
@@ -1029,45 +1063,49 @@ function CoachSuggestion({
   );
 }
 
-function MobileTodayWorkout({
+function MobileTodayWorkouts({
   emptyLabel,
+  title,
+  emptyDetail,
   onOpenPlan,
   onOpenWorkout,
   plan,
   t,
-  workout,
+  workouts,
 }: {
   emptyLabel?: string;
+  title?: string;
+  emptyDetail?: string;
   onOpenPlan: () => void;
-  onOpenWorkout: (workout: PlanWorkout) => void;
+  onOpenWorkout: (workout: DerivedWorkout) => void;
   plan: TrainingPlanDetail;
   t: TranslateFn;
-  workout: PlanWorkout | null;
+  workouts: DerivedWorkout[];
 }) {
   const tMobile = useTranslations("V2PlanDetailPage.mobile");
 
   return (
-    <section className="space-y-2 pc:hidden">
-      <div className="flex items-center justify-between gap-3 px-1">
-        <h2 className="text-sm font-semibold text-foreground">
-          {t("today.title")}
+    <section className="flex flex-col pc:hidden">
+      <div className={cn(sectionHeaderClassName, "px-1")}>
+        <h2 className="text-sm font-semibold leading-5 text-foreground">
+          {title ?? t("today.title")}
         </h2>
-        <button
-          type="button"
-          onClick={onOpenPlan}
-          className="min-h-9 px-1 text-mobile-caption font-semibold text-emerald-600 active:opacity-70 dark:text-emerald-400 pc:text-xs"
-        >
+        <button type="button" onClick={onOpenPlan} className={cn(sectionActionClassName, "px-1")}>
           {t("today.viewTodayPlan")}
+          <ArrowRight className="size-3.5" aria-hidden="true" />
         </button>
       </div>
-      <MobilePlanWorkoutRow
-        plan={plan}
-        workout={workout}
-        showDateBlock={false}
-        emptyTitle={emptyLabel ?? tMobile("restDay")}
-        emptyDetail={emptyLabel ?? tMobile("noPlannedWorkout")}
-        onClick={onOpenWorkout}
-      />
+      {workouts.length > 0 ? (
+        <TodayWorkoutList plan={plan} workouts={workouts} onOpenWorkout={onOpenWorkout} t={t} />
+      ) : (
+        <MobilePlanWorkoutRow
+          plan={plan}
+          workout={null}
+          showDateBlock={false}
+          emptyTitle={emptyLabel ?? tMobile("restDay")}
+          emptyDetail={emptyLabel ?? emptyDetail ?? tMobile("noPlannedWorkout")}
+        />
+      )}
     </section>
   );
 }
@@ -1182,13 +1220,38 @@ export default function V2PlanPage() {
     () => (plan ? getPlanFocusWorkouts(plan, dayjs(todayKey).toDate()).currentWorkout : null),
     [plan, todayKey],
   );
-  const focusedDerivedWorkout = useMemo(
+  const derivedWorkouts = useMemo(
     () =>
-      plan && focusedWorkout
-        ? toDerivedWorkout(t, plan, focusedWorkout, offsets, todayKey)
-        : null,
-    [focusedWorkout, offsets, plan, t, todayKey],
+      plan
+        ? plan.workouts
+            .map((workout) => toDerivedWorkout(t, plan, workout, offsets, todayKey))
+            .sort((a, b) => (a.sessionIndex ?? 1) - (b.sessionIndex ?? 1))
+        : [],
+    [offsets, plan, t, todayKey],
   );
+  const todayWorkouts = useMemo(
+    () => derivedWorkouts.filter(workout => workout.isToday),
+    [derivedWorkouts],
+  );
+  const mobileWeekDays = useMemo(() => {
+    const monday = dayjs(naturalWeekStart(todayKey));
+    return Array.from({ length: 7 }, (_, index) => {
+      const dateKey = monday.add(index, "day").format("YYYY-MM-DD");
+      return {
+        dateKey,
+        isToday: dateKey === todayKey,
+        notGenerated: plan ? isPlanDateNotGenerated(plan, dateKey) : false,
+        workouts: derivedWorkouts.filter(workout => workout.scheduledDateKey === dateKey),
+      };
+    });
+  }, [derivedWorkouts, plan, todayKey]);
+  const [selectedMobileDate, setSelectedMobileDate] = useState(todayKey);
+  const mobileSelectedDay = mobileWeekDays.find(day => day.dateKey === selectedMobileDate)
+    ?? mobileWeekDays.find(day => day.isToday)!;
+  const mobileWeekWorkouts = mobileWeekDays.flatMap(day => day.workouts);
+  const mobileDayTitle = mobileSelectedDay.isToday ? undefined : t("today.selectedDay", {
+    date: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", weekday: "short" }).format(dayjs(mobileSelectedDay.dateKey).toDate()),
+  });
   const activePlanSummary = useMemo(
     () =>
       plan
@@ -1340,6 +1403,9 @@ export default function V2PlanPage() {
   useEffect(() => {
     setSelectedWeek(currentWeekIndex);
   }, [currentWeekIndex, plan?.id]);
+  useEffect(() => {
+    setSelectedMobileDate(todayKey);
+  }, [todayKey, plan?.id]);
 
   if (isLoading) {
     return (
@@ -1362,7 +1428,7 @@ export default function V2PlanPage() {
   return (
     <>
       <MobilePlanNavigation />
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 pb-3 pc:gap-4">
+      <div className={cn("mx-auto flex w-full max-w-6xl flex-col gap-3 pb-3", sectionStackClassName)}>
         {/* 顶部导航 */}
         <header className="hidden pc:block">
           <section className="rounded-surface bg-neutral-100 p-2.5 dark:bg-muted/45">
@@ -1442,48 +1508,52 @@ export default function V2PlanPage() {
         <div
           className={cn(
             "flex flex-col gap-3 pc:grid pc:grid-cols-[minmax(0,1fr)_320px] pc:items-start pc:gap-4",
-            "pc:[grid-template-areas:'main_aside']",
+            "pc:[grid-template-areas:'main_aside']", sectionStackClassName,
           )}
         >
-          <div className="order-1 flex min-w-0 flex-col gap-4 pc:hidden">
-            <CoachSuggestion
-              plan={plan}
-              remainingWeeks={remainingWeeks}
-              completedSessions={completedSessions}
-              totalSessions={totalSessions}
-              currentWorkout={focusedWorkout}
-              mobile
-              t={t}
-            />
-            {planStart && planEnd ? (
-              <CompetitionPlanImpactCard
-                anchorDate={todayKey}
-                startDate={planStart}
-                endDate={planEnd}
-                locale={locale}
+          <div className="order-1 flex min-w-0 flex-col pc:hidden">
+            <div className="flex flex-col gap-4">
+              <CoachSuggestion
+                plan={plan}
+                remainingWeeks={remainingWeeks}
+                completedSessions={mobileWeekWorkouts.filter(workout => workout.status === "DONE").length}
+                totalSessions={mobileWeekWorkouts.length}
+                currentWorkout={focusedWorkout}
+                mobile
+                t={t}
               />
-            ) : null}
-            <MobileTodayWorkout
+              {planStart && planEnd ? (
+                <CompetitionPlanImpactCard
+                  anchorDate={todayKey}
+                  startDate={planStart}
+                  endDate={planEnd}
+                  locale={locale}
+                />
+              ) : null}
+            </div>
+            <MobilePlanWeekStrip
+              days={mobileWeekDays}
+              selectedDateKey={mobileSelectedDay.dateKey}
+              week={currentWeekIndex}
+              onSelectDay={setSelectedMobileDate}
+            />
+            <MobileTodayWorkouts
               plan={plan}
-              workout={focusedWorkout}
-              emptyLabel={todayEmptyLabel}
+              workouts={mobileSelectedDay.workouts}
+              title={mobileDayTitle}
+              emptyLabel={mobileSelectedDay.notGenerated ? rollingT("notGenerated") : undefined}
+              emptyDetail={t("today.emptyDay")}
               t={t}
               onOpenPlan={() => setMobilePlanDetailOpen(true)}
-              onOpenWorkout={() => {
-                if (focusedDerivedWorkout) {
-                  setSelectedWorkout(focusedDerivedWorkout);
-                }
-              }}
+              onOpenWorkout={setSelectedWorkout}
             />
           </div>
           {/* 右侧辅助列 */}
-          <aside className="order-1 hidden min-w-0 flex-col gap-3 pc:flex pc:order-none pc:[grid-area:aside]">
+          <aside className="order-1 hidden min-w-0 flex-col pc:flex pc:order-none pc:[grid-area:aside]">
             <div className="order-3 flex flex-col gap-3 pc:order-none">
               {/* 今日训练 */}
-              <TodayWorkout
-                workout={focusedDerivedWorkout?.isToday
-                  ? focusedDerivedWorkout
-                  : currentWeekWorkouts.find((workout) => workout.isToday)}
+              <TodayWorkouts
+                workouts={todayWorkouts}
                 emptyLabel={todayEmptyLabel}
                 plan={plan}
                 onOpenWorkout={setSelectedWorkout}
@@ -1515,7 +1585,7 @@ export default function V2PlanPage() {
               />
             </div>
             {planStart && planEnd ? (
-              <div className="order-2 pc:order-none">
+              <div className="order-2 pt-3 pc:order-none">
                 <CompetitionPlanImpactCard
                   anchorDate={todayKey}
                   startDate={planStart}
@@ -1525,7 +1595,7 @@ export default function V2PlanPage() {
               </div>
             ) : null}
             {/* 教练建议 */}
-            <div className="order-1 pc:order-none">
+            <div className="order-1 pt-3 pc:order-none">
               <CoachSuggestion
                 plan={plan}
                 remainingWeeks={remainingWeeks}
@@ -1538,8 +1608,8 @@ export default function V2PlanPage() {
           {/* 本周课表 */}
           <main
             className={cn(
-              "order-2 hidden min-w-0 flex-col gap-3 pc:flex pc:gap-4 pc:order-none",
-              "pc:[grid-area:main] pc:min-h-0",
+              "order-2 hidden min-w-0 flex-col gap-3 pc:flex pc:gap-0 pc:order-none",
+              "pc:[grid-area:main] pc:min-h-0", sectionStackClassName,
             )}
           >
             {/* 周期进度 */}

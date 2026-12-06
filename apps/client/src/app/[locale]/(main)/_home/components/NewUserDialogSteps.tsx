@@ -1,5 +1,6 @@
 "use client";
 
+import { AdaptiveDialogHeader, AdaptiveDialogTitle, AdaptiveDialogDescription } from "@/components/ui/adaptive-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -114,7 +115,7 @@ export function NewUserDialogStep1({
       <div className="text-mobile-caption pc:text-xs text-muted-foreground pt-1">
         {t("settings.hintAdjust")}
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <div data-dialog-inset="content" className="tl-dialog-footer flex justify-end gap-2 pt-2">
         <Button size="sm" variant="ghost" onClick={onSkip}>
           {t("buttons.skip")}
         </Button>
@@ -235,11 +236,11 @@ export function NewUserDialogStep2({
         </div>
       </div>
 
-      <div className="flex justify-between gap-2 pt-2">
+      <div data-dialog-inset="content" className="tl-dialog-footer flex justify-between gap-2 pt-2">
         <Button size="sm" variant="outline" onClick={onBack}>
           {t("buttons.back")}
         </Button>
-        <div className="flex gap-2">
+        <div data-dialog-actions className="flex gap-2">
           <Button size="sm" variant="ghost" onClick={onSkip}>
             {t("buttons.skip")}
           </Button>
@@ -320,11 +321,11 @@ export function NewUserDialogStep3({
       <div className="text-mobile-caption pc:text-xs text-muted-foreground">
         {t("hint.otherSports")}
       </div>
-      <div className="flex justify-between gap-2 pt-2">
+      <div data-dialog-inset="content" className="tl-dialog-footer flex justify-between gap-2 pt-2">
         <Button size="sm" variant="outline" onClick={onBack}>
           {t("buttons.back")}
         </Button>
-        <div className="flex gap-2">
+        <div data-dialog-actions className="flex gap-2">
           <Button size="sm" variant="ghost" onClick={onSkip}>
             {t("buttons.skip")}
           </Button>
@@ -345,16 +346,16 @@ export function NewUserDialogHeader({
   t: TranslateFn;
 }) {
   return (
-    <div className="shrink-0  p-0 sm:p-4 border-b border-neutral-200 dark:border-neutral-700">
+    <AdaptiveDialogHeader className="shrink-0 p-0 sm:p-4 border-b border-neutral-200 dark:border-neutral-700">
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div className="text-lg flex items-center gap-2 font-semibold">
+          <AdaptiveDialogTitle className="text-lg flex items-center gap-2 font-semibold">
             <Gauge className="w-5 h-5" /> {t("title")}
-          </div>
+          </AdaptiveDialogTitle>
           <NewUserDialogStepIndicator step={step} t={t} />
         </div>
-        <div className="text-sm text-muted-foreground">{t("description")}</div>
+        <AdaptiveDialogDescription>{t("description")}</AdaptiveDialogDescription>
       </div>
-    </div>
+    </AdaptiveDialogHeader>
   );
 }

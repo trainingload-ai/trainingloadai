@@ -9,11 +9,12 @@ import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
-import { MobilePushSidePage } from "@/components/mobile-app/components/MobilePushSidePage";
+import { MobileSidePage } from "@/components/mobile-app/components/MobileSidePage";
 import { MobileSidePageTrigger } from "@/components/mobile-app/components/MobileSidePageTrigger";
 import { MobileTopBarAction } from "@/components/mobile-app/components/MobileTopBar";
 import { useMobileEdgeSwipe } from "@/components/mobile-app/hooks/use-mobile-edge-swipe";
 import { usePcViewport } from "@/hooks/use-mobile";
+import { isRollingPlan } from "@/lib/rolling-plan";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import type { MobileCalendarSheetPage } from "./components/MobileCalendarDaySheet";
 import { CalendarEditingDialogs, useCalendarEditing } from "./components/calendar-editing";
@@ -398,14 +399,16 @@ export default function PMCPage() {
               competitionEventsByDate,
               tssByDate,
               range,
+              planEndDate: activePlan && !isRollingPlan(activePlan) ? range?.end : undefined,
             }}
           />
         ) : (
           <>
-            <MobilePushSidePage
+            <MobileSidePage
               open={monthOpen}
               onOpenChange={setMonthOpen}
-              className="flex flex-col overflow-hidden p-0"
+              title={tHeader("calendarLabel")}
+              contentClassName="p-0"
             >
               {monthOpen ? (
                 <MobileCalendarMonthPanel
@@ -435,7 +438,7 @@ export default function PMCPage() {
                   range={range}
                 />
               ) : null}
-            </MobilePushSidePage>
+            </MobileSidePage>
             <MobileCalendarTimeline
               activePlan={activePlan}
               days={mobileAgendaDays}

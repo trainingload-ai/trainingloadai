@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import type { PlanWorkout, PlanSportType } from "@/api/plans";
 import type { ParsedPlan } from "@/api/workout";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
-import { getStrengthExerciseKey } from "@/lib/strength-catalog";
+import {
+  getStrengthExerciseKey,
+  getStrengthEquipmentKey,
+} from "@/lib/strength-catalog";
 import type {
   StrengthLoadV1,
   StrengthSetGroupIrV1,
@@ -15,7 +18,7 @@ import type { WorkoutStructure } from "@shared/workout-structure";
 import type { WorkoutSummary } from "@shared/workout-summary";
 import type { WorkoutZoneColorMap } from "./workout-zone-colors";
 
-export type WorkoutRendererDensity = "COMPACT" | "CARD" | "DETAIL";
+export type WorkoutRendererDensity = "COMPACT" | "CARD" | "DETAIL" | "SHEET";
 
 export type WorkoutRendererValue = {
   structureKind?: PlanWorkout["structureKind"];
@@ -109,6 +112,9 @@ function StrengthRenderer({
 }) {
   const t = useTranslations("WorkoutEditor.strength.preview");
   const tCatalog = useTranslations("StrengthCatalog.exercise");
+  const tEquipment = useTranslations("StrengthCatalog.equipment");
+  const tSetType = useTranslations("LogStrengthActivityDialog.setType");
+  const sheet = density === "SHEET";
   const strengthSummary = summary?.kind === "STRENGTH" ? summary : null;
   if (density === "COMPACT") {
     const exerciseCount =
@@ -139,17 +145,23 @@ function StrengthRenderer({
   const visibleExercises =
     density === "CARD" ? structure.exercises.slice(0, 3) : structure.exercises;
   return (
-    <div className="space-y-3 rounded-md bg-violet-500/5 p-3">
-      <div className="flex items-center gap-3 text-sm font-semibold">
-        <Dumbbell className="h-4 w-4 text-violet-600" aria-hidden />
-        <span>
-          {t("title")} ·{" "}
-          {t("exerciseCount", { count: structure.exercises.length })}
-          {strengthSummary
-            ? ` · ${t("workingSetCount", { count: strengthSummary.workingSetCount })}`
-            : ""}
-        </span>
-      </div>
+    <div
+      className={
+        sheet ? "space-y-2" : "space-y-3 rounded-md bg-violet-500/5 p-3"
+      }
+    >
+      {!sheet ? (
+        <div className="flex items-center gap-3 text-sm font-semibold">
+          <Dumbbell className="h-4 w-4 text-violet-600" aria-hidden />
+          <span>
+            {t("title")} ·{" "}
+            {t("exerciseCount", { count: structure.exercises.length })}
+            {strengthSummary
+              ? ` · ${t("workingSetCount", { count: strengthSummary.workingSetCount })}`
+              : ""}
+          </span>
+        </div>
+      ) : null}
       <div className="space-y-3">
         {visibleExercises.map((exercise, exerciseIndex) => {
           const exerciseKey = getStrengthExerciseKey(exercise);
@@ -159,15 +171,32 @@ function StrengthRenderer({
           return (
             <div
               key={exercise.id ?? `${exercise.name}-${exerciseIndex}`}
-              className="rounded-md bg-background/80 p-3"
+              className={
+                sheet
+                  ? "rounded-control-lg bg-surface px-3 py-2.5"
+                  : "rounded-md bg-background/80 p-3"
+              }
             >
               <div className="break-words text-sm font-medium">
                 {exerciseName || t("unnamedExercise")}
               </div>
+              {sheet && exercise.equipmentCode ? (
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {getStrengthEquipmentKey(exercise.equipmentCode)
+                    ? tEquipment(
+                        getStrengthEquipmentKey(exercise.equipmentCode)!,
+                      )
+                    : exercise.equipmentCode}
+                </div>
+              ) : null}
               <div className="mt-1 space-y-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
                 {exercise.setGroups.map((group, groupIndex) => (
                   <div key={group.id ?? `${exerciseIndex}-${groupIndex}`}>
-                    {group.setType === "WARMUP" ? `${t("warmup")} · ` : ""}
+                    {sheet
+                      ? `${tSetType(group.setType.toLowerCase())} · `
+                      : group.setType === "WARMUP"
+                        ? `${t("warmup")} · `
+                        : ""}
                     {formatPrescription(group, t)}
                   </div>
                 ))}

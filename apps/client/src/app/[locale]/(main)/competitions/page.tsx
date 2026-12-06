@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
+
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -108,8 +110,8 @@ export default function CompetitionsPage() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 pb-8">
-      <header className="flex flex-wrap items-center justify-between gap-2 py-0.5">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col pb-8">
+      <header className={cn("flex flex-wrap items-center justify-between gap-2 py-0.5", sectionTitleSpacingClassName)}>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <h1 className="text-base font-semibold tracking-tight text-foreground">
             {t("page.title")}
@@ -155,7 +157,11 @@ export default function CompetitionsPage() {
         </div>
       </header>
 
-      <section className="space-y-3">
+      <section
+        className={
+          eventsQuery.isPending || eventsQuery.isError || grouped.length === 0 ? "mt-3" : undefined
+        }
+      >
         {eventsQuery.isPending ? (
           <div
             aria-live="polite"
@@ -172,36 +178,26 @@ export default function CompetitionsPage() {
           </div>
         ) : grouped.length === 0 ? (
           <div className="rounded-surface bg-neutral-100 px-6 py-12 text-center dark:bg-muted/45">
-            <h2 className="text-sm font-semibold text-foreground">
-              {t("page.empty", { year })}
-            </h2>
+            <h2 className="text-sm font-semibold text-foreground">{t("page.empty", { year })}</h2>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               {t("page.emptyDescription")}
             </p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="mt-4"
-              onClick={openCreate}
-            >
+            <Button type="button" size="sm" variant="outline" className="mt-4" onClick={openCreate}>
               <Plus aria-hidden="true" className="size-3.5" />
               {t("page.add")}
             </Button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div>
             {grouped.map(([month, monthEvents]) => {
-              const monthDate = new Date(
-                Number(month.slice(0, 4)),
-                Number(month.slice(5, 7)) - 1,
-                1,
-              );
+              const monthDate = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1);
               return (
-                <section key={month} className="space-y-1.5">
-                  <h3 className="px-1 text-mobile-caption font-medium text-muted-foreground pc:text-xs">
-                    {monthFormatter.format(monthDate)}
-                  </h3>
+                <section key={month}>
+                  <header className={`${sectionHeaderClassName} px-1`}>
+                    <h3 className="text-mobile-caption font-medium text-muted-foreground pc:text-xs">
+                      {monthFormatter.format(monthDate)}
+                    </h3>
+                  </header>
                   <div className="space-y-1.5">
                     {monthEvents.map((event) => {
                       const eventDate = new Date(`${event.startDate}T00:00:00`);
@@ -237,22 +233,12 @@ export default function CompetitionsPage() {
                               <span>{dateFormatter.format(eventDate)}</span>
                               <span>{t(`sports.${event.sportType}`)}</span>
                               {event.distanceMeters ? (
-                                <span>
-                                  {numberFormatter.format(
-                                    event.distanceMeters / 1000,
-                                  )}{" "}
-                                  km
-                                </span>
+                                <span>{numberFormatter.format(event.distanceMeters / 1000)} km</span>
                               ) : null}
                               {event.location ? (
                                 <span className="inline-flex min-w-0 items-center gap-1">
-                                  <MapPin
-                                    aria-hidden="true"
-                                    className="h-3 w-3 shrink-0"
-                                  />
-                                  <span className="truncate">
-                                    {event.location}
-                                  </span>
+                                  <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" />
+                                  <span className="truncate">{event.location}</span>
                                 </span>
                               ) : null}
                             </div>

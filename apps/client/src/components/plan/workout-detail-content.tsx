@@ -38,7 +38,7 @@ export function WorkoutDetailContent({
             value={notes || ""}
             readOnly
             placeholder={t("notesPlaceholder")}
-            className="min-h-24 flex-1 resize-none rounded-control border-0 bg-muted/45 px-3 py-3"
+            className="min-h-24 flex-1 resize-none rounded-control border-0 bg-surface px-3 py-3"
           />
         </div>
         <div className="flex min-w-0 flex-col gap-2">
@@ -50,14 +50,18 @@ export function WorkoutDetailContent({
             value={text || ""}
             readOnly
             placeholder={t("rulesPlaceholder")}
-            className="h-32 resize-none rounded-control border-0 bg-muted/45 px-3 py-3"
+            className="h-32 resize-none rounded-control border-0 bg-surface px-3 py-3"
           />
           {loading ? (
             <p role="status" className="text-sm text-muted-foreground">
               {t("loading")}
             </p>
           ) : null}
-          {preview}
+          {preview ? (
+            <div className="overflow-hidden rounded-control bg-surface p-3">
+              {preview}
+            </div>
+          ) : null}
         </div>
       </div>
       {children}

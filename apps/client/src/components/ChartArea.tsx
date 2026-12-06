@@ -3,7 +3,7 @@ import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 
 import * as React from "react";
-import { Line, LineChart, CartesianGrid, XAxis } from "recharts";
+import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import {
   ChartConfig,
@@ -44,16 +44,18 @@ interface ChartAreaProps {
   metrics?: string[];
   xAxis?: string;
   metricLabels?: Record<string, string>;
+  appearance?: "default" | "surface";
 }
 
 export function ChartArea(props: ChartAreaProps) {
-  const { dataSource = [], metrics = [], xAxis = "time", metricLabels = {} } = props;
+  const { dataSource = [], metrics = [], xAxis = "time", metricLabels = {}, appearance = "default" } = props;
   const { systemUnit } = useStore();
+  const surface = appearance === "surface";
   // Determine tickFormatter based on data format
   return (
-    <ChartContainer config={chartConfig} className="aspect-auto h-full w-full">
-      <LineChart data={dataSource}>
-        <CartesianGrid vertical={false} />
+    <ChartContainer config={chartConfig} className={surface ? "aspect-auto h-full w-full rounded-none bg-transparent p-0 dark:bg-transparent" : "aspect-auto h-full w-full"}>
+      <LineChart data={dataSource} margin={surface ? { top: 12, right: 0, bottom: 0, left: 0 } : undefined}>
+        <CartesianGrid vertical={false} strokeOpacity={surface ? 0.45 : undefined} />
 
         <XAxis
           dataKey={xAxis}
@@ -70,6 +72,7 @@ export function ChartArea(props: ChartAreaProps) {
             return value;
           }}
         />
+        {surface ? <YAxis orientation="right" width={36} axisLine={false} tickLine={false} tickMargin={8} tickCount={4} allowDecimals={false} domain={[0, "auto"]} /> : null}
         <ChartTooltip
           cursor={{
             stroke: "var(--muted-foreground)",
@@ -92,10 +95,11 @@ export function ChartArea(props: ChartAreaProps) {
             key={t}
             dataKey={t}
             type="monotone"
-            stroke={idx === 0 ? getMetricColor(t) : "var(--color-desktop)"}
-            strokeWidth={1.5}
-            strokeOpacity={0.7}
+            stroke={surface ? "var(--load)" : idx === 0 ? getMetricColor(t) : "var(--color-desktop)"}
+            strokeWidth={surface ? 2.5 : 1.5}
+            strokeOpacity={surface ? 1 : 0.7}
             dot={false}
+            activeDot={surface ? { r: 4, stroke: "var(--background)", strokeWidth: 2 } : undefined}
             connectNulls
             name={metricLabels[t] ?? t}
           />

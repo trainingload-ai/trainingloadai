@@ -38,7 +38,7 @@ export function PowerPageLayout({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 rounded-surface bg-neutral-100 p-2 dark:bg-muted/45 md:hidden">
+      <div className="flex items-center gap-2 md:hidden">
         {showActiveTab && (
           <MobileHorizontalSegmentedControl
             value={activeTab ?? "curve"}
@@ -70,9 +70,9 @@ export function PowerPageLayout({
           </div>
         )}
       </div>
-      <div className="hidden flex-col justify-between gap-2 rounded-surface bg-neutral-100 p-2 dark:bg-muted/45 md:flex md:flex-row md:items-center">
+      <div className="hidden flex-col justify-between gap-2 md:flex md:flex-row md:items-center">
         {showActiveTab ? (
-          <TabsList className="no-scrollbar h-auto w-full justify-start overflow-x-auto bg-neutral-100 dark:bg-muted/45 md:w-auto md:overflow-visible">
+          <TabsList className="no-scrollbar h-auto w-full justify-start overflow-x-auto md:w-auto md:overflow-visible">
             <TabsTrigger value="curve" className="min-w-20 flex-none md:flex-1">
               {t("tabs.curve")}
             </TabsTrigger>

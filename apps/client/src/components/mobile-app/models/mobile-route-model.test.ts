@@ -10,9 +10,14 @@ describe("mobile route model", () => {
     ["/calendar", "calendar"],
     ["/metrics/power", "today"],
     ["/activities", "me"],
+    ["/exercise-library", "me"],
     ["/account", "me"],
   ] as const)("maps %s to %s", (pathname, expected) => {
     expect(getActiveMobileTab(pathname)).toBe(expected);
+  });
+
+  it("does not assign an independent day page to Calendar", () => {
+    expect(getActiveMobileTab("/day/2026-12-05")).toBeNull();
   });
 
   it("only marks the five primary destinations as roots", () => {

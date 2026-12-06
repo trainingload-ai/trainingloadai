@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
 import { useMemo, useState } from "react";
 import {
   useInfiniteQuery,
@@ -161,9 +163,7 @@ export function AthleteMemorySettings() {
           </div>
           <Switch
             checked={setting?.enabled === true}
-            disabled={
-              preference.isLoading || busy || setting?.available !== true
-            }
+            disabled={preference.isLoading || busy || setting?.available !== true}
             aria-label={t("toggleTitle")}
             onCheckedChange={(next) => {
               if (next) {
@@ -180,18 +180,12 @@ export function AthleteMemorySettings() {
           />
         </div>
         {setting?.available === false ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {t("unavailable")}
-          </p>
+          <p className="mt-3 text-sm text-muted-foreground">{t("unavailable")}</p>
         ) : setting?.consentRequired ? (
           <div className="mt-3 space-y-2">
-            <p className="text-sm text-muted-foreground">
-              {t("consentRequired")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("consentRequired")}</p>
             <Button asChild type="button" variant="outline" size="sm">
-              <Link href="/account/privacy-ai">
-                {consentT("settingsTitle")}
-              </Link>
+              <Link href="/account/privacy-ai">{consentT("settingsTitle")}</Link>
             </Button>
           </div>
         ) : setting?.updatedAt ? (
@@ -202,7 +196,7 @@ export function AthleteMemorySettings() {
       </section>
 
       <section className="rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className={`${sectionHeaderInsetClassName} flex-wrap`}>
           <div>
             <h2 className="text-base font-semibold">{t("savedTitle")}</h2>
             <p className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
@@ -210,12 +204,7 @@ export function AthleteMemorySettings() {
             </p>
           </div>
           {hasMemories ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={downloadExport}
-            >
+            <Button type="button" variant="outline" size="sm" onClick={downloadExport}>
               <Download aria-hidden="true" />
               {t("export")}
             </Button>
@@ -223,9 +212,9 @@ export function AthleteMemorySettings() {
         </div>
 
         {facts.isLoading ? (
-          <p className="mt-4 text-sm text-muted-foreground">{t("loading")}</p>
+          <p className="text-sm text-muted-foreground">{t("loading")}</p>
         ) : facts.isError ? (
-          <div className="mt-4 rounded-md border border-border bg-background p-4">
+          <div className="rounded-md border border-border bg-background p-4">
             <p className="text-sm font-medium">{t("loadErrorTitle")}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               {t("loadErrorDescription")}
@@ -241,14 +230,12 @@ export function AthleteMemorySettings() {
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <div className="mt-4 rounded-md border border-border bg-background p-4">
+          <div className="rounded-md border border-border bg-background p-4">
             <p className="text-sm font-medium">{t("emptyTitle")}</p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              {t("emptyDescription")}
-            </p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("emptyDescription")}</p>
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-border rounded-md border border-border bg-background">
+          <div className="divide-y divide-border rounded-md border border-border bg-background">
             {items.map((fact) => (
               <article key={fact.id} className="p-3">
                 <div className="flex items-start justify-between gap-3">
@@ -264,9 +251,7 @@ export function AthleteMemorySettings() {
                         </>
                       ) : null}
                     </div>
-                    <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6">
-                      {fact.claim}
-                    </p>
+                    <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6">{fact.claim}</p>
                   </div>
                   <div className="flex shrink-0 gap-1">
                     {fact.status === "ACTIVE" ? (
@@ -316,9 +301,7 @@ export function AthleteMemorySettings() {
         <section className="rounded-surface border border-destructive/25 p-3">
           <h2 className="text-base font-semibold">{t("clearTitle")}</h2>
           <p className="mt-1 text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
-            {setting?.enabled
-              ? t("clearDescriptionEnabled")
-              : t("clearDescriptionDisabled")}
+            {setting?.enabled ? t("clearDescriptionEnabled") : t("clearDescriptionDisabled")}
           </p>
           <Button
             type="button"
@@ -362,9 +345,7 @@ export function AthleteMemorySettings() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("clearConfirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("clearConfirmDescription")}
-            </AlertDialogDescription>
+            <AlertDialogDescription>{t("clearConfirmDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
@@ -384,16 +365,11 @@ export function AthleteMemorySettings() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog
-        open={Boolean(deleting)}
-        onOpenChange={(next) => !next && setDeleting(null)}
-      >
+      <AlertDialog open={Boolean(deleting)} onOpenChange={(next) => !next && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("delete")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("deleteDescription")}
-            </AlertDialogDescription>
+            <AlertDialogDescription>{t("deleteDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
@@ -408,23 +384,15 @@ export function AthleteMemorySettings() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <ResponsiveModal
-        open={Boolean(editing)}
-        onOpenChange={(next) => !next && setEditing(null)}
-      >
-        <ResponsiveModalContent className="gap-0 p-0 pc:max-w-[640px] pc:p-0">
+      <ResponsiveModal open={Boolean(editing)} onOpenChange={(next) => !next && setEditing(null)}>
+        <ResponsiveModalContent desktopLayout="workspace" className="gap-0 p-0 pc:max-w-[640px] pc:p-0">
           <ResponsiveModalHeader className="border-b border-border/70 px-4 pb-4 pr-14 pt-5 text-left pc:px-5 pc:pb-4 pc:pt-5">
             <ResponsiveModalTitle>{t("editTitle")}</ResponsiveModalTitle>
-            <ResponsiveModalDescription>
-              {t("editDescription")}
-            </ResponsiveModalDescription>
+            <ResponsiveModalDescription>{t("editDescription")}</ResponsiveModalDescription>
           </ResponsiveModalHeader>
-          <div className="space-y-4 p-4 pc:p-5">
+          <div className="space-y-4 p-4 pc:p-4">
             <div className="space-y-2">
-              <label
-                htmlFor="athlete-memory-claim"
-                className="text-sm font-medium"
-              >
+              <label htmlFor="athlete-memory-claim" className="text-sm font-medium">
                 {t("claimLabel")}
               </label>
               <Textarea
@@ -448,11 +416,7 @@ export function AthleteMemorySettings() {
             ) : null}
           </div>
           <ResponsiveModalFooter className="gap-2 border-t border-border/70 px-4 py-3 sm:space-x-0 pc:px-5">
-            <Button
-              variant="outline"
-              className="w-full sm:w-auto"
-              onClick={() => setEditing(null)}
-            >
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setEditing(null)}>
               {t("cancel")}
             </Button>
             <Button

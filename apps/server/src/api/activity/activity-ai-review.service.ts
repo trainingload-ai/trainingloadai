@@ -804,6 +804,7 @@ export class ActivityAiReviewService {
       SWIM: { zh: '游泳', en: 'swim' },
       CYCLING: { zh: '骑行', en: 'ride' },
       STRETCHING: { zh: '拉伸', en: 'mobility session' },
+      STRENGTH: { zh: '力量训练', en: 'strength session' },
       UNKNOWN: { zh: '训练', en: 'workout' },
     };
     // Keep the newest activity uncached so the Demo proves the real passive

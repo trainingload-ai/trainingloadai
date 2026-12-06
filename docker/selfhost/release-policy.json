@@ -230,6 +230,18 @@
       "0051_calendar_week_start": {
         "phase": "expand",
         "releaseVersion": "1.3.2"
+      },
+      "0052_sport_type_strength_enum": {
+        "phase": "expand",
+        "releaseVersion": "1.3.4"
+      },
+      "0053_sport_type_strength_backfill": {
+        "phase": "expand",
+        "releaseVersion": "1.3.4"
+      },
+      "0054_strength_exercise_library": {
+        "phase": "expand",
+        "releaseVersion": "1.3.4"
       }
     }
   }

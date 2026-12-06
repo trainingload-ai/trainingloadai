@@ -1,8 +1,13 @@
+export type MatchingStrengthExercise = {
+  exerciseCode?: string | null;
+  name?: string | null;
+};
 export type MatchingSession = {
   sportType: string | null;
   sportDefinitionCode?: string | null;
   durationSeconds: number | null;
   distanceMeters: number | null;
+  strengthExercises?: MatchingStrengthExercise[];
 };
 export type MatchingActivity = MatchingSession & {
   id: number;
@@ -18,22 +23,120 @@ export type WorkoutMatchingReview = {
 const MIN_ASSIGNMENT_MARGIN = 0.1;
 // A recorded activity may be unplanned. Extra pairs must justify their own evidence.
 const UNMATCHED_ACTIVITY_COST = 0.35;
+const STRENGTH_DURATION_ERROR_LIMIT = 0.75;
 const EPSILON = 1e-9;
 const positive = (value: number | null) =>
   value != null && Number.isFinite(value) && value > 0;
 
 function sport(session: MatchingSession) {
-  if (session.sportDefinitionCode === 'STRENGTH_TRAINING') return 'STRENGTH';
+  if (
+    session.sportDefinitionCode === 'STRENGTH_TRAINING' ||
+    session.sportType === 'STRENGTH'
+  ) {
+    return 'STRENGTH';
+  }
   return session.sportType && session.sportType !== 'UNKNOWN'
     ? session.sportType
     : null;
 }
 
-function matchEdge(activity: MatchingSession, workout: MatchingSession) {
+function normalizeStrengthExerciseKey(
+  exercise: MatchingStrengthExercise,
+): string | null {
+  const code = exercise.exerciseCode?.trim().toUpperCase();
+  if (code) return `code:${code}`;
+  const name = exercise.name?.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (name) return `name:${name}`;
+  return null;
+}
+
+function strengthExerciseOverlap(
+  activity: MatchingSession,
+  workout: MatchingSession,
+): { hasBothLists: boolean; jaccard: number; intersection: number } {
+  const activityKeys = new Set(
+    (activity.strengthExercises ?? [])
+      .map(normalizeStrengthExerciseKey)
+      .filter((key): key is string => Boolean(key)),
+  );
+  const workoutKeys = new Set(
+    (workout.strengthExercises ?? [])
+      .map(normalizeStrengthExerciseKey)
+      .filter((key): key is string => Boolean(key)),
+  );
+  if (!activityKeys.size || !workoutKeys.size) {
+    return { hasBothLists: false, jaccard: 0, intersection: 0 };
+  }
+  let intersection = 0;
+  for (const key of activityKeys) {
+    if (workoutKeys.has(key)) intersection += 1;
+  }
+  const union = activityKeys.size + workoutKeys.size - intersection;
+  return {
+    hasBothLists: true,
+    jaccard: union > 0 ? intersection / union : 0,
+    intersection,
+  };
+}
+
+type MatchEdge = {
+  cost: number;
+  supported: boolean;
+  strengthConflict?: boolean;
+};
+
+function matchEdge(
+  activity: MatchingSession,
+  workout: MatchingSession,
+): MatchEdge | null {
   const activitySport = sport(activity);
   const workoutSport = sport(workout);
   if (activitySport && workoutSport && activitySport !== workoutSport)
     return null;
+
+  if (activitySport === 'STRENGTH' && workoutSport === 'STRENGTH') {
+    const overlap = strengthExerciseOverlap(activity, workout);
+    const hasBothDurations =
+      positive(activity.durationSeconds) && positive(workout.durationSeconds);
+    const durationError = hasBothDurations
+      ? Math.abs(activity.durationSeconds! - workout.durationSeconds!) /
+        workout.durationSeconds!
+      : null;
+
+    if (overlap.hasBothLists) {
+      if (overlap.intersection === 0) {
+        // Both sessions recorded exercises with zero overlap: do not auto-link, surface for review.
+        return {
+          cost: UNMATCHED_ACTIVITY_COST,
+          supported: false,
+          strengthConflict: true,
+        };
+      }
+      const exerciseCost = (1 - overlap.jaccard) * 0.22;
+      const durationTieBreaker =
+        durationError != null ? Math.min(durationError, 1) * 0.08 : 0;
+      return {
+        cost: exerciseCost + durationTieBreaker,
+        supported: true,
+      };
+    }
+
+    if (durationError != null) {
+      if (durationError > STRENGTH_DURATION_ERROR_LIMIT + EPSILON) return null;
+      return {
+        cost: durationError * 0.3,
+        supported: true,
+      };
+    }
+
+    // Strength pair with no exercise detail on at least one side and missing duration.
+    // Eligible for unambiguous same-day 1:1 strength fallback; otherwise surfaced for review.
+    return {
+      cost: 0,
+      supported: false,
+    };
+  }
+
   const errors: number[] = [];
   for (const [key, limit] of [
     ['durationSeconds', 0.5],
@@ -145,12 +248,26 @@ export function matchWorkoutDay(
   };
 
   const best = solve();
+  const isUnambiguousStrengthFallback = (i: number, j: number) => {
+    const edge = edges[i][j];
+    if (!edge || edge.strengthConflict) return false;
+    if (sport(activities[i]) !== 'STRENGTH' || sport(workouts[j]) !== 'STRENGTH')
+      return false;
+    const activityCandidateCount = edges[i].filter((e) => e != null).length;
+    const workoutCandidateCount = edges.filter((row) => row[j] != null).length;
+    return activityCandidateCount === 1 && workoutCandidateCount === 1;
+  };
   const accepted = best.pairs.filter(([i, j]) => {
+    if (isUnambiguousStrengthFallback(i, j)) return true;
     if (!edges[i][j]!.supported) return false;
     // An unconstrained competitor cannot become evidence through maximum cardinality.
     if (
-      edges[i].some((edge) => edge && !edge.supported) ||
-      edges.some((row) => row[j] && !row[j]!.supported)
+      edges[i].some(
+        (edge) => edge && !edge.supported && !edge.strengthConflict,
+      ) ||
+      edges.some(
+        (row) => row[j] && !row[j]!.supported && !row[j]!.strengthConflict,
+      )
     )
       return false;
     const alternative = solve([i, j]);

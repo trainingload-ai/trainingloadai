@@ -9,7 +9,6 @@ import {
   type ReactNode,
   type TouchEvent,
 } from "react";
-import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
@@ -44,12 +43,6 @@ export function MobileSidePageScrim({ open }: { open: boolean }) {
         open ? "opacity-100" : "pointer-events-none opacity-0",
       )}
     >
-      <span
-        aria-hidden="true"
-        className="mt-[env(safe-area-inset-top,0px)] ml-1 grid size-11 place-items-center text-emerald-600 dark:text-emerald-400"
-      >
-        <X className="size-5" />
-      </span>
     </button>
   );
 }

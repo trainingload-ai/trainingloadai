@@ -109,7 +109,7 @@ export function AccountDataExportSection({
     t(`statuses.${job.status}` as Parameters<typeof t>[0]);
 
   return (
-    <section className="rounded-surface bg-muted/45 p-4">
+    <section className="rounded-surface bg-muted/45 p-4 pc:p-3">
       {showHeader ? (
         <div className="flex items-start gap-3">
           <div className="mt-0.5 rounded-md bg-primary/10 p-2 text-primary">

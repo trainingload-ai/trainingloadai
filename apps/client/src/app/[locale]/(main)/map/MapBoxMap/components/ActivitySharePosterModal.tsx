@@ -15,6 +15,7 @@ import {
   ResponsiveModal,
   ResponsiveModalContent,
   ResponsiveModalHeader,
+  ResponsiveModalFooter,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
 import { cn } from "@/lib/utils";
@@ -499,6 +500,7 @@ export function ActivitySharePosterModal({
   return (
     <ResponsiveModal open={open} onOpenChange={onOpenChange}>
       <ResponsiveModalContent
+        desktopLayout="workspace"
         side="bottom"
         className={cn(
           "min-h-[60dvh] max-h-[85dvh] overflow-hidden p-0",
@@ -508,8 +510,8 @@ export function ActivitySharePosterModal({
       >
         <div className="flex h-full flex-col bg-background">
           {/* Header */}
-          <div className="border-b border-border p-2">
-            <div className="flex items-start justify-between gap-3">
+          <div className="border-b border-border p-2 pc:border-0 pc:p-0">
+            <div className="flex items-start justify-between gap-3 pc:block">
               <ResponsiveModalHeader className="space-y-1 text-left">
                 <ResponsiveModalTitle className="text-foreground">
                   {title}
@@ -613,8 +615,8 @@ export function ActivitySharePosterModal({
           </div>
 
           {/* Footer */}
-          <div className="border-t border-border bg-background p-2">
-            <div className="hidden items-center justify-end gap-2 lg:flex">
+          <ResponsiveModalFooter className="border-t border-border bg-background p-2">
+            <div data-dialog-actions className="hidden items-center justify-end gap-2 lg:flex">
               <Button variant="secondary" onClick={() => onOpenChange(false)}>
                 {t("actions.cancel")}
               </Button>
@@ -661,7 +663,7 @@ export function ActivitySharePosterModal({
                 {t("actions.view")}
               </Button>
             </div>
-          </div>
+          </ResponsiveModalFooter>
         </div>
       </ResponsiveModalContent>
     </ResponsiveModal>

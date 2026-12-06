@@ -288,6 +288,7 @@ describe('strength summary canonical persistence and coaching facts', () => {
       db as never,
       {} as never,
       { findLink: async () => null } as never,
+      { tryAutoLinkForActivity: async () => undefined } as never,
     );
     expect(await strength.get(activity.hashId, 'summary-owner')).toMatchObject({
       detailsAvailability: 'UNKNOWN',

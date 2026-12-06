@@ -19,6 +19,7 @@ export const PLAN_SHARE_SPORT_TYPES = [
   "CYCLING",
   "SWIM",
   "STRETCHING",
+  "STRENGTH",
   "UNKNOWN",
 ] as const;
 

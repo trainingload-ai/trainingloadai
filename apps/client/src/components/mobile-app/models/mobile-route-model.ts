@@ -3,6 +3,7 @@ export type MobileTabId = "today" | "plan" | "coach" | "calendar" | "me";
 const ME_ROUTES = new Set([
   "me",
   "activities",
+  "exercise-library",
   "map",
   "dashboard",
   "pmc",
@@ -27,7 +28,7 @@ export function getActiveMobileTab(pathname: string): MobileTabId | null {
   if (route === "metrics") return "today";
   if (route === "plan" || route === "plans") return "plan";
   if (route === "ai-coach" || route === "coach") return "coach";
-  if (route === "calendar" || route === "day") return "calendar";
+  if (route === "calendar") return "calendar";
   return ME_ROUTES.has(route) ? "me" : null;
 }
 

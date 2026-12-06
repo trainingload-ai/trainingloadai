@@ -188,7 +188,8 @@ export function getSportDisplayName(
     return getLocalizedSportDefinitionName({ code, displayName }, t);
   }
   const family = value.sportType as PlanSportType | null | undefined;
-  return family && ["RUN", "CYCLING", "SWIM", "STRETCHING"].includes(family)
+  return family &&
+    ["RUN", "CYCLING", "SWIM", "STRETCHING", "STRENGTH"].includes(family)
     ? getLocalizedSportFamilyName(family, t)
     : getLocalizedSportFamilyName("UNKNOWN", t);
 }

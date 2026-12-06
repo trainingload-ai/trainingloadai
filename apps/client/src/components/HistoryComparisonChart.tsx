@@ -1,4 +1,7 @@
 "use client";
+
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 
@@ -82,7 +85,7 @@ export function HistoryComparisonChart({
   if (isLoading) {
     return (
       <div className={className}>
-        <div className="flex items-center justify-between mb-4">
+        <div className={`${sectionHeaderClassName}`}>
           <h3 className="text-sm font-medium">{t("title")}</h3>
           <Skeleton className="h-8 w-24" />
         </div>
@@ -94,7 +97,7 @@ export function HistoryComparisonChart({
   if (!data || data.length === 0) {
     return (
       <div className={className}>
-        <div className="flex items-center justify-between mb-4">
+        <div className={`${sectionHeaderClassName}`}>
           <h3 className="text-sm font-medium">{t("title")}</h3>
           <TimeGranularitySelector
             value={timeGranularity}
@@ -114,7 +117,7 @@ export function HistoryComparisonChart({
 
   return (
     <div className={className}>
-      <div className="flex items-center justify-between mb-4">
+      <div className={`${sectionHeaderClassName}`}>
         <h3 className="text-sm font-medium">{t("title")}</h3>
         <TimeGranularitySelector
           value={timeGranularity}

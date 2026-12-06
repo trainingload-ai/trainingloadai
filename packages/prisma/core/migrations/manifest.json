@@ -255,7 +255,22 @@
       "id": "0051_calendar_week_start",
       "file": "0051_calendar_week_start/migration.sql",
       "sha256": "aeaaefec06603fffa39f542bfe7330a31c73bb6542548c7463d08507ccd55451"
+    },
+    {
+      "id": "0052_sport_type_strength_enum",
+      "file": "0052_sport_type_strength_enum/migration.sql",
+      "sha256": "abdf68042f98d457748f5d2a1ab7a5872cfdb23fa22e22b8f463c950eeb15cdb"
+    },
+    {
+      "id": "0053_sport_type_strength_backfill",
+      "file": "0053_sport_type_strength_backfill/migration.sql",
+      "sha256": "4756535a9fd758c085bd631b8ed7c5559be6e0a37198d9636886d8efbb7953d3"
+    },
+    {
+      "id": "0054_strength_exercise_library",
+      "file": "0054_strength_exercise_library/migration.sql",
+      "sha256": "2f39460e9920545621d0f3934d99fe8bc84dc4c827371796ef9b347efdc207a7"
     }
   ],
-  "schemaChecksum": "00178a9d728fb777970f6f92893d1afd4727d46dba591c08bee7fa28ff93a733"
+  "schemaChecksum": "63684fa95daa60025e36670d49f3b04671aca354d49124cd317a8644ac80515d"
 }

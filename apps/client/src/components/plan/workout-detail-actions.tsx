@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type ReactElement } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import { CalendarClock, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +33,8 @@ export function WorkoutDetailActions({
   confirmDelete = true,
   contextTrigger,
   onContextOpenChange,
+  presentation = "menu",
+  trailingAction,
 }: {
   capabilities?: Partial<Record<Action, boolean>>;
   pending?: boolean;
@@ -44,6 +46,8 @@ export function WorkoutDetailActions({
   confirmDelete?: boolean;
   contextTrigger?: ReactElement;
   onContextOpenChange?: (open: boolean) => void;
+  presentation?: "menu" | "capsule";
+  trailingAction?: ReactNode;
 }) {
   const t = useTranslations("ViewWorkoutDialog");
   const tMove = useTranslations("CalendarMove");
@@ -60,7 +64,9 @@ export function WorkoutDetailActions({
     if (key === "move") return Boolean(onMove);
     return capabilities[key] && Boolean(handlers[key]);
   };
-  const available = contextTrigger ? contextActions : actions.filter(isAvailable);
+  const available = contextTrigger
+    ? contextActions
+    : actions.filter(isAvailable);
   const labels = {
     edit: tMove("editWorkout"),
     postpone: t("actionPostpone"),
@@ -68,7 +74,15 @@ export function WorkoutDetailActions({
     move: tMove("moveWorkout"),
     delete: t("actionDelete"),
   };
-  if (!available.length) return contextTrigger ?? null;
+  if (!available.length && presentation !== "capsule")
+    return contextTrigger ?? null;
+  const selectAction = (key: (typeof actions)[number]) => {
+    openingDialog.current = true;
+    if (key === "edit") onEdit?.();
+    else if (key === "move") onMove?.(trigger.current);
+    else if (key === "delete" && !confirmDelete) void onDelete?.();
+    else setAction(key);
+  };
   const Item = contextTrigger ? ContextMenuItem : DropdownMenuItem;
   const items = available.map((key) => (
     <Item
@@ -77,20 +91,40 @@ export function WorkoutDetailActions({
       className={
         key === "delete" ? "text-destructive focus:text-destructive" : undefined
       }
-      onSelect={() => {
-        openingDialog.current = true;
-        if (key === "edit") onEdit?.();
-        else if (key === "move") onMove?.(trigger.current);
-        else if (key === "delete" && !confirmDelete) void onDelete?.();
-        else setAction(key);
-      }}
+      onSelect={() => selectAction(key)}
     >
       {labels[key]}
     </Item>
   ));
   return (
     <>
-      {contextTrigger ? (
+      {presentation === "capsule" ? (
+        <div className="flex justify-center">
+          <div className="inline-flex items-center gap-0.5 rounded-full bg-muted/70 px-2">
+            {(["postpone", "edit", "delete"] as const).map((key) => {
+              const Icon =
+                key === "postpone"
+                  ? CalendarClock
+                  : key === "edit"
+                    ? Pencil
+                    : Trash2;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={busy || !isAvailable(key)}
+                  onClick={() => selectAction(key)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-35 ${key === "delete" ? "text-destructive" : "text-muted-foreground"}`}
+                >
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  {key === "edit" ? t("mobile.modify") : labels[key]}
+                </button>
+              );
+            })}
+            {trailingAction}
+          </div>
+        </div>
+      ) : contextTrigger ? (
         <ContextMenu modal={false} onOpenChange={onContextOpenChange}>
           <ContextMenuTrigger
             asChild

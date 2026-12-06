@@ -8,6 +8,7 @@ export enum SportType {
   CYCLING = "CYCLING",
   SWIM = "SWIM",
   STRETCHING = "STRETCHING",
+  STRENGTH = "STRENGTH",
   UNKNOWN = "UNKNOWN",
 }
 

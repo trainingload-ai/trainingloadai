@@ -48,8 +48,9 @@ export function PlanDetailOverview({
   ];
 
   return (
-    <Panel className="shrink-0 space-y-3">
+    <Panel className="shrink-0">
       <SectionTitle title={t("overview.title")} />
+      <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-4">
         {items.map((item) => (
           <div
@@ -63,6 +64,7 @@ export function PlanDetailOverview({
           </div>
         ))}
       </div>
+          </div>
     </Panel>
   );
 }

@@ -636,7 +636,12 @@ export function validateStrengthWorkout(
     }
     exercise.setGroups?.forEach((group, groupIndex) => {
       const path = `exercises.${exerciseIndex}.setGroups.${groupIndex}`;
-      if (group.setType !== 'WARMUP' && group.setType !== 'WORK') {
+      if (
+        group.setType !== 'WARMUP' &&
+        group.setType !== 'WORK' &&
+        group.setType !== 'FAILURE' &&
+        group.setType !== 'DROP'
+      ) {
         issues.push(
           issue(
             'INVALID_SET_TYPE',

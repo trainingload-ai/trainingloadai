@@ -86,11 +86,11 @@ function ChoiceCard({
           layout === "tile"
             ? cn(
                 "flex-col items-start p-4 text-left",
-                icon ? "min-h-32 justify-between gap-5" : "min-h-[120px] gap-2",
+                icon ? "min-h-24 justify-between gap-3" : "min-h-24 gap-2",
               )
             : layout === "compact"
-              ? "min-h-12 flex-col items-center justify-center px-1.5 pb-2 pt-4 text-center"
-              : "min-h-14 items-start gap-3 px-3 py-3 text-left",
+              ? "min-h-11 flex-col items-center justify-center px-2 py-3 text-center"
+              : "min-h-11 items-center gap-3 px-3 py-3 text-left",
           selected ? "bg-accent" : "bg-muted/55",
         )}
       >
@@ -99,7 +99,7 @@ function ChoiceCard({
             aria-hidden="true"
             className={cn(
               "mt-0.5 shrink-0 text-muted-foreground",
-              layout === "tile" ? "[&_svg]:size-7" : "[&_svg]:size-5",
+              layout === "tile" ? "[&_svg]:size-6" : "[&_svg]:size-5",
             )}
           >
             {icon}
@@ -110,9 +110,9 @@ function ChoiceCard({
             className={cn(
               "block break-words text-foreground",
               layout === "compact"
-                ? "text-xs font-medium"
+                ? "text-sm font-medium"
                 : icon && layout === "tile"
-                  ? "text-[15px] font-semibold"
+                  ? "text-sm font-semibold"
                   : "text-sm font-semibold",
               layout === "tile" && !icon && "pe-5",
             )}
@@ -161,14 +161,14 @@ function StepperRow({
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="space-y-1.5">
-      <span className="block text-xs font-medium text-muted-foreground">
+    <div className="space-y-2">
+      <span className="block text-sm font-medium text-muted-foreground">
         {label}
       </span>
       <div
         role="group"
         aria-label={label}
-        className="flex min-h-14 items-center rounded-md bg-muted/55 px-3"
+        className="flex min-h-11 items-center rounded-md bg-muted/55 px-3"
       >
         <span className="min-w-0 flex-1 text-base font-semibold tabular-nums">
           {value} {unit}
@@ -178,7 +178,7 @@ function StepperRow({
           aria-label={`${label} −`}
           disabled={value <= min}
           onClick={() => onChange(Math.max(min, value - step))}
-          className="grid size-12 place-items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-30"
+          className="grid size-11 place-items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-30"
         >
           <Minus className="size-4" />
         </button>
@@ -187,7 +187,7 @@ function StepperRow({
           aria-label={`${label} +`}
           disabled={value >= max}
           onClick={() => onChange(Math.min(max, value + step))}
-          className="grid size-12 place-items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-30"
+          className="grid size-11 place-items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-30"
         >
           <Plus className="size-4" />
         </button>
@@ -476,7 +476,7 @@ export function MobileAiPlanCreateSheet({
           id={id}
           ref={body}
           aria-labelledby={`${id}-heading`}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-safe-or-4 py-4"
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-safe-or-4 py-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (step < 4) setStep(step + 1);
@@ -533,8 +533,8 @@ export function MobileAiPlanCreateSheet({
               <div className="space-y-4">
                 {intent === "racePrep" ? (
                   <>
-                    <label className="block space-y-1.5">
-                      <span className="text-xs font-medium text-muted-foreground">
+                    <label className="block space-y-2">
+                      <span className="text-sm font-medium text-muted-foreground">
                         {t("raceInfo.discipline")}
                       </span>
                       <select
@@ -546,7 +546,7 @@ export function MobileAiPlanCreateSheet({
                           setRaceDiscipline(next);
                           setRaceDistance(distancesByDiscipline[next][0].value);
                         }}
-                        className="min-h-12 w-full rounded-md border-0 bg-muted/55 px-3 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                        className="min-h-11 w-full rounded-md border-0 bg-muted/55 px-3 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         {disciplines.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -555,8 +555,8 @@ export function MobileAiPlanCreateSheet({
                         ))}
                       </select>
                     </label>
-                    <label className="block space-y-1.5">
-                      <span className="text-xs font-medium text-muted-foreground">
+                    <label className="block space-y-2">
+                      <span className="text-sm font-medium text-muted-foreground">
                         {t("raceInfo.distance")}
                       </span>
                       <select
@@ -567,7 +567,7 @@ export function MobileAiPlanCreateSheet({
                             event.target.value as AiPlanSeedRaceDistance,
                           )
                         }
-                        className="min-h-12 w-full rounded-md border-0 bg-muted/55 px-3 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                        className="min-h-11 w-full rounded-md border-0 bg-muted/55 px-3 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         {distanceOptions.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -611,7 +611,7 @@ export function MobileAiPlanCreateSheet({
                 />
               </div>
             ) : step === 3 ? (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <div className="space-y-2">
                   {(["AUTO", "INCLUDE", "EXCLUDE"] as const).map((value) => (
                     <ChoiceCard
@@ -645,7 +645,7 @@ export function MobileAiPlanCreateSheet({
                       onChange={setStrengthMinutes}
                     />
                     <fieldset className="space-y-2">
-                      <legend className="mb-2 text-xs font-medium text-muted-foreground">
+                      <legend className="mb-2 text-sm font-medium text-muted-foreground">
                         {t("strength.availableEquipment")}
                       </legend>
                       <div className="grid grid-cols-4 gap-2">
@@ -676,9 +676,6 @@ export function MobileAiPlanCreateSheet({
                     {line}
                   </p>
                 ))}
-                <p className="pt-2 text-xs leading-5 text-muted-foreground">
-                  {t("brief.handoff")}
-                </p>
               </>
             )}
           </fieldset>
@@ -690,7 +687,7 @@ export function MobileAiPlanCreateSheet({
             data-testid={
               step === 4 ? "mobile-ai-plan-generate" : "mobile-ai-plan-next"
             }
-            className="min-h-12 w-full rounded-control-lg bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-80"
+            className="min-h-11 w-full rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-80"
           >
             {step === 4 ? t("brief.start") : wizardT("next")}
           </button>

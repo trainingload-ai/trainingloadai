@@ -19,6 +19,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { StrengthPlanNumberField } from "./strength-plan-fields";
 import {
   InputGroup,
   InputGroupAddon,
@@ -218,13 +220,13 @@ const TARGET_FIELD_LABEL_CLASS_NAME =
 const TARGET_FIELD_ROW_CLASS_NAME =
   "flex min-h-[52px] items-center gap-3 border-t border-border/50 py-1.5 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:border-0 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
 const BUILDER_SELECT_TRIGGER_CLASS_NAME =
-  "border-0 bg-neutral-100 shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] dark:bg-muted/45 pc:border pc:bg-background pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:text-sm";
+  "border-0 bg-neutral-100 shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] dark:bg-muted/45 pc:border pc:bg-card pc:dark:bg-card pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:text-sm";
 const DURATION_VALUE_FIELD_CLASS_NAME =
-  "h-10 rounded-control border-0 bg-neutral-100 shadow-none dark:bg-muted/45 [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-transparent pc:dark:bg-input/30 pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
+  "h-10 rounded-control border-0 bg-neutral-100 shadow-none dark:bg-muted/45 [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-card pc:dark:bg-card pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
 const TARGET_SELECT_TRIGGER_CLASS_NAME =
-  "border-0 bg-background shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] pc:border pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-xs";
+  "border-0 bg-background shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] pc:border pc:bg-card pc:dark:bg-card pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-xs";
 const TARGET_VALUE_FIELD_CLASS_NAME =
-  "h-10 rounded-control border-0 bg-background shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-transparent pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
+  "h-10 rounded-control border-0 bg-background shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-card pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
 const TARGET_SINGLE_VALUE_COLUMN_WIDTH = 148;
 const TARGET_PACE_VALUE_COLUMN_WIDTH = 184;
 const TARGET_RANGE_VALUE_COLUMN_WIDTH = 272;
@@ -284,6 +286,16 @@ const TWO_DIGIT_OPTIONS = Array.from({ length: 60 }, (_, value) => ({
   label: value.toString().padStart(2, "0"),
 }));
 
+const REPEAT_PICKER_OPTIONS = Array.from({ length: 1000 }, (_, n) => n + 1);
+const POWER_PICKER_OPTIONS = Array.from({ length: 3001 }, (_, n) => n);
+const formatPickerTime = (value: number, hours = true) => {
+  const minutes = Math.floor(value / 60);
+  const seconds = String(Number((value % 60).toFixed(6))).padStart(2, "0");
+  return hours && minutes >= 60
+    ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}:${seconds}`
+    : `${minutes}:${seconds}`;
+};
+
 const DurationTimeInput = ({
   value,
   onChange,
@@ -293,6 +305,24 @@ const DurationTimeInput = ({
   onChange: (nextValue: number | undefined) => void;
   disabled?: boolean;
 }) => {
+  const mobile = useIsMobile();
+  const t = useTranslations("PlanCreatePage");
+  if (mobile)
+    return (
+      <StrengthPlanNumberField
+        mobile
+        cell
+        triggerClassName="min-h-12 min-w-32 justify-between"
+        label={t("fields.durationValue")}
+        disabled={disabled}
+        value={value}
+        min={1}
+        max={Number.MAX_SAFE_INTEGER}
+        kind="durationSeconds"
+        formatValue={(value) => formatPickerTime(value)}
+        onChange={onChange}
+      />
+    );
   const totalSeconds =
     typeof value === "number" && value > 0 ? Math.floor(value) : 0;
   const hours = Math.floor(totalSeconds / 3600);
@@ -319,7 +349,7 @@ const DurationTimeInput = ({
         }
         disabled={disabled}
         aria-label="duration hours"
-        className="h-10 w-12 rounded-control border-0 bg-neutral-100 px-1.5 text-right text-[16px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-8 pc:w-14 pc:border pc:bg-transparent pc:px-2 pc:text-sm"
+        className="h-10 w-12 rounded-control border-0 bg-neutral-100 px-1.5 text-right text-[16px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-8 pc:w-14 pc:border pc:bg-card pc:dark:bg-card pc:px-2 pc:text-sm"
       />
       <span className="text-[15px] text-muted-foreground pc:text-xs">:</span>
       <Select
@@ -331,7 +361,7 @@ const DurationTimeInput = ({
           size="sm"
           className={cn(
             BUILDER_SELECT_TRIGGER_CLASS_NAME,
-            "w-12 data-[size=sm]:px-1.5 pc:w-14 pc:data-[size=sm]:px-2",
+            "w-12 data-[size=sm]:px-1.5 pc:w-14 pc:gap-1 pc:data-[size=sm]:px-1.5",
           )}
         >
           <SelectValue />
@@ -354,7 +384,7 @@ const DurationTimeInput = ({
           size="sm"
           className={cn(
             BUILDER_SELECT_TRIGGER_CLASS_NAME,
-            "w-12 data-[size=sm]:px-1.5 pc:w-14 pc:data-[size=sm]:px-2",
+            "w-12 data-[size=sm]:px-1.5 pc:w-14 pc:gap-1 pc:data-[size=sm]:px-1.5",
           )}
         >
           <SelectValue />
@@ -460,6 +490,7 @@ const TargetFields = React.memo(function TargetFields({
   t: ReturnType<typeof useTranslations>;
   onChange: (next: WorkoutTargetDraft) => void;
 }) {
+  const mobile = useIsMobile();
   const family = getTargetFamily(target);
   const source = getTargetSource(target);
   const relation = source === "ZONE" ? "RANGE" : inferTargetRelation(target);
@@ -644,22 +675,45 @@ const TargetFields = React.memo(function TargetFields({
     side: "low" | "high",
     placeholder: string,
     unit: string,
-  ) => (
-    <InputGroup className={TARGET_VALUE_FIELD_CLASS_NAME}>
-      <InputGroupInput
-        type="number"
+  ) =>
+    mobile ? (
+      <StrengthPlanNumberField
+        mobile
+        cell
+        triggerClassName="min-h-12 w-full justify-between"
+        label={`${t("fields.targetValue")} · ${placeholder}`}
+        optional
         min={getTargetMinimumValue(family)}
-        step={getTargetStepValue(family)}
-        value={side === "low" ? target.value : target.valueHigh || ""}
-        onChange={(event) => updateCustomValue(side, event.target.value)}
+        step={Number(getTargetStepValue(family))}
+        kind={Number(getTargetStepValue(family)) < 1 ? "weight" : "reps"}
+        options={family === "POWER" ? POWER_PICKER_OPTIONS : undefined}
+        unit={unit}
+        value={
+          (side === "low" ? target.value : target.valueHigh)?.trim()
+            ? Number(side === "low" ? target.value : target.valueHigh)
+            : undefined
+        }
+        onChange={(next) =>
+          updateCustomValue(side, next == null ? "" : String(next))
+        }
         disabled={readOnly}
-        placeholder={placeholder}
       />
-      <InputGroupAddon align="inline-end">
-        <InputGroupText>{unit}</InputGroupText>
-      </InputGroupAddon>
-    </InputGroup>
-  );
+    ) : (
+      <InputGroup className={TARGET_VALUE_FIELD_CLASS_NAME}>
+        <InputGroupInput
+          type="number"
+          min={getTargetMinimumValue(family)}
+          step={Number(getTargetStepValue(family))}
+          value={side === "low" ? target.value : target.valueHigh || ""}
+          onChange={(event) => updateCustomValue(side, event.target.value)}
+          disabled={readOnly}
+          placeholder={placeholder}
+        />
+        <InputGroupAddon align="inline-end">
+          <InputGroupText>{unit}</InputGroupText>
+        </InputGroupAddon>
+      </InputGroup>
+    );
 
   const renderPaceField = (side: "low" | "high", placeholder: string) => {
     const value = side === "low" ? target.value : target.valueHigh || "";
@@ -668,6 +722,27 @@ const TargetFields = React.memo(function TargetFields({
         ? Number(value)
         : undefined;
 
+    if (mobile && (isSwimSport(sportType) || isRunSport(sportType))) {
+      return (
+        <StrengthPlanNumberField
+          mobile
+          cell
+          triggerClassName="min-h-12 w-full justify-between"
+          label={`${t("fields.targetValue")} · ${placeholder}`}
+          optional
+          min={1}
+          max={Number.MAX_SAFE_INTEGER}
+          kind="seconds"
+          unit={isSwimSport(sportType) ? "/100m" : "/km"}
+          formatValue={(value) => formatPickerTime(value, false)}
+          value={numericValue}
+          onChange={(next) =>
+            updateCustomValue(side, next == null ? "" : String(next))
+          }
+          disabled={readOnly}
+        />
+      );
+    }
     if (isSwimSport(sportType)) {
       return (
         <PaceFieldWithUnit
@@ -865,7 +940,7 @@ const TargetFields = React.memo(function TargetFields({
   return (
     <div
       data-slot="workout-target-fields"
-      className="grid max-w-full gap-0 rounded-lg bg-neutral-200/70 p-3 dark:bg-white/[0.06] pc:gap-2 pc:border pc:border-border/60 pc:bg-muted/45 pc:p-2 pc:dark:bg-muted/45"
+      className="grid max-w-full gap-0 rounded-lg bg-neutral-200/70 p-3 dark:bg-white/[0.06] pc:gap-2 pc:border-0 pc:bg-background/60 pc:p-3"
     >
       <div className="text-[15px] font-semibold text-foreground pc:text-xs pc:font-medium pc:text-muted-foreground">
         {label}
@@ -1022,6 +1097,7 @@ const StepCard = React.memo(function StepCard({
   paceZones: ZoneOption[];
 }) {
   const pageT = useTranslations("PlanCreatePage");
+  const mobile = useIsMobile();
   const [mobileExpanded, setMobileExpanded] = React.useState(false);
 
   const durationOptions = getDurationOptionsForSport(sportType);
@@ -1055,6 +1131,60 @@ const StepCard = React.memo(function StepCard({
       );
     }
 
+    if (mobile && module.durationKind !== "OPEN") {
+      const distance = module.durationKind === "DISTANCE";
+      const unit = distance
+        ? isSwimSport(sportType)
+          ? "m"
+          : "km"
+        : module.durationKind === "CALORIES"
+          ? "kJ"
+          : module.durationKind.startsWith("POWER")
+            ? "W"
+            : module.durationKind.startsWith("CADENCE")
+              ? "rpm"
+              : "bpm";
+      return (
+        <StrengthPlanNumberField
+          mobile
+          cell
+          triggerClassName="min-h-12 min-w-32 justify-between"
+          label={pageT("fields.durationValue")}
+          max={Number.MAX_SAFE_INTEGER}
+          kind={distance ? "distance" : "reps"}
+          options={
+            module.durationKind.startsWith("POWER") ||
+            module.durationKind === "CALORIES"
+              ? POWER_PICKER_OPTIONS
+              : undefined
+          }
+          unit={unit}
+          value={
+            distance && isSwimSport(sportType)
+              ? module.duration / 1000
+              : module.duration
+          }
+          min={distance ? 0.001 : getDurationMinimumValue(module.durationKind)}
+          formatValue={
+            distance && isSwimSport(sportType)
+              ? (value) => String(Number((value * 1000).toFixed(6)))
+              : undefined
+          }
+          disabled={readOnly}
+          onChange={(next) =>
+            emitChange({
+              ...module,
+              duration:
+                next == null
+                  ? getDurationMinimumValue(module.durationKind)
+                  : distance && isSwimSport(sportType)
+                    ? next * 1000
+                    : next,
+            })
+          }
+        />
+      );
+    }
     if (module.durationKind === "DISTANCE") {
       const minimumValue = getDurationMinimumValue(module.durationKind);
       return (
@@ -1155,7 +1285,7 @@ const StepCard = React.memo(function StepCard({
   };
 
   return (
-    <div className="overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border pc:border-border/60 pc:p-2">
+    <div className="overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface pc:p-3">
       <div className="flex min-h-[60px] items-center px-3 pc:hidden">
         <button
           type="button"
@@ -1197,7 +1327,7 @@ const StepCard = React.memo(function StepCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="cursor-grab rounded-md p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
+            className="grid size-7 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
             {...dragHandleProps}
           >
             <GripVertical className="h-4 w-4" />
@@ -1439,6 +1569,7 @@ const RepeatCard = React.memo(function RepeatCard({
 }) {
   const t = useTranslations("PlanCreatePage");
   const tMobile = useTranslations("WorkoutEditor.mobile");
+  const mobile = useIsMobile();
   const [mobileExpanded, setMobileExpanded] = React.useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -1484,7 +1615,7 @@ const RepeatCard = React.memo(function RepeatCard({
   );
 
   return (
-    <div className="overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border pc:border-border/60 pc:p-2">
+    <div className="overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface pc:p-3">
       <div className="flex min-h-[60px] items-center px-3 pc:hidden">
         <button
           type="button"
@@ -1529,7 +1660,7 @@ const RepeatCard = React.memo(function RepeatCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="cursor-grab rounded-md p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
+            className="grid size-7 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
             {...dragHandleProps}
           >
             <GripVertical className="h-4 w-4" />
@@ -1558,19 +1689,34 @@ const RepeatCard = React.memo(function RepeatCard({
           <div className="text-[16px] text-foreground pc:text-xs pc:font-medium pc:text-muted-foreground">
             {t("fields.repeatCount")}
           </div>
-          <Input
-            type="number"
-            min={1}
-            value={module.count}
-            onChange={(event) =>
-              emitChange({
-                ...module,
-                count: Math.max(1, Number(event.target.value) || 1),
-              })
-            }
-            disabled={readOnly}
-            className="h-10 w-20 rounded-control border-0 bg-neutral-100 text-[16px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-8 pc:border pc:bg-transparent pc:text-sm"
-          />
+          {mobile ? (
+            <StrengthPlanNumberField
+              mobile
+              cell
+              triggerClassName="min-h-12 min-w-20 justify-between"
+              label={t("fields.repeatCount")}
+              min={1}
+              max={Number.MAX_SAFE_INTEGER}
+              options={REPEAT_PICKER_OPTIONS}
+              value={module.count}
+              disabled={readOnly}
+              onChange={(count) => emitChange({ ...module, count: count ?? 1 })}
+            />
+          ) : (
+            <Input
+              type="number"
+              min={1}
+              value={module.count}
+              onChange={(event) =>
+                emitChange({
+                  ...module,
+                  count: Math.max(1, Number(event.target.value) || 1),
+                })
+              }
+              disabled={readOnly}
+              className="h-10 w-20 rounded-control border-0 bg-neutral-100 text-[16px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-8 pc:border pc:bg-card pc:dark:bg-card pc:text-sm"
+            />
+          )}
           <Button
             type="button"
             size="touch-compact"

@@ -1,3 +1,4 @@
+import { normalizeSportFamily } from '@/sports/sport-catalog.types';
 import { planScheduleInvalid, readPlanScheduleIssues } from './plan-schedule-error';
 import { findConsumedTemplatePlan } from '@/api/plan-template/persistence/plan-template-preview.repository';
 import type { WorkoutStructure } from '@shared/workout-structure';
@@ -4521,7 +4522,11 @@ export class PlanStartService {
       if (
         workoutStructureKey(actual.structure, this.workout) !==
           workoutStructureKey(expectedDefinition.structure, this.workout) ||
-        actual.sportType !== c.workout.sportType ||
+        actual.sportType !== normalizeSportFamily(
+          c.workout.sportType,
+          c.workout.sportDefinitionCode,
+          expectedDefinition.kind,
+        ) ||
         actual.name !== (c.workout.name ?? null) ||
         actual.notes !== (c.workout.notes ?? null) ||
         actual.plannedSessionRpe !== (c.workout.plannedSessionRpe ?? null)

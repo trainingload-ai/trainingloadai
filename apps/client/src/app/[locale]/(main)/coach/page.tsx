@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader, sectionActionClassName } from "@/components/ui/section-header";
+
 import { isRollingPlan } from "@/lib/rolling-plan";
 import { RollingPlanCoverage } from "@/components/plan/rolling-plan-coverage";
 import {
@@ -45,29 +47,24 @@ function Panel({
   );
 }
 
-function SectionTitle({
-  title,
-  action,
-  t,
-}: {
-  title: string;
-  action?: string;
-  t: TranslateFn;
-}) {
+function SectionTitle({ title, action, t }: { title: string; action?: string; t: TranslateFn }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {action ? (
-        <button
-          type="button"
-          onClick={() => toast.message(t("toast.inProgress"))}
-          className="flex items-center gap-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {action}
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
-      ) : null}
-    </div>
+    <SectionHeader
+      inset
+      title={title}
+      action={
+        action ? (
+          <button
+            type="button"
+            onClick={() => toast.message(t("toast.inProgress"))}
+            className={sectionActionClassName}
+          >
+            {action}
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </button>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -182,7 +179,7 @@ export default function V2CoachPage() {
 
       <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-4">
         <div className="order-1 min-w-0 md:col-start-2 md:row-start-1 md:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle
               title={t("threads.title")}
               action={t("threads.all")}
@@ -223,7 +220,7 @@ export default function V2CoachPage() {
         </div>
 
         <div className="order-2 min-w-0 md:col-start-2 md:row-start-2 md:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("context.title")} t={t} />
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2 rounded-md bg-muted/35 px-3 py-2">
@@ -243,7 +240,7 @@ export default function V2CoachPage() {
         </div>
 
         <div className="order-3 min-w-0 md:col-start-2 md:row-start-3 md:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <div className="text-sm font-semibold">
               {t("constraints.title")}
             </div>
@@ -254,7 +251,7 @@ export default function V2CoachPage() {
         </div>
 
         <main className="order-4 flex min-w-0 flex-col gap-3 md:gap-4 md:col-start-1 md:row-span-3 md:row-start-1 md:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle
               title={t("currentContext.title")}
               action={t("currentContext.switch")}
@@ -294,7 +291,7 @@ export default function V2CoachPage() {
             </div>
           </Panel>
 
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("recommended.title")} t={t} />
             <div className="grid gap-2 sm:grid-cols-2">
               {prompts.map((prompt) => (
@@ -312,7 +309,7 @@ export default function V2CoachPage() {
             </div>
           </Panel>
 
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("entry.title")} t={t} />
             <div className="rounded-md border border-border/70 bg-neutral-100 dark:bg-muted/45 p-3">
               <div className="mb-3 rounded-md bg-background p-3 text-sm leading-6 text-muted-foreground">

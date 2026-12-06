@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName, sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { useParams } from "next/navigation";
@@ -162,8 +165,10 @@ export default function VdotPlanImportPage() {
       </section>
 
       <section className="mt-6 rounded-2xl border bg-card p-5 sm:p-7">
-        <h2 className="font-bold">{copy.paces}</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <header className={sectionHeaderInsetClassName}>
+          <h2 className="font-bold">{copy.paces}</h2>
+        </header>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {(["E", "M", "T", "I", "R"] as const).map((zone) => (
             <div key={zone} className="rounded-xl bg-muted/50 p-4">
               <p className="font-mono text-lg font-bold text-emerald-700 dark:text-emerald-300">
@@ -178,11 +183,14 @@ export default function VdotPlanImportPage() {
       </section>
 
       <section className="mt-6">
-        <div className="flex items-center gap-2">
+        <div className={`${sectionHeaderClassName}`}>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <CalendarDays className="h-5 w-5 text-emerald-600" />
           <h2 className="font-bold">{copy.schedule}</h2>
+
+          </div>
         </div>
-        <div className="mt-4 space-y-4">
+        <div className="space-y-4">
           {draft.weeks.map((week) => {
             const workouts = draft.workouts.filter(
               (workout) => workout.weekIndex === week.weekIndex,

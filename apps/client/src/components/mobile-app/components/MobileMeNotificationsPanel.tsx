@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
+
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -116,8 +119,8 @@ export function MobileNotificationsPanel() {
 
   return (
     <>
-      <div className="space-y-2 px-1">
-        <div className="flex min-h-7 items-center justify-between gap-3">
+      <div className=" px-1">
+        <div className={`${sectionHeaderClassName}`}>
           <h2 className="text-mobile-caption font-medium text-muted-foreground">
             {labels.inbox}
           </h2>

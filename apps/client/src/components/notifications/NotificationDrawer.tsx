@@ -13,6 +13,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,10 +53,10 @@ function NotificationList(props: {
       }}
       className="flex min-h-0 flex-1 flex-col gap-0"
     >
-      <div className="shrink-0 px-5 pt-5 pb-3">
-        <DialogHeader className="text-start">
-          <h2 className="text-lg leading-none font-semibold">{props.title}</h2>
-        </DialogHeader>
+      <DialogHeader className="px-5 pt-5 text-start">
+        <DialogTitle className="text-lg leading-none">{props.title}</DialogTitle>
+      </DialogHeader>
+      <div className="shrink-0 px-5 pb-3 pc:px-4">
         <TabsList className="mt-3 w-full">
           <TabsTrigger value="unread" className="flex-1">
             {props.labels.unread}
@@ -220,6 +221,7 @@ export function NotificationDrawer({
           </Button>
         </DialogTrigger>
         <DialogContent
+          desktopLayout="workspace"
           aria-label={tN("title")}
           aria-labelledby={undefined}
           aria-describedby={undefined}

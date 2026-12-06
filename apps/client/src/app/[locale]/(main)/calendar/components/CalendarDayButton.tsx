@@ -23,7 +23,6 @@ import {
 import { calendarProposalStyle } from "./calendar-proposal-appearance";
 import { calendarDropDayClass, type CalendarDropAppearance } from "./calendar-workout-drop";
 import { CalendarWorkoutPreview, calendarWorkoutStatusClassName } from "./CalendarWorkoutPreview";
-import { calendarPlanRangeClass, calendarPlanStartClass } from "./calendar-plan-day-appearance";
 
 export type CalendarWorkoutPresentation = {
   caption?: string;
@@ -40,8 +39,8 @@ type CalendarDayButtonProps = {
   planWorkouts?: PlanWorkout[];
   competitionLaneCount?: number;
   tss?: number;
-  inPlanRange?: boolean;
   planStartLabel?: string;
+  planEndLabel?: string;
   onSelect: () => void;
   onSelectWorkout?: (workout: PlanWorkout) => void;
   workoutDrag?: {
@@ -69,8 +68,8 @@ export function CalendarDayButton({
   planWorkouts = [],
   competitionLaneCount = 0,
   tss,
-  inPlanRange = false,
   planStartLabel,
+  planEndLabel,
   onSelect,
   onSelectWorkout,
   workoutDrag,
@@ -133,6 +132,7 @@ export function CalendarDayButton({
   };
 
   const dateKey = date.format("YYYY-MM-DD");
+  const boundaryLabel = [planStartLabel, planEndLabel].filter(Boolean).join(" · ") || undefined;
   const dropHandlers = {
     "data-calendar-date": dateKey,
     "data-workout-drop": workoutDrag?.appearance,
@@ -178,8 +178,6 @@ export function CalendarDayButton({
             : "bg-secondary hover:bg-secondary/80 dark:bg-background dark:hover:bg-background/80",
         !isCurrentMonth && !isSelected && workoutDrag?.appearance !== "target" &&
           "outline-1 -outline-offset-1 outline-border/70",
-        planStartLabel && calendarPlanStartClass,
-        inPlanRange && !planStartLabel && calendarPlanRangeClass,
         dropClass,
       )}
     >
@@ -187,7 +185,7 @@ export function CalendarDayButton({
         type="button"
         aria-label={dateKey}
         aria-current={isToday ? "date" : undefined}
-        aria-description={planStartLabel}
+        aria-description={boundaryLabel}
         aria-pressed={isSelected}
         onClick={onSelect}
         className="absolute inset-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -197,7 +195,7 @@ export function CalendarDayButton({
           <span
             className={cn(
               "text-[15px] font-semibold tracking-tight transition-colors duration-200 ease-out md:text-[15px]",
-              isCurrentMonth || isSelected || isToday || planStartLabel
+              isCurrentMonth || isSelected || isToday || boundaryLabel
                 ? "text-foreground"
                 : "text-muted-foreground",
             )}
@@ -211,9 +209,9 @@ export function CalendarDayButton({
               className="size-1.5 shrink-0 rounded-full bg-ring"
             />
           ) : null}
-          {planStartLabel ? (
+          {boundaryLabel ? (
             <span aria-hidden="true" className="truncate text-mobile-unit font-medium text-muted-foreground pc:text-[10px]">
-              {planStartLabel}
+              {boundaryLabel}
             </span>
           ) : null}
         </div>

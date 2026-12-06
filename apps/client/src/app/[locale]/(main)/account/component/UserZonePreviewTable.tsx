@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
+
 import { useTranslations } from "next-intl";
 import {
   useZoneModelPreviews,
@@ -86,11 +89,11 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
 
   return (
     <section
-      className="min-w-0 space-y-2"
+      className="min-w-0 "
       aria-label={table("title")}
       aria-busy={query.isFetching}
     >
-      <div className="flex min-w-0 items-center justify-between gap-3">
+      <div className={`${sectionHeaderClassName} min-w-0`}>
         <h3
           className="min-w-0 truncate text-sm font-medium"
           title={table("title")}
@@ -106,67 +109,69 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
           </p>
         ) : null}
       </div>
-      {query.isPending ? (
-        <p role="status" className="py-4 text-sm text-muted-foreground">
-          {table("loading")}
-        </p>
-      ) : query.isError ? (
-        <div role="alert" className="space-y-2 py-2 text-sm">
-          <p>{table("error")}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void query.refetch()}
-          >
-            {table("retry")}
-          </Button>
-        </div>
-      ) : zones.length === 0 ? (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">
-          {table("empty")}
-        </p>
-      ) : (
-        <div className="max-h-64 overflow-y-auto rounded-md border md:max-h-80">
-          <Table aria-label={table("title")}>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">{table("zone")}</TableHead>
-                <TableHead scope="col" className="text-right">
-                  {table(rangeKeys[zoneType])} ({unit})
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {zones.map((zone, index) => {
-                const nameKey = getZoneNameKey(zone.name);
-                const zoneId =
-                  zone.name.match(/^Z\d+[a-z]?(?=\s|$)/)?.[0] ??
-                  `Z${zone.order ?? index + 1}`;
-                return (
-                  <TableRow key={`${zone.order ?? index}-${zone.name}`}>
-                    <TableCell className="whitespace-normal">
-                      {nameKey
-                        ? `${zoneId} ${table(`names.${nameKey}`)}`
-                        : zone.name || `Z${zone.order ?? index + 1}`}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {zoneType === "PACE"
-                        ? formatZonePaceRange(zone, sport)
-                        : formatNumericZoneRange(zone)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      {query.data?.hasSavedSetting ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {table("savedOverride")}
-        </p>
-      ) : null}
+      <div className="flex flex-col space-y-2">
+        {query.isPending ? (
+          <p role="status" className="py-4 text-sm text-muted-foreground">
+            {table("loading")}
+          </p>
+        ) : query.isError ? (
+          <div role="alert" className="space-y-2 py-2 text-sm">
+            <p>{table("error")}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void query.refetch()}
+            >
+              {table("retry")}
+            </Button>
+          </div>
+        ) : zones.length === 0 ? (
+          <p className="rounded-md border p-4 text-sm text-muted-foreground">
+            {table("empty")}
+          </p>
+        ) : (
+          <div className="max-h-64 overflow-y-auto rounded-md border md:max-h-80">
+            <Table aria-label={table("title")}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">{table("zone")}</TableHead>
+                  <TableHead scope="col" className="text-right">
+                    {table(rangeKeys[zoneType])} ({unit})
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {zones.map((zone, index) => {
+                  const nameKey = getZoneNameKey(zone.name);
+                  const zoneId =
+                    zone.name.match(/^Z\d+[a-z]?(?=\s|$)/)?.[0] ??
+                    `Z${zone.order ?? index + 1}`;
+                  return (
+                    <TableRow key={`${zone.order ?? index}-${zone.name}`}>
+                      <TableCell className="whitespace-normal">
+                        {nameKey
+                          ? `${zoneId} ${table(`names.${nameKey}`)}`
+                          : zone.name || `Z${zone.order ?? index + 1}`}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {zoneType === "PACE"
+                          ? formatZonePaceRange(zone, sport)
+                          : formatNumericZoneRange(zone)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        {query.data?.hasSavedSetting ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {table("savedOverride")}
+          </p>
+        ) : null}
+            </div>
     </section>
   );
 }

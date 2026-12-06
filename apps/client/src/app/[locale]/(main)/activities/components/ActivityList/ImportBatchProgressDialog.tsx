@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -403,8 +406,8 @@ export function ImportBatchProgressDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
+          <div>
+            <div className={`${sectionHeaderInsetClassName}`}>
               <h4 className="text-sm font-medium">
                 {t("importProgress.itemListTitle")}
               </h4>
@@ -413,92 +416,94 @@ export function ImportBatchProgressDialog({
               )}
             </div>
 
-            {itemsQuery.isError ? (
-              <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-950/50 dark:bg-red-950/20 dark:text-red-300">
-                {t("importProgress.itemsLoadFailed")}
-              </div>
-            ) : visibleItems.length > 0 ? (
-              <div className="space-y-2">
-                {visibleItems.map((item) => (
-                  <div key={item.id} className="rounded-md border p-3 text-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div
-                          className="max-w-full truncate font-medium"
-                          title={
-                            item.sourceObject?.fileName ??
-                            (item.activity
-                              ? getLocalizedActivityTitle(
-                                  item.activity,
-                                  tActivityTitle,
-                                )
-                              : null) ??
-                            `${t("importProgress.item")} ${item.position + 1}`
-                          }
-                        >
-                          {item.sourceObject?.fileName ??
-                            (item.activity
-                              ? getLocalizedActivityTitle(
-                                  item.activity,
-                                  tActivityTitle,
-                                )
-                              : null) ??
-                            `${t("importProgress.item")} ${item.position + 1}`}
-                        </div>
-                        {!hasImportItemFailure(item) && (
-                          <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
-                            {item.activity?.processingStatus
-                              ? t("importProgress.activityStatus", {
-                                  status: getActivityProcessingStatusLabel(
-                                    item.activity.processingStatus,
-                                  ),
-                                })
-                              : item.activity?.readyAt
-                                ? t("importProgress.ready")
-                                : t("importProgress.waiting")}
-                          </div>
-                        )}
-                      </div>
-                      {(() => {
-                        const displayStatus =
-                          resolveImportItemDisplayStatus(item);
-                        return (
-                          <span
-                            className={cn(
-                              "shrink-0 rounded-full px-2 py-1 text-mobile-caption pc:text-xs font-medium",
-                              getStatusTone(displayStatus.status),
-                            )}
+            <div className="flex flex-col space-y-2">
+              {itemsQuery.isError ? (
+                <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-950/50 dark:bg-red-950/20 dark:text-red-300">
+                  {t("importProgress.itemsLoadFailed")}
+                </div>
+              ) : visibleItems.length > 0 ? (
+                <div className="space-y-2">
+                  {visibleItems.map((item) => (
+                    <div key={item.id} className="rounded-md border p-3 text-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className="max-w-full truncate font-medium"
+                            title={
+                              item.sourceObject?.fileName ??
+                              (item.activity
+                                ? getLocalizedActivityTitle(
+                                    item.activity,
+                                    tActivityTitle,
+                                  )
+                                : null) ??
+                              `${t("importProgress.item")} ${item.position + 1}`
+                            }
                           >
-                            {displayStatus.kind === "activity"
-                              ? getActivityProcessingStatusLabel(
-                                  displayStatus.status,
-                                )
-                              : getItemStatusLabel(displayStatus.status)}
-                          </span>
-                        );
-                      })()}
-                    </div>
-                    {hasImportItemFailure(item) && (
-                      <div className="mt-2 flex items-start gap-2 text-mobile-caption pc:text-xs text-red-600 dark:text-red-300">
-                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span className="break-words">
-                          {t(
-                            item.lastErrorCode ===
-                              "IMPORT_ACTIVITY_START_IN_FUTURE"
-                              ? "importProgress.activityStartInFuture"
-                              : "importProgress.processingFailed",
+                            {item.sourceObject?.fileName ??
+                              (item.activity
+                                ? getLocalizedActivityTitle(
+                                    item.activity,
+                                    tActivityTitle,
+                                  )
+                                : null) ??
+                              `${t("importProgress.item")} ${item.position + 1}`}
+                          </div>
+                          {!hasImportItemFailure(item) && (
+                            <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+                              {item.activity?.processingStatus
+                                ? t("importProgress.activityStatus", {
+                                    status: getActivityProcessingStatusLabel(
+                                      item.activity.processingStatus,
+                                    ),
+                                  })
+                                : item.activity?.readyAt
+                                  ? t("importProgress.ready")
+                                  : t("importProgress.waiting")}
+                            </div>
                           )}
-                        </span>
+                        </div>
+                        {(() => {
+                          const displayStatus =
+                            resolveImportItemDisplayStatus(item);
+                          return (
+                            <span
+                              className={cn(
+                                "shrink-0 rounded-full px-2 py-1 text-mobile-caption pc:text-xs font-medium",
+                                getStatusTone(displayStatus.status),
+                              )}
+                            >
+                              {displayStatus.kind === "activity"
+                                ? getActivityProcessingStatusLabel(
+                                    displayStatus.status,
+                                  )
+                                : getItemStatusLabel(displayStatus.status)}
+                            </span>
+                          );
+                        })()}
                       </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-md border p-3 text-sm text-muted-foreground">
-                {t("importProgress.waitingForItems")}
-              </div>
-            )}
+                      {hasImportItemFailure(item) && (
+                        <div className="mt-2 flex items-start gap-2 text-mobile-caption pc:text-xs text-red-600 dark:text-red-300">
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span className="break-words">
+                            {t(
+                              item.lastErrorCode ===
+                                "IMPORT_ACTIVITY_START_IN_FUTURE"
+                                ? "importProgress.activityStartInFuture"
+                                : "importProgress.processingFailed",
+                            )}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-md border p-3 text-sm text-muted-foreground">
+                  {t("importProgress.waitingForItems")}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   PlanWorkout,
   TrainingPlanDetail,
@@ -63,6 +63,13 @@ const summary = {
 } satisfies TrainingPlanSummary;
 
 describe("mobile plan experience", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
   it("opens a plan from a mobile-style library button instead of a link", () => {
     const onClick = vi.fn();
     render(

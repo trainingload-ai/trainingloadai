@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useLocale, useTranslations } from "next-intl";
 import {
   LoadComparisonChart,
@@ -26,8 +28,10 @@ export function PlanWeekLoadChart({
     }).format(value);
 
   return (
-    <div className="flex flex-col gap-2 tabular-nums">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+    <div className="flex flex-col tabular-nums">
+      <div
+        className={`${sectionHeaderClassName} flex-wrap justify-start gap-x-3 gap-y-1 text-xs text-muted-foreground`}
+      >
         <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
         <span>{t("currentWeek", { week })}</span>
         <span>

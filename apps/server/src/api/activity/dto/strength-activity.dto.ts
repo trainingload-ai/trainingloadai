@@ -8,6 +8,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
   ValidateNested,
@@ -50,8 +51,8 @@ export class ActivityStrengthSetDto {
   @Min(0)
   sourceSequenceIndex?: number;
 
-  @IsIn(['WARMUP', 'WORK'])
-  setType!: 'WARMUP' | 'WORK';
+  @IsIn(['WARMUP', 'WORK', 'FAILURE', 'DROP'])
+  setType!: 'WARMUP' | 'WORK' | 'FAILURE' | 'DROP';
 
   @IsOptional()
   @IsInt()
@@ -159,6 +160,56 @@ export class FinishStrengthActivityDto {
   @Min(1)
   @Max(10)
   sessionRpe?: number;
+}
+
+export class LogStrengthActivityDto {
+  @IsOptional()
+  @IsUUID()
+  clientSessionId?: string;
+
+  @IsOptional()
+  @IsString()
+  finishedAt?: string;
+
+  @IsOptional()
+  @IsString()
+  activityName?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsString()
+  startedAt!: string;
+
+  @IsOptional()
+  @IsString()
+  timezone?: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(86_400)
+  durationSeconds!: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(10)
+  sessionRpe?: number;
+
+  @IsOptional()
+  @IsString()
+  planId?: string;
+
+  @IsOptional()
+  @IsString()
+  workoutId?: string;
+
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => ActivityStrengthExerciseDto)
+  exercises!: ActivityStrengthExerciseDto[];
 }
 
 export class CompleteActivityStrengthSetDto {

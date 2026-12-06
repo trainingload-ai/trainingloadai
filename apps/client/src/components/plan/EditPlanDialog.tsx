@@ -7,6 +7,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -139,7 +140,7 @@ export const EditPlanDialog: React.FC<EditPlanDialogProps> = ({
             </div>
           )}
 
-          <div
+          <DialogFooter
             className={cn(
               "flex justify-end gap-2 pt-2",
               mode === "view" && "shrink-0 border-t border-border/50 pt-3",
@@ -175,7 +176,7 @@ export const EditPlanDialog: React.FC<EditPlanDialogProps> = ({
                 {isPending ? t("buttons.saving") : t("buttons.save")}
               </Button>
             )}
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
       {editingCell && mode === "edit" && (

@@ -1040,6 +1040,8 @@ function asViewerSport(value: string): SportType {
       return SportType.SWIM;
     case 'STRETCHING':
       return SportType.STRETCHING;
+    case 'STRENGTH':
+      return SportType.STRENGTH;
     case 'RUN':
       return SportType.RUN;
     default:

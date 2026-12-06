@@ -1,4 +1,7 @@
 "use client";
+
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -134,13 +137,15 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
   }, [contentWidth, dayWidth, focusIndex, viewportWidth]);
 
   return (
-    <section className="space-y-2" aria-labelledby="mobile-plan-load-title">
-      <h2
-        id="mobile-plan-load-title"
-        className="px-1 text-sm font-semibold text-foreground"
-      >
-        {t("loadChart.title")}
-      </h2>
+    <section aria-labelledby="mobile-plan-load-title">
+      <header className={sectionHeaderClassName}>
+        <h2
+          id="mobile-plan-load-title"
+          className="px-1 text-sm font-semibold text-foreground"
+        >
+          {t("loadChart.title")}
+        </h2>
+      </header>
       <div className="overflow-hidden rounded-surface bg-neutral-100/80 px-3 pb-3 pt-3 dark:bg-muted/45">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-mobile-caption text-muted-foreground pc:text-xs">
           <LegendItem

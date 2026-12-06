@@ -83,6 +83,7 @@ import { CoachContextService } from './coach-context.service';
 import {
   defaultSportDefinitionCode,
   normalizeSportDefinitionCode,
+  normalizeSportFamily,
 } from '@/sports/sport-catalog.types';
 import { readWorkoutSportDefinitions } from '@/sports/persistence/sport-catalog.repository';
 import type { EndurancePlanBlock } from '../../../../../../packages/shared/endurance-workout-ir';
@@ -770,11 +771,16 @@ export class PlanWriteSupport {
       );
     this.assertWorkoutDefinitionPresent(workout);
     const definition = this.resolveWorkoutDefinitionInput(workout);
+    const sportType = normalizeSportFamily(
+      workout.sportType,
+      workout.sportDefinitionCode,
+      definition.kind,
+    );
     return {
       scheduledDate: workout.scheduledDate,
-      sportType: workout.sportType,
+      sportType,
       sportDefinitionCode: normalizeSportDefinitionCode(
-        workout.sportType,
+        sportType,
         workout.sportDefinitionCode,
       ),
       name: workout.name ?? null,
@@ -941,8 +947,13 @@ export class PlanWriteSupport {
       userId,
       scheduledDate,
     );
-    const candidateSportCode = normalizeSportDefinitionCode(
+    const sportType = normalizeSportFamily(
       dto.sportType,
+      dto.sportDefinitionCode,
+      definition.kind,
+    );
+    const candidateSportCode = normalizeSportDefinitionCode(
+      sportType,
       dto.sportDefinitionCode,
     );
     const matchedSports = await readWorkoutSportDefinitions(tx, [
@@ -951,8 +962,8 @@ export class PlanWriteSupport {
     const sportDefinitionCode =
       matchedSports.find(
         (sport) =>
-          sport.code === candidateSportCode && sport.family === dto.sportType,
-      )?.code ?? defaultSportDefinitionCode(dto.sportType);
+          sport.code === candidateSportCode && sport.family === sportType,
+      )?.code ?? defaultSportDefinitionCode(sportType);
     const row = await this.workouts.create(
       {
         data: {
@@ -961,7 +972,7 @@ export class PlanWriteSupport {
           dayOffset: 0,
           sessionIndex,
           scheduledDate,
-          sportType: dto.sportType,
+          sportType,
           sportDefinitionCode,
           name: dto.name ?? null,
           text: definition.text,
@@ -1064,15 +1075,20 @@ export class PlanWriteSupport {
         dto.scheduledDate === mutability.scheduledDateYmd
           ? current.sessionIndex
           : await this.nextIndependentSessionIndex(tx, userId, scheduledDate);
+      const sportType = normalizeSportFamily(
+        dto.sportType,
+        dto.sportDefinitionCode,
+        definition.kind,
+      );
       await this.workouts.update(
         {
           where: { id: workoutId },
           data: {
             scheduledDate,
             sessionIndex,
-            sportType: dto.sportType,
+            sportType,
             sportDefinitionCode: normalizeSportDefinitionCode(
-              dto.sportType,
+              sportType,
               dto.sportDefinitionCode,
             ),
             name: dto.name ?? null,
@@ -1186,9 +1202,17 @@ export class PlanWriteSupport {
             dayOffset,
             sessionIndex,
             scheduledDate,
-            sportType: dto.sportType,
-            sportDefinitionCode: normalizeSportDefinitionCode(
+            sportType: normalizeSportFamily(
               dto.sportType,
+              dto.sportDefinitionCode,
+              definition.kind,
+            ),
+            sportDefinitionCode: normalizeSportDefinitionCode(
+              normalizeSportFamily(
+                dto.sportType,
+                dto.sportDefinitionCode,
+                definition.kind,
+              ),
               dto.sportDefinitionCode,
             ),
             name: dto.name ?? null,
@@ -2444,15 +2468,20 @@ export class PlanWriteSupport {
   ) {
     // 若计划已激活，训练课日期由 startDate + dayOffset 推导，不信任前端传入的日期。
     const dayOffset = this.toDayOffset(workout.weekIndex, workout.dayIndex);
+    const sportType = normalizeSportFamily(
+      workout.sportType,
+      workout.sportDefinitionCode,
+      definition.kind,
+    );
     return {
       dayOffset,
       sessionIndex: workout.sessionIndex ?? 1,
       scheduledDate: planStartDate
         ? this.addDays(planStartDate, dayOffset)
         : null,
-      sportType: workout.sportType,
+      sportType,
       sportDefinitionCode: normalizeSportDefinitionCode(
-        workout.sportType,
+        sportType,
         workout.sportDefinitionCode,
       ),
       name: workout.name ?? null,

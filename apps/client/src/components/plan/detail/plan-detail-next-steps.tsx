@@ -52,8 +52,9 @@ export function PlanDetailNextSteps({
   ];
 
   return (
-    <Panel className="space-y-3">
+    <Panel className="">
       <SectionTitle title={t("nextSteps.title")} />
+      <div className="space-y-3">
       <div className="space-y-3">
         {items.map((item) => (
           <div
@@ -65,6 +66,7 @@ export function PlanDetailNextSteps({
           </div>
         ))}
       </div>
+          </div>
     </Panel>
   );
 }

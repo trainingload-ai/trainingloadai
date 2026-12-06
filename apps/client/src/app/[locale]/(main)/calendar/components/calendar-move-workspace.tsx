@@ -27,7 +27,8 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
+  DialogHeader,
+  DialogFooter,  DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -971,14 +972,14 @@ export function CalendarMoveWorkspace({
               )}
               onCloseAutoFocus={restoreFocus}
             >
-              <header className="space-y-1 pr-9">
+              <DialogHeader className="gap-0 space-y-1 pr-9">
                 <DialogTitle id={titleId}>{t("title")}</DialogTitle>
                 <DialogDescription>
                   {moveDates
                     ? t("moving", { from: moveDates.from, to: moveDates.to })
                     : t("chooseDate")}
                 </DialogDescription>
-              </header>
+              </DialogHeader>
               {error ? (
                 <p role="alert" className="text-sm text-destructive">
                   {error}
@@ -1010,7 +1011,7 @@ export function CalendarMoveWorkspace({
                   {review?.preview.state === PlanCalendarMoveState.Invalidated ? (
                     <p role="status" className="text-sm">{t("recovery.scheduleChanged")}</p>
                   ) : null}
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <DialogFooter className="flex flex-wrap justify-end gap-2">
                     <Button
                       type="button"
                       variant="ghost"
@@ -1057,7 +1058,7 @@ export function CalendarMoveWorkspace({
                         {t(busy === "confirm" ? "savingMove" : "moveOnly")}
                       </Button>
                     ) : null}
-                  </div>
+                  </DialogFooter>
                 </div>
               ) : workout?.scheduledDate && !requestedDate ? (
                 <CalendarMoveDatePicker
@@ -1067,7 +1068,7 @@ export function CalendarMoveWorkspace({
                   onSelect={(date) => void prepare(workout, date)}
                 />
               ) : workout && requestedDate && error && !busy ? (
-                <div className="flex flex-wrap justify-end gap-2">
+                <DialogFooter className="flex flex-wrap justify-end gap-2">
                   <Button
                     type="button"
                     variant="ghost"
@@ -1088,7 +1089,7 @@ export function CalendarMoveWorkspace({
                   >
                     {t(scheduleBlocked ? "changeDate" : "retry")}
                   </Button>
-                </div>
+                </DialogFooter>
               ) : null}
               {busy === "preview" || busy === "close" ? (
                 <div

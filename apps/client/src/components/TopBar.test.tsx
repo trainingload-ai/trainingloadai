@@ -151,6 +151,16 @@ describe("TopBar account presentation", () => {
     },
   );
 
+  it("opens the exercise library alongside the other sidebar account destinations", async () => {
+    const user = userEvent.setup();
+    render(<TopBar placement="sidebar" />);
+    await user.click(
+      await screen.findByRole("button", { name: "account: victor" }),
+    );
+    const entry = screen.getByRole("menuitem", { name: "title" });
+    expect(entry.closest("a")).toHaveAttribute("href", "/exercise-library");
+  });
+
   it("uses the trimmed name and its initial for a named account", () => {
     mocks.name = "  Example User  ";
     render(<TopBar placement="workspace" />);

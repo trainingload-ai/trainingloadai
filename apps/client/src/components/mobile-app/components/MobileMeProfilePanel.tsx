@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, ChevronRight } from "lucide-react";
@@ -38,15 +40,29 @@ function displayValue(field: FieldConfig, notSet: string) {
 function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fields: FieldConfig[]; notSet: string; onOpen: (field: FieldConfig) => void }) {
   if (!fields.length) return null;
   return (
-    <section className="mb-5 space-y-2">
-      <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{title}</h2>
+    <section>
+      <header className={`${sectionHeaderClassName} px-1`}>
+        <h2 className="text-mobile-caption font-medium text-muted-foreground">{title}</h2>
+      </header>
       <MobileGroupedList>
         {fields.map((field) => {
           const value = displayValue(field, notSet);
           return (
-            <button key={field.key} type="button" onClick={() => onOpen(field)} className="flex min-h-[50px] w-full items-center gap-3 border-b border-border/60 px-4 text-left last:border-0 active:bg-muted/65">
+            <button
+              key={field.key}
+              type="button"
+              onClick={() => onOpen(field)}
+              className="flex min-h-[50px] w-full items-center gap-3 border-b border-border/60 px-4 text-left last:border-0 active:bg-muted/65"
+            >
               <span className="min-w-0 flex-1 truncate text-mobile-subtitle">{field.label}</span>
-              <span className={cn("max-w-[52%] truncate text-right text-mobile-body", value === notSet ? "text-muted-foreground/70" : "text-muted-foreground")}>{value}</span>
+              <span
+                className={cn(
+                  "max-w-[52%] truncate text-right text-mobile-body",
+                  value === notSet ? "text-muted-foreground/70" : "text-muted-foreground",
+                )}
+              >
+                {value}
+              </span>
               <ChevronRight className="size-[13px] shrink-0 text-muted-foreground/45" />
             </button>
           );
@@ -157,12 +173,14 @@ export function MobileProfilePanel() {
 
   return (
     <>
-      <div className="space-y-4">
+      <div>
+        <div className="space-y-4">
         <p className="px-1 text-mobile-caption text-muted-foreground">{labels.hint}</p>
         <div className="grid h-9 grid-cols-4 rounded-lg bg-muted p-0.5 text-mobile-control">
           {(["DEFAULT", "RUN", "CYCLING", "SWIM"] as SportTab[]).map((value) => (
             <button key={value} type="button" onClick={() => setSport(value)} className={cn("rounded-xs", sport === value && "bg-background font-medium shadow-sm")}>{t(`tabs.${value === "DEFAULT" ? "default" : value.toLowerCase()}`)}</button>
           ))}
+        </div>
         </div>
         <div>
           <ProfileSection title={labels.basic} fields={fieldGroups.basic} notSet={labels.notSet} onOpen={setEditing} />

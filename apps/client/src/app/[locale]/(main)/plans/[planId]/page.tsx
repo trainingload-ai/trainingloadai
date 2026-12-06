@@ -1,5 +1,6 @@
 "use client";
 
+import { sectionStackClassName } from "@/components/ui/section-header";
 import { isOfficialPlanDraft } from "@shared/plan-calendar";
 
 import { isRollingPlan, generatedPlanThrough } from "@/lib/rolling-plan";
@@ -23,7 +24,7 @@ import {
 } from "@/api/usePlanMutations";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
-import { useMobileViewport } from "@/hooks/use-mobile";
+import { useMobileViewport, usePcViewport } from "@/hooks/use-mobile";
 import { getPlanLibraryHref } from "@/lib/plan-navigation";
 import { cn } from "@/lib/utils";
 import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
@@ -168,6 +169,7 @@ export default function V2PlanDetailPage() {
   const params = useParams<{ planId: string }>();
   const router = useRouter();
   const mobileViewport = useMobileViewport();
+  const isPc = usePcViewport();
   const isMobile = mobileViewport === true;
   const planLibraryHref = getPlanLibraryHref(isMobile);
   useMobileNavigation({
@@ -263,10 +265,10 @@ export default function V2PlanDetailPage() {
 
   return (
     <div
-      className={cn(
-        "flex min-h-0 w-full flex-1 flex-col gap-3",
+      className={cn(cn(
+        "flex min-h-0 w-full flex-1 flex-col gap-3 pc:flex-none pc:gap-0",
         isMobile ? "pb-safe" : "mx-auto max-w-6xl",
-      )}
+      ), sectionStackClassName)}
     >
       {isMobile ? (
         <main className="mx-auto w-full max-w-lg px-safe-or-3 py-3">
@@ -300,11 +302,11 @@ export default function V2PlanDetailPage() {
 
           <div
             className={cn(
-              "flex min-h-0 flex-1 flex-col gap-3 pc:grid pc:grid-cols-[minmax(0,1fr)_320px] pc:items-stretch",
+              "flex min-h-0 flex-1 flex-col gap-3 pc:grid pc:flex-none pc:grid-cols-[minmax(0,1fr)_320px] pc:items-start",
               "pc:[grid-template-areas:'main_aside']",
             )}
           >
-            <aside className="order-1 flex min-w-0 flex-col gap-3 pc:order-none pc:[grid-area:aside]">
+            <aside className={cn("order-1 flex min-w-0 flex-col gap-3 pc:order-none pc:pt-3 pc:[grid-area:aside]", sectionStackClassName)}>
               <PlanDetailLifecyclePanel
                 plan={plan}
                 t={t}
@@ -328,14 +330,14 @@ export default function V2PlanDetailPage() {
                 }}
               />
               <PlanDetailExecutionSummary plan={plan} t={t} />
-              <PlanDetailNextSteps plan={plan} t={t} />
+              {!isPc ? <PlanDetailNextSteps plan={plan} t={t} /> : null}
               <PlanDetailCoachPanel plan={plan} t={t} />
             </aside>
             <main
-              className={cn(
-                "order-2 flex min-h-0 min-w-0 flex-1 flex-col gap-3 pc:order-none",
+              className={cn(cn(
+                "order-2 flex min-h-0 min-w-0 flex-1 flex-col gap-3 pc:order-none pc:gap-0",
                 "pc:[grid-area:main]",
-              )}
+              ), sectionStackClassName)}
             >
               {planActivated && !isRollingPlan(plan) ? (
                 <PlanSummaryCard summary={summary} loading={summaryLoading} />
@@ -347,6 +349,7 @@ export default function V2PlanDetailPage() {
               /> : null}
               {plan.startDate && (!isRollingPlan(plan) || generatedPlanThrough(plan)) ? (
                 <CompetitionPlanImpactCard
+                  className="pc:mt-3"
                   anchorDate={dayjs().format("YYYY-MM-DD")}
                   startDate={dayjs(plan.startDate).format("YYYY-MM-DD")}
                   endDate={
@@ -363,7 +366,7 @@ export default function V2PlanDetailPage() {
                 />
               ) : null}
               {isRollingPlan(plan) ? (
-                <RollingPlanMonthDirection plan={plan} />
+                <RollingPlanMonthDirection plan={plan} className="pc:mt-3" />
               ) : (
                 <PlanDetailOverview plan={plan} t={t} />
               )}

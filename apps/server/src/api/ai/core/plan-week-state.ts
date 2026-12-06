@@ -102,7 +102,7 @@ export const planWeekSessionsSchema = {
       sessionIndex: { type: 'integer', minimum: 1, maximum: 4 },
       sportType: {
         type: 'string',
-        enum: ['RUN', 'CYCLING', 'SWIM', 'STRETCHING', 'UNKNOWN'],
+        enum: ['RUN', 'CYCLING', 'SWIM', 'STRETCHING', 'STRENGTH', 'UNKNOWN'],
       },
       structureKind: {
         type: 'string',

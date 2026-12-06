@@ -10,6 +10,7 @@ import {
   Check,
   ChevronLeft,
   Clock3,
+  Dumbbell,
   Languages,
   LineChart,
   Link2,
@@ -37,7 +38,11 @@ import {
   type TimeFormat,
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { MobileButtonRow, MobileGroupedList } from "./MobileGroupedList";
+import {
+  MobileButtonRow,
+  MobileGroupedList,
+  MobileNavigationRow,
+} from "./MobileGroupedList";
 import { MobileMeActivitiesPanel } from "./MobileMeActivityFeed";
 import {
   MobileAutoUpdatePanel,
@@ -51,8 +56,7 @@ import {
   MobileNicknamePanel,
 } from "./MobileMeAccountPanels";
 import { MobileAccountSettingsPanel, MobileEmailPanel, MobilePasswordPanel } from "@deployment/managed-ui";
-import { MobilePage } from "./MobilePage";
-import { MobilePushSidePage } from "./MobilePushSidePage";
+import { MobileSidePage } from "./MobileSidePage";
 import { MobileTopBarAction } from "./MobileTopBar";
 import { MobileSheet } from "./MobileSheet";
 import { APP_VERSION } from "@/utils/version";
@@ -117,6 +121,7 @@ export function MobileMeMenu({
   const accountT = useTranslations("AccountPage");
   const accountInnerT = useTranslations("AccountInner");
   const profileT = useTranslations("UserProfile");
+  const libraryT = useTranslations("StrengthLibrary");
   const locale = useLocale() as Locale;
   const router = useRouter();
   const pathname = usePathname();
@@ -243,13 +248,13 @@ export function MobileMeMenu({
 
   return (
     <>
-      <MobilePushSidePage
+      <MobileSidePage
         open={open}
         onOpenChange={onOpenChange}
-        className="bg-muted"
+        title={tabsT("me")}
+        contentClassName="bg-background px-3 py-2"
       >
-        <MobilePage className="space-y-7 px-0 pb-6">
-          <h1 className="px-1 pt-1 text-3xl font-semibold">{tabsT("me")}</h1>
+        <div className="space-y-6 pb-6 [&_section>header]:min-h-7 [&_section>header>h2]:px-3">
           <MobileGroupedList title={t("mobile.account.title")}>
             <MobileButtonRow
               icon={<User />}
@@ -286,6 +291,11 @@ export function MobileMeMenu({
               icon={<Activity />}
               label={t("mobile.account.activities")}
               onClick={() => setPanel("activities")}
+            />
+            <MobileNavigationRow
+              icon={<Dumbbell />}
+              label={libraryT("title")}
+              href="/exercise-library"
             />
             <MobileButtonRow
               icon={<Trophy />}
@@ -355,8 +365,8 @@ export function MobileMeMenu({
               {t("mobile.support")} · support@trainingload.ai
             </a>
           </footer>
-        </MobilePage>
-      </MobilePushSidePage>
+        </div>
+      </MobileSidePage>
 
       <MobileSheet
         open={panel != null}

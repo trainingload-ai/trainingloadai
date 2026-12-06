@@ -102,6 +102,7 @@ function sportFromType(sportType: string | null | undefined) {
     case "SWIM":
       return "swim";
     case "STRETCHING":
+    case "STRENGTH":
       return "workout";
     default:
       return null;

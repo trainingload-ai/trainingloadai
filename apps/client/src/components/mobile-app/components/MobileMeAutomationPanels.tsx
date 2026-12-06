@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useAiDataConsent } from "@/api/ai-data-consent";
 import { athleteStateAutoEnabled } from "@/api/settings";
 
@@ -148,15 +150,13 @@ function MobileSettingsSection({
   title: ReactNode;
 }) {
   return (
-    <section className="space-y-2">
-      <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">
-        {title}
-      </h2>
+    <section>
+      <header className={`${sectionHeaderClassName} px-1`}>
+        <h2 className="text-mobile-caption font-medium text-muted-foreground">{title}</h2>
+      </header>
       <MobileGroupedList>{children}</MobileGroupedList>
       {footer ? (
-        <p className="px-1 text-mobile-caption leading-5 text-muted-foreground">
-          {footer}
-        </p>
+        <p className="mt-2 px-1 text-mobile-caption leading-5 text-muted-foreground">{footer}</p>
       ) : null}
     </section>
   );
@@ -228,10 +228,11 @@ export function MobileAutoUpdatePanel() {
   }
 
   return (
-    <div className="space-y-4">
+    <div><div className="space-y-4">
       <p className="px-1 text-mobile-caption leading-5 text-muted-foreground">
         {t("mobileHint")}
       </p>
+      </div>
       {AUTO_UPDATE_SECTIONS.map((section) => (
         <MobileSettingsSection
           key={section.key}
@@ -374,7 +375,7 @@ export function MobileReviewAutomationPanel() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div><div className="space-y-4">
       <p className="px-1 text-mobile-caption leading-5 text-muted-foreground">
         {t("hint")}
       </p>
@@ -405,6 +406,7 @@ export function MobileReviewAutomationPanel() {
           onCheckedChange={(enabled) => stateMutation.mutate(enabled)}
         />
       </MobileGroupedList>
+      </div>
       {sections.map((section) => (
         <MobileSettingsSection
           key={section.key}

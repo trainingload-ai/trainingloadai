@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
+
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { Activity, CheckCircle2, Layers3 } from "lucide-react";
@@ -36,11 +39,11 @@ export function PlanSummaryCard({
 
   return (
     <section className={`rounded-surface ${className ?? ""}`}>
-      <div className="flex items-center justify-between gap-3">
+      <div className={`${sectionHeaderClassName}`}>
         <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
       </div>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-3">
         <Stat
           icon={CheckCircle2}
           label={t("completionRate")}

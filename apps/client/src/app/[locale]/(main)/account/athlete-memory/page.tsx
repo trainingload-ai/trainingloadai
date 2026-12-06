@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { sectionTitleSpacingClassName } from "@/components/ui/section-header";
 import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
@@ -12,7 +14,7 @@ export default async function AthleteMemoryPage() {
   return (
     <MainScrollPageShell maxWidthClass="max-w-3xl">
       <AccountPageTitle title={t("title")} />
-      <header className="mb-4 flex items-start gap-2">
+      <header className={cn("mb-4 flex items-start gap-2", sectionTitleSpacingClassName)}>
         <Button asChild variant="ghost" size="icon-sm" className="tablet:hidden">
           <Link href="/account" aria-label={t("back")}>
             <ArrowLeft aria-hidden="true" />

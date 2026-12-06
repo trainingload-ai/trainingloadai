@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader } from "@/components/ui/section-header";
+
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
@@ -99,9 +101,7 @@ export function SelectedDayPanel({
                       <div className="text-mobile-caption pc:text-[11px] uppercase tracking-[0.16em] opacity-70">
                         {t("plannedTraining")} #{planWorkout.sessionIndex ?? 1}
                       </div>
-                      <div className="mt-1 font-medium">
-                        {getCalendarItemTitle(planWorkout)}
-                      </div>
+                      <div className="mt-1 font-medium">{getCalendarItemTitle(planWorkout)}</div>
                     </div>
                     <div
                       className={cn(
@@ -133,70 +133,51 @@ export function SelectedDayPanel({
           </div>
         )}
 
-        <div className="space-y-3">
-          <div className="text-sm font-semibold">{t("activitiesTitle")}</div>
-          {activities.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border/70 bg-neutral-100 dark:bg-muted/45 px-4 py-5 text-sm text-muted-foreground">
-              {t("noActivities")}
-            </div>
-          ) : (
-            activities.map((activity) => {
-              const LeadingIcon = getCalendarItemLeadingIcon(
-                activity.sportType,
-              );
-              const showDistance = activitySupportsDistance(
-                sportCatalog,
-                activity,
-              );
-              return (
-                <Link
-                  key={activity.hashId}
-                  href={`/activities/${activity.hashId}`}
-                  className={cn(
-                    "flex items-start gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-neutral-200 dark:hover:bg-muted",
-                    getCalendarSportSurfaceClass(activity.sportType),
-                  )}
-                >
-                  <div className="mt-0.5 rounded-md bg-white/70 p-2 text-current dark:bg-black/10">
-                    <LeadingIcon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">
-                      {getLocalizedActivityTitle(
-                        activity,
-                        tActivityTitle,
-                        tDay("activity"),
-                      )}
+        <div>
+          <SectionHeader inset title={t("activitiesTitle")} />
+          <div className="space-y-3">
+            {activities.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border/70 bg-neutral-100 dark:bg-muted/45 px-4 py-5 text-sm text-muted-foreground">
+                {t("noActivities")}
+              </div>
+            ) : (
+              activities.map((activity) => {
+                const LeadingIcon = getCalendarItemLeadingIcon(activity.sportType);
+                const showDistance = activitySupportsDistance(sportCatalog, activity);
+                return (
+                  <Link
+                    key={activity.hashId}
+                    href={`/activities/${activity.hashId}`}
+                    className={cn(
+                      "flex items-start gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-neutral-200 dark:hover:bg-muted",
+                      getCalendarSportSurfaceClass(activity.sportType),
+                    )}
+                  >
+                    <div className="mt-0.5 rounded-md bg-white/70 p-2 text-current dark:bg-black/10">
+                      <LeadingIcon className="h-4 w-4" />
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-mobile-caption pc:text-xs opacity-80">
-                      {showDistance ? (
-                        <span>
-                          {formatValue(
-                            activity.distance || 0,
-                            "distance",
-                            systemUnit,
-                          )}{" "}
-                          {getUnit("distance", systemUnit)}
-                        </span>
-                      ) : null}
-                      <span>
-                        {formatValue(
-                          activity.duration || 0,
-                          "duration",
-                          systemUnit,
-                        )}
-                      </span>
-                      {activity.sportType ? (
-                        <span>
-                          {getSportDisplayName(sportCatalog, activity, tSports)}
-                        </span>
-                      ) : null}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium truncate">
+                        {getLocalizedActivityTitle(activity, tActivityTitle, tDay("activity"))}
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-mobile-caption pc:text-xs opacity-80">
+                        {showDistance ? (
+                          <span>
+                            {formatValue(activity.distance || 0, "distance", systemUnit)}{" "}
+                            {getUnit("distance", systemUnit)}
+                          </span>
+                        ) : null}
+                        <span>{formatValue(activity.duration || 0, "duration", systemUnit)}</span>
+                        {activity.sportType ? (
+                          <span>{getSportDisplayName(sportCatalog, activity, tSports)}</span>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                </Link>
-              );
-            })
-          )}
+                  </Link>
+                );
+              })
+            )}
+          </div>
         </div>
 
         {selectedPlanWorkout ? (

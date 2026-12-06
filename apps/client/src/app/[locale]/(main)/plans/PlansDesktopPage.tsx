@@ -1,5 +1,8 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { SectionHeader, sectionStackClassName } from "@/components/ui/section-header";
+
 import { isOfficialPlanDraft } from "@shared/plan-calendar";
 
 import { isRollingPlan } from "@/lib/rolling-plan";
@@ -63,19 +66,8 @@ function Panel({
   return <section className={className}>{children}</section>;
 }
 
-function SectionTitle({
-  title,
-  action,
-}: {
-  title: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {action}
-    </div>
-  );
+function SectionTitle({ title, action }: { title: string; action?: ReactNode }) {
+  return <SectionHeader title={title} action={action} />;
 }
 
 // 获取计划状态标签
@@ -510,98 +502,99 @@ export default function PlansDesktopPage() {
 
   return (
     <>
-      <div className="mx-auto hidden w-full max-w-6xl flex-col gap-3 pb-2 pc:flex">
-        <div className="flex flex-col gap-2 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-3">
+      <div className={cn("mx-auto hidden w-full max-w-6xl flex-col gap-3 pb-2 pc:flex", sectionStackClassName)}>
+        <div className={cn("flex flex-col gap-2 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:max-pc:gap-3", sectionStackClassName)}>
           <div className="order-1 min-w-0 md:col-start-2 md:row-start-1 md:order-none">
-            <Panel className="space-y-3">
+            <Panel className="">
               <SectionTitle title={t("create.title")} />
-              <div className="rounded-surface bg-neutral-100 p-4 dark:bg-muted/45">
-                <Target className="h-5 w-5 text-muted-foreground" />
-                <div className="mt-2 text-sm font-semibold">
-                  {t("create.cardTitle")}
+              <div className="space-y-3">
+                <div className="rounded-surface bg-neutral-100 p-4 dark:bg-muted/45">
+                  <Target className="h-5 w-5 text-muted-foreground" />
+                  <div className="mt-2 text-sm font-semibold">{t("create.cardTitle")}</div>
+                  <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+                    {t("create.description")}
+                  </p>
+                  <PlanCreateLauncher
+                    size="sm"
+                    className="mt-3 flex w-full items-center justify-center bg-foreground font-medium text-background transition-opacity hover:opacity-90"
+                  >
+                    {t("create.button")}
+                  </PlanCreateLauncher>
                 </div>
-                <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
-                  {t("create.description")}
-                </p>
-                <PlanCreateLauncher
-                  size="sm"
-                  className="mt-3 flex w-full items-center justify-center bg-foreground font-medium text-background transition-opacity hover:opacity-90"
-                >
-                  {t("create.button")}
-                </PlanCreateLauncher>
               </div>
             </Panel>
           </div>
 
           <div className="order-2 min-w-0 md:col-start-2 md:row-start-2 md:order-none">
-            <Panel className="space-y-3">
+            <Panel className="">
               <SectionTitle title={t("recent.title")} />
-              <div className="space-y-2">
-                {recentPlans.length === 0 ? (
-                  <div className="rounded-surface bg-neutral-100 px-3 py-3 text-sm text-muted-foreground dark:bg-muted/45">
-                    {t("recent.empty")}
-                  </div>
-                ) : (
-                  recentPlans.map((plan) => (
-                    <Link
-                      key={plan.id}
-                      href={getPlanHref(plan)}
-                      className="group block rounded-surface bg-neutral-100 px-3 py-2.5 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold">
-                            {plan.title}
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  {recentPlans.length === 0 ? (
+                    <div className="rounded-surface bg-neutral-100 px-3 py-3 text-sm text-muted-foreground dark:bg-muted/45">
+                      {t("recent.empty")}
+                    </div>
+                  ) : (
+                    recentPlans.map((plan) => (
+                      <Link
+                        key={plan.id}
+                        href={getPlanHref(plan)}
+                        className="group block rounded-surface bg-neutral-100 px-3 py-2.5 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-semibold">{plan.title}</div>
+                            <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+                              {isRollingPlan(plan) ? (
+                                <RollingPlanCoverage plan={plan} />
+                              ) : (
+                                t("recent.itemMeta", {
+                                  weeks: plan.periodWeeks ?? 1,
+                                  sessions: plan.workoutCount,
+                                })
+                              )}
+                            </div>
                           </div>
-                          <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
-                            {isRollingPlan(plan) ? <RollingPlanCoverage plan={plan} /> : t("recent.itemMeta", {
-                              weeks: plan.periodWeeks ?? 1,
-                              sessions: plan.workoutCount,
-                            })}
+                          <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                        </div>
+                        {plan.description?.trim() ? (
+                          <div className="mt-2">
+                            <PlanDescriptionRich markdown={plan.description} variant="sidebar" />
                           </div>
-                        </div>
-                        <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                      </div>
-                      {plan.description?.trim() ? (
-                        <div className="mt-2">
-                          <PlanDescriptionRich
-                            markdown={plan.description}
-                            variant="sidebar"
-                          />
-                        </div>
-                      ) : (
-                        <p className="mt-2 line-clamp-3 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
-                          {getCoachText(t, plan)}
-                        </p>
-                      )}
-                    </Link>
-                  ))
-                )}
+                        ) : (
+                          <p className="mt-2 line-clamp-3 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+                            {getCoachText(t, plan)}
+                          </p>
+                        )}
+                      </Link>
+                    ))
+                  )}
+                </div>
               </div>
             </Panel>
           </div>
 
-          <main className="order-3 flex min-w-0 flex-col gap-2 md:gap-3 md:col-start-1 md:row-span-3 md:row-start-1 md:order-none">
-            <Panel className="space-y-3">
+          <main className={cn("order-3 flex min-w-0 flex-col gap-2 md:max-pc:gap-3 md:col-start-1 md:row-span-3 md:row-start-1 md:order-none", sectionStackClassName)}>
+            <Panel className="">
               <SectionTitle title={t("overview.title")} />
-              <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
-                {stats.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-surface bg-neutral-100 px-3 py-2.5 dark:bg-muted/45"
-                  >
-                    <div className="text-mobile-caption pc:text-xs text-muted-foreground">
-                      {stat.label}
+              <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
+                  {stats.map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-surface bg-neutral-100 px-3 py-2.5 dark:bg-muted/45"
+                    >
+                      <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+                        {stat.label}
+                      </div>
+                      <div className="mt-1 text-xl font-semibold">{stat.value}</div>
                     </div>
-                    <div className="mt-1 text-xl font-semibold">
-                      {stat.value}
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </Panel>
 
-            <Panel className="space-y-3">
+            <Panel className="">
               <SectionTitle
                 title={t("allPlans.title")}
                 action={
@@ -610,29 +603,31 @@ export default function PlansDesktopPage() {
                   </span>
                 }
               />
-              <div className="space-y-2">
-                {plans.length === 0 ? (
-                  <div className="rounded-surface border border-dashed border-border/70 bg-neutral-100 px-4 py-6 text-sm text-muted-foreground dark:bg-muted/45">
-                    {t("allPlans.empty")}
-                  </div>
-                ) : (
-                  plans.map((plan) => (
-                    <PlanCard
-                      key={plan.id}
-                      plan={plan}
-                      t={t}
-                      hasActivePlan={hasActivePlan}
-                      deleting={deletingPlan}
-                      activating={activatingPlan}
-                      onRequestDelete={setPlanPendingDelete}
-                      onRequestStart={(candidate) => {
-                        if (candidate.status === "PAUSED") {
-                          void activatePlanMut({ planId: candidate.id });
-                        } else setPlanPendingStart(candidate);
-                      }}
-                    />
-                  ))
-                )}
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  {plans.length === 0 ? (
+                    <div className="rounded-surface border border-dashed border-border/70 bg-neutral-100 px-4 py-6 text-sm text-muted-foreground dark:bg-muted/45">
+                      {t("allPlans.empty")}
+                    </div>
+                  ) : (
+                    plans.map((plan) => (
+                      <PlanCard
+                        key={plan.id}
+                        plan={plan}
+                        t={t}
+                        hasActivePlan={hasActivePlan}
+                        deleting={deletingPlan}
+                        activating={activatingPlan}
+                        onRequestDelete={setPlanPendingDelete}
+                        onRequestStart={(candidate) => {
+                          if (candidate.status === "PAUSED") {
+                            void activatePlanMut({ planId: candidate.id });
+                          } else setPlanPendingStart(candidate);
+                        }}
+                      />
+                    ))
+                  )}
+                </div>
               </div>
             </Panel>
           </main>
@@ -648,11 +643,7 @@ export default function PlansDesktopPage() {
               fallbackTags={
                 plans.length === 0
                   ? []
-                  : [
-                      activePlan
-                        ? getStatusLabel(t, activePlan.status)
-                        : t("statusGuide.title"),
-                    ]
+                  : [activePlan ? getStatusLabel(t, activePlan.status) : t("statusGuide.title")]
               }
             />
           </div>

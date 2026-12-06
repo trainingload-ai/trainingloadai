@@ -89,6 +89,7 @@ function TopBarComponent({
   const queryClient = useQueryClient();
   const { setTheme } = useTheme();
   const t = useTranslations("topBar");
+  const tStrengthLibrary = useTranslations("StrengthLibrary");
   const tCompetition = useTranslations("CompetitionEvents");
   const tSettings = useTranslations("settings");
   const tSettingsPage = useTranslations("SettingsPage");
@@ -170,6 +171,9 @@ function TopBarComponent({
         </Link>
         <Link href="/pace/best-distance" passHref>
           <DropdownMenuItem>{t("bestDistance")}</DropdownMenuItem>
+        </Link>
+        <Link href="/exercise-library" passHref>
+          <DropdownMenuItem>{tStrengthLibrary("title")}</DropdownMenuItem>
         </Link>
         <DropdownMenuSeparator />
         <Link href="/settings" passHref>

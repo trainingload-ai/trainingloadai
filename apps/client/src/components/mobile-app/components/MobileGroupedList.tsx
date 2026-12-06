@@ -1,3 +1,4 @@
+import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
@@ -13,11 +14,13 @@ export function MobileGroupedList({
   className?: string;
 }) {
   return (
-    <section className={cn("space-y-2", className)}>
+    <section className={cn("", className)}>
       {title ? (
-        <h2 className="px-4 text-mobile-caption font-medium text-muted-foreground">
-          {title}
-        </h2>
+        <header className={sectionHeaderClassName}>
+          <h2 className="px-4 text-mobile-caption font-medium text-muted-foreground">
+            {title}
+          </h2>
+        </header>
       ) : null}
       <div className="overflow-hidden rounded-surface bg-card">
         {children}

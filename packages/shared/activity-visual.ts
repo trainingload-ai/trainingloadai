@@ -51,6 +51,8 @@ export function getActivitySportVisual(
       if (sportType === "RUN") return "run";
       if (sportType === "CYCLING") return "cycling";
       if (sportType === "SWIM") return "swim";
+      if (sportType === "STRENGTH") return "strength";
+      if (sportType === "STRETCHING") return "stretching";
       return "unknown";
   }
 }

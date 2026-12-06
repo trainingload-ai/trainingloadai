@@ -348,7 +348,7 @@ export function HeartRateChart({ times, sportType }: HeartRateChartProps) {
   if (error) {
     return (
       <ChartContainer
-        appearance="mobile-soft"
+        appearance="soft"
         isLoading={false}
         title={tPage("tabs.curve")}
         infoContent={legend}
@@ -362,7 +362,7 @@ export function HeartRateChart({ times, sportType }: HeartRateChartProps) {
 
   return (
     <ChartContainer
-      appearance="mobile-soft"
+      appearance="soft"
       isLoading={isLoading}
       title={tPage("tabs.curve")}
       infoContent={legend}

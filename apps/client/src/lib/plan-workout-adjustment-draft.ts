@@ -13,6 +13,7 @@ export function normalizeAdjustmentSportType(raw?: string): PlanSportType {
   if (u === "CYCLING" || u === "CYCLE" || u === "BIKE") return "CYCLING";
   if (u === "SWIM" || u === "SWIMMING") return "SWIM";
   if (u === "STRETCHING") return "STRETCHING";
+  if (u === "STRENGTH") return "STRENGTH";
   if (u === "UNKNOWN") return "UNKNOWN";
   return "RUN";
 }

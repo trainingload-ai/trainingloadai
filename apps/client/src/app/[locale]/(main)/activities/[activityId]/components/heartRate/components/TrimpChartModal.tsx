@@ -23,14 +23,14 @@ export const TrimpChartModal: React.FC<TrimpChartModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] max-w-[90vw] flex-col gap-0 overflow-hidden md:max-w-[50vw] pc:max-h-[85dvh]">
+      <DialogContent desktopLayout="workspace" className="flex max-h-[90dvh] max-w-[90vw] flex-col gap-0 overflow-hidden md:max-w-[50vw] pc:max-h-[85dvh]">
         <DialogHeader className="shrink-0 pr-12">
           <DialogTitle className="flex items-center gap-2 text-lg">
             {t("title")}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]">
+        <div className="pc:p-4 min-h-0 w-full flex-1 overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]">
           <TrimpChart />
         </div>
       </DialogContent>

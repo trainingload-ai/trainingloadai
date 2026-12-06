@@ -133,6 +133,9 @@ export function mapTrackSwapSportType(input?: string | null): SportType {
     SWIMMING: 'SWIM',
     SWIM: 'SWIM',
     STRETCHING: 'STRETCHING',
+    STRENGTH: 'STRENGTH',
+    STRENGTH_TRAINING: 'STRENGTH',
+    WEIGHT_TRAINING: 'STRENGTH',
     GENERIC: 'UNKNOWN',
   };
 

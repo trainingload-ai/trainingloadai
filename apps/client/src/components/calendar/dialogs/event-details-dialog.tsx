@@ -10,7 +10,6 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-    DialogClose,
 } from "@/components/ui/dialog";
 import {ScrollArea} from "@/components/ui/scroll-area";
 
@@ -107,7 +106,7 @@ export function EventDetailsDialog({event, children}: IProps) {
                         </div>
                     </div>
                 </ScrollArea>
-                <div className="flex justify-end gap-2">
+                <div className="tl-dialog-footer flex justify-end gap-2">
                     <AddEditEventDialog event={event}>
                         <Button variant="outline">
                             {t("edit")}
@@ -121,7 +120,7 @@ export function EventDetailsDialog({event, children}: IProps) {
                         {t("delete")}
                     </Button>
                 </div>
-                <DialogClose/>
+
             </DialogContent>
         </Dialog>
     );

@@ -29,6 +29,7 @@ import {
 import { PlanWorkoutListRow } from "@/components/plan/plan-workout-list-row";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { cn } from "@/lib/utils";
+import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 
 export type MobileWorkoutSegment = {
   duration: number;
@@ -213,13 +214,13 @@ export const WorkoutMiniChart = memo(function WorkoutMiniChart({
   className?: string;
 }) {
   const segments = useMemo(() => {
-    if (workout?.structure.kind === "FREEFORM") return [];
+    if (workout?.structure.kind === "FREEFORM" || workout?.structure.kind === "STRENGTH") return [];
     const structured = workout ? buildMobileWorkoutSegments(workout) : [];
     return structured.length > 0
       ? structured
       : buildFallbackWorkoutSegments(fallbackText ?? workout?.text);
   }, [fallbackText, workout]);
-  if (workout?.structure.kind === "FREEFORM") return null;
+  if (workout?.structure.kind === "FREEFORM" || workout?.structure.kind === "STRENGTH") return null;
   const total = segments.reduce(
     (sum, segment) => sum + Math.max(1, segment.duration),
     0,
@@ -341,6 +342,7 @@ export function MobilePlanWorkoutRow({
   workout: PlanWorkout | null;
 }) {
   const t = useTranslations("V2PlanDetailPage");
+  const tSports = useTranslations("SportCatalog");
   const tActivities = useTranslations("activities");
   const tLoad = useTranslations("V2PlanDetailPage.mobile.loadChart");
   const locale = useLocale();
@@ -368,7 +370,12 @@ export function MobilePlanWorkoutRow({
       ? notes
       : ""
     : emptyDetail;
-  const sportLabel = workout ? formatSportTypeLabel(t, workout.sportType) : "";
+  const isStrength = workout ? resolveWorkoutSportLabelKind(workout) === "strength" : false;
+  const sportLabel = workout
+    ? isStrength
+      ? tSports("sports.STRENGTH_TRAINING")
+      : formatSportTypeLabel(t, workout.sportType)
+    : "";
   const duration = workout
     ? formatWorkoutDuration(workout.summary.durationSeconds)
     : "";
@@ -376,7 +383,7 @@ export function MobilePlanWorkoutRow({
     .filter(Boolean)
     .join(" · ");
   const metrics =
-    workout && showMetrics
+    workout && showMetrics && !isStrength
       ? [
           {
             label: tActivities("distance"),
@@ -387,7 +394,7 @@ export function MobilePlanWorkoutRow({
             value: duration !== "--" ? duration : "—",
           },
           {
-            label: tLoad("plannedLoad"),
+            label: tLoad("estimatedLoad"),
             value:
               typeof workout.estimatedLoad === "number" &&
               workout.estimatedLoad > 0
@@ -416,7 +423,7 @@ export function MobilePlanWorkoutRow({
           ? movedByLabel
           : meta || t("mobile.session")
       }
-      chart={showChart ? <WorkoutMiniChart workout={workout} /> : undefined}
+      chart={workout && showChart ? <WorkoutMiniChart workout={workout} /> : undefined}
       metrics={metrics}
     />
   );

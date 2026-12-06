@@ -7,21 +7,19 @@ vi.mock("next-intl", () => ({
 }));
 
 describe("MobileSidePage", () => {
-  it("keeps close out of the side page chrome", () => {
+  it("provides a visible back action in the shared side page header", () => {
     render(
       <MobileSidePage open onOpenChange={vi.fn()} title="All plans">
         <p>Side page content</p>
       </MobileSidePage>,
     );
 
-    expect(screen.getByRole("button", { name: "close" })).toHaveClass(
-      "sr-only",
-    );
+    expect(screen.getByRole("button", { name: "close" })).not.toHaveClass("sr-only");
     expect(
       screen
         .getByRole("dialog")
         .querySelector("[data-mobile-top-bar-action]"),
-    ).toBeNull();
+    ).not.toBeNull();
   });
 
   it("always exposes an accessible description", () => {
@@ -38,6 +36,20 @@ describe("MobileSidePage", () => {
     expect(document.getElementById(descriptionId ?? "")).toHaveTextContent(
       "All plans",
     );
+  });
+
+  it("places a supplied back action in the shared header", () => {
+    const onBack = vi.fn();
+    render(
+      <MobileSidePage open onOpenChange={vi.fn()} title="Me"
+        leading={<button onClick={onBack}>Back</button>}>
+        <p>Account options</p>
+      </MobileSidePage>,
+    );
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(back.closest("[data-mobile-top-bar]")).toContainElement(screen.getByRole("heading", { name: "Me" }));
+    fireEvent.click(back);
+    expect(onBack).toHaveBeenCalledOnce();
   });
 
   it("does not turn a swipe-to-close gesture into a child click", () => {

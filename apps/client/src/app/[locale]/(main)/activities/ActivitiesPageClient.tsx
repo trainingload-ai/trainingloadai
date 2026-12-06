@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowRight, Search } from "lucide-react";
+import { SectionHeader, sectionActionClassName, sectionStackClassName } from "@/components/ui/section-header";
+
+import { ArrowRight, Dumbbell, Search } from "lucide-react";
 import dynamic from "next/dynamic";
 import * as React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -16,6 +18,7 @@ import type {
 import { getActivityTimeline, warmV2ActivitiesFeed } from "@/api/v2-activities";
 import { useTranslations } from "next-intl";
 import { ActivityUploadCard } from "@/components/activities/ActivityUploadCard";
+import { LogStrengthActivityDialog } from "@/components/activities/LogStrengthActivityDialog";
 import { ActivitiesEmptyState } from "@/components/activities/ActivitiesEmptyState";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
@@ -90,20 +93,23 @@ function SectionTitle({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3", className)}>
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {action ? (
-        <Link
-          href="/activities/search"
-          onMouseEnter={onActionHover}
-          onFocus={onActionHover}
-          className="flex items-center gap-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {action}
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      ) : null}
-    </div>
+    <SectionHeader
+      title={title}
+      className={className}
+      action={
+        action ? (
+          <Link
+            href="/activities/search"
+            onMouseEnter={onActionHover}
+            onFocus={onActionHover}
+            className={sectionActionClassName}
+          >
+            {action}
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -180,6 +186,7 @@ export function ActivitiesPageClient({
   );
   const [isFetchingMore, setIsFetchingMore] = React.useState(false);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [logStrengthOpen, setLogStrengthOpen] = React.useState(false);
   const [pullDistance, setPullDistance] = React.useState(0);
   const [pullReady, setPullReady] = React.useState(false);
   const touchStartYRef = React.useRef<number | null>(null);
@@ -386,7 +393,7 @@ export function ActivitiesPageClient({
         className={cn(
           "flex flex-col gap-3 pc:grid pc:min-h-0 pc:flex-1 pc:grid-cols-[minmax(0,1fr)_320px] pc:grid-rows-[minmax(0,1fr)]",
           // 显式命名区域，避免「先占 col-2 再占 col-1」时主栏被排到第二行
-          "pc:[grid-template-areas:'main_aside']",
+          "pc:[grid-template-areas:'main_aside']", sectionStackClassName,
         )}
       >
         {/* 桌面端：右侧一栏内纵向堆叠（地图 + 导入卡片），只占 grid 一列，避免多格 row 错位 */}
@@ -434,12 +441,31 @@ export function ActivitiesPageClient({
               />
             </Panel>
           </div>
+
+          <Panel>
+            <div className="rounded-md bg-neutral-100 p-4 text-center dark:bg-muted/45">
+              <Dumbbell className="mx-auto h-6 w-6 text-muted-foreground" />
+              <div className="mt-2 text-sm font-semibold">
+                {t("logStrength.cardTitle")}
+              </div>
+              <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+                {t("logStrength.description")}
+              </p>
+              <button
+                type="button"
+                onClick={() => setLogStrengthOpen(true)}
+                className="mt-3 inline-flex w-full max-w-[220px] items-center justify-center rounded-md bg-background px-3 py-2 text-sm font-medium text-foreground ring-1 ring-inset ring-border transition-colors hover:bg-neutral-200/70 dark:hover:bg-muted"
+              >
+                {t("logStrength.action")}
+              </button>
+            </div>
+          </Panel>
         </aside>
 
         <main
           className={cn(
             "order-3 flex min-w-0 flex-col gap-4 pc:order-none",
-            "pc:[grid-area:main] pc:min-h-0",
+            "pc:[grid-area:main] pc:min-h-0", sectionStackClassName,
           )}
         >
           <Panel className="pc:shrink-0">
@@ -578,6 +604,11 @@ export function ActivitiesPageClient({
           </Panel>
         </main>
       </div>
+      <LogStrengthActivityDialog
+        open={logStrengthOpen}
+        onOpenChange={setLogStrengthOpen}
+        onLogged={() => void refreshFeed()}
+      />
     </div>
   );
 }

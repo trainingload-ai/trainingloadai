@@ -5,17 +5,20 @@ import { Sparkles, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getCurrentCompetitionImpact } from "@/api/competition-events";
 import { queryKeys } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
 
 export function CompetitionPlanImpactCard({
   anchorDate,
   endDate,
   locale,
   startDate,
+  className,
 }: {
   anchorDate: string;
   endDate: string;
   locale: string;
   startDate: string;
+  className?: string;
 }) {
   const t = useTranslations("CompetitionEvents");
   const importanceLabel = (value?: string) => {
@@ -46,7 +49,7 @@ export function CompetitionPlanImpactCard({
 
   if (isLoading) {
     return (
-      <section className="rounded-md bg-neutral-100 p-3 text-mobile-caption pc:text-xs text-muted-foreground dark:bg-muted/45">
+      <section className={cn("rounded-md bg-neutral-100 p-3 text-mobile-caption pc:text-xs text-muted-foreground dark:bg-muted/45", className)}>
         {t("planImpact.loading")}
       </section>
     );
@@ -60,7 +63,7 @@ export function CompetitionPlanImpactCard({
   if (assessments.length === 0 && conflicts.length === 0) return null;
 
   return (
-    <section className="rounded-md border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-900/60 dark:bg-violet-950/20">
+    <section className={cn("rounded-md border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-900/60 dark:bg-violet-950/20", className)}>
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Sparkles className="h-4 w-4 text-violet-600" />
         {t("planImpact.title")}

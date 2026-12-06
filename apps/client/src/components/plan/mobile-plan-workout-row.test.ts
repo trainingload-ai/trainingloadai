@@ -46,7 +46,7 @@ describe("buildMobileWorkoutSegments", () => {
       expect.objectContaining({
         duration: 1800,
         intensity: 65,
-        color: "#94a3b8",
+        color: expect.stringMatching(/^#94a3b8$/i),
         targetKind: "SPEED",
         zoneIndex: 1,
       }),
@@ -106,16 +106,16 @@ describe("buildMobileWorkoutSegments", () => {
     const segments = buildMobileWorkoutSegments(workout);
     expect(segments).toHaveLength(14);
     expect(segments[0]).toEqual(
-      expect.objectContaining({ duration: 300, color: "#60a5fa" }),
+      expect.objectContaining({ duration: 300, color: expect.stringMatching(/^#60a5fa$/i) }),
     );
     expect(segments[1]).toEqual(
-      expect.objectContaining({ duration: 60, color: "#6366f1" }),
+      expect.objectContaining({ duration: 60, color: expect.stringMatching(/^#6366f1$/i) }),
     );
     expect(segments[2]).toEqual(
-      expect.objectContaining({ duration: 120, color: "#6ee7b7" }),
+      expect.objectContaining({ duration: 120, color: expect.stringMatching(/^#6ee7b7$/i) }),
     );
     expect(segments.at(-1)).toEqual(
-      expect.objectContaining({ duration: 300, color: "#06b6d4" }),
+      expect.objectContaining({ duration: 300, color: expect.stringMatching(/^#06b6d4$/i) }),
     );
   });
 

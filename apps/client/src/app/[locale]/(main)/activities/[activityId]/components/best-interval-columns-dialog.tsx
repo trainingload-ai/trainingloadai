@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
@@ -139,6 +142,7 @@ export function BestIntervalColumnsDialog({
       }}
     >
       <DialogContent
+        desktopLayout="workspace"
         className="gap-0 overflow-hidden p-0 pc:max-w-2xl pc:p-0"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
@@ -152,9 +156,9 @@ export function BestIntervalColumnsDialog({
             {t("columnsDescription")}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid max-h-[55dvh] gap-5 overflow-y-auto p-5 sm:grid-cols-2">
+        <div className="grid max-h-[55dvh] gap-5 overflow-y-auto p-5 pc:p-4 sm:grid-cols-2">
           <section aria-label={t("visibleColumns")}>
-            <div className="mb-3 flex items-center justify-between text-xs font-medium text-muted-foreground">
+            <div className={`${sectionHeaderInsetClassName} text-xs font-medium text-muted-foreground`}>
               <h3>{t("visibleColumns")}</h3>
               <span className="tabular-nums">{draft.length}</span>
             </div>
@@ -193,7 +197,7 @@ export function BestIntervalColumnsDialog({
             aria-label={t("availableColumns")}
             className="border-t border-border/45 pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0"
           >
-            <div className="mb-3 flex items-center justify-between text-xs font-medium text-muted-foreground">
+            <div className={`${sectionHeaderInsetClassName} text-xs font-medium text-muted-foreground`}>
               <h3>{t("availableColumns")}</h3>
               <span className="tabular-nums">{available.length}</span>
             </div>

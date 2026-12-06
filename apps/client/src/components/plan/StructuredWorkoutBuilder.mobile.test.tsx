@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { createStepModule } from "@/components/plan/plan-workout-builder-model";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createStepModule, createRepeatModule } from "@/components/plan/plan-workout-builder-model";
 import { StructuredWorkoutBuilder } from "./StructuredWorkoutBuilder";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations:
     (namespace: string) =>
     (key: string, values?: Record<string, string | number>) =>
@@ -32,7 +33,37 @@ vi.mock("./use-structured-workout-builder-model", () => ({
   }),
 }));
 
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => true }));
+vi.mock("@/components/activities/strength-log-value-sheet", () => ({
+  StrengthLogValueSheet: ({
+    draft,
+    onChange,
+    onConfirm,
+    onClose,
+  }: {
+    draft: { value: number; kind: string } | null;
+    onChange: (value: number) => void;
+    onConfirm: (clear?: boolean) => void;
+    onClose: () => void;
+  }) =>
+    draft ? (
+      <div role="dialog" aria-label="Value picker">
+        <output aria-label="Picker draft">
+          {draft.kind}:{draft.value}
+        </output>
+        <button
+          onClick={() => onChange(draft.kind === "durationSeconds" ? 95 : draft.kind === "distance" ? 0.075 : 175)}
+        >
+          Choose value
+        </button>
+        <button onClick={() => onConfirm()}>Done</button>
+        <button onClick={onClose}>Cancel</button>
+      </div>
+    ) : null,
+}));
+
 describe("StructuredWorkoutBuilder mobile cards", () => {
+  afterEach(cleanup);
   it("shows a compact collapsed step summary and expands on demand", () => {
     const step = {
       ...createStepModule("WARMUP"),
@@ -46,11 +77,12 @@ describe("StructuredWorkoutBuilder mobile cards", () => {
       },
     };
 
+    const onChange = vi.fn();
     render(
       <StructuredWorkoutBuilder
         sportType="RUN"
         value={[step]}
-        onChange={vi.fn()}
+        onChange={onChange}
       />,
     );
 
@@ -99,5 +131,55 @@ describe("StructuredWorkoutBuilder mobile cards", () => {
     expect(
       screen.getByText("PlanCreatePage.fields.targetValue").parentElement,
     ).toHaveClass("flex", "min-h-[52px]");
+    const duration = screen.getByRole("button", {
+      name: "PlanCreatePage.fields.durationValue",
+    });
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    fireEvent.click(duration);
+    expect(screen.getByLabelText("Picker draft")).toHaveTextContent(
+      "durationSeconds:600",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Choose value" }));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(duration);
+    expect(screen.getByLabelText("Picker draft")).toHaveTextContent(
+      "durationSeconds:600",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Choose value" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onChange.mock.lastCall?.[0][0]).toEqual({ ...step, duration: 95 });
   });
+  it("keeps read-only endurance duration disabled", () => {
+    const step = createStepModule("WORK");
+    const onChange = vi.fn();
+    render(<StructuredWorkoutBuilder sportType="RUN" value={[step]} onChange={onChange} readOnly />);
+    fireEvent.click(screen.getByTestId(`mobile-workout-step-${step.id}`));
+    expect(screen.getByRole("button", { name: "PlanCreatePage.fields.durationValue" })).toBeDisabled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("converts swim meters only at the picker boundary", () => {
+    const step = { ...createStepModule("WORK"), durationKind: "DISTANCE" as const, duration: 1500 };
+    const onChange = vi.fn();
+    render(<StructuredWorkoutBuilder sportType="SWIM" value={[step]} onChange={onChange} />);
+    fireEvent.click(screen.getByTestId(`mobile-workout-step-${step.id}`));
+    fireEvent.click(screen.getByRole("button", { name: "PlanCreatePage.fields.durationValue" }));
+    expect(screen.getByLabelText("Picker draft")).toHaveTextContent("distance:1.5");
+    fireEvent.click(screen.getByRole("button", { name: "Choose value" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onChange.mock.lastCall?.[0][0]).toEqual({ ...step, duration: 75 });
+  });
+
+  it("retains imported repeat counts above 99 when confirming without a change", () => {
+    const repeat = { ...createRepeatModule(), count: 100 };
+    const onChange = vi.fn();
+    render(<StructuredWorkoutBuilder sportType="RUN" value={[repeat]} onChange={onChange} />);
+    fireEvent.click(screen.getByTestId(`mobile-workout-repeat-${repeat.id}`));
+    fireEvent.click(screen.getByRole("button", { name: "PlanCreatePage.fields.repeatCount" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onChange.mock.lastCall?.[0][0].count).toBe(100);
+  });
+
 });

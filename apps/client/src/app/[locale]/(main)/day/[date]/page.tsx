@@ -1,5 +1,8 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { SectionHeader, sectionActionClassName, sectionStackClassName } from "@/components/ui/section-header";
+
 import { isRollingPlan, isPlanDateNotGenerated, naturalWeekStart } from "@/lib/rolling-plan";
 import { useGuestAccessText } from "@deployment/managed-ui";
 
@@ -50,6 +53,9 @@ import {
   type ActivityTitleTranslator,
 } from "@/lib/activity-title";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
+import { useMobileViewport } from "@/hooks/use-mobile";
+import { MobileDayPage } from "./mobile-day-page";
 
 const ViewWorkoutDialog = dynamic(
   () =>
@@ -201,29 +207,23 @@ function Panel({
   return <section className={className}>{children}</section>;
 }
 
-function SectionTitle({
-  title,
-  action,
-  t,
-}: {
-  title: string;
-  action?: string;
-  t: TranslateFn;
-}) {
+function SectionTitle({ title, action, t }: { title: string; action?: string; t: TranslateFn }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {action ? (
-        <button
-          type="button"
-          onClick={() => toast.message(t("toast.inProgress"))}
-          className="flex items-center gap-1 text-mobile-caption pc:text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {action}
-          <MoreHorizontal className="h-3.5 w-3.5" />
-        </button>
-      ) : null}
-    </div>
+    <SectionHeader
+      title={title}
+      action={
+        action ? (
+          <button
+            type="button"
+            onClick={() => toast.message(t("toast.inProgress"))}
+            className={sectionActionClassName}
+          >
+            {action}
+            <MoreHorizontal className="size-3.5" aria-hidden="true" />
+          </button>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -245,6 +245,7 @@ function DayHeader({
       <div className="mb-2 flex items-center justify-between gap-3">
         <Link
           href="/"
+          replace
           className="inline-flex shrink-0 items-center gap-1 tablet:hidden text-mobile-caption pc:text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -257,7 +258,7 @@ function DayHeader({
             size="icon-compact"
             className="shrink-0 bg-neutral-100 text-muted-foreground dark:bg-muted/45"
           >
-            <Link href={previousDateHref} aria-label={t("header.previousDay")}>
+            <Link href={previousDateHref} replace aria-label={t("header.previousDay")}>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
@@ -272,7 +273,7 @@ function DayHeader({
             className="w-[128px] max-w-none border-0 bg-neutral-100 px-2 hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
             onSelect={(date) => {
               if (!date) return;
-              router.push(`/day/${dayjs(date).format("YYYY-MM-DD")}`);
+              router.replace(`/day/${dayjs(date).format("YYYY-MM-DD")}`);
             }}
           />
           <Button
@@ -281,7 +282,7 @@ function DayHeader({
             size="icon-compact"
             className="shrink-0 bg-neutral-100 text-muted-foreground dark:bg-muted/45"
           >
-            <Link href={nextDateHref} aria-label={t("header.nextDay")}>
+            <Link href={nextDateHref} replace aria-label={t("header.nextDay")}>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
@@ -330,8 +331,9 @@ function DayOverview({
   t: TranslateFn;
 }) {
   return (
-    <Panel className="space-y-3">
+    <Panel className="">
       <SectionTitle title={t("overview.title")} t={t} />
+      <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
           <div className="text-mobile-caption pc:text-xs text-muted-foreground">
@@ -373,6 +375,7 @@ function DayOverview({
           style={{ width: `${completedPercent}%` }}
         />
       </div>
+          </div>
     </Panel>
   );
 }
@@ -442,8 +445,9 @@ function WorkoutTimeline({
   };
 
   return (
-    <Panel className="space-y-3">
+    <Panel className="">
       <SectionTitle title={t("timeline.title")} t={t} />
+      <div className="space-y-3">
       <div className="space-y-2">
         {dayPlanData.workouts.length === 0 ? (
           <div className="rounded-md border border-dashed border-border/70 bg-neutral-100 px-4 py-6 dark:bg-muted/45">
@@ -456,6 +460,7 @@ function WorkoutTimeline({
           </div>
         ) : null}
         {dayPlanData.workouts.map((workout) => {
+          const isStrength = resolveWorkoutSportLabelKind(workout.sourceWorkout) === "strength";
           const hasLinkedActivity = Boolean(workout.actual);
           const displayKind = getPlanWorkoutDisplayKind({
             status: workout.statusRaw,
@@ -474,7 +479,7 @@ function WorkoutTimeline({
               })}
               statusLabel={workout.status}
               chart={<WorkoutMiniChart workout={workout.sourceWorkout} />}
-              metrics={[
+              metrics={isStrength ? undefined : [
                 { label: tActivities("distance"), value: "—" },
                 { label: tActivities("duration"), value: workout.duration },
                 {
@@ -589,6 +594,7 @@ function WorkoutTimeline({
           );
         })}
       </div>
+          </div>
     </Panel>
   );
 }
@@ -653,45 +659,42 @@ function WeekContextCard({
   const hasWeekContext = dayPlanData.weekContext.some((item) => item.load > 0);
 
   return (
-    <Panel className="space-y-3">
+    <Panel className="">
       <SectionTitle title={t("weekContext.title")} t={t} />
-      {!hasWeekContext ? (
-        <div className="rounded-md border border-dashed border-border/70 bg-neutral-100 p-4 dark:bg-muted/45">
-          <div className="text-sm font-semibold">
-            {t("weekContext.empty.title")}
+      <div className="space-y-3">
+        {!hasWeekContext ? (
+          <div className="rounded-md border border-dashed border-border/70 bg-neutral-100 p-4 dark:bg-muted/45">
+            <div className="text-sm font-semibold">{t("weekContext.empty.title")}</div>
+            <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+              {t("weekContext.empty.description")}
+            </p>
           </div>
-          <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
-            {t("weekContext.empty.description")}
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-7 gap-2">
-          {dayPlanData.weekContext.map((item) => {
-            const height =
-              item.load > 0 ? Math.round((item.load / maxLoad) * 72) : 0;
+        ) : (
+          <div className="grid grid-cols-7 gap-2">
+            {dayPlanData.weekContext.map((item) => {
+              const height = item.load > 0 ? Math.round((item.load / maxLoad) * 72) : 0;
 
-            return (
-              <div key={item.day} className="text-center">
-                <div className="flex h-20 items-end justify-center rounded-md bg-neutral-100 px-1.5 py-1.5 dark:bg-muted/45">
-                  {height > 0 ? (
-                    <div
-                      className={`w-full rounded-sm ${
-                        item.active
-                          ? "bg-emerald-500"
-                          : "bg-muted-foreground/30"
-                      }`}
-                      style={{ height: `${height}px` }}
-                    />
-                  ) : null}
+              return (
+                <div key={item.day} className="text-center">
+                  <div className="flex h-20 items-end justify-center rounded-md bg-neutral-100 px-1.5 py-1.5 dark:bg-muted/45">
+                    {height > 0 ? (
+                      <div
+                        className={`w-full rounded-sm ${
+                          item.active ? "bg-emerald-500" : "bg-muted-foreground/30"
+                        }`}
+                        style={{ height: `${height}px` }}
+                      />
+                    ) : null}
+                  </div>
+                  <div className="mt-1 text-mobile-unit pc:text-[10px] text-muted-foreground">
+                    {item.day}
+                  </div>
                 </div>
-                <div className="mt-1 text-mobile-unit pc:text-[10px] text-muted-foreground">
-                  {item.day}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
     </Panel>
   );
 }
@@ -735,8 +738,9 @@ function UploadWorkoutFileMobile({ t }: { t: TranslateFn }) {
 function UploadWorkoutFileDesktop({ t }: { t: TranslateFn }) {
   const queryClient = useQueryClient();
   return (
-    <Panel className="hidden space-y-3 md:block">
+    <Panel className="hidden md:block">
       <SectionTitle title={t("upload.title")} t={t} />
+      <div className="space-y-3">
       <ActivityUploadCard
         cardTitle={t("upload.cardTitle")}
         description={t("upload.description")}
@@ -748,11 +752,19 @@ function UploadWorkoutFileDesktop({ t }: { t: TranslateFn }) {
           });
         }}
       />
+          </div>
     </Panel>
   );
 }
 
-export default function V2DayPage() {
+export default function DayPage() {
+  const mobileViewport = useMobileViewport();
+  const params = useParams<{ date: string }>();
+  if (mobileViewport == null) return null;
+  return mobileViewport ? <MobileDayPage key={params.date} dateKey={params.date} /> : <DesktopDayPage />;
+}
+
+function DesktopDayPage() {
   const locale = useLocale();
   const t = useTranslations("V2DayPage");
   const tActivityTitle = useTranslations("ActivityTitle");
@@ -882,10 +894,10 @@ export default function V2DayPage() {
     : 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 pb-2 md:gap-3">
+    <div className={cn("mx-auto flex w-full max-w-6xl flex-col gap-2 pb-2 md:max-pc:gap-3", sectionStackClassName)}>
       <DayHeader dayPlanData={dayPlanData} t={t} />
 
-      <div className="flex flex-col gap-2 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-3">
+      <div className={cn("flex flex-col gap-2 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:max-pc:gap-3", sectionStackClassName)}>
         <div className="order-1 min-w-0 md:col-start-2 md:row-start-1 md:order-none">
           <CoachCard dayPlanData={dayPlanData} t={t} />
         </div>
@@ -895,30 +907,32 @@ export default function V2DayPage() {
         <div className="order-3 md:hidden">
           <UploadWorkoutFileMobile t={t} />
         </div>
-        <main className="order-4 flex min-w-0 flex-col gap-2 md:gap-3 md:col-start-1 md:row-span-3 md:row-start-1 md:order-none">
-          {dayPlanData.notGenerated ? <p className="rounded-surface bg-muted p-4 text-sm text-muted-foreground">{rollingT("notGenerated")}</p> : <DayOverview
-            dayPlanData={dayPlanData}
-            completedPercent={completedPercent}
-            t={t}
-          />}
+        <main className={cn("order-4 flex min-w-0 flex-col gap-2 md:max-pc:gap-3 md:col-start-1 md:row-span-3 md:row-start-1 md:order-none", sectionStackClassName)}>
+          {dayPlanData.notGenerated ? (
+            <p className="rounded-surface bg-muted p-4 text-sm text-muted-foreground">
+              {rollingT("notGenerated")}
+            </p>
+          ) : (
+            <DayOverview dayPlanData={dayPlanData} completedPercent={completedPercent} t={t} />
+          )}
           <Panel>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between">
               <SectionTitle title={tCompetition("calendar.title")} t={t} />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={publicDemo.active}
-                title={
-                  publicDemo.active ? demoText("readOnlyAction") : undefined
-                }
-                onClick={() => {
-                  setSelectedCompetitionEvent(null);
-                  setCompetitionDialogOpen(true);
-                }}
-              >
-                {tCompetition("calendar.add")}
-              </Button>
+              <div className="flex flex-col gap-3">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={publicDemo.active}
+                  title={publicDemo.active ? demoText("readOnlyAction") : undefined}
+                  onClick={() => {
+                    setSelectedCompetitionEvent(null);
+                    setCompetitionDialogOpen(true);
+                  }}
+                >
+                  {tCompetition("calendar.add")}
+                </Button>
+              </div>
             </div>
             <div className="mt-3 space-y-2">
               {competitionEvents.length ? (
@@ -927,9 +941,7 @@ export default function V2DayPage() {
                     key={event.id}
                     type="button"
                     disabled={publicDemo.active}
-                    title={
-                      publicDemo.active ? demoText("readOnlyAction") : undefined
-                    }
+                    title={publicDemo.active ? demoText("readOnlyAction") : undefined}
                     className="block w-full rounded-lg border border-[hsl(var(--blue-200))] bg-[hsl(var(--blue-50)/0.6)] p-3 text-left dark:border-[hsl(var(--blue-900)/0.6)] dark:bg-[hsl(var(--blue-950)/0.2)]"
                     onClick={() => {
                       setSelectedCompetitionEvent(event);
@@ -937,9 +949,7 @@ export default function V2DayPage() {
                     }}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">
-                        {event.title}
-                      </span>
+                      <span className="block truncate text-sm font-semibold">{event.title}</span>
                       <span className="mt-1 block text-mobile-caption pc:text-xs text-muted-foreground">
                         {tCompetition(`status.${event.status}`)} ·{" "}
                         {tCompetition(`importance.${event.importance}.label`)} ·{" "}
@@ -957,9 +967,7 @@ export default function V2DayPage() {
                     className="h-4 w-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <p className="text-sm text-muted-foreground">
-                    {tCompetition("calendar.empty")}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{tCompetition("calendar.empty")}</p>
                 </div>
               )}
             </div>

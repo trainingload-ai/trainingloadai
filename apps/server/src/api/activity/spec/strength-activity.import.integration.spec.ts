@@ -39,6 +39,7 @@ describe('Public imported strength and replay writes / PostgreSQL', () => {
       prisma as never,
       new WorkoutPersistenceService(new PlanWorkoutRepository(prisma as never)),
       planStartFixture(prisma).query,
+      { tryAutoLinkForActivity: async () => undefined } as never,
     );
     await prisma.$executeRaw`INSERT INTO t_user(id) VALUES (${userId})`;
   }, 30_000);

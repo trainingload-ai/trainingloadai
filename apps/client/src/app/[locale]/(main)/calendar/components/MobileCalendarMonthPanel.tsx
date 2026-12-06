@@ -1,4 +1,5 @@
 "use client";
+import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { isPlanDateNotGenerated, type PlanPlanning } from "@/lib/rolling-plan";
 import {
   palette as tokenPalette,
@@ -12,7 +13,7 @@ import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { cn } from "@/lib/utils";
-import { getPlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-utils";
+import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 import {
   getPlannedWorkoutLoad,
   MobileCalendarDayLoad,
@@ -33,16 +34,13 @@ import {
   CalendarDateContextMenu,
   type CalendarCreateKind,
 } from "./calendar-context-actions";
-import {
-  calendarPlanRangeClass,
-  calendarPlanStartClass,
-} from "./calendar-plan-day-appearance";
+import { CalendarPlanRangeBands } from "./calendar-plan-range-bands";
 
 const MONTH_MARKER_COLORS = {
   activity: tokenPalette["sky-500"],
   competition: tokenPalette["blue-300"],
   workout: tokenVisual.assessment.accent,
-  missed: tokenPalette["amber-500"],
+  strength: tokenPalette["violet-500"],
 } as const;
 
 export function MobileCalendarMonthPanel({
@@ -154,7 +152,7 @@ export function MobileCalendarMonthPanel({
       <section
         aria-label={monthTitle}
         className={cn(
-          "flex h-full min-h-0 flex-col gap-3 bg-background px-4 pb-safe-or-3 pt-[calc(env(safe-area-inset-top,0px)+16px)]",
+          "flex h-full min-h-0 flex-col bg-background px-3 pb-safe-or-3 pt-4",
           className,
         )}
       >
@@ -178,7 +176,7 @@ export function MobileCalendarMonthPanel({
           }}
         >
           {showMonthHeading ? (
-            <h2 className="text-[30px] font-semibold leading-tight tracking-tight text-foreground">
+            <h2 className="text-2xl font-semibold leading-tight tracking-tight text-foreground">
               {monthTitle}
             </h2>
           ) : null}
@@ -195,6 +193,10 @@ export function MobileCalendarMonthPanel({
           </div>
 
           <MobileCalendarDateGrid>
+            <CalendarPlanRangeBands days={gridDays} range={range}
+              isDateIncluded={(date) => !(activePlan && isPlanDateNotGenerated(activePlan, date.format("YYYY-MM-DD")))}
+              className="top-2 auto-rows-[3rem] gap-px"
+              bandClassName="border-t-0 bg-success/10 bg-[repeating-linear-gradient(-45deg,transparent_0_11px,color-mix(in_srgb,var(--success)_18%,transparent)_11px_12px)] dark:bg-success/10" />
             {gridDays.map((date) => {
               const key = date.format("YYYY-MM-DD");
               const activities = activitiesByDate[key] ?? [];
@@ -205,12 +207,6 @@ export function MobileCalendarMonthPanel({
               const inMonth = date.month() === currentMonth.month();
               const isPlanStart = Boolean(
                 range && date.isSame(range.startOfWeek, "day"),
-              );
-              const inPlanRange = Boolean(
-                !(activePlan && isPlanDateNotGenerated(activePlan, key)) &&
-                range &&
-                !date.isBefore(range.startOfWeek, "day") &&
-                !date.isAfter(range.end, "day"),
               );
               const dayButton = (
                 <button
@@ -226,21 +222,18 @@ export function MobileCalendarMonthPanel({
                   aria-pressed={selected}
                   style={{ WebkitTapHighlightColor: "transparent" }}
                   className={cn(
-                    "flex h-12 min-w-0 touch-manipulation flex-col items-center justify-center rounded-compact px-0.5 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "relative flex h-12 min-w-0 touch-manipulation flex-col items-center justify-center rounded-compact px-0.5 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     !inMonth &&
                       !today &&
                       !selected &&
                       !isPlanStart &&
                       "opacity-30",
-                    isPlanStart
-                      ? calendarPlanStartClass
-                      : inPlanRange && calendarPlanRangeClass,
                   )}
                 >
                   <span
                     className={cn(
                       "grid size-7 place-items-center rounded-full",
-                      selected && "bg-brand text-brand-foreground",
+                      selected && "bg-palette-sky-500 text-palette-white",
                       today && !selected && "border border-ring text-ring",
                     )}
                   >
@@ -268,9 +261,8 @@ export function MobileCalendarMonthPanel({
                           style={
                             calendarProposalStyle(mark, "marker") ?? {
                               backgroundColor:
-                                getPlanWorkoutDisplayKind(workout) ===
-                                "incomplete"
-                                  ? MONTH_MARKER_COLORS.missed
+                                resolveWorkoutSportLabelKind({ ...workout, structureKind: workout.structureKind ?? workout.structure?.kind }) === "strength"
+                                  ? MONTH_MARKER_COLORS.strength
                                   : MONTH_MARKER_COLORS.workout,
                             }
                           }
@@ -316,15 +308,15 @@ export function MobileCalendarMonthPanel({
           </MobileCalendarDateGrid>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col border-t border-border/70 pt-3">
-          <div className="flex shrink-0 items-center justify-between gap-3 pb-2">
+        <div className="flex min-h-0 flex-1 flex-col border-t border-border/70">
+          <div className={`${sectionHeaderClassName} shrink-0`}>
             <div className="min-w-0 flex-1">
               <div className="truncate text-mobile-caption pc:text-xs font-medium text-muted-foreground">
                 {selectedDateLine}
               </div>
-              <div className="mt-0.5 text-sm font-semibold text-foreground">
+              <h2 className="mt-0.5 text-sm font-semibold text-foreground">
                 {hasSelectedContent ? t("dayContent") : t("noSchedule")}
-              </div>
+              </h2>
             </div>
             {hasSelectedContent ? (
               <MobileCalendarDayLoad

@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -212,7 +215,7 @@ export function PersonalConnectionDialog({
         if (!busy) onOpenChange(nextOpen);
       }}
     >
-      <AdaptiveDialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg pc:p-0">
+      <AdaptiveDialogContent desktopLayout="workspace" className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg pc:p-0">
         <AdaptiveDialogHeader className="shrink-0 space-y-0 gap-2 px-5 py-5 text-left pc:px-6">
           <AdaptiveDialogTitle>{t(`${provider}.title`)}</AdaptiveDialogTitle>
           <AdaptiveDialogDescription>
@@ -221,7 +224,7 @@ export function PersonalConnectionDialog({
         </AdaptiveDialogHeader>
         <div
           data-personal-connection-body
-          className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-contain break-words px-5 pb-5 text-sm pc:px-6"
+          className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-contain break-words px-5 pb-5 text-sm pc:p-4"
         >
           {query.isPending && <p role="status">{t("loading")}</p>}
           {(error || query.error) && (
@@ -355,135 +358,139 @@ export function PersonalConnectionDialog({
               >
                 {t("reconnect")}
               </Button>
-              <div className="space-y-3 border-t border-border pt-4">
-                <h3 className="font-semibold">{t("syncTitle")}</h3>
-                <p className="text-muted-foreground">{t(provider === "garmin" ? "garminSyncHint" : "syncHint")}</p>
-                <div className="flex items-center gap-2">
-                  <DatePickerWithRange
-                    className="min-w-0 flex-1"
-                    popoverModal
-                    startNewRangeOnOpen
-                    date={dateRange}
-                    onDateChange={setDateRange}
-                  />
-                  <Button
-                    className="shrink-0"
-                    disabled={
-                      busy ||
-                      settingsDirty ||
-                      (!settings.activities && !settings.wellness)
-                    }
-                    onClick={() =>
-                      run(
-                        async () => {
-                          const startDate = dateRange?.from
-                            ? format(dateRange.from, "yyyy-MM-dd")
-                            : undefined;
-                          const endDate = dateRange?.to
-                            ? format(dateRange.to, "yyyy-MM-dd")
-                            : undefined;
-                          await personalRequest(provider, "/sync", {
-                            ...(startDate ? { startDate } : {}),
-                            ...(endDate ? { endDate } : {}),
-                            requestId: crypto.randomUUID(),
-                          });
-                          setNotice(t("queued"));
-                        },
-                        { successToast: t("syncSuccess") },
-                      )
-                    }
-                  >
-                    {t("sync")}
-                  </Button>
-                </div>
-                {settingsDirty && (
-                  <p className="text-xs text-muted-foreground">
-                    {t("saveBeforeSync")}
-                  </p>
-                )}
-                <ul className="space-y-2" aria-label={t("jobs")}>
-                  {query.data?.jobs.slice(0, 2).map((job) => {
-                    const statusKey = personalJobStatusMessageKey(job);
-                    const mechanismKey =
-                      job.kind === "SYNC"
-                        ? personalSyncMechanismKey(job.trigger)
-                        : null;
-                    return (
-                    <li key={job.id} className="rounded-md bg-muted p-3">
-                      <div className="flex justify-between gap-2">
-                        <span>
-                          {t(job.kind === "WRITE" ? "delivery" : "syncTitle")}
-                          {mechanismKey ? (
-                            <span className="ml-2 text-xs font-normal text-muted-foreground">
-                              {t(mechanismKey)}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span>
-                          {t.has(statusKey) ? t(statusKey as never) : job.status}
-                        </span>
-                      </div>
-                      {job.kind === "SYNC" &&
-                        typeof job.startDate === "string" &&
-                        typeof job.endDate === "string" && (
+              <div className=" border-t border-border pt-4 pc:pt-3">
+                <header className={sectionHeaderInsetClassName}>
+                  <h3 className="font-semibold">{t("syncTitle")}</h3>
+                </header>
+                <div className="flex flex-col space-y-3">
+                  <p className="text-muted-foreground">{t(provider === "garmin" ? "garminSyncHint" : "syncHint")}</p>
+                  <div className="flex items-center gap-2">
+                    <DatePickerWithRange
+                      className="min-w-0 flex-1"
+                      popoverModal
+                      startNewRangeOnOpen
+                      date={dateRange}
+                      onDateChange={setDateRange}
+                    />
+                    <Button
+                      className="shrink-0"
+                      disabled={
+                        busy ||
+                        settingsDirty ||
+                        (!settings.activities && !settings.wellness)
+                      }
+                      onClick={() =>
+                        run(
+                          async () => {
+                            const startDate = dateRange?.from
+                              ? format(dateRange.from, "yyyy-MM-dd")
+                              : undefined;
+                            const endDate = dateRange?.to
+                              ? format(dateRange.to, "yyyy-MM-dd")
+                              : undefined;
+                            await personalRequest(provider, "/sync", {
+                              ...(startDate ? { startDate } : {}),
+                              ...(endDate ? { endDate } : {}),
+                              requestId: crypto.randomUUID(),
+                            });
+                            setNotice(t("queued"));
+                          },
+                          { successToast: t("syncSuccess") },
+                        )
+                      }
+                    >
+                      {t("sync")}
+                    </Button>
+                  </div>
+                  {settingsDirty && (
+                    <p className="text-xs text-muted-foreground">
+                      {t("saveBeforeSync")}
+                    </p>
+                  )}
+                  <ul className="space-y-2" aria-label={t("jobs")}>
+                    {query.data?.jobs.slice(0, 2).map((job) => {
+                      const statusKey = personalJobStatusMessageKey(job);
+                      const mechanismKey =
+                        job.kind === "SYNC"
+                          ? personalSyncMechanismKey(job.trigger)
+                          : null;
+                      return (
+                      <li key={job.id} className="rounded-md bg-muted p-3">
+                        <div className="flex justify-between gap-2">
+                          <span>
+                            {t(job.kind === "WRITE" ? "delivery" : "syncTitle")}
+                            {mechanismKey ? (
+                              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                {t(mechanismKey)}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span>
+                            {t.has(statusKey) ? t(statusKey as never) : job.status}
+                          </span>
+                        </div>
+                        {job.kind === "SYNC" &&
+                          typeof job.startDate === "string" &&
+                          typeof job.endDate === "string" && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {t("jobRange", {
+                                startDate: job.startDate,
+                                endDate: job.endDate,
+                              })}
+                            </p>
+                          )}
+                        {job.errorCode && (
+                          <p className="text-destructive">
+                            {t.has(`errors.${job.errorCode}`)
+                              ? t(`errors.${job.errorCode}` as never)
+                              : t("requestFailed")}
+                          </p>
+                        )}
+                        {job.result && job.kind === "SYNC" && (
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {t("jobRange", {
-                              startDate: job.startDate,
-                              endDate: job.endDate,
+                            {t("counts", {
+                              discovered: Number(job.result.discovered ?? 0),
+                              downloading: Number(job.result.downloading ?? 0),
+                              importing: Number(job.result.importing ?? 0),
+                              imported: Number(job.result.imported ?? 0),
+                              failed: Number(job.result.failed ?? 0),
+                              healthDays: Number(job.result.healthDays ?? 0),
                             })}
                           </p>
                         )}
-                      {job.errorCode && (
-                        <p className="text-destructive">
-                          {t.has(`errors.${job.errorCode}`)
-                            ? t(`errors.${job.errorCode}` as never)
-                            : t("requestFailed")}
-                        </p>
-                      )}
-                      {job.result && job.kind === "SYNC" && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {t("counts", {
-                            discovered: Number(job.result.discovered ?? 0),
-                            downloading: Number(job.result.downloading ?? 0),
-                            importing: Number(job.result.importing ?? 0),
-                            imported: Number(job.result.imported ?? 0),
-                            failed: Number(job.result.failed ?? 0),
-                            healthDays: Number(job.result.healthDays ?? 0),
-                          })}
-                        </p>
-                      )}
-                      {job.status === "WAITING" &&
-                        (job.errorCode || statusKey === "states.WAITING") && (
-                        <p className="text-xs text-muted-foreground">
-                          {t("retryAt", {
-                            date: new Date(job.nextAttemptAt).toLocaleString(),
-                          })}
-                        </p>
-                      )}
-                      {job.kind === "WRITE" && job.status === "UNKNOWN" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="mt-2"
-                          disabled={busy}
-                          onClick={() =>
-                            run(async () => {
-                              await personalRequest(
-                                provider,
-                                `/operations/${job.id}/reconcile`,
-                                {},
-                              );
-                              setNotice(t("reconcileHint"));
-                            })
-                          }
-                        >
-                          {t("reconcile")}
-                        </Button>
-                      )}
-                    </li>
-                    );
-                  })}
-                </ul>
+                        {job.status === "WAITING" &&
+                          (job.errorCode || statusKey === "states.WAITING") && (
+                          <p className="text-xs text-muted-foreground">
+                            {t("retryAt", {
+                              date: new Date(job.nextAttemptAt).toLocaleString(),
+                            })}
+                          </p>
+                        )}
+                        {job.kind === "WRITE" && job.status === "UNKNOWN" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="mt-2"
+                            disabled={busy}
+                            onClick={() =>
+                              run(async () => {
+                                await personalRequest(
+                                  provider,
+                                  `/operations/${job.id}/reconcile`,
+                                  {},
+                                );
+                                setNotice(t("reconcileHint"));
+                              })
+                            }
+                          >
+                            {t("reconcile")}
+                          </Button>
+                        )}
+                      </li>
+                      );
+                    })}
+                  </ul>
+                                </div>
               </div>
               <div className="space-y-2 border-t border-border pt-4">
                 <p className="text-xs text-muted-foreground">

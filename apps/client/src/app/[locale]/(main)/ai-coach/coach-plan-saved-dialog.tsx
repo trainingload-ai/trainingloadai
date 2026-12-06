@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Check, ArrowRight, Loader2, Play } from "lucide-react";
+import { CalendarDays, ArrowRight, Loader2, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { confirmPlanStart, fetchPlanStartDraft } from "@/api/plans";
@@ -12,6 +12,8 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  DialogHeader,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { useRouter } from "@/i18n/navigation";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
@@ -78,19 +80,12 @@ export function CoachPlanSavedDialog({
           }
         }}
       >
-        <div className="flex flex-col items-start gap-3 pt-1">
-          <Check
-            className="size-7 text-foreground"
-            strokeWidth={1.75}
-            aria-hidden
-          />
-          <div className="flex flex-col gap-2">
+        <DialogHeader>
             <DialogTitle className="text-xl tracking-tight">
               {t("title")}
             </DialogTitle>
             <DialogDescription>{t("description")}</DialogDescription>
-          </div>
-        </div>
+        </DialogHeader>
         <div className="flex items-start gap-3 rounded-md bg-muted/40 p-4">
           <CalendarDays
             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -115,12 +110,12 @@ export function CoachPlanSavedDialog({
             {t("startFailed")}
           </p>
         ) : null}
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <DialogFooter className="flex flex-col gap-2 sm:flex-row">
           <Button
             type="button"
             variant="outline"
             size="dialog-action"
-            className="shrink-0 sm:flex-1"
+            className="shrink-0 sm:flex-1 pc:flex-none"
             disabled={start.isPending}
             onClick={viewPlan}
           >
@@ -130,7 +125,7 @@ export function CoachPlanSavedDialog({
           <Button
             type="button"
             size="dialog-action"
-            className="shrink-0 sm:flex-1"
+            className="shrink-0 sm:flex-1 pc:flex-none"
             disabled={start.isPending}
             onClick={() => {
               if (submitting.current) return;
@@ -149,7 +144,7 @@ export function CoachPlanSavedDialog({
             )}
             {t(start.isPending ? "starting" : "start")}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

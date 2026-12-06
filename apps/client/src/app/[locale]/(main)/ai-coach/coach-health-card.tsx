@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import { useContext, useId, useState } from "react";
 import { Activity } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -124,10 +127,10 @@ function HealthChart({
         </p>
       ) : null}
       <section
-        className="@container/health-records space-y-2 border-t border-border/60 pt-4"
+        className="@container/health-records  border-t border-border/60 pt-4 pc:pt-3"
         aria-label={t("dailyRecords")}
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className={`${sectionHeaderInsetClassName} flex-wrap flex-wrap`}>
           <h3 className="text-sm font-semibold">{t("dailyRecords")}</h3>
           <span className="text-xs text-muted-foreground">
             {t("changePreviousDay")}

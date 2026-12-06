@@ -499,7 +499,7 @@ function PlanStartAssessmentBody({
           </p>
         ) : null}
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-dialog-actions className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="ghost"
@@ -521,7 +521,7 @@ function PlanStartAssessmentBody({
               </Button>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div data-dialog-actions className="flex flex-wrap items-center justify-end gap-2">
             {versionConflict ? (
               <Button type="button" onClick={() => void reloadDraft()}>
                 {t("reloadDraft")}
@@ -632,6 +632,7 @@ export function PlanStartConversationDialog({
   return (
     <Dialog open={open && Boolean(planId)} onOpenChange={onOpenChange}>
       <DialogContent
+        desktopLayout="workspace"
         aria-labelledby={titleId}
         onOpenAutoFocus={() => {
           if (document.activeElement instanceof HTMLElement)

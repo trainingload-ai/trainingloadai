@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
@@ -38,56 +40,45 @@ const Pace = () => {
     useStore();
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 pb-3">
-      <p className="px-0.5 text-[13px] leading-[18px] text-muted-foreground md:hidden">
-        {t("header.description")}
-      </p>
-      <div className="relative flex h-full flex-col">
-        <Tabs
-          value={paceFilters.activeTab}
-          onValueChange={(value) =>
-            setPaceActiveTab(value as PaceFilters["activeTab"])
-          }
-        >
-          <PacePageLayout
-            times={paceFilters.time}
-            activeTab={paceFilters.activeTab}
-            onActiveTabChange={setPaceActiveTab}
-            setTimes={setPaceTimes}
-            selectedSportType={paceFilters.selectedSportType}
-            setSportType={setPaceSportType}
-            allowAll={false}
+    <div className="mx-auto flex w-full max-w-6xl flex-col pb-3">
+      <div className="flex flex-col gap-3">
+        <p className="px-0.5 text-[13px] leading-[18px] text-muted-foreground md:hidden">
+          {t("header.description")}
+        </p>
+        <div className="relative flex h-full flex-col">
+          <Tabs
+            value={paceFilters.activeTab}
+            onValueChange={(value) => setPaceActiveTab(value as PaceFilters["activeTab"])}
           >
-            <TabsContent value="curve">
-              <div className="grid grid-cols-1 gap-3 md:gap-6">
-                <PaceTable
-                  times={paceFilters.time}
-                  sportType={paceFilters.selectedSportType}
-                />
-                <PaceChart
-                  times={paceFilters.time}
-                  sportType={paceFilters.selectedSportType}
-                />
-              </div>
-            </TabsContent>
-            <TabsContent value="zones">
-              <PaceZonesChart
-                times={paceFilters.time}
-                sportType={paceFilters.selectedSportType}
-              />
-            </TabsContent>
-          </PacePageLayout>
-        </Tabs>
+            <PacePageLayout
+              times={paceFilters.time}
+              activeTab={paceFilters.activeTab}
+              onActiveTabChange={setPaceActiveTab}
+              setTimes={setPaceTimes}
+              selectedSportType={paceFilters.selectedSportType}
+              setSportType={setPaceSportType}
+              allowAll={false}
+            >
+              <TabsContent value="curve">
+                <div className="grid grid-cols-1 gap-3 md:gap-6">
+                  <PaceTable times={paceFilters.time} sportType={paceFilters.selectedSportType} />
+                  <PaceChart times={paceFilters.time} sportType={paceFilters.selectedSportType} />
+                </div>
+              </TabsContent>
+              <TabsContent value="zones">
+                <PaceZonesChart times={paceFilters.time} sportType={paceFilters.selectedSportType} />
+              </TabsContent>
+            </PacePageLayout>
+          </Tabs>
+        </div>
       </div>
-      <div className="space-y-2 md:hidden">
-        <h2 className="px-0.5 text-sm font-medium text-foreground/80">
-          {tSidebar("analysis")}
-        </h2>
+      <div className="md:hidden">
+        <header className={`${sectionHeaderClassName} px-0.5`}>
+          <h2 className="text-sm font-medium text-foreground">{tSidebar("analysis")}</h2>
+        </header>
         <Link
           href={
-            pathname.startsWith("/metrics/")
-              ? "/metrics/pace/best-distance"
-              : "/pace/best-distance"
+            pathname.startsWith("/metrics/") ? "/metrics/pace/best-distance" : "/pace/best-distance"
           }
           className="flex min-h-12 items-center justify-between rounded-surface bg-neutral-100 px-4 py-3 text-sm font-medium dark:bg-muted/45"
         >

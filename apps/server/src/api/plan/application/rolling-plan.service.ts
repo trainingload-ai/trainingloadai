@@ -2,6 +2,7 @@ import { readWorkoutSportDefinitions } from '@/sports/persistence/sport-catalog.
 import {
   defaultSportDefinitionCode,
   normalizeSportDefinitionCode,
+  normalizeSportFamily,
 } from '@/sports/sport-catalog.types';
 import { PLAN_SPORT_TYPES } from '../plan.constants';
 import { PlanRepository } from '../persistence/plan.repository';
@@ -39,18 +40,23 @@ export class RollingPlanService {
   ) {
     if (!workouts.length) return true;
     const identities = workouts.map((workout) => {
-      const family = PLAN_SPORT_TYPES.find(
+      const inputFamily = PLAN_SPORT_TYPES.find(
         (value) => value === workout.sportType,
       );
       const kind = workout.definition?.kind ?? workout.structureKind;
       if (
-        !family ||
+        !inputFamily ||
         !kind ||
         (workout.definition?.kind &&
           workout.structureKind &&
           workout.definition.kind !== workout.structureKind)
       )
         return null;
+      const family = normalizeSportFamily(
+        inputFamily,
+        workout.sportDefinitionCode,
+        kind === 'STRENGTH' ? 'STRENGTH' : undefined,
+      );
       return {
         family,
         kind,
@@ -68,18 +74,22 @@ export class RollingPlanService {
     return identities.every((identity) => {
       const { family, kind, code } = identity!;
       const catalog = definitions.get(code);
-      if (!catalog || catalog.family !== family) return false;
+      if (!catalog) return false;
       const catalogStrength =
         catalog.defaultWorkoutStructureKind === 'STRENGTH';
       if (kind === 'STRENGTH') {
-        // OTHER is the existing neutral fallback for older strength prescriptions.
+        // Legacy strength prescriptions can retain the neutral OTHER catalog code.
+        const strengthCatalog = catalog.family === 'STRENGTH' && catalogStrength;
+        const neutralCatalog =
+          catalog.family === 'UNKNOWN' &&
+          code === defaultSportDefinitionCode('UNKNOWN');
         return (
-          family === 'UNKNOWN' &&
-          (catalogStrength || code === defaultSportDefinitionCode('UNKNOWN')) &&
+          family === 'STRENGTH' &&
+          (strengthCatalog || neutralCatalog) &&
           sports.includes('STRENGTH')
         );
       }
-      if (catalogStrength) return false;
+      if (catalog.family !== family || catalogStrength) return false;
       return family === 'UNKNOWN'
         ? sports.includes('UNKNOWN') || sports.includes('OTHER')
         : sports.includes(family);

@@ -39,6 +39,7 @@ import {
   ResponsiveModalContent,
   ResponsiveModalDescription,
   ResponsiveModalHeader,
+  ResponsiveModalFooter,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
 import { queryKeys } from "@/lib/query-keys";
@@ -528,7 +529,7 @@ export function HomeSuggestionCardStack({
             </p>
             <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 pt-3 pc:justify-start pc:pt-2">
               {previewTags.length > 0 ? (
-                <div className="flex min-w-0 flex-1 basis-24 gap-1.5 pc:hidden">
+                <div className="flex min-w-0 flex-1 basis-auto gap-1.5 pc:hidden">
                   {previewTags.map((tag) => (
                     <Badge key={tag} variant="outline" className="min-w-0 shrink border-transparent bg-card text-muted-foreground">
                       <span className="truncate">{tag}</span>
@@ -571,6 +572,7 @@ export function HomeSuggestionCardStack({
         }}
       >
         <ResponsiveModalContent
+          desktopLayout="workspace"
           className="flex max-h-[85dvh] min-h-[50dvh] flex-col gap-0 overflow-hidden p-0 pc:right-auto pc:bottom-auto pc:min-h-0 pc:p-0"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -693,7 +695,7 @@ export function HomeSuggestionCardStack({
               </p>
             ) : null}
           </div>
-          <div className="shrink-0 space-y-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
+          <ResponsiveModalFooter className="block shrink-0 space-y-2 sm:block pc:space-y-0 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
             {decision ? (
               <Button
                 type="button"
@@ -728,7 +730,7 @@ export function HomeSuggestionCardStack({
               </Button>
             ) : null}
             {opened.kind === "suggestion" && secondaryIntents.length ? (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div data-dialog-actions className="grid gap-2 sm:grid-cols-2">
                 {secondaryIntents.slice(0, 2).map((intent) => (
                   <Button
                     key={intent.type}
@@ -811,7 +813,7 @@ export function HomeSuggestionCardStack({
                 </AccessGuardedLink>
               ) : null}
             </div>
-          </div>
+          </ResponsiveModalFooter>
         </ResponsiveModalContent>
       </ResponsiveModal>
       {workoutIntent ? (
@@ -823,7 +825,7 @@ export function HomeSuggestionCardStack({
             if (!next) setOpen(true);
           }}
         >
-          <ResponsiveModalContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 pc:right-auto pc:bottom-auto pc:w-[min(92vw,520px)] pc:p-0">
+          <ResponsiveModalContent desktopLayout="workspace" className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 pc:right-auto pc:bottom-auto pc:w-[min(92vw,520px)] pc:p-0">
             <ResponsiveModalHeader className="shrink-0 px-4 pt-5 pb-3 pr-16 text-left sm:text-left">
               <ResponsiveModalTitle>
                 {workoutIntent.preview.name}
@@ -849,7 +851,7 @@ export function HomeSuggestionCardStack({
                 {t("todaySuggestionActions.independentWorkoutNote")}
               </p>
             </div>
-            <div className="shrink-0 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
+            <ResponsiveModalFooter className="block shrink-0 sm:block px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
               <Button
                 type="button"
                 size="dialog-action"
@@ -866,7 +868,7 @@ export function HomeSuggestionCardStack({
                 ) : null}
                 {workoutIntent.label}
               </Button>
-            </div>
+            </ResponsiveModalFooter>
           </ResponsiveModalContent>
         </ResponsiveModal>
       ) : null}

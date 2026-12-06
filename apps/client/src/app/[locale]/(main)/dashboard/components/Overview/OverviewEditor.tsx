@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useState } from "react";
 import {
   closestCenter,
@@ -116,11 +118,9 @@ export function OverviewEditor() {
 
   return (
     <>
-      <div className="mb-3 flex flex-row items-center justify-between gap-3">
-        <div className="flex flex-row items-center gap-2">
-          <h2 className="text-sm font-semibold text-foreground">
-            {tOverview("title")}
-          </h2>
+      <div className={sectionHeaderClassName}>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="text-sm font-semibold text-foreground">{tOverview("title")}</h2>
           <p className="text-mobile-caption text-muted-foreground pc:text-xs">
             {tOverview("recent30Days")}
           </p>
@@ -129,9 +129,7 @@ export function OverviewEditor() {
           size="icon-sm"
           variant="ghost"
           onClick={() => setAddOpen(true)}
-          disabled={
-            draftLayout.length >= MAX_DASHBOARD_OVERVIEW_METRICS
-          }
+          disabled={draftLayout.length >= MAX_DASHBOARD_OVERVIEW_METRICS}
           aria-label={tOverview("add")}
           title={tOverview("add")}
         >

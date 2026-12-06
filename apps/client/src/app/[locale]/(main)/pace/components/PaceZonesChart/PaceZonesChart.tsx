@@ -143,7 +143,7 @@ export function PaceZonesChart({
   if (error || chartData.length === 0) {
     return (
       <ChartContainer
-        appearance="mobile-soft"
+        appearance="soft"
         title={tPage("charts.zoneDistribution.title")}
         isLoading={isLoading}
       >
@@ -156,7 +156,7 @@ export function PaceZonesChart({
 
   return (
     <ChartContainer
-      appearance="mobile-soft"
+      appearance="soft"
       title={tPage("charts.zoneDistribution.title")}
       isLoading={isLoading}
     >
