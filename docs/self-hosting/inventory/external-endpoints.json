@@ -300,7 +300,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 242
+          "line": 243
         }
       ],
       "capability": "third-party-sync",
@@ -372,7 +372,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 71
+          "line": 72
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
@@ -580,7 +580,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 252
+          "line": 253
         }
       ],
       "capability": "ai",
@@ -594,7 +594,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 256
+          "line": 257
         }
       ],
       "capability": "ai",
@@ -1071,7 +1071,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/layout.config.tsx",
-          "line": 40
+          "line": 41
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1900,7 +1900,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 250
+          "line": 251
         }
       ],
       "capability": "auth",
@@ -1914,7 +1914,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 249
+          "line": 250
         }
       ],
       "capability": "telemetry",
@@ -2252,7 +2252,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 79
+          "line": 80
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
@@ -2260,23 +2260,23 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 179
+          "line": 180
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 61
+          "line": 62
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 198
+          "line": 210
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 239
+          "line": 251
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 256
+          "line": 268
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -2851,7 +2851,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 240
+          "line": 241
         }
       ],
       "capability": "third-party-sync",
@@ -2893,7 +2893,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 237
+          "line": 238
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3017,7 +3017,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 248
+          "line": 249
         }
       ],
       "capability": "billing",
@@ -3081,7 +3081,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 245
+          "line": 246
         }
       ],
       "capability": "third-party-sync",
@@ -3109,7 +3109,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 247
+          "line": 248
         }
       ],
       "capability": "third-party-sync",
@@ -3218,11 +3218,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 28
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 68
+          "line": 69
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter-direction-page.tsx",
@@ -3422,11 +3422,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 55
+          "line": 56
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 96
+          "line": 97
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
@@ -3466,11 +3466,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 15
+          "line": 16
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 56
+          "line": 57
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
@@ -3558,7 +3558,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 44
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
@@ -3880,7 +3880,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 246
+          "line": 247
         }
       ],
       "capability": "third-party-sync",

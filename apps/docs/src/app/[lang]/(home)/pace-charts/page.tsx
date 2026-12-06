@@ -228,6 +228,7 @@ export default async function PaceChartsIndexPage({
               <TrackedLink
                 key={card.href}
                 href={`${prefix}${card.href}`}
+                rel={card.href.includes("?") ? "nofollow" : undefined}
                 eventName="related_tool_clicked"
                 eventProperties={{
                   href: `${prefix}${card.href}`,

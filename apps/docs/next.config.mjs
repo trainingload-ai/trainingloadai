@@ -148,7 +148,7 @@ const config = {
     const legalPageHeaders = [
       {
         key: "Cache-Control",
-        value: "public, max-age=0, must-revalidate, no-transform",
+        value: "public, max-age=0, must-revalidate",
       },
     ];
     const localizedLegalSources = ["privacy", "terms-and-conditions"].map(

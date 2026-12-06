@@ -83,6 +83,8 @@ describe("compact footer navigation", () => {
       }
       expect(links).toContain(IOS_APP_STORE_URL);
       expect(links).toContain("mailto:support@trainingload.ai");
+      expect(html).toContain("<!--email_off-->");
+      expect(html).toContain("<!--/email_off-->");
       expect(html).not.toContain("/improve");
       expect(html).not.toContain("/target");
       expect(html).not.toContain("/intermediate");

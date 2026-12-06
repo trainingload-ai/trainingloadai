@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: ["/", "/_next/static/", "/_next/image"],
         disallow: [
           "/api/",
+          "/cdn-cgi/",
           "/*.json$",
           "/*.md$",
           "/*.mdx$",
@@ -28,12 +29,12 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "Googlebot",
         allow: "/",
-        disallow: ["/*.md$", "/*.mdx$"],
+        disallow: ["/cdn-cgi/", "/*.md$", "/*.mdx$"],
       },
       {
         userAgent: "Bingbot",
         allow: "/",
-        disallow: ["/*.md$", "/*.mdx$"],
+        disallow: ["/cdn-cgi/", "/*.md$", "/*.mdx$"],
       },
       { userAgent: "Google-Extended", allow: "/" },
       { userAgent: "GPTBot", allow: "/" },

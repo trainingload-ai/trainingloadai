@@ -11,6 +11,7 @@ import {
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { EmailOff } from "@/components/EmailOff";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 
 const contactEmail = "support@trainingload.ai";
@@ -112,16 +113,18 @@ export default async function ContactPage({
               {t("subtitle")}
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <a
-                href={`mailto:${contactEmail}`}
-                className={cn(
-                  buttonVariants({}),
-                  "h-12 w-full rounded-compact bg-emerald-500 px-6 text-sm font-bold text-neutral-950 hover:bg-emerald-600 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300 sm:w-auto",
-                )}
-              >
-                <Mail className="mr-2 size-4" />
-                {t("primaryCta")}
-              </a>
+              <EmailOff>
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className={cn(
+                    buttonVariants({}),
+                    "h-12 w-full rounded-compact bg-emerald-500 px-6 text-sm font-bold text-neutral-950 hover:bg-emerald-600 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300 sm:w-auto",
+                  )}
+                >
+                  <Mail className="mr-2 size-4" />
+                  {t("primaryCta")}
+                </a>
+              </EmailOff>
               <a
                 href={appUrl}
                 className={cn(
@@ -134,7 +137,7 @@ export default async function ContactPage({
               </a>
             </div>
             <p className="mt-5 text-sm font-medium text-neutral-500 dark:text-neutral-400">
-              {contactEmail}
+              <EmailOff>{contactEmail}</EmailOff>
             </p>
           </div>
         </section>
@@ -149,36 +152,38 @@ export default async function ContactPage({
                 {t("channelsSubtitle")}
               </p>
             </div>
-            <div className="mt-10 grid gap-px overflow-hidden rounded-overlay border border-neutral-200 bg-neutral-200 dark:border-white/10 dark:bg-white/10 md:grid-cols-2 lg:grid-cols-4">
-              {contactChannels.map((channel, index) => {
-                const Icon = channelIcons[index] ?? Mail;
+            <EmailOff>
+              <div className="mt-10 grid gap-px overflow-hidden rounded-overlay border border-neutral-200 bg-neutral-200 dark:border-white/10 dark:bg-white/10 md:grid-cols-2 lg:grid-cols-4">
+                {contactChannels.map((channel, index) => {
+                  const Icon = channelIcons[index] ?? Mail;
 
-                return (
-                  <a
-                    key={channel.title}
-                    href={`mailto:${contactEmail}?subject=${encodeURIComponent(
-                      channel.subject,
-                    )}`}
-                    className={cn(
-                      "group bg-white p-6 transition-colors hover:bg-neutral-100",
-                      "dark:bg-neutral-950 dark:hover:bg-white/[0.06]",
-                    )}
-                  >
-                    <div className="mb-5 text-neutral-900 dark:text-white">
-                      <Icon className="size-5" />
-                    </div>
-                    <h3 className="text-base font-black">{channel.title}</h3>
-                    <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-                      {channel.description}
-                    </p>
-                    <span className="mt-5 inline-flex items-center text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                      {t("channelCta")}
-                      <ArrowRight className="ml-1 size-4 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </a>
-                );
-              })}
-            </div>
+                  return (
+                    <a
+                      key={channel.title}
+                      href={`mailto:${contactEmail}?subject=${encodeURIComponent(
+                        channel.subject,
+                      )}`}
+                      className={cn(
+                        "group bg-white p-6 transition-colors hover:bg-neutral-100",
+                        "dark:bg-neutral-950 dark:hover:bg-white/[0.06]",
+                      )}
+                    >
+                      <div className="mb-5 text-neutral-900 dark:text-white">
+                        <Icon className="size-5" />
+                      </div>
+                      <h3 className="text-base font-black">{channel.title}</h3>
+                      <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
+                        {channel.description}
+                      </p>
+                      <span className="mt-5 inline-flex items-center text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                        {t("channelCta")}
+                        <ArrowRight className="ml-1 size-4 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            </EmailOff>
           </div>
         </section>
 
@@ -193,16 +198,18 @@ export default async function ContactPage({
               </p>
             </div>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <a
-                href={`mailto:${contactEmail}`}
-                className={cn(
-                  buttonVariants({}),
-                  "h-12 w-full rounded-compact bg-emerald-500 px-6 text-sm font-bold text-neutral-950 hover:bg-emerald-600 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300 sm:w-auto",
-                )}
-              >
-                {t("bottom.emailCta")}
-                <ArrowRight className="ml-2 size-4" />
-              </a>
+              <EmailOff>
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className={cn(
+                    buttonVariants({}),
+                    "h-12 w-full rounded-compact bg-emerald-500 px-6 text-sm font-bold text-neutral-950 hover:bg-emerald-600 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300 sm:w-auto",
+                  )}
+                >
+                  {t("bottom.emailCta")}
+                  <ArrowRight className="ml-2 size-4" />
+                </a>
+              </EmailOff>
               <Link
                 href={`${prefix}/docs`}
                 className={cn(
