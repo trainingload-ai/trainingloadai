@@ -1,4 +1,10 @@
-export type Vo2Method = "cooper" | "rockport" | "beep" | "restingHr" | "race";
+export type Vo2Method =
+  | "cooper"
+  | "rockport"
+  | "beep"
+  | "restingHr"
+  | "race"
+  | "cycling";
 export type Vo2Sex = "male" | "female";
 export type CooperUnit = "m" | "km";
 export type RaceDistance = "5k" | "10k" | "half";
@@ -22,6 +28,8 @@ export type Vo2FieldError =
   | "resting-hr"
   | "max-hr"
   | "race-time"
+  | "cycling-power"
+  | "cycling-weight"
   | "compute";
 
 export type Vo2Draft = {
@@ -43,6 +51,7 @@ export type Vo2Draft = {
   raceHours: string;
   raceMin: string;
   raceSec: string;
+  cyclingPowerW: string;
 };
 
 export type FitnessThresholds = {
@@ -80,6 +89,11 @@ export type Vo2Detail =
       hours: number;
       minutes: number;
       seconds: number;
+    }
+  | {
+      kind: "cycling";
+      powerW: number;
+      weightKg: number;
     };
 
 export type Vo2Result = {
@@ -127,6 +141,7 @@ const METHODS = new Set<Vo2Method>([
   "beep",
   "restingHr",
   "race",
+  "cycling",
 ]);
 
 export function createVo2Draft(): Vo2Draft {
@@ -149,6 +164,7 @@ export function createVo2Draft(): Vo2Draft {
     raceHours: "0",
     raceMin: "20",
     raceSec: "00",
+    cyclingPowerW: "300",
   };
 }
 
@@ -290,6 +306,14 @@ export function raceVo2max(input: { distanceM: number; timeMin: number }) {
     0.1894393 * Math.exp(-0.012778 * input.timeMin) +
     0.2989558 * Math.exp(-0.1932605 * input.timeMin);
   return oxygenCost / fraction;
+}
+
+/**
+ * ACSM leg ergometry metabolic equation for cycling maximal aerobic power (MAP):
+ * VO2max (ml/kg/min) = (10.8 × power_W / body_mass_kg) + 7.
+ */
+export function cyclingVo2max(input: { powerW: number; weightKg: number }) {
+  return (10.8 * input.powerW) / input.weightKg + 7;
 }
 
 function parsePositiveNumber(raw: string) {
@@ -459,6 +483,28 @@ export function calculateVo2(draft: Vo2Draft): Vo2Calculation {
     });
   }
 
+  if (draft.method === "cycling") {
+    const powerW = parsePositiveNumber(draft.cyclingPowerW);
+    if (powerW == null || powerW < 50 || powerW > 1000) {
+      return fail("cycling-power");
+    }
+    const weightKg = parsePositiveNumber(draft.weightKg);
+    if (weightKg == null || weightKg > 250) {
+      return fail("cycling-weight");
+    }
+    return succeed({
+      method: "cycling",
+      vo2: cyclingVo2max({ powerW, weightKg }),
+      age: profile.age,
+      sex: profile.sex,
+      detail: {
+        kind: "cycling",
+        powerW: Math.round(powerW),
+        weightKg: round1(weightKg),
+      },
+    });
+  }
+
   const clock = parseClock({
     hours: draft.raceHours,
     minutes: draft.raceMin,
@@ -530,6 +576,11 @@ export function applyVo2Search(search: string): Vo2Draft | null {
     if (resting != null) draft.restingHr = resting;
     const maxHr = params.get("mhr");
     if (maxHr != null) draft.maxHr = maxHr;
+  } else if (method === "cycling") {
+    const power = params.get("power");
+    if (power != null) draft.cyclingPowerW = power;
+    const weight = params.get("weight");
+    if (weight != null) draft.weightKg = weight;
   } else {
     const event = params.get("event");
     if (event === "5k" || event === "10k" || event === "half")
@@ -565,6 +616,9 @@ export function vo2SearchFromDraft(draft: Vo2Draft) {
   } else if (draft.method === "restingHr") {
     params.set("rhr", draft.restingHr.trim());
     if (draft.maxHr.trim() !== "") params.set("mhr", draft.maxHr.trim());
+  } else if (draft.method === "cycling") {
+    params.set("power", draft.cyclingPowerW.trim());
+    params.set("weight", draft.weightKg.trim());
   } else {
     params.set("event", draft.raceDistance);
     params.set(

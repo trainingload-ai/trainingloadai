@@ -2790,6 +2790,20 @@
       ]
     },
     {
+      "host": "www.acsm.org",
+      "url": "https://www.acsm.org/education-resources/books/guidelines-exercise-testing-prescription",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
+          "line": 110
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "www.baa.org",
       "url": "https://www.baa.org/races/boston-10k/info-for-athletes/b-a-a-10k-training/",
       "references": [
@@ -3508,11 +3522,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 193
+          "line": 200
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 268
+          "line": 275
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
@@ -3908,11 +3922,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/client.tsx",
-          "line": 798
+          "line": 856
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 460
+          "line": 474
         }
       ],
       "capability": "web-asset-or-tooling",

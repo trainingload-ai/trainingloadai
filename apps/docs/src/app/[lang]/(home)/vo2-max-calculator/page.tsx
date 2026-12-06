@@ -103,6 +103,12 @@ const references = [
     label: "Jack Daniels. Running Intensities Built Into V.O2—What And Why?",
     href: "https://vdoto2.com/learn-more/training-definitions",
   },
+  {
+    key: "acsm",
+    label:
+      "American College of Sports Medicine (ACSM). ACSM's Guidelines for Exercise Testing and Prescription — Leg Ergometry Metabolic Equation.",
+    href: "https://www.acsm.org/education-resources/books/guidelines-exercise-testing-prescription",
+  },
 ] as const;
 
 const methodSources = {
@@ -111,6 +117,7 @@ const methodSources = {
   restingHr: { key: "heartRate", number: 4 },
   race: { key: "vdot", number: 6 },
   beep: { key: "beep", number: 7 },
+  cycling: { key: "acsm", number: 11 },
 } as const;
 
 function readStrings(raw: unknown) {
@@ -285,7 +292,14 @@ export default async function Vo2MaxCalculatorPage({
   const proof = readStrings(tPage.raw("proof"));
   const pageUrl = `${siteUrl}${prefix}/vo2-max-calculator`;
   const appId = schemaId(pageUrl, "app");
-  const testKeys = ["cooper", "rockport", "beep", "restingHr", "race"] as const;
+  const testKeys = [
+    "cooper",
+    "rockport",
+    "beep",
+    "restingHr",
+    "race",
+    "cycling",
+  ] as const;
   const jsonLd = schemaGraph([
     webPageSchema({
       id: schemaId(pageUrl, "webpage"),
