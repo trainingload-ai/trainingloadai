@@ -2,6 +2,7 @@
 
 import { ToolActionButton } from "@/components/ToolActionButton";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { EmailOff } from "@/components/EmailOff";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -432,12 +433,14 @@ export function ConverterDirectionClient({
             </div>
             <p className="text-center text-xs leading-5 text-muted-foreground">
               {ui.feedbackTitle}{" "}
-              <a
-                href="mailto:support@trainingload.ai"
-                className="inline-block py-0.5 font-medium underline underline-offset-4 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              >
-                support@trainingload.ai
-              </a>
+              <EmailOff>
+                <a
+                  href="mailto:support@trainingload.ai"
+                  className="inline-block py-0.5 font-medium underline underline-offset-4 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                >
+                  support@trainingload.ai
+                </a>
+              </EmailOff>
             </p>
           </section>
         }

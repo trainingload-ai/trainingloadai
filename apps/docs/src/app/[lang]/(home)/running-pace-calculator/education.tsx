@@ -72,6 +72,7 @@ export async function PaceEducation({ lang }: { lang: string }) {
             return (
               <a
                 key={race}
+                rel={lang === "en" ? undefined : "nofollow"}
                 href={
                   lang === "en"
                     ? target.enHref

@@ -687,6 +687,7 @@ export function RunningPaceCalculatorClient({
                   nativeButton={false}
                   render={
                     <a
+                      rel="nofollow"
                       href={buildVdotCalculatorHref(
                         prefix,
                         result,
@@ -702,7 +703,10 @@ export function RunningPaceCalculatorClient({
                   size="sm"
                   nativeButton={false}
                   render={
-                    <a href={buildRacePredictorHref(prefix, state, result)} />
+                    <a
+                      rel="nofollow"
+                      href={buildRacePredictorHref(prefix, state, result)}
+                    />
                   }
                 >
                   {t("scorecard.predict")}

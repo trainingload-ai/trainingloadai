@@ -1,6 +1,7 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 import Image from "next/image";
 import { i18n } from "@/lib/i18n";
+import { localePrefix } from "@/lib/locale-url";
 
 /**
  * Shared layout configurations
@@ -35,7 +36,7 @@ export function baseOptions(locale: string): BaseLayoutProps {
           />
         </>
       ),
-      url: `/${locale}`,
+      url: localePrefix(locale) || "/",
     },
     // see https://fumadocs.dev/docs/ui/navigation/links
     links: [],

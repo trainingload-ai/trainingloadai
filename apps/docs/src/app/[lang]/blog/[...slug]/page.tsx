@@ -54,15 +54,27 @@ export async function generateMetadata(props: {
     page.data.socialImage || page.data.image || HOME_OPEN_GRAPH_IMAGE_PATH;
   const ogImage = resolveAbsoluteUrl(siteUrl, ogImageRaw);
 
+  const rawTitle = page.data.seoTitle || page.data.title;
+  const brandSuffix =
+    contentLanguage === "zh" ||
+    contentLanguage === "zh-hant" ||
+    contentLanguage === "ja"
+      ? "｜Trainingload.ai"
+      : " | Trainingload.ai";
+  const resolvedTitle =
+    page.data.seoTitle || rawTitle.includes("Trainingload.ai")
+      ? rawTitle
+      : `${rawTitle}${brandSuffix}`;
+
   return {
-    title: page.data.seoTitle || page.data.title,
+    title: resolvedTitle,
     description: page.data.description,
     alternates: {
       canonical: url,
       languages: blogAlternatesForSlug(siteUrl, params.slug),
     },
     openGraph: {
-      title: page.data.seoTitle || page.data.title,
+      title: resolvedTitle,
       description: page.data.description,
       type: "article",
       publishedTime,
@@ -81,7 +93,7 @@ export async function generateMetadata(props: {
     },
     twitter: {
       card: "summary_large_image",
-      title: page.data.seoTitle || page.data.title,
+      title: resolvedTitle,
       description: page.data.description,
       images: [ogImage],
     },

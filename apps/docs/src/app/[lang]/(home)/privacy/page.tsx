@@ -2,6 +2,7 @@ import { cn } from "fumadocs-ui/utils/cn";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
+import { EmailOff } from "@/components/EmailOff";
 import { tiltWarp } from "@/lib/fonts";
 
 type PolicySection = {
@@ -276,12 +277,14 @@ export default async function PrivacyPage({
               </h2>
               <p className="leading-7 text-neutral-600 dark:text-neutral-300">
                 {t("sections.contact.bodyPrefix")}{" "}
-                <a
-                  href={`mailto:${t("sections.contact.email")}`}
-                  className="text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  {t("sections.contact.email")}
-                </a>
+                <EmailOff>
+                  <a
+                    href={`mailto:${t("sections.contact.email")}`}
+                    className="text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    {t("sections.contact.email")}
+                  </a>
+                </EmailOff>
                 {t("sections.contact.bodySuffix")}
               </p>
             </section>

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { EmailOff } from "@/components/EmailOff";
 import { Apple, ArrowRight, ArrowUpRight } from "lucide-react";
 import { withLocalePath } from "@/lib/locale-url";
 import { IOS_APP_STORE_URL } from "@/lib/app-links";
@@ -198,12 +199,14 @@ export async function Footer({ lang }: { lang: string }) {
                 </li>
               ))}
               <li>
-                <a
-                  href="mailto:support@trainingload.ai"
-                  className={linkClassName}
-                >
-                  {t("support")}
-                </a>
+                <EmailOff>
+                  <a
+                    href="mailto:support@trainingload.ai"
+                    className={linkClassName}
+                  >
+                    {t("support")}
+                  </a>
+                </EmailOff>
               </li>
             </ul>
           </nav>

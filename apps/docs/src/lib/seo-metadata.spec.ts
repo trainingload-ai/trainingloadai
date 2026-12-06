@@ -28,6 +28,11 @@ describe("SEO metadata length normalization", () => {
       "有酸素持久力と疲労耐性を見るための指標です。",
     ],
     [
+      "ja",
+      "通知とレビュー自動化",
+      "週次レビューや通知ルールの設定方法を確認できます。",
+    ],
+    [
       "en",
       "Dashboard",
       "Use the Trainingload.ai dashboard to review training trends.",

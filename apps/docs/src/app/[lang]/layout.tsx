@@ -14,6 +14,7 @@ import { openGraphLocale } from "@/lib/seo-schema";
 import {
   absoluteAlternatesForLocales,
   absoluteLocalizedUrl,
+  seoHreflangCodeForLocale,
 } from "@/lib/locale-url";
 import { LocalePreferenceSync } from "@/components/LocalePreferenceSync";
 import { LocaleSuggestion } from "@/components/LocaleSuggestion";
@@ -111,7 +112,11 @@ export default async function Layout({
   );
 
   return (
-    <html lang={lang} className={docsFontVariables} suppressHydrationWarning>
+    <html
+      lang={seoHreflangCodeForLocale(lang)}
+      className={docsFontVariables}
+      suppressHydrationWarning
+    >
       <body
         suppressHydrationWarning
         className="flex min-h-screen flex-col font-sans"

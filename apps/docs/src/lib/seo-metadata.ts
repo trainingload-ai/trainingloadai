@@ -35,6 +35,7 @@ export function seoDisplayUnits(value: string) {
 function titleSuffixes(locale: string) {
   if (locale === "zh") {
     return [
+      "｜Trainingload.ai",
       "｜Trainingload.ai 指南",
       "｜耐力训练实践指南｜Trainingload.ai",
       "｜耐力训练指标与实践指南｜Trainingload.ai",
@@ -43,6 +44,7 @@ function titleSuffixes(locale: string) {
   }
   if (locale === "zh-hant") {
     return [
+      "｜Trainingload.ai",
       "｜Trainingload.ai 指南",
       "｜耐力訓練實踐指南｜Trainingload.ai",
       "｜耐力訓練指標與實踐指南｜Trainingload.ai",
@@ -51,12 +53,15 @@ function titleSuffixes(locale: string) {
   }
   if (locale === "ja") {
     return [
+      "｜Trainingload.ai",
       "｜Trainingload.ai ガイド",
-      "｜持久系トレーニング実践ガイド｜Trainingload.ai",
+      "｜公式ドキュメント｜Trainingload.ai",
       "｜指標・計算・活用ガイド｜Trainingload.ai",
+      "｜持久系トレーニング実践ガイド｜Trainingload.ai",
     ];
   }
   return [
+    " | Trainingload.ai",
     " | Trainingload.ai Guide",
     " | Training Guide | Trainingload.ai",
     " | Endurance Training Guide | Trainingload.ai",

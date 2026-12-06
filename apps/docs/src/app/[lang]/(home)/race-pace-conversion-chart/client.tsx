@@ -241,6 +241,7 @@ export function PaceConversionClient() {
               className={buttonVariants({ size: "lg" })}
               data-slot="button"
               href={conversionSplitsHref(result.secPerKm)}
+              rel="nofollow"
               eventName="related_tool_clicked"
               eventProperties={{
                 tool_id: "race_pace_conversion_chart",
