@@ -68,6 +68,7 @@ const METHODS: readonly Vo2Method[] = [
   "beep",
   "restingHr",
   "race",
+  "cycling",
 ];
 
 const LEVELS: readonly FitnessLevelKey[] = [
@@ -184,6 +185,10 @@ export function Vo2MaxCalculatorClient({
         return t("methods.restingHr.errors.max");
       case "race-time":
         return t("methods.race.errors.time");
+      case "cycling-power":
+        return t("methods.cycling.errors.power");
+      case "cycling-weight":
+        return t("methods.cycling.errors.weight");
       default:
         return t("common.errors.compute");
     }
@@ -223,6 +228,12 @@ export function Vo2MaxCalculatorClient({
             resting: detail.restingHr,
             max: detail.maxHr,
           });
+    }
+    if (detail.kind === "cycling") {
+      return t("scorecard.detail.cycling", {
+        power: format.number(detail.powerW),
+        weight: oneDecimal(detail.weightKg),
+      });
     }
     return t("scorecard.detail.race", {
       event: t(`methods.race.inputs.event.${detail.event}`),
@@ -270,7 +281,7 @@ export function Vo2MaxCalculatorClient({
     if (!computed) return;
     const url = window.location.href;
     const text = [
-      `${computed.method === "race" ? "VDOT" : "VO2max"} ${oneDecimal(computed.vo2max)}${computed.method === "race" ? "" : " ml/kg/min"}`,
+      `${computed.method === "race" ? "VDOT" : "VO2 max"} ${oneDecimal(computed.vo2max)}${computed.method === "race" ? "" : " ml/kg/min"}`,
       t(`methods.${computed.method}.tab`),
       detailLine(computed.detail),
     ].join("\n");
@@ -697,6 +708,53 @@ export function Vo2MaxCalculatorClient({
                   </label>
                 </div>
               </div>
+            </div>
+          ) : null}
+
+          {draft.method === "cycling" ? (
+            <div className={styles.fields}>
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>
+                  {t("methods.cycling.inputs.power.label")}
+                </span>
+                <UnitInput
+                  suffix="W"
+                  type="number"
+                  inputMode="numeric"
+                  min={50}
+                  max={1000}
+                  step={1}
+                  value={draft.cyclingPowerW}
+                  onChange={(event) =>
+                    patch({ cyclingPowerW: event.target.value })
+                  }
+                />
+                <span className={styles.hint}>
+                  {t("methods.cycling.inputs.power.help")}
+                </span>
+              </label>
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>
+                  {t("methods.cycling.inputs.weight.label")}
+                </span>
+                <UnitInput
+                  suffix={draft.units === "imperial" ? "lb" : "kg"}
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="any"
+                  value={weightText}
+                  onChange={(event) => {
+                    setWeightText(event.target.value);
+                    patch({
+                      weightKg: vo2WeightFromInput(
+                        event.target.value,
+                        draft.units,
+                      ),
+                    });
+                  }}
+                />
+              </label>
             </div>
           ) : null}
 
