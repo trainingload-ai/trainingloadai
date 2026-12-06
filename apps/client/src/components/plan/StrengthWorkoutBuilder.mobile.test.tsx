@@ -105,7 +105,7 @@ describe("strength course creation", () => {
       target: { value: "custom exercise" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "LogStrengthActivityDialog.cancel" }),
+      screen.getByRole("button", { name: "SharedUI.close" }),
     );
     await waitFor(() =>
       expect(screen.queryByRole("searchbox")).not.toBeInTheDocument(),
