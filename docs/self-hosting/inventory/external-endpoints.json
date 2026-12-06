@@ -8,28 +8,10 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 41
+          "line": 39
         }
       ],
       "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "*.clarity.ms",
-      "url": "https://*.clarity.ms",
-      "references": [
-        {
-          "file": "apps/docs/security-headers.mjs",
-          "line": 32
-        },
-        {
-          "file": "apps/docs/security-headers.mjs",
-          "line": 45
-        }
-      ],
-      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -40,7 +22,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 40
+          "line": 38
         }
       ],
       "capability": "telemetry",
@@ -54,21 +36,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 43
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "*.sentry.io",
-      "url": "https://*.sentry.io",
-      "references": [
-        {
-          "file": "apps/docs/security-headers.mjs",
-          "line": 44
+          "line": 41
         }
       ],
       "capability": "telemetry",
@@ -304,7 +272,7 @@
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 36
+          "line": 34
         }
       ],
       "capability": "product-internal",
@@ -358,7 +326,7 @@
         },
         {
           "file": "apps/docs/src/lib/analytics.ts",
-          "line": 176
+          "line": 175
         }
       ],
       "capability": "product-internal",
@@ -612,7 +580,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 257
+          "line": 252
         }
       ],
       "capability": "ai",
@@ -626,7 +594,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 261
+          "line": 256
         }
       ],
       "capability": "ai",
@@ -728,11 +696,11 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 7
+          "line": 6
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 24
+          "line": 23
         }
       ],
       "capability": "product-internal",
@@ -768,7 +736,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/client.tsx",
-          "line": 1134
+          "line": 1126
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -800,70 +768,6 @@
         }
       ],
       "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "docs.sentry.io",
-      "url": "https://docs.sentry.io/platforms/javascript/guides/nextjs/",
-      "references": [
-        {
-          "file": "apps/docs/sentry.edge.config.ts",
-          "line": 4
-        },
-        {
-          "file": "apps/docs/sentry.server.config.ts",
-          "line": 3
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "docs.sentry.io",
-      "url": "https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii",
-      "references": [
-        {
-          "file": "apps/docs/sentry.edge.config.ts",
-          "line": 22
-        },
-        {
-          "file": "apps/docs/sentry.server.config.ts",
-          "line": 21
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "docs.sentry.io",
-      "url": "https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/",
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 262
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "docs.sentry.io",
-      "url": "https://docs.sentry.io/product/crons/",
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 284
-        }
-      ],
-      "capability": "telemetry",
       "owners": [
         "apps"
       ]
@@ -1398,7 +1302,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/client.tsx",
-          "line": 1141
+          "line": 1133
         }
       ],
       "capability": "third-party-sync",
@@ -1996,7 +1900,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 255
+          "line": 250
         }
       ],
       "capability": "auth",
@@ -2014,20 +1918,6 @@
         }
       ],
       "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "privacy.microsoft.com",
-      "url": "https://privacy.microsoft.com/privacystatement",
-      "references": [
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 251
-        }
-      ],
-      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -2473,20 +2363,6 @@
       ]
     },
     {
-      "host": "sentry.io",
-      "url": "https://sentry.io/privacy/",
-      "references": [
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 254
-        }
-      ],
-      "capability": "telemetry",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
       "host": "server:3001",
       "url": "http://server:3001",
       "references": [
@@ -2581,7 +2457,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 42
+          "line": 40
         }
       ],
       "capability": "telemetry",
@@ -2858,20 +2734,6 @@
       ]
     },
     {
-      "host": "vercel.com",
-      "url": "https://vercel.com/docs/cron-jobs",
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 285
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
       "host": "worldathletics.org",
       "url": "https://worldathletics.org/disciplines/road-running/marathon",
       "references": [
@@ -3031,11 +2893,11 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 31
+          "line": 30
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 39
+          "line": 37
         }
       ],
       "capability": "telemetry",
@@ -3100,20 +2962,6 @@
         {
           "file": "apps/docs/src/lib/running-pace-education.ts",
           "line": 55
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "www.npmjs.com",
-      "url": "https://www.npmjs.com/package/@sentry/webpack-plugin#options",
-      "references": [
-        {
-          "file": "apps/docs/next.config.mjs",
-          "line": 251
         }
       ],
       "capability": "web-asset-or-tooling",

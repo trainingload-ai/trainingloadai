@@ -1,7 +1,6 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
-import { Suspense, useEffect } from "react";
+import { Suspense } from "react";
 
 import { CustomHeader } from "@/components/CustomHeader";
 import { SiteErrorState } from "@/components/site-error-state";
@@ -13,10 +12,6 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
-
   return (
     <>
       <Suspense

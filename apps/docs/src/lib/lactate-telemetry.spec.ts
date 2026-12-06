@@ -1,15 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ track: vi.fn(), capture: vi.fn() }));
+const mocks = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock("./tool-analytics", () => ({ trackToolEvent: mocks.track }));
-vi.mock("./tool-sentry", () => ({ captureToolFailure: mocks.capture }));
 import {
-  captureLactateFailure,
   createLactateAttempt,
   editedLactateOrigin,
   safeLactateProperties,
   trackLactateEvent,
 } from "./lactate-telemetry";
-import { sanitizeLactateSentryEvent } from "./lactate-sentry";
 
 afterEach(() => vi.clearAllMocks());
 describe("lactate telemetry boundaries", () => {
@@ -48,44 +45,5 @@ describe("lactate telemetry boundaries", () => {
     expect(attempt.finish()).toBe(true);
     expect(attempt.finish()).toBe(false);
     expect(attempt.start()).toBe(true);
-  });
-  it("removes sensitive automatic Sentry context on this route only", () => {
-    const event = {
-      type: undefined,
-      message: "9.87654321",
-      user: { email: "private@example.test" },
-      extra: { input: "private input" },
-      request: { url: "https://example.test/?input=private" },
-      breadcrumbs: [{ message: "private input" }],
-      exception: {
-        values: [
-          {
-            value: "private cell",
-            stacktrace: {
-              frames: [
-                {
-                  filename: "https://example.test/app.js?private",
-                  vars: { lactate: "private" },
-                  lineno: 20,
-                },
-              ],
-            },
-          },
-        ],
-      },
-    };
-    const clean = sanitizeLactateSentryEvent(
-      event,
-      "/zh/lactate-curve-calculator",
-    );
-    expect(JSON.stringify(clean)).not.toMatch(/private|9\.87654321/);
-    expect(clean.exception?.values?.[0]?.stacktrace?.frames?.[0]?.lineno).toBe(
-      20,
-    );
-    expect(sanitizeLactateSentryEvent(event, "/ftp-calculator")).toBe(event);
-    captureLactateFailure("analysis");
-    expect(mocks.capture.mock.calls[0]![0].error.message).toBe(
-      "Lactate tool analysis failed",
-    );
   });
 });

@@ -69,7 +69,6 @@ import {
   type LactateUnit,
 } from "@/lib/lactate-recording";
 import {
-  captureLactateFailure,
   createLactateAttempt,
   editedLactateOrigin,
   lactatePointBucket,
@@ -265,7 +264,6 @@ class ChartBoundary extends Component<
     return { failed: true };
   }
   componentDidCatch() {
-    captureLactateFailure("visualization");
     trackLactateEvent("tool_failed", {
       stage: "visualization",
       error_code: "unknown",
@@ -621,7 +619,6 @@ export function LactateCurveCalculatorClient({
         error_code: "unknown",
         reason_code: "runtime_failed",
       });
-      captureLactateFailure(stage);
     } finally {
       attempt.current.finish();
       setBusy(false);
@@ -657,7 +654,6 @@ export function LactateCurveCalculatorClient({
         stage: "export",
         error_code: "export_failed",
       });
-      captureLactateFailure("export");
     }
   }
   async function copyResults() {

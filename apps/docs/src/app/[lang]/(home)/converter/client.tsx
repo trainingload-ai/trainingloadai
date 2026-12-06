@@ -44,7 +44,6 @@ import {
   isFileInputToolRequestError,
   ToolRequestError,
 } from "@/lib/tool-request-error";
-import { captureToolFailure } from "@/lib/tool-sentry";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
 import {
   TrainingPlanAfterConvertDialog,
@@ -224,19 +223,6 @@ export function ConverterClient({ lang }: { lang: string }) {
           ...requestErrorInfo,
         },
       );
-
-      captureToolFailure({
-        action: "convert_file",
-        endpoint: url,
-        error: e,
-        properties: {
-          target_format: targetFormat,
-          ...analyticsProps,
-          ...requestErrorInfo,
-        },
-        reason,
-        tool: "activity_file_converter",
-      });
 
       trackToolEvent("tool_failed", "activity_file_converter", {
         action: "convert_file",

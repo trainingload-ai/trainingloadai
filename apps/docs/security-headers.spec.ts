@@ -30,7 +30,7 @@ describe("site security headers", () => {
     expect(csp).toContain("https://www.googletagmanager.com");
     expect(csp).toContain("https://api.trainingload.ai");
     expect(csp).toContain("https://*.posthog.com");
-    expect(csp).toContain("https://*.sentry.io");
+    expect(csp).not.toContain("sentry.io");
     expect(csp).not.toContain("clarity.ms");
     expect(csp).not.toContain("'unsafe-eval'");
     expect(csp).toContain("upgrade-insecure-requests");
@@ -67,7 +67,6 @@ describe("site security headers", () => {
         allowDemoFrame: false,
         allowManagedApi: false,
         allowTelemetry: false,
-        allowClarity: true,
       }).map(({ key, value }) => [key.toLowerCase(), value]),
     );
     const csp = selfHostHeaders.get("content-security-policy");
@@ -80,22 +79,6 @@ describe("site security headers", () => {
     expect(csp).not.toContain("api.trainingload.ai");
     expect(csp).not.toContain("demo.trainingload.ai");
     expect(csp).toContain("frame-src 'self'");
-  });
-
-  it("allows the recorder and collection endpoints only when Clarity is configured", () => {
-    const csp = createSiteSecurityHeaders({ allowClarity: true }).find(
-      ({ key }) => key === "Content-Security-Policy",
-    )?.value;
-    const directives = csp?.split("; ");
-
-    expect(
-      directives?.find((value) => value.startsWith("script-src ")),
-    ).toContain("https://*.clarity.ms");
-    expect(
-      directives?.find((value) => value.startsWith("connect-src ")),
-    ).toContain("https://*.clarity.ms");
-    expect(csp).not.toContain("'unsafe-eval'");
-    expect(csp).not.toContain("bing.com");
   });
 
   it("allows an explicitly configured local Demo frame only in local development", () => {

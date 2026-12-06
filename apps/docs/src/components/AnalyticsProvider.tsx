@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { trackMarketingPageView } from "@/lib/analytics";
-import { initializeClarity } from "@/lib/clarity-client";
 
 export function AnalyticsProvider({ locale }: { locale: string }) {
   const pathname = usePathname();
@@ -11,7 +10,6 @@ export function AnalyticsProvider({ locale }: { locale: string }) {
   useEffect(() => {
     if (!pathname) return;
 
-    void initializeClarity();
     trackMarketingPageView({
       locale,
       page_path: pathname,

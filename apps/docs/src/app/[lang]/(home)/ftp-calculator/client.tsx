@@ -56,7 +56,6 @@ import {
   type FtpUnitSystem,
 } from "@/lib/ftp-field";
 import { localePrefix } from "@/lib/locale-url";
-import { captureToolFailure } from "@/lib/tool-sentry";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
 import { DOCS_BROWSER_API_BASE_URL } from "@/lib/docs-api-base-url";
 import {
@@ -770,20 +769,6 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
           ...requestErrorInfo,
         },
       );
-
-      captureToolFailure({
-        action: "estimate_ftp",
-        endpoint: url,
-        error: e,
-        properties: {
-          sport_type: FTP_FILE_SPORT,
-          test_type: testType,
-          ...analyticsProps,
-          ...requestErrorInfo,
-        },
-        reason,
-        tool: "ftp_calculator",
-      });
 
       trackToolEvent("tool_failed", "ftp_calculator", {
         action: "estimate_ftp",

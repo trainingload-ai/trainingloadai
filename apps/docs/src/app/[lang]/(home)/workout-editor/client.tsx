@@ -32,7 +32,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { captureToolFailure } from "@/lib/tool-sentry";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
 import { useInstantToolAnalytics } from "@/lib/use-instant-tool-analytics";
 import styles from "./workout-editor.module.css";
@@ -544,18 +543,11 @@ export function WorkoutEditorClient({
         sport: fitSportForWorkout(draft.sport),
         duration_ms: elapsedMilliseconds(startedAt),
       });
-    } catch (error) {
+    } catch {
       setFitError(t("builder.fitFailed"));
       trackToolEvent("tool_failed", "workout_editor", {
         action: "download_fit",
         error_code: "export_failed",
-      });
-      captureToolFailure({
-        tool: "workout_editor",
-        action: "download_fit",
-        endpoint: "browser:workout-fit",
-        error,
-        reason: "fit_encode_failed",
       });
     } finally {
       setIsEncoding(false);
