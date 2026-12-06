@@ -11,6 +11,10 @@ import { DocsTaskCard, DocsTaskGrid } from "@/components/DocsTaskGrid";
 import { PDCChart } from "@/components/charts/PDCChart";
 import { StepsToMilesWidget } from "@/components/calculators/StepsToMilesWidget";
 import { TenThousandStepsTables } from "@/components/calculators/TenThousandStepsTables";
+import { StepsPerMileWidget } from "@/components/calculators/StepsPerMileWidget";
+import { StepsInAMileTables } from "@/components/calculators/StepsInAMileTables";
+import { PreRunFuelingWidget } from "@/components/calculators/PreRunFuelingWidget";
+import { PreRunFuelingTables } from "@/components/calculators/PreRunFuelingTables";
 import {
   AcRatioStatPreviewCard,
   AtlStatPreviewCard,
@@ -39,6 +43,10 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     PDCChart,
     StepsToMilesWidget,
     TenThousandStepsTables,
+    StepsPerMileWidget,
+    StepsInAMileTables,
+    PreRunFuelingWidget,
+    PreRunFuelingTables,
     AcRatioStatPreviewCard,
     AtlStatPreviewCard,
     CtlStatPreviewCard,

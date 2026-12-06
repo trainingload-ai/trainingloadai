@@ -33,6 +33,13 @@ const HUB_COPY = {
         action: "Open 15K Chart",
       },
       {
+        badge: "10 mi / 16.09 km",
+        title: "10 Mile Pace Chart",
+        body: "Goal times from 50:00 to 2:30:00 with min/mile & min/km paces, 5-mile/10K checkpoints, half marathon equivalency, and printable pace bands.",
+        href: "/pace-charts/10-miles",
+        action: "Open 10-Mile Chart",
+      },
+      {
         badge: "21.1 km / 13.1 mi",
         title: "Half Marathon Pace Chart",
         body: "Goal times from 1:10 to 3:15 with 5K/10K/15K splits, Sub-1:30 / 1:45 / Sub-2 highlights, expandable splits, and printable PNG charts.",

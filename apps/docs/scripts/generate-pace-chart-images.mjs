@@ -217,6 +217,124 @@ if (process.argv.includes("--10000-steps")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--10-miles")) {
+  const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
+  const rows = buildRaceChartRows("10-miles");
+  await writePng(
+    "10-mile-pace-chart-miles-km.png",
+    buildChartSvg({
+      kicker: "10 miles · 16.09 kilometers",
+      title: "10 Mile Pace Chart",
+      subtitle:
+        "Goal times from 50:00 to 2:30:00 · Even-pace splits · 1 mile = 1.609344 km",
+      columns: [
+        "FINISH",
+        "MIN/MILE",
+        "MIN/KM",
+        "5-MILE",
+        "10K SPLIT",
+        "MPH",
+        "KM/H",
+      ],
+      colXs: [72, 320, 480, 650, 810, 960, 1128],
+      rowHeight: (1500 - 256) / rows.length,
+      footerPath: "trainingload.ai/pace-charts/10-miles",
+      footerNote: "Constant-pace references · Free printable chart",
+      rows: rows.map((row) => ({
+        highlight: row.isHighlight,
+        cells: [
+          row.finishTime,
+          row.pacePerMile,
+          row.pacePerKm,
+          ...row.splits,
+          (3600 / row.secPerKm / KM_PER_MILE).toFixed(2),
+          (3600 / row.secPerKm).toFixed(2),
+        ],
+      })),
+    }),
+  );
+  process.exit(0);
+}
+
+if (process.argv.includes("--steps-in-a-mile")) {
+  const { stepsInAMileTables } = await import("../src/lib/steps-in-a-mile.ts");
+  const data = stepsInAMileTables();
+  const font = "Inter, Arial, sans-serif";
+  const text = (value, x, y, size = 20, weight = 500, fill = "#18181B") =>
+    `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${fill}">${escapeXml(value)}</text>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+    <rect width="1200" height="900" fill="white"/>
+    ${text("TrainingLoad.ai · Walking & running reference", 48, 46, 16, 600, "#71717A")}
+    ${text("How Many Steps Are in a Mile?", 48, 98, 38, 800)}
+    ${text("Walking: ~2,000–2,500 steps/mile   ·   Running: ~1,400–1,950 steps/mile", 48, 138, 22, 500, "#3F3F46")}
+    ${text("HEIGHT", 58, 194, 16, 700, "#3F3F46")}${text("WALK (FEMALE)", 320, 194, 16, 700, "#3F3F46")}${text("WALK (MALE)", 540, 194, 16, 700, "#3F3F46")}${text("EASY JOG", 760, 194, 16, 700, "#3F3F46")}${text("RUNNING", 980, 194, 16, 700, "#3F3F46")}
+    ${data.heights
+      .map((row, index) => {
+        const y = 210 + index * 46;
+        return `<rect x="48" y="${y}" width="1104" height="46" fill="${index % 2 === 0 ? "#F4F4F5" : "white"}"/>${text(row.label, 58, y + 30, 20, 600)}${text(row.femaleWalk.toLocaleString("en-US"), 320, y + 30, 20)}${text(row.maleWalk.toLocaleString("en-US"), 540, y + 30, 20)}${text(row.easyJog.toLocaleString("en-US"), 760, y + 30, 20)}${text(row.run.toLocaleString("en-US"), 980, y + 30, 20)}`;
+      })
+      .join("")}
+    ${text("By pace & cadence: 20:00/mi walk ≈ 2,240 steps  ·  10:00/mi run ≈ 1,680 steps  ·  7:00/mi run ≈ 1,260 steps", 48, 766, 19, 600, "#27272A")}
+    ${text("Height ratios match trainingload.ai/steps-to-miles-calculator (1 mile = 1,609.344 m).", 48, 814, 17, 500, "#52525B")}
+    ${text("trainingload.ai/blog/how-many-steps-in-a-mile", 48, 864, 17, 700)}
+  </svg>`;
+  await writePng("how-many-steps-in-a-mile-chart.png", svg);
+  process.exit(0);
+}
+
+if (process.argv.includes("--what-to-eat")) {
+  const font = "Inter, Arial, sans-serif";
+  const text = (value, x, y, size = 20, weight = 500, fill = "#18181B") =>
+    `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${fill}">${escapeXml(value)}</text>`;
+  const windows = [
+    {
+      label: "3–4 HOURS BEFORE",
+      carbs: "3.0–4.0 g carbs / kg",
+      rule: "Full meal · Moderate lean protein · Low-to-moderate fat & fiber",
+      eat: "Oatmeal + banana + honey  ·  Bagel + eggs  ·  White rice + lean protein",
+      avoid: "Avoid: fried foods, large raw salads, spicy dishes, heavy bran",
+    },
+    {
+      label: "1–2 HOURS BEFORE",
+      carbs: "1.0–2.0 g carbs / kg",
+      rule: "Carb-focused snack · Minimal fat & fiber · Easy digestion",
+      eat: "White toast + honey + thin PB  ·  Plain bagel + jam  ·  Banana + granola bar",
+      avoid: "Avoid: heavy dairy smoothies, pastries, beans, high-fat snacks",
+    },
+    {
+      label: "15–30 MINUTES BEFORE",
+      carbs: "0.3–0.5 g carbs / kg (~20–35 g)",
+      rule: "Simple carbs only · Near-zero fat, protein & fiber",
+      eat: "Half or whole banana  ·  Energy gel  ·  2–3 dates  ·  Sports drink",
+      avoid: "Avoid: peanut butter, nuts, cheese, protein shakes, fibrous fruit skins",
+    },
+  ];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+    <rect width="1200" height="900" fill="white"/>
+    ${text("TrainingLoad.ai · Pre-run fueling reference (ACSM / ISSN)", 48, 46, 16, 600, "#71717A")}
+    ${text("What and When to Eat Before a Run", 48, 98, 38, 800)}
+    ${text("Match carbohydrate quantity and digestibility to the time remaining before you start.", 48, 138, 22, 500, "#3F3F46")}
+    ${windows
+      .map((w, idx) => {
+        const y = 180 + idx * 206;
+        return `
+          <rect x="48" y="${y}" width="1104" height="184" rx="14" fill="#FAFAFA" stroke="#D4D4D8" stroke-width="1.5"/>
+          <rect x="48" y="${y}" width="8" height="184" rx="4" fill="#18181B"/>
+          ${text(w.label, 80, y + 40, 18, 800, "#09090B")}
+          ${text(w.carbs, 420, y + 40, 20, 700, "#18181B")}
+          ${text(w.rule, 80, y + 76, 17, 500, "#52525B")}
+          ${text(`Best picks: ${w.eat}`, 80, y + 118, 19, 600, "#09090B")}
+          ${text(w.avoid, 80, y + 154, 17, 500, "#71717A")}
+        `;
+      })
+      .join("")}
+    ${text("Hydration: drink 5–7 ml/kg (~400–600 ml) 2–4 hours pre-run; practice race-day fueling in training.", 48, 824, 18, 600, "#27272A")}
+    ${text("trainingload.ai/blog/what-to-eat-before-running", 48, 868, 17, 700)}
+  </svg>`;
+  await writePng("what-to-eat-before-running-timing-chart.png", svg);
+  process.exit(0);
+}
+
 if (process.argv.includes("--conversion")) {
   const { buildPrintableConversionRows } =
     await import("../src/lib/pace-conversion.ts");

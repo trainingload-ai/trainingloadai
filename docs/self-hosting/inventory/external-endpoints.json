@@ -1892,7 +1892,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 232
+          "line": 236
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -1910,7 +1910,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 231
+          "line": 235
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -2378,11 +2378,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 126
+          "line": 198
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 167
+          "line": 239
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
+          "line": 256
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -3491,20 +3495,28 @@
           "line": 14
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 46
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 45
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 98
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 95
+          "line": 51
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
+          "line": 108
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 143
+          "line": 150
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 180
+          "line": 187
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -3580,11 +3592,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 95
+          "line": 99
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 149
+          "line": 153
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
