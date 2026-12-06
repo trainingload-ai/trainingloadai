@@ -20,6 +20,7 @@ import {
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import {
+  FREE_WEB_OFFER,
   itemListSchema,
   schemaGraph,
   schemaId,
@@ -252,7 +253,7 @@ export default async function HomePage({
       "@type": "WebSite",
       "@id": websiteId,
       name: "Trainingload.ai",
-      url: siteUrl,
+      url: `${siteUrl}/`,
       publisher: { "@id": organizationId },
       inLanguage,
     },
@@ -266,6 +267,7 @@ export default async function HomePage({
       operatingSystem: "Web, iOS",
       installUrl: IOS_APP_STORE_URL,
       isAccessibleForFree: true,
+      offers: FREE_WEB_OFFER,
       publisher: { "@id": organizationId },
       inLanguage,
       featureList: featureMatrix.items.map((item) => item.title),
