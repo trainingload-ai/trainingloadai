@@ -6689,9 +6689,11 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "Calculadora VO2max — Testes Cooper, Rockport e Léger",
-      "description": "Estime grátis seu VO2max com Cooper, Rockport, teste de Léger ou FC em repouso. Compare normas por idade e sexo e entenda cada fórmula sem criar conta.",
+      "title": "Calculadora VO2 Max — Calcular com Cooper, Rockport e Bike",
+      "description": "Calcule grátis seu VO2 max com Cooper, Rockport, potência no ciclismo, teste de Léger ou FC em repouso. Compare normas por idade e sexo sem criar conta.",
       "keywords": [
+        "calculadora vo2 max",
+        "calcular vo2 max",
         "calculadora VO2max",
         "teste Cooper VO2max",
         "teste 12 minutos VO2max",
@@ -6704,14 +6706,14 @@
         "VO2max por idade"
       ],
       "openGraph": {
-        "title": "Calculadora VO2max — Testes Cooper, Rockport e Léger",
-        "description": "Estime grátis seu VO2max com Cooper, Rockport, teste de Léger ou FC em repouso. Compare normas por idade e sexo e entenda cada fórmula sem criar conta."
+        "title": "Calculadora VO2 max — Testes Cooper, Rockport e Léger",
+        "description": "Estime grátis seu VO2 max com Cooper, Rockport, teste de Léger ou FC em repouso. Compare normas por idade e sexo e entenda cada fórmula sem criar conta."
       }
     },
     "jsonLd": {
-      "name": "Calculadora de VO2max",
+      "name": "Calculadora de VO2 Max",
       "applicationCategory": "HealthApplication",
-      "description": "Estime grátis seu VO2max com Cooper, Rockport, teste de Léger ou FC em repouso. Compare normas por idade e sexo e entenda cada fórmula sem criar conta.",
+      "description": "Calcule grátis seu VO2 max com Cooper, Rockport, potência no ciclismo, teste de Léger ou FC em repouso. Compare normas por idade e sexo sem criar conta.",
       "breadcrumb": {
         "home": "Início",
         "tools": "Ferramentas"
@@ -6722,7 +6724,8 @@
         "Teste de vai e vem de 20 m de Léger",
         "Frequência cardíaca de repouso",
         "Prova ou teste de tempo: VDOT",
-        "Referências por idade e sexo"
+        "Referências por idade e sexo",
+        "Teste de potência no ciclismo de 5 min (equação ACSM)"
       ],
       "faq": [
         {
@@ -6759,7 +6762,7 @@
         },
         {
           "@type": "Question",
-          "name": "Qual VO2max corresponde ao estágio 10?",
+          "name": "Qual VO2 max corresponde ao estágio 10?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "No Léger de 20 m com estágios de um minuto: 13,0 km/h e cerca de 50,6 ml/kg/min em adultos. Abaixo de 18 conta a idade real; em adultos, 18. Início a 8,5 km/h e aumento de 0,5 por minuto. Outros áudios ou distâncias não são equivalentes."
@@ -6770,7 +6773,7 @@
           "name": "Como funciona a FC de repouso?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "VO2max ≈ 15,3 × FC máxima / FC de repouso. Com 190 e 60 bpm dá 48,5 ml/kg/min. Sem máxima medida, usa-se 220 − idade. Sono, cafeína, cansaço e postura influenciam, e a fórmula não é igualmente precisa para todos."
+            "text": "VO2 max ≈ 15,3 × FC máxima / FC de repouso. Com 190 e 60 bpm dá 48,5 ml/kg/min. Sem máxima medida, usa-se 220 − idade. Sono, cafeína, cansaço e postura influenciam, e a fórmula não é igualmente precisa para todos."
           }
         },
         {
@@ -6804,12 +6807,28 @@
             "@type": "Answer",
             "text": "Em geral, a cada 4–8 semanas, com o mesmo método e condições parecidas. Não precisa testar todo dia. Confirme mudanças pequenas com vários registros comparáveis."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Como calcular o VO2 max no ciclismo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use a equação ACSM de cicloergometria com sua potência aeróbia máxima de 5 minutos (MAP) em watts e peso corporal em quilogramas: VO2 max = (10.8 × W / kg) + 7. Por exemplo, 300 W com 70 kg estimam (10.8 × 300 / 70) + 7 = 53,3 ml/kg/min.\n\nUse um esforço máximo real de 5 minutos (ou MAP de teste de rampa), e não o FTP de 1 hora, pois o FTP costuma ficar em 72–77% da MAP e subestimaria o VO2 max."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Qual é a fórmula do VO2 max (relativo vs. absoluto)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O VO2 max relativo (ml/kg/min) é o consumo absoluto de oxigênio (L/min) × 1.000 ÷ peso corporal (kg). Por exemplo, 3,5 L/min para 70 kg equivalem a 50,0 ml/kg/min.\n\nSem ergoespirometria, calculadoras de campo usam equações validadas como Cooper (distância − 504,9) / 44,73, FC de repouso 15,3 × FCmax / FCrepouso ou a equação ACSM de ciclismo (10.8 × W / kg) + 7."
+          }
         }
       ]
     },
     "page": {
       "kicker": "Capacidade aeróbica",
-      "title": "Calculadora de VO2max",
+      "title": "Calculadora de VO2 Max",
       "subtitle": "Use um registro de corrida, caminhada ou frequência cardíaca para estimar sua capacidade aeróbica e entender seu momento atual.",
       "proof": [
         "Sem cadastro",
@@ -6872,6 +6891,13 @@
             "effort": "Esforço de prova",
             "repeatability": "Use um resultado recente",
             "bestFor": "Estimar VDOT pelo tempo de corrida"
+          },
+          {
+            "method": "Ciclismo, 5 min MAP",
+            "input": "Watts máx. 5 min, peso",
+            "effort": "Esforço máximo 5 min",
+            "repeatability": "Use o mesmo medidor calibrado",
+            "bestFor": "Ciclistas com medidor de potência ou rolo smart"
           }
         ]
       },
@@ -6884,7 +6910,7 @@
         "body": "Acompanhe a capacidade aeróbica junto com ritmo, frequência cardíaca e carga de treino. Um primeiro resultado é só o começo.",
         "button": "Registrar atividade",
         "trust": "Atividades, planos e análises juntos no Trainingload.ai.",
-        "phoneAlt": "Evolução do VO2max no app em modo escuro com dados de exemplo",
+        "phoneAlt": "Evolução do VO2 max no app em modo escuro com dados de exemplo",
         "steps": [
           {
             "title": "Guarde os dados",
@@ -6906,7 +6932,7 @@
         "subtitle": "Veja quais dados cada método usa e o que o resultado significa.",
         "cooper": {
           "title": "Teste Cooper (corrida de 12 minutos)",
-          "text": "Informe a distância de 12 minutos. VO2max = (distância em metros − 504,9) / 44,73. Por exemplo, 2800 m resultam em 51,3 ml/kg/min."
+          "text": "Informe a distância de 12 minutos. VO2 max = (distância em metros − 504,9) / 44,73. Por exemplo, 2800 m resultam em 51,3 ml/kg/min."
         },
         "rockport": {
           "title": "Teste Rockport (caminhada de 1 milha)",
@@ -6918,26 +6944,30 @@
         },
         "restingHr": {
           "title": "Frequência cardíaca de repouso",
-          "text": "VO2max ≈ 15,3 × FC máxima / FC de repouso. Com 60 bpm em repouso e máxima de 190, o resultado é 48,5 ml/kg/min. Sem máxima medida, usa-se 220 − idade."
+          "text": "VO2 max ≈ 15,3 × FC máxima / FC de repouso. Com 60 bpm em repouso e máxima de 190, o resultado é 48,5 ml/kg/min. Sem máxima medida, usa-se 220 − idade."
         },
         "race": {
           "title": "Prova ou teste de tempo",
           "text": "Um tempo nos 5 km, 10 km ou meia maratona gera VDOT pelo modelo Daniels / Gilbert, que também reflete economia de corrida e resistência."
+        },
+        "cycling": {
+          "title": "Teste de potência no ciclismo (5 min MAP)",
+          "text": "Informe sua potência aeróbia máxima de 5 minutos (W) e seu peso corporal. Equação ACSM: VO2 max = (10.8 × W / kg) + 7. Exemplo: 300 W com 70 kg estimam 53,3 ml/kg/min."
         }
       },
       "explainer": {
-        "title": "Como usar estimativas de VO2max",
+        "title": "Como usar estimativas de VO2 max",
         "intro": "Mantenha um método de referência. A ficha mostra teste, estimativa e categoria por idade e sexo.",
         "bullets": {
-          "methodChoice": "Testes diferentes estimam VO2max de formas diferentes; os resultados podem não bater exatamente.",
+          "methodChoice": "Testes diferentes estimam VO2 max de formas diferentes; os resultados podem não bater exatamente.",
           "repeatability": "Repita o mesmo tipo de teste em condições parecidas para comparar melhor.",
           "context": "Sono, calor, percurso, ritmo e medição da frequência cardíaca podem alterar o valor."
         }
       },
       "learnMore": {
         "title": "Saiba mais",
-        "vo2Doc": "O que é VO2max?",
-        "levelsDoc": "Níveis de VO2max (tabela por idade/sexo)"
+        "vo2Doc": "O que é VO2 max?",
+        "levelsDoc": "Níveis de VO2 max (tabela por idade/sexo)"
       },
       "methodsTable": {
         "title": "Teste de campo, laboratório ou VDOT?",
@@ -6973,11 +7003,11 @@
             "need": "Um tempo de corrida recente",
             "prosStrong": "Ritmos de treino e tempos equivalentes",
             "pros": "Feita para treinos de corrida",
-            "cons": "Índice de desempenho, não VO2max medido",
+            "cons": "Índice de desempenho, não VO2 max medido",
             "bestFor": "Definir ritmos com um resultado recente"
           },
           {
-            "method": "VO2max do relógio",
+            "method": "VO2 max do relógio",
             "need": "Relógio e modelo próprio",
             "prosStrong": "Acompanhamento automático",
             "pros": "Não exige um dia de teste",
@@ -6988,14 +7018,14 @@
         "shortcut": "Compare usando o mesmo método. Para obter ritmos a partir de uma prova, use VDOT."
       },
       "levels": {
-        "title": "Níveis de VO2max",
+        "title": "Níveis de VO2 max",
         "intro": "O mesmo valor pode mudar de categoria conforme idade e sexo. São referências, não um ranking de usuários.",
         "bullets": [
           "As cinco categorias usam os limites Garmin / Cooper Institute para 20–79 anos. Fora desse intervalo, o grupo mais próximo é apenas uma orientação aproximada.",
           "51,3 ml/kg/min é «Muito bom» para homens de 30–39 anos: essa faixa começa em 48,3 e «Excelente» em 54,0.",
           "Compare depois com o mesmo método e em condições parecidas."
         ],
-        "link": "Ver níveis de VO2max"
+        "link": "Ver níveis de VO2 max"
       },
       "relatedTools": {
         "title": "Ferramentas relacionadas",
@@ -7009,8 +7039,8 @@
         "subtitle": "Como escolher os dados, ler o resultado e entender seus limites."
       },
       "answer": {
-        "title": "O que uma calculadora de VO2max estima?",
-        "description": "VO2max é o máximo de oxigênio usado por quilograma e minuto. Aqui ele é estimado pelo desempenho ou pela frequência cardíaca. A opção de corrida calcula VDOT, que também reflete economia e resistência."
+        "title": "O que uma calculadora de VO2 max estima?",
+        "description": "VO2 max é o máximo de oxigênio usado por quilograma e minuto. Aqui ele é estimado pelo desempenho ou pela frequência cardíaca. A opção de corrida calcula VDOT, que também reflete economia e resistência."
       },
       "heroProduct": {
         "title": "Registre seus treinos.\nVeja o quanto evoluiu.",
@@ -7025,24 +7055,28 @@
       },
       "formulas": {
         "cooper": {
-          "equation": "VO2max = (D − 504.9) / 44.73",
+          "equation": "VO2 max = (D − 504.9) / 44.73",
           "explanation": "D é a distância em metros durante 12 minutos. Exemplo: (2800 − 504,9) ÷ 44,73 = 51,3. Um esforço leve pode ser calculado, mas costuma subestimar a capacidade máxima."
         },
         "rockport": {
-          "equation": "VO2max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
+          "equation": "VO2 max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
           "explanation": "W é o peso em libras, A a idade, S vale 1 para homem e 0 para mulher, T é o tempo em minutos e HR a FC final. Os kg são convertidos em libras. Use a FC na chegada, não a média."
         },
         "beep": {
-          "equation": "v = 8 + 0.5 × L\nVO2max = 31.025 + 3.238v − 3.248A + 0.1536Av",
+          "equation": "v = 8 + 0.5 × L\nVO2 max = 31.025 + 3.238v − 3.248A + 0.1536Av",
           "explanation": "L é o estágio do último percurso concluído e v a velocidade em km/h. A é a idade real abaixo de 18 e 18 para adultos. O estudo incluiu jovens de 8–19 e adultos de 18–50 anos; fora desses grupos há mais incerteza. Não há interpolação de percursos. Somente para início a 8,5 km/h com +0,5 km/h por minuto."
         },
         "restingHr": {
-          "equation": "VO2max ≈ 15.3 × HRmax / HRrest",
+          "equation": "VO2 max ≈ 15.3 × HRmax / HRrest",
           "explanation": "HRmax é a FC máxima e HRrest a FC de repouso. Sem máxima medida, usa-se 220 − idade, com mais incerteza. Meça acordado e em repouso; não use a média de uma atividade."
         },
         "race": {
           "equation": "VDOT = (−4.60 + 0.182258v + 0.000104v²) / f(t)\nf(t) = 0.8 + 0.1894393e^(−0.012778t) + 0.2989558e^(−0.1932605t)",
-          "explanation": "v é a velocidade em metros por minuto, t o tempo em minutos e f(t) a fração sustentável. O modelo estima a demanda de oxigênio e ajusta pela duração para gerar VDOT. Economia e resistência influenciam: não é uma medição direta de VO2max."
+          "explanation": "v é a velocidade em metros por minuto, t o tempo em minutos e f(t) a fração sustentável. O modelo estima a demanda de oxigênio e ajusta pela duração para gerar VDOT. Economia e resistência influenciam: não é uma medição direta de VO2 max."
+        },
+        "cycling": {
+          "equation": "VO2 max = (10.8 × W / kg) + 7",
+          "explanation": "W é a potência aeróbia máxima de 5 minutos (MAP) em watts e kg é a massa corporal em quilogramas. Exemplo: (10.8 × 300 / 70) + 7 = 53,3 ml/kg/min. Use um esforço máximo de 5 minutos em vez de FTP de 20 ou 60 minutos e mantenha o mesmo medidor calibrado."
         }
       },
       "relatedDescriptions": {
@@ -7053,7 +7087,7 @@
       },
       "education": {
         "navigation": {
-          "whatIs": "O que é VO2max?",
+          "whatIs": "O que é VO2 max?",
           "why": "Por que importa",
           "accuracy": "Precisão",
           "improve": "Como melhorar",
@@ -7062,16 +7096,16 @@
           "differences": "Por que os resultados variam"
         },
         "definition": {
-          "title": "O que é VO2max?",
-          "answer": "VO2max é a maior quantidade de oxigênio que seu corpo consegue captar e usar durante um esforço intenso. Ele descreve sua capacidade aeróbica e é expresso em ml/kg/min: mililitros de oxigênio por quilograma por minuto. Aqui, a estimativa vem de testes, frequência cardíaca ou tempos de corrida.",
-          "oxygen": "Os pulmões captam oxigênio, coração e vasos o transportam e os músculos o usam para gerar energia. O VO2max reflete esse trabalho em conjunto. O laboratório analisa o ar respirado; a calculadora estima com outros dados.",
+          "title": "O que é VO2 max?",
+          "answer": "VO2 max é a maior quantidade de oxigênio que seu corpo consegue captar e usar durante um esforço intenso. Ele descreve sua capacidade aeróbica e é expresso em ml/kg/min: mililitros de oxigênio por quilograma por minuto. Aqui, a estimativa vem de testes, frequência cardíaca ou tempos de corrida.",
+          "oxygen": "Os pulmões captam oxigênio, coração e vasos o transportam e os músculos o usam para gerar energia. O VO2 max reflete esse trabalho em conjunto. O laboratório analisa o ar respirado; a calculadora estima com outros dados.",
           "units": "40 ml/kg/min são 40 mililitros por quilograma por minuto no esforço máximo: 2,8 litros por minuto para 70 kg. Se o peso mudar, o valor relativo pode mudar mesmo com o mesmo consumo total de oxigênio."
         },
         "importance": {
-          "title": "Para que serve conhecer o VO2max?",
+          "title": "Para que serve conhecer o VO2 max?",
           "endurance": {
             "title": "Entender sua capacidade aeróbica",
-            "text": "Corrida, ciclismo e esportes de resistência precisam de oxigênio de forma contínua. Um VO2max maior aumenta o potencial de produção aeróbica de energia. Quanto você sustenta depende também de limiar, economia do movimento e resistência."
+            "text": "Corrida, ciclismo e esportes de resistência precisam de oxigênio de forma contínua. Um VO2 max maior aumenta o potencial de produção aeróbica de energia. Quanto você sustenta depende também de limiar, economia do movimento e resistência."
           },
           "progress": {
             "title": "Entender melhor seus avanços",
@@ -7079,11 +7113,11 @@
           },
           "context": {
             "title": "Olhar além do número",
-            "text": "VO2max não resume todo o condicionamento, não determina sozinho um tempo de prova nem comprova saúde. A estimativa orienta o treino; uma avaliação clínica precisa de outras informações."
+            "text": "VO2 max não resume todo o condicionamento, não determina sozinho um tempo de prova nem comprova saúde. A estimativa orienta o treino; uma avaliação clínica precisa de outras informações."
           }
         },
         "interpretation": {
-          "title": "Qual VO2max é bom para minha idade?",
+          "title": "Qual VO2 max é bom para minha idade?",
           "example": "Nesta tabela, 45 ml/kg/min é «Bom» para um homem de 30–39 anos; «Muito bom» começa em 48,3. São referências por idade e sexo, não percentis exatos nem um ranking de usuários.",
           "factors": "Idade, sexo, peso, histórico de treino e esporte influenciam a leitura. Uma categoria não é uma meta pessoal. Para acompanhar evolução, mantenha método e condições parecidas e guarde os dados do teste."
         },
@@ -7092,10 +7126,10 @@
           "title": "Quanto dá para confiar na calculadora?",
           "intro": "É uma estimativa indireta. A precisão depende da fórmula, do teste bem executado e da semelhança com o grupo estudado. Não existe uma margem de erro única para todo mundo.",
           "population": "Rockport foi estudado em adultos saudáveis de 30–69 anos; o modelo da frequência cardíaca, em homens bem treinados. Fora desses grupos cresce a incerteza. Máxima estimada, distância imprecisa e outro protocolo de Léger podem somar erros.",
-          "vdot": "VO2max e VDOT respondem a perguntas diferentes. O laboratório mede oxigênio; VDOT descreve desempenho e reflete economia e resistência. A opção de prova entrega esse índice. Para ritmos e tempos equivalentes, use um resultado recente na calculadora VDOT."
+          "vdot": "VO2 max e VDOT respondem a perguntas diferentes. O laboratório mede oxigênio; VDOT descreve desempenho e reflete economia e resistência. A opção de prova entrega esse índice. Para ritmos e tempos equivalentes, use um resultado recente na calculadora VDOT."
         },
         "improvement": {
-          "title": "Como posso melhorar meu VO2max?",
+          "title": "Como posso melhorar meu VO2 max?",
           "intro": "A regularidade pode melhorar a capacidade aeróbica, mas cada pessoa evolui em um ritmo. Parta do nível atual e busque uma rotina sustentável, sem correr atrás de um número.",
           "consistency": {
             "title": "Construa primeiro a regularidade",
@@ -7103,7 +7137,7 @@
           },
           "intensity": {
             "title": "Acrescente intensidade quando tiver base",
-            "text": "Intervalos aeróbicos podem melhorar o VO2max. Se você já tolera esforço intenso, alterne trechos exigentes e controlados com recuperação. A pesquisa citada apoia esse caminho, não uma sessão ideal para todos."
+            "text": "Intervalos aeróbicos podem melhorar o VO2 max. Se você já tolera esforço intenso, alterne trechos exigentes e controlados com recuperação. A pesquisa citada apoia esse caminho, não uma sessão ideal para todos."
           },
           "recovery": {
             "title": "Recupere e compare em condições parecidas",
@@ -7124,11 +7158,12 @@
             "beep": "Protocolo original de 20 m com estágios de um minuto e idade fixada em 18 nos adultos.",
             "garmin": "Orientações do fabricante para estimativas de corrida e ciclismo.",
             "apple": "Orientações do fabricante sobre estimativas e atividades ao ar livre compatíveis.",
-            "trainingDefinitions": "Jack Daniels explica corrida leve, limiar e intervalos."
+            "trainingDefinitions": "Jack Daniels explica corrida leve, limiar e intervalos.",
+            "acsm": "Equação metabólica padrão do ACSM em cicloergômetro relacionando W/kg ao consumo de oxigênio."
           }
         },
         "testing": {
-          "title": "Como estimar o VO2max sem ir ao laboratório?",
+          "title": "Como estimar o VO2 max sem ir ao laboratório?",
           "labels": {
             "setup": "O que preparar",
             "record": "O que preencher",
@@ -7183,6 +7218,16 @@
             ],
             "record": "Esta opção calcula VDOT segundo Daniels / Gilbert. Para ritmos e tempos equivalentes, continue na calculadora VDOT.",
             "mistake": "Não trate uma corrida leve como esforço máximo nem VDOT como oxigênio medido diretamente."
+          },
+          "cycling": {
+            "setup": "Um medidor de potência ou rolo inteligente calibrado, peso corporal recente e percurso plano ou sessão indoor estável. Faça este teste máximo apenas se estiver apto a esforços intensos.",
+            "steps": [
+              "Aqueça por 15–20 minutos incluindo acelerações curtas e recupere por 5 minutos girando leve.",
+              "Pedale no maior esforço sustentável de forma uniforme por 5 minutos e anote a potência média em watts.",
+              "Pese-se em condições consistentes e informe a potência média e o peso."
+            ],
+            "record": "Escolha Ciclismo e informe a potência média de 5 minutos (W) e o peso. Idade e sexo definem a faixa de referência e não alteram a fórmula ACSM.",
+            "mistake": "Inserir FTP de 20 ou 60 minutos no lugar da potência máxima de 5 minutos, ou comparar dois aparelhos sem calibração."
           }
         },
         "differences": {
@@ -7199,7 +7244,7 @@
               "answer": "Podem mudar fórmula, unidade, máxima estimada ou protocolo. Em Léger importam a sequência de velocidades e o significado dos estágios.\n\nRefaça com os mesmos dados e unidades. Um número maior não é necessariamente mais correto."
             },
             {
-              "question": "Corro mais rápido: por que meu VO2max não sobe?",
+              "question": "Corro mais rápido: por que meu VO2 max não sobe?",
               "answer": "Economia, resistência e estratégia de ritmo também melhoram o desempenho. O consumo máximo de oxigênio não precisa crescer na mesma proporção. VDOT e relógios também usam dados diferentes.\n\nOlhe várias sessões comparáveis: calor, cansaço, terreno e medição da FC afetam um resultado isolado."
             },
             {
@@ -7210,7 +7255,7 @@
         },
         "training": {
           "title": "O que cada tipo de treino desenvolve?",
-          "intro": "Estes exemplos mostram a função das sessões. Ajuste o volume à sua base: um VO2max não define sozinho um ritmo seguro ou um plano completo.",
+          "intro": "Estes exemplos mostram a função das sessões. Ajuste o volume à sua base: um VO2 max não define sozinho um ritmo seguro ou um plano completo.",
           "headers": {
             "type": "Sessão",
             "purpose": "Objetivo e para quem",
@@ -7231,7 +7276,7 @@
               "intensity": "Use ritmo de limiar VDOT recente ou limiar medido, sem transformar o treino em prova."
             },
             "interval": {
-              "type": "Intervalos de VO2max",
+              "type": "Intervalos de VO2 max",
               "purpose": "Trabalhar potência aeróbica com base estável e experiência em sessões intensas.",
               "example": "4 × 4 minutos intensos, com 3 minutos leves de recuperação ativa entre repetições.",
               "intensity": "Difícil, mas repetível. Use referências adequadas, sem dar um sprint para alcançar uma FC-alvo."
@@ -7265,7 +7310,7 @@
         },
         "buttons": {
           "calculate": "Calcular",
-          "calculateAria": "Calcular VO2max"
+          "calculateAria": "Calcular VO2 max"
         },
         "errors": {
           "compute": "Não foi possível calcular. Verifique os dados."
@@ -7397,14 +7442,31 @@
           "errors": {
             "time": "Confira se o tempo corresponde à distância escolhida."
           }
+        },
+        "cycling": {
+          "tab": "Ciclismo",
+          "intro": "Use um esforço máximo de 5 minutos (MAP) medido em medidor de potência ou rolo smart, mais seu peso corporal.",
+          "inputs": {
+            "power": {
+              "label": "Potência máx. 5 min",
+              "help": "Por exemplo, 300 W com 70 kg estimam 53,3 ml/kg/min."
+            },
+            "weight": {
+              "label": "Peso corporal"
+            }
+          },
+          "errors": {
+            "power": "Informe uma potência de 5 minutos entre 50 e 1.000 W.",
+            "weight": "Informe seu peso na unidade selecionada."
+          }
         }
       },
       "scorecard": {
-        "kicker": "SEU RESULTADO VO2max",
+        "kicker": "SEU RESULTADO VO2 max",
         "sexMale": "homem",
         "sexFemale": "mulher",
         "brand": "Trainingload.ai",
-        "valueLabel": "VO2max estimado",
+        "valueLabel": "VO2 max estimado",
         "unit": "ml/kg/min",
         "empty": "Preencha os dados e toque em Calcular. Seu resultado aparece aqui.",
         "line": "{level} · {sex}, {age} anos ({band}). {description}",
@@ -7425,14 +7487,15 @@
           "beepShuttle": "Estágio {level}, percurso {shuttle} · cerca de {speed} km/h",
           "restingEstimated": "FC de repouso {resting} bpm · máxima {max} (220 − idade)",
           "restingEntered": "FC de repouso {resting} bpm · máxima {max}",
-          "race": "{event} em {time}"
+          "race": "{event} em {time}",
+          "cycling": "{power} W (5 min MAP) · {weight} kg"
         },
         "profile": "{age} anos · {sex} · {band}",
         "source": "Fonte dos limites de referência:",
         "ageLimit": "A referência cobre 20–79 anos. Nesta idade, o grupo mais próximo serve apenas como orientação aproximada.",
         "raceValueLabel": "Desempenho na corrida · VDOT",
         "evidence": "Como o resultado foi calculado",
-        "raceNote": "A opção de corrida calcula VDOT. As categorias comparam números, não classificam um VO2max medido.",
+        "raceNote": "A opção de corrida calcula VDOT. As categorias comparam números, não classificam um VO2 max medido.",
         "referenceNote": "Referência: 20–79 anos. Valores com uma casa decimal; fonte abaixo. Fora desse intervalo, a interpretação é aproximada."
       },
       "fitnessLevel": {
@@ -7474,16 +7537,17 @@
         "percentileByGenderAge": "Percentil aprox.: top {percent}% ({gender}, por faixa etária)."
       },
       "panel": {
-        "title": "Calculadora de VO2max",
+        "title": "Calculadora de VO2 Max",
         "lead": "Escolha o método que combina com seus dados e preencha os campos.",
         "note": "Já tem um registro? Use aqui. Anote o esforço e as condições para comparar melhor depois."
       },
       "calculation": {
-        "cooper": "VO2max = (D − 504.9) / 44.73",
-        "rockport": "VO2max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
-        "beep": "VO2max = 31.025 + 3.238v − 3.248A + 0.1536Av",
-        "restingHr": "VO2max ≈ 15.3 × HRmax / HRrest",
-        "race": "Daniels / Gilbert · VDOT"
+        "cooper": "VO2 max = (D − 504.9) / 44.73",
+        "rockport": "VO2 max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
+        "beep": "VO2 max = 31.025 + 3.238v − 3.248A + 0.1536Av",
+        "restingHr": "VO2 max ≈ 15.3 × HRmax / HRrest",
+        "race": "Daniels / Gilbert · VDOT",
+        "cycling": "VO2 max = (10.8 × W / kg) + 7"
       },
       "units": {
         "label": "Unidades",
@@ -7497,7 +7561,7 @@
       },
       "result": {
         "title": "Resultado",
-        "estimatedVo2Max": "VO2max estimado",
+        "estimatedVo2Max": "VO2 max estimado",
         "vo2maxUnit": "ml/kg/min",
         "disclaimer": "Esta é uma estimativa. Use como referência constante e foque nas tendências.",
         "empty": "Insira os dados acima e calcule para ver o resultado."

@@ -6427,8 +6427,8 @@
   },
   "vo2MaxCalculator": {
     "metadata": {
-      "title": "VO2max Calculator — Cooper, Rockport & Beep Test Free",
-      "description": "Free VO2 max calculator using Cooper test, Rockport walk, Beep test, or resting HR. Compare age- and sex-based aerobic fitness norms and formulas online.",
+      "title": "VO2 Max Calculator — Cooper, Rockport, Cycling & Beep Test",
+      "description": "Free VO2 max calculator using Cooper test, Rockport walk, cycling power, Beep test, or resting HR. Compare age- and sex-based aerobic fitness norms online.",
       "keywords": [
         "VO2max calculator",
         "vo2 max calculator",
@@ -6439,13 +6439,20 @@
         "Rockport walk test VO2max",
         "Beep test VO2max",
         "resting heart rate VO2max",
-        "VO2max by age"
+        "VO2max by age",
+        "how to calculate vo2 max",
+        "how to measure vo2 max",
+        "vo2 max equation",
+        "vo2 max calculator cycling",
+        "calculate vo2max cycling",
+        "running vo2max calculator",
+        "vo2 max percentile calculator"
       ]
     },
     "jsonLd": {
-      "name": "VO2max Calculator",
+      "name": "VO2 Max Calculator",
       "applicationCategory": "HealthApplication",
-      "description": "Free VO2 max calculator using Cooper test, Rockport walk, Beep test, or resting HR. Compare age- and sex-based aerobic fitness norms and formulas online.",
+      "description": "Free VO2 max calculator using Cooper test, Rockport walk, cycling power, Beep test, or resting HR. Compare age- and sex-based aerobic fitness norms online.",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"
@@ -6456,15 +6463,16 @@
         "20 m Beep test (Léger estimate)",
         "Resting heart rate",
         "Race or time trial (VDOT score)",
-        "Age- and sex-based fitness norms"
+        "Age- and sex-based fitness norms",
+        "Cycling 5-minute power test (ACSM equation)"
       ],
       "faq": [
         {
           "@type": "Question",
-          "name": "Is a vo2max calculator the same as a VO2max calculator?",
+          "name": "Is a VO2 max calculator the same as a vo2max calculator?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. VO2max and VO2max are common spellings for maximal oxygen uptake, a measure of aerobic capacity. This vo2max calculator estimates it from Cooper, Rockport, Beep, or resting heart rate, with age- and sex-based reference categories. The race option returns VDOT, a running-performance score.\n\nA higher VO2max generally means more oxygen is available to support exercise, but race performance also depends on endurance, running economy, and conditions."
+            "text": "Yes. VO2 max, VO2max, and V02 max are common spellings for maximal oxygen uptake, a measure of aerobic capacity. This vo2max calculator estimates it from Cooper, Rockport, Beep, resting heart rate, or a 5-minute cycling power test, with age- and sex-based reference categories. The race option returns VDOT, a running-performance score.\n\nA higher VO2 max generally means more oxygen is available to support exercise, but race performance also depends on endurance, running or cycling economy, and conditions."
           }
         },
         {
@@ -6480,7 +6488,7 @@
           "name": "What does 2,800 m on the Cooper test mean?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Cooper VO2max = (distance in meters − 504.9) / 44.73. A 2,800 m 12-minute run is (2800 − 504.9) / 44.73 = 51.3 ml/kg/min. For a 30-year-old man that sits in the very good band, above 48.3 and below 54.0.\n\nAge and sex do not change the Cooper estimate; they select its reference band. Use comparable routes and conditions when repeating it, so distance-measurement error is not mistaken for progress."
+            "text": "Cooper VO2 max = (distance in meters − 504.9) / 44.73. A 2,800 m 12-minute run is (2800 − 504.9) / 44.73 = 51.3 ml/kg/min. For a 30-year-old man that sits in the very good band, above 48.3 and below 54.0.\n\nAge and sex do not change the Cooper estimate; they select its reference band. Use comparable routes and conditions when repeating it, so distance-measurement error is not mistaken for progress."
           }
         },
         {
@@ -6493,7 +6501,7 @@
         },
         {
           "@type": "Question",
-          "name": "What VO2max is beep-test level 10?",
+          "name": "What VO2 max is beep-test level 10?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "For an adult using the Léger one-minute 20 m protocol, level 10 means 13.0 km/h and about 50.6 ml/kg/min. Equation age is fixed at 18 for adults; younger participants use their actual age.\n\nThe protocol starts at 8.5 km/h and adds 0.5 km/h each minute. Shuttle count is recorded only. Scores from other audio versions or 15 m courses cannot be substituted."
@@ -6504,7 +6512,7 @@
           "name": "How does the resting heart rate method work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "VO2max ≈ 15.3 × (max HR / resting HR). Age 30, resting HR 60, and max HR 190 (220 − 30) gives 15.3 × 190 / 60 = 48.5 ml/kg/min. Leave max HR blank to use 220 − age, or enter a measured max.\n\nThe coefficient was derived in a specific study population and is not equally accurate for everyone. Sleep, fatigue, caffeine, and posture can affect resting heart rate. An age-predicted maximum heart rate adds another layer of uncertainty."
+            "text": "VO2 max ≈ 15.3 × (max HR / resting HR). Age 30, resting HR 60, and max HR 190 (220 − 30) gives 15.3 × 190 / 60 = 48.5 ml/kg/min. Leave max HR blank to use 220 − age, or enter a measured max.\n\nThe coefficient was derived in a specific study population and is not equally accurate for everyone. Sleep, fatigue, caffeine, and posture can affect resting heart rate. An age-predicted maximum heart rate adds another layer of uncertainty."
           }
         },
         {
@@ -6512,15 +6520,15 @@
           "name": "What does a 20:00 5K estimate, and where are training paces?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "A 20:00 5K gives about 49.8 in the Daniels / Gilbert model. This is a VDOT running-performance score, not a direct gas-analysis measurement of VO2max. It also reflects running economy and endurance. The VDOT calculator provides training paces and equivalent performances."
+            "text": "A 20:00 5K gives about 49.8 in the Daniels / Gilbert model. This is a VDOT running-performance score, not a direct gas-analysis measurement of VO2 max. It also reflects running economy and endurance. The VDOT calculator provides training paces and equivalent performances."
           }
         },
         {
           "@type": "Question",
-          "name": "How is a field estimate different from a lab VO2max?",
+          "name": "How is a field estimate different from a lab VO2 max?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "A lab test measures expired gas and is the reference. Cooper, Rockport, Beep, resting heart rate, and race time are estimates. Pacing, heat, sleep, terrain, and the protocol can move the number. Do not treat a field result as a diagnosis or as a watch VO2max.\n\nWatches usually estimate the value from activity data too. Matching units do not make different tests, devices, or models interchangeable. Follow one source over several weeks and compare it with your actual performance."
+            "text": "A lab test measures expired gas and is the reference. Cooper, Rockport, Beep, resting heart rate, and race time are estimates. Pacing, heat, sleep, terrain, and the protocol can move the number. Do not treat a field result as a diagnosis or as a watch VO2 max.\n\nWatches usually estimate the value from activity data too. Matching units do not make different tests, devices, or models interchangeable. Follow one source over several weeks and compare it with your actual performance."
           }
         },
         {
@@ -6533,18 +6541,34 @@
         },
         {
           "@type": "Question",
-          "name": "How often should I retest VO2max?",
+          "name": "How often should I retest VO2 max?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Retest every 4–8 weeks with the same protocol and similar conditions. A Cooper result is not comparable to a beep result, a resting-HR estimate, or a VDOT score.\n\nThere is no need to test every day just to update the number. Keep the route, conditions, and perceived effort with each result. If the change is small, look for it in later comparable records before concluding your fitness has changed."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do you calculate VO2 max for cycling?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the ACSM leg ergometry equation with your 5-minute maximal aerobic power (MAP) in watts and body mass in kilograms: VO2 max = (10.8 × W / kg) + 7. For example, a 70 kg cyclist averaging 300 W for 5 minutes estimates (10.8 × 300 / 70) + 7 = 53.3 ml/kg/min.\n\nUse a true 5-minute all-out effort (or ramp-test MAP), not a 1-hour FTP, because FTP is typically 72–77% of MAP and would underestimate VO2 max."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the VO2 max equation (relative vs. absolute VO2 max)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Relative VO2 max is measured in ml/kg/min and equals absolute oxygen uptake (L/min) × 1,000 ÷ body weight (kg). For example, 3.5 L/min at 70 kg equals 50.0 ml/kg/min.\n\nWithout a metabolic cart, field calculators use validated equations that convert performance or heart rate into relative VO2 max: Cooper (distance − 504.9) / 44.73, Uth resting HR 15.3 × HRmax / HRrest, or the ACSM cycling formula (10.8 × W / kg) + 7."
           }
         }
       ]
     },
     "page": {
       "kicker": "Aerobic capacity",
-      "title": "VO2max Calculator",
-      "subtitle": "Use a run, walk, or heart-rate record to estimate your aerobic fitness and put your performance in context.",
+      "title": "VO2 Max Calculator",
+      "subtitle": "Use a run, walk, cycling power, or heart-rate record to calculate your VO2 max and put your aerobic fitness in context.",
       "proof": [
         "No sign-up required",
         "Instant result",
@@ -6562,7 +6586,7 @@
         "answer": "Answer"
       },
       "protocolGuide": {
-        "title": "Which test should I use?",
+        "title": "How to find your VO2 max: which test should you use?",
         "lead": "Start with the record you have. Choose its matching method, then compare similar records over time.",
         "headers": {
           "method": "Method",
@@ -6606,6 +6630,13 @@
             "effort": "Race effort",
             "repeatability": "Use a recent hard effort",
             "bestFor": "Estimate VDOT from a running result"
+          },
+          {
+            "method": "Cycling, 5 min MAP",
+            "input": "5-min max watts, body weight",
+            "effort": "Maximal 5-min ride",
+            "repeatability": "Use the same calibrated power meter",
+            "bestFor": "Cyclists with a power meter or smart trainer"
           }
         ]
       },
@@ -6618,7 +6649,7 @@
         "body": "See how your aerobic fitness changes alongside your pace, heart rate, and training load. Start with one record and build from there.",
         "button": "Start recording",
         "trust": "Keep your workouts, plans, and reviews together in Trainingload.ai.",
-        "phoneAlt": "Native app VO2max trend in dark mode, using sample training data",
+        "phoneAlt": "Native app VO2 max trend in dark mode, using sample training data",
         "steps": [
           {
             "title": "Keep the record",
@@ -6640,7 +6671,7 @@
         "subtitle": "See which inputs each method uses and what its result represents.",
         "cooper": {
           "title": "Cooper test (12-minute run)",
-          "text": "Enter the distance you covered in 12 minutes. VO2max = (distance in meters − 504.9) / 44.73. For example, 2,800 m gives 51.3 ml/kg/min."
+          "text": "Enter the distance you covered in 12 minutes. VO2 max = (distance in meters − 504.9) / 44.73. For example, 2,800 m gives 51.3 ml/kg/min."
         },
         "rockport": {
           "title": "Rockport test (1-mile walk)",
@@ -6652,15 +6683,19 @@
         },
         "restingHr": {
           "title": "Resting heart rate",
-          "text": "VO2max ≈ 15.3 × max HR / resting HR. For someone aged 30 with a resting HR of 60 and a max HR of 190, the estimate is 48.5 ml/kg/min. Leave max HR blank to use 220 − age."
+          "text": "VO2 max ≈ 15.3 × max HR / resting HR. For someone aged 30 with a resting HR of 60 and a max HR of 190, the estimate is 48.5 ml/kg/min. Leave max HR blank to use 220 − age."
         },
         "race": {
           "title": "Race or time trial",
           "text": "Use a 5K, 10K, or half-marathon time. The Daniels / Gilbert VDOT model reflects running performance, including running economy and endurance."
+        },
+        "cycling": {
+          "title": "Cycling power test (5-minute MAP)",
+          "text": "Enter your 5-minute maximal aerobic power (MAP) in watts and body weight. ACSM equation: VO2 max = (10.8 × W / kg) + 7. For example, 300 W at 70 kg estimates 53.3 ml/kg/min."
         }
       },
       "explainer": {
-        "title": "How to use VO2max estimates",
+        "title": "How to use VO2 max estimates",
         "intro": "Use one protocol as your baseline. The scorecard shows the method, the ml/kg/min value, the age-and-sex category, and when to retest.",
         "bullets": {
           "methodChoice": "Cooper, Rockport, Beep, resting heart rate, and a race time do not have to match each other.",
@@ -6670,12 +6705,12 @@
       },
       "learnMore": {
         "title": "Learn more",
-        "vo2Doc": "What is VO2max?",
-        "levelsDoc": "VO2max levels by age and sex"
+        "vo2Doc": "What is VO2 max?",
+        "levelsDoc": "VO2 max levels by age and sex"
       },
       "methodsTable": {
         "title": "Field estimate, lab test, or VDOT",
-        "intro": "This calculator estimates VO2max. It does not replace a lab test, and it does not predict race times.",
+        "intro": "This calculator estimates VO2 max. It does not replace a lab test, and it does not predict race times.",
         "headers": {
           "method": "Method",
           "need": "What you need",
@@ -6705,11 +6740,11 @@
             "need": "A race result when you want paces",
             "prosStrong": "Training paces and race equivalents",
             "pros": "Built for running workouts",
-            "cons": "A performance score, not lab VO2max",
+            "cons": "A performance score, not lab VO2 max",
             "bestFor": "Set training paces from a recent race"
           },
           {
-            "method": "Watch VO2max",
+            "method": "Watch VO2 max",
             "need": "A wearable and its own model",
             "prosStrong": "Automatic trend",
             "pros": "No test day required",
@@ -6720,14 +6755,14 @@
         "shortcut": "Keep the method consistent when comparing results. Use the VDOT calculator to turn a running result into training paces."
       },
       "levels": {
-        "title": "VO2max levels and age norms",
+        "title": "VO2 max levels and age norms",
         "intro": "The same value can fall in different bands at different ages or for different sexes. These are reference bands, not a live ranking of calculator users.",
         "bullets": [
           "The five displayed bands use thresholds from the Cooper Institute / Garmin reference table. Ages below 20 and 80 or above use the end groups, not independently validated norms for those ages.",
           "A 51.3 ml/kg/min Cooper result is very good for a man aged 30–39 (very good starts at 48.3; excellent starts at 54.0).",
           "For your next comparison, use the same method in similar conditions."
         ],
-        "link": "View the full VO2max level chart"
+        "link": "View the full VO2 max level chart"
       },
       "relatedTools": {
         "title": "Explore further",
@@ -6741,8 +6776,8 @@
         "subtitle": "How to choose your data, read the result, and understand its limits."
       },
       "answer": {
-        "title": "What does this VO2max calculator estimate?",
-        "description": "VO2max describes the maximum amount of oxygen used per kilogram of body mass per minute, usually expressed in ml/kg/min. This page estimates it indirectly from performance or heart rate. The race option uses VDOT, which also reflects running economy and endurance."
+        "title": "What does this VO2 max calculator estimate?",
+        "description": "VO2 max describes the maximum amount of oxygen used per kilogram of body mass per minute, usually expressed in ml/kg/min. This page estimates it indirectly from performance or heart rate. The race option uses VDOT, which also reflects running economy and endurance."
       },
       "heroProduct": {
         "title": "Record your training.\nSee your fitness develop.",
@@ -6757,24 +6792,28 @@
       },
       "formulas": {
         "cooper": {
-          "equation": "VO2max = (D − 504.9) / 44.73",
+          "equation": "VO2 max = (D − 504.9) / 44.73",
           "explanation": "D is distance in metres over 12 minutes. For example, (2800 − 504.9) ÷ 44.73 = 51.3. A 12-minute training effort can also be calculated; an easier effort will usually underestimate maximal capacity."
         },
         "rockport": {
-          "equation": "VO2max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
+          "equation": "VO2 max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
           "explanation": "W is weight in pounds, A is age, S is 1 for male or 0 for female, T is time in minutes for one mile, and HR is heart rate at the finish. Kilograms are converted to pounds. Use finish heart rate, not the average for the walk."
         },
         "beep": {
-          "equation": "v = 8 + 0.5 × L\nVO2max = 31.025 + 3.238v − 3.248A + 0.1536Av",
+          "equation": "v = 8 + 0.5 × L\nVO2 max = 31.025 + 3.238v − 3.248A + 0.1536Av",
           "explanation": "L is the final announced level and v its speed in km/h. A is actual age below 18 and 18 for adults. The original equation studied ages 8–19 and adults 18–50; use outside those populations adds uncertainty. This stage-based estimate does not interpolate shuttle counts. Use only the 8.5 km/h, +0.5 km/h per minute protocol."
         },
         "restingHr": {
-          "equation": "VO2max ≈ 15.3 × HRmax / HRrest",
+          "equation": "VO2 max ≈ 15.3 × HRmax / HRrest",
           "explanation": "HRmax is maximum heart rate and HRrest is resting heart rate. If maximum heart rate is blank, 220 − age is used, adding uncertainty. Measure resting heart rate while awake and at rest; activity average heart rate is not a substitute."
         },
         "race": {
           "equation": "VDOT = (−4.60 + 0.182258v + 0.000104v²) / f(t)\nf(t) = 0.8 + 0.1894393e^(−0.012778t) + 0.2989558e^(−0.1932605t)",
-          "explanation": "v is speed in metres per minute, t is time in minutes, and f(t) is the sustainable fraction for that duration. The model estimates oxygen demand from speed and adjusts for duration to produce VDOT. Running economy and endurance affect it; it is not a direct VO2max measurement."
+          "explanation": "v is speed in metres per minute, t is time in minutes, and f(t) is the sustainable fraction for that duration. The model estimates oxygen demand from speed and adjusts for duration to produce VDOT. Running economy and endurance affect it; it is not a direct VO2 max measurement."
+        },
+        "cycling": {
+          "equation": "VO2 max = (10.8 × W / kg) + 7",
+          "explanation": "W is 5-minute maximal aerobic power (MAP) in watts and kg is body mass in kilograms. For example, (10.8 × 300 / 70) + 7 = 53.3 ml/kg/min. Use a 5-minute all-out effort rather than 20-minute or 60-minute FTP, and keep the same calibrated power meter when retesting."
         }
       },
       "relatedDescriptions": {
@@ -6785,7 +6824,7 @@
       },
       "education": {
         "navigation": {
-          "whatIs": "What is VO2max?",
+          "whatIs": "What is VO2 max?",
           "why": "Why it matters",
           "accuracy": "Accuracy",
           "improve": "How to improve",
@@ -6794,16 +6833,16 @@
           "differences": "Why results differ"
         },
         "definition": {
-          "title": "What is VO2max?",
-          "answer": "VO2max, or maximal oxygen uptake, is the highest rate at which your body can take in and use oxygen during intense exercise. It describes your aerobic capacity. It is usually expressed in millilitres of oxygen per kilogram of body weight per minute (ml/kg/min). This calculator estimates it from a field test, heart rate, or running performance.",
-          "oxygen": "Your lungs bring in oxygen, your heart and blood vessels deliver it, and your working muscles use it to release energy. VO2max reflects the combined capacity of that system. A laboratory exercise test measures oxygen uptake from the air you breathe; a calculator infers it from other measurements.",
-          "units": "A value of 40 ml/kg/min means 40 millilitres of oxygen per kilogram per minute at maximal effort. For someone weighing 70 kg, that corresponds to 2.8 litres per minute. Relative VO2max accounts for body mass, so a change in weight can change the number even if absolute oxygen uptake stays the same."
+          "title": "What is VO2 max?",
+          "answer": "VO2 max, or maximal oxygen uptake, is the highest rate at which your body can take in and use oxygen during intense exercise. It describes your aerobic capacity. It is usually expressed in millilitres of oxygen per kilogram of body weight per minute (ml/kg/min). This calculator estimates it from a field test, heart rate, or running performance.",
+          "oxygen": "Your lungs bring in oxygen, your heart and blood vessels deliver it, and your working muscles use it to release energy. VO2 max reflects the combined capacity of that system. A laboratory exercise test measures oxygen uptake from the air you breathe; a calculator infers it from other measurements.",
+          "units": "A value of 40 ml/kg/min means 40 millilitres of oxygen per kilogram per minute at maximal effort. For someone weighing 70 kg, that corresponds to 2.8 litres per minute. Relative VO2 max accounts for body mass, so a change in weight can change the number even if absolute oxygen uptake stays the same."
         },
         "importance": {
-          "title": "Why does VO2max matter?",
+          "title": "Why does VO2 max matter?",
           "endurance": {
             "title": "Understand aerobic capacity",
-            "text": "Running, cycling, and other endurance sports rely on a sustained supply of oxygen. A higher VO2max raises the ceiling for aerobic energy production. How much of that capacity you can sustain also depends on your threshold, movement economy, and endurance."
+            "text": "Running, cycling, and other endurance sports rely on a sustained supply of oxygen. A higher VO2 max raises the ceiling for aerobic energy production. How much of that capacity you can sustain also depends on your threshold, movement economy, and endurance."
           },
           "progress": {
             "title": "Put progress in context",
@@ -6811,23 +6850,23 @@
           },
           "context": {
             "title": "Keep the score in perspective",
-            "text": "VO2max is one part of cardiorespiratory fitness. It does not describe every aspect of fitness, determine your next race time, or establish whether you are healthy. This field estimate provides training context; clinical assessment needs more information."
+            "text": "VO2 max is one part of cardiorespiratory fitness. It does not describe every aspect of fitness, determine your next race time, or establish whether you are healthy. This field estimate provides training context; clinical assessment needs more information."
           }
         },
         "interpretation": {
-          "title": "What is a good VO2max for my age?",
+          "title": "What is a good VO2 max for my age? (Chart & norms)",
           "example": "For example, 45 ml/kg/min falls in the good band for a man aged 30–39 in this reference table; the very good band starts at 48.3. This is a comparison with age- and sex-based reference values, not an exact percentile or a ranking of people using this calculator.",
           "factors": "Age, sex, training history, body mass, and the type of exercise all affect interpretation. A reference band is a starting point, not a personal target. To assess your own progress, compare the same method under similar conditions and keep the underlying test record."
         },
         "calculation": "Field-test equations relate a measured performance to oxygen uptake observed in a study population. The Cooper test uses 12-minute distance; Rockport combines walk time, finishing heart rate, weight, age, and sex. Heart-rate ratios and race results use different models. Choose the method that matches your record rather than the one that produces the highest score.",
         "accuracy": {
-          "title": "How accurate is a VO2max calculator?",
+          "title": "How accurate is a VO2 max calculator?",
           "intro": "A calculator gives an indirect estimate, not a measurement of the oxygen you actually consume. Its usefulness depends on the chosen model, how closely you follow its protocol, and how well the study population represents you. There is no single error percentage that applies to all methods and people.",
           "population": "For example, the original Rockport study involved healthy adults aged 30–69, while the heart-rate-ratio study involved well-trained men. Using an equation outside its original population adds uncertainty. Estimated maximum heart rate, inaccurate distance, or a different beep-test protocol can introduce further error.",
-          "vdot": "VO2max and VDOT also answer different questions. Laboratory VO2max measures oxygen uptake; VDOT describes running performance and also reflects economy and endurance. The race option here returns that performance-based score. Use a recent race result in the dedicated VDOT calculator when you want training paces and equivalent performances."
+          "vdot": "VO2 max and VDOT also answer different questions. Laboratory VO2 max measures oxygen uptake; VDOT describes running performance and also reflects economy and endurance. The race option here returns that performance-based score. Use a recent race result in the dedicated VDOT calculator when you want training paces and equivalent performances."
         },
         "improvement": {
-          "title": "How can I improve my VO2max?",
+          "title": "How can I improve my VO2 max?",
           "intro": "Aerobic fitness responds to regular training, but the size and pace of improvement vary. Build from your current ability and use a routine you can sustain rather than chasing a particular calculator result.",
           "consistency": {
             "title": "Build a consistent aerobic routine",
@@ -6835,7 +6874,7 @@
           },
           "intensity": {
             "title": "Add harder sessions when you are ready",
-            "text": "Aerobic interval training can improve VO2max. When you are ready for harder exercise, controlled work periods with recovery can provide a targeted stimulus. The interval research below supports this approach; it does not establish one ideal workout for everyone."
+            "text": "Aerobic interval training can improve VO2 max. When you are ready for harder exercise, controlled work periods with recovery can provide a targeted stimulus. The interval research below supports this approach; it does not establish one ideal workout for everyone."
           },
           "recovery": {
             "title": "Allow recovery and compare like with like",
@@ -6856,11 +6895,12 @@
             "beep": "Original one-minute 20 m protocol and age equation, including the adult convention of holding age at 18.",
             "garmin": "Manufacturer guidance on running and cycling estimates and the activity data they require.",
             "apple": "Manufacturer guidance on cardio fitness estimates and supported outdoor workouts.",
-            "trainingDefinitions": "Jack Daniels explains the purpose and intensity of easy, threshold, and interval running."
+            "trainingDefinitions": "Jack Daniels explains the purpose and intensity of easy, threshold, and interval running.",
+            "acsm": "Standard leg ergometry metabolic equation relating cycling power-to-weight ratio to oxygen uptake."
           }
         },
         "testing": {
-          "title": "How can I estimate VO2max without a lab test?",
+          "title": "How to calculate and measure VO2 max at home",
           "labels": {
             "setup": "Prepare",
             "record": "What to enter",
@@ -6915,23 +6955,33 @@
             ],
             "record": "The race option returns a Daniels / Gilbert VDOT performance score. Use the dedicated VDOT calculator for training paces and equivalent race performances.",
             "mistake": "Treating an easy training run as a maximal performance, or interpreting VDOT as a direct measurement of oxygen uptake."
+          },
+          "cycling": {
+            "setup": "A calibrated bike power meter or smart trainer, a recent body weight measurement, and a flat road or steady indoor session. Use this maximal test only if hard cycling is appropriate for you.",
+            "steps": [
+              "Warm up for 15–20 minutes including a few short efforts, then recover for 5 minutes at easy spinning.",
+              "Ride as hard as you can sustain evenly for 5 minutes and record your average power in watts.",
+              "Weigh yourself in consistent conditions and enter both average watts and body weight."
+            ],
+            "record": "Choose Cycling and enter your 5-minute average power (W) and body weight. Age and sex select the reference band; they do not change the ACSM power equation.",
+            "mistake": "Entering 20-minute or 60-minute FTP instead of 5-minute maximal aerobic power, or comparing readings from two uncalibrated trainers."
           }
         },
         "differences": {
-          "title": "Why do my VO2max results differ?",
+          "title": "Why do my VO2 max results differ?",
           "intro": "First compare the method and the original record, then consider whether your fitness has changed. Identical units do not make every estimate interchangeable.",
           "sources": "For device-specific inputs and supported activities, see the manufacturer explanations.",
           "faq": [
             {
               "question": "Why is this different from Garmin or Apple Watch?",
-              "answer": "A watch estimates VO2max from selected activity and sensor data using its own model. Garmin distinguishes running and cycling estimates; Apple uses eligible outdoor walking, running, and hiking workouts. This calculator instead uses the particular field-test or heart-rate equation you select.\n\nCheck the sport, profile information, heart-rate data, and test conditions before comparing values. Follow a consistent source over time rather than averaging unrelated estimates."
+              "answer": "A watch estimates VO2 max from selected activity and sensor data using its own model. Garmin distinguishes running and cycling estimates; Apple uses eligible outdoor walking, running, and hiking workouts. This calculator instead uses the particular field-test or heart-rate equation you select.\n\nCheck the sport, profile information, heart-rate data, and test conditions before comparing values. Follow a consistent source over time rather than averaging unrelated estimates."
             },
             {
               "question": "Why do two calculators disagree on the same test?",
               "answer": "They may use different equations, maximum-heart-rate predictions, units, or test protocols. Beep tests are especially sensitive to the speed schedule and interpretation of level and shuttle scores.\n\nCompare the formula, input definitions, and protocol before comparing the final number. Re-enter the same original record with the same units. A large gap is a reason to check those assumptions, not to choose whichever result is higher."
             },
             {
-              "question": "Why am I faster when my VO2max score is unchanged or lower?",
+              "question": "Why am I faster when my VO2 max score is unchanged or lower?",
               "answer": "Running performance also depends on economy, sustainable intensity, pacing, and endurance. Your pace can improve without an equally large change in oxygen-uptake capacity. A VDOT score and a watch estimate also respond to different inputs.\n\nReview several comparable sessions and recent test records. Heat, fatigue, terrain, and heart-rate measurement can affect an estimate; one result alone does not establish a lasting change in fitness."
             },
             {
@@ -6941,8 +6991,8 @@
           ]
         },
         "training": {
-          "title": "How does VO2max relate to different training sessions?",
-          "intro": "These running examples show what each session is for. Choose the amount of work for your current training base. A VO2max number alone does not specify a safe pace or a complete training plan.",
+          "title": "How does VO2 max relate to different training sessions?",
+          "intro": "These running examples show what each session is for. Choose the amount of work for your current training base. A VO2 max number alone does not specify a safe pace or a complete training plan.",
           "headers": {
             "type": "Session",
             "purpose": "What it helps with and who it suits",
@@ -6963,7 +7013,7 @@
               "intensity": "Use a recent VDOT threshold pace or a measured threshold reference; avoid turning it into a race."
             },
             "interval": {
-              "type": "VO2max intervals",
+              "type": "VO2 max intervals",
               "purpose": "Target aerobic power in runners with an established base who are ready for hard sessions.",
               "example": "4 × 4 minutes hard, with 3 minutes of easy active recovery between work bouts.",
               "intensity": "Hard but repeatable. Set effort using a suitable training reference; do not sprint to chase a heart-rate target."
@@ -7022,7 +7072,7 @@
         "submax": "This option avoids an all-out effort."
       },
       "methods": {
-        "tablist": "VO2max method",
+        "tablist": "VO2 Max method",
         "cooper": {
           "tab": "Cooper",
           "intro": "Use the distance from a 12-minute run. A track or measured course makes it easier to compare tests than GPS alone.",
@@ -7113,6 +7163,23 @@
           "errors": {
             "time": "Enter a plausible finish time for that distance."
           }
+        },
+        "cycling": {
+          "tab": "Cycling",
+          "intro": "Use a 5-minute maximal aerobic power (MAP) effort from a power meter or smart trainer, plus body weight.",
+          "inputs": {
+            "power": {
+              "label": "5-minute max power",
+              "help": "For example, 300 W at 70 kg estimates 53.3 ml/kg/min."
+            },
+            "weight": {
+              "label": "Body weight"
+            }
+          },
+          "errors": {
+            "power": "Enter a 5-minute power value from 50 to 1,000 W.",
+            "weight": "Enter your weight in the selected unit."
+          }
         }
       },
       "scorecard": {
@@ -7120,7 +7187,7 @@
         "sexMale": "man",
         "sexFemale": "woman",
         "brand": "Trainingload.ai",
-        "valueLabel": "Estimated VO2max",
+        "valueLabel": "Estimated VO2 max",
         "unit": "ml/kg/min",
         "empty": "Enter your data and select Calculate. Your result will appear here.",
         "line": "{level} for a {age}-year-old {sex} ({band}). {description}",
@@ -7141,14 +7208,15 @@
           "beepShuttle": "Level {level}, shuttle {shuttle} · about {speed} km/h",
           "restingEstimated": "Resting HR {resting} bpm · max HR {max} (220 − age)",
           "restingEntered": "Resting HR {resting} bpm · max HR {max}",
-          "race": "{event} in {time}"
+          "race": "{event} in {time}",
+          "cycling": "{power} W (5-min MAP) · {weight} kg"
         },
         "profile": "Age {age} · {sex} · {band}",
         "source": "Reference thresholds:",
         "ageLimit": "The reference table covers ages 20–79. Your age uses the nearest end group as a rough guide.",
         "raceValueLabel": "Running performance · VDOT",
         "evidence": "How this was calculated",
-        "raceNote": "The race method returns VDOT, a running performance index. The bands are a numerical comparison, not a measured VO2max classification.",
+        "raceNote": "The race method returns VDOT, a running performance index. The bands are a numerical comparison, not a measured VO2 max classification.",
         "referenceNote": "Reference ages: 20–79. Values are displayed to one decimal place. See the source below; use only as a rough guide outside these ages."
       },
       "fitnessLevel": {
@@ -7176,16 +7244,17 @@
         }
       },
       "panel": {
-        "title": "VO2max Calculator",
+        "title": "VO2 Max Calculator",
         "lead": "Choose a method that matches your record, then enter your data.",
         "note": "Already have a record? You can use it here. Note the effort and conditions so your next comparison is more useful."
       },
       "calculation": {
-        "cooper": "VO2max = (D − 504.9) / 44.73",
-        "rockport": "VO2max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
-        "beep": "VO2max = 31.025 + 3.238v − 3.248A + 0.1536Av",
-        "restingHr": "VO2max ≈ 15.3 × HRmax / HRrest",
-        "race": "Daniels / Gilbert · VDOT"
+        "cooper": "VO2 max = (D − 504.9) / 44.73",
+        "rockport": "VO2 max = 132.853 − 0.0769W − 0.3877A + 6.315S − 3.2649T − 0.1565HR",
+        "beep": "VO2 max = 31.025 + 3.238v − 3.248A + 0.1536Av",
+        "restingHr": "VO2 max ≈ 15.3 × HRmax / HRrest",
+        "race": "Daniels / Gilbert · VDOT",
+        "cycling": "VO2 max = (10.8 × W / kg) + 7"
       },
       "units": {
         "label": "Units",

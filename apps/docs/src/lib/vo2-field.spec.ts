@@ -6,6 +6,7 @@ import {
   calculateVo2,
   cooperVo2maxFromDistanceMeters,
   createVo2Draft,
+  cyclingVo2max,
   raceVo2max,
   restingHrVo2max,
   rockportVo2max,
@@ -20,6 +21,7 @@ describe("vo2 field formulas", () => {
     expect(round1(beepVo2maxFromLevel(10, 30).speedKmh)).toBe(13);
     expect(round1(restingHrVo2max(60, 190))).toBe(48.5);
     expect(round1(raceVo2max({ distanceM: 5000, timeMin: 20 }))).toBe(49.8);
+    expect(round1(cyclingVo2max({ powerW: 300, weightKg: 70 }))).toBe(53.3);
     expect(
       round1(
         rockportVo2max({
@@ -121,7 +123,14 @@ describe("vo2 field formulas", () => {
 });
 
 describe("VO2 scorecard share restoration", () => {
-  it.each(["cooper", "rockport", "beep", "restingHr", "race"] as const)(
+  it.each([
+    "cooper",
+    "rockport",
+    "beep",
+    "restingHr",
+    "race",
+    "cycling",
+  ] as const)(
     "restores the %s inputs and result before rendering",
     (method) => {
       const draft = {
