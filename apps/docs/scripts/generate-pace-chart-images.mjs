@@ -335,6 +335,140 @@ if (process.argv.includes("--what-to-eat")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--quick-cards")) {
+  const { PACE_CHART_CONFIGS, buildRaceChartRows } =
+    await import("../src/lib/pace-charts.ts");
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const specs = [
+    {
+      slug: "5k",
+      title: "5K PACE CHART",
+      subtitle: "5 KM = 3.11 MILES  ·  MIN/MILE & MIN/KM SPLITS",
+      splitColLabel: "3K SPLIT",
+      splitIndex: 2,
+      timesSec: [18 * 60, 20 * 60, 22 * 60, 25 * 60, 28 * 60, 30 * 60],
+      highlights: new Set([20 * 60, 25 * 60, 30 * 60]),
+      footerCta: "Full 14:00–45:00 chart & free pace band →",
+    },
+    {
+      slug: "10k",
+      title: "10K PACE CHART",
+      subtitle: "10 KM = 6.21 MILES  ·  MIN/MILE & MIN/KM SPLITS",
+      splitColLabel: "5K SPLIT",
+      splitIndex: 1,
+      timesSec: [35 * 60, 40 * 60, 45 * 60, 50 * 60, 55 * 60, 60 * 60],
+      highlights: new Set([40 * 60, 50 * 60, 60 * 60]),
+      footerCta: "Full 30:00–1:20:00 chart & free pace band →",
+    },
+    {
+      slug: "15k",
+      title: "15K PACE CHART",
+      subtitle: "15 KM = 9.32 MILES  ·  MIN/MILE & MIN/KM SPLITS",
+      splitColLabel: "10K SPLIT",
+      splitIndex: 1,
+      timesSec: [60 * 60, 65 * 60, 75 * 60, 80 * 60, 90 * 60, 105 * 60],
+      highlights: new Set([60 * 60, 75 * 60, 90 * 60]),
+      footerCta: "Full 45:00–2:15:00 chart & free pace band →",
+    },
+    {
+      slug: "10-miles",
+      title: "10 MILE PACE CHART",
+      subtitle: "10 MILES = 16.09 KM  ·  MIN/MILE & MIN/KM SPLITS",
+      splitColLabel: "5-MILE",
+      splitIndex: 0,
+      timesSec: [60 * 60, 70 * 60, 80 * 60, 90 * 60, 100 * 60, 110 * 60],
+      highlights: new Set([60 * 60, 80 * 60, 100 * 60]),
+      footerCta: "Full 50:00–2:30:00 chart & free pace band →",
+    },
+    {
+      slug: "half-marathon",
+      title: "HALF MARATHON",
+      subtitle: "21.1 KM = 13.1 MILES  ·  PACE CHART (MILE & KM)",
+      splitColLabel: "10K SPLIT",
+      splitIndex: 1,
+      timesSec: [90 * 60, 100 * 60, 105 * 60, 110 * 60, 120 * 60, 135 * 60],
+      highlights: new Set([90 * 60, 105 * 60, 120 * 60]),
+      footerCta: "Full 1:10–3:15 chart & free pace band →",
+    },
+    {
+      slug: "marathon",
+      title: "MARATHON PACE",
+      subtitle: "42.2 KM = 26.2 MILES  ·  MIN/MILE & MIN/KM SPLITS",
+      splitColLabel: "HALF SPLIT",
+      splitIndex: 1,
+      timesSec: [175 * 60, 180 * 60, 195 * 60, 210 * 60, 240 * 60, 270 * 60],
+      highlights: new Set([180 * 60, 210 * 60, 240 * 60]),
+      footerCta: "Full 2:30–5:45 chart & free pace band →",
+    },
+  ];
+
+  for (const spec of specs) {
+    const cfg = PACE_CHART_CONFIGS[spec.slug];
+    const allRows = buildRaceChartRows(spec.slug);
+    const bySec = new Map(allRows.map((r) => [r.timeSec, r]));
+    const picked = spec.timesSec.map((sec) => {
+      const found = bySec.get(sec);
+      if (found) return found;
+      const secPerKm = sec / cfg.distanceKm;
+      return {
+        timeSec: sec,
+        finishTime: formatClock(sec),
+        pacePerMile: formatPace(secPerKm * KM_PER_MILE),
+        pacePerKm: formatPace(secPerKm),
+        splits: cfg.splitCheckpointsKm.map((cp) => formatClock(secPerKm * cp.km)),
+      };
+    });
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none">
+      <rect width="1200" height="800" fill="#09090B"/>
+      <rect x="1" y="1" width="1198" height="798" stroke="#27272A" stroke-width="2"/>
+      <rect width="1200" height="10" fill="#10B981"/>
+      <text x="52" y="102" font-family="${sans}" font-size="80" font-weight="900" letter-spacing="-2.4" fill="#FFFFFF">${escapeXml(spec.title)}</text>
+      <text x="54" y="148" font-family="${sans}" font-size="25" font-weight="600" fill="#34D399">${escapeXml(spec.subtitle)}</text>
+      <g transform="translate(900 48) scale(0.4)">
+        <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#FFFFFF"/>
+        <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#FFFFFF"/>
+      </g>
+      <text x="1148" y="78" text-anchor="end" font-family="${sans}" font-size="24" font-weight="800" fill="#FFFFFF">TrainingLoad.ai</text>
+
+      <rect x="48" y="182" width="1104" height="546" rx="16" fill="#18181B" stroke="#27272A" stroke-width="2"/>
+      <rect x="48" y="182" width="1104" height="62" rx="16" fill="#27272A"/>
+      <rect x="48" y="220" width="1104" height="24" fill="#27272A"/>
+      <text x="92" y="222" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">FINISH</text>
+      <text x="520" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">MIN / MILE</text>
+      <text x="820" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">MIN / KM</text>
+      <text x="1108" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">${escapeXml(spec.splitColLabel)}</text>
+
+      ${picked
+        .map((row, idx) => {
+          const y = 248 + idx * 79;
+          const isHl = spec.highlights.has(row.timeSec);
+          const splitVal = row.splits[spec.splitIndex] ?? row.splits[0] ?? "—";
+          return `
+            ${idx > 0 ? `<line x1="48" y1="${y}" x2="1152" y2="${y}" stroke="#27272A" stroke-width="1.5"/>` : ""}
+            ${isHl ? `<rect x="48" y="${y}" width="1104" height="79" fill="#10B981" fill-opacity="0.11"/>` : ""}
+            ${isHl ? `<rect x="48" y="${y}" width="8" height="79" fill="#10B981"/>` : ""}
+            <text x="92" y="${y + 52}" font-family="${mono}" font-size="38" font-weight="900" fill="${isHl ? "#34D399" : "#FFFFFF"}">${escapeXml(row.finishTime)}</text>
+            <text x="520" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="38" font-weight="800" fill="#FFFFFF">${escapeXml(row.pacePerMile)}</text>
+            <text x="820" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="38" font-weight="800" fill="#FFFFFF">${escapeXml(row.pacePerKm)}</text>
+            <text x="1108" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="34" font-weight="600" fill="#A1A1AA">${escapeXml(splitVal)}</text>
+          `;
+        })
+        .join("")}
+
+      <text x="52" y="772" font-family="${sans}" font-size="20" font-weight="700" fill="#E4E4E7">trainingload.ai/pace-charts/${escapeXml(spec.slug)}</text>
+      <text x="1148" y="772" text-anchor="end" font-family="${sans}" font-size="20" font-weight="600" fill="#A1A1AA">${escapeXml(spec.footerCta)}</text>
+    </svg>`;
+
+    await writePng(`${spec.slug}-pace-chart-quick.png`, svg);
+  }
+  process.exit(0);
+}
+
 if (process.argv.includes("--conversion")) {
   const { buildPrintableConversionRows } =
     await import("../src/lib/pace-conversion.ts");

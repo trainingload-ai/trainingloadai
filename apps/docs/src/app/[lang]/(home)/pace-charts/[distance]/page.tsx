@@ -57,7 +57,7 @@ export async function generateMetadata({
       ? "/og/15k-pace-chart.png"
       : distance === "10-miles"
         ? "/og/10-mile-pace-chart.png"
-        : cfg.pngMiles
+        : cfg.pngQuick
   }`;
   const seo = optimizeSeoText({
     locale: "en",
@@ -117,6 +117,7 @@ export default async function RacePaceChartPage({
       name: cfg.h1,
       description: cfg.metadata.description,
       lang,
+      primaryImageUrl: `${siteUrl}${cfg.pngQuick}`,
     }),
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
@@ -203,6 +204,7 @@ export default async function RacePaceChartPage({
             distanceKm={cfg.distanceKm}
             splitHeaders={cfg.splitCheckpointsKm.map((cp) => cp.label)}
             rows={rows}
+            pngQuick={cfg.pngQuick}
             pngMiles={cfg.pngMiles}
             pngKm={cfg.pngKm}
             defaultCustomHours={cfg.defaultCustomHours}

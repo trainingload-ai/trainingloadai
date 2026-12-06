@@ -45,6 +45,7 @@ export type PaceChartConfig = {
   splitCheckpointsKm: readonly { label: string; km: number }[];
   goalTimesSec: readonly number[];
   highlightMap: Readonly<Record<number, string>>;
+  pngQuick: string;
   pngMiles: string;
   pngKm: string;
   relatedPlanHref: string;
@@ -97,6 +98,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [25 * 60]: "Sub-25",
       [30 * 60]: "Sub-30",
     },
+    pngQuick: "/images/charts/5k-pace-chart-quick.png",
     pngMiles: "/images/charts/5k-pace-chart-miles.png",
     pngKm: "/images/charts/5k-pace-chart-km.png",
     relatedPlanHref: "/5k-training-plan",
@@ -171,6 +173,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [50 * 60]: "Sub-50",
       [60 * 60]: "Sub-60",
     },
+    pngQuick: "/images/charts/10k-pace-chart-quick.png",
     pngMiles: "/images/charts/10k-pace-chart-miles.png",
     pngKm: "/images/charts/10k-pace-chart-km.png",
     relatedPlanHref: "/10k-training-plan",
@@ -245,6 +248,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [4500]: "1:15 goal",
       [5400]: "1:30 goal",
     },
+    pngQuick: "/images/charts/15k-pace-chart-quick.png",
     pngMiles: "/images/charts/15k-pace-chart-miles-km.png",
     pngKm: "/images/charts/15k-pace-chart-miles-km.png",
     relatedPlanHref: "/half-marathon-training-plan",
@@ -320,6 +324,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [90 * 60]: "Sub-90 · 9:00/mi",
       [100 * 60]: "1:40 · 10:00/mi",
     },
+    pngQuick: "/images/charts/10-miles-pace-chart-quick.png",
     pngMiles: "/images/charts/10-mile-pace-chart-miles-km.png",
     pngKm: "/images/charts/10-mile-pace-chart-miles-km.png",
     relatedPlanHref: "/half-marathon-training-plan",
@@ -397,6 +402,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [135 * 60]: "Sub-2:15",
       [150 * 60]: "Sub-2:30",
     },
+    pngQuick: "/images/charts/half-marathon-pace-chart-quick.png",
     pngMiles: "/images/charts/half-marathon-pace-chart-miles.png",
     pngKm: "/images/charts/half-marathon-pace-chart-km.png",
     relatedPlanHref: "/half-marathon-training-plan",
@@ -474,6 +480,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [270 * 60]: "4:30",
       [300 * 60]: "Sub-5",
     },
+    pngQuick: "/images/charts/marathon-pace-chart-quick.png",
     pngMiles: "/images/charts/marathon-pace-chart-miles.png",
     pngKm: "/images/charts/marathon-pace-chart-km.png",
     relatedPlanHref: "/marathon-training-plan",

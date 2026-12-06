@@ -30,6 +30,7 @@ export function RacePaceChartClient({
   distanceKm,
   splitHeaders,
   rows,
+  pngQuick,
   pngMiles,
   pngKm,
   defaultCustomHours,
@@ -40,6 +41,7 @@ export function RacePaceChartClient({
   distanceKm: number;
   splitHeaders: readonly string[];
   rows: readonly PaceChartRow[];
+  pngQuick: string;
   pngMiles: string;
   pngKm: string;
   defaultCustomHours: string;
@@ -478,6 +480,39 @@ export function RacePaceChartClient({
         <h2 className={styles.sectionTitle}>
           Printable {raceTitle} Pace Charts (PNG & PDF)
         </h2>
+        <div className={`${styles.singleChart} mb-5`}>
+          <figure className={styles.pngCard}>
+            <Image
+              src={pngQuick}
+              alt={`${raceTitle} pace chart quick reference in min/mile and min/km`}
+              width={1200}
+              height={800}
+              unoptimized
+              className={styles.pngImg}
+            />
+            <div className={styles.pngActions}>
+              <figcaption className={styles.sectionLead}>
+                {raceTitle} Pace Chart — Quick-Reference Milestone Card (Miles &amp; KM)
+              </figcaption>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={pngQuick}
+                      download={`${slug}-pace-chart-quick.png`}
+                    />
+                  }
+                >
+                  <Download className="size-4 shrink-0" aria-hidden />
+                  PNG
+                </Button>
+              </div>
+            </div>
+          </figure>
+        </div>
         <div className={isExtendedChart ? styles.singleChart : styles.pngGrid}>
           {(isExtendedChart
             ? [
