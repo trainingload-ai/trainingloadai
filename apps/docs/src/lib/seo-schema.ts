@@ -129,6 +129,7 @@ export function webPageSchema({
   lang,
   type = "WebPage",
   mainEntityId,
+  primaryImageUrl,
 }: {
   id: string;
   url: string;
@@ -137,6 +138,7 @@ export function webPageSchema({
   lang: string;
   type?: "WebPage" | "CollectionPage";
   mainEntityId?: string;
+  primaryImageUrl?: string;
 }) {
   return {
     "@type": type,
@@ -146,6 +148,14 @@ export function webPageSchema({
     description,
     inLanguage: schemaLanguage(lang),
     ...(mainEntityId ? { mainEntity: { "@id": mainEntityId } } : {}),
+    ...(primaryImageUrl
+      ? {
+          primaryImageOfPage: {
+            "@type": "ImageObject",
+            url: primaryImageUrl,
+          },
+        }
+      : {}),
   };
 }
 

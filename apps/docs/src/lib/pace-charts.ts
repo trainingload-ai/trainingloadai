@@ -1,4 +1,5 @@
 import {
+  KM_PER_MILE,
   RACE_DISTANCES_KM,
   formatClock,
   formatPaceClock,
@@ -6,7 +7,13 @@ import {
   type RacePreset,
 } from "./running-pace.ts";
 
-export type PaceChartSlug = "5k" | "10k" | "15k" | "half-marathon" | "marathon";
+export type PaceChartSlug =
+  | "5k"
+  | "10k"
+  | "15k"
+  | "10-miles"
+  | "half-marathon"
+  | "marathon";
 
 export type PaceChartRow = {
   id: string;
@@ -38,6 +45,7 @@ export type PaceChartConfig = {
   splitCheckpointsKm: readonly { label: string; km: number }[];
   goalTimesSec: readonly number[];
   highlightMap: Readonly<Record<number, string>>;
+  pngQuick: string;
   pngMiles: string;
   pngKm: string;
   relatedPlanHref: string;
@@ -90,11 +98,12 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [25 * 60]: "Sub-25",
       [30 * 60]: "Sub-30",
     },
+    pngQuick: "/images/charts/5k-pace-chart-quick.png",
     pngMiles: "/images/charts/5k-pace-chart-miles.png",
     pngKm: "/images/charts/5k-pace-chart-km.png",
     relatedPlanHref: "/5k-training-plan",
     relatedPlanLabelEn: "5K training plan",
-    siblingSlugs: ["10k", "half-marathon", "marathon"],
+    siblingSlugs: ["10k", "10-miles", "half-marathon", "marathon"],
     metadata: {
       title: "5K Pace Chart (Miles & KM) — Finish Times 14 to 45 Min",
       description:
@@ -164,6 +173,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [50 * 60]: "Sub-50",
       [60 * 60]: "Sub-60",
     },
+    pngQuick: "/images/charts/10k-pace-chart-quick.png",
     pngMiles: "/images/charts/10k-pace-chart-miles.png",
     pngKm: "/images/charts/10k-pace-chart-km.png",
     relatedPlanHref: "/10k-training-plan",
@@ -238,11 +248,12 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [4500]: "1:15 goal",
       [5400]: "1:30 goal",
     },
+    pngQuick: "/images/charts/15k-pace-chart-quick.png",
     pngMiles: "/images/charts/15k-pace-chart-miles-km.png",
     pngKm: "/images/charts/15k-pace-chart-miles-km.png",
     relatedPlanHref: "/half-marathon-training-plan",
     relatedPlanLabelEn: "Half marathon training plan",
-    siblingSlugs: ["10k", "half-marathon", "marathon"],
+    siblingSlugs: ["10k", "10-miles", "half-marathon", "marathon"],
     metadata: {
       title: "15K Pace Chart (9.32 Miles) — Splits, Finish Times & PDF",
       description:
@@ -290,6 +301,86 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       },
     ],
   },
+  "10-miles": {
+    slug: "10-miles",
+    shortTitle: "10 Miles",
+    preset: null,
+    distanceKm: 10 * KM_PER_MILE,
+    distanceLabelEn: "10 Miles (16.09 km)",
+    defaultCustomHours: "1",
+    defaultCustomMinutes: "20",
+    splitCheckpointsKm: [
+      { label: "5-Mile Split", km: 5 * KM_PER_MILE },
+      { label: "10K Split", km: 10 },
+    ],
+    goalTimesSec: [
+      ...rangeSeconds(50, 100, 2),
+      ...rangeSeconds(105, 150, 5),
+    ],
+    highlightMap: {
+      [60 * 60]: "Sub-60 · 6:00/mi",
+      [70 * 60]: "Sub-70 · 7:00/mi",
+      [80 * 60]: "1:20 · 8:00/mi",
+      [90 * 60]: "Sub-90 · 9:00/mi",
+      [100 * 60]: "1:40 · 10:00/mi",
+    },
+    pngQuick: "/images/charts/10-miles-pace-chart-quick.png",
+    pngMiles: "/images/charts/10-mile-pace-chart-miles-km.png",
+    pngKm: "/images/charts/10-mile-pace-chart-miles-km.png",
+    relatedPlanHref: "/half-marathon-training-plan",
+    relatedPlanLabelEn: "Half marathon training plan",
+    siblingSlugs: ["10k", "15k", "half-marathon", "marathon"],
+    metadata: {
+      title: "10 Mile Pace Chart (16.09 km) — Splits, Finish Times & PDF",
+      description:
+        "10 miles is 16.09 km. Use our 10-mile pace chart & calculator for min/mile and min/km splits from 50:00 to 2:30:00, pace bands, and printable PDF charts.",
+      keywords: [
+        "10 mile pace chart",
+        "10 miles to km",
+        "10 mile run pace",
+        "10 mile race pace",
+        "10 minute mile pace",
+      ],
+    },
+    h1: "10 Mile Pace Chart (10 Miles = 16.09 km)",
+    subtitle:
+      "10 miles equals 16.09 kilometers (not a 10K, which is 6.21 miles). Find your goal pace from 50:00 to 2:30:00, expand per-mile or per-km splits, and print a race pace band.",
+    faqs: [
+      {
+        question: "How many kilometers is 10 miles?",
+        answer:
+          "10 miles equals 16.09344 kilometers, commonly rounded to 16.09 km. By comparison, a 10K race is 10 kilometers (6.21 miles), so a 10-mile race is roughly 61% longer than a 10K.",
+        link: {
+          label: "Looking for a 10K pace chart (6.21 mi)?",
+          href: "/pace-charts/10k",
+        },
+      },
+      {
+        question: "What is a good 10-mile run time?",
+        answer:
+          "A typical beginner finishes 10 miles in 1:30:00–1:50:00 (9:00–11:00/mile), intermediate runners often target 1:10:00–1:30:00 (7:00–9:00/mile), and competitive or elite runners finish under 55:00.",
+      },
+      {
+        question: "What pace is an 80-minute (1:20) 10-mile run?",
+        answer:
+          "An 80-minute (1:20:00) 10-mile run is exactly 8:00 min/mile or 4:58 min/km (7.50 mph / 12.07 km/h), passing the halfway 5-mile mark in 40:00 and 10K in 49:43.",
+      },
+      {
+        question: "What is a 10-minute mile pace for 10 miles?",
+        answer:
+          "Holding a 10:00 min/mile pace (6:13 min/km or 6.00 mph) for a 10-mile race gives a finish time of exactly 1:40:00, with a 5-mile split of 50:00 and a 10K split of 1:02:08.",
+      },
+      {
+        question: "How does a 10-mile race predict my half marathon time?",
+        answer:
+          "Using the Riegel formula (T2 = T1 × (21.0975 / 16.09344)^1.06), multiply your 10-mile finish time by roughly 1.333 to estimate an equivalent half marathon time. For example, a 1:20:00 10-mile race projects to roughly 1:46:40 for a half marathon.",
+        link: {
+          label: "Calculate your exact half marathon prediction",
+          href: "/race-time-predictor",
+        },
+      },
+    ],
+  },
   "half-marathon": {
     slug: "half-marathon",
     shortTitle: "Half Marathon",
@@ -311,6 +402,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [135 * 60]: "Sub-2:15",
       [150 * 60]: "Sub-2:30",
     },
+    pngQuick: "/images/charts/half-marathon-pace-chart-quick.png",
     pngMiles: "/images/charts/half-marathon-pace-chart-miles.png",
     pngKm: "/images/charts/half-marathon-pace-chart-km.png",
     relatedPlanHref: "/half-marathon-training-plan",
@@ -388,6 +480,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
       [270 * 60]: "4:30",
       [300 * 60]: "Sub-5",
     },
+    pngQuick: "/images/charts/marathon-pace-chart-quick.png",
     pngMiles: "/images/charts/marathon-pace-chart-miles.png",
     pngKm: "/images/charts/marathon-pace-chart-km.png",
     relatedPlanHref: "/marathon-training-plan",

@@ -63,8 +63,11 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/pace-charts/5k",
   "/pace-charts/10k",
   "/pace-charts/15k",
+  "/pace-charts/10-miles",
   "/pace-charts/half-marathon",
   "/pace-charts/marathon",
+  "/pace-charts/marathon/3-00",
+  "/pace-charts/marathon/3-30",
 ] as const;
 
 const allLocaleIndexedPaths = new Set<string>(ALL_LOCALE_INDEXED_PATHS);

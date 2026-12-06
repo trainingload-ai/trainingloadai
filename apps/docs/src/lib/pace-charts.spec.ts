@@ -91,6 +91,27 @@ describe("pace charts data", () => {
     });
   });
 
+  it("builds 10-mile chart rows from 50:00 to 2:30:00 with exact 8:00/mi and 10:00/mi paces", () => {
+    const rows = buildRaceChartRows("10-miles");
+    expect(rows).toHaveLength(36);
+    expect(rows[0].finishTime).toBe("50:00");
+    expect(rows.at(-1)?.finishTime).toBe("2:30:00");
+    expect(rows.find((r) => r.timeSec === 80 * 60)).toMatchObject({
+      finishTime: "1:20:00",
+      pacePerMile: "8:00",
+      pacePerKm: "4:58",
+      splits: ["40:00", "49:43"],
+      isHighlight: true,
+    });
+    expect(rows.find((r) => r.timeSec === 100 * 60)).toMatchObject({
+      finishTime: "1:40:00",
+      pacePerMile: "10:00",
+      pacePerKm: "6:13",
+      splits: ["50:00", "1:02:08"],
+      isHighlight: true,
+    });
+  });
+
   it("keeps metadata titles and descriptions within SEO display unit targets", () => {
     for (const cfg of Object.values(PACE_CHART_CONFIGS)) {
       expect(cfg.metadata.title.length).toBeGreaterThanOrEqual(50);

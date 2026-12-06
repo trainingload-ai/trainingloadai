@@ -5,6 +5,10 @@ import {
   FifteenKDetails,
   FifteenKPrintChart,
 } from "@/components/calculators/FifteenKDetails";
+import {
+  TenMileDetails,
+  TenMilePrintChart,
+} from "@/components/calculators/TenMileDetails";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -40,14 +44,21 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang, distance } = await params;
   if (!isPaceChartSlug(distance)) return {};
-  if (distance === "15k" && lang !== "en") notFound();
+  if ((distance === "15k" || distance === "10-miles") && lang !== "en")
+    notFound();
   const cfg = PACE_CHART_CONFIGS[distance];
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
   const routePath = `/pace-charts/${cfg.slug}`;
   const pageUrl = `${siteUrl}${routePath}`;
-  const ogImageUrl = `${siteUrl}${distance === "15k" ? "/og/15k-pace-chart.png" : cfg.pngMiles}`;
+  const ogImageUrl = `${siteUrl}${
+    distance === "15k"
+      ? "/og/15k-pace-chart.png"
+      : distance === "10-miles"
+        ? "/og/10-mile-pace-chart.png"
+        : cfg.pngQuick
+  }`;
   const seo = optimizeSeoText({
     locale: "en",
     context: "calculator",
@@ -87,7 +98,9 @@ export default async function RacePaceChartPage({
 }) {
   const { lang, distance } = await params;
   if (!isPaceChartSlug(distance)) notFound();
-  if (distance === "15k" && lang !== "en") notFound();
+  if ((distance === "15k" || distance === "10-miles") && lang !== "en")
+    notFound();
+  const isExtendedChart = distance === "15k" || distance === "10-miles";
   const cfg = PACE_CHART_CONFIGS[distance];
   const rows = buildRaceChartRows(cfg.slug);
   const prefix = "";
@@ -104,6 +117,7 @@ export default async function RacePaceChartPage({
       name: cfg.h1,
       description: cfg.metadata.description,
       lang,
+      primaryImageUrl: `${siteUrl}${cfg.pngQuick}`,
     }),
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
@@ -113,22 +127,27 @@ export default async function RacePaceChartPage({
         { name: cfg.h1, item: pageUrl },
       ],
     }),
-    ...(distance === "15k"
+    ...(isExtendedChart
       ? [
           webApplicationSchema({
             id: schemaId(pageUrl, "calculator"),
             url: pageUrl,
-            name: "15K pace and split calculator",
+            name:
+              distance === "10-miles"
+                ? "10-mile pace and split calculator"
+                : "15K pace and split calculator",
             description: cfg.metadata.description,
             applicationCategory: "SportsApplication",
             featureList: [
-              "Convert 15K goal time to mile and kilometer pace",
+              `Convert ${cfg.shortTitle} goal time to mile and kilometer pace`,
               "Build even or negative splits",
               "Download a chart or printable pace band",
             ],
           }),
         ]
-      : [
+      : []),
+    ...(distance !== "15k"
+      ? [
           faqPageSchema({
             id: schemaId(pageUrl, "faq"),
             mainEntity: cfg.faqs.map((item) => ({
@@ -138,7 +157,8 @@ export default async function RacePaceChartPage({
                 : item.answer,
             })),
           }),
-        ]),
+        ]
+      : []),
   ]);
 
   const relatedLinks: Array<readonly [string, string]> = [
@@ -151,14 +171,14 @@ export default async function RacePaceChartPage({
     ["/treadmill-pace-calculator", "Treadmill Pace Chart & Calculator"],
     [cfg.relatedPlanHref, cfg.relatedPlanLabelEn],
     ["/vdot-calculator", "VDOT Training Pace Calculator"],
-    ...(distance === "15k"
+    ...(isExtendedChart
       ? [["/race-time-predictor", "Race Time Predictor"] as const]
       : []),
   ];
 
   return (
     <div
-      className={`${styles.page} ${distance === "15k" ? styles.fifteenKPage : ""}`}
+      className={`${styles.page} ${isExtendedChart ? styles.fifteenKPage : ""}`}
     >
       <script
         type="application/ld+json"
@@ -184,6 +204,7 @@ export default async function RacePaceChartPage({
             distanceKm={cfg.distanceKm}
             splitHeaders={cfg.splitCheckpointsKm.map((cp) => cp.label)}
             rows={rows}
+            pngQuick={cfg.pngQuick}
             pngMiles={cfg.pngMiles}
             pngKm={cfg.pngKm}
             defaultCustomHours={cfg.defaultCustomHours}
@@ -191,6 +212,7 @@ export default async function RacePaceChartPage({
           />
 
           {distance === "15k" ? <FifteenKDetails /> : null}
+          {distance === "10-miles" ? <TenMileDetails /> : null}
 
           <section id="faq" className={styles.section}>
             <h2 className={styles.sectionTitle}>{cfg.h1} FAQ</h2>
@@ -262,6 +284,7 @@ export default async function RacePaceChartPage({
         variant="plan"
       />
       {distance === "15k" ? <FifteenKPrintChart /> : null}
+      {distance === "10-miles" ? <TenMilePrintChart /> : null}
     </div>
   );
 }
