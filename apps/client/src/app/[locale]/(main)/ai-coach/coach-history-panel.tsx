@@ -393,14 +393,14 @@ function CoachMobileHistoryPanel({
 
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-2 py-2"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain py-2"
       >
         {historyQuery.isPending ? (
           <div className="flex justify-center py-10 text-muted-foreground">
             <LoaderCircle className="h-5 w-5 animate-spin" />
           </div>
         ) : sessions.length === 0 ? (
-          <p className="rounded-surface border border-dashed border-border/70 bg-muted/25 px-3 py-8 text-center text-sm text-muted-foreground">
+          <p className="px-3 py-6 text-sm text-muted-foreground">
             {t("empty")}
           </p>
         ) : (
@@ -416,7 +416,7 @@ function CoachMobileHistoryPanel({
                 return (
                   <div
                     key={row.key}
-                    className="absolute left-0 top-0 w-full px-2 pb-1 pt-3"
+                    className="absolute left-0 top-0 w-full px-3 pb-1 pt-3"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
                     <div className="text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
@@ -484,7 +484,7 @@ export function CoachHistoryMobileSheet({
   };
 
   return (
-    <MobileSidePage open={open} onOpenChange={onOpenChange} title={t("title")}>
+    <MobileSidePage open={open} onOpenChange={onOpenChange} title={t("title")} contentClassName="p-0">
       <CoachMobileHistoryPanel
         activeSid={activeSid}
         onSelectSession={handleSelect}

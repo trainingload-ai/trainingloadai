@@ -4472,7 +4472,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
-          "line": 133
+          "line": 139
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/dev-activity-feed-fixture.ts",

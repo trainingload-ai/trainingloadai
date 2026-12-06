@@ -142,6 +142,7 @@ export function CalendarCreateWorkoutSheet({
     <WorkoutEditorSheet
       open={open}
       inline={inline}
+      mobilePlanLayout
       onOpenChange={onOpenChange}
       title={t("title")}
       resetKey={scheduledDate}

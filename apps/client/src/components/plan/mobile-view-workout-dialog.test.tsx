@@ -9,17 +9,23 @@ vi.mock("next-intl", () => ({
       values ? `${key} ${Object.values(values).join(" ")}` : key,
 }));
 
-vi.mock("@/components/plan/plan-workout-activity-link-control", () => ({
-  PlanWorkoutActivityLinkControl: ({
-    mobileAction,
-  }: {
-    mobileAction?: boolean;
-  }) => (
-    <button type="button">
-      {mobileAction ? "linkActivityAction" : "link"}
-    </button>
-  ),
-}));
+vi.mock(
+  "@/components/plan/plan-workout-activity-link-control",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("@/components/plan/plan-workout-activity-link-control")
+    >()),
+    PlanWorkoutActivityLinkControl: ({
+      mobileAction,
+    }: {
+      mobileAction?: boolean;
+    }) => (
+      <button type="button">
+        {mobileAction ? "linkActivityAction" : "link"}
+      </button>
+    ),
+  }),
+);
 
 const workout: PlanWorkout = {
   id: "workout-1",

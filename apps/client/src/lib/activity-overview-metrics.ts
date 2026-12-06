@@ -6,6 +6,7 @@ export type ActivityOverviewSportType =
   | SportType.CYCLING
   | SportType.SWIM
   | SportType.STRETCHING
+  | SportType.STRENGTH
   | SportType.UNKNOWN;
 
 export type ActivityOverviewMetricId =
@@ -45,6 +46,7 @@ const COMMON_SPORTS = [
   SportType.CYCLING,
   SportType.SWIM,
   SportType.STRETCHING,
+  SportType.STRENGTH,
   SportType.UNKNOWN,
 ];
 
@@ -204,6 +206,7 @@ const DEFAULT_ACTIVITY_OVERVIEW_METRIC_IDS: Record<
   ],
   [SportType.SWIM]: ["distance", "heartRate", "cadence", "temperature"],
   [SportType.STRETCHING]: ["heartRate"],
+  [SportType.STRENGTH]: ["heartRate"],
   [SportType.UNKNOWN]: ["speed", "distance", "altitude", "heartRate"],
 };
 
@@ -214,6 +217,7 @@ export function normalizeActivityOverviewSportType(
   if (sportType === SportType.CYCLING) return SportType.CYCLING;
   if (sportType === SportType.SWIM) return SportType.SWIM;
   if (sportType === SportType.STRETCHING) return SportType.STRETCHING;
+  if (sportType === SportType.STRENGTH) return SportType.STRENGTH;
   return SportType.UNKNOWN;
 }
 

@@ -1,5 +1,6 @@
 import { AthleteStateUpdatesModule } from '@/athlete-state/updates/athlete-state-updates.module';
 import { Module } from '@nestjs/common';
+import { StrengthExerciseLibraryModule } from './strength-exercise-library/strength-exercise-library.module';
 import { UsersController } from './user.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { UserService } from './user.service';
@@ -28,6 +29,7 @@ import { RoutesDataModule } from '../../routes/routes-data.module';
     SyncModule,
     ImportingJobModule,
     UserQueryModule,
+    StrengthExerciseLibraryModule,
     CalendarCleanupModule,
     PlanAccountDeletionModule,
     HealthFileQueryModule,

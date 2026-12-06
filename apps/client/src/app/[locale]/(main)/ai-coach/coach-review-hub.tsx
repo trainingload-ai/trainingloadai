@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName, sectionActionClassName } from "@/components/ui/section-header";
+import { ArrowRight } from "lucide-react";
+
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LoaderCircle, Sparkles } from "lucide-react";
@@ -141,17 +144,20 @@ function ReviewScopeRow({
         : t("monthly");
 
   return (
-    <section className="space-y-2">
-      <div className="flex items-center justify-between gap-2 px-0.5">
+    <section>
+      <div className={`${sectionHeaderClassName} px-0.5`}>
         <h3 className="text-sm font-medium text-foreground">{title}</h3>
         <Button
           type="button"
           variant="ghost"
           size="compact"
-          className="shrink-0 px-2 font-normal text-muted-foreground hover:text-foreground"
+          className={sectionActionClassName}
           asChild
         >
-          <Link href={`/ai-coach/list?type=${listType}`}>{t("viewAll")}</Link>
+          <Link href={`/ai-coach/list?type=${listType}`}>
+            {t("viewAll")}
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
         </Button>
       </div>
       {loading ? (
@@ -183,11 +189,7 @@ function ReviewScopeRow({
                   transform: `translateY(${(index % 3) * 2}px) rotate(${(index % 2 === 0 ? -1 : 1) * 1.5}deg)`,
                 }}
               >
-                <ReviewDeckCardFace
-                  scope={scope}
-                  session={session}
-                  timeZone={timeZone}
-                />
+                <ReviewDeckCardFace scope={scope} session={session} timeZone={timeZone} />
               </button>
             ))}
           </div>

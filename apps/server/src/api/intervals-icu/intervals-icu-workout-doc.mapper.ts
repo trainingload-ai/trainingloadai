@@ -66,12 +66,13 @@ export function mapIntervalsSportType(value: unknown): SportType {
     return 'CYCLING' as SportType;
   }
   if (text.includes('swim')) return 'SWIM' as SportType;
+  if (text.includes('strength') || text.includes('weight')) {
+    return 'STRENGTH' as SportType;
+  }
   if (
     text.includes('yoga') ||
     text.includes('pilates') ||
-    text.includes('stretch') ||
-    text.includes('strength') ||
-    text.includes('weight')
+    text.includes('stretch')
   ) {
     return 'STRETCHING' as SportType;
   }

@@ -215,6 +215,8 @@ function sportLabel(sportType?: string | null): string {
       return 'Swim';
     case 'STRETCHING':
       return 'Workout';
+    case 'STRENGTH':
+      return 'Strength';
     default:
       return 'Workout';
   }

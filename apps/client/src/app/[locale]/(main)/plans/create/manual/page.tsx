@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName, sectionHeaderInsetClassName, sectionStackClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
+
+
 import { useGuestAccessText } from "@deployment/managed-ui";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -138,9 +141,11 @@ function ManualPlanReviewLoadChart({
   const maxLoad = Math.max(1, ...weeklyLoads.map((week) => week.load));
 
   return (
-    <section className="rounded-surface bg-neutral-100 p-4 dark:bg-muted/45">
-      <h2 className="text-sm font-semibold text-foreground">{t("weekly")}</h2>
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+    <section className="rounded-surface bg-neutral-100 p-4 dark:bg-muted/45 pc:p-3">
+      <header className={sectionHeaderInsetClassName}>
+        <h2 className="text-sm font-semibold text-foreground">{t("weekly")}</h2>
+      </header>
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {weeklyLoads.map((week) => {
           const weekLabel = tCreate("calendarSelection.weekLabel", {
             week: week.weekIndex + 1,
@@ -347,7 +352,7 @@ export default function ManualPlanCreatePage() {
   );
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2 pc:gap-4 pc:pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className={cn("mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2 pc:pt-0 pc:gap-4 pc:pb-[max(1rem,env(safe-area-inset-bottom))]", sectionStackClassName)}>
       <MobileManualPlanNavigation
         key={step}
         step={step}
@@ -356,7 +361,7 @@ export default function ManualPlanCreatePage() {
         }
       />
 
-      <header className="hidden shrink-0 px-1 pc:block">
+      <header className={cn("hidden shrink-0 px-1 pc:block", sectionTitleSpacingClassName)}>
         <Link
           href="/plans"
           className="inline-flex items-center gap-1 tablet:hidden text-mobile-caption pc:text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -386,14 +391,17 @@ export default function ManualPlanCreatePage() {
       <MobileStepProgress step={step} t={t} />
 
       {step === 1 ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 pc:gap-3">
           <Panel className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div className="mb-3 hidden shrink-0 pc:block">
+            <header className={cn(sectionHeaderClassName, "hidden shrink-0 pc:flex")}>
+              <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold">{t("steps.1.title")}</h2>
               <p className="mt-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
                 {t("steps.1.description")}
               </p>
-            </div>
+
+              </div>
+            </header>
             <ManualPlanMetaForm
               hideSubmitButton
               defaultValues={metaDefaults}
@@ -422,12 +430,15 @@ export default function ManualPlanCreatePage() {
       {step === 2 && current ? (
         <>
           <Panel className="min-h-0 flex-1">
-            <div className="mb-3 hidden pc:block">
+            <header className={cn(sectionHeaderClassName, "hidden shrink-0 pc:flex")}>
+              <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold">{t("steps.2.title")}</h2>
               <p className="mt-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
                 {t("steps.2.description")}
               </p>
-            </div>
+
+              </div>
+            </header>
             <ManualPlanWeekGrid
               openDayRequest={daySheetRequest}
               onAddSession={(w, d, sessionIndex, kind) => {
@@ -495,19 +506,22 @@ export default function ManualPlanCreatePage() {
 
       {step === 3 && current ? (
         <>
-          <Panel className="flex min-h-0 flex-1 flex-col gap-3">
-            <div className="hidden shrink-0 pc:block">
+          <Panel className="flex min-h-0 flex-1 flex-col ">
+            <header className={cn(sectionHeaderClassName, "hidden shrink-0 pc:flex")}>
+              <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold">
                 {t("steps.review.title")}
               </h2>
               <p className="mt-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
                 {t("steps.review.description")}
               </p>
-            </div>
+
+              </div>
+            </header>
             {reviewDraft ? (
               <>
                 <div className="space-y-5 pc:hidden">
-                  <section className="rounded-surface bg-neutral-100 p-4 dark:bg-muted/45">
+                  <section className="rounded-surface bg-neutral-100 p-4 dark:bg-muted/45 pc:p-3">
                     <h2 className="text-xl font-semibold text-foreground">
                       {current.title}
                     </h2>
@@ -549,66 +563,70 @@ export default function ManualPlanCreatePage() {
                     weeks={current.weeks}
                   />
 
-                  <div className="space-y-3">
-                    <h2 className="px-1 text-sm font-semibold text-foreground">
-                      {t("calendarSelection.scheduleReview")}
-                    </h2>
-                    {reviewEntries.map((entry) => (
-                      <button
-                        type="button"
-                        key={`${entry.dayOffset}:${entry.sessionIndex}`}
-                        onClick={() =>
-                          setReviewingCell({
-                            week: entry.weekIndex,
-                            day: entry.dayIndex,
-                            sessionIndex: entry.sessionIndex,
-                          })
-                        }
-                        className="flex w-full touch-manipulation items-stretch gap-3 rounded-surface bg-neutral-100 p-3 text-left transition-colors hover:bg-neutral-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted/65 dark:active:bg-muted/75"
-                      >
-                        <div className="flex min-w-0 flex-1 flex-col justify-center">
-                          <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-                            {t("calendarSelection.weekLabel", {
-                              week: entry.weekIndex + 1,
-                            })}{" "}
-                            · {tWeekdays(WEEKDAY_KEYS[entry.dayIndex])} ·{" "}
-                            {tCurrentPlan("workout.session", {
-                              index: entry.sessionIndex,
-                            })}
+                  <div>
+                    <header className={sectionHeaderClassName}>
+                      <h2 className="px-1 text-sm font-semibold text-foreground">
+                        {t("calendarSelection.scheduleReview")}
+                      </h2>
+                    </header>
+                    <div className="flex flex-col space-y-3">
+                      {reviewEntries.map((entry) => (
+                        <button
+                          type="button"
+                          key={`${entry.dayOffset}:${entry.sessionIndex}`}
+                          onClick={() =>
+                            setReviewingCell({
+                              week: entry.weekIndex,
+                              day: entry.dayIndex,
+                              sessionIndex: entry.sessionIndex,
+                            })
+                          }
+                          className="flex w-full touch-manipulation items-stretch gap-3 rounded-surface bg-neutral-100 p-3 text-left transition-colors hover:bg-neutral-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted/65 dark:active:bg-muted/75"
+                        >
+                          <div className="flex min-w-0 flex-1 flex-col justify-center">
+                            <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
+                              {t("calendarSelection.weekLabel", {
+                                week: entry.weekIndex + 1,
+                              })}{" "}
+                              · {tWeekdays(WEEKDAY_KEYS[entry.dayIndex])} ·{" "}
+                              {tCurrentPlan("workout.session", {
+                                index: entry.sessionIndex,
+                              })}
+                            </div>
+                            <div className="mt-1 truncate text-sm font-semibold">
+                              {entry.workout.name?.trim() ||
+                                getLocalizedSportDefinitionCodeName(
+                                  entry.workout.sportDefinitionCode,
+                                  entry.workout.sportType ?? "RUN",
+                                  tSports,
+                                )}
+                            </div>
                           </div>
-                          <div className="mt-1 truncate text-sm font-semibold">
-                            {entry.workout.name?.trim() ||
-                              getLocalizedSportDefinitionCodeName(
-                                entry.workout.sportDefinitionCode,
-                                entry.workout.sportType ?? "RUN",
-                                tSports,
-                              )}
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none w-[112px] overflow-hidden rounded-control bg-background dark:bg-black/20"
-                          >
-                            <WorkoutRenderer
-                              workout={{
-                                structureKind: entry.workout.structureKind,
-                                structure: entry.workout.structure ?? undefined,
-                                summary: entry.workout.summary ?? undefined,
-                                blocks: entry.workout.blocks,
-                                text: entry.workout.text,
-                                sportType: entry.workout.sportType ?? "RUN",
-                              }}
-                              density="COMPACT"
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none w-[112px] overflow-hidden rounded-control bg-background dark:bg-black/20"
+                            >
+                              <WorkoutRenderer
+                                workout={{
+                                  structureKind: entry.workout.structureKind,
+                                  structure: entry.workout.structure ?? undefined,
+                                  summary: entry.workout.summary ?? undefined,
+                                  blocks: entry.workout.blocks,
+                                  text: entry.workout.text,
+                                  sportType: entry.workout.sportType ?? "RUN",
+                                }}
+                                density="COMPACT"
+                              />
+                            </div>
+                            <ChevronRight
+                              aria-hidden="true"
+                              className="size-4 text-muted-foreground"
                             />
                           </div>
-                          <ChevronRight
-                            aria-hidden="true"
-                            className="size-4 text-muted-foreground"
-                          />
-                        </div>
-                      </button>
-                    ))}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 

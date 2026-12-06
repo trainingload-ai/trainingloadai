@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import * as React from "react";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
@@ -87,9 +90,9 @@ export function BestPerformanceTable({
     <div className="space-y-3 md:space-y-4">
       {bestRecord && (
         <section className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+          <div className={`${sectionHeaderInsetClassName} text-sm font-semibold text-foreground`}>
             <Trophy className="h-4 w-4 text-emerald-500" />
-            <h2>{t("allTimeBest", { distance: distanceLabel })}</h2>
+            <h2 className="min-w-0 flex-1">{t("allTimeBest", { distance: distanceLabel })}</h2>
           </div>
           <div className="rounded-md bg-background/70 p-3 dark:bg-background/35">
             <div className="flex flex-col gap-3 md:flex-row md:items-center">

@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/section-header";
+
 import * as React from "react";
 import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
@@ -227,25 +229,13 @@ function GranularitySelect({
   );
 }
 
-function SectionHeading({
-  children,
-  title,
-}: {
-  children?: React.ReactNode;
-  title: string;
-}) {
+function SectionHeading({ children, title }: { children?: React.ReactNode; title: string }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className={cn(sectionHeaderClassName, "flex-wrap")}>
       <div className="min-w-0">
-        <h2 className="truncate text-sm font-semibold text-foreground">
-          {title}
-        </h2>
+        <h2 className="truncate text-sm font-semibold text-foreground">{title}</h2>
       </div>
-      {children ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {children}
-        </div>
-      ) : null}
+      {children ? <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div> : null}
     </div>
   );
 }
@@ -307,7 +297,7 @@ export function ActivitiesStatsPageClient() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_160px] lg:items-start">
-        <main className="flex min-w-0 flex-col gap-4">
+        <main className={cn("flex min-w-0 flex-col gap-4", sectionStackClassName)}>
           <YearHeatmapCard
             days={contributionDays}
             isLoading={heatmapLoading}
@@ -315,7 +305,7 @@ export function ActivitiesStatsPageClient() {
             rangeStart={heatmapRange.start.format("YYYY-MM-DD")}
           />
 
-          <section className="space-y-2">
+          <section className="">
             <SectionHeading title={t("chartTitle")}>
               <MetricSelect
                 metricKey={metricKey}
@@ -326,6 +316,7 @@ export function ActivitiesStatsPageClient() {
                 onGranularityChange={setChartGranularity}
               />
             </SectionHeading>
+            <div className="space-y-2">
             <DeferredMount
               fallback={
                 <Skeleton className="h-[292px] w-full animate-none rounded-md bg-neutral-100 dark:bg-muted/45" />
@@ -337,6 +328,7 @@ export function ActivitiesStatsPageClient() {
                 year={effectiveYear}
               />
             </DeferredMount>
+                      </div>
           </section>
         </main>
 

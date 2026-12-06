@@ -1,5 +1,8 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/section-header";
+
 import { useGuestAccessText } from "@deployment/managed-ui";
 
 import { useEffect, useState } from "react";
@@ -65,9 +68,11 @@ export function AccountInner() {
   }, [session.data?.user.name]);
 
   return (
-    <div key={session.data?.user.id} className="flex flex-col gap-4 md:gap-5">
+    <div key={session.data?.user.id} className={cn("flex flex-col gap-4 md:max-pc:gap-5", sectionStackClassName)}>
       <section>
-        <h1 className="mb-2 px-1 text-base font-semibold">{t("title")}</h1>
+        <header className={`${sectionHeaderClassName} px-1`}>
+          <h2 className="text-base font-semibold">{t("title")}</h2>
+        </header>
         <div className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
           <div className="space-y-4">
             <div className="space-y-2">
@@ -79,9 +84,7 @@ export function AccountInner() {
                 <Input
                   id="name"
                   disabled={publicDemo.active}
-                  title={
-                    publicDemo.active ? demoText("readOnlyAction") : undefined
-                  }
+                  title={publicDemo.active ? demoText("readOnlyAction") : undefined}
                   value={name}
                   onChange={({ target }) => setName(target.value)}
                   placeholder={t("name.placeholder")}
@@ -90,14 +93,8 @@ export function AccountInner() {
                   variant="outline"
                   onClick={handleNameUpdate}
                   size={"sm"}
-                  disabled={
-                    publicDemo.active ||
-                    isUpdatingName ||
-                    name === session.data?.user.name
-                  }
-                  title={
-                    publicDemo.active ? demoText("readOnlyAction") : undefined
-                  }
+                  disabled={publicDemo.active || isUpdatingName || name === session.data?.user.name}
+                  title={publicDemo.active ? demoText("readOnlyAction") : undefined}
                 >
                   {isUpdatingName ? t("name.updating") : t("name.updateButton")}
                 </Button>

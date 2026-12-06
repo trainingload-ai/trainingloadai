@@ -1,5 +1,9 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { sectionHeaderClassName, sectionHeaderRowClassName, sectionStackClassName } from "@/components/ui/section-header";
+
+
 import { useGuestAccessText } from "@deployment/managed-ui";
 
 import { useState } from "react";
@@ -230,7 +234,7 @@ export default function PlanTemplateDetailPage() {
   } as const;
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-8 pb-14">
+    <main className={cn("mx-auto w-full max-w-6xl space-y-8 pb-14", sectionStackClassName)}>
       <Button asChild variant="ghost" size="sm" className="-ml-3 tablet:hidden">
         <Link
           href={`/plans/templates/${template.goal === "HALF_MARATHON" ? "half-marathon" : template.goal.toLowerCase()}`}
@@ -281,11 +285,13 @@ export default function PlanTemplateDetailPage() {
         <aside>
           <Card className="rounded-xl border-0 bg-muted/55 shadow-none">
             <CardHeader className="p-5 pb-0">
-              <h2 className="font-bold">
-                {zh ? "安排到你的日历" : "Fit it to your calendar"}
-              </h2>
+              <header className={sectionHeaderRowClassName}>
+                <h2 className="font-bold">
+                  {zh ? "安排到你的日历" : "Fit it to your calendar"}
+                </h2>
+              </header>
             </CardHeader>
-            <CardContent className="p-5 pt-4">
+            <CardContent className="p-5 pt-0">
               <Label htmlFor="plan-template-start-date">
                 {zh ? "计划周开始日期" : "Plan-week start date"}
               </Label>
@@ -500,13 +506,15 @@ export default function PlanTemplateDetailPage() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-black">
-          {zh ? "完整每周训练" : "Complete weekly schedule"}
-        </h2>
+        <header className={sectionHeaderClassName}>
+          <h2 className="text-2xl font-black">
+            {zh ? "完整每周训练" : "Complete weekly schedule"}
+          </h2>
+        </header>
         <Accordion
           type="multiple"
           defaultValue={["week-1"]}
-          className="mt-5 space-y-3"
+          className="space-y-3"
         >
           {template.weeks.map((week) => (
             <AccordionItem

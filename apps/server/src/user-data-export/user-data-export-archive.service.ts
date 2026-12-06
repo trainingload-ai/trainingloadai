@@ -664,7 +664,7 @@ export class UserDataExportArchiveService {
         'User-configurable application preferences without generated AI content or entitlement metadata.',
       primaryKey: ['category'],
       rows: settings
-        .filter((item) => isPublicUserSettingCategory(item.category))
+        .filter((item) => isPublicUserSettingCategory(item.category) || item.category === 'STRENGTH_EXERCISE_LIBRARY')
         .map((item) => ({
           category: item.category,
           value: item.value,

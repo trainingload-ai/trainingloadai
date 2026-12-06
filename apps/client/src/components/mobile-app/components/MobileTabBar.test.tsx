@@ -40,6 +40,12 @@ describe("MobileTabBar", () => {
     mocks.aiState = "enabled";
   });
 
+  it("keeps the independent day page outside the Calendar tab bar", () => {
+    pathname = "/day/2026-12-05";
+    render(<MobileTabBar />);
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  });
+
   it("removes the coach destination when AI is disabled", () => {
     mocks.aiState = "disabled";
     render(<MobileTabBar />);

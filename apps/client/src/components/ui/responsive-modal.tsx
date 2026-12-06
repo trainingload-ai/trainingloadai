@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { HTMLAttributes } from "react";
+import { dialogChrome as chrome } from "./dialog-chrome";
 
 const ResponsiveModal = DialogPrimitive.Root;
 const ResponsiveModalTrigger = DialogPrimitive.Trigger;
@@ -29,7 +30,7 @@ const ResponsiveModalOverlay = (props: DialogPrimitive.DialogOverlayProps) => {
 
 const ResponsiveModalVariants = cva(
   cn(
-    "fixed z-50 gap-4 overflow-y-auto overscroll-contain bg-background p-4 text-foreground shadow-lg transition ease-in-out pc:p-6",
+    "fixed z-50 gap-4 overflow-y-auto overscroll-contain bg-background p-4 text-foreground shadow-lg transition ease-in-out pc:p-4",
     "data-[state=open]:animate-in data-[state=closed]:animate-out",
     "data-[state=closed]:duration-300 data-[state=open]:duration-500",
     "pc:left-[50%] pc:top-[50%] pc:w-full pc:max-w-lg pc:translate-x-[-50%] pc:translate-y-[-50%]",
@@ -55,10 +56,11 @@ const ResponsiveModalVariants = cva(
 );
 
 type ResponsiveModalContentProps = DialogPrimitive.DialogContentProps &
-  VariantProps<typeof ResponsiveModalVariants>;
+  VariantProps<typeof ResponsiveModalVariants> & { desktopLayout?: "default" | "workspace" };
 
 const ResponsiveModalContent = ({
   side = "bottom",
+  desktopLayout = "default",
   className,
   children,
   ...props
@@ -70,10 +72,11 @@ const ResponsiveModalContent = ({
       <ResponsiveModalOverlay />
       <DialogPrimitive.Content
         {...props}
-        className={cn(ResponsiveModalVariants({ side }), className)}
+        data-desktop-layout={desktopLayout}
+        className={cn(ResponsiveModalVariants({ side }), chrome.content, className)}
       >
         {children}
-        <ResponsiveModalClose className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-muted opacity-100 ring-offset-background transition-opacity hover:bg-muted/80 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none pc:right-4 pc:top-4 pc:size-auto pc:rounded-sm pc:bg-transparent pc:opacity-70 pc:hover:opacity-100 pc:data-[state=open]:bg-secondary">
+        <ResponsiveModalClose className={cn(chrome.close, "absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-muted opacity-100 ring-offset-background transition-opacity hover:bg-muted/80 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none pc:right-4 pc:top-4 pc:size-auto pc:rounded-sm pc:bg-transparent pc:opacity-70 pc:hover:opacity-100 pc:data-[state=open]:bg-secondary")}>
           <X className="size-[18px] pc:size-4" />
           <span className="sr-only">{t("close")}</span>
         </ResponsiveModalClose>
@@ -87,6 +90,7 @@ const ResponsiveModalHeader = (props: HTMLAttributes<HTMLDivElement>) => (
     {...(props as React.HTMLAttributes<HTMLDivElement>)}
     className={cn(
       "flex flex-col space-y-2 text-center sm:text-left",
+      chrome.header,
       props.className,
     )}
   />
@@ -96,7 +100,8 @@ const ResponsiveModalFooter = (props: HTMLAttributes<HTMLDivElement>) => (
   <div
     {...(props as React.HTMLAttributes<HTMLDivElement>)}
     className={cn(
-      "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+      chrome.footer,
       props.className,
     )}
   />
@@ -105,7 +110,7 @@ const ResponsiveModalFooter = (props: HTMLAttributes<HTMLDivElement>) => (
 const ResponsiveModalTitle = (props: DialogPrimitive.DialogTitleProps) => (
   <DialogPrimitive.Title
     {...props}
-    className={cn("text-lg font-semibold text-foreground", props.className)}
+    className={cn("text-lg font-semibold text-foreground", chrome.title, props.className)}
   />
 );
 

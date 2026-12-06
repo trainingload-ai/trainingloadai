@@ -193,27 +193,27 @@ describe('workout day matching', () => {
       ),
     ).toEqual({ matches: [], reviews: [] });
   });
-  it('leaves unknown sport and strength sessions without metrics for manual review', () => {
+  it('leaves unknown sport for manual review and auto-matches unambiguous 1:1 strength without metrics', () => {
     expect(
       matchWorkoutDay(
         [
           {
             ...run(1, null),
-            sportType: 'UNKNOWN',
+            sportType: 'STRENGTH',
             sportDefinitionCode: 'STRENGTH_TRAINING',
           },
         ],
         [
           {
             ...course('strength', null),
-            sportType: 'UNKNOWN',
+            sportType: 'STRENGTH',
             sportDefinitionCode: 'STRENGTH_TRAINING',
           },
         ],
       ),
-    ).toMatchObject({
-      matches: [],
-      reviews: [{ reason: 'INSUFFICIENT_EVIDENCE' }],
+    ).toEqual({
+      matches: [{ activityId: 1, workoutId: 'strength' }],
+      reviews: [],
     });
     expect(
       matchWorkoutDay(
@@ -223,6 +223,114 @@ describe('workout day matching', () => {
     ).toMatchObject({
       matches: [],
       reviews: [{ reason: 'INSUFFICIENT_EVIDENCE' }],
+    });
+  });
+
+  it('matches strength sessions by exercise overlap even when duration is missing or differs widely', () => {
+    const strengthActivity = (
+      id: number,
+      durationSeconds: number | null,
+      exercises: Array<{ exerciseCode?: string; name?: string }>,
+    ) => ({
+      id,
+      sportType: 'STRENGTH',
+      sportDefinitionCode: 'STRENGTH_TRAINING',
+      durationSeconds,
+      distanceMeters: null,
+      strengthExercises: exercises,
+    });
+    const strengthCourse = (
+      id: string,
+      durationSeconds: number | null,
+      exercises: Array<{ exerciseCode?: string; name?: string }>,
+    ) => ({
+      id,
+      sportType: 'STRENGTH',
+      sportDefinitionCode: 'STRENGTH_TRAINING',
+      durationSeconds,
+      distanceMeters: null,
+      strengthExercises: exercises,
+    });
+
+    // Disambiguates two same-day strength courses by exercise overlap.
+    expect(
+      matchWorkoutDay(
+        [
+          strengthActivity(1, 5400, [
+            { exerciseCode: 'BACK_SQUAT', name: 'Back Squat' },
+            { exerciseCode: 'ROMANIAN_DEADLIFT', name: 'Romanian Deadlift' },
+          ]),
+        ],
+        [
+          strengthCourse('lower', 2700, [
+            { exerciseCode: 'BACK_SQUAT', name: 'Back Squat' },
+            { exerciseCode: 'ROMANIAN_DEADLIFT', name: 'Romanian Deadlift' },
+          ]),
+          strengthCourse('upper', 5400, [
+            { exerciseCode: 'BENCH_PRESS', name: 'Bench Press' },
+            { exerciseCode: 'PULL_UP', name: 'Pull Up' },
+          ]),
+        ],
+      ),
+    ).toEqual({
+      matches: [{ activityId: 1, workoutId: 'lower' }],
+      reviews: [],
+    });
+
+    // Zero overlap between recorded and planned exercises goes to manual review even 1:1.
+    expect(
+      matchWorkoutDay(
+        [
+          strengthActivity(2, 3600, [
+            { exerciseCode: 'BENCH_PRESS', name: 'Bench Press' },
+          ]),
+        ],
+        [
+          strengthCourse('lower-only', 3600, [
+            { exerciseCode: 'BACK_SQUAT', name: 'Back Squat' },
+          ]),
+        ],
+      ),
+    ).toMatchObject({
+      matches: [],
+      reviews: [
+        {
+          activityId: 2,
+          reason: 'INSUFFICIENT_EVIDENCE',
+          candidateWorkoutIds: ['lower-only'],
+        },
+      ],
+    });
+
+    // Without exercise details, strength allows wider duration tolerance (+/-75%).
+    expect(
+      matchWorkoutDay(
+        [strengthActivity(3, 6000, [])],
+        [strengthCourse('summary-strength', 3600, [])],
+      ),
+    ).toEqual({
+      matches: [{ activityId: 3, workoutId: 'summary-strength' }],
+      reviews: [],
+    });
+
+    // Multiple same-day strength candidates without exercises or duration stay in review.
+    expect(
+      matchWorkoutDay(
+        [strengthActivity(4, null, [])],
+        [
+          strengthCourse('s1', null, []),
+          strengthCourse('s2', null, []),
+        ],
+      ),
+    ).toMatchObject({
+      matches: [],
+      reviews: [
+        {
+          activityId: 4,
+          reason: 'INSUFFICIENT_EVIDENCE',
+          candidateWorkoutIds: ['s1', 's2'],
+        },
+      ],
     });
   });
   it('handles empty input and bounds dense candidate sets with a review', () => {

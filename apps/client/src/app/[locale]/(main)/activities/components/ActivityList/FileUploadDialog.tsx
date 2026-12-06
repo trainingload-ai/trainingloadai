@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import React, { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useTranslations } from "next-intl";
@@ -316,10 +319,12 @@ export function FileUploadDialog({
 
             {/* 已选择的文件列表 */}
             {selectedFiles.length > 0 && (
-              <div className="space-y-2">
-                <h4 className="font-medium text-sm">
-                  {t("selectedFiles", { count: selectedFiles.length })}
-                </h4>
+              <div>
+                <header className={sectionHeaderInsetClassName}>
+                  <h4 className="font-medium text-sm">
+                    {t("selectedFiles", { count: selectedFiles.length })}
+                  </h4>
+                </header>
                 <div className="space-y-2">
                   {selectedFiles.map((file, index) => (
                     <div

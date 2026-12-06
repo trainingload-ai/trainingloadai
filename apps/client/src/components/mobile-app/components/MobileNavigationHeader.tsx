@@ -36,7 +36,7 @@ const TITLES: Record<string, string> = {
 };
 function fallback(root: string) {
   return root === "day"
-    ? "/calendar"
+    ? "/"
     : root === "plans"
       ? "/plan"
       : root === "ai-coach"

@@ -89,7 +89,7 @@ export type TodaySuggestionIntensity =
   | "HARD";
 
 export type TodaySuggestionWorkout = {
-  sportType: "RUN" | "CYCLING" | "SWIM" | "STRETCHING" | "UNKNOWN";
+  sportType: "RUN" | "CYCLING" | "SWIM" | "STRETCHING" | "STRENGTH" | "UNKNOWN";
   sportDefinitionCode?: string | null;
   name: string;
   notes: string;
@@ -106,7 +106,7 @@ export function isTodaySuggestionWorkout(
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
   return (
-    ["RUN", "CYCLING", "SWIM", "STRETCHING", "UNKNOWN"].includes(
+    ["RUN", "CYCLING", "SWIM", "STRETCHING", "STRENGTH", "UNKNOWN"].includes(
       String(row.sportType ?? ""),
     ) &&
     typeof row.name === "string" &&

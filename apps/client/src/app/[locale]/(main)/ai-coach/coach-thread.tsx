@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
 import { useMemo } from "react";
 import { useCoachThread } from "./coach-chat-provider";
 import { CheckCircle2, LoaderCircle } from "lucide-react";
@@ -60,7 +62,7 @@ function MobileCoachActionsPanel() {
 
   return (
     <section className="mb-3 rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
-      <div className="flex min-h-7 items-center gap-2">
+      <div className={sectionHeaderInsetClassName}>
         <span className="grid size-7 place-items-center rounded-compact bg-background text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="size-4" />
         </span>
@@ -72,7 +74,7 @@ function MobileCoachActionsPanel() {
         ) : null}
       </div>
       {actions.length > 0 ? (
-        <div className="mt-2 space-y-2">
+        <div className="space-y-2">
           {actions.map((action: CoachActionListItem) => (
             <MutationAppliedCard
               key={action.id}

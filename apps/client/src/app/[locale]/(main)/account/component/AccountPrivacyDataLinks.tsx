@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import {
   Archive,
   BrainCircuit,
@@ -82,12 +84,14 @@ export function AccountPrivacyDataLinks() {
 
   return (
     <section id="privacy-data" className="scroll-mt-16">
-      <div className="mb-2 px-1">
-        <h2 className="text-base font-semibold">{t("title")}</h2>
-        <p className="mt-1 text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
-          {t("description")}
-        </p>
-      </div>
+      <header className={`${sectionHeaderClassName} px-1`}>
+        <div>
+          <h2 className="text-base font-semibold">{t("title")}</h2>
+          <p className="mt-1 text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
+            {t("description")}
+          </p>
+        </div>
+      </header>
       <nav
         className="divide-y divide-border/70 overflow-hidden rounded-surface bg-neutral-100 dark:bg-muted/45"
         aria-label={t("title")}
@@ -97,9 +101,7 @@ export function AccountPrivacyDataLinks() {
           icon={BrainCircuit}
           title={showSelfHostAi ? tSelfHostAi("title") : t("ai.title")}
           description={
-            showSelfHostAi
-              ? tSelfHostAi("privacySummaryDescription")
-              : t("ai.description")
+            showSelfHostAi ? tSelfHostAi("privacySummaryDescription") : t("ai.description")
           }
           value={
             selfHostAi.isResolving ||

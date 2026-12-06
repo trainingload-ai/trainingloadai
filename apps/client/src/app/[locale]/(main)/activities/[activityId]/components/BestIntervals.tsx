@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import type { ActivityPeakMetric } from "@/api/activities";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -410,91 +412,74 @@ export function BestIntervals({ activityId }: { activityId: string }) {
   );
   if (!peaks.length) return null;
   return (
-    <Tabs
-      key={activityId}
-      defaultValue={defaultBreakdown}
-      className="space-y-3"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3 px-1">
+    <Tabs key={activityId} defaultValue={defaultBreakdown} className="gap-0">
+      <div className={`${sectionHeaderClassName} flex-wrap px-1`}>
         <div>
-          <h2 className="text-sm font-semibold text-foreground">
-            {t("title")}
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {t("description")}
-          </p>
+          <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("description")}</p>
         </div>
         <TabsList aria-label={t("title")}>
           {distancePeaks.length ? (
             <TabsTrigger value="distance">{t("distanceSection")}</TabsTrigger>
           ) : null}
-          {availableTypes.length ? (
-            <TabsTrigger value="time">{t("timeSection")}</TabsTrigger>
-          ) : null}
+          {availableTypes.length ? <TabsTrigger value="time">{t("timeSection")}</TabsTrigger> : null}
         </TabsList>
       </div>
-      {selectedInterval ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-muted/40 px-3 py-2 text-xs tabular-nums">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-medium">{t("selected")}</span>
-            <span>
-              {tMetric(selectedInterval.type)} ·{" "}
-              {scaleLabel(selectedInterval, systemUnit)} ·{" "}
-              {valueLabel(selectedInterval, systemUnit)}
-            </span>
-            <span className="text-muted-foreground">
-              {peakTimeRangeLabel(selectedInterval)}
-            </span>
-          </div>
-          <Button
-            variant="ghost"
-            size="compact"
-            onClick={() => setSelectedInterval(null)}
-          >
-            {t("clear")}
-          </Button>
-        </div>
-      ) : null}
-      {distancePeaks.length ? (
-        <TabsContent value="distance" className="mt-0">
-          <BestIntervalTable
-            activityId={activityId}
-            mode="distance"
-            type="pace"
-            peaks={distancePeaks}
-          />
-        </TabsContent>
-      ) : null}
-      {availableTypes.length ? (
-        <TabsContent value="time" className="mt-0">
-          <Tabs defaultValue={availableTypes[0]} className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
-                {t("timeSectionDescription")}
-              </p>
-              <TabsList aria-label={t("timeSection")}>
-                {availableTypes.map((type) => (
-                  <TabsTrigger key={type} value={type}>
-                    {tMetric(type)}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+      <div className="space-y-3">
+        {selectedInterval ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-muted/40 px-3 py-2 text-xs tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-medium">{t("selected")}</span>
+              <span>
+                {tMetric(selectedInterval.type)} · {scaleLabel(selectedInterval, systemUnit)} ·{" "}
+                {valueLabel(selectedInterval, systemUnit)}
+              </span>
+              <span className="text-muted-foreground">{peakTimeRangeLabel(selectedInterval)}</span>
             </div>
-            {availableTypes.map((type) => (
-              <TabsContent key={type} value={type} className="mt-0">
-                <BestIntervalTable
-                  activityId={activityId}
-                  mode="time"
-                  type={type}
-                  peaks={timePeaks
-                    .filter((peak) => peak.type === type)
-                    .sort((a, b) => a.scaleValue - b.scaleValue)}
-                />
-              </TabsContent>
-            ))}
-          </Tabs>
-        </TabsContent>
-      ) : null}
+            <Button variant="ghost" size="compact" onClick={() => setSelectedInterval(null)}>
+              {t("clear")}
+            </Button>
+          </div>
+        ) : null}
+        {distancePeaks.length ? (
+          <TabsContent value="distance" className="mt-0">
+            <BestIntervalTable
+              activityId={activityId}
+              mode="distance"
+              type="pace"
+              peaks={distancePeaks}
+            />
+          </TabsContent>
+        ) : null}
+        {availableTypes.length ? (
+          <TabsContent value="time" className="mt-0">
+            <Tabs defaultValue={availableTypes[0]} className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-muted-foreground">{t("timeSectionDescription")}</p>
+                <TabsList aria-label={t("timeSection")}>
+                  {availableTypes.map((type) => (
+                    <TabsTrigger key={type} value={type}>
+                      {tMetric(type)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+              {availableTypes.map((type) => (
+                <TabsContent key={type} value={type} className="mt-0">
+                  <BestIntervalTable
+                    activityId={activityId}
+                    mode="time"
+                    type={type}
+                    peaks={timePeaks
+                      .filter((peak) => peak.type === type)
+                      .sort((a, b) => a.scaleValue - b.scaleValue)}
+                  />
+                </TabsContent>
+              ))}
+            </Tabs>
+          </TabsContent>
+        ) : null}
+      </div>
     </Tabs>
   );
 }

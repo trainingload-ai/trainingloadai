@@ -21,6 +21,9 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogDismissButton,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -100,6 +103,7 @@ export function CoachSearchDialog({
     <Dialog open={open} onOpenChange={close}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
+        desktopLayout="workspace"
         aria-label={t("searchChats")}
         aria-labelledby={undefined}
         showCloseButton={false}
@@ -108,6 +112,9 @@ export function CoachSearchDialog({
         <DialogDescription className="sr-only">
           {t("searchChatsPlaceholder")}
         </DialogDescription>
+        <DialogHeader className="hidden pc:flex">
+          <DialogTitle>{t("searchChats")}</DialogTitle>
+        </DialogHeader>
         <Command shouldFilter={false} className="bg-transparent">
           <div className="relative border-b border-border/40 [&_[data-slot=command-input-wrapper]]:h-14 [&_[data-slot=command-input-wrapper]]:gap-3 [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:ps-4 [&_[data-slot=command-input-wrapper]]:pe-16 [&_[data-slot=command-input-wrapper]>svg]:size-5">
             <CommandInput
@@ -123,7 +130,7 @@ export function CoachSearchDialog({
                 aria-label={sharedT("close")}
                 variant="outline"
                 size="xs"
-                className="absolute end-3 top-1/2 h-6 -translate-y-1/2 px-1.5 text-xs text-muted-foreground"
+                className="absolute end-3 top-1/2 h-6 pc:hidden -translate-y-1/2 px-1.5 text-xs text-muted-foreground"
               >
                 <kbd>Esc</kbd>
               </Button>
@@ -211,6 +218,9 @@ export function CoachSearchDialog({
             </kbd>
           </div>
         </Command>
+        <DialogClose asChild>
+          <DialogDismissButton className="hidden pc:grid" />
+        </DialogClose>
       </DialogContent>
     </Dialog>
   );

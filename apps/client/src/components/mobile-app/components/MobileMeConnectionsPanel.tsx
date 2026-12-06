@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
+
 import { ChevronRight, Link2, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -43,15 +46,17 @@ export function MobileConnectionsPanel() {
 
   return (
     <>
-      <div className="space-y-5">
+      <div>
         <p className="text-mobile-caption leading-[18px] text-muted-foreground">
           {labels.intro}
         </p>
         {available ? (
-          <section className="space-y-2">
-            <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">
-              {labels.group}
-            </h2>
+          <section>
+            <header className={`${sectionHeaderClassName} px-1`}>
+              <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">
+                {labels.group}
+              </h2>
+            </header>
             <MobileGroupedList>
               <button
                 type="button"

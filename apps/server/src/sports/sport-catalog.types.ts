@@ -1,4 +1,10 @@
-export type SportFamily = 'RUN' | 'CYCLING' | 'SWIM' | 'STRETCHING' | 'UNKNOWN';
+export type SportFamily =
+  | 'RUN'
+  | 'CYCLING'
+  | 'SWIM'
+  | 'STRETCHING'
+  | 'STRENGTH'
+  | 'UNKNOWN';
 export type SportMappingDirection = 'IMPORT' | 'EXPORT' | 'BOTH';
 export type WorkoutStructureKind = 'ENDURANCE' | 'STRENGTH' | 'FREEFORM';
 
@@ -7,11 +13,34 @@ export const DEFAULT_SPORT_DEFINITION_BY_FAMILY: Record<SportFamily, string> = {
   CYCLING: 'ROAD_CYCLING',
   SWIM: 'POOL_SWIMMING',
   STRETCHING: 'STRETCHING',
+  STRENGTH: 'STRENGTH_TRAINING',
   UNKNOWN: 'OTHER',
 };
 
 export function defaultSportDefinitionCode(family: SportFamily) {
   return DEFAULT_SPORT_DEFINITION_BY_FAMILY[family] ?? 'OTHER';
+}
+
+/**
+ * Promote legacy UNKNOWN + STRENGTH_TRAINING (or STRENGTH structure) inputs
+ * to the first-class STRENGTH family while keeping all other families intact.
+ */
+export function normalizeSportFamily(
+  family: SportFamily,
+  code?: string | null,
+  structureKind?: WorkoutStructureKind | null,
+): SportFamily {
+  const normalizedCode = code
+    ?.trim()
+    .replace(/[\s-]+/g, '_')
+    .toUpperCase();
+  if (
+    family === 'UNKNOWN' &&
+    (normalizedCode === 'STRENGTH_TRAINING' || structureKind === 'STRENGTH')
+  ) {
+    return 'STRENGTH';
+  }
+  return family;
 }
 
 /**

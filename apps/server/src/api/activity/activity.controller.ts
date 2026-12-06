@@ -58,6 +58,7 @@ import {
   AddActivityStrengthExerciseDto,
   CompleteActivityStrengthSetDto,
   FinishStrengthActivityDto,
+  LogStrengthActivityDto,
   ReplaceActivityStrengthDto,
   StartStrengthActivityDto,
 } from './dto/strength-activity.dto';
@@ -117,6 +118,14 @@ export class ActivityController {
     @Body() dto: StartStrengthActivityDto,
   ) {
     return this.strengthActivityService.start(userId, dto);
+  }
+
+  @Post('strength/log')
+  logStrengthActivity(
+    @CurrentUserId() userId: string,
+    @Body() dto: LogStrengthActivityDto,
+  ) {
+    return this.strengthActivityService.log(userId, dto);
   }
 
   @Get(':hashId/strength')

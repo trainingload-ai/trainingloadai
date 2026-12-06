@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -124,14 +126,16 @@ export function ReviewAutomationSettings() {
 
   return (
     <section>
-      <div className="mb-2 px-1 space-y-1">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          {t("reviewAutomation.title")}
-        </h2>
-        <p className="text-mobile-caption pc:text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-          {t("reviewAutomation.description")}
-        </p>
-      </div>
+      <header className={`${sectionHeaderClassName} px-1`}>
+        <div className="min-w-0 flex-1">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
+            {t("reviewAutomation.title")}
+          </h2>
+          <p className="text-mobile-caption pc:text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+            {t("reviewAutomation.description")}
+          </p>
+        </div>
+      </header>
       <div className="rounded-surface bg-neutral-100 p-2.5 dark:bg-muted/45">
         <div className="space-y-2">
           {!hasAnyReviewAccess ? (
@@ -141,10 +145,7 @@ export function ReviewAutomationSettings() {
           ) : null}
           <div className="flex items-center justify-between gap-3 rounded-control bg-background px-3 py-2.5">
             <div className="space-y-1">
-              <label
-                htmlFor="athlete-state-auto"
-                className="text-sm text-foreground/85"
-              >
+              <label htmlFor="athlete-state-auto" className="text-sm text-foreground/85">
                 {t("reviewAutomation.athleteState")}
               </label>
               <p className="text-xs text-muted-foreground">
@@ -177,9 +178,7 @@ export function ReviewAutomationSettings() {
                 key={key}
                 className="flex items-center justify-between gap-2.5 rounded-control bg-background px-3 py-2.5"
               >
-                <span className="text-sm font-normal text-foreground/85">
-                  {label}
-                </span>
+                <span className="text-sm font-normal text-foreground/85">{label}</span>
                 <Switch
                   checked={reviewFeatures[key]}
                   disabled={
@@ -187,9 +186,7 @@ export function ReviewAutomationSettings() {
                     !hasAiDataConsent ||
                     savingReviewFeatures
                   }
-                  onCheckedChange={(enabled) =>
-                    toggleReviewFeature(key, enabled)
-                  }
+                  onCheckedChange={(enabled) => toggleReviewFeature(key, enabled)}
                 />
               </div>
             ))}

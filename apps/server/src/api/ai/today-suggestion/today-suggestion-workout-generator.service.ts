@@ -75,9 +75,9 @@ export class TodaySuggestionWorkoutGeneratorService {
       instructions: [
         'The daily coaching decision is already complete. Generate the one standard Workout requested by that decision; do not repeat or revise the daily judgment.',
         'The Workout is an independent session for the supplied athlete-local date. Do not schedule or persist it, and do not output plan/week/day fields.',
-        'For RUN, CYCLING, or SWIM, use structureKind ENDURANCE. For strength, use sportType UNKNOWN, sportDefinitionCode STRENGTH_TRAINING, and structureKind STRENGTH. Use FREEFORM only when the activity genuinely has no structured codec.',
+        'For RUN, CYCLING, or SWIM, use structureKind ENDURANCE. For strength, use sportType STRENGTH, sportDefinitionCode STRENGTH_TRAINING, and structureKind STRENGTH. Use FREEFORM only when the activity genuinely has no structured codec.',
         'The complete parsed duration should match recommendation.durationMinutes when it is supplied. Derive any duration mentioned in name and notes directly from the exact sum of all steps in text (never write conflicting durations or open-ended repeat ranges like "6-8 reps" when text encodes a fixed repeat count). Notes must explain the full session in the athlete language and must not copy the DSL.',
-        'Submit exactly: {"name":"...","sportType":"RUN|CYCLING|SWIM|STRETCHING|UNKNOWN","sportDefinitionCode":"catalog code","structureKind":"ENDURANCE|STRENGTH|FREEFORM","dslVersion":1,"text":"valid Workout DSL only","notes":"complete athlete-readable execution instructions"}.',
+        'Submit exactly: {"name":"...","sportType":"RUN|CYCLING|SWIM|STRETCHING|STRENGTH|UNKNOWN","sportDefinitionCode":"catalog code","structureKind":"ENDURANCE|STRENGTH|FREEFORM","dslVersion":1,"text":"valid Workout DSL only","notes":"complete athlete-readable execution instructions"}.',
         `Write name and notes in locale ${projection.locale}.`,
         `SETTLED_DAILY_DECISION_BEGIN\n${stableJson({
           date: projection.date,
@@ -127,7 +127,7 @@ export class TodaySuggestionWorkoutGeneratorService {
     const rawSportDefinitionCode = String(row.sportDefinitionCode ?? '').trim();
     if (
       structureKind === 'STRENGTH' &&
-      (sportType !== 'UNKNOWN' ||
+      ((sportType !== 'STRENGTH' && sportType !== 'UNKNOWN') ||
         rawSportDefinitionCode.toUpperCase() !== 'STRENGTH_TRAINING')
     ) {
       throw new Error('TODAY_WORKOUT_STRENGTH_SPORT_MISMATCH');
@@ -157,7 +157,9 @@ export class TodaySuggestionWorkoutGeneratorService {
         );
       }
     }
-    const normalizedSport = sportType as TodaySuggestionWorkout['sportType'];
+    const normalizedSport = (
+      structureKind === 'STRENGTH' ? 'STRENGTH' : sportType
+    ) as TodaySuggestionWorkout['sportType'];
     return {
       sportType: normalizedSport,
       sportDefinitionCode: normalizeSportDefinitionCode(

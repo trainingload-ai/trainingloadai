@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import { CheckCircle2, PencilLine } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -109,8 +112,10 @@ export function PlanWorkoutAdjustmentDraftCard({
       />
 
       <div className="pt-1">
-        <h3 className="text-sm font-semibold">{t("changes")}</h3>
-        <div className="mt-2 space-y-1.5">
+        <header className={sectionHeaderInsetClassName}>
+          <h3 className="text-sm font-semibold">{t("changes")}</h3>
+        </header>
+        <div className="space-y-1.5">
           {draft.changes.map((change, index) => (
             <div
               key={`${change.field}-${index}`}

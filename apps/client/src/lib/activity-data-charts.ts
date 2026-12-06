@@ -33,6 +33,7 @@ const COMMON_DETAIL_SPORTS: ActivityOverviewSportType[] = [
   SportType.RUN,
   SportType.CYCLING,
   SportType.STRETCHING,
+  SportType.STRENGTH,
   SportType.UNKNOWN,
 ];
 
@@ -120,6 +121,7 @@ const DEFAULT_ACTIVITY_DATA_CHART_IDS: Record<
     "power",
     "stanceTime",
   ],
+  [SportType.STRENGTH]: ["heartRate"],
   [SportType.UNKNOWN]: [
     "elevation",
     "pace",

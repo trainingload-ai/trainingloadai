@@ -124,6 +124,7 @@ export type AdaptiveDialogContentProps = {
   children?: React.ReactNode;
   className?: string;
   desktopClassName?: string;
+  desktopLayout?: "default" | "workspace";
   mobileClassName?: string;
   desktopProps?: Omit<
     React.ComponentProps<typeof DialogContent>,
@@ -143,6 +144,7 @@ export const AdaptiveDialogContent = React.forwardRef<
     {
       className,
       desktopClassName,
+      desktopLayout,
       mobileClassName,
       desktopProps,
       mobileProps,
@@ -166,6 +168,7 @@ export const AdaptiveDialogContent = React.forwardRef<
       </DrawerContent>
     ) : (
       <DialogContent
+        desktopLayout={desktopLayout}
         ref={ref as React.Ref<HTMLDivElement>}
         className={mergedClassName}
         {...desktopProps}

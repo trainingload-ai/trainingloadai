@@ -48,6 +48,8 @@
     "./self-host-ai-catalog": "./self-host-ai-catalog.ts",
     "./strength-activity": "./strength-activity.ts",
     "./strength-catalog": "./strength-catalog.ts",
+    "./strength-exercise-catalog": "./strength-exercise-catalog.ts",
+    "./strength-exercise-library": "./strength-exercise-library.ts",
     "./strength-workout-ir": "./strength-workout-ir.ts",
     "./third-party-integration": "./third-party-integration.ts",
     "./timezone-options": "./timezone-options.ts",
@@ -73,6 +75,7 @@
     "./plan-proposal-receipt": "./plan-proposal-receipt.ts",
     "./rolling-plan": "./rolling-plan.ts",
     "./coach-plan-generation": "./coach-plan-generation.ts",
-    "./plan-calendar-draft": "./plan-calendar-draft.ts"
+    "./plan-calendar-draft": "./plan-calendar-draft.ts",
+    "./strength-exercise-library-view": "./strength-exercise-library-view.ts"
   }
 }

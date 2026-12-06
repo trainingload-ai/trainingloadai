@@ -103,6 +103,10 @@ function promptNamesSport(
       return /(?:\bswims?\b|\bswimming\b|游泳)/i.test(text);
     case SportType.STRETCHING:
       return /(?:\bstretch(?:ing)?\b|拉伸)/i.test(text);
+    case SportType.STRENGTH:
+      return /(?:\bstrength\b|\blifting\b|\bweight\s*training\b|力量)/i.test(
+        text,
+      );
     case SportType.UNKNOWN:
       return /(?:\bdefault\b|\bgeneral\b|默认档案|默认资料|通用档案)/i.test(
         text,

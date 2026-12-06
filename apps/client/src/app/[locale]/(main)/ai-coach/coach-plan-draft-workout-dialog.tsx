@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import { useEffect, useId, useMemo, useState } from "react";
 import { calendarIsoWeekday } from "@shared/plan-calendar";
 import { ArrowLeft, ChevronDown } from "lucide-react";
@@ -246,41 +249,47 @@ export function CoachPlanDraftWorkoutDialog({
             const notes = item.workout.notes?.trim();
             const text = item.workout.text?.trim();
             return (
-              <div key={item.key} className="min-w-0 space-y-4">
-                <div className="space-y-2">
-                  <h3 className="text-sm font-medium">{t("workoutDialogIntensity")}</h3>
+              <div key={item.key} className="min-w-0 ">
+                <div>
+                  <header className={sectionHeaderInsetClassName}>
+                    <h3 className="text-sm font-medium">{t("workoutDialogIntensity")}</h3>
+                  </header>
                   <div className="min-w-0 rounded-md bg-muted/45">
                     {renderWorkout(item, sport)}
                   </div>
                 </div>
                 {notes ? (
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-medium">{t("workoutDialogNotes")}</h3>
+                  <div>
+                    <header className={sectionHeaderInsetClassName}>
+                      <h3 className="text-sm font-medium">{t("workoutDialogNotes")}</h3>
+                    </header>
                     <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed text-muted-foreground">
                       {notes}
                     </p>
                   </div>
                 ) : null}
-                {text ? (
-                  <Collapsible>
-                    <CollapsibleTrigger asChild>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="group -ms-2 gap-1.5 px-2 text-muted-foreground"
-                      >
-                        <ChevronDown aria-hidden="true" className="group-data-[state=open]:rotate-180" />
-                        {t("workoutDialogDsl")}
-                      </Button>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <pre className="mt-1 whitespace-pre-wrap wrap-anywhere rounded-md bg-muted/45 p-3 font-mono text-xs leading-relaxed">
-                        {text}
-                      </pre>
-                    </CollapsibleContent>
-                  </Collapsible>
-                ) : null}
+                <div className="flex flex-col space-y-4 mt-4">
+                  {text ? (
+                    <Collapsible>
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="group -ms-2 gap-1.5 px-2 text-muted-foreground"
+                        >
+                          <ChevronDown aria-hidden="true" className="group-data-[state=open]:rotate-180" />
+                          {t("workoutDialogDsl")}
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <pre className="mt-1 whitespace-pre-wrap wrap-anywhere rounded-md bg-muted/45 p-3 font-mono text-xs leading-relaxed">
+                          {text}
+                        </pre>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  ) : null}
+                </div>
               </div>
             );
           })
@@ -316,6 +325,7 @@ export function CoachPlanDraftWorkoutDialog({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
+        desktopLayout="workspace"
           aria-labelledby={titleId}
           aria-describedby={`${titleId}-context`}
           onCloseAutoFocus={onCloseAutoFocus}
@@ -334,11 +344,12 @@ export function CoachPlanDraftWorkoutDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        desktopLayout="workspace"
         aria-labelledby={titleId}
         onCloseAutoFocus={onCloseAutoFocus}
         className="flex max-h-[90vh] w-[100vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none md:w-[min(92vw,900px)]"
       >
-        <div className="shrink-0 space-y-3 border-b border-border/60 p-3">
+        <div className="shrink-0 space-y-3 border-b border-border/60 p-3 pc:px-0 pc:pt-0 pc:[&>*:not(.tl-dialog-header)]:mx-4">
           <DialogHeader className="space-y-0 text-left">
             <DialogTitle id={titleId} className="text-base leading-snug">
               {title}

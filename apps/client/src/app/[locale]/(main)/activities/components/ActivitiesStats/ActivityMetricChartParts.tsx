@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderRowClassName } from "@/components/ui/section-header";
+
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
@@ -35,7 +37,7 @@ export function ActivityMetricChartLoading({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium flex justify-between items-center">
+        <CardTitle className={`${sectionHeaderRowClassName} flex-wrap text-sm font-medium leading-5`}>
           <Skeleton
             className={`h-4 animate-none bg-neutral-100 dark:bg-muted/45 ${titleWidthClass}`}
           />

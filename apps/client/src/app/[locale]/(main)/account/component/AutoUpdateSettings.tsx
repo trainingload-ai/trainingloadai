@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,12 +73,14 @@ export function AutoUpdateSettings() {
 
   return (
     <section>
-      <div className="mb-2 px-1 space-y-1">
-        <h2 className="text-base font-semibold">{t("title")}</h2>
-        <p className="text-mobile-caption pc:text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-          {t("description")}
-        </p>
-      </div>
+      <header className={`${sectionHeaderClassName} px-1`}>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold">{t("title")}</h2>
+          <p className="text-mobile-caption pc:text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+            {t("description")}
+          </p>
+        </div>
+      </header>
       <div className="rounded-surface bg-neutral-100 p-2.5 dark:bg-muted/45">
         {isLoading ? (
           <div className="flex min-h-[96px] items-center justify-center text-sm text-muted-foreground">
@@ -87,8 +91,7 @@ export function AutoUpdateSettings() {
             {AUTO_UPDATE_METRICS.map((item) => {
               const checked = configMap.get(item.metric) ?? true;
               const isPending =
-                updateMutation.isPending &&
-                updateMutation.variables?.metric === item.metric;
+                updateMutation.isPending && updateMutation.variables?.metric === item.metric;
               return (
                 <div
                   key={item.metric}

@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { sectionTitleSpacingClassName } from "@/components/ui/section-header";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -27,7 +29,7 @@ export function AccountAiSettingsPage() {
   return (
     <MainScrollPageShell maxWidthClass="max-w-3xl">
       <AccountPageTitle title={title} />
-      <header className="mb-4 flex items-start gap-2">
+      <header className={cn("mb-4 flex items-start gap-2", sectionTitleSpacingClassName)}>
         <Button asChild variant="ghost" size="icon-sm" className="tablet:hidden">
           <Link href="/account" aria-label={title}>
             <ArrowLeft aria-hidden="true" />

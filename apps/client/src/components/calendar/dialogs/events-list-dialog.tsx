@@ -60,7 +60,7 @@ export function EventListDialog({
           <ResponsiveModalTitle className="my-2">
             <div className="flex items-center gap-2">
               <EventBullet color={cellEvents[0]?.color} className="" />
-              <p className="text-sm font-medium">
+              <p className="text-sm font-medium pc:text-base pc:font-semibold pc:leading-6">
                 {t("eventsOn", { date: fullDateFormatter.format(date) })}
               </p>
             </div>
@@ -81,7 +81,7 @@ export function EventListDialog({
               >
                 <EventBullet color={event.color} className="" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium">{event.title}</p>
+                  <p className="text-sm font-medium pc:text-base pc:font-semibold pc:leading-6">{event.title}</p>
                   <p
                     className={cn("text-mobile-caption pc:text-xs", {
                       "text-muted": badgeVariant === "colored",

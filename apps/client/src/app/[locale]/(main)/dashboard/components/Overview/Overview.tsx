@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader } from "@/components/ui/section-header";
+
 import React from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
@@ -60,14 +62,7 @@ const Overview = React.memo(({ embedded = false }: { embedded?: boolean }) => {
 
   return (
     <>
-      <div className="mb-3 flex flex-row items-center gap-2">
-        <h2 className="text-sm font-semibold text-foreground">
-          {tOverview("title")}
-        </h2>
-        <p className="text-mobile-caption text-muted-foreground pc:text-xs">
-          {tOverview("recent30Days")}
-        </p>
-      </div>
+      <SectionHeader title={tOverview("title")} subtitle={tOverview("recent30Days")} />
       <div className={embedded ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-3 md:grid-cols-2"}>
         {layout.map((item) => (
           <div

@@ -1,3 +1,4 @@
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 import { useFormatter, useTranslations } from "next-intl";
 import type { PlanProposalPresentation } from "@shared/plan-proposal";
 import { cn } from "@/lib/utils";
@@ -16,8 +17,10 @@ export function CoachPlanProposalContext({ proposal }: { proposal: PlanProposalP
     <div className="@container rounded-md border border-border bg-background/60 px-3 py-3">
       <div className={cn("grid gap-3", hasEvidence && hasImpact && "@min-[32rem]:grid-cols-2")}>
         {hasEvidence ? (
-          <section className="min-w-0 space-y-2">
-            <h3 className="text-xs font-semibold text-foreground">{t("evidence")}</h3>
+          <section className="min-w-0 ">
+            <header className={sectionHeaderInsetClassName}>
+              <h3 className="text-xs font-semibold text-foreground">{t("evidence")}</h3>
+            </header>
             <dl className="grid gap-2">
               {proposal.facts.map(({ type, label, value }, index) => (
                 <div key={`${type}:${label}:${index}`} className="min-w-0 [overflow-wrap:anywhere]">
@@ -29,8 +32,10 @@ export function CoachPlanProposalContext({ proposal }: { proposal: PlanProposalP
           </section>
         ) : null}
         {hasImpact ? (
-          <section className={cn("min-w-0 space-y-2", hasEvidence && "border-t border-border pt-3 @min-[32rem]:border-s @min-[32rem]:border-t-0 @min-[32rem]:ps-3 @min-[32rem]:pt-0")}>
-            <h3 className="text-xs font-semibold text-foreground">{t("expectedImpact")}</h3>
+          <section className={cn("min-w-0 ", hasEvidence && "border-t border-border pt-3 @min-[32rem]:border-s @min-[32rem]:border-t-0 @min-[32rem]:ps-3 @min-[32rem]:pt-0")}>
+            <header className={sectionHeaderInsetClassName}>
+              <h3 className="text-xs font-semibold text-foreground">{t("expectedImpact")}</h3>
+            </header>
             <dl className="flex flex-wrap gap-x-5 gap-y-2">
               {proposal.estimatedLoadDelta != null ? (
                 <div>

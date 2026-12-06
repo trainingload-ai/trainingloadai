@@ -342,6 +342,7 @@ function intervalsTypeForSport(value: string | null | undefined) {
   if (value === 'CYCLING') return 'Ride';
   if (value === 'SWIM') return 'Swim';
   if (value === 'STRETCHING') return 'Yoga';
+  if (value === 'STRENGTH') return 'WeightTraining';
   return 'Workout';
 }
 

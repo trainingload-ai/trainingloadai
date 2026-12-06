@@ -95,6 +95,9 @@
     "resize": "사이드바 너비 조절"
   },
   "MobileCalendarTimeline": {
+    "durationMinutes": "{minutes}분",
+    "durationHoursMinutes": "{hours}시간 {minutes}분",
+    "durationHours": "{hours}시간",
     "rest": "휴식일",
     "summary": "계획 {workouts}개 · 완료 {activities}개",
     "plannedWorkout": "계획된 운동",
@@ -3648,6 +3651,8 @@
     "activityCountShort": "세션",
     "loadLabel": "짐",
     "plannedBadge": "계획",
+    "planStart": "시작",
+    "planEnd": "종료",
     "moreActivities": "더",
     "activitiesCount": "활동",
     "plannedTraining": "예정된 세션",
@@ -4451,6 +4456,7 @@
       "CYCLING": "사이클링",
       "SWIM": "수영",
       "STRETCHING": "스트레칭",
+      "STRENGTH": "근력 운동",
       "UNKNOWN": "기타"
     },
     "sports": {
@@ -4496,7 +4502,8 @@
         "namePlaceholder": "예: 백 스쿼트…",
         "equipment": "장비",
         "equipmentPlaceholder": "예: 바벨…",
-        "remove": "운동 {number} 삭제"
+        "remove": "운동 {number} 삭제",
+        "edit": "편집"
       },
       "setGroup": {
         "title": "세트 그룹 {number}",
@@ -4505,8 +4512,8 @@
         "sets": "세트 수",
         "prescription": "수행 방식",
         "seconds": "초",
-        "minReps": "최소 횟수",
-        "maxReps": "최대 횟수",
+        "minReps": "최소",
+        "maxReps": "최대",
         "load": "부하",
         "loadValue": "부하 값",
         "loadUnit": "단위",
@@ -4955,10 +4962,10 @@
         "other": "기타"
       },
       "status": {
-        "done": "완료",
+        "done": "완료됨",
         "inProgress": "진행 중",
-        "skipped": "건너뜀",
-        "moved": "이동됨",
+        "skipped": "건너뛰었습니다",
+        "moved": "연기됨",
         "planned": "계획됨"
       },
       "activityStatus": {
@@ -5102,12 +5109,12 @@
       "unscheduled": "예정되지 않은",
       "status": {
         "overdue": "미완료",
-        "done": "완료",
+        "done": "완료됨",
         "inProgress": "진행 중",
-        "skipped": "건너뛰었습니다.",
+        "skipped": "건너뛰었습니다",
         "moved": "연기됨",
-        "today": "예정",
-        "planned": "예정"
+        "today": "계획됨",
+        "planned": "계획됨"
       },
       "linkedActivityLine": "연결된 활동",
       "linkedActivityFallback": "활동"
@@ -5115,7 +5122,9 @@
     "today": {
       "title": "오늘의 운동",
       "viewTodayPlan": "계획 보기",
-      "empty": "오늘은 계획된 운동이 없습니다"
+      "empty": "오늘은 계획된 운동이 없습니다",
+      "selectedDay": "{date} 훈련",
+      "emptyDay": "이 날 예정된 훈련이 없습니다"
     },
     "actions": {
       "pending": "처리 중...",
@@ -5146,7 +5155,10 @@
     "coach": {
       "title": "코치 제안",
       "description": "계획 상태: {status}. {completed}/{total} 세션을 완료했으며 약 {remainingWeeks}주 남았습니다. 실행 데이터를 계속 조정하세요.",
-      "ask": "코치에게 물어보세요"
+      "ask": "코치에게 물어보세요",
+      "todayLoad": "오늘의 부하",
+      "weekCompleted": "이번 주 완료",
+      "weekValue": "{current} / {total}주"
     },
     "manage": {
       "cancel": "취소",
@@ -5177,17 +5189,20 @@
       "confirm": "어쨌든 연기하세요"
     },
     "workoutStatus": {
-      "done": "완료",
+      "done": "완료됨",
       "inProgress": "진행 중",
-      "skipped": "건너뛰었습니다.",
+      "skipped": "건너뛰었습니다",
       "moved": "연기됨",
-      "planned": "예정",
+      "planned": "계획됨",
       "incomplete": "미완료",
-      "upcoming": "예정"
+      "upcoming": "계획됨"
     },
     "movedBy": {
       "user": "내가 연기",
       "coach": "코치가 연기"
+    },
+    "weekSchedule": {
+      "title": "이번 주 일정"
     }
   },
   "UsagePage": {
@@ -5243,6 +5258,13 @@
       "linkFailed": "링크를 업데이트할 수 없습니다.",
       "unlinkSuccess": "링크가 삭제되었습니다.",
       "unlinkFailed": "링크를 삭제할 수 없습니다."
+    },
+    "page": {
+      "title": "관련 활동",
+      "emptyTitle": "이 날짜에 연결할 운동이 없습니다",
+      "emptyHint": "이 날짜의 운동을 동기화하거나 가져온 후 여기에서 연결하세요.",
+      "retry": "다시 시도",
+      "loadFailed": "활동을 불러오지 못했습니다. 다시 시도해 주세요."
     }
   },
   "ActivityPlanLink": {
@@ -5366,6 +5388,11 @@
       "checkSourceConnection": "원본 연결 확인",
       "dataUnavailable": "현재 활동 요약만 제공되며 상세 기록을 가져오지 못했습니다.",
       "why": "왜 그런가요?"
+    },
+    "logStrength": {
+      "cardTitle": "근력 운동 기록",
+      "description": "완료한 근력 운동의 종목, 세트, 중량, RPE를 수동으로 기록합니다.",
+      "action": "근력 운동 기록"
     }
   },
   "V2ActivitiesStatsPage": {
@@ -5497,11 +5524,11 @@
     "dynamic": {
       "dateLabel": "{month}/{day}",
       "status": {
-        "done": "완료",
+        "done": "완료됨",
         "inProgress": "진행 중",
-        "skipped": "건너뛰었습니다.",
-        "moved": "움직이는",
-        "planned": "예정"
+        "skipped": "건너뛰었습니다",
+        "moved": "연기됨",
+        "planned": "계획됨"
       },
       "noDetail": "아직 세부정보가 없습니다.",
       "weekLabel": "주 {current} / {total}",
@@ -5767,6 +5794,7 @@
       "loadChart": {
         "title": "훈련 부하",
         "plannedLoad": "계획 부하",
+        "estimatedLoad": "예상 부하",
         "fitness": "체력",
         "fatigue": "피로"
       }
@@ -5781,13 +5809,13 @@
       "draft": "초안"
     },
     "workoutStatus": {
-      "done": "완료",
+      "done": "완료됨",
       "inProgress": "진행 중",
-      "skipped": "건너뛰었습니다.",
+      "skipped": "건너뛰었습니다",
       "moved": "연기됨",
-      "planned": "예정",
+      "planned": "계획됨",
       "incomplete": "미완료",
-      "upcoming": "예정"
+      "upcoming": "계획됨"
     },
     "movedBy": {
       "user": "내가 연기",
@@ -5897,10 +5925,10 @@
     "execution": {
       "notStarted": "미완료",
       "incomplete": "미완료",
-      "upcoming": "예정",
+      "upcoming": "계획됨",
       "inProgress": "진행 중",
-      "done": "완료",
-      "skipped": "건너뜀",
+      "done": "완료됨",
+      "skipped": "건너뛰었습니다",
       "postponed": "연기됨",
       "title": "실행"
     },
@@ -5945,7 +5973,8 @@
       "title": "AI 코치",
       "continueAsk": "이 계획을 계속하세요",
       "description": "계획 상황에 맞춰 계속 채팅하세요",
-      "enter": "오픈 AI 코치"
+      "enter": "오픈 AI 코치",
+      "ask": "AI 코치에게 질문"
     },
     "weekday": {
       "mon": "월",
@@ -5981,6 +6010,65 @@
       "exportPlan": "{provider}(으)로 보내기",
       "exporting": "{provider}(으)로 보내는 중…",
       "connectRequired": "이 계획을 보내기 전에 {provider}에 연결하세요."
+    }
+  },
+  "StrengthLibrary": {
+    "reference": "기본 권장 설정",
+    "unsupported": "이 운동의 권장 설정에는 거리 또는 복합 목표가 포함됩니다. 사용 전에 세트를 설정하세요.",
+    "title": "운동 라이브러리",
+    "add": "운동 추가",
+    "chooseTitle": "운동 선택",
+    "searchCatalog": "운동 검색",
+    "searchPersonal": "내 운동 검색",
+    "custom": "사용자 운동 만들기",
+    "personalPreset": "개인 프리셋",
+    "sets": "{count}세트",
+    "nameOnly": "이름만",
+    "emptyTitle": "저장한 운동이 없습니다",
+    "emptyDescription": "운동을 선택하고 세트를 설정한 후 라이브러리에 저장하세요.",
+    "noResults": "일치하는 운동이 없습니다",
+    "save": "저장",
+    "saved": "운동을 저장했습니다",
+    "removed": "운동을 삭제했습니다",
+    "invalidPreset": "이름과 각 세트의 값을 확인한 후 다시 저장하세요.",
+    "duplicate": "같은 이름의 운동이 이미 있습니다.",
+    "saveError": "저장하지 못했습니다. 변경 사항은 유지됩니다. 다시 시도하세요.",
+    "deleteNamed": "{name} 삭제",
+    "deleteTitle": "이 운동을 삭제할까요?",
+    "deleteDescription": "라이브러리에서 {name} 운동을 삭제할까요? 기록된 훈련 데이터는 유지됩니다.",
+    "delete": "삭제",
+    "cancel": "취소",
+    "back": "뒤로",
+    "filters": {
+      "bodyPart": "운동 부위",
+      "equipmentLabel": "기구",
+      "allBodyParts": "모든 부위",
+      "allEquipment": "모든 기구",
+      "clear": "필터 지우기",
+      "results": "운동 {count}개",
+      "unspecified": "미지정",
+      "bodyParts": {
+        "chest": "가슴",
+        "back": "등",
+        "shoulders": "어깨",
+        "arms": "팔",
+        "legs": "하체·둔근",
+        "core": "코어",
+        "unclassified": "미분류"
+      },
+      "equipment": {
+        "cable": "케이블",
+        "suspension_trainer": "서스펜션 트레이너",
+        "medicine_ball": "메디신볼",
+        "box": "박스"
+      }
+    },
+    "table": {
+      "exercise": "운동",
+      "preset": "세트 설정",
+      "actions": "작업",
+      "reps": "{value}회",
+      "seconds": "{value}초"
     }
   },
   "StrengthCatalog": {
@@ -6363,6 +6451,8 @@
     "moreActions": "추가 작업",
     "deleteWorkoutDescription": "이 예정 운동이 영구적으로 삭제됩니다. 업로드한 활동은 삭제되지 않습니다.",
     "mobile": {
+      "modify": "수정",
+      "linkShort": "연결",
       "plannedWorkout": "계획된 운동",
       "workoutDetailMeta": "세션 세부정보",
       "workoutDescriptionLabel": "설명",
@@ -6426,7 +6516,8 @@
       "thu": "목",
       "fri": "금",
       "sat": "앉았다"
-    }
+    },
+    "logStrengthActivity": "근력 기록"
   },
   "SharedUI": {
     "close": "닫다",
@@ -6437,7 +6528,15 @@
     "pickDate": "날짜를 선택하세요",
     "platformTitleWithVersion": "Trainingload.ai - 훈련 분석 관리 플랫폼 버전: {version}",
     "commandPaletteTitle": "명령 팔레트",
-    "commandPaletteDescription": "실행할 명령을 검색하세요..."
+    "commandPaletteDescription": "실행할 명령을 검색하세요...",
+    "coachThinking": "코치가 생각 중…",
+    "sortable": {
+      "drag": "{item} 순서 변경",
+      "instructions": "스페이스로 선택하고 위아래 화살표로 이동한 뒤 스페이스로 놓으세요. Escape로 취소합니다.",
+      "picked": "{item} 선택됨.",
+      "position": "{item}, {position}번째.",
+      "cancelled": "{item} 순서 변경 취소됨."
+    }
   },
   "DateTimePicker": {
     "startDate": "시작일",
@@ -7202,5 +7301,80 @@
       "FAILED": "업데이트하지 못함",
       "CANCELLED": "작업 취소됨"
     }
+  },
+  "LogStrengthActivityDialog": {
+    "titleFree": "근력 운동 기록",
+    "titlePlanned": "근력 운동 기록",
+    "fields": {
+      "name": "Title",
+      "namePlaceholder": "Strength Training",
+      "date": "Date",
+      "startTime": "시간",
+      "durationMinutes": "시간",
+      "sessionRpe": "세션 RPE(선택)",
+      "sessionRpeShort": "세션 RPE"
+    },
+    "pickerPlaceholder": "Search or type an exercise...",
+    "addCustomExercise": "Add \"{name}\"",
+    "exerciseOptions": "Exercise options",
+    "menu": {
+      "loadUnit": "Weight / Load",
+      "metricMode": "Tracking"
+    },
+    "removeExercise": "Remove exercise",
+    "addExercise": "Add exercise",
+    "addSet": "Add set",
+    "removeSet": "Remove set",
+    "table": {
+      "set": "Set",
+      "weight": "Weight",
+      "weightWithUnit": "Weight ({unit})",
+      "reps": "Reps",
+      "seconds": "Seconds"
+    },
+    "setType": {
+      "chooseType": "Choose set type",
+      "work": "Working set",
+      "warmup": "Warm-up",
+      "warmupShort": "W",
+      "failure": "Failure",
+      "failureShort": "F",
+      "drop": "Drop set",
+      "dropShort": "D"
+    },
+    "load": {
+      "bodyweight": "Bodyweight",
+      "open": "자유",
+      "weighted": "중량"
+    },
+    "unit": {
+      "min": "min",
+      "reps": "Reps",
+      "sec": "Seconds"
+    },
+    "footerSummary": "{exercises} exercises · {total} sets",
+    "cancel": "Cancel",
+    "save": "Save",
+    "toast": {
+      "saved": "Strength activity saved"
+    },
+    "errors": {
+      "invalidDuration": "Enter a valid duration in minutes (1-1440).",
+      "exerciseRequired": "Add at least one exercise.",
+      "invalidDate": "Enter a valid date and start time.",
+      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "submitFailed": "Could not save strength activity. Please try again."
+    },
+    "linkedBanner": "Linked workout: {name}",
+    "unlinkPlanned": "Unlink",
+    "suggestedBanner": "Planned today: {name}",
+    "applySuggested": "Load & link",
+    "back": "뒤로",
+    "pickerDone": "완료",
+    "pickerClear": "지우기",
+    "linkedCourse": "연결된 운동",
+    "chooseCourse": "운동 선택",
+    "skipCourse": "연결 없이 기록",
+    "noCourses": "이 날짜에 연결할 수 있는 근력 운동이 없습니다."
   }
 }

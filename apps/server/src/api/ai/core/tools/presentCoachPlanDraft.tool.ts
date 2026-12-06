@@ -96,7 +96,7 @@ const compactWorkoutProperties = {
   },
   sportType: {
     type: 'string',
-    enum: ['RUN', 'CYCLING', 'SWIM', 'STRETCHING', 'UNKNOWN'],
+    enum: ['RUN', 'CYCLING', 'SWIM', 'STRETCHING', 'STRENGTH', 'UNKNOWN'],
   },
   sportDefinitionCode: {
     type: 'string',
@@ -1020,7 +1020,7 @@ export const presentCoachPlanDraftTool: AiToolDef<Input, Output> = buildAiTool({
           : w.plannedSessionRpe) ?? undefined,
         name: w.name?.trim() || undefined,
         sportType: isStrength
-          ? w.sportType?.trim() || 'UNKNOWN'
+          ? 'STRENGTH'
           : w.sportType?.trim() || undefined,
         sportDefinitionCode: isStrength
           ? 'STRENGTH_TRAINING'

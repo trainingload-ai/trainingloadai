@@ -1,5 +1,9 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/section-header";
+
+
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -190,7 +194,7 @@ export default function PlanTemplatesPage() {
   const zh = locale.startsWith("zh");
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 pb-12">
+    <main className={cn("mx-auto w-full max-w-6xl space-y-6 pb-12", sectionStackClassName)}>
       <div>
         <Button asChild variant="ghost" size="sm" className="-ml-3 tablet:hidden">
           <Link href="/plans">
@@ -213,8 +217,8 @@ export default function PlanTemplatesPage() {
         </div>
       </div>
 
-      <section aria-labelledby="running-goals-heading" className="space-y-4">
-        <div className="flex items-end justify-between gap-4">
+      <section aria-labelledby="running-goals-heading">
+        <div className={`${sectionHeaderClassName}`}>
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
               {t("running")}

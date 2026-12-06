@@ -9,6 +9,34 @@ const handlers = () => ({
   onDelete: vi.fn().mockResolvedValue(undefined),
 });
 describe("workout detail actions", () => {
+  it("keeps mobile capsule order and permissions while confirming deletion", async () => {
+    const callbacks = handlers();
+    const onEdit = vi.fn();
+    render(
+      <WorkoutDetailActions
+        presentation="capsule"
+        capabilities={{ postpone: false, delete: true }}
+        {...callbacks}
+        onEdit={onEdit}
+        trailingAction={<button>Link</button>}
+      />,
+    );
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["actionPostpone", "mobile.modify", "actionDelete", "Link"]);
+    expect(
+      screen.getByRole("button", { name: "actionPostpone" }),
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "mobile.modify" }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "actionDelete" }));
+    expect(callbacks.onDelete).not.toHaveBeenCalled();
+    const confirm = screen
+      .getAllByRole("button", { name: "actionDelete" })
+      .at(-1)!;
+    fireEvent.click(confirm);
+    await waitFor(() => expect(callbacks.onDelete).toHaveBeenCalledTimes(1));
+  });
   it.each([
     ["Postpone", "onPostpone"],
     ["Skip", "onSkip"],

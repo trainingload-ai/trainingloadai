@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/section-header";
+
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
@@ -62,11 +64,11 @@ function SettingsPanel({
 }) {
   return (
     <section className={cn("min-w-0", className)}>
-      <div className="mb-3 flex items-start gap-3">
+      <div className={sectionHeaderClassName}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-foreground dark:bg-muted/45">
           <Icon className="h-4 w-4" />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground">{title}</h2>
           {description ? (
             <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
@@ -266,7 +268,7 @@ export function SettingsInner() {
         </Link>
       </div>
 
-      <main className="order-2 flex min-w-0 flex-col gap-4 md:col-start-1 md:row-start-1 md:order-none md:gap-5">
+      <main className={cn("order-2 flex min-w-0 flex-col gap-4 md:col-start-1 md:row-start-1 md:order-none md:max-pc:gap-5", sectionStackClassName)}>
         <SettingsPanel
           icon={Globe2}
           title={t("application")}

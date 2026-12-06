@@ -2,10 +2,11 @@ import React from "react";
 import {
   AdaptiveDialog,
   AdaptiveDialogContent,
+  AdaptiveDialogHeader,
   AdaptiveDialogTitle,
 } from "@/components/ui/adaptive-dialog";
 import { MobileSheet } from "@/components/mobile-app/components/MobileSheet";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
 import { ArrowUpRight } from "lucide-react";
 import { MetricHistoryChartByKey } from "./MetricHistoryChart";
 import type { MetricKey } from "./metric-history-chart-types";
@@ -138,6 +139,8 @@ export function MetricHistoryDialog({
   mobileSheet = false,
 }: MetricHistoryDialogProps) {
   const isMobile = useIsMobile();
+  const isPc = usePcViewport();
+  const titleId = React.useId();
 
   if (mobileSheet && isMobile) {
     return (
@@ -181,6 +184,8 @@ export function MetricHistoryDialog({
   return (
     <AdaptiveDialog open={open} onOpenChange={onOpenChange}>
       <AdaptiveDialogContent
+        desktopLayout="workspace"
+        desktopProps={{ "aria-labelledby": titleId }}
         desktopClassName={
           isPmcMetric(metricKey)
             ? "sm:max-w-4xl max-h-[85dvh] overflow-y-auto flex flex-col p-0"
@@ -192,10 +197,18 @@ export function MetricHistoryDialog({
             : "max-h-[85vh] overflow-hidden"
         }
       >
+        <AdaptiveDialogHeader className="hidden flex-row items-baseline pc:flex">
+          <AdaptiveDialogTitle id={titleId}>{title}</AdaptiveDialogTitle>
+          {metricKey !== "vo2Max" && !isPmcMetric(metricKey) ? (
+            <span className="text-base font-bold tabular-nums text-primary">
+              {currentValue}<span className="ms-1 text-xs font-normal text-muted-foreground">{unit}</span>
+            </span>
+          ) : null}
+        </AdaptiveDialogHeader>
         {isPmcMetric(metricKey) ? (
-          <AdaptiveDialogTitle className="sr-only">{title}</AdaptiveDialogTitle>
+          <AdaptiveDialogTitle className="sr-only pc:hidden">{title}</AdaptiveDialogTitle>
         ) : null}
-        <div className={isPmcMetric(metricKey) ? "p-5 md:p-6" : "p-4"}>
+        <div className={isPmcMetric(metricKey) ? "min-h-0 overflow-y-auto p-5 md:p-6 pc:p-4" : "min-h-0 overflow-y-auto p-4"}>
           <MetricHistoryPanel
             enabled={open}
             metricKey={metricKey}
@@ -204,6 +217,8 @@ export function MetricHistoryDialog({
             unit={unit}
             description={description}
             links={links}
+            showHeader={isPmcMetric(metricKey) || !isPc}
+            showMetricTitle={!isPc}
             containerClassName="min-h-0"
           />
         </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Bot, KeyRound, Loader2, Save, Settings2 } from "lucide-react";
@@ -793,16 +795,14 @@ export function SelfHostAiSettings({
   const providerEnabledInConfiguration = savedProvider !== "none";
 
   return (
-    <section id="self-host-ai" className="min-w-0 scroll-mt-4 border-t border-border pt-5">
-      <div className="mb-3 flex items-start gap-3">
+    <section id="self-host-ai" className="min-w-0 scroll-mt-4 border-t border-border">
+      <div className={sectionHeaderClassName}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-foreground dark:bg-muted/45">
           <Bot className="h-4 w-4" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">
-              {t("title")}
-            </h2>
+            <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
             <Badge variant="secondary" className="rounded-md font-medium">
               {t("ownerOnly")}
             </Badge>
@@ -816,31 +816,20 @@ export function SelfHostAiSettings({
       {configuration.isError ? (
         editor
       ) : (
-        <AdaptiveDialog
-          open={settingsOpen}
-          onOpenChange={handleSettingsOpenChange}
-        >
+        <AdaptiveDialog open={settingsOpen} onOpenChange={handleSettingsOpenChange}>
           <div className="flex flex-col gap-3 rounded-md bg-neutral-100 px-3 py-3 dark:bg-muted/45 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold">
-                  {t(`providers.${savedProvider}`)}
-                </span>
+                <span className="text-sm font-semibold">{t(`providers.${savedProvider}`)}</span>
                 <span className="flex items-center gap-1.5 text-mobile-caption text-muted-foreground pc:text-xs">
                   <span
                     className={cn(
                       "size-1.5 rounded-full",
-                      providerEnabledInConfiguration
-                        ? "bg-emerald-500"
-                        : "bg-muted-foreground/50",
+                      providerEnabledInConfiguration ? "bg-emerald-500" : "bg-muted-foreground/50",
                     )}
                     aria-hidden="true"
                   />
-                  {t(
-                    providerEnabledInConfiguration
-                      ? "statusEnabled"
-                      : "statusDisabled",
-                  )}
+                  {t(providerEnabledInConfiguration ? "statusEnabled" : "statusDisabled")}
                 </span>
               </div>
               <p className="mt-1 truncate text-mobile-caption leading-5 text-muted-foreground pc:text-xs">
@@ -853,12 +842,7 @@ export function SelfHostAiSettings({
               </p>
             </div>
             <AdaptiveDialogTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0"
-              >
+              <Button type="button" variant="outline" size="sm" className="shrink-0">
                 <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("manage")}
               </Button>

@@ -17,6 +17,8 @@ import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { isGenericActivityClassification } from "@/lib/activity-presentation";
 import { cn } from "@/lib/utils";
+import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
+import { MobileCalendarSessionTags } from "./mobile-calendar-session-tags";
 import {
   getPlannedWorkoutLoad,
   MobileCalendarDayLoad,
@@ -25,17 +27,23 @@ import {
 type TimelineTag = {
   id: string;
   label: string;
-  tone: "activity" | "competition" | "planned";
+  tone:
+    | "activity"
+    | "competition"
+    | "run"
+    | "strength"
+    | "cycling"
+    | "swim"
+    | "other";
 };
 
 const TIMELINE_ROW_HEIGHT = 90;
 const TIMELINE_EDGE_THRESHOLD = TIMELINE_ROW_HEIGHT * 2;
 const TIMELINE_SELECTED_TOP_ROWS = 3;
 const TIMELINE_OVERSCAN_ROWS = 8;
-// Two single-line tags fit inside a 90px row with 12px vertical padding.
-const MAX_VISIBLE_SESSIONS = 2;
+const MAX_VISIBLE_SESSIONS = 3;
 
-type Translate = (key: string) => string;
+type Translate = (key: string, values?: Record<string, number>) => string;
 
 function sportLabel(t: Translate, sportType?: string | null) {
   if (sportType === "RUN") return t("CalendarExperience.sportLabels.run");
@@ -45,14 +53,20 @@ function sportLabel(t: Translate, sportType?: string | null) {
   return t("CalendarExperience.sportLabels.other");
 }
 
-function formatCompactDuration(seconds?: number | null) {
+function formatCompactDuration(translate: Translate, seconds?: number | null) {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0)
     return null;
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 60)
+    return translate("MobileCalendarTimeline.durationMinutes", { minutes });
   const hours = Math.floor(minutes / 60);
   const remainder = minutes % 60;
-  return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
+  return remainder
+    ? translate("MobileCalendarTimeline.durationHoursMinutes", {
+        hours,
+        minutes: remainder,
+      })
+    : translate("MobileCalendarTimeline.durationHours", { hours });
 }
 
 function formatCompactDistance(meters?: number | null) {
@@ -87,7 +101,7 @@ function visibleTags({
       label: [
         sportLabel(translate, event.sportType),
         formatCompactDistance(event.distanceMeters),
-        formatCompactDuration(event.targetTimeSeconds),
+        formatCompactDuration(translate, event.targetTimeSeconds),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -96,15 +110,21 @@ function visibleTags({
   }
   for (const workout of workouts) {
     if (tags.length === MAX_VISIBLE_SESSIONS) break;
+    const sport = resolveWorkoutSportLabelKind({
+      ...workout,
+      structureKind: workout.structureKind ?? workout.structure?.kind,
+    });
     tags.push({
       id: `workout-${workout.id}`,
       label: [
-        sportLabel(translate, workout.sportType),
-        formatCompactDuration(workout.summary.durationSeconds),
+        sport === "strength"
+          ? translate("SportCatalog.sports.STRENGTH_TRAINING")
+          : sportLabel(translate, workout.sportType),
+        formatCompactDuration(translate, workout.summary.durationSeconds),
       ]
         .filter(Boolean)
         .join(" · "),
-      tone: "planned",
+      tone: sport === "stretching" ? "other" : sport,
     });
   }
   for (const activity of activities) {
@@ -112,11 +132,17 @@ function visibleTags({
     tags.push({
       id: `activity-${activity.id}`,
       label: [
-        sportLabel(translate, activity.sportType),
+        resolveWorkoutSportLabelKind({
+          ...activity,
+          sportDefinitionCode:
+            activity.sportDefinitionCode ?? activity.subSportType,
+        }) === "strength"
+          ? translate("SportCatalog.sports.STRENGTH_TRAINING")
+          : sportLabel(translate, activity.sportType),
         isGenericActivityClassification(activity)
           ? null
           : formatCompactDistance(activity.distance),
-        formatCompactDuration(activity.duration),
+        formatCompactDuration(translate, activity.duration),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -127,12 +153,15 @@ function visibleTags({
 }
 
 const tagClassNames: Record<TimelineTag["tone"], string> = {
-  activity:
-    "border-sky-100/80 border-l-sky-500 bg-sky-50 text-sky-900 dark:border-sky-800/25 dark:border-l-sky-500 dark:bg-sky-950/30 dark:text-sky-100",
+  activity: "border-l-palette-sky-600/55 dark:border-l-palette-sky-400/55",
   competition:
-    "border-violet-100/80 border-l-violet-500 bg-violet-50 text-violet-900 dark:border-violet-800/25 dark:border-l-violet-500 dark:bg-violet-950/30 dark:text-violet-100",
-  planned:
-    "border-emerald-100/80 border-l-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-800/25 dark:border-l-emerald-500 dark:bg-emerald-950/30 dark:text-emerald-100",
+    "border-l-palette-violet-600/55 dark:border-l-palette-violet-400/55",
+  run: "border-l-palette-emerald-600/55 dark:border-l-palette-emerald-400/55",
+  strength:
+    "border-l-palette-violet-600/55 dark:border-l-palette-violet-400/55",
+  cycling: "border-l-palette-orange-600/55 dark:border-l-palette-orange-400/55",
+  swim: "border-l-palette-cyan-600/55 dark:border-l-palette-cyan-400/55",
+  other: "border-l-palette-rose-600/55 dark:border-l-palette-rose-400/55",
 };
 
 export function MobileCalendarTimeline({
@@ -162,6 +191,7 @@ export function MobileCalendarTimeline({
   const t = useTranslations("MobileCalendarTimeline");
   const translate = useTranslations();
   const selectedKey = selectedDate.format("YYYY-MM-DD");
+  const todayKey = dayjs().format("YYYY-MM-DD");
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const daysRef = useRef(days);
   daysRef.current = days;
@@ -283,22 +313,34 @@ export function MobileCalendarTimeline({
     () => formatYearMonth(displayMonth, locale),
     [displayMonth, locale],
   );
+  const uprightMonth = /^(zh|ja|ko)(-|$)/i.test(locale);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background pc:hidden">
+    <section className="relative flex min-h-0 flex-1 overflow-hidden bg-background pc:hidden">
       <div
+        role="group"
         aria-label={displayMonthLabel}
-        className="flex h-9 shrink-0 items-center bg-muted/55 px-4"
+        className="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-[34px] items-center justify-center border-e border-border bg-secondary"
       >
-        <span className="whitespace-nowrap text-sm font-semibold text-foreground">
-          {displayMonthLabel}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "text-center text-sm font-semibold leading-6 text-palette-emerald-700 dark:text-palette-emerald-400",
+            uprightMonth
+              ? "whitespace-pre"
+              : "shrink-0 -rotate-90 whitespace-nowrap",
+          )}
+        >
+          {uprightMonth
+            ? Array.from(displayMonthLabel.replace(/\s/g, "")).join("\n")
+            : displayMonthLabel}
         </span>
       </div>
       <div
         ref={scrollerRef}
         data-testid="calendar-agenda-scroll"
         onScroll={handleScroll}
-        className="h-full touch-pan-y overflow-y-auto overscroll-contain"
+        className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain ps-[34px]"
       >
         <div
           className="relative w-full"
@@ -333,9 +375,7 @@ export function MobileCalendarTimeline({
             const hasTraining = activities.length > 0 || workouts.length > 0;
             const actualLoad = tssByDate[key] ?? 0;
             const plannedLoad = getPlannedWorkoutLoad(workouts);
-            const overflowCount = Math.max(0, itemCount - tags.length);
-            const isToday = date.isSame(dayjs(), "day");
-            const selected = key === selectedKey;
+            const isToday = key === todayKey;
 
             return (
               <button
@@ -351,16 +391,22 @@ export function MobileCalendarTimeline({
                   transform: `translateY(${virtualRow.start}px)`,
                   WebkitTapHighlightColor: "transparent",
                 }}
-                className={cn(
-                  "absolute left-0 top-0 grid h-[90px] min-h-0 w-full touch-manipulation grid-cols-[86px_minmax(0,1fr)] overflow-hidden text-left focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  selected && "bg-emerald-500/[0.035]",
-                )}
+                className="absolute start-0 top-0 grid h-[90px] min-h-0 w-full touch-manipulation grid-cols-[86px_minmax(0,1fr)] overflow-hidden text-start focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                <span className="relative flex flex-col items-start justify-start border-b border-r border-border/50 bg-muted/45 px-3 py-3">
+                <span
+                  className={cn(
+                    "relative flex flex-col items-start justify-start border-b border-e border-border px-3 py-3",
+                    isToday
+                      ? "bg-palette-sky-100/85 dark:bg-palette-sky-950/45"
+                      : "bg-secondary",
+                  )}
+                >
                   <span
                     className={cn(
                       "text-mobile-caption pc:text-[11px] font-semibold uppercase",
-                      isToday ? "text-sky-500" : "text-muted-foreground",
+                      isToday
+                        ? "text-palette-sky-700 dark:text-palette-sky-300"
+                        : "text-muted-foreground",
                     )}
                   >
                     {weekdayFormatter.format(date.toDate())}
@@ -370,12 +416,19 @@ export function MobileCalendarTimeline({
                   </span>
                   {isToday ? (
                     <span
-                      className="mt-2 h-0.5 w-5 bg-sky-500"
+                      className="mt-2 h-0.5 w-5 bg-palette-sky-500 dark:bg-palette-sky-300"
                       aria-hidden="true"
                     />
                   ) : null}
                 </span>
-                <span className="relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden border-b border-border px-3 py-3">
+                <span
+                  className={cn(
+                    "relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden border-b border-border px-3 py-3",
+                    isToday
+                      ? "bg-palette-sky-50 dark:bg-palette-sky-950/20"
+                      : "bg-background",
+                  )}
+                >
                   {rangeCompetitions.slice(0, 2).map((event, lane) => (
                     <span
                       key={`rail-${event.id}`}
@@ -388,41 +441,27 @@ export function MobileCalendarTimeline({
                       style={{ left: 5 + lane * 8 }}
                     />
                   ))}
-                  <span
-                    className={cn(
-                      "flex min-h-0 min-w-0 flex-1 flex-col items-start gap-1",
-                      rangeCompetitions.length > 0 && "pl-4",
-                    )}
+                  <MobileCalendarSessionTags
+                    className={
+                      rangeCompetitions.length > 0 ? "pl-4" : undefined
+                    }
+                    itemCount={itemCount}
+                    tags={tags.map((tag) => ({
+                      ...tag,
+                      className: cn(
+                        "border-border/60 bg-muted/45 text-foreground dark:bg-muted/35",
+                        tagClassNames[tag.tone],
+                      ),
+                    }))}
                   >
-                    {tags.map((tag, index) => (
-                      <span
-                        key={tag.id}
-                        className="flex h-[26px] w-full min-w-0 items-start gap-1"
-                      >
-                        <span
-                          data-slot="calendar-session-tag"
-                          title={tag.label}
-                          className={cn(
-                            "min-w-0 max-w-full truncate rounded-compact border border-l-4 px-2 py-1 text-mobile-caption font-medium leading-4 pc:text-xs",
-                            tagClassNames[tag.tone],
-                          )}
-                        >
-                          {tag.label}
-                        </span>
-                        {overflowCount > 0 && index === tags.length - 1 ? (
-                          <span className="shrink-0 rounded-compact border border-border bg-muted px-2 py-1 text-mobile-caption font-medium leading-4 tabular-nums text-muted-foreground pc:text-xs">
-                            +{overflowCount}
-                          </span>
-                        ) : null}
-                      </span>
-                    ))}
-                    {itemCount === 0 && rangeCompetitions.length === 0 &&
+                    {itemCount === 0 &&
+                    rangeCompetitions.length === 0 &&
                     !(activePlan && isPlanDateNotGenerated(activePlan, key)) ? (
                       <span className="text-mobile-caption pc:text-xs text-muted-foreground">
                         {t("rest")}
                       </span>
                     ) : null}
-                  </span>
+                  </MobileCalendarSessionTags>
                   {hasTraining ? (
                     <MobileCalendarDayLoad
                       actualLoad={actualLoad}

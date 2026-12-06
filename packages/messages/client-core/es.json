@@ -90,6 +90,9 @@
     "resize": "Cambiar el ancho de la barra lateral"
   },
   "MobileCalendarTimeline": {
+    "durationMinutes": "{minutes} min",
+    "durationHoursMinutes": "{hours} h {minutes} min",
+    "durationHours": "{hours} h",
     "rest": "Día de descanso",
     "summary": "{workouts} planificados · {activities} completados",
     "plannedWorkout": "Entrenamiento planificado",
@@ -3649,6 +3652,8 @@
     "activityCountShort": "sesiones",
     "loadLabel": "Carga",
     "plannedBadge": "Plan",
+    "planStart": "Inicio",
+    "planEnd": "Fin",
     "moreActivities": "más",
     "activitiesCount": "actividades",
     "plannedTraining": "Sesión planificada",
@@ -4452,6 +4457,7 @@
       "CYCLING": "Ciclismo",
       "SWIM": "Natación",
       "STRETCHING": "Estiramientos",
+      "STRENGTH": "Entrenamiento de fuerza",
       "UNKNOWN": "Otros"
     },
     "sports": {
@@ -4497,7 +4503,8 @@
         "namePlaceholder": "p. ej., sentadilla trasera…",
         "equipment": "Equipo",
         "equipmentPlaceholder": "p. ej., BARRA…",
-        "remove": "Eliminar ejercicio {number}"
+        "remove": "Eliminar ejercicio {number}",
+        "edit": "Editar"
       },
       "setGroup": {
         "title": "Grupo de series {number}",
@@ -4506,8 +4513,8 @@
         "sets": "Series",
         "prescription": "Objetivo",
         "seconds": "Segundos",
-        "minReps": "Reps. mín.",
-        "maxReps": "Reps. máx.",
+        "minReps": "Mínimo",
+        "maxReps": "Máximo",
         "load": "Carga",
         "loadValue": "Valor de carga",
         "loadUnit": "Unidad",
@@ -4956,10 +4963,10 @@
         "other": "Otro"
       },
       "status": {
-        "done": "Hecho",
-        "inProgress": "En curso",
-        "skipped": "Saltado",
-        "moved": "Emocionado",
+        "done": "Completado",
+        "inProgress": "En progreso",
+        "skipped": "Omitido",
+        "moved": "Aplazado",
         "planned": "Planificado"
       },
       "activityStatus": {
@@ -5103,12 +5110,12 @@
       "unscheduled": "no programado",
       "status": {
         "overdue": "No completado",
-        "done": "Hecho",
-        "inProgress": "En curso",
-        "skipped": "Saltado",
+        "done": "Completado",
+        "inProgress": "En progreso",
+        "skipped": "Omitido",
         "moved": "Aplazado",
-        "today": "Pendiente",
-        "planned": "Pendiente"
+        "today": "Planificado",
+        "planned": "Planificado"
       },
       "linkedActivityLine": "Actividad vinculada",
       "linkedActivityFallback": "Actividad"
@@ -5116,7 +5123,9 @@
     "today": {
       "title": "El entrenamiento de hoy",
       "viewTodayPlan": "Ver plano",
-      "empty": "No hay entrenamiento planificado hoy"
+      "empty": "No hay entrenamiento planificado hoy",
+      "selectedDay": "Entrenamiento · {date}",
+      "emptyDay": "No hay entrenamiento programado para este día"
     },
     "actions": {
       "pending": "Tratamiento...",
@@ -5147,7 +5156,10 @@
     "coach": {
       "title": "sugerencia del entrenador",
       "description": "Estado del plan: {status}. Completé las sesiones {completed}/{total} con aproximadamente {remainingWeeks} semanas restantes. Continúe ajustando a partir de los datos de ejecución.",
-      "ask": "pregunta al entrenador"
+      "ask": "pregunta al entrenador",
+      "todayLoad": "Carga de hoy",
+      "weekCompleted": "Completado esta semana",
+      "weekValue": "Semana {current} / {total}"
     },
     "manage": {
       "cancel": "Cancelar",
@@ -5178,17 +5190,20 @@
       "confirm": "Posponer de todos modos"
     },
     "workoutStatus": {
-      "done": "Hecho",
-      "inProgress": "En curso",
-      "skipped": "Saltado",
+      "done": "Completado",
+      "inProgress": "En progreso",
+      "skipped": "Omitido",
       "moved": "Aplazado",
-      "planned": "Pendiente",
+      "planned": "Planificado",
       "incomplete": "No completado",
-      "upcoming": "Pendiente"
+      "upcoming": "Planificado"
     },
     "movedBy": {
       "user": "Lo aplacé yo",
       "coach": "Lo aplazó el entrenador"
+    },
+    "weekSchedule": {
+      "title": "Esta semana"
     }
   },
   "UsagePage": {
@@ -5244,6 +5259,13 @@
       "linkFailed": "No se pudo actualizar el enlace",
       "unlinkSuccess": "Enlace eliminado",
       "unlinkFailed": "No se pudo eliminar el enlace"
+    },
+    "page": {
+      "title": "Actividades relacionadas",
+      "emptyTitle": "No hay actividades para vincular este día",
+      "emptyHint": "Sincroniza o importa una actividad de este día para vincularla aquí.",
+      "retry": "Reintentar",
+      "loadFailed": "No se pudieron cargar las actividades. Inténtalo de nuevo."
     }
   },
   "ActivityPlanLink": {
@@ -5367,6 +5389,11 @@
       "checkSourceConnection": "Revisar conexión de origen",
       "dataUnavailable": "Solo está disponible el resumen de la actividad; no se pudieron obtener los registros detallados.",
       "why": "¿Por qué?"
+    },
+    "logStrength": {
+      "cardTitle": "Registrar fuerza",
+      "description": "Registra manualmente una sesión de fuerza con series, cargas y RPE.",
+      "action": "Registrar fuerza"
     }
   },
   "V2ActivitiesStatsPage": {
@@ -5498,10 +5525,10 @@
     "dynamic": {
       "dateLabel": "{month}/{day}",
       "status": {
-        "done": "Hecho",
-        "inProgress": "En curso",
-        "skipped": "Saltado",
-        "moved": "Emocionado",
+        "done": "Completado",
+        "inProgress": "En progreso",
+        "skipped": "Omitido",
+        "moved": "Aplazado",
         "planned": "Planificado"
       },
       "noDetail": "Aún no hay detalles",
@@ -5768,6 +5795,7 @@
       "loadChart": {
         "title": "Carga de entrenamiento",
         "plannedLoad": "Carga planificada",
+        "estimatedLoad": "Carga estimada",
         "fitness": "Forma",
         "fatigue": "Fatiga"
       }
@@ -5782,13 +5810,13 @@
       "draft": "Borrador"
     },
     "workoutStatus": {
-      "done": "Hecho",
-      "inProgress": "En curso",
-      "skipped": "Saltado",
+      "done": "Completado",
+      "inProgress": "En progreso",
+      "skipped": "Omitido",
       "moved": "Aplazado",
-      "planned": "Pendiente",
+      "planned": "Planificado",
       "incomplete": "No completado",
-      "upcoming": "Pendiente"
+      "upcoming": "Planificado"
     },
     "movedBy": {
       "user": "Lo aplacé yo",
@@ -5898,10 +5926,10 @@
     "execution": {
       "notStarted": "No completado",
       "incomplete": "No completado",
-      "upcoming": "Pendiente",
-      "inProgress": "En curso",
-      "done": "Hecho",
-      "skipped": "Saltado",
+      "upcoming": "Planificado",
+      "inProgress": "En progreso",
+      "done": "Completado",
+      "skipped": "Omitido",
       "postponed": "Aplazado",
       "title": "Ejecución"
     },
@@ -5946,7 +5974,8 @@
       "title": "entrenador de IA",
       "continueAsk": "Continuar con este plan",
       "description": "Sigue chateando con el contexto del plan.",
-      "enter": "Entrenador de IA abierta"
+      "enter": "Entrenador de IA abierta",
+      "ask": "Preguntar al entrenador de IA"
     },
     "weekday": {
       "mon": "Lun",
@@ -5982,6 +6011,65 @@
       "exportPlan": "Enviar a {provider}",
       "exporting": "Enviando a {provider}…",
       "connectRequired": "Conecta {provider} antes de enviar este plan."
+    }
+  },
+  "StrengthLibrary": {
+    "reference": "Recomendación integrada",
+    "unsupported": "Esta recomendación usa distancia u objetivos combinados. Configura las series antes de usarla.",
+    "title": "Biblioteca de ejercicios",
+    "add": "Añadir ejercicio",
+    "chooseTitle": "Elegir ejercicio",
+    "searchCatalog": "Buscar ejercicios",
+    "searchPersonal": "Buscar tus ejercicios",
+    "custom": "Crear ejercicio personalizado",
+    "personalPreset": "Configuración personal",
+    "sets": "{count, plural, one {# serie} other {# series}}",
+    "nameOnly": "Solo nombre",
+    "emptyTitle": "Aún no hay ejercicios guardados",
+    "emptyDescription": "Elige un ejercicio, configura sus series y guárdalo en tu biblioteca.",
+    "noResults": "No hay ejercicios coincidentes",
+    "save": "Guardar",
+    "saved": "Ejercicio guardado",
+    "removed": "Ejercicio eliminado",
+    "invalidPreset": "Revisa el nombre y los valores de las series y vuelve a guardar.",
+    "duplicate": "Ya existe un ejercicio con este nombre.",
+    "saveError": "No se pudo guardar. Tus cambios se conservan; inténtalo de nuevo.",
+    "deleteNamed": "Eliminar {name}",
+    "deleteTitle": "¿Eliminar este ejercicio?",
+    "deleteDescription": "¿Eliminar {name} de tu biblioteca? Los entrenamientos registrados conservarán sus datos.",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "back": "Volver",
+    "filters": {
+      "bodyPart": "Zona corporal",
+      "equipmentLabel": "Equipamiento",
+      "allBodyParts": "Todas las zonas",
+      "allEquipment": "Todo el equipamiento",
+      "clear": "Borrar filtros",
+      "results": "{count, plural, one {# ejercicio} other {# ejercicios}}",
+      "unspecified": "Sin especificar",
+      "bodyParts": {
+        "chest": "Pecho",
+        "back": "Espalda",
+        "shoulders": "Hombros",
+        "arms": "Brazos",
+        "legs": "Piernas y glúteos",
+        "core": "Core",
+        "unclassified": "Sin clasificar"
+      },
+      "equipment": {
+        "cable": "Polea",
+        "suspension_trainer": "Entrenador en suspensión",
+        "medicine_ball": "Balón medicinal",
+        "box": "Cajón"
+      }
+    },
+    "table": {
+      "exercise": "Ejercicio",
+      "preset": "Preajuste",
+      "actions": "Acciones",
+      "reps": "{value} rep.",
+      "seconds": "{value} s"
     }
   },
   "StrengthCatalog": {
@@ -6364,6 +6452,8 @@
     "moreActions": "Más acciones",
     "deleteWorkoutDescription": "Este entrenamiento planificado se eliminará de forma permanente. Las actividades subidas no se eliminarán.",
     "mobile": {
+      "modify": "Editar",
+      "linkShort": "Vincular",
       "plannedWorkout": "Entrenamiento planificado",
       "workoutDetailMeta": "Detalles de la sesión",
       "workoutDescriptionLabel": "Descripción",
@@ -6427,7 +6517,8 @@
       "thu": "Jue",
       "fri": "Vie",
       "sat": "Se sentó"
-    }
+    },
+    "logStrengthActivity": "Registrar fuerza"
   },
   "SharedUI": {
     "close": "Cerca",
@@ -6438,7 +6529,15 @@
     "pickDate": "Elige una fecha",
     "platformTitleWithVersion": "Trainingload.ai - Versión de la plataforma de gestión de análisis de formación: {version}",
     "commandPaletteTitle": "Paleta de comandos",
-    "commandPaletteDescription": "Busque un comando para ejecutar..."
+    "commandPaletteDescription": "Busque un comando para ejecutar...",
+    "coachThinking": "El entrenador está pensando…",
+    "sortable": {
+      "drag": "Reordenar {item}",
+      "instructions": "Pulsa Espacio para seleccionar, las flechas para mover y Espacio para soltar. Escape para cancelar.",
+      "picked": "{item} seleccionado.",
+      "position": "{item}, posición {position}.",
+      "cancelled": "Reordenación de {item} cancelada."
+    }
   },
   "DateTimePicker": {
     "startDate": "Fecha de inicio",
@@ -7203,5 +7302,80 @@
       "FAILED": "No se pudo actualizar",
       "CANCELLED": "Tarea cancelada"
     }
+  },
+  "LogStrengthActivityDialog": {
+    "titleFree": "Registrar fuerza",
+    "titlePlanned": "Registrar fuerza",
+    "fields": {
+      "name": "Title",
+      "namePlaceholder": "Strength Training",
+      "date": "Date",
+      "startTime": "Tiempo",
+      "durationMinutes": "Duración",
+      "sessionRpe": "RPE de la sesión (opcional)",
+      "sessionRpeShort": "RPE de sesión"
+    },
+    "pickerPlaceholder": "Search or type an exercise...",
+    "addCustomExercise": "Add \"{name}\"",
+    "exerciseOptions": "Exercise options",
+    "menu": {
+      "loadUnit": "Weight / Load",
+      "metricMode": "Tracking"
+    },
+    "removeExercise": "Remove exercise",
+    "addExercise": "Add exercise",
+    "addSet": "Add set",
+    "removeSet": "Remove set",
+    "table": {
+      "set": "Set",
+      "weight": "Weight",
+      "weightWithUnit": "Weight ({unit})",
+      "reps": "Reps",
+      "seconds": "Seconds"
+    },
+    "setType": {
+      "chooseType": "Choose set type",
+      "work": "Working set",
+      "warmup": "Warm-up",
+      "warmupShort": "W",
+      "failure": "Failure",
+      "failureShort": "F",
+      "drop": "Drop set",
+      "dropShort": "D"
+    },
+    "load": {
+      "bodyweight": "Bodyweight",
+      "open": "Libre",
+      "weighted": "Con peso"
+    },
+    "unit": {
+      "min": "min",
+      "reps": "Reps",
+      "sec": "Seconds"
+    },
+    "footerSummary": "{exercises} exercises · {total} sets",
+    "cancel": "Cancel",
+    "save": "Save",
+    "toast": {
+      "saved": "Strength activity saved"
+    },
+    "errors": {
+      "invalidDuration": "Enter a valid duration in minutes (1-1440).",
+      "exerciseRequired": "Add at least one exercise.",
+      "invalidDate": "Enter a valid date and start time.",
+      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "submitFailed": "Could not save strength activity. Please try again."
+    },
+    "linkedBanner": "Linked workout: {name}",
+    "unlinkPlanned": "Unlink",
+    "suggestedBanner": "Planned today: {name}",
+    "applySuggested": "Load & link",
+    "back": "Atrás",
+    "pickerDone": "Hecho",
+    "pickerClear": "Borrar",
+    "linkedCourse": "Sesión vinculada",
+    "chooseCourse": "Elegir sesión",
+    "skipCourse": "Registrar sin sesión",
+    "noCourses": "No hay sesiones de fuerza disponibles para vincular en esta fecha."
   }
 }

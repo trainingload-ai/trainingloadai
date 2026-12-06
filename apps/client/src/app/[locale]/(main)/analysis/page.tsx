@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import type { ComponentType } from "react";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -151,19 +153,15 @@ export default function AnalysisPage() {
   }, [normalizedQuery, t]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-1 pb-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col px-1 pb-4">
       <div className="rounded-md bg-neutral-100 px-3 py-3 dark:bg-muted/45">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-1">
             <p className="text-mobile-caption pc:text-xs font-medium uppercase text-muted-foreground">
               {t("eyebrow")}
             </p>
-            <h1 className="text-xl font-semibold tracking-normal">
-              {t("title")}
-            </h1>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              {t("description")}
-            </p>
+            <h1 className="text-xl font-semibold tracking-normal">{t("title")}</h1>
+            <p className="max-w-2xl text-sm text-muted-foreground">{t("description")}</p>
           </div>
           <div className="relative w-full md:w-72">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -177,13 +175,11 @@ export default function AnalysisPage() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col">
         {visibleGroups.map((group) => (
-          <section key={group.key} className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">
-                {t(`groups.${group.key}`)}
-              </h2>
+          <section key={group.key} className="flex flex-col">
+            <div className={sectionHeaderClassName}>
+              <h2 className="text-sm font-semibold">{t(`groups.${group.key}`)}</h2>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.tools.map((tool) => (
@@ -201,7 +197,7 @@ export default function AnalysisPage() {
           </section>
         ))}
         {visibleGroups.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border/70 px-3 py-8 text-center text-sm text-muted-foreground">
+          <div className="mt-5 rounded-md border border-dashed border-border/70 px-3 py-8 text-center text-sm text-muted-foreground">
             {t("noResults")}
           </div>
         ) : null}

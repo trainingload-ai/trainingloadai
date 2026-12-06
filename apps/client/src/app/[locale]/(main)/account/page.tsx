@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { sectionStackClassName } from "@/components/ui/section-header";
 import { getTranslations } from "next-intl/server";
 import { MainScrollPageShell } from "@/components/layout/MainScrollPageShell";
 import { AccountPageTitle } from "./AccountPageTitle";
@@ -18,7 +20,7 @@ export default async function AccountPage() {
   return (
     <MainScrollPageShell maxWidthClass="max-w-4xl">
       <AccountPageTitle title={t("title")} />
-      <div className="flex min-w-0 flex-col gap-4 pc:gap-5 [&_input]:bg-background [&_[data-slot='select-trigger']]:bg-background [&_.bg-secondary]:bg-background">
+      <div className={cn("flex min-w-0 flex-col [&_input]:bg-background [&_[data-slot='select-trigger']]:bg-background [&_.bg-secondary]:bg-background", sectionStackClassName)}>
         <AccountInner />
 
         <AccountDeploymentSettings />
@@ -41,7 +43,9 @@ export default async function AccountPage() {
         <AccountPrivacyDataLinks />
 
         {/* 危险操作始终放在账户页最底部，避免与日常设置混淆。 */}
-        <DeferredAccountDeleteSection />
+        <div className="mt-4 pc:mt-5">
+          <DeferredAccountDeleteSection />
+        </div>
       </div>
     </MainScrollPageShell>
   );

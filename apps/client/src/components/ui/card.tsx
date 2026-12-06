@@ -19,7 +19,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-header"
-      className={cn("flex flex-col space-y-1.5 p-2", className)}
+      className={cn("flex flex-col space-y-1.5 p-2 pc:py-3", className)}
       {...props}
     />
   );
@@ -62,7 +62,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-content"
-      className={cn("relative p-2 transition-all duration-180", className)}
+      className={cn("relative p-2 transition-all duration-180 pc:[[data-slot=card-header]+&]:pt-0", className)}
       {...props}
     />
   );

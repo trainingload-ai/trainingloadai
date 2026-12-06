@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Pencil, Trash2 } from "lucide-react";
@@ -203,8 +206,8 @@ function CompetitionImpactSummary({
           impactResponse?.result.combinedImpact.strategySummary;
 
   return (
-    <section className={cn("border-t border-border pt-4", className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <section className={cn("border-t border-border pt-4 pc:pt-3", className)}>
+      <div className={`${sectionHeaderInsetClassName} flex-wrap flex-wrap`}>
         <h3 className="text-sm font-semibold">{t("impact.title")}</h3>
         {impactResponse ? (
           <span className="text-mobile-caption text-muted-foreground pc:text-xs">
@@ -578,6 +581,7 @@ export function CompetitionEventDialog({
     <>
       <AdaptiveDialog open={open} onOpenChange={onOpenChange}>
         <AdaptiveDialogContent
+          desktopLayout="workspace"
           className="grid max-h-[88dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden overscroll-contain p-0"
           desktopClassName="sm:max-w-2xl"
           mobileClassName="max-h-[92dvh]"
@@ -607,7 +611,7 @@ export function CompetitionEventDialog({
             ) : null}
           </AdaptiveDialogHeader>
 
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 pc:p-4">
             {event && mode === "view" ? (
               <CompetitionEventDetails event={event} impactEnabled={false} />
             ) : (

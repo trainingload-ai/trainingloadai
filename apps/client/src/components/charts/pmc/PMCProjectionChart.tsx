@@ -1,5 +1,10 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { usePcViewport } from "@/hooks/use-mobile";
+import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/section-header";
+
+
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import uPlot from "uplot";
@@ -38,6 +43,7 @@ export default function PMCProjectionChart({
   tools?: React.ReactNode;
 }) {
   const t = useTranslations("PmcProjection");
+  const isPc = usePcViewport();
   const zoneText = useTranslations("dashboard.fitnessStatus.tsb.status");
   const format = useFormatter();
   const color = useThemeColor();
@@ -155,7 +161,7 @@ export default function PMCProjectionChart({
           },
           {
             stroke: fg,
-            grid: { show: panel === "main", stroke: tonal(0.12), width: 1 },
+            grid: { show: panel === "main" || Boolean(isPc), stroke: tonal(0.12), width: 1 },
             ticks: { show: false },
             font: "11px sans-serif",
             size: 42,
@@ -175,16 +181,36 @@ export default function PMCProjectionChart({
                 {},
                 {
                   label: t("actual"),
-                  stroke: "transparent",
-                  fill: loadColor,
-                  paths: uPlot.paths.bars!({ size: [0.7, 12] }),
-                  points: { show: false },
+                  stroke: isPc ? loadColor : "transparent",
+                  width: isPc ? 2.5 : undefined,
+                  fill: isPc ? undefined : loadColor,
+                  paths: isPc ? uPlot.paths.linear!() : uPlot.paths.bars!({ size: [0.7, 12] }),
+                  points: { show: Boolean(isPc), size: 4, fill: loadColor },
                 },
                 {
                   label: t("projected"),
-                  stroke: loadColor,
-                  fill: `color-mix(in srgb, ${loadColor} 12%, transparent)`,
-                  paths: uPlot.paths.bars!({ size: [0.7, 12] }),
+                  stroke: isPc ? `color-mix(in srgb, ${loadColor} 24%, transparent)` : loadColor,
+                  fill: isPc ? (plot) => {
+                    const tile = plot.ctx.canvas.ownerDocument.createElement("canvas");
+                    const ratio = window.devicePixelRatio || 1;
+                    tile.width = tile.height = 6 * ratio;
+                    const ctx = tile.getContext("2d");
+                    if (!ctx) return loadColor;
+                    ctx.scale(ratio, ratio);
+                    ctx.fillStyle = loadColor;
+                    ctx.globalAlpha = 0.1;
+                    ctx.fillRect(0, 0, 6, 6);
+                    ctx.globalAlpha = 0.42;
+                    ctx.strokeStyle = loadColor;
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-1, 1); ctx.lineTo(1, -1);
+                    ctx.moveTo(0, 6); ctx.lineTo(6, 0);
+                    ctx.moveTo(5, 7); ctx.lineTo(7, 5);
+                    ctx.stroke();
+                    return plot.ctx.createPattern(tile, "repeat") ?? loadColor;
+                  } : `color-mix(in srgb, ${loadColor} 12%, transparent)`,
+                  paths: uPlot.paths.bars!({ size: [0.7, isPc ? 22 : 12] }),
                   points: { show: false },
                 },
               ],
@@ -279,6 +305,7 @@ export default function PMCProjectionChart({
       t,
       zoneText,
       showLoad,
+      isPc,
     ],
   );
   const mainOptions = useMemo(
@@ -292,14 +319,14 @@ export default function PMCProjectionChart({
 
   return (
     <section
-      className="flex flex-col gap-3"
+      className={cn("flex flex-col gap-3", sectionStackClassName)}
       aria-label={t("chartTitle")}
       data-testid="pmc-projection-chart"
       data-metric={focus}
       data-forecast-end={points.at(-1)?.date}
     >
       {!compact || tools || refreshError ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className={`${sectionHeaderClassName} flex-wrap flex-wrap`}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {!compact ? (
               <h2 className="text-sm font-semibold">{t("chartTitle")}</h2>
@@ -374,7 +401,7 @@ export default function PMCProjectionChart({
         </span>
       </div>
       <div
-        className="relative overflow-hidden rounded-surface bg-neutral-100 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45"
+        className="relative overflow-hidden rounded-surface bg-neutral-100 pb-1 pc:mt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45"
         tabIndex={0}
         role="group"
         aria-label={`${t("chartTitle")}. ${t("keyboardHint")}${focus === "tsb" ? `. ${PMC_TSB_ZONES.map((zone) => zoneText(zone.label)).join("; ")}` : ""}`}
@@ -474,12 +501,12 @@ export default function PMCProjectionChart({
               <p className="font-medium">{t("load")}</p>
               <div className="flex items-center gap-3 text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-xs bg-load" aria-hidden />
+                  <span className="size-2 rounded-xs bg-load pc:h-0.5 pc:w-3" aria-hidden />
                   {t("actual")}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span
-                    className="size-2 rounded-xs border border-load bg-load/12"
+                    className="size-2 rounded-xs border border-load bg-load/12 pc:bg-[repeating-linear-gradient(135deg,transparent_0_2px,var(--load)_2px_3px,transparent_3px_5px)] pc:opacity-50"
                     aria-hidden
                   />
                   {t("projected")}

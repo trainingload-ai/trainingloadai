@@ -1,4 +1,6 @@
 "use client";
+import { cn } from "@/lib/utils";
+import { sectionStackClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
 import { useMemo, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
@@ -167,8 +169,8 @@ export function RoutesLibrary() {
   }
   const route = detail.data;
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 pb-24 pc:p-6">
-      <header className="flex items-start justify-between gap-4">
+    <main className={cn("mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 pb-24 pc:p-6 pc:pt-0", sectionStackClassName)}>
+      <header className={cn("flex items-start justify-between gap-4", sectionTitleSpacingClassName)}>
         <div>
           <h1 className="text-lg font-semibold">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -192,7 +194,7 @@ export function RoutesLibrary() {
       {editing && (
         <form
           onSubmit={save}
-          className="flex flex-col gap-4 rounded-md border border-border p-4"
+          className="flex flex-col gap-4 rounded-md border border-border p-4 pc:gap-3 pc:p-3"
         >
           <h2 className="text-sm font-semibold">
             {target ? t("newVersion") : t("import")}
@@ -282,7 +284,7 @@ export function RoutesLibrary() {
           </div>
         </form>
       )}
-      <div className="grid min-w-0 gap-5 pc:grid-cols-[minmax(220px,1fr)_minmax(0,2fr)]">
+      <div className={cn(editing && "pc:mt-3", "grid min-w-0 gap-5 pc:grid-cols-[minmax(220px,1fr)_minmax(0,2fr)]")}>
         <section
           aria-label={t("title")}
           className="flex min-w-0 flex-col gap-2"

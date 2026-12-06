@@ -434,7 +434,7 @@ export function MaximumPowerChart({
       <div className="space-y-2">
         {mobileSummary}
         <ChartContainer
-          appearance="mobile-soft"
+          appearance="soft"
           isLoading={isLoading}
           title={t("maximumPower")}
           infoContent={Controls}
@@ -451,7 +451,7 @@ export function MaximumPowerChart({
     <div className="space-y-2">
       {mobileSummary}
       <ChartContainer
-        appearance="mobile-soft"
+        appearance="soft"
         isLoading={isLoading}
         title={t("maximumPower")}
         infoContent={Controls}

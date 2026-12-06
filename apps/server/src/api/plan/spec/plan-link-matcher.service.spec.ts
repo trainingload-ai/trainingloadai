@@ -451,13 +451,13 @@ describe('PlanLinkMatcherService.tryAutoLinkForActivity', () => {
     expect(prisma.planWorkoutActivityLink.findFirst).toHaveBeenCalled();
   });
 
-  it('requires evidence before associating a strength course without duration', async () => {
+  it('auto-links an unambiguous same-day 1:1 strength course without duration', async () => {
     const { prisma, tx } = createPrisma();
     const activityStart = new Date('2026-06-29T10:00:00.000Z');
     prisma.activity.findUnique.mockResolvedValue({
       id: 202,
       userId: 'user-1',
-      sportType: SportType.UNKNOWN,
+      sportType: SportType.STRENGTH,
       sportDefinitionCode: 'STRENGTH_TRAINING',
       startTime: activityStart,
       timerTime: null,
@@ -472,6 +472,7 @@ describe('PlanLinkMatcherService.tryAutoLinkForActivity', () => {
       {
         id: 'strength-1',
         planId: 'plan-1',
+        sportType: SportType.STRENGTH,
         structureKind: 'STRENGTH',
         sportDefinitionCode: 'STRENGTH_TRAINING',
         plannedDurationSeconds: null,
@@ -482,7 +483,15 @@ describe('PlanLinkMatcherService.tryAutoLinkForActivity', () => {
 
     await service.tryAutoLinkForActivity(202);
 
-    expect(tx.planWorkoutActivityLink.create).not.toHaveBeenCalled();
+    expect(tx.planWorkoutActivityLink.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          activityId: 202,
+          planWorkoutId: 'strength-1',
+          source: 'AUTO_MATCH',
+        }),
+      }),
+    );
   });
 
   it('skips candidates that already have an active primary link', async () => {

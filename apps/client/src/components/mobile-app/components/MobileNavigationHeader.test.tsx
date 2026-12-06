@@ -1,10 +1,12 @@
 import type { ComponentProps } from "react";
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileNavigationHeader } from "./MobileNavigationHeader";
 
 const navigationState = vi.hoisted(() => ({
   pathname: "/calendar",
+  back: vi.fn(),
+  replace: vi.fn(),
   registered: null as { title?: string } | null,
 }));
 
@@ -17,7 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
     <a {...props}>{children}</a>
   ),
   usePathname: () => navigationState.pathname,
-  useRouter: () => ({ back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ back: navigationState.back, replace: navigationState.replace }),
 }));
 
 vi.mock("./MobileNavigationProvider", () => ({
@@ -36,6 +38,26 @@ describe("MobileNavigationHeader", () => {
   beforeEach(() => {
     navigationState.pathname = "/calendar";
     navigationState.registered = null;
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("returns a directly opened independent day page to Today", () => {
+    navigationState.pathname = "/day/2026-12-05";
+    vi.spyOn(window.history, "length", "get").mockReturnValue(1);
+    render(<MobileNavigationHeader />);
+    fireEvent.click(screen.getByRole("button", { name: "actions.back" }));
+    expect(navigationState.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("returns an in-app day page through browser history", () => {
+    navigationState.pathname = "/day/2026-12-05";
+    vi.spyOn(window.history, "length", "get").mockReturnValue(2);
+    render(<MobileNavigationHeader />);
+    fireEvent.click(screen.getByRole("button", { name: "actions.back" }));
+    expect(navigationState.back).toHaveBeenCalledOnce();
+    expect(navigationState.replace).not.toHaveBeenCalled();
   });
 
   it("delegates the visual frame to MobileTopBar", () => {

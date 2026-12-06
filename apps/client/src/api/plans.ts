@@ -201,6 +201,7 @@ export type PlanSportType =
   | "CYCLING"
   | "SWIM"
   | "STRETCHING"
+  | "STRENGTH"
   | "UNKNOWN";
 
 export type PlanWorkoutLink = {

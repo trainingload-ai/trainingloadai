@@ -42,6 +42,10 @@ const ACTIVITY_SELECT = {
   timerTime: true,
   elapsedTime: true,
   distance: true,
+  strengthExercises: {
+    select: { exerciseCode: true, name: true },
+    orderBy: { orderIndex: 'asc' },
+  },
   planWorkoutLinks: {
     where: { unlinkedAt: null },
     select: {
@@ -59,6 +63,10 @@ const ACTIVITY_SELECT = {
 const WORKOUT_INCLUDE = {
   plan: { select: { status: true, title: true } },
   steps: true,
+  strengthExercises: {
+    select: { exerciseCode: true, name: true },
+    orderBy: { orderIndex: 'asc' },
+  },
   links: {
     where: { unlinkedAt: null },
     select: { id: true, source: true, activityId: true },
@@ -341,11 +349,13 @@ export class PlanLinkMatcherService {
                     ? activity.elapsedTime
                     : null,
               distanceMeters: activity.distance,
+              strengthExercises: activity.strengthExercises ?? [],
             })),
             workouts.map((workout) => ({
               id: workout.id,
               sportType: workout.sportType,
               sportDefinitionCode: workout.sportDefinitionCode,
+              strengthExercises: workout.strengthExercises ?? [],
               ...expected(workout),
             })),
           );

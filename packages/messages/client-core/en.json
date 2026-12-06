@@ -203,6 +203,9 @@
     }
   },
   "MobileCalendarTimeline": {
+    "durationMinutes": "{minutes} min",
+    "durationHoursMinutes": "{hours} h {minutes} min",
+    "durationHours": "{hours} h",
     "rest": "Rest day",
     "summary": "{workouts} planned · {activities} completed",
     "plannedWorkout": "Planned workout",
@@ -3994,6 +3997,8 @@
     "activityCountShort": "sessions",
     "loadLabel": "Load",
     "plannedBadge": "Plan",
+    "planStart": "Start",
+    "planEnd": "End",
     "moreActivities": "more",
     "activitiesCount": "activities",
     "plannedTraining": "Planned session",
@@ -4895,6 +4900,7 @@
       "CYCLING": "Cycling",
       "SWIM": "Swimming",
       "STRETCHING": "Stretching",
+      "STRENGTH": "Strength Training",
       "UNKNOWN": "Other"
     },
     "sports": {
@@ -4940,7 +4946,8 @@
         "namePlaceholder": "e.g. Back Squat…",
         "equipment": "Equipment",
         "equipmentPlaceholder": "e.g. BARBELL…",
-        "remove": "Remove exercise {number}"
+        "remove": "Remove exercise {number}",
+        "edit": "Edit"
       },
       "setGroup": {
         "title": "Set Group {number}",
@@ -4949,8 +4956,8 @@
         "sets": "Sets",
         "prescription": "Prescription",
         "seconds": "Seconds",
-        "minReps": "Min Reps",
-        "maxReps": "Max Reps",
+        "minReps": "Minimum",
+        "maxReps": "Maximum",
         "load": "Load",
         "loadValue": "Load Value",
         "loadUnit": "Load Unit",
@@ -5409,10 +5416,10 @@
         "other": "Other"
       },
       "status": {
-        "done": "Done",
+        "done": "Completed",
         "inProgress": "In progress",
         "skipped": "Skipped",
-        "moved": "Moved",
+        "moved": "Postponed",
         "planned": "Planned"
       },
       "activityStatus": {
@@ -5556,12 +5563,12 @@
       "unscheduled": "Unscheduled",
       "status": {
         "overdue": "Incomplete",
-        "done": "Done",
+        "done": "Completed",
         "inProgress": "In progress",
         "skipped": "Skipped",
         "moved": "Postponed",
-        "today": "Upcoming",
-        "planned": "Upcoming"
+        "today": "Planned",
+        "planned": "Planned"
       },
       "linkedActivityLine": "Linked activity",
       "linkedActivityFallback": "Activity"
@@ -5569,7 +5576,9 @@
     "today": {
       "title": "Today’s workout",
       "viewTodayPlan": "View plan",
-      "empty": "No planned workout today"
+      "empty": "No planned workout today",
+      "selectedDay": "Training · {date}",
+      "emptyDay": "No training planned for this day"
     },
     "actions": {
       "pending": "Processing...",
@@ -5600,7 +5609,10 @@
     "coach": {
       "title": "Coach suggestion",
       "description": "Plan status: {status}. Completed {completed}/{total} sessions with about {remainingWeeks} weeks remaining. Keep adjusting from execution data.",
-      "ask": "Ask coach"
+      "ask": "Ask coach",
+      "todayLoad": "Today’s load",
+      "weekCompleted": "Completed this week",
+      "weekValue": "Week {current} / {total}"
     },
     "manage": {
       "cancel": "Cancel",
@@ -5631,17 +5643,20 @@
       "confirm": "Postpone anyway"
     },
     "workoutStatus": {
-      "done": "Done",
+      "done": "Completed",
       "inProgress": "In progress",
       "skipped": "Skipped",
       "moved": "Postponed",
-      "planned": "Upcoming",
+      "planned": "Planned",
       "incomplete": "Incomplete",
-      "upcoming": "Upcoming"
+      "upcoming": "Planned"
     },
     "movedBy": {
       "user": "Postponed by me",
       "coach": "Postponed by coach"
+    },
+    "weekSchedule": {
+      "title": "This week"
     }
   },
   "UsagePage": {
@@ -5697,6 +5712,13 @@
       "linkFailed": "Could not update link",
       "unlinkSuccess": "Link removed",
       "unlinkFailed": "Could not remove link"
+    },
+    "page": {
+      "title": "Related activities",
+      "emptyTitle": "No workouts to link on this day",
+      "emptyHint": "Sync or import a workout from this day to link it here.",
+      "retry": "Retry",
+      "loadFailed": "Could not load activities. Please try again."
     }
   },
   "ActivityPlanLink": {
@@ -5820,6 +5842,11 @@
       "checkSourceConnection": "Check source connection",
       "dataUnavailable": "Only the activity summary is available; detailed records could not be retrieved.",
       "why": "Why?"
+    },
+    "logStrength": {
+      "cardTitle": "Log Strength",
+      "description": "Record a completed strength session manually with sets, loads, and RPE.",
+      "action": "Log Strength Activity"
     }
   },
   "V2ActivitiesStatsPage": {
@@ -5951,10 +5978,10 @@
     "dynamic": {
       "dateLabel": "{month}/{day}",
       "status": {
-        "done": "Done",
+        "done": "Completed",
         "inProgress": "In progress",
         "skipped": "Skipped",
-        "moved": "Moved",
+        "moved": "Postponed",
         "planned": "Planned"
       },
       "noDetail": "No details yet",
@@ -6265,6 +6292,7 @@
       "loadChart": {
         "title": "Training load",
         "plannedLoad": "Planned load",
+        "estimatedLoad": "Estimated load",
         "fitness": "Fitness",
         "fatigue": "Fatigue"
       }
@@ -6279,13 +6307,13 @@
       "draft": "Draft"
     },
     "workoutStatus": {
-      "done": "Done",
+      "done": "Completed",
       "inProgress": "In progress",
       "skipped": "Skipped",
       "moved": "Postponed",
-      "planned": "Upcoming",
+      "planned": "Planned",
       "incomplete": "Incomplete",
-      "upcoming": "Upcoming"
+      "upcoming": "Planned"
     },
     "movedBy": {
       "user": "Postponed by me",
@@ -6395,9 +6423,9 @@
     "execution": {
       "notStarted": "Incomplete",
       "incomplete": "Incomplete",
-      "upcoming": "Upcoming",
+      "upcoming": "Planned",
       "inProgress": "In progress",
-      "done": "Done",
+      "done": "Completed",
       "skipped": "Skipped",
       "postponed": "Postponed",
       "title": "Execution"
@@ -6443,7 +6471,8 @@
       "title": "AI coach",
       "continueAsk": "Continue with this plan",
       "description": "Keep chatting with plan context",
-      "enter": "Open AI coach"
+      "enter": "Open AI coach",
+      "ask": "Ask AI Coach"
     },
     "weekday": {
       "mon": "Mon",
@@ -6479,6 +6508,65 @@
       "exportPlan": "Send to {provider}",
       "exporting": "Sending to {provider}...",
       "connectRequired": "Connect {provider} before sending this plan."
+    }
+  },
+  "StrengthLibrary": {
+    "reference": "Built-in recommendation",
+    "unsupported": "This recommendation uses distance or combined targets. Configure its training sets before use.",
+    "title": "Exercise library",
+    "add": "Add exercise",
+    "chooseTitle": "Choose an exercise",
+    "searchCatalog": "Search exercises",
+    "searchPersonal": "Search your exercises",
+    "custom": "Create a custom exercise",
+    "personalPreset": "Personal preset",
+    "sets": "{count, plural, one {# set} other {# sets}}",
+    "nameOnly": "Name only",
+    "emptyTitle": "No saved exercises",
+    "emptyDescription": "Choose an exercise, configure its sets, then save it to your library.",
+    "noResults": "No matching exercises",
+    "save": "Save",
+    "saved": "Exercise saved",
+    "removed": "Exercise removed",
+    "invalidPreset": "Check the name and set values, then save again.",
+    "duplicate": "An exercise with this name already exists.",
+    "saveError": "Could not save. Your changes are still here; try again.",
+    "deleteNamed": "Remove {name}",
+    "deleteTitle": "Remove this exercise?",
+    "deleteDescription": "Remove {name} from your library? Recorded workouts will keep their existing data.",
+    "delete": "Remove",
+    "cancel": "Cancel",
+    "back": "Back",
+    "filters": {
+      "bodyPart": "Body part",
+      "equipmentLabel": "Equipment",
+      "allBodyParts": "All body parts",
+      "allEquipment": "All equipment",
+      "clear": "Clear filters",
+      "results": "{count, plural, one {# exercise} other {# exercises}}",
+      "unspecified": "Unspecified",
+      "bodyParts": {
+        "chest": "Chest",
+        "back": "Back",
+        "shoulders": "Shoulders",
+        "arms": "Arms",
+        "legs": "Legs & glutes",
+        "core": "Core",
+        "unclassified": "Unclassified"
+      },
+      "equipment": {
+        "cable": "Cable",
+        "suspension_trainer": "Suspension trainer",
+        "medicine_ball": "Medicine ball",
+        "box": "Box"
+      }
+    },
+    "table": {
+      "exercise": "Exercise",
+      "preset": "Preset",
+      "actions": "Actions",
+      "reps": "{value} reps",
+      "seconds": "{value} s"
     }
   },
   "StrengthCatalog": {
@@ -6861,6 +6949,8 @@
     "moreActions": "More actions",
     "deleteWorkoutDescription": "This planned workout will be permanently removed. Uploaded activities will not be deleted.",
     "mobile": {
+      "modify": "Edit",
+      "linkShort": "Link",
       "plannedWorkout": "Planned workout",
       "workoutDetailMeta": "Workout details",
       "workoutDescriptionLabel": "Description",
@@ -6931,7 +7021,8 @@
       "thu": "Thu",
       "fri": "Fri",
       "sat": "Sat"
-    }
+    },
+    "logStrengthActivity": "Log Strength"
   },
   "SharedUI": {
     "close": "Close",
@@ -6942,7 +7033,15 @@
     "pickDate": "Pick a date",
     "platformTitleWithVersion": "Trainingload.ai - Training Analysis Management Platform version: {version}",
     "commandPaletteTitle": "Command Palette",
-    "commandPaletteDescription": "Search for a command to run..."
+    "commandPaletteDescription": "Search for a command to run...",
+    "coachThinking": "Coach is thinking…",
+    "sortable": {
+      "drag": "Reorder {item}",
+      "instructions": "Press Space to pick up, use Up and Down to move, then Space to drop. Press Escape to cancel.",
+      "picked": "Picked up {item}.",
+      "position": "{item}, position {position}.",
+      "cancelled": "Reordering {item} cancelled."
+    }
   },
   "DateTimePicker": {
     "startDate": "Start Date",
@@ -7860,5 +7959,80 @@
       "FAILED": "Update unsuccessful",
       "CANCELLED": "Task cancelled"
     }
+  },
+  "LogStrengthActivityDialog": {
+    "titleFree": "Log Strength",
+    "titlePlanned": "Log Strength",
+    "fields": {
+      "name": "Title",
+      "namePlaceholder": "Strength Training",
+      "date": "Date",
+      "startTime": "Time",
+      "durationMinutes": "Duration",
+      "sessionRpe": "Session RPE (optional)",
+      "sessionRpeShort": "Session RPE"
+    },
+    "pickerPlaceholder": "Search or type an exercise...",
+    "addCustomExercise": "Add \"{name}\"",
+    "exerciseOptions": "Exercise options",
+    "menu": {
+      "loadUnit": "Weight / Load",
+      "metricMode": "Tracking"
+    },
+    "removeExercise": "Remove exercise",
+    "addExercise": "Add exercise",
+    "addSet": "Add set",
+    "removeSet": "Remove set",
+    "table": {
+      "set": "Set",
+      "weight": "Weight",
+      "weightWithUnit": "Weight ({unit})",
+      "reps": "Reps",
+      "seconds": "Seconds"
+    },
+    "setType": {
+      "chooseType": "Choose set type",
+      "work": "Working set",
+      "warmup": "Warm-up",
+      "warmupShort": "W",
+      "failure": "Failure",
+      "failureShort": "F",
+      "drop": "Drop set",
+      "dropShort": "D"
+    },
+    "load": {
+      "bodyweight": "Bodyweight",
+      "open": "Open",
+      "weighted": "Weighted"
+    },
+    "unit": {
+      "min": "min",
+      "reps": "Reps",
+      "sec": "Seconds"
+    },
+    "footerSummary": "{exercises} exercises · {total} sets",
+    "cancel": "Cancel",
+    "save": "Save",
+    "toast": {
+      "saved": "Strength activity saved"
+    },
+    "errors": {
+      "invalidDuration": "Enter a valid duration in minutes (1-1440).",
+      "exerciseRequired": "Add at least one exercise.",
+      "invalidDate": "Enter a valid date and start time.",
+      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "submitFailed": "Could not save strength activity. Please try again."
+    },
+    "linkedBanner": "Linked workout: {name}",
+    "unlinkPlanned": "Unlink",
+    "suggestedBanner": "Planned today: {name}",
+    "applySuggested": "Load & link",
+    "back": "Back",
+    "pickerDone": "Done",
+    "pickerClear": "Clear",
+    "linkedCourse": "Linked course",
+    "chooseCourse": "Choose a course",
+    "skipCourse": "Log without a course",
+    "noCourses": "No strength courses are available to link on this date."
   }
 }

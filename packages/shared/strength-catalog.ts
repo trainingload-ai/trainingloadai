@@ -1,3 +1,16 @@
+import { BUILT_IN_STRENGTH_EXERCISES } from "./strength-exercise-catalog-data";
+import { LEGACY_STRENGTH_CATALOG_IDS } from "./strength-exercise-catalog-legacy";
+
+const builtinIds = new Set(
+  BUILT_IN_STRENGTH_EXERCISES.map((exercise) => exercise.id),
+);
+const builtinLegacyKeys = new Map(
+  Object.entries(LEGACY_STRENGTH_CATALOG_IDS).map(([key, id]) => [
+    id as string,
+    key as StrengthExerciseKey,
+  ]),
+);
+
 export const STRENGTH_EQUIPMENT_OPTIONS = [
   "bodyweight",
   "dumbbell",
@@ -11,29 +24,32 @@ export const STRENGTH_EQUIPMENT_OPTIONS = [
 
 export type StrengthEquipmentKey = (typeof STRENGTH_EQUIPMENT_OPTIONS)[number];
 
-export type StrengthExerciseKey =
-  | "backSquat"
-  | "gobletSquat"
-  | "squat"
-  | "deadlift"
-  | "romanianDeadlift"
-  | "dumbbellRomanianDeadlift"
-  | "lunge"
-  | "splitSquat"
-  | "stepUp"
-  | "hipThrust"
-  | "calfRaise"
-  | "benchPress"
-  | "overheadPress"
-  | "row"
-  | "dumbbellRow"
-  | "pullUp"
-  | "latPulldown"
-  | "pushUp"
-  | "plank"
-  | "sidePlank"
-  | "deadBug"
-  | "gluteBridge";
+export const STRENGTH_EXERCISE_KEYS = [
+  "backSquat",
+  "gobletSquat",
+  "squat",
+  "deadlift",
+  "romanianDeadlift",
+  "dumbbellRomanianDeadlift",
+  "lunge",
+  "splitSquat",
+  "stepUp",
+  "hipThrust",
+  "calfRaise",
+  "benchPress",
+  "overheadPress",
+  "row",
+  "dumbbellRow",
+  "pullUp",
+  "latPulldown",
+  "pushUp",
+  "plank",
+  "sidePlank",
+  "deadBug",
+  "gluteBridge",
+] as const;
+
+export type StrengthExerciseKey = (typeof STRENGTH_EXERCISE_KEYS)[number];
 
 const EQUIPMENT_ALIASES: Record<string, StrengthEquipmentKey> = {
   bodyweight: "bodyweight",
@@ -144,6 +160,7 @@ const EXERCISE_ALIASES: Record<string, StrengthExerciseKey> = {
 function normalizeCatalogCode(value: string) {
   return value
     .trim()
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
     .toLowerCase()
     .replace(/[()]/g, " ")
     .replace(/[^\p{L}\p{N}]+/gu, "_")
@@ -163,8 +180,20 @@ export function getStrengthExerciseKey({
   exerciseCode?: string;
   name: string;
 }): StrengthExerciseKey | null {
+  // Explicit personal identities must never be reassigned by a name alias.
+  if (exerciseCode?.trim().startsWith("custom_")) return null;
+  // Explicit standard variants take precedence over historical generic name aliases.
+  if (exerciseCode && builtinIds.has(exerciseCode.trim()))
+    return builtinLegacyKeys.get(exerciseCode.trim()) ?? null;
   const codeKey = exerciseCode
     ? EXERCISE_ALIASES[normalizeCatalogCode(exerciseCode)]
     : undefined;
   return codeKey ?? EXERCISE_ALIASES[normalizeCatalogCode(name)] ?? null;
+}
+
+/** Stable storage codes shared by the web and native exercise presets. */
+export function getStrengthExerciseCode(key: StrengthExerciseKey): string {
+  return key === "backSquat"
+    ? "barbell_back_squat"
+    : key.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
 }

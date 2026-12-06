@@ -1,4 +1,7 @@
 "use client";
+
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 
@@ -324,53 +327,57 @@ function ActivitySplits({ activity }: { activity: Activity }) {
   if (!meaningfulLaps.length) return null;
 
   return (
-    <section className="space-y-3">
-      <h3 className="text-mobile-caption pc:text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {tDetail("tabs.lap")}
-      </h3>
-      <div className="overflow-hidden rounded-surface bg-muted/55 px-3">
-        <div className="grid grid-cols-[40px_minmax(0,1fr)_72px_64px] items-center gap-2 border-b border-border/70 px-1 py-2 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
-          <span>#</span>
-          <span>{t("activities.distance")}</span>
-          <span className="text-right">{tOverview("avgPace")}</span>
-          <span className="text-right">{t("activities.duration")}</span>
-        </div>
-        {laps.map((lap, index) => (
-          <div
-            key={lap.id ?? index}
-            className="grid grid-cols-[40px_minmax(0,1fr)_72px_64px] items-center gap-2 border-b border-border/60 px-1 py-3 text-sm last:border-b-0"
-          >
-            <span className="font-medium text-muted-foreground tabular-nums">
-              {index + 1}
-            </span>
-            <span className="min-w-0 truncate font-semibold tabular-nums">
-              {valueOrDash(lap.distance, "distance", systemUnit)}{" "}
-              {getUnit("distance", systemUnit)}
-            </span>
-            <span className="text-right tabular-nums text-foreground/80">
-              {lap.avgSpeed
-                ? formatValue(lap.avgSpeed, "pace", systemUnit)
-                : "—"}
-            </span>
-            <span className="text-right tabular-nums text-muted-foreground">
-              {valueOrDash(
-                lap.timerTime ?? lap.elapsedTime,
-                "duration",
-                systemUnit,
-              )}
-            </span>
+    <section>
+      <header className={sectionHeaderClassName}>
+        <h3 className="text-mobile-caption pc:text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {tDetail("tabs.lap")}
+        </h3>
+      </header>
+      <div className="flex flex-col space-y-3">
+        <div className="overflow-hidden rounded-surface bg-muted/55 px-3">
+          <div className="grid grid-cols-[40px_minmax(0,1fr)_72px_64px] items-center gap-2 border-b border-border/70 px-1 py-2 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
+            <span>#</span>
+            <span>{t("activities.distance")}</span>
+            <span className="text-right">{tOverview("avgPace")}</span>
+            <span className="text-right">{t("activities.duration")}</span>
           </div>
-        ))}
-      </div>
-      {hiddenCount > 0 ? (
-        <button
-          type="button"
-          onClick={() => setVisibleCount(meaningfulLaps.length)}
-          className="min-h-10 w-full text-sm font-medium text-visual-assessment-accent dark:text-visual-assessment-accent-dark"
-        >
-          {t("Activities.filters.all")} ({meaningfulLaps.length})
-        </button>
-      ) : null}
+          {laps.map((lap, index) => (
+            <div
+              key={lap.id ?? index}
+              className="grid grid-cols-[40px_minmax(0,1fr)_72px_64px] items-center gap-2 border-b border-border/60 px-1 py-3 text-sm last:border-b-0"
+            >
+              <span className="font-medium text-muted-foreground tabular-nums">
+                {index + 1}
+              </span>
+              <span className="min-w-0 truncate font-semibold tabular-nums">
+                {valueOrDash(lap.distance, "distance", systemUnit)}{" "}
+                {getUnit("distance", systemUnit)}
+              </span>
+              <span className="text-right tabular-nums text-foreground/80">
+                {lap.avgSpeed
+                  ? formatValue(lap.avgSpeed, "pace", systemUnit)
+                  : "—"}
+              </span>
+              <span className="text-right tabular-nums text-muted-foreground">
+                {valueOrDash(
+                  lap.timerTime ?? lap.elapsedTime,
+                  "duration",
+                  systemUnit,
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+        {hiddenCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => setVisibleCount(meaningfulLaps.length)}
+            className="min-h-10 w-full text-sm font-medium text-visual-assessment-accent dark:text-visual-assessment-accent-dark"
+          >
+            {t("Activities.filters.all")} ({meaningfulLaps.length})
+          </button>
+        ) : null}
+            </div>
     </section>
   );
 }
@@ -652,32 +659,37 @@ export function MobileActivityDetailSheetContent({
         <ActivityStrengthSection activity={activity} />
 
         {showAnalysis && activityId && (chartsLoading || visibleCharts.length > 0) ? (
-          <section className="space-y-3">
-            <div className="px-1">
+          <section>
+            <div className={`${sectionHeaderClassName} px-1`}>
+              <div className="min-w-0 flex-1">
               <h2 className="text-base font-semibold text-foreground">
                 {tDetail("dataCharts")}
               </h2>
               <p className="mt-0.5 text-mobile-caption leading-5 text-muted-foreground">
                 {tDetail("dataChartsHint")}
               </p>
-            </div>
-            {chartsLoading ? (
-              <div
-                role="status"
-                aria-label={tDetail("loading")}
-                className="h-[280px] animate-pulse rounded-surface bg-background motion-reduce:animate-none"
-              />
-            ) : (
-              <div className="space-y-3">
-                {visibleCharts.map((chart) => (
-                  <ActivityDataChart
-                    key={chart.id}
-                    activityId={activityId}
-                    chartId={chart.id}
-                  />
-                ))}
+
               </div>
-            )}
+            </div>
+            <div className="flex flex-col space-y-3">
+              {chartsLoading ? (
+                <div
+                  role="status"
+                  aria-label={tDetail("loading")}
+                  className="h-[280px] animate-pulse rounded-surface bg-background motion-reduce:animate-none"
+                />
+              ) : (
+                <div className="space-y-3">
+                  {visibleCharts.map((chart) => (
+                    <ActivityDataChart
+                      key={chart.id}
+                      activityId={activityId}
+                      chartId={chart.id}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
         ) : null}
 

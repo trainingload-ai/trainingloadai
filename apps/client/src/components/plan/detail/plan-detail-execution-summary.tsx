@@ -59,8 +59,9 @@ export function PlanDetailExecutionSummary({
   ];
 
   return (
-    <Panel className="space-y-3">
+    <Panel className="">
       <SectionTitle title={t("execution.title")} />
+      <div className="space-y-3">
       <div className="space-y-3">
         {items.map((item) => {
           const Icon = item.icon;
@@ -78,6 +79,7 @@ export function PlanDetailExecutionSummary({
           );
         })}
       </div>
+          </div>
     </Panel>
   );
 }

@@ -29,6 +29,7 @@ import {
   type SyncCalendarWeek,
 } from "./use-calendar-week-scroll";
 import type { CompetitionEvent } from "@/api/competition-events";
+import { CalendarPlanRangeBands } from "./calendar-plan-range-bands";
 
 import {
   calendarMonthDayLabel,
@@ -126,6 +127,7 @@ type CalendarStageProps = {
     startOfWeek: Dayjs;
     end: Dayjs;
   } | null;
+  planEndDate?: Dayjs;
   className?: string;
   scrollMaxHeight?: React.CSSProperties["maxHeight"];
 };
@@ -175,6 +177,7 @@ export function CalendarStage({
   competitionEventsByDate,
   tssByDate,
   range,
+  planEndDate,
   className,
 }: CalendarStageProps) {
   const locale = useLocale();
@@ -182,7 +185,6 @@ export function CalendarStage({
   const t = useTranslations("CalendarExperience");
   const tMove = useTranslations("CalendarMove");
   const tCompetition = useTranslations("CompetitionEvents");
-  const tStart = useTranslations("PlanStartConversation");
   const touchStartRef = React.useRef<{ x: number; y: number } | null>(null);
   const [highlightedCompetitionId, setHighlightedCompetitionId] =
     React.useState<string | null>(null);
@@ -292,12 +294,6 @@ export function CalendarStage({
                 key,
                 hoveredDropDate === key,
               );
-              const inPlanRange = Boolean(
-                range &&
-                (date.isSame(range.startOfWeek, "day") ||
-                  date.isAfter(range.startOfWeek)) &&
-                (date.isSame(range.end, "day") || date.isBefore(range.end)),
-              );
               return (
                 <CalendarDayButton
                   key={key}
@@ -319,10 +315,14 @@ export function CalendarStage({
                     0,
                   )}
                   tss={tssByDate && (tssByDate[key] ?? 0)}
-                  inPlanRange={inPlanRange}
                   planStartLabel={
                     range && date.isSame(range.startOfWeek, "day")
-                      ? tStart("dateLabel")
+                      ? t("planStart")
+                      : undefined
+                  }
+                  planEndLabel={
+                    planEndDate && date.isSame(planEndDate, "day")
+                      ? t("planEnd")
                       : undefined
                   }
                   presentWorkout={presentWorkout}
@@ -376,6 +376,7 @@ export function CalendarStage({
               );
             })}
           </div>
+          <CalendarPlanRangeBands days={week} range={range} className="inset-y-0 gap-1 md:gap-2" bandClassName="h-full rounded-md" />
           {competitionSegments.length > 0 ? (
             <div
               aria-label={tCompetition("calendar.title")}

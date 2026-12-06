@@ -41,7 +41,7 @@ export function PacePageLayout({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 rounded-surface bg-neutral-100 p-2 dark:bg-muted/45 md:hidden">
+      <div className="flex items-center gap-2 md:hidden">
         {showActiveTab && (
           <MobileHorizontalSegmentedControl
             value={activeTab ?? "curve"}
@@ -73,9 +73,9 @@ export function PacePageLayout({
           </div>
         )}
       </div>
-      <div className="hidden flex-col justify-between gap-2 rounded-surface bg-neutral-100 p-2 dark:bg-muted/45 md:flex md:flex-row md:items-center">
+      <div className="hidden flex-col justify-between gap-2 md:flex md:flex-row md:items-center">
         {showActiveTab ? (
-          <TabsList className="h-auto w-full bg-neutral-100 dark:bg-muted/45 md:w-auto">
+          <TabsList className="h-auto w-full md:w-auto">
             <TabsTrigger value="curve" className="flex-1">
               {t("tabs.curve")}
             </TabsTrigger>

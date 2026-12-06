@@ -95,6 +95,9 @@
     "resize": "サイドバーの幅を変更"
   },
   "MobileCalendarTimeline": {
+    "durationMinutes": "{minutes} 分",
+    "durationHoursMinutes": "{hours} 時間 {minutes} 分",
+    "durationHours": "{hours} 時間",
     "rest": "休養日",
     "summary": "予定 {workouts}件 · 完了 {activities}件",
     "plannedWorkout": "予定トレーニング",
@@ -3646,6 +3649,8 @@
     "activityCountShort": "sessions",
     "loadLabel": "Load",
     "plannedBadge": "プラン",
+    "planStart": "開始",
+    "planEnd": "終了",
     "moreActivities": "more",
     "activitiesCount": "activities",
     "plannedTraining": "Planned session",
@@ -4451,6 +4456,7 @@
       "CYCLING": "サイクリング",
       "SWIM": "水泳",
       "STRETCHING": "ストレッチ",
+      "STRENGTH": "筋力トレーニング",
       "UNKNOWN": "その他"
     },
     "sports": {
@@ -4496,7 +4502,8 @@
         "namePlaceholder": "例：バックスクワット…",
         "equipment": "器具",
         "equipmentPlaceholder": "例：バーベル…",
-        "remove": "種目 {number} を削除"
+        "remove": "種目 {number} を削除",
+        "edit": "編集"
       },
       "setGroup": {
         "title": "セットグループ {number}",
@@ -4505,8 +4512,8 @@
         "sets": "セット数",
         "prescription": "実施方法",
         "seconds": "秒",
-        "minReps": "最小回数",
-        "maxReps": "最大回数",
+        "minReps": "最少",
+        "maxReps": "最多",
         "load": "負荷",
         "loadValue": "負荷値",
         "loadUnit": "単位",
@@ -4957,8 +4964,8 @@
       "status": {
         "done": "完了",
         "inProgress": "進行中",
-        "skipped": "スキップ",
-        "moved": "変更済み",
+        "skipped": "スキップしました",
+        "moved": "延期",
         "planned": "予定"
       },
       "activityStatus": {
@@ -5093,7 +5100,7 @@
         "overdue": "未完了",
         "done": "完了",
         "inProgress": "進行中",
-        "skipped": "スキップ",
+        "skipped": "スキップしました",
         "moved": "延期",
         "today": "予定",
         "planned": "予定"
@@ -5104,7 +5111,9 @@
     "today": {
       "title": "今日のトレーニング",
       "viewTodayPlan": "プランを見る",
-      "empty": "今日の予定はありません"
+      "empty": "今日の予定はありません",
+      "selectedDay": "{date}のトレーニング",
+      "emptyDay": "この日のトレーニング予定はありません"
     },
     "actions": {
       "pending": "処理中...",
@@ -5135,7 +5144,10 @@
     "coach": {
       "title": "コーチ提案",
       "description": "プラン状態：{status}。{completed}/{total} セッション完了、残り約 {remainingWeeks} 週です。実行状況に合わせて調整しましょう。",
-      "ask": "コーチに聞く"
+      "ask": "コーチに聞く",
+      "todayLoad": "今日の負荷",
+      "weekCompleted": "今週の完了",
+      "weekValue": "第 {current} / {total} 週"
     },
     "manage": {
       "cancel": "キャンセル",
@@ -5168,7 +5180,7 @@
     "workoutStatus": {
       "done": "完了",
       "inProgress": "進行中",
-      "skipped": "スキップ",
+      "skipped": "スキップしました",
       "moved": "延期",
       "planned": "予定",
       "incomplete": "未完了",
@@ -5177,6 +5189,9 @@
     "movedBy": {
       "user": "自分で延期",
       "coach": "コーチが延期"
+    },
+    "weekSchedule": {
+      "title": "今週の予定"
     }
   },
   "UsagePage": {
@@ -5232,6 +5247,13 @@
       "linkFailed": "連携を更新できませんでした",
       "unlinkSuccess": "連携を解除しました",
       "unlinkFailed": "解除に失敗しました"
+    },
+    "page": {
+      "title": "関連活動",
+      "emptyTitle": "この日に関連付けできるアクティビティはありません",
+      "emptyHint": "この日のアクティビティを同期またはインポートすると、ここで関連付けできます。",
+      "retry": "再試行",
+      "loadFailed": "アクティビティを読み込めませんでした。再試行してください。"
     }
   },
   "ActivityPlanLink": {
@@ -5355,6 +5377,11 @@
       "checkSourceConnection": "接続元を確認",
       "dataUnavailable": "現在はアクティビティの概要のみ利用でき、詳細な記録は取得できていません。",
       "why": "なぜ？"
+    },
+    "logStrength": {
+      "cardTitle": "筋トレを記録",
+      "description": "完了した筋力トレーニングの種目・セット・重量・RPEを手動で記録します。",
+      "action": "筋トレを記録"
     }
   },
   "V2PlansPage": {
@@ -5460,8 +5487,8 @@
       "status": {
         "done": "完了",
         "inProgress": "進行中",
-        "skipped": "スキップ",
-        "moved": "変更済み",
+        "skipped": "スキップしました",
+        "moved": "延期",
         "planned": "予定"
       },
       "noDetail": "詳細はまだありません",
@@ -5728,6 +5755,7 @@
       "loadChart": {
         "title": "トレーニング負荷",
         "plannedLoad": "計画負荷",
+        "estimatedLoad": "推定負荷",
         "fitness": "フィットネス",
         "fatigue": "疲労"
       }
@@ -5744,7 +5772,7 @@
     "workoutStatus": {
       "done": "完了",
       "inProgress": "進行中",
-      "skipped": "スキップ",
+      "skipped": "スキップしました",
       "moved": "延期",
       "planned": "予定",
       "incomplete": "未完了",
@@ -5792,7 +5820,7 @@
       "upcoming": "予定",
       "inProgress": "進行中",
       "done": "完了",
-      "skipped": "スキップ",
+      "skipped": "スキップしました",
       "postponed": "延期",
       "title": "実行状況"
     },
@@ -5825,7 +5853,8 @@
       "title": "AIコーチ",
       "continueAsk": "このプランについて続けて聞く",
       "description": "プラン文脈を保ったままチャットを続けます",
-      "enter": "AIコーチを開く"
+      "enter": "AIコーチを開く",
+      "ask": "AIコーチに相談"
     },
     "weekday": {
       "mon": "月",
@@ -5942,6 +5971,65 @@
       "exportPlan": "{provider} に送信",
       "exporting": "{provider} に送信中…",
       "connectRequired": "このプランを送信する前に {provider} を接続してください。"
+    }
+  },
+  "StrengthLibrary": {
+    "reference": "標準の目安",
+    "unsupported": "この種目の目安には距離や複合条件が含まれます。使用前にセットを設定してください。",
+    "title": "種目ライブラリ",
+    "add": "種目を追加",
+    "chooseTitle": "種目を選択",
+    "searchCatalog": "種目を検索",
+    "searchPersonal": "自分の種目を検索",
+    "custom": "カスタム種目を作成",
+    "personalPreset": "個人プリセット",
+    "sets": "{count} セット",
+    "nameOnly": "名前のみ",
+    "emptyTitle": "保存した種目はありません",
+    "emptyDescription": "種目を選び、セットを設定してライブラリに保存してください。",
+    "noResults": "一致する種目はありません",
+    "save": "保存",
+    "saved": "種目を保存しました",
+    "removed": "種目を削除しました",
+    "invalidPreset": "名前と各セットの値を確認し、もう一度保存してください。",
+    "duplicate": "同じ名前の種目がすでにあります。",
+    "saveError": "保存できませんでした。変更は保持されています。もう一度お試しください。",
+    "deleteNamed": "{name}を削除",
+    "deleteTitle": "この種目を削除しますか？",
+    "deleteDescription": "ライブラリから「{name}」を削除しますか？記録済みのトレーニングデータは保持されます。",
+    "delete": "削除",
+    "cancel": "キャンセル",
+    "back": "戻る",
+    "filters": {
+      "bodyPart": "部位",
+      "equipmentLabel": "器具",
+      "allBodyParts": "すべての部位",
+      "allEquipment": "すべての器具",
+      "clear": "絞り込みを解除",
+      "results": "{count} 種目",
+      "unspecified": "未指定",
+      "bodyParts": {
+        "chest": "胸",
+        "back": "背中",
+        "shoulders": "肩",
+        "arms": "腕",
+        "legs": "脚・臀部",
+        "core": "体幹",
+        "unclassified": "未分類"
+      },
+      "equipment": {
+        "cable": "ケーブル",
+        "suspension_trainer": "サスペンショントレーナー",
+        "medicine_ball": "メディシンボール",
+        "box": "ボックス"
+      }
+    },
+    "table": {
+      "exercise": "種目",
+      "preset": "セット設定",
+      "actions": "操作",
+      "reps": "{value} 回",
+      "seconds": "{value} 秒"
     }
   },
   "StrengthCatalog": {
@@ -6344,6 +6432,8 @@
     "moreActions": "その他の操作",
     "deleteWorkoutDescription": "この予定トレーニングを完全に削除します。アップロード済みのアクティビティは削除されません。",
     "mobile": {
+      "modify": "編集",
+      "linkShort": "関連付け",
       "plannedWorkout": "予定されたワークアウト",
       "workoutDetailMeta": "ワークアウト詳細",
       "workoutDescriptionLabel": "説明",
@@ -6407,7 +6497,8 @@
       "thu": "木",
       "fri": "金",
       "sat": "土"
-    }
+    },
+    "logStrengthActivity": "筋トレを記録"
   },
   "SharedUI": {
     "close": "閉じる",
@@ -6418,7 +6509,15 @@
     "pickDate": "日付を選択",
     "platformTitleWithVersion": "Trainingload.ai - トレーニング分析管理プラットフォーム バージョン: {version}",
     "commandPaletteTitle": "コマンドパレット",
-    "commandPaletteDescription": "実行するコマンドを検索..."
+    "commandPaletteDescription": "実行するコマンドを検索...",
+    "coachThinking": "コーチが考え中…",
+    "sortable": {
+      "drag": "{item}の順序を変更",
+      "instructions": "スペースで選択し、上下矢印で移動、スペースで確定します。Escapeでキャンセルします。",
+      "picked": "{item}を選択しました。",
+      "position": "{item}、{position}番目。",
+      "cancelled": "{item}の並べ替えをキャンセルしました。"
+    }
   },
   "DateTimePicker": {
     "startDate": "開始日時",
@@ -7202,5 +7301,80 @@
       "FAILED": "更新できませんでした",
       "CANCELLED": "タスクはキャンセルされました"
     }
+  },
+  "LogStrengthActivityDialog": {
+    "titleFree": "筋トレを記録",
+    "titlePlanned": "筋トレを記録",
+    "fields": {
+      "name": "Title",
+      "namePlaceholder": "Strength Training",
+      "date": "Date",
+      "startTime": "時間",
+      "durationMinutes": "時間",
+      "sessionRpe": "セッションRPE（任意）",
+      "sessionRpeShort": "セッション RPE"
+    },
+    "pickerPlaceholder": "Search or type an exercise...",
+    "addCustomExercise": "Add \"{name}\"",
+    "exerciseOptions": "Exercise options",
+    "menu": {
+      "loadUnit": "Weight / Load",
+      "metricMode": "Tracking"
+    },
+    "removeExercise": "Remove exercise",
+    "addExercise": "Add exercise",
+    "addSet": "Add set",
+    "removeSet": "Remove set",
+    "table": {
+      "set": "Set",
+      "weight": "Weight",
+      "weightWithUnit": "Weight ({unit})",
+      "reps": "Reps",
+      "seconds": "Seconds"
+    },
+    "setType": {
+      "chooseType": "Choose set type",
+      "work": "Working set",
+      "warmup": "Warm-up",
+      "warmupShort": "W",
+      "failure": "Failure",
+      "failureShort": "F",
+      "drop": "Drop set",
+      "dropShort": "D"
+    },
+    "load": {
+      "bodyweight": "Bodyweight",
+      "open": "自由",
+      "weighted": "加重"
+    },
+    "unit": {
+      "min": "min",
+      "reps": "Reps",
+      "sec": "Seconds"
+    },
+    "footerSummary": "{exercises} exercises · {total} sets",
+    "cancel": "Cancel",
+    "save": "Save",
+    "toast": {
+      "saved": "Strength activity saved"
+    },
+    "errors": {
+      "invalidDuration": "Enter a valid duration in minutes (1-1440).",
+      "exerciseRequired": "Add at least one exercise.",
+      "invalidDate": "Enter a valid date and start time.",
+      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "submitFailed": "Could not save strength activity. Please try again."
+    },
+    "linkedBanner": "Linked workout: {name}",
+    "unlinkPlanned": "Unlink",
+    "suggestedBanner": "Planned today: {name}",
+    "applySuggested": "Load & link",
+    "back": "戻る",
+    "pickerDone": "完了",
+    "pickerClear": "クリア",
+    "linkedCourse": "関連付けたワークアウト",
+    "chooseCourse": "ワークアウトを選択",
+    "skipCourse": "関連付けずに記録",
+    "noCourses": "この日に関連付けられる筋力トレーニングはありません。"
   }
 }

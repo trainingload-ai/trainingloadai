@@ -15,6 +15,9 @@ export const MOBILE_TOP_BAR_CONTENT_CLASS = "h-11";
 export const mobileTopBarActionClassName =
   "tap-feedback relative grid size-11 shrink-0 place-items-center rounded-control text-foreground transition-colors hover:bg-brand-soft active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-[22px] [&_svg]:shrink-0";
 
+export const mobileSheetCloseActionClassName =
+  "rounded-full bg-white/70 text-zinc-900 shadow-sm ring-1 ring-black/5 backdrop-blur-xl hover:bg-white/90 active:bg-white/80 dark:bg-white/10 dark:text-zinc-50 dark:ring-white/10 dark:hover:bg-white/15 dark:active:bg-white/15";
+
 export function MobileTopBar({
   title,
   subtitle,

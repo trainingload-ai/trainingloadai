@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderRowClassName } from "@/components/ui/section-header";
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +27,7 @@ export function ActivityMetricCardHeader({
 }) {
   return (
     <CardHeader className="pb-2">
-      <CardTitle className="text-sm font-medium flex justify-between items-center">
+      <CardTitle className={`${sectionHeaderRowClassName} flex-wrap text-sm font-medium leading-5`}>
         <span className="flex items-center gap-2">
           <span>{title}</span>
           <ActivityMetricSelector

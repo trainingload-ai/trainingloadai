@@ -1,6 +1,5 @@
 "use client";
-import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
-
+import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
 import { useId } from "react";
 import {
@@ -38,6 +37,7 @@ export function LoadComparisonChart({
   selectedKey,
   onPointSelect,
   xAxisHeight = 30,
+  compact = false,
   activityCountLabel,
 }: {
   data: LoadComparisonChartPoint[];
@@ -48,17 +48,24 @@ export function LoadComparisonChart({
   selectedKey?: string;
   onPointSelect?: (key: string) => void;
   xAxisHeight?: number;
+  compact?: boolean;
   activityCountLabel?: (count: number) => string;
 }) {
   const patternId = `load-comparison-${useId().replace(/:/g, "")}`;
   const config = {
     actual: {
       label: actualLabel,
-      theme: { light: tokenPalette["violet-600"], dark: tokenPalette["violet-400"] },
+      theme: {
+        light: tokenPalette["violet-600"],
+        dark: tokenPalette["violet-400"],
+      },
     },
     planned: {
       label: plannedLabel,
-      theme: { light: tokenPalette["violet-600"], dark: tokenPalette["violet-400"] },
+      theme: {
+        light: tokenPalette["violet-600"],
+        dark: tokenPalette["violet-400"],
+      },
     },
   } satisfies ChartConfig;
   const selectedPoint = data.find(
@@ -80,7 +87,12 @@ export function LoadComparisonChart({
         <ComposedChart
           accessibilityLayer
           data={data}
-          margin={{ top: 12, right: 8, bottom: 0, left: 12 }}
+          margin={{
+            top: 12,
+            right: compact ? 0 : 8,
+            bottom: 0,
+            left: compact ? 0 : 12,
+          }}
           barCategoryGap="39%"
           maxBarSize={22}
           onClick={
@@ -134,10 +146,10 @@ export function LoadComparisonChart({
           />
           <YAxis
             orientation="right"
-            width={36}
+            width={compact ? 24 : 36}
             axisLine={false}
             tickLine={false}
-            tickMargin={8}
+            tickMargin={compact ? 4 : 8}
             tickCount={4}
             allowDecimals={false}
             domain={[0, "auto"]}

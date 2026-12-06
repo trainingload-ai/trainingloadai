@@ -26,6 +26,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogHeader,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -490,6 +491,7 @@ export function CalendarMovePreviewCalendar({
       {renderScheduleOverlay?.(reloadSchedule)}
       {selectedWorkout ? (
         <WorkoutEditorSheet
+          editScope={"content"}
           open
           inline={inlineWorkoutEditor && editing}
           onOpenChange={closeWorkout}
@@ -613,10 +615,10 @@ export function CalendarMovePreviewCalendar({
               });
             }}
           >
-            <header className="space-y-1 pr-12">
+            <DialogHeader className="gap-0 space-y-1 pr-12">
               <DialogTitle id={moveTitleId}>{tm("title")}</DialogTitle>
               <DialogDescription>{tm("chooseDate")}</DialogDescription>
-            </header>
+            </DialogHeader>
             <CalendarMoveDatePicker
               scheduledDate={moveTarget.scheduledDate}
               targetWindow={moveTarget.calendarMoveWindow}

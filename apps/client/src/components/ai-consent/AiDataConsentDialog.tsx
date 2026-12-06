@@ -63,6 +63,7 @@ export function AiDataConsentDialog({
       }}
     >
       <AdaptiveDialogContent
+        desktopLayout="workspace"
         className="grid max-h-[92dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 pc:p-0"
         desktopClassName="sm:max-w-xl"
       >
@@ -71,7 +72,7 @@ export function AiDataConsentDialog({
           <AdaptiveDialogDescription>{t("summary")}</AdaptiveDialogDescription>
         </AdaptiveDialogHeader>
 
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 pc:px-6">
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 pc:px-4 pc:pt-4">
           <AiDataConsentDisclosure
             recipient={
               consent?.provider ? consent.recipient : t("recipientUnknown")

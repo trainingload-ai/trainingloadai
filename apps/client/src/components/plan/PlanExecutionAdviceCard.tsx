@@ -1,6 +1,7 @@
 "use client";
 
-import { MessageCircle, Sparkles } from "lucide-react";
+import { CalendarDays, MessageCircle, Sparkles } from "lucide-react";
+import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { AccessGuardedLink } from "@deployment/managed-ui";
@@ -14,7 +15,8 @@ import { useDeviceTimezone } from "@/hooks/use-device-timezone";
 import { useAiDataConsent } from "@/api/ai-data-consent";
 import { featureAllowed, useFeatureAccess } from "@/api/feature-access";
 
-type MobilePlanPresentation = {
+type PlanPresentation = {
+  layout: "mobile" | "sidebar";
   planTitle: string;
   metrics: Array<{ label: string; value: string }>;
 };
@@ -31,7 +33,7 @@ type PlanExecutionAdviceCardProps = {
   fallbackSummary: string;
   fallbackTags?: string[];
   className?: string;
-  mobilePlanPresentation?: MobilePlanPresentation;
+  planPresentation?: PlanPresentation;
 };
 
 export function PlanExecutionAdviceCard({
@@ -46,9 +48,10 @@ export function PlanExecutionAdviceCard({
   fallbackSummary,
   fallbackTags = [],
   className = "space-y-3",
-  mobilePlanPresentation,
+  planPresentation,
 }: PlanExecutionAdviceCardProps) {
   const locale = useLocale();
+  const titleId = useId();
   const tShared = useTranslations("SharedUI");
   const deviceTimezone = useDeviceTimezone();
   const consent = useAiDataConsent();
@@ -66,7 +69,7 @@ export function PlanExecutionAdviceCard({
     fallbackTags,
     timezone: deviceTimezone,
   };
-  const { data, isPending } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: queryKeys.ai.planExecutionAdvice(adviceKey),
     queryFn: () =>
       generatePlanExecutionAdvice({
@@ -88,9 +91,9 @@ export function PlanExecutionAdviceCard({
     staleTime: 10 * 60 * 1000,
     retry: false,
   });
-  const advicePending = hasAiDataConsent && isPending;
+  const advicePending = hasAiDataConsent && isLoading;
   const summary = advicePending
-    ? tShared("loadingEllipsis")
+    ? tShared("coachThinking")
     : data?.summary?.trim() || fallbackSummary;
   const tags = advicePending
     ? []
@@ -98,7 +101,7 @@ export function PlanExecutionAdviceCard({
       ? data.tags
       : fallbackTags;
 
-  if (mobilePlanPresentation) {
+  if (planPresentation?.layout === "sidebar") {
     return (
       <section
         className={cn(
@@ -112,7 +115,7 @@ export function PlanExecutionAdviceCard({
               {title}
             </div>
             <div className="mt-1 truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
-              {mobilePlanPresentation.planTitle}
+              {planPresentation.planTitle}
             </div>
           </div>
           <AccessGuardedLink
@@ -128,7 +131,7 @@ export function PlanExecutionAdviceCard({
           {summary}
         </p>
         <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-          {mobilePlanPresentation.metrics.map((metric) => (
+          {planPresentation.metrics.map((metric) => (
             <div
               key={metric.label}
               className="min-w-0 rounded-control bg-background px-2.5 py-1.5 dark:bg-black/20"
@@ -141,6 +144,49 @@ export function PlanExecutionAdviceCard({
               </div>
             </div>
           ))}
+        </div>
+      </section>
+    );
+  }
+
+
+  if (planPresentation) {
+    return (
+      <section
+        aria-labelledby={titleId}
+        className={cn("flex min-w-0 flex-col gap-3", className)}
+      >
+        <header className="flex items-center justify-between gap-3">
+          <h2 id={titleId} className="flex min-w-0 flex-1 items-center gap-2 text-sm font-normal text-muted-foreground">
+            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate" title={planPresentation.planTitle}>
+              {title} · {planPresentation.planTitle}
+            </span>
+          </h2>
+          <AccessGuardedLink
+            href={askHref}
+            className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity active:opacity-80"
+          >
+            <MessageCircle className="size-3.5" aria-hidden="true" />
+            {askLabel}
+          </AccessGuardedLink>
+        </header>
+        <div className="flex min-h-[150px] flex-col justify-between gap-3 rounded-surface bg-surface-strong p-3">
+          <p role={advicePending ? "status" : undefined} className="line-clamp-5 text-sm font-medium leading-5 text-foreground">
+            {summary}
+          </p>
+          <dl className="grid grid-cols-3 gap-1.5">
+            {planPresentation.metrics.map((metric) => (
+              <div key={metric.label} className="min-w-0 rounded-control bg-background px-2.5 py-1.5">
+                <dt className="truncate text-mobile-unit font-medium text-muted-foreground pc:text-[10px]">
+                  {metric.label}
+                </dt>
+                <dd className="mt-0.5 truncate text-xs font-semibold tabular-nums text-foreground">
+                  {metric.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
     );

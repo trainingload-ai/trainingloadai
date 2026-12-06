@@ -1,4 +1,6 @@
 "use client";
+
+import { SectionHeader } from "@/components/ui/section-header";
 import { BarChart3, HeartPulse } from "lucide-react";
 import React, { Suspense } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,19 +27,8 @@ import {
 import { useActivityMetricAvailability } from "@/api/useActivityMetric";
 import { ActivityWeatherCard } from "./ActivityWeatherCard";
 
-function DetailSectionTitle({
-  title,
-  action,
-}: {
-  title: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {action}
-    </div>
-  );
+function DetailSectionTitle({ title, action }: { title: string; action?: React.ReactNode }) {
+  return <SectionHeader title={title} action={action} />;
 }
 const SwimActivityDetail = () => {
   const activityId = useActivityId();
@@ -113,8 +104,9 @@ const SwimActivityDetail = () => {
         </div>
 
         <TabsContent value="overview" className="space-y-3">
-          <div className="space-y-4">
+          <div className="">
             <DetailSectionTitle title={t("tabs.overview")} />
+            <div className="space-y-4">
             <SwimOverview />
             <ActivityWeatherCard weather={activity?.weather} />
             {!isChartAvailabilityLoading && availableDataCharts.length > 0 ? (
@@ -135,6 +127,7 @@ const SwimActivityDetail = () => {
                 ) : null}
               </>
             ) : null}
+                      </div>
           </div>
         </TabsContent>
 

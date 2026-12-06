@@ -147,7 +147,7 @@ export function PaceTable({ times = [], sportType = "all" }: PaceTableProps) {
   }
 
   return (
-    <div className="overflow-x-auto overflow-hidden rounded-md border relative">
+    <div className="overflow-x-auto overflow-hidden rounded-md border relative bg-neutral-100 dark:bg-muted/45">
       {isLoading && <CardLoader />}
       <Table>
         <TableHeader>

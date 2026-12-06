@@ -16,6 +16,7 @@ import {
   ResponsiveModalContent,
   ResponsiveModalDescription,
   ResponsiveModalHeader,
+  ResponsiveModalFooter,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
 import { Button } from "@/components/ui/button";
@@ -135,6 +136,7 @@ export function NotificationDetailModal(props: {
   return (
     <ResponsiveModal open={props.open} onOpenChange={props.onOpenChange}>
       <ResponsiveModalContent
+        desktopLayout="workspace"
         className={cn(
           "flex min-h-0 max-h-[min(85dvh,720px)] flex-col gap-0 overflow-hidden p-0",
           isReview ? "pc:w-[calc(100%-2rem)] pc:max-w-4xl pc:p-0" : "sm:max-w-md",
@@ -142,7 +144,7 @@ export function NotificationDetailModal(props: {
       >
         {item && resolved ? (
           <>
-            <header className={cn(
+            <ResponsiveModalHeader className={cn(
               "shrink-0 border-b border-border/60 px-4 pb-3.5 pt-4 pr-12",
               isReview && "pc:pl-8 pc:pt-6",
             )}>
@@ -164,14 +166,14 @@ export function NotificationDetailModal(props: {
                 </time>
               </div>
 
-              <ResponsiveModalHeader className="mt-2 space-y-0 text-left">
+              <>
                 <ResponsiveModalTitle className="line-clamp-3 text-sm font-semibold leading-snug tracking-tight text-foreground">
                   {titleText}
                 </ResponsiveModalTitle>
                 <ResponsiveModalDescription className="sr-only">
                   {props.receivedLabel} {created}
                 </ResponsiveModalDescription>
-              </ResponsiveModalHeader>
+              </>
 
               {resolved.summary.length ? (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -191,7 +193,7 @@ export function NotificationDetailModal(props: {
                   ))}
                 </div>
               ) : null}
-            </header>
+            </ResponsiveModalHeader>
 
             <div className={cn(
               "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3",
@@ -205,7 +207,7 @@ export function NotificationDetailModal(props: {
             </div>
 
             {reviewSid ? (
-              <footer className={cn(
+              <ResponsiveModalFooter className={cn(
                 "shrink-0 border-t border-border/60 px-4 py-3",
                 isReview && "pc:px-8",
               )}>
@@ -218,9 +220,9 @@ export function NotificationDetailModal(props: {
                   {fitnessTarget ? fitnessT("openAssessment") : t("openReview")}
                   <ExternalLink className="ml-2 h-4 w-4" />
                 </Button>
-              </footer>
+              </ResponsiveModalFooter>
             ) : resolved.actionHref && resolved.actionLabel ? (
-              <footer className="shrink-0 border-t border-border/60 px-4 py-3">
+              <ResponsiveModalFooter className="shrink-0 border-t border-border/60 px-4 py-3">
                 <Button
                   type="button"
                   size="sm"
@@ -230,14 +232,14 @@ export function NotificationDetailModal(props: {
                   {resolved.actionLabel}
                   <ExternalLink className="ml-2 h-4 w-4" />
                 </Button>
-              </footer>
+              </ResponsiveModalFooter>
             ) : item && isThirdPartyExportFailureNotification(item) ? (
-              <footer className="shrink-0 border-t border-border/60 px-4 py-3">
+              <ResponsiveModalFooter className="shrink-0 border-t border-border/60 px-4 py-3">
                 <ManagedExternalExportFailureActions
                   item={item}
                   onResolved={() => props.onOpenChange(false)}
                 />
-              </footer>
+              </ResponsiveModalFooter>
             ) : null}
           </>
         ) : null}

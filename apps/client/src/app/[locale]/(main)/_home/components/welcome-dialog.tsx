@@ -66,6 +66,7 @@ export default function WelcomeDialog(props: WelcomeDialogProps) {
   return (
     <AdaptiveDialog open={open} onOpenChange={handleClose}>
       <AdaptiveDialogContent
+        desktopLayout="workspace"
         desktopClassName={cn(
           "sm:max-w-lg md:max-w-xl lg:max-w-2xl p-0 overflow-hidden flex flex-col gap-0 max-h-[calc(100vh-2rem)]",
           "rounded-2xl border border-neutral-200 dark:border-neutral-700",
@@ -82,7 +83,7 @@ export default function WelcomeDialog(props: WelcomeDialogProps) {
           onInteractOutside: (e) => e.preventDefault(),
         }}
       >
-        <div className="shrink-0 p-4 sm:p-2 border-b border-neutral-200 dark:border-neutral-700">
+        <div className="shrink-0 p-4 sm:p-2 border-b border-neutral-200 dark:border-neutral-700 pc:border-0 pc:p-0">
           <AdaptiveDialogHeader className="space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -104,7 +105,7 @@ export default function WelcomeDialog(props: WelcomeDialogProps) {
         </div>
 
         {/* 内容区块 */}
-        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 p-4 sm:p-6">
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 p-4 sm:p-6 pc:p-4">
           <SectionItem
             icon={<ShieldAlert className="w-4 h-4" />}
             title={t("sections.testVersion.title")}
@@ -125,7 +126,7 @@ export default function WelcomeDialog(props: WelcomeDialogProps) {
         {/* 操作区 */}
         <div
           className={cn(
-            "shrink-0 p-4 pt-0 sm:px-6 sm:pb-6",
+            "tl-dialog-footer shrink-0 p-4 pt-0 sm:px-6 sm:pb-6",
             adaptiveDialogFooterActionsClassName,
           )}
         >

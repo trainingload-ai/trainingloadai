@@ -13,7 +13,7 @@ type Input = {
   eventId?: string;
   expectedVersion?: number;
   title?: string;
-  sportType?: 'RUN' | 'CYCLING' | 'SWIM' | 'STRETCHING' | 'UNKNOWN';
+  sportType?: 'RUN' | 'CYCLING' | 'SWIM' | 'STRETCHING' | 'STRENGTH' | 'UNKNOWN';
   sportDefinitionCode?: string | null;
   distanceMeters?: number | null;
   startDate?: string;
@@ -50,7 +50,7 @@ export const competitionEventMutationBundle = mutationToolFactory<Input, UiPaylo
       eventId: { type: 'string' },
       expectedVersion: { type: 'integer', minimum: 1 },
       title: { type: 'string' },
-      sportType: { type: 'string', enum: ['RUN', 'CYCLING', 'SWIM', 'STRETCHING', 'UNKNOWN'] },
+      sportType: { type: 'string', enum: ['RUN', 'CYCLING', 'SWIM', 'STRETCHING', 'STRENGTH', 'UNKNOWN'] },
       sportDefinitionCode: { type: ['string', 'null'] },
       distanceMeters: { type: ['number', 'null'], minimum: 0 },
       startDate: { type: 'string', description: 'YYYY-MM-DD' },

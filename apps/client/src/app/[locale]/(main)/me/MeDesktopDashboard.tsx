@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader, sectionActionClassName } from "@/components/ui/section-header";
+
 import { isRollingPlan } from "@/lib/rolling-plan";
 import { RollingPlanCoverage } from "@/components/plan/rolling-plan-coverage";
 import {
@@ -72,18 +74,18 @@ function SectionTitle({
   actionHref?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {action && actionHref ? (
-        <Link
-          href={actionHref}
-          className="flex min-h-8 items-center gap-1 text-mobile-caption font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pc:text-xs"
-        >
-          {action}
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      ) : null}
-    </div>
+    <SectionHeader
+      inset
+      title={title}
+      action={
+        action && actionHref ? (
+          <Link href={actionHref} className={sectionActionClassName}>
+            {action}
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -173,7 +175,7 @@ export function MeDesktopDashboard() {
 
       <div className="flex flex-col gap-3 pc:grid pc:grid-cols-[minmax(0,1fr)_320px] pc:items-start pc:gap-4">
         <div className="order-1 min-w-0 pc:col-start-2 pc:row-start-1 pc:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle
               title={t("platformConnections.title")}
               action={t("platformConnections.manage")}
@@ -203,7 +205,7 @@ export function MeDesktopDashboard() {
         </div>
 
         <div className="order-2 min-w-0 pc:col-start-2 pc:row-start-2 pc:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("privacy.title")} />
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2 rounded-md bg-muted/35 px-3 py-2">
@@ -223,7 +225,7 @@ export function MeDesktopDashboard() {
         </div>
 
         <div className="order-3 min-w-0 pc:col-start-2 pc:row-start-3 pc:order-none">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("settings.title")} />
             <div className="space-y-2 text-sm">
               <Link
@@ -263,7 +265,7 @@ export function MeDesktopDashboard() {
         </div>
 
         <main className="order-4 flex min-w-0 flex-col gap-3 pc:col-start-1 pc:row-span-3 pc:row-start-1 pc:order-none pc:gap-4">
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle
               title={t("goal.title")}
               action={t("goal.edit")}
@@ -284,7 +286,7 @@ export function MeDesktopDashboard() {
             </div>
           </Panel>
 
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle
               title={t("trainingZones.title")}
               action={t("trainingZones.manage")}
@@ -305,7 +307,7 @@ export function MeDesktopDashboard() {
             </div>
           </Panel>
 
-          <Panel className="p-4">
+          <Panel className="p-4 pc:p-3">
             <SectionTitle
               title={t("preferences.title")}
               action={t("preferences.adjust")}

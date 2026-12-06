@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
+
 import dayjs from "dayjs";
 import { ChevronsUpDown, Grid2X2, List } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -7,6 +10,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 import {
   aggregateMobileMeMetric,
@@ -107,26 +117,30 @@ export function MobileMeDashboard() {
     >
       <MobilePage className="space-y-3 px-0 pb-6 tablet:max-w-3xl tablet:px-4 tablet:pt-3">
         <div className="flex items-center gap-3 py-3">
-          <label className="relative min-w-0">
-            <span className="flex items-center gap-1 text-[38px] font-semibold leading-[42px] text-visual-system-blue dark:text-visual-system-cyan">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              unstyled
+              type="button"
+              aria-label={`${t("sportFilter")} · ${t(`sports.${sport}`)}`}
+              className="flex min-w-0 items-center gap-1 rounded-control text-[38px] font-semibold leading-[42px] text-visual-system-blue outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-visual-system-cyan"
+            >
               {t(`sports.${sport}`)}
               <ChevronsUpDown className="size-4 shrink-0" aria-hidden="true" />
-            </span>
-            <select
-              value={sport}
-              onChange={(event) =>
-                setSport(event.target.value as MobileMeSport)
-              }
-              aria-label={t("sportFilter")}
-              className="absolute inset-0 size-full cursor-pointer opacity-0"
-            >
-              {MOBILE_ME_SPORTS.map((key) => (
-                <option key={key} value={key}>
-                  {t(`sports.${key}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-40">
+              <DropdownMenuRadioGroup
+                aria-label={t("sportFilter")}
+                value={sport}
+                onValueChange={(value) => setSport(value as MobileMeSport)}
+              >
+                {MOBILE_ME_SPORTS.map((key) => (
+                  <DropdownMenuRadioItem key={key} value={key}>
+                    {t(`sports.${key}`)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <div className="ml-auto grid w-[170px] grid-cols-3 rounded-lg bg-muted p-0.5">
             {MOBILE_ME_RANGES.map((range) => (
               <button
@@ -148,7 +162,7 @@ export function MobileMeDashboard() {
 
         <MobileHorizontalSegmentedControl
           ariaLabel={t("chartAria")}
-          className=""
+
           value={metric}
           options={MOBILE_ME_METRICS.map((key) => ({
             value: key,
@@ -197,8 +211,8 @@ export function MobileMeDashboard() {
           )}
         </section>
 
-        <section className="space-y-3 pt-1">
-          <div className="flex items-center justify-between">
+        <section className=" pt-1">
+          <div className={`${sectionHeaderClassName}`}>
             <h2 className="text-xl font-semibold">{t("recent")}</h2>
             <div className="grid grid-cols-2 rounded-lg bg-muted p-0.5">
               <button
@@ -225,42 +239,44 @@ export function MobileMeDashboard() {
               </button>
             </div>
           </div>
-          {feedLoading ? (
-            <div className="grid grid-cols-2 gap-3">
-              {[0, 1, 2, 3].map((item) => (
-                <div
-                  key={item}
-                  className={cn(
-                    "animate-pulse rounded-surface bg-muted",
-                    item % 2 ? "h-40" : "h-48",
-                  )}
+          <div className="flex flex-col space-y-3">
+            {feedLoading ? (
+              <div className="grid grid-cols-2 gap-3">
+                {[0, 1, 2, 3].map((item) => (
+                  <div
+                    key={item}
+                    className={cn(
+                      "animate-pulse rounded-surface bg-muted",
+                      item % 2 ? "h-40" : "h-48",
+                    )}
+                  />
+                ))}
+              </div>
+            ) : feedItems.length ? (
+              layout === "masonry" ? (
+                <ActivityMasonry
+                  items={feedItems}
+                  date={date}
+                  onDeleteRequest={requestDeleteMenu}
+                  sportLabel={sportLabel}
                 />
-              ))}
-            </div>
-          ) : feedItems.length ? (
-            layout === "masonry" ? (
-              <ActivityMasonry
-                items={feedItems}
-                date={date}
-                onDeleteRequest={requestDeleteMenu}
-                sportLabel={sportLabel}
-              />
+              ) : (
+                <ActivityList
+                  items={feedItems}
+                  date={date}
+                  number={number}
+                  loadLabel={t("metrics.load")}
+                  onDeleteRequest={requestDelete}
+                  sportLabel={sportLabel}
+                />
+              )
             ) : (
-              <ActivityList
-                items={feedItems}
-                date={date}
-                number={number}
-                loadLabel={t("metrics.load")}
-                onDeleteRequest={requestDelete}
-                sportLabel={sportLabel}
-              />
-            )
-          ) : (
-            <p className="px-4 py-8 text-mobile-control text-muted-foreground">
-              {t("empty")}
-            </p>
-          )}
-          <MobileMeLoadMore />
+              <p className="px-4 py-8 text-mobile-control text-muted-foreground">
+                {t("empty")}
+              </p>
+            )}
+            <MobileMeLoadMore />
+                    </div>
         </section>
       </MobilePage>
     </MobilePullToRefresh>

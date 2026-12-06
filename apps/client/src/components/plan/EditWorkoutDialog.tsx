@@ -99,6 +99,7 @@ export const EditWorkoutDialog: React.FC<EditWorkoutDialogProps> = ({
 
   return (
     <WorkoutEditorSheet
+      editScope={isNewWorkout ? "full" : "content"}
       open={open}
       onOpenChange={onOpenChange}
       title={title}

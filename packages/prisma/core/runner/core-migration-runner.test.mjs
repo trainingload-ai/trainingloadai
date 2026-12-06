@@ -170,12 +170,17 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
       { id: "0049_personal_oauth_refresh_claim", source: "baseline" },
       { id: "0050_calendar_working_draft", source: "baseline" },
       { id: "0051_calendar_week_start", source: "baseline" },
+      { id: "0052_sport_type_strength_enum", source: "baseline" },
+      { id: "0053_sport_type_strength_backfill", source: "baseline" },
+      { id: "0054_strength_exercise_library", source: "baseline" },
     ]);
     const relation = await query(
       databaseUrl,
       "SELECT to_regclass('public.t_user')::text AS relation",
     );
     assert.equal(relation.rows[0]?.relation, "t_user");
+    const categories = await query(databaseUrl, 'SELECT unnest(enum_range(NULL::"enum_setting_category"))::text AS category');
+    assert.ok(categories.rows.some(row => row.category === "STRENGTH_EXERCISE_LIBRARY"));
     assert.equal(
       (await query(databaseUrl, 'SELECT COUNT(*)::int AS count FROM "t_enum"'))
         .rows[0].count,
@@ -380,6 +385,15 @@ test("Core empty install contains sports, import mappings and live fitness revis
         )
       ).rows[0].n,
       27,
+    );
+    assert.deepEqual(
+      (
+        await query(
+          databaseUrl,
+          "SELECT family::text, is_default_for_family FROM t_sport_definition WHERE code='STRENGTH_TRAINING'",
+        )
+      ).rows[0],
+      { family: "STRENGTH", is_default_for_family: true },
     );
     const mapping = await query(
       databaseUrl,

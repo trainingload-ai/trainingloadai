@@ -1,9 +1,29 @@
 import dayjs from "dayjs";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { MobileCalendarTimeline } from "./MobileCalendarTimeline";
+
+beforeAll(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+afterAll(() => vi.unstubAllGlobals());
+afterEach(() => vi.useRealTimers());
 
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({
@@ -32,11 +52,19 @@ vi.mock("@tanstack/react-virtual", () => ({
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: Record<string, number>) => {
+    if (key === "MobileCalendarTimeline.durationMinutes")
+      return `${values?.minutes} min`;
+    if (key === "MobileCalendarTimeline.durationHours")
+      return `${values?.hours} h`;
+    if (key === "MobileCalendarTimeline.durationHoursMinutes")
+      return `${values?.hours} h ${values?.minutes} min`;
+    return key;
+  },
 }));
 
 describe("MobileCalendarTimeline", () => {
-  it("uses a compact month header and opens the selected day", () => {
+  it("keeps the visible month in its side rail and opens the selected day", () => {
     const onSelectDate = vi.fn();
     const first = dayjs("2026-07-20");
     const second = dayjs("2026-08-01");
@@ -57,17 +85,44 @@ describe("MobileCalendarTimeline", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveClass("h-[90px]");
     expect(rows[0]).toHaveAttribute("data-tap-feedback", "false");
-    expect(screen.getByLabelText("Jul 2026")).toHaveClass("h-9");
-    expect(screen.getByText("Jul 2026")).toHaveClass("whitespace-nowrap");
+    expect(screen.getByRole("group", { name: "Jul 2026" })).toBeVisible();
 
     fireEvent.scroll(screen.getByTestId("calendar-agenda-scroll"), {
       target: { scrollTop: 90 },
     });
-    expect(screen.getByLabelText("Aug 2026")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Aug 2026" })).toBeVisible();
 
     fireEvent.click(rows[1]);
     expect(onSelectDate).toHaveBeenCalledWith(second);
   });
+
+  it.each([0, 23])(
+    "marks the local current day at %i:30 even when another date is selected",
+    (hour) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 6, 20, hour, 30));
+      const days = [
+        dayjs("2026-07-19"),
+        dayjs("2026-07-20"),
+        dayjs("2026-07-21"),
+      ];
+      render(
+        <MobileCalendarTimeline
+          days={days}
+          selectedDate={days[2]}
+          onSelectDate={vi.fn()}
+          activitiesByDate={{}}
+          workoutsByDate={{}}
+          competitionEventsByDate={{}}
+          tssByDate={{}}
+        />,
+      );
+      expect(screen.getByRole("button", { current: "date" })).toHaveAttribute(
+        "data-date",
+        "2026-07-20",
+      );
+    },
+  );
 
   it("requests more days when the timeline reaches either edge", () => {
     const onRequestEarlier = vi.fn();
@@ -173,12 +228,12 @@ describe("MobileCalendarTimeline", () => {
 
     expect(screen.queryByText("Morning run")).toBeNull();
     expect(
-      screen.getByText("CalendarExperience.sportLabels.run · 10.0 km · 1h"),
+      screen.getByText("CalendarExperience.sportLabels.run · 10.0 km · 1 h"),
     ).toBeInTheDocument();
     expect(
       screen
-        .getByText("CalendarExperience.sportLabels.run · 10.0 km · 1h")
-        .closest(".flex-col"),
+        .getByText("CalendarExperience.sportLabels.run · 10.0 km · 1 h")
+        .closest(".flex-wrap"),
     ).not.toBeNull();
     expect(
       screen.getByText("actualLoad").parentElement?.parentElement,
@@ -186,7 +241,7 @@ describe("MobileCalendarTimeline", () => {
     expect(screen.queryByText("TSS")).toBeNull();
   });
 
-  it("limits a busy fixed-height day to two tags and counts every remaining session", () => {
+  it("shows three wrapping tags like mobile and counts every remaining session", () => {
     const date = dayjs("2026-11-03");
     const onSelectDate = vi.fn();
     render(
@@ -213,10 +268,10 @@ describe("MobileCalendarTimeline", () => {
     expect(row).toHaveClass("overflow-hidden");
     expect(
       row.querySelectorAll('[data-slot="calendar-session-tag"]'),
-    ).toHaveLength(2);
-    expect(screen.getByText("+15")).toBeVisible();
+    ).toHaveLength(3);
+    expect(screen.getByText("+14")).toBeVisible();
     expect(screen.getByText("1034")).toBeVisible();
-    fireEvent.click(screen.getByText("+15"));
+    fireEvent.click(screen.getByText("+14"));
     expect(onSelectDate).toHaveBeenCalledWith(date);
   });
 
@@ -317,7 +372,9 @@ describe("MobileCalendarTimeline", () => {
     );
 
     expect(
-      screen.getByText("CalendarExperience.sportLabels.run · 10.0 km · 1h 30m"),
+      screen.getByText(
+        "CalendarExperience.sportLabels.run · 10.0 km · 1 h 30 min",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText("CalendarExperience.sportLabels.cycling · 45 min"),
@@ -344,4 +401,83 @@ describe("MobileCalendarTimeline", () => {
 
     expect(screen.getAllByRole("button").length).toBeLessThan(days.length);
   });
+
+  it("distinguishes strength from endurance even when its API sport is OTHER", () => {
+    const date = dayjs("2026-12-05");
+    render(
+      <MobileCalendarTimeline
+        days={[date]}
+        selectedDate={date}
+        onSelectDate={vi.fn()}
+        activitiesByDate={{}}
+        workoutsByDate={{
+          "2026-12-05": [
+            { id: "run", sportType: "RUN", summary: { durationSeconds: 1800 } },
+            {
+              id: "strength",
+              sportType: "OTHER",
+              structure: { kind: "STRENGTH" },
+              summary: { durationSeconds: 300 },
+            },
+            {
+              id: "strength-no-duration",
+              sportType: "OTHER",
+              sportDefinitionCode: "STRENGTH_TRAINING",
+              summary: {},
+            },
+          ] as unknown as PlanWorkout[],
+        }}
+        competitionEventsByDate={{}}
+        tssByDate={{}}
+      />,
+    );
+    const run = screen.getByText("CalendarExperience.sportLabels.run · 30 min");
+    const strength = screen.getByText(
+      "SportCatalog.sports.STRENGTH_TRAINING · 5 min",
+    );
+    expect(run).toHaveClass(
+      "border-l-palette-emerald-600/55",
+      "text-foreground",
+    );
+    expect(strength).toHaveClass(
+      "border-l-palette-violet-600/55",
+      "text-foreground",
+    );
+    expect(
+      screen.getByText("SportCatalog.sports.STRENGTH_TRAINING"),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/CalendarExperience.sportLabels.other/),
+    ).toBeNull();
+    expect(screen.queryByText("+1")).toBeNull();
+    expect(run.parentElement).toHaveClass("flex-wrap");
+  });
+
+  it.each([
+    { sportDefinitionCode: "STRENGTH_TRAINING" },
+    { subSportType: "STRENGTH_TRAINING" },
+  ])(
+    "uses the strength name for a completed OTHER activity with %j",
+    (identity) => {
+      const date = dayjs("2026-12-05");
+      render(
+        <MobileCalendarTimeline
+          days={[date]}
+          selectedDate={date}
+          onSelectDate={vi.fn()}
+          activitiesByDate={{
+            "2026-12-05": [
+              { id: 1, sportType: "OTHER", ...identity, duration: 1800 },
+            ],
+          }}
+          workoutsByDate={{}}
+          competitionEventsByDate={{}}
+          tssByDate={{}}
+        />,
+      );
+      expect(
+        screen.getByText("SportCatalog.sports.STRENGTH_TRAINING · 30 min"),
+      ).toHaveClass("border-l-palette-sky-600/55", "text-foreground");
+    },
+  );
 });

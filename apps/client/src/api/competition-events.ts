@@ -11,7 +11,7 @@ export type CompetitionStatus = "PLANNED" | "COMPLETED" | "CANCELLED";
 export type CompetitionEvent = {
   id: string;
   title: string;
-  sportType: "RUN" | "CYCLING" | "SWIM" | "STRETCHING" | "UNKNOWN";
+  sportType: "RUN" | "CYCLING" | "SWIM" | "STRETCHING" | "STRENGTH" | "UNKNOWN";
   sportDefinitionCode: string | null;
   sportDefinition: { code: string; displayName: string } | null;
   distanceMeters: number | null;

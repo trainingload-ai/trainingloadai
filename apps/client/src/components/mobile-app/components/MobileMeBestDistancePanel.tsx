@@ -1,5 +1,8 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
+
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight, Trophy } from "lucide-react";
@@ -153,7 +156,7 @@ export function MobileBestDistancePanel() {
     : { current: "Current best", history: "History", completedTime: "Completed time", completedDistance: "Completed distance", emptyTitle: "No best performance", emptyDetail: `No valid record for ${active ? labelFor(active) : ""} yet.`, loading: "Loading best performance" };
 
   return (
-    <div className="space-y-4">
+    <div>
       <section className="space-y-2">
         <div className="flex items-center px-1 py-1">
           <label className="relative min-h-[74px] w-[116px]">
@@ -210,8 +213,10 @@ export function MobileBestDistancePanel() {
         </MobileGroupedList>
       ) : records.length && active ? (
         <>
-          <section className="space-y-2">
-            <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.current}</h2>
+          <section>
+            <header className={`${sectionHeaderClassName} px-1`}>
+              <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.current}</h2>
+            </header>
             <MobileGroupedList>
               <div className="p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -233,8 +238,10 @@ export function MobileBestDistancePanel() {
               </div>
             </MobileGroupedList>
           </section>
-          <section className="space-y-2">
-            <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.history}</h2>
+          <section>
+            <header className={`${sectionHeaderClassName} px-1`}>
+              <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.history}</h2>
+            </header>
             <MobileGroupedList>
               {records.map((record) => {
                 const row = (

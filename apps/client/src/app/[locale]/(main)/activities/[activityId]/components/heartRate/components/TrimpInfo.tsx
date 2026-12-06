@@ -1,3 +1,4 @@
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 import React from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -27,14 +28,14 @@ export function TrimpInfo() {
           <span className="sr-only">{t("title")}</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden pc:max-h-[min(85dvh,720px)]">
+      <DialogContent desktopLayout="workspace" className="flex max-h-[90dvh] max-w-md flex-col gap-0 overflow-hidden pc:max-h-[min(85dvh,720px)]">
         <DialogHeader className="shrink-0 pr-12">
           <DialogTitle className="flex items-center gap-2 text-lg">
             {t("title")}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="mt-6 min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pr-2 text-sm text-muted-foreground [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]">
+        <div className="mt-6 pc:mt-0 pc:p-4 min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pr-2 text-sm text-muted-foreground [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]">
           {/* 核心定义 */}
           <div className="space-y-3">
             <p className="leading-relaxed">
@@ -79,8 +80,8 @@ export function TrimpInfo() {
           <Separator />
 
           {/* 参考范围 */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
+          <div>
+            <div className={`${sectionHeaderInsetClassName}`}>
               <h4 className="font-medium text-foreground text-sm">
                 {t("rangeTitle")}
               </h4>

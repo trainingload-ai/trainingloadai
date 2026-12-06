@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionHeader } from "@/components/ui/section-header";
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -167,23 +169,8 @@ function Panel({
   return <section className={className}>{children}</section>;
 }
 
-function SectionTitle({
-  title,
-  description,
-}: {
-  title: string;
-  description?: string;
-}) {
-  return (
-    <div className="mb-3">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {description ? (
-        <p className="mt-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
-          {description}
-        </p>
-      ) : null}
-    </div>
-  );
+function SectionTitle({ title, description }: { title: string; description?: string }) {
+  return <SectionHeader inset title={title} description={description} />;
 }
 
 function clampNumber(value: number, min: number, max: number) {

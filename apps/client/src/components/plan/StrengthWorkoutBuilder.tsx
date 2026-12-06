@@ -1,955 +1,485 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import {
-  ChevronDown,
-  ChevronRight,
-  Dumbbell,
-  ListOrdered,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
+import { useRef, useState } from "react";
+import { MoreHorizontal, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { getStrengthExerciseKey } from "@/lib/strength-catalog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import type {
   StrengthExerciseIrV1,
-  StrengthLoadV1,
   StrengthSetGroupIrV1,
   StrengthWorkoutIrV1,
 } from "@shared/strength-workout-ir";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useStore } from "@/lib/store";
+import {
+  getStrengthEquipmentKey,
+  getStrengthExerciseKey,
+} from "@/lib/strength-catalog";
+import {
+  appendStrengthPlanSet,
+  strengthPlanSetRows,
+  updateStrengthPlanSet,
+} from "@/lib/strength-plan-editor-model";
+import { StrengthSetTypeBadge } from "../activities/strength-set-type-badge";
+import { StrengthPlanNumberField } from "./strength-plan-fields";
+import { SortableWorkoutList } from "./sortable-workout-list";
+import { StrengthExerciseEditor } from "./strength-exercise-editor";
+import { StrengthWorkoutExercisePicker } from "../strength-library/strength-workout-exercise-picker";
 
-type Props = {
+export { createDefaultStrengthWorkout } from "@/lib/strength-plan-editor-model";
+
+const REPS = Array.from({ length: 999 }, (_, i) => i + 1);
+
+export function StrengthWorkoutBuilder({
+  value,
+  onChange,
+  readOnly = false,
+  pickerOpen: controlledPicker,
+  onPickerOpenChange,
+}: {
   value: StrengthWorkoutIrV1;
   onChange: (value: StrengthWorkoutIrV1) => void;
   readOnly?: boolean;
-};
-
-function Field({
-  label,
-  children,
-  className,
-}: {
-  label: string;
-  children: ReactNode;
-  className?: string;
+  pickerOpen?: boolean;
+  onPickerOpenChange?: (open: boolean) => void;
 }) {
-  return (
-    <div className={cn("min-w-0 space-y-1", className)}>
-      <div className="flex h-7 items-end" title={label}>
-        <span className="line-clamp-2 min-w-0 break-words text-mobile-caption pc:text-[11px] font-medium leading-[1.15] text-muted-foreground">
-          {label}
-        </span>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function OptionText({ children }: { children: ReactNode }) {
-  return (
-    <span className="block min-w-0 whitespace-normal break-words leading-snug">
-      {children}
-    </span>
-  );
-}
-
-const MOBILE_FIELD_CLASS_NAME =
-  "border-0 bg-neutral-100 shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:border pc:bg-transparent pc:dark:bg-transparent";
-const SET_GROUP_FIELD_CLASS_NAME =
-  "border-0 bg-background shadow-none focus-visible:ring-0 pc:border pc:bg-transparent pc:dark:bg-transparent";
-const SELECT_TRIGGER_CLASS_NAME =
-  "min-w-0 border-0 bg-background shadow-none focus-visible:ring-0 pc:border [&>span]:min-w-0 [&>span]:truncate";
-const SELECT_CONTENT_CLASS_NAME = "max-w-[min(20rem,calc(100vw-2rem))]";
-
-function setGroupSummary(group: StrengthSetGroupIrV1) {
-  const prescription =
-    group.prescription.kind === "REPS"
-      ? group.prescription.repsMin === group.prescription.repsMax
-        ? `${group.prescription.repsMin}`
-        : `${group.prescription.repsMin}–${group.prescription.repsMax}`
-      : `${group.prescription.durationSeconds}s`;
-  const rest = group.restSeconds ? ` · ${group.restSeconds}s` : "";
-  return `${group.setCount} × ${prescription}${rest}`;
-}
-
-const defaultGroup = (): StrengthSetGroupIrV1 => ({
-  setType: "WORK",
-  setCount: 3,
-  prescription: { kind: "REPS", repsMin: 8, repsMax: 8, amrap: false },
-  load: { kind: "OPEN" },
-  restSeconds: 90,
-});
-
-const defaultExercise = (): StrengthExerciseIrV1 => ({
-  name: "",
-  setGroups: [defaultGroup()],
-});
-
-export function createDefaultStrengthWorkout(): StrengthWorkoutIrV1 {
-  return {
-    kind: "STRENGTH",
-    version: 1,
-    durationSeconds: 45 * 60,
-    plannedSessionRpe: 6,
-    exercises: [defaultExercise()],
-  };
-}
-
-function positiveNumber(value: string, fallback: number) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
-function optionalNumber(value: string) {
-  if (!value.trim()) return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
-
-function defaultLoad(kind: StrengthLoadV1["kind"]): StrengthLoadV1 {
-  switch (kind) {
-    case "ABSOLUTE":
-      return { kind, value: 20, unit: "KG" };
-    case "PERCENT_1RM":
-      return { kind, value: 70 };
-    case "BODYWEIGHT":
-      return { kind };
-    case "BODYWEIGHT_OFFSET":
-      return { kind, direction: "ADDED", value: 5, unit: "KG" };
-    default:
-      return { kind: "OPEN" };
-  }
-}
-
-export function StrengthWorkoutBuilder({ value, onChange, readOnly }: Props) {
+  const mobile = useIsMobile();
+  const systemUnit = useStore((state) => state.systemUnit);
+  const unit = systemUnit === "imperial" ? "LB" : "KG";
   const t = useTranslations("WorkoutEditor.strength");
-  const tCatalog = useTranslations("StrengthCatalog.exercise");
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
-    () => new Set(),
-  );
-
-  const toggleGroup = (key: string) => {
-    setExpandedGroups((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const log = useTranslations("LogStrengthActivityDialog");
+  const editor = useTranslations("WorkoutEditor");
+  const catalog = useTranslations("StrengthCatalog.exercise");
+  const equipment = useTranslations("StrengthCatalog.equipment");
+  const [localPicker, setLocalPicker] = useState(false);
+  const [editing, setEditing] = useState<{
+    exerciseIndex: number;
+    exercise: StrengthExerciseIrV1;
+  } | null>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const optionsTrigger = useRef<HTMLButtonElement | null>(null);
+  const exerciseMenuTriggers = useRef<(HTMLButtonElement | null)[]>([]);
+  const pickerOpen = controlledPicker ?? localPicker;
+  const setPicker = (open: boolean) => {
+    setLocalPicker(open);
+    onPickerOpenChange?.(open);
   };
-
   const updateExercise = (
-    exerciseIndex: number,
+    index: number,
     update: (exercise: StrengthExerciseIrV1) => StrengthExerciseIrV1,
-  ) => {
+  ) =>
     onChange({
       ...value,
-      exercises: value.exercises.map((exercise, index) =>
-        index === exerciseIndex ? update(exercise) : exercise,
+      exercises: value.exercises.map((exercise, i) =>
+        i === index ? update(exercise) : exercise,
       ),
     });
-  };
-
-  const updateGroup = (
+  const updateSet = (
     exerciseIndex: number,
-    groupIndex: number,
-    update: (group: StrengthSetGroupIrV1) => StrengthSetGroupIrV1,
-  ) => {
-    updateExercise(exerciseIndex, (exercise) => ({
-      ...exercise,
-      setGroups: exercise.setGroups.map((group, index) =>
-        index === groupIndex ? update(group) : group,
-      ),
-    }));
+    rowIndex: number,
+    update: (group: StrengthSetGroupIrV1) => StrengthSetGroupIrV1 | null,
+  ) =>
+    updateExercise(exerciseIndex, (exercise) =>
+      updateStrengthPlanSet(exercise, rowIndex, update),
+    );
+  const openExercise = (exerciseIndex: number, trigger: HTMLButtonElement) => {
+    optionsTrigger.current = trigger;
+    setEditing({ exerciseIndex, exercise: value.exercises[exerciseIndex] });
   };
-
+  const applyLoad = (
+    exerciseIndex: number,
+    rowIndex: number,
+    n: number | undefined,
+  ) =>
+    updateSet(exerciseIndex, rowIndex, (group) => ({
+      ...group,
+      load:
+        n == null || (group.load.kind === "OPEN" && n === 0)
+          ? { kind: "OPEN" }
+          : {
+              kind: "ABSOLUTE",
+              value: n,
+              unit: group.load.kind === "ABSOLUTE" ? group.load.unit : unit,
+            },
+    }));
   return (
-    <div className="space-y-3 pc:p-1">
-      <section className="rounded-surface bg-background p-3 pc:border pc:border-border/70">
-        <h3 className="mb-3 text-mobile-caption pc:text-xs font-semibold text-foreground">
-          {t("session.title")}
-        </h3>
-        <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
-          <Field label={t("session.durationMinutes")}>
-            <Input
-              aria-label={t("session.durationMinutes")}
-              className={cn(MOBILE_FIELD_CLASS_NAME, "tabular-nums")}
-              size="default"
-              name="strength.durationMinutes"
-              type="number"
-              min={1}
-              autoComplete="off"
-              value={Math.round((value.durationSeconds ?? 0) / 60) || ""}
-              disabled={readOnly}
-              onChange={(event) =>
-                onChange({
-                  ...value,
-                  durationSeconds: positiveNumber(event.target.value, 45) * 60,
-                })
-              }
-            />
-          </Field>
-          <Field label={t("session.plannedSessionRpe")}>
-            <Input
-              aria-label={t("session.plannedSessionRpe")}
-              className={cn(MOBILE_FIELD_CLASS_NAME, "tabular-nums")}
-              size="default"
-              name="strength.plannedSessionRpe"
-              type="number"
-              min={1}
-              max={10}
-              step={0.5}
-              autoComplete="off"
-              value={value.plannedSessionRpe ?? ""}
-              disabled={readOnly}
-              onChange={(event) =>
-                onChange({
-                  ...value,
-                  plannedSessionRpe: optionalNumber(event.target.value),
-                })
-              }
-            />
-          </Field>
-        </div>
-      </section>
-
-      {value.exercises.map((exercise, exerciseIndex) => {
-        const exerciseKey = getStrengthExerciseKey(exercise);
-        const displayName = exerciseKey
-          ? tCatalog(exerciseKey)
-          : exercise.name.trim();
-        return (
-          <section
-            key={exercise.id ?? exerciseIndex}
-            className="space-y-3 rounded-surface bg-background p-3 pc:border pc:border-border/70"
-          >
-            <div className="flex min-h-[60px] min-w-0 items-center gap-3 border-b border-border/60 pc:hidden">
-              <span className="grid size-9 shrink-0 place-items-center rounded-compact bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-                <Dumbbell className="size-[17px]" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[17px] font-semibold">
-                  {displayName ||
-                    t("exercise.title", { number: exerciseIndex + 1 })}
-                </span>
-                <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
-                  {t("setGroup.title", {
-                    number: exercise.setGroups.length,
-                  })}
-                </span>
-              </span>
-              {!readOnly ? (
-                <Button
-                  type="button"
-                  size="icon-lg"
-                  variant="ghost"
-                  className="shrink-0 rounded-full text-red-600"
-                  title={t("exercise.remove", {
-                    number: exerciseIndex + 1,
-                  })}
-                  aria-label={t("exercise.remove", {
-                    number: exerciseIndex + 1,
-                  })}
-                  onClick={() =>
-                    onChange({
-                      ...value,
-                      exercises: value.exercises.filter(
-                        (_, index) => index !== exerciseIndex,
-                      ),
-                    })
-                  }
-                >
-                  <Trash2 aria-hidden="true" className="size-[17px]" />
-                </Button>
-              ) : null}
-            </div>
-
-            <div className="hidden min-w-0 items-center justify-between gap-2 border-b border-border/60 pb-2 pc:flex">
-              <h3 className="min-w-0 truncate text-mobile-caption pc:text-xs font-semibold text-foreground">
-                {t("exercise.title", { number: exerciseIndex + 1 })}
-              </h3>
-              {!readOnly && value.exercises.length > 1 ? (
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  className="shrink-0 text-muted-foreground hover:text-destructive"
-                  title={t("exercise.remove", {
-                    number: exerciseIndex + 1,
-                  })}
-                  aria-label={t("exercise.remove", {
-                    number: exerciseIndex + 1,
-                  })}
-                  onClick={() =>
-                    onChange({
-                      ...value,
-                      exercises: value.exercises.filter(
-                        (_, index) => index !== exerciseIndex,
-                      ),
-                    })
-                  }
-                >
-                  <Trash2 aria-hidden="true" className="h-4 w-4" />
-                </Button>
-              ) : null}
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
-              <Field label={t("exercise.name")}>
-                <Input
-                  aria-label={t("exercise.name")}
-                  className={MOBILE_FIELD_CLASS_NAME}
-                  size="default"
-                  name={`strength.exercises.${exerciseIndex}.name`}
-                  value={exercise.name}
-                  placeholder={t("exercise.namePlaceholder")}
-                  autoComplete="off"
-                  disabled={readOnly}
-                  onChange={(event) =>
-                    updateExercise(exerciseIndex, (current) => ({
-                      ...current,
-                      name: event.target.value,
-                    }))
-                  }
-                />
-              </Field>
-              <Field label={t("exercise.equipment")}>
-                <Input
-                  aria-label={t("exercise.equipment")}
-                  className={MOBILE_FIELD_CLASS_NAME}
-                  size="default"
-                  name={`strength.exercises.${exerciseIndex}.equipmentCode`}
-                  value={exercise.equipmentCode ?? ""}
-                  placeholder={t("exercise.equipmentPlaceholder")}
-                  autoComplete="off"
-                  spellCheck={false}
-                  disabled={readOnly}
-                  onChange={(event) =>
-                    updateExercise(exerciseIndex, (current) => ({
-                      ...current,
-                      equipmentCode: event.target.value || undefined,
-                    }))
-                  }
-                />
-              </Field>
-            </div>
-
-            <div className="space-y-2.5">
-              {exercise.setGroups.map((group, groupIndex) => {
-                const groupKey = `${exercise.id ?? exerciseIndex}:${group.id ?? groupIndex}`;
-                const mobileExpanded = expandedGroups.has(groupKey);
-                return (
-                  <div
-                    key={group.id ?? groupIndex}
-                    data-slot="strength-set-group"
-                    className="rounded-lg bg-neutral-100 p-2.5 dark:bg-muted/45 pc:border pc:border-border/60 pc:bg-muted/30"
-                  >
-                    <div className="flex min-h-[52px] min-w-0 items-center pc:mb-2.5 pc:min-h-0 pc:justify-between pc:gap-2">
-                      <button
-                        type="button"
-                        data-testid={`mobile-strength-group-${exerciseIndex}-${groupIndex}`}
-                        aria-expanded={mobileExpanded}
-                        onClick={() => toggleGroup(groupKey)}
-                        className="flex min-w-0 flex-1 items-center text-left pc:pointer-events-none"
-                      >
-                        <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-compact bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 pc:hidden">
-                          <ListOrdered className="size-[17px]" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[17px] font-semibold pc:text-[11px]">
-                            {t("setGroup.title", { number: groupIndex + 1 })}
-                          </span>
-                          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground pc:hidden">
-                            {setGroupSummary(group)}
-                          </span>
-                        </span>
-                        {mobileExpanded ? (
-                          <ChevronDown className="ml-2 size-4 shrink-0 text-muted-foreground pc:hidden" />
-                        ) : (
-                          <ChevronRight className="ml-2 size-4 shrink-0 text-muted-foreground pc:hidden" />
-                        )}
-                      </button>
-                      {!readOnly ? (
-                        <Button
-                          type="button"
-                          size="icon-touch"
-                          variant="ghost"
-                          className="shrink-0 text-red-600 pc:text-muted-foreground pc:hover:text-destructive"
-                          title={t("setGroup.remove", {
-                            number: groupIndex + 1,
-                          })}
-                          aria-label={t("setGroup.remove", {
-                            number: groupIndex + 1,
-                          })}
-                          onClick={() =>
-                            updateExercise(exerciseIndex, (current) => ({
-                              ...current,
-                              setGroups: current.setGroups.filter(
-                                (_, index) => index !== groupIndex,
-                              ),
-                            }))
-                          }
-                        >
-                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                        </Button>
-                      ) : null}
-                    </div>
-
-                    <div
-                      className={cn(
-                        "grid-cols-1 gap-x-2.5 gap-y-3 border-t border-border/60 pt-3 min-[440px]:grid-cols-2 pc:grid pc:border-0 pc:pt-0",
-                        mobileExpanded ? "grid" : "hidden",
-                      )}
-                    >
-                      <Field label={t("setGroup.setType")}>
-                        <Select
-                          value={group.setType}
-                          disabled={readOnly}
-                          onValueChange={(setType: "WARMUP" | "WORK") =>
-                            updateGroup(
-                              exerciseIndex,
-                              groupIndex,
-                              (current) => ({
-                                ...current,
-                                setType,
-                              }),
-                            )
-                          }
-                        >
-                          <SelectTrigger
-                            size="default"
-                            className={SELECT_TRIGGER_CLASS_NAME}
-                            aria-label={t("setGroup.setType")}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className={SELECT_CONTENT_CLASS_NAME}>
-                            <SelectItem value="WARMUP">
-                              <OptionText>
-                                {t("setGroup.setTypes.warmup")}
-                              </OptionText>
-                            </SelectItem>
-                            <SelectItem value="WORK">
-                              <OptionText>
-                                {t("setGroup.setTypes.work")}
-                              </OptionText>
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Field>
-
-                      <Field label={t("setGroup.sets")}>
-                        <Input
-                          aria-label={t("setGroup.sets")}
-                          className={cn(
-                            SET_GROUP_FIELD_CLASS_NAME,
-                            "tabular-nums",
-                          )}
-                          size="default"
-                          name={`strength.exercises.${exerciseIndex}.groups.${groupIndex}.setCount`}
-                          type="number"
-                          min={1}
-                          autoComplete="off"
-                          value={group.setCount}
-                          disabled={readOnly}
-                          onChange={(event) =>
-                            updateGroup(
-                              exerciseIndex,
-                              groupIndex,
-                              (current) => ({
-                                ...current,
-                                setCount: positiveNumber(event.target.value, 1),
-                              }),
-                            )
-                          }
-                        />
-                      </Field>
-
-                      <Field label={t("setGroup.prescription")}>
-                        <Select
-                          value={group.prescription.kind}
-                          disabled={readOnly}
-                          onValueChange={(kind: "REPS" | "TIME") =>
-                            updateGroup(
-                              exerciseIndex,
-                              groupIndex,
-                              (current) => ({
-                                ...current,
-                                prescription:
-                                  kind === "TIME"
-                                    ? { kind, durationSeconds: 30 }
-                                    : {
-                                        kind,
-                                        repsMin: 8,
-                                        repsMax: 8,
-                                        amrap: false,
-                                      },
-                              }),
-                            )
-                          }
-                        >
-                          <SelectTrigger
-                            size="default"
-                            className={SELECT_TRIGGER_CLASS_NAME}
-                            aria-label={t("setGroup.prescription")}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className={SELECT_CONTENT_CLASS_NAME}>
-                            <SelectItem value="REPS">
-                              <OptionText>
-                                {t("setGroup.prescriptions.reps")}
-                              </OptionText>
-                            </SelectItem>
-                            <SelectItem value="TIME">
-                              <OptionText>
-                                {t("setGroup.prescriptions.time")}
-                              </OptionText>
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Field>
-
-                      {group.prescription.kind === "TIME" ? (
-                        <Field label={t("setGroup.seconds")}>
-                          <Input
-                            aria-label={t("setGroup.seconds")}
-                            className={cn(
-                              SET_GROUP_FIELD_CLASS_NAME,
-                              "tabular-nums",
-                            )}
-                            size="default"
-                            name={`strength.exercises.${exerciseIndex}.groups.${groupIndex}.durationSeconds`}
-                            type="number"
-                            min={1}
-                            autoComplete="off"
-                            value={group.prescription.durationSeconds}
-                            disabled={readOnly}
-                            onChange={(event) =>
-                              updateGroup(
-                                exerciseIndex,
-                                groupIndex,
-                                (current) => ({
-                                  ...current,
-                                  prescription: {
-                                    kind: "TIME",
-                                    durationSeconds: positiveNumber(
-                                      event.target.value,
-                                      1,
-                                    ),
-                                  },
-                                }),
-                              )
-                            }
-                          />
-                        </Field>
-                      ) : (
-                        <div className="grid grid-cols-2 gap-2">
-                          <Field label={t("setGroup.minReps")}>
-                            <Input
-                              aria-label={t("setGroup.minReps")}
-                              className={cn(
-                                SET_GROUP_FIELD_CLASS_NAME,
-                                "tabular-nums",
-                              )}
-                              size="default"
-                              name={`strength.exercises.${exerciseIndex}.groups.${groupIndex}.repsMin`}
-                              type="number"
-                              min={1}
-                              autoComplete="off"
-                              value={group.prescription.repsMin}
-                              disabled={readOnly}
-                              onChange={(event) =>
-                                updateGroup(
-                                  exerciseIndex,
-                                  groupIndex,
-                                  (current) => ({
-                                    ...current,
-                                    prescription: {
-                                      kind: "REPS",
-                                      repsMin: positiveNumber(
-                                        event.target.value,
-                                        1,
-                                      ),
-                                      repsMax:
-                                        current.prescription.kind === "REPS"
-                                          ? current.prescription.repsMax
-                                          : 1,
-                                      amrap:
-                                        current.prescription.kind === "REPS"
-                                          ? current.prescription.amrap
-                                          : false,
-                                    },
-                                  }),
-                                )
-                              }
-                            />
-                          </Field>
-                          <Field label={t("setGroup.maxReps")}>
-                            <Input
-                              aria-label={t("setGroup.maxReps")}
-                              className={cn(
-                                SET_GROUP_FIELD_CLASS_NAME,
-                                "tabular-nums",
-                              )}
-                              size="default"
-                              name={`strength.exercises.${exerciseIndex}.groups.${groupIndex}.repsMax`}
-                              type="number"
-                              min={1}
-                              autoComplete="off"
-                              value={group.prescription.repsMax}
-                              disabled={readOnly}
-                              onChange={(event) =>
-                                updateGroup(
-                                  exerciseIndex,
-                                  groupIndex,
-                                  (current) => ({
-                                    ...current,
-                                    prescription: {
-                                      kind: "REPS",
-                                      repsMin:
-                                        current.prescription.kind === "REPS"
-                                          ? current.prescription.repsMin
-                                          : 1,
-                                      repsMax: positiveNumber(
-                                        event.target.value,
-                                        1,
-                                      ),
-                                      amrap:
-                                        current.prescription.kind === "REPS"
-                                          ? current.prescription.amrap
-                                          : false,
-                                    },
-                                  }),
-                                )
-                              }
-                            />
-                          </Field>
-                        </div>
-                      )}
-
-                      <Field label={t("setGroup.load")}>
-                        <Select
-                          value={group.load.kind}
-                          disabled={readOnly}
-                          onValueChange={(kind: StrengthLoadV1["kind"]) =>
-                            updateGroup(
-                              exerciseIndex,
-                              groupIndex,
-                              (current) => ({
-                                ...current,
-                                load: defaultLoad(kind),
-                              }),
-                            )
-                          }
-                        >
-                          <SelectTrigger
-                            size="default"
-                            className={SELECT_TRIGGER_CLASS_NAME}
-                            aria-label={t("setGroup.load")}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className={SELECT_CONTENT_CLASS_NAME}>
-                            <SelectItem value="OPEN">
-                              <OptionText>
-                                {t("setGroup.loads.open")}
-                              </OptionText>
-                            </SelectItem>
-                            <SelectItem value="ABSOLUTE">
-                              <OptionText>
-                                {t("setGroup.loads.absolute")}
-                              </OptionText>
-                            </SelectItem>
-                            <SelectItem value="PERCENT_1RM">
-                              <OptionText>
-                                {t("setGroup.loads.percent1rm")}
-                              </OptionText>
-                            </SelectItem>
-                            <SelectItem value="BODYWEIGHT">
-                              <OptionText>
-                                {t("setGroup.loads.bodyweight")}
-                              </OptionText>
-                            </SelectItem>
-                            <SelectItem value="BODYWEIGHT_OFFSET">
-                              <OptionText>
-                                {t("setGroup.loads.bodyweightOffset")}
-                              </OptionText>
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Field>
-
-                      {group.load.kind === "ABSOLUTE" ||
-                      group.load.kind === "BODYWEIGHT_OFFSET" ? (
-                        <Field label={t("setGroup.loadValue")}>
-                          <div className="flex gap-1.5">
-                            <Input
-                              aria-label={t("setGroup.loadValue")}
-                              className={cn(
-                                SET_GROUP_FIELD_CLASS_NAME,
-                                "min-w-0 tabular-nums",
-                              )}
-                              size="default"
-                              name={`strength.exercises.${exerciseIndex}.groups.${groupIndex}.loadValue`}
-                              type="number"
-                              min={0}
-                              autoComplete="off"
-                              value={group.load.value}
-                              disabled={readOnly}
-                              onChange={(event) =>
-                                updateGroup(
-                                  exerciseIndex,
-                                  groupIndex,
-                                  (current) => ({
-                                    ...current,
-                                    load:
-                                      current.load.kind === "ABSOLUTE" ||
-                                      current.load.kind === "BODYWEIGHT_OFFSET"
-                                        ? {
-                                            ...current.load,
-                                            value: positiveNumber(
-                                              event.target.value,
-                                              0,
-                                            ),
-                                          }
-                                        : current.load,
-                                  }),
-                                )
-                              }
-                            />
-                            <Select
-                              value={group.load.unit}
-                              disabled={readOnly}
-                              onValueChange={(unit: "KG" | "LB") =>
-                                updateGroup(
-                                  exerciseIndex,
-                                  groupIndex,
-                                  (current) => ({
-                                    ...current,
-                                    load:
-                                      current.load.kind === "ABSOLUTE" ||
-                                      current.load.kind === "BODYWEIGHT_OFFSET"
-                                        ? { ...current.load, unit }
-                                        : current.load,
-                                  }),
-                                )
-                              }
-                            >
-                              <SelectTrigger
-                                size="default"
-                                className={cn(
-                                  SELECT_TRIGGER_CLASS_NAME,
-                                  "w-[4.75rem] shrink-0",
-                                )}
-                                aria-label={t("setGroup.loadUnit")}
-                              >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="KG">kg</SelectItem>
-                                <SelectItem value="LB">lb</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </Field>
-                      ) : group.load.kind === "PERCENT_1RM" ? (
-                        <Field label={t("setGroup.percent1rm")}>
-                          <Input
-                            aria-label={t("setGroup.percent1rm")}
-                            className={cn(
-                              SET_GROUP_FIELD_CLASS_NAME,
-                              "tabular-nums",
-                            )}
-                            size="default"
-                            name={`strength.exercises.${exerciseIndex}.groups.${groupIndex}.percent1rm`}
-                            type="number"
-                            min={1}
-                            max={100}
-                            autoComplete="off"
-                            value={group.load.value}
-                            disabled={readOnly}
-                            onChange={(event) =>
-                              updateGroup(
-                                exerciseIndex,
-                                groupIndex,
-                                (current) => ({
-                                  ...current,
-                                  load: {
-                                    kind: "PERCENT_1RM",
-                                    value: positiveNumber(
-                                      event.target.value,
-                                      1,
-                                    ),
-                                  },
-                                }),
-                              )
-                            }
-                          />
-                        </Field>
-                      ) : null}
-
-                      <Field label={t("setGroup.effort")}>
-                        <Select
-                          value={group.effort?.kind ?? "NONE"}
-                          disabled={readOnly}
-                          onValueChange={(kind: "NONE" | "RPE" | "RIR") =>
-                            updateGroup(
-                              exerciseIndex,
-                              groupIndex,
-                              (current) => ({
-                                ...current,
-                                effort:
-                                  kind === "NONE"
-                                    ? undefined
-                                    : { kind, value: 7 },
-                              }),
-                            )
-                          }
-                        >
-                          <SelectTrigger
-                            size="default"
-                            className={SELECT_TRIGGER_CLASS_NAME}
-                            aria-label={t("setGroup.effort")}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className={SELECT_CONTENT_CLASS_NAME}>
-                            <SelectItem value="NONE">
-                              <OptionText>
-                                {t("setGroup.efforts.none")}
-                              </OptionText>
-                            </SelectItem>
-                            <SelectItem value="RPE">
-                              <OptionText>
-                                {t("setGroup.efforts.rpe")}
-                              </OptionText>
-                            </SelectItem>
-                            <SelectItem value="RIR">
-                              <OptionText>
-                                {t("setGroup.efforts.rir")}
-                              </OptionText>
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Field>
-
-                      {group.effort ? (
-                        <Field label={t("setGroup.effortValue")}>
-                          <Input
-                            aria-label={t("setGroup.effortValue")}
-                            className={cn(
-                              SET_GROUP_FIELD_CLASS_NAME,
-                              "tabular-nums",
-                            )}
-                            size="default"
-                            name={`strength.exercises.${exerciseIndex}.groups.${groupIndex}.effortValue`}
-                            type="number"
-                            min={group.effort.kind === "RPE" ? 1 : 0}
-                            max={10}
-                            step={0.5}
-                            autoComplete="off"
-                            value={group.effort.value}
-                            disabled={readOnly}
-                            onChange={(event) =>
-                              updateGroup(
-                                exerciseIndex,
-                                groupIndex,
-                                (current) => ({
-                                  ...current,
-                                  effort: current.effort
-                                    ? {
-                                        ...current.effort,
-                                        value: positiveNumber(
-                                          event.target.value,
-                                          current.effort.kind === "RPE" ? 1 : 0,
-                                        ),
-                                      }
-                                    : undefined,
-                                }),
-                              )
-                            }
-                          />
-                        </Field>
-                      ) : null}
-
-                      <Field label={t("setGroup.restSeconds")}>
-                        <Input
-                          aria-label={t("setGroup.restSeconds")}
-                          className={cn(
-                            SET_GROUP_FIELD_CLASS_NAME,
-                            "tabular-nums",
-                          )}
-                          size="default"
-                          name={`strength.exercises.${exerciseIndex}.groups.${groupIndex}.restSeconds`}
-                          type="number"
-                          min={1}
-                          autoComplete="off"
-                          value={group.restSeconds ?? ""}
-                          disabled={readOnly}
-                          onChange={(event) =>
-                            updateGroup(
-                              exerciseIndex,
-                              groupIndex,
-                              (current) => ({
-                                ...current,
-                                restSeconds: optionalNumber(event.target.value),
-                              }),
-                            )
-                          }
-                        />
-                      </Field>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {!readOnly ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="w-full border-0 bg-neutral-100 dark:bg-muted/45 pc:border pc:border-dashed pc:bg-background"
-                onClick={() =>
-                  updateExercise(exerciseIndex, (current) => ({
-                    ...current,
-                    setGroups: [...current.setGroups, defaultGroup()],
-                  }))
-                }
-              >
-                <Plus aria-hidden="true" className="mr-1 h-4 w-4" />
-                {t("buttons.addSetGroup")}
-              </Button>
-            ) : null}
-          </section>
-        );
-      })}
-
-      {!readOnly ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full border-0 bg-background pc:border pc:border-dashed"
-          onClick={() =>
+    <div className="space-y-4" data-testid="strength-plan-builder">
+      <div className="space-y-1 rounded-surface bg-surface px-3 py-2">
+        <StrengthPlanNumberField
+          disabled={readOnly}
+          label={t("session.durationMinutes")}
+          value={
+            value.durationSeconds == null
+              ? undefined
+              : value.durationSeconds / 60
+          }
+          kind="duration"
+          min={1}
+          max={720}
+          mobile={mobile}
+          optional
+          unit={log("unit.min")}
+          onChange={(n) =>
             onChange({
               ...value,
-              exercises: [...value.exercises, defaultExercise()],
+              durationSeconds: n == null ? undefined : n * 60,
             })
           }
-        >
-          <Plus aria-hidden="true" className="mr-1 h-4 w-4" />
-          {t("buttons.addExercise")}
-        </Button>
+        />
+        <StrengthPlanNumberField
+          disabled={readOnly}
+          label={t("session.plannedSessionRpe")}
+          value={value.plannedSessionRpe}
+          min={0}
+          max={10}
+          step={0.5}
+          kind="rpe"
+          mobile={mobile}
+          optional
+          options={Array.from({ length: 21 }, (_, i) => i / 2)}
+          onChange={(n) =>
+            onChange({
+              ...value,
+              plannedSessionRpe: n && n > 0 ? n : undefined,
+            })
+          }
+        />
+      </div>
+      <SortableWorkoutList
+        items={value.exercises}
+        disabled={readOnly || mobile}
+        label={(exercise) => {
+          const key = getStrengthExerciseKey(exercise);
+          return key ? catalog(key) : exercise.name;
+        }}
+        onChange={(exercises) => onChange({ ...value, exercises })}
+      >
+      {(exercise, exerciseIndex, dragHandle) => {
+        if (!exercise.name.trim()) return null;
+        const key = getStrengthExerciseKey(exercise);
+        const name = key ? catalog(key) : exercise.name;
+        const equipmentKey = exercise.equipmentCode
+          ? getStrengthEquipmentKey(exercise.equipmentCode)
+          : null;
+        const rows = strengthPlanSetRows(exercise);
+        const showLoad = rows.some(
+          ({ group }) => group.load.kind !== "BODYWEIGHT",
+        );
+        const modes = new Set(rows.map(({ group }) => group.prescription.kind));
+        const amountTitle =
+          modes.size > 1
+            ? `${log("table.reps")} / ${log("table.seconds")}`
+            : log(
+                rows[0]?.group.prescription.kind === "TIME"
+                  ? "table.seconds"
+                  : "table.reps",
+              );
+        return (
+          <section aria-label={name} className="pc:rounded-surface pc:bg-surface pc:p-3">
+            <div className={`${sectionHeaderInsetClassName} px-1 pc:px-0`}>
+              {dragHandle}
+              <h3 className="min-w-0 flex-1 text-sm font-semibold">{name}</h3>
+              {equipmentKey || !showLoad ? (
+                <span className="text-xs text-muted-foreground">
+                  {equipmentKey
+                    ? equipment(equipmentKey)
+                    : log("load.bodyweight")}
+                </span>
+              ) : null}
+              {!readOnly ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      ref={(node) => {
+                        exerciseMenuTriggers.current[exerciseIndex] = node;
+                      }}
+                      aria-label={`${name} ${log("exerciseOptions")}`}
+                      className="grid size-9 shrink-0 place-items-center rounded-control hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <MoreHorizontal className="size-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        const trigger =
+                          exerciseMenuTriggers.current[exerciseIndex];
+                        if (trigger) openExercise(exerciseIndex, trigger);
+                      }}
+                    >
+                      {t("exercise.edit")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="text-destructive"
+                      onSelect={() =>
+                        onChange({
+                          ...value,
+                          exercises: value.exercises.filter(
+                            (_, i) => i !== exerciseIndex,
+                          ),
+                        })
+                      }
+                    >
+                      {editor("buttons.delete")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+            </div>
+            <div className="flex flex-col space-y-2">
+              {exercise.notes ? (
+                <p className="px-1 text-xs text-muted-foreground">
+                  {exercise.notes}
+                </p>
+              ) : null}
+              <div className="space-y-1 rounded-surface bg-surface p-2.5 pc:bg-transparent pc:p-0">
+                <div
+                  className={`grid items-center gap-2 text-center text-[11px] font-medium text-muted-foreground ${showLoad ? "grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_28px] pc:grid-cols-[44px_120px_120px_28px]" : "grid-cols-[44px_minmax(0,1fr)_28px] pc:grid-cols-[44px_160px_28px]"}`}
+                >
+                  <span>{log("table.set")}</span>
+                  {showLoad ? <span>{log("table.weight")}</span> : null}
+                  <span>{amountTitle}</span>
+                  <span />
+                </div>
+                {rows.map(({ group, workIndex }, rowIndex) => {
+                  const load = group.load;
+                  const prescription = group.prescription;
+                  const simple =
+                    prescription.kind === "TIME" ||
+                    (prescription.repsMin === prescription.repsMax &&
+                      !prescription.amrap);
+                  const amount =
+                    prescription.kind === "TIME"
+                      ? prescription.durationSeconds
+                      : prescription.repsMin;
+                  return (
+                    <div
+                      key={rowIndex}
+                      role="group"
+                      aria-label={`${name} ${log("table.set")} ${rowIndex + 1}`}
+                      className={`grid min-h-10 items-center gap-2 ${showLoad ? "grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_28px] pc:grid-cols-[44px_120px_120px_28px]" : "grid-cols-[44px_minmax(0,1fr)_28px] pc:grid-cols-[44px_160px_28px]"}`}
+                    >
+                      <StrengthSetTypeBadge
+                        disabled={readOnly}
+                        setType={group.setType}
+                        workIndex={workIndex}
+                        labels={{
+                          chooseType: log("setType.chooseType"),
+                          work: log("setType.work"),
+                          warmup: log("setType.warmup"),
+                          warmupShort: log("setType.warmupShort"),
+                          failure: log("setType.failure"),
+                          failureShort: log("setType.failureShort"),
+                          drop: log("setType.drop"),
+                          dropShort: log("setType.dropShort"),
+                        }}
+                        onChange={(setType) =>
+                          updateSet(exerciseIndex, rowIndex, (current) => ({
+                            ...current,
+                            setType,
+                          }))
+                        }
+                      />
+                      {showLoad ? (
+                        load.kind === "OPEN" || load.kind === "ABSOLUTE" ? (
+                          <StrengthPlanNumberField
+                            disabled={readOnly}
+                            cell
+                            label={log("table.weight")}
+                            value={
+                              load.kind === "ABSOLUTE" ? load.value : undefined
+                            }
+                            optional
+                            emptyLabel={log("load.open")}
+                            max={5000}
+                            step={0.01}
+                            kind="weight"
+                            mobile={mobile}
+                            unit={
+                              load.kind === "ABSOLUTE"
+                                ? load.unit.toLowerCase()
+                                : unit.toLowerCase()
+                            }
+                            onChange={(n) =>
+                              applyLoad(exerciseIndex, rowIndex, n)
+                            }
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={readOnly}
+                            aria-label={`${log("table.weight")} ${load.kind === "BODYWEIGHT" ? log("load.bodyweight") : load.kind === "PERCENT_1RM" ? `${load.value}% 1RM` : `${load.direction === "ASSISTED" ? "−" : "+"}${load.value} ${load.unit.toLowerCase()}`}`}
+                            onClick={(e) =>
+                              openExercise(exerciseIndex, e.currentTarget)
+                            }
+                            className="h-9 min-w-0 rounded-control bg-card px-1 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:h-8"
+                          >
+                            {load.kind === "BODYWEIGHT"
+                              ? log("load.bodyweight")
+                              : load.kind === "PERCENT_1RM"
+                                ? `${load.value}% 1RM`
+                                : `${load.direction === "ASSISTED" ? "−" : "+"}${load.value} ${load.unit.toLowerCase()}`}
+                          </button>
+                        )
+                      ) : null}
+                      {simple ? (
+                        <StrengthPlanNumberField
+                          disabled={readOnly}
+                          cell
+                          label={amountTitle}
+                          value={amount}
+                          min={1}
+                          max={prescription.kind === "TIME" ? 43200 : 100000}
+                          kind={
+                            prescription.kind === "TIME" ? "seconds" : "reps"
+                          }
+                          mobile={mobile}
+                          options={
+                            prescription.kind === "REPS" ? REPS : undefined
+                          }
+                          onChange={(n) => {
+                            if (n != null)
+                              updateSet(exerciseIndex, rowIndex, (current) => ({
+                                ...current,
+                                prescription:
+                                  current.prescription.kind === "TIME"
+                                    ? { kind: "TIME", durationSeconds: n }
+                                    : {
+                                        ...current.prescription,
+                                        repsMin: n,
+                                        repsMax: n,
+                                      },
+                              }));
+                          }}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={readOnly}
+                          aria-label={`${amountTitle} ${prescription.kind === "REPS" ? `${prescription.repsMin}–${prescription.repsMax}${prescription.amrap ? "+" : ""}` : ""}`}
+                          onClick={(e) =>
+                            openExercise(exerciseIndex, e.currentTarget)
+                          }
+                          className="h-9 rounded-control bg-card text-sm font-medium tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:h-8"
+                        >
+                          {prescription.kind === "REPS"
+                            ? `${prescription.repsMin}–${prescription.repsMax}${prescription.amrap ? "+" : ""}`
+                            : ""}
+                        </button>
+                      )}
+                      {!readOnly ? (
+                        <button
+                          type="button"
+                          aria-label={log("removeSet")}
+                          disabled={rows.length <= 1}
+                          onClick={() =>
+                            updateSet(exerciseIndex, rowIndex, () => null)
+                          }
+                          className="grid h-9 w-7 place-items-center rounded-control text-destructive opacity-60 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30 pc:h-8"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                    </div>
+                  );
+                })}
+                {!readOnly ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="mt-1 min-h-9 w-full border-0 bg-muted px-3 text-xs shadow-none"
+                    onClick={() =>
+                      updateExercise(exerciseIndex, appendStrengthPlanSet)
+                    }
+                  >
+                    <Plus className="size-3" />
+                    {log("addSet")}
+                  </Button>
+                ) : null}
+                <div className="flex flex-wrap gap-x-3 gap-y-1 px-1 pt-1 text-[11px] text-muted-foreground">
+                  {[
+                    ...new Set(
+                      rows.map(({ group }) =>
+                        [
+                          group.restSeconds
+                            ? t("preview.rest", { seconds: group.restSeconds })
+                            : "",
+                          group.effort
+                            ? `${group.effort.kind} ${group.effort.value}`
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · "),
+                      ),
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .map((summary) => (
+                      <span key={summary}>{summary}</span>
+                    ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      }}
+      </SortableWorkoutList>
+      {!readOnly ? (
+        <div>
+          <Button
+            ref={addRef}
+            type="button"
+            variant="secondary"
+            className={`w-full rounded-surface text-sm ${value.exercises.length === 0 ? "min-h-28" : "min-h-16"}`}
+            onClick={() => {
+              setPicker(true);
+            }}
+          >
+            <Plus className="size-5" />
+            {log("addExercise")}
+          </Button>
+        </div>
+      ) : null}
+      <StrengthWorkoutExercisePicker
+        open={pickerOpen}
+        mobile={mobile}
+        onOpenChange={setPicker}
+        onRestoreFocus={() => addRef.current?.focus({ preventScroll: true })}
+        onSelect={(next) => {
+          const exercises = [
+            ...value.exercises.filter((exercise) => exercise.name.trim()),
+            next,
+          ];
+          onChange({ ...value, exercises });
+          setPicker(false);
+        }}
+      />
+      {editing ? (
+        <StrengthExerciseEditor
+          value={editing.exercise}
+          mobile={mobile}
+          unit={unit}
+          onClose={() => setEditing(null)}
+          onConfirm={(exercise) => {
+            updateExercise(editing.exerciseIndex, () => exercise);
+            setEditing(null);
+          }}
+          onRestoreFocus={() =>
+            optionsTrigger.current?.focus({ preventScroll: true })
+          }
+        />
       ) : null}
     </div>
   );

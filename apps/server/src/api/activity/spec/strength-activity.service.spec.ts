@@ -711,4 +711,281 @@ describe('StrengthActivityService', () => {
       }),
     });
   });
+
+  it('logs a completed free strength activity atomically and triggers auto-matching', async () => {
+    const createActivity = jest.fn(async () => ({
+      id: 99,
+      hashId: 'logged-free-strength',
+    }));
+    const createExercise = jest.fn(async () => ({ id: 'ex-99' }));
+    const createSet = jest.fn(async () => ({ id: 'set-99' }));
+    const createReplayJob = jest.fn(async () => ({ id: 'job-99' }));
+    const tx = {
+      $executeRaw: jest.fn(async () => 1),
+      activity: { create: createActivity },
+      activityStrengthExercise: { create: createExercise },
+      activityStrengthSet: { create: createSet },
+      activityRecomputeJob: { create: createReplayJob },
+    };
+    const prisma = {
+      $transaction: jest.fn(async (callback: (value: typeof tx) => unknown) =>
+        callback(tx),
+      ),
+    };
+    const planLinkMatcher = {
+      tryAutoLinkForActivity: jest.fn(async () => undefined),
+    };
+    const service = new StrengthActivityService(
+      prisma as never,
+      new WorkoutPersistenceService(new PlanWorkoutRepository({} as never)),
+      createPlanQuery(prisma),
+      planLinkMatcher as never,
+    );
+
+    const result = await service.log('user-1', {
+      activityName: 'Lower Body Strength',
+      startedAt: '2026-12-03T10:00:00.000Z',
+      timezone: 'Asia/Shanghai',
+      durationSeconds: 2700,
+      sessionRpe: 7,
+      exercises: [
+        {
+          exerciseCode: 'backSquat',
+          name: 'Back Squat',
+          sets: [
+            {
+              setIndex: 0,
+              setType: 'WORK',
+              completedReps: 5,
+              load: { kind: 'ABSOLUTE', value: 100, unit: 'KG' },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      activityId: 99,
+      activityHashId: 'logged-free-strength',
+      workoutId: null,
+      durationSeconds: 2700,
+    });
+    expect(createActivity).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        activityName: 'Lower Body Strength',
+        sportType: 'STRENGTH',
+        sportDefinitionCode: 'STRENGTH_TRAINING',
+        status: 'FINISHED',
+        timerTime: 2700,
+        sessionRpe: 7,
+      }),
+    });
+    expect(createSet).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        exerciseId: 'ex-99',
+        completedReps: 5,
+        source: 'MANUAL',
+      }),
+    });
+    expect(planLinkMatcher.tryAutoLinkForActivity).toHaveBeenCalledWith(99);
+  });
+
+  it('retries a local-session upload without creating a second activity or completing its plan twice', async () => {
+    const existing = {
+      id: 99,
+      hashId: 'stable-upload',
+      timerTime: 900,
+      endTime: new Date('2026-12-06T10:15:00Z'),
+      planWorkoutLinks: [{ planWorkoutId: 'workout-1' }],
+    };
+    const findFirst = jest.fn(async (_query: unknown) => existing);
+    const create = jest.fn();
+    const tx = {
+      $executeRaw: jest.fn(async () => 1),
+      activity: { findFirst, create },
+    };
+    const prisma = {
+      $transaction: jest.fn(async (callback: (value: typeof tx) => unknown) =>
+        callback(tx),
+      ),
+    };
+    const service = createService(prisma);
+    const input = {
+      clientSessionId: '8831b91b-cac8-4d23-879e-ab937f7d1ad7',
+      startedAt: '2026-12-06T10:00:00Z',
+      durationSeconds: 900,
+      workoutId: 'workout-1',
+      planId: 'plan-1',
+      exercises: [
+        {
+          name: 'Squat',
+          sets: [
+            {
+              setIndex: 0,
+              setType: 'WORK' as const,
+              completedReps: 5,
+              load: { kind: 'BODYWEIGHT' as const },
+            },
+          ],
+        },
+      ],
+    };
+    const first = await service.log('user-1', input);
+    const second = await service.log('user-1', input);
+    expect(second).toEqual(first);
+    expect(first).toMatchObject({
+      activityId: 99,
+      workoutId: 'workout-1',
+      durationSeconds: 900,
+    });
+    expect(create).not.toHaveBeenCalled();
+    const identity = findFirst.mock.calls[0]?.[0];
+    expect(identity).toMatchObject({
+      where: {
+        userId: 'user-1',
+        hashId: expect.stringMatching(/^strength_[a-f0-9]{64}$/),
+      },
+    });
+    await service.log('user-2', input);
+    expect(findFirst.mock.calls[2]?.[0]).not.toEqual(identity);
+  });
+
+  it.each([false, true])(
+    'logs a planned strength workout, including local uploads (%s)',
+    async (local) => {
+      const createActivity = jest.fn(async () => ({
+        id: 100,
+        hashId: 'logged-planned-strength',
+      }));
+      const createLink = jest.fn(async () => ({ id: 'link-100' }));
+      const updateWorkout = jest.fn(async () => ({ id: 'workout-100' }));
+      const tx = {
+        $executeRaw: jest.fn(async () => 1),
+        planWorkout: {
+          findFirst: jest.fn(async () => ({
+            id: 'workout-100',
+            planId: 'plan-1',
+            name: 'Planned Legs',
+            notes: 'Keep RPE 7',
+            structureKind: 'STRENGTH',
+            revision: 2,
+            status: 'PLANNED',
+            plannedDurationSeconds: 2700,
+            plannedSessionRpe: 7,
+            plan: { id: 'plan-1', status: 'ACTIVE' },
+            strengthExercises: local
+              ? [
+                  {
+                    id: 'planned-squat',
+                    name: 'Squat',
+                    orderIndex: 0,
+                    setGroups: [
+                      {
+                        id: 'planned-squat-group',
+                        orderIndex: 0,
+                        setType: 'WORK',
+                        setCount: 1,
+                        prescriptionType: 'REPS',
+                        repsMin: 5,
+                        repsMax: 5,
+                        amrap: false,
+                        loadType: 'ABSOLUTE',
+                        loadValue: 80,
+                        loadUnit: 'KG',
+                      },
+                    ],
+                  },
+                ]
+              : [],
+          })),
+          update: updateWorkout,
+        },
+        planWorkoutActivityLink: {
+          findFirst: jest.fn(async () => null),
+          create: createLink,
+        },
+        activity: {
+          create: createActivity,
+          findFirst: jest.fn(async () => null),
+        },
+        activityStrengthExercise: {
+          create: jest.fn(async () => ({ id: 'ex-1' })),
+        },
+        activityStrengthSet: { create: jest.fn(async () => ({ id: 'set-1' })) },
+        activityRecomputeJob: {
+          create: jest.fn(async () => ({ id: 'job-1' })),
+        },
+      };
+      const prisma = {
+        $transaction: jest.fn(async (callback: (value: typeof tx) => unknown) =>
+          callback(tx),
+        ),
+      };
+      const planLinkMatcher = {
+        tryAutoLinkForActivity: jest.fn(async () => undefined),
+      };
+      const service = new StrengthActivityService(
+        prisma as never,
+        new WorkoutPersistenceService(new PlanWorkoutRepository({} as never)),
+        createPlanQuery(prisma),
+        planLinkMatcher as never,
+      );
+
+      const result = await service.log('user-1', {
+        ...(local
+          ? {
+              clientSessionId: '8831b91b-cac8-4d23-879e-ab937f7d1ad7',
+              finishedAt: '2026-12-03T11:00:00.000Z',
+            }
+          : {}),
+        planId: 'plan-1',
+        workoutId: 'workout-100',
+        startedAt: '2026-12-03T10:00:00.000Z',
+        durationSeconds: 3000,
+        exercises: [
+          {
+            name: local ? 'Row' : 'Back Squat',
+            sets: [
+              {
+                setIndex: 0,
+                setType: 'WORK',
+                completedReps: 5,
+                load: { kind: 'ABSOLUTE', value: 90, unit: 'KG' },
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(result.workoutId).toBe('workout-100');
+      if (local) {
+        expect(tx.activityStrengthSet.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ plannedSetGroupId: null }),
+        });
+        expect(createActivity).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            timerTime: 3000,
+            elapsedTime: 3600,
+            endTime: new Date('2026-12-03T11:00:00.000Z'),
+          }),
+        });
+      }
+      expect(createLink).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          planId: 'plan-1',
+          planWorkoutId: 'workout-100',
+          activityId: 100,
+          source: 'MANUAL',
+          role: 'PRIMARY',
+          autoMarkedWorkoutDone: true,
+        }),
+      });
+      expect(updateWorkout).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'DONE' }),
+        }),
+      );
+      expect(planLinkMatcher.tryAutoLinkForActivity).not.toHaveBeenCalled();
+    },
+  );
 });

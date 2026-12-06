@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName, sectionHeaderInsetClassName } from "@/components/ui/section-header";
+
 import dynamic from "next/dynamic";
 import { Suspense, useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
@@ -104,19 +106,22 @@ export function ThirdPartyConnections() {
 
   return (
     <section>
-      <h2 className="mb-2 px-1 text-base font-semibold">{t("title")}</h2>
-      <div className="space-y-2 rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
-        <h3 className="px-1 text-mobile-caption font-semibold text-muted-foreground pc:text-xs">
-          {t("trainingDataGroup")}
-        </h3>
+      <header className={`${sectionHeaderClassName} px-1`}>
+        <h2 className="text-base font-semibold">{t("title")}</h2>
+      </header>
+      <div className=" rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
+        <header className={sectionHeaderInsetClassName}>
+          <h3 className="px-1 text-mobile-caption font-semibold text-muted-foreground pc:text-xs">
+            {t("trainingDataGroup")}
+          </h3>
+        </header>
         <ThirdPartyConnectionList
           items={[...(intervalsIcuAvailable ? [item] : []), ...personalItems]}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
         />
       </div>
       <Suspense fallback={null}>
-        {personalOpen &&
-        (personalOpen === "garmin" ? garminAvailable : corosAvailable) ? (
+        {personalOpen && (personalOpen === "garmin" ? garminAvailable : corosAvailable) ? (
           <PersonalConnectionDialog
             key={personalOpen}
             provider={personalOpen}

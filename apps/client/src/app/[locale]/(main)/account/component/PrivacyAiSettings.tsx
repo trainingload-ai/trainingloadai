@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -45,7 +47,7 @@ export function PrivacyAiSettings() {
     : t("recipientUnknown");
 
   return (
-    <div className="space-y-5">
+    <div>
       <section className="overflow-hidden rounded-surface bg-neutral-100 dark:bg-muted/45">
         <div className="flex items-start justify-between gap-4 px-3 py-3.5">
           <div className="min-w-0 flex-1">
@@ -79,9 +81,7 @@ export function PrivacyAiSettings() {
             <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
               {t("consentRecordLabel")}
             </dt>
-            <dd className="text-sm pc:text-right">
-              {decidedAt ?? t("notRecorded")}
-            </dd>
+            <dd className="text-sm pc:text-right">{decidedAt ?? t("notRecorded")}</dd>
           </div>
         </dl>
 
@@ -91,9 +91,7 @@ export function PrivacyAiSettings() {
           onClick={() => setDialogOpen(true)}
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">
-              {t("reviewAction")}
-            </span>
+            <span className="block text-sm font-medium">{t("reviewAction")}</span>
             <span className="mt-0.5 block text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
               {t("reviewDescription")}
             </span>
@@ -106,20 +104,20 @@ export function PrivacyAiSettings() {
       </section>
 
       <section>
-        <div className="mb-2 px-1">
-          <h2 className="text-base font-semibold">{t("relatedTitle")}</h2>
-          <p className="mt-1 text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
-            {t("relatedDescription")}
-          </p>
-        </div>
+        <header className={`${sectionHeaderClassName} px-1`}>
+          <div>
+            <h2 className="text-base font-semibold">{t("relatedTitle")}</h2>
+            <p className="mt-1 text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
+              {t("relatedDescription")}
+            </p>
+          </div>
+        </header>
         <Link
           href="/account/athlete-memory"
           className="group flex min-h-16 items-center gap-3 rounded-surface bg-neutral-100 px-3 py-3 outline-none transition-colors hover:bg-neutral-200/70 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:bg-muted/45 dark:hover:bg-muted/70"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">
-              {t("memoryAction")}
-            </span>
+            <span className="block text-sm font-medium">{t("memoryAction")}</span>
             <span className="mt-0.5 block text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
               {t("memoryDescription")}
             </span>
@@ -131,11 +129,7 @@ export function PrivacyAiSettings() {
         </Link>
       </section>
 
-      <AiDataConsentDialog
-        open={dialogOpen}
-        source="ACCOUNT_SETTINGS"
-        onOpenChange={setDialogOpen}
-      />
+      <AiDataConsentDialog open={dialogOpen} source="ACCOUNT_SETTINGS" onOpenChange={setDialogOpen} />
     </div>
   );
 }

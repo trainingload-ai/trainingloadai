@@ -19,6 +19,7 @@ function asPlanSportType(value: string): PlanSportType {
   if (value === "CYCLING") return "CYCLING";
   if (value === "SWIM") return "SWIM";
   if (value === "STRETCHING") return "STRETCHING";
+  if (value === "STRENGTH") return "STRENGTH";
   if (value === "RUN") return "RUN";
   return "UNKNOWN";
 }

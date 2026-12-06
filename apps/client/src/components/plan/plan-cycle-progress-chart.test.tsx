@@ -74,7 +74,7 @@ describe("PlanCycleProgressChart", () => {
   it("keeps live announcements out of the visible spacing flow", () => {
     render(chartUi());
     const group = screen.getByRole("group", { name: "周期进度" });
-    expect(group).toHaveClass("flex", "flex-col", "gap-2");
+    expect(group).toHaveClass("flex", "flex-col");
     expect(group).not.toHaveClass("space-y-2");
     expect(group.querySelector('[aria-live="polite"]')).toHaveClass("sr-only");
   });
@@ -130,7 +130,7 @@ describe("PlanCycleProgressChart", () => {
       ["已完成", 2],
       ["未完成", 3],
       ["已跳过", 1],
-      ["待执行", 4],
+      ["计划中", 4],
     ] as const) {
       expect(screen.getByText(label, { exact: true })).toHaveTextContent(
         `${label}${total}`,

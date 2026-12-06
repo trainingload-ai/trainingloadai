@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -178,7 +180,7 @@ export function ZoneSettings() {
   );
 
   return (
-    <section className="space-y-2">
+    <section>
       <ConfirmDialog
         open={showConfirmDialog}
         onOpenChange={setShowConfirmDialog}
@@ -203,21 +205,21 @@ export function ZoneSettings() {
         onCancel={() => setShowResetDialog(false)}
       />
 
-      <div className="px-1">
+      <header className={`${sectionHeaderClassName} px-1`}>
         <div>
-          <h2 className="text-base font-semibold">{t("title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
+          <div>
+            <h2 className="text-base font-semibold">{t("title")}</h2>
+            <p className="text-sm text-muted-foreground">{t("description")}</p>
+          </div>
         </div>
-      </div>
+      </header>
 
       <div className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <TabsList className="space-x-2 bg-neutral-200/70 dark:bg-muted">
               <TabsTrigger value={ZONE_TYPES.POWER}>{t("power")}</TabsTrigger>
-              <TabsTrigger value={ZONE_TYPES.HEART_RATE}>
-                {t("heartRate")}
-              </TabsTrigger>
+              <TabsTrigger value={ZONE_TYPES.HEART_RATE}>{t("heartRate")}</TabsTrigger>
               <TabsTrigger value={ZONE_TYPES.PACE}>{t("pace")}</TabsTrigger>
             </TabsList>
             <Button

@@ -1,6 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkoutEditorSheet } from "./WorkoutEditorSheet";
+
+const viewport = vi.hoisted(() => ({ pc: false }));
+beforeEach(() => { viewport.pc = false; });
 
 vi.mock("next-intl", () => ({
   useTranslations:
@@ -10,7 +13,8 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => true,
+  useIsMobile: () => !viewport.pc,
+  usePcViewport: () => viewport.pc,
 }));
 
 vi.mock("@/hooks/useUserZones", () => ({
@@ -55,6 +59,27 @@ vi.mock("@/components/workout/WorkoutRenderer", () => ({
 }));
 
 describe("WorkoutEditorSheet mobile plan layout", () => {
+  afterEach(cleanup);
+  it("retains the PC header and sidebar when embedding either workout editor", () => {
+    viewport.pc = true;
+    const props = { open: true, onOpenChange: vi.fn(), onSave: vi.fn(), title: "Create workout", showNameField: true, mobilePlanLayout: true };
+    const { rerender } = render(<WorkoutEditorSheet {...props} initialValue={{ text: "", name: "Workout A", notes: "Keep these notes", sportType: "RUN", structureKind: "ENDURANCE" }} />);
+    const header = screen.getByTestId("workout-editor-header");
+    const sidebar = screen.getByTestId("workout-editor-sidebar");
+    expect(screen.getByTestId("workout-editor-preview")).toBeInTheDocument();
+    const main = screen.getByTestId("workout-editor-main");
+    expect(within(main).getByTestId("endurance-builder")).toBeInTheDocument();
+
+    rerender(<WorkoutEditorSheet {...props} initialValue={{ text: "", name: "Workout A", notes: "Keep these notes", sportType: "STRENGTH", sportDefinitionCode: "STRENGTH_TRAINING", structureKind: "STRENGTH" }} />);
+    expect(screen.getByTestId("workout-editor-header")).toBe(header);
+    expect(screen.getByTestId("workout-editor-sidebar")).toBe(sidebar);
+    expect(screen.queryByTestId("workout-editor-preview")).not.toBeInTheDocument();
+    expect(screen.getByTestId("workout-editor-main")).toBe(main);
+    expect(within(main).getByText("strength-builder")).toBeInTheDocument();
+    expect(within(header).getByDisplayValue("Workout A")).toBeInTheDocument();
+    expect(within(sidebar).getByDisplayValue("Keep these notes")).toBeInTheDocument();
+    expect(screen.queryByText("WorkoutEditor.buttons.uploadFit")).toBeNull();
+  });
   it("starts with workout type before schedule and keeps type switching in the editor", () => {
     render(
       <WorkoutEditorSheet
@@ -77,7 +102,7 @@ describe("WorkoutEditorSheet mobile plan layout", () => {
 
     const editor = screen.getByTestId("mobile-plan-workout-editor");
     expect(screen.getByRole("dialog")).toHaveClass(
-      "bg-muted",
+      "bg-background",
       "text-foreground",
     );
     const typeLabel = within(editor).getByText(
@@ -146,14 +171,17 @@ describe("WorkoutEditorSheet mobile plan layout", () => {
 
     fireEvent.click(screen.getByTestId("mobile-workout-kind-strength"));
 
-    expect(screen.getByTestId("mobile-workout-kind-strength")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(screen.getByTestId("workout-editor-preview")).toHaveClass(
-      "overflow-y-auto",
-    );
-    expect(within(editor).getByText("strength-builder")).toBeVisible();
+    expect(screen.getByRole("radio", { name: "WorkoutEditor.mobile.strength" })).toBeChecked();
+    expect(screen.queryByTestId("workout-editor-preview")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("mobile-workout-dsl-editor")).not.toBeInTheDocument();
+    expect(screen.getByText("strength-builder")).toBeVisible();
+  });
+
+  it("opens new mobile endurance workouts in the visual editor without a DSL seed", () => {
+    render(<WorkoutEditorSheet open onOpenChange={vi.fn()} onSave={vi.fn()} title="New workout" mobilePlanLayout />);
+    expect(screen.getByTestId("mobile-workout-mode-manual")).toHaveAttribute("aria-pressed", "true");
+    for (const builder of screen.getAllByTestId("endurance-builder")) expect(builder).toHaveTextContent("3");
+    expect(screen.queryByTestId("mobile-workout-dsl-editor")).not.toBeInTheDocument();
   });
 
   it("opens text-only endurance workouts in the DSL editor", () => {

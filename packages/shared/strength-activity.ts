@@ -58,3 +58,12 @@ export type ActivityStrengthResponse = {
     summary: StrengthWorkoutSummary;
   } | null;
 };
+
+/** The offline session and its uploaded activity must share one owner-scoped identity. */
+export async function strengthActivitySessionHashId(
+  userId: string,
+  clientSessionId: string,
+  sha256: (value: string) => string | Promise<string>,
+): Promise<string> {
+  return `strength_${(await sha256(`${userId}:${clientSessionId}`)).toLowerCase()}`;
+}

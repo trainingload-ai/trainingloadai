@@ -398,7 +398,7 @@ export function PaceChart({ times, sportType }: PaceChartProps) {
   ) {
     return (
       <ChartContainer
-        appearance="mobile-soft"
+        appearance="soft"
         isLoading={isLoading}
         title={tPaceChart("tabs.curve")}
         infoContent={legend}
@@ -412,7 +412,7 @@ export function PaceChart({ times, sportType }: PaceChartProps) {
 
   return (
     <ChartContainer
-      appearance="mobile-soft"
+      appearance="soft"
       isLoading={isLoading}
       title={tPaceChart("tabs.curve")}
       infoContent={legend}

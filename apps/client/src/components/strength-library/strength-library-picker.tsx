@@ -1,0 +1,157 @@
+"use client";
+
+import { useId } from "react";
+import { Search, Plus, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  filterStrengthLibraryEntries,
+  type strengthLibraryEntries,
+  type StrengthLibraryFilters,
+} from "@/lib/strength-exercise-library";
+import { StrengthLibraryFilterControls } from "./strength-library-filters";
+
+export function StrengthLibraryPicker({
+  entries,
+  desktop,
+  query,
+  onQueryChange,
+  filters,
+  onFiltersChange,
+  onSelect,
+  onCustom,
+}: {
+  entries: ReturnType<typeof strengthLibraryEntries>;
+  desktop: boolean;
+  query: string;
+  onQueryChange: (query: string) => void;
+  filters: StrengthLibraryFilters;
+  onFiltersChange: (filters: StrengthLibraryFilters) => void;
+  onSelect: (exercise: StrengthExerciseIrV1) => void;
+  onCustom: (name: string) => void;
+}) {
+  const t = useTranslations("StrengthLibrary");
+  const searchId = useId();
+  const normalized = query.trim().toLowerCase();
+  const filtered = filterStrengthLibraryEntries(entries, query, filters);
+  const exact = entries.some(
+    (entry) =>
+      entry.label.trim().toLowerCase() === normalized ||
+      entry.id === normalized,
+  );
+  const customAction = (
+    <Button
+      type="button"
+      variant="secondary"
+      size={desktop ? "xl" : "dialog-action"}
+      className={
+        desktop
+          ? "w-full shrink-0 justify-start"
+          : "w-full shrink-0 justify-start sm:h-11 sm:min-h-11 sm:text-base"
+      }
+      onClick={() => onCustom(query.trim())}
+    >
+      <Plus aria-hidden="true" />
+      {t("custom")}
+    </Button>
+  );
+  return (
+    <div className="flex min-w-0 flex-col gap-3 pc:grid pc:min-h-0 pc:flex-1 pc:grid-cols-[240px_minmax(0,1fr)] pc:grid-rows-[minmax(0,1fr)] pc:gap-0">
+      <div className="pc:flex pc:min-h-0 pc:flex-col pc:border-e pc:border-border">
+        <search className="flex flex-col gap-3 pc:min-h-0 pc:flex-1 pc:overflow-y-auto pc:overscroll-contain pc:p-4">
+          {!exact ? customAction : null}
+          <Field>
+            <FieldLabel htmlFor={searchId} className="sr-only">
+              {t("searchCatalog")}
+            </FieldLabel>
+            <InputGroup className="h-11 shrink-0 pc:h-9">
+              <InputGroupInput
+                id={searchId}
+                type="search"
+                name="exerciseSearch"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+                placeholder={t("searchCatalog")}
+                maxLength={200}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !event.nativeEvent.isComposing &&
+                    event.keyCode !== 229
+                  ) {
+                    event.preventDefault();
+                    if (filtered.length === 1) onSelect(filtered[0].exercise);
+                    else if (normalized && !exact) onCustom(query.trim());
+                  }
+                }}
+              />
+              <InputGroupAddon>
+                <Search aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
+          <StrengthLibraryFilterControls
+            value={filters}
+            onChange={onFiltersChange}
+            desktopLayout="sidebar"
+          />
+        </search>
+      </div>
+      <div className="flex min-w-0 flex-col gap-3 pc:min-h-0 pc:overflow-y-auto pc:overscroll-contain pc:p-4">
+        <ul
+          aria-label={t("chooseTitle")}
+          className="shrink-0 divide-y divide-border rounded-surface bg-muted"
+        >
+          {filtered.map((entry) => (
+            <li key={entry.id}>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-auto min-h-12 w-full justify-between gap-3 px-3 py-2 text-start"
+                aria-label={entry.label}
+                onClick={() => onSelect(entry.exercise)}
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 whitespace-normal">
+                  <span>{entry.label}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {entry.personal ? `${t("personalPreset")} · ` : ""}
+                    {!entry.personal && entry.builtin
+                      ? t("sets", { count: entry.builtin.defaultSets })
+                      : entry.exercise.setGroups.length
+                        ? t("sets", {
+                            count: entry.exercise.setGroups.reduce(
+                              (sum, group) => sum + group.setCount,
+                              0,
+                            ),
+                          })
+                        : t("nameOnly")}
+                  </span>
+                </span>
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {!filtered.length ? (
+          <p
+            role="status"
+            className="py-4 text-center text-sm text-muted-foreground"
+          >
+            {t("noResults")}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}

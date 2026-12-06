@@ -181,6 +181,7 @@ export default function NewUserDialog(props: NewUserDialogProps) {
   return (
     <AdaptiveDialog open={open} onOpenChange={onOpenChange}>
       <AdaptiveDialogContent
+        desktopLayout="workspace"
         desktopClassName={cn(
           "sm:max-w-lg md:max-w-3xl p-0 overflow-hidden flex flex-col gap-0 max-h-[calc(100vh-2rem)]",
           "rounded-2xl border border-neutral-200 dark:border-neutral-700",
@@ -197,7 +198,7 @@ export default function NewUserDialog(props: NewUserDialogProps) {
       >
         <NewUserDialogHeader step={step} t={t} />
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 pc:p-4">
           {step === 1 ? (
             <NewUserDialogStep1
               canNext={canNextStep1}

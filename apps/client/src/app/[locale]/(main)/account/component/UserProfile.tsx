@@ -1,5 +1,7 @@
 "use client";
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -140,10 +142,12 @@ export function UserProfileComponent() {
 
   return (
     <section>
-      <div className="mb-2 px-1">
-        <h2 className="text-base font-semibold">{t("title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
-      </div>
+      <header className={`${sectionHeaderClassName} px-1`}>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold">{t("title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+      </header>
       <div className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
         <div className="space-y-4">
           <Tabs
@@ -162,18 +166,10 @@ export function UserProfileComponent() {
               </TabsContent>
             ) : (
               <>
-                <TabsContent value="DEFAULT">
-                  {renderProfileFields("DEFAULT")}
-                </TabsContent>
-                <TabsContent value="RUN">
-                  {renderProfileFields("RUN")}
-                </TabsContent>
-                <TabsContent value="CYCLING">
-                  {renderProfileFields("CYCLING")}
-                </TabsContent>
-                <TabsContent value="SWIM">
-                  {renderProfileFields("SWIM")}
-                </TabsContent>
+                <TabsContent value="DEFAULT">{renderProfileFields("DEFAULT")}</TabsContent>
+                <TabsContent value="RUN">{renderProfileFields("RUN")}</TabsContent>
+                <TabsContent value="CYCLING">{renderProfileFields("CYCLING")}</TabsContent>
+                <TabsContent value="SWIM">{renderProfileFields("SWIM")}</TabsContent>
               </>
             )}
           </Tabs>

@@ -172,16 +172,16 @@ export function PlanWorkoutListRow({
       </div>
 
       {metrics?.length ? (
-        <div className="pointer-events-none relative z-10 mt-3 grid grid-cols-3 divide-x divide-border/60 overflow-hidden rounded-control bg-background/70 dark:bg-black/20 pc:mt-2">
+        <div className="pointer-events-none relative z-10 mt-2 grid min-h-8 grid-cols-3 divide-x divide-border/60 overflow-hidden pc:min-h-0 pc:rounded-control pc:bg-background/70 pc:dark:bg-black/20">
           {metrics.slice(0, 3).map((metric) => (
             <div
               key={metric.label}
-              className="min-w-0 px-2 py-2 text-center pc:py-1.5"
+              className="flex min-w-0 flex-nowrap items-center justify-center gap-1 px-1 py-1 text-center pc:block pc:px-2 pc:py-1.5"
             >
               <div className="truncate text-[10px] text-muted-foreground">
                 {metric.label}
               </div>
-              <div className="mt-0.5 truncate text-[13px] font-semibold tabular-nums text-foreground pc:text-xs">
+              <div className="shrink-0 truncate text-xs font-semibold tabular-nums text-foreground pc:mt-0.5">
                 {metric.value}
               </div>
             </div>

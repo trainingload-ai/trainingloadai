@@ -17,6 +17,7 @@ import type { TrainingAnalysisMeasure } from "@shared/training-visualization";
 import { Button } from "@/components/ui/button";
 import {
   DialogContent,
+  DialogHeader,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -78,17 +79,18 @@ export function CoachConversationDialogContent({
   const titleId = useId();
   return (
     <DialogContent
+        desktopLayout="workspace"
       aria-labelledby={titleId}
       className="flex h-[92dvh] flex-col gap-0 overflow-hidden bg-background p-0 pc:h-[85vh] pc:max-w-[min(1200px,calc(100vw-3rem))] pc:p-0"
       onCloseAutoFocus={onCloseAutoFocus}
       onPointerDownOutside={(event) => event.preventDefault()}
     >
-      <header className="shrink-0 border-b px-4 py-3 pr-12">
+      <DialogHeader className="gap-0 shrink-0 border-b px-4 py-3 pr-12">
         <DialogTitle id={titleId}>{t("conversationTitle")}</DialogTitle>
         <DialogDescription className="sr-only">
           {t("conversationTitle")}
         </DialogDescription>
-      </header>
+      </DialogHeader>
       {children}
     </DialogContent>
   );

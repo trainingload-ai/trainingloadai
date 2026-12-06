@@ -120,12 +120,9 @@ export function MobileCalendarDaySheet({
       fullScreen
       viewportScope="below-pc"
       backgroundVariant="grouped"
+      contentPadding={page.kind === "day" ? "default" : "none"}
       contentClassName={
-        page.kind === "workout"
-          ? "flex flex-col overflow-hidden p-0"
-          : page.kind === "activity"
-            ? "p-0"
-            : undefined
+        page.kind === "workout" ? "flex flex-col overflow-hidden" : undefined
       }
       leading={
         isDetail ? (

@@ -15,13 +15,16 @@ import {
 } from "@/components/ui/adaptive-dialog";
 import { Button } from "@/components/ui/button";
 import { isRollingPlan } from "@/lib/rolling-plan";
+import { cn } from "@/lib/utils";
 import { getRollingPlanCurrentDate } from "./detail/plan-detail-utils";
 import { RollingMonthTargets } from "./rolling-month-targets";
 
 export function RollingPlanMonthDirection({
   plan,
+  className,
 }: {
   plan: TrainingPlanDetail;
+  className?: string;
 }) {
   const t = useTranslations("RollingPlan");
   const shared = useTranslations("SharedUI");
@@ -35,7 +38,7 @@ export function RollingPlanMonthDirection({
   if (!current && history.length === 0) return null;
 
   return (
-    <div className="space-y-1">
+    <div className={cn("space-y-1", className)}>
       {current ? (
         <MonthDirectionDetails direction={current} directions={directions} label={t("currentMonthDirection")} />
       ) : null}

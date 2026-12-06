@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { sectionStackClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
 import * as React from "react";
 import {
   useInfiniteQuery,
@@ -128,8 +130,8 @@ function DesktopNotificationsPage() {
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-3">
-      <h1 className="text-lg font-semibold tracking-tight">{t("title")}</h1>
+    <div className={cn("flex min-h-0 flex-col gap-3", sectionStackClassName)}>
+      <h1 className={cn("text-lg font-semibold tracking-tight", sectionTitleSpacingClassName)}>{t("title")}</h1>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as "unread" | "all")}>
         <TabsList className="w-full max-w-md">

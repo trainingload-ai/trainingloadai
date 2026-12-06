@@ -1,6 +1,8 @@
 "use client";
-import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
+import { sectionHeaderClassName } from "@/components/ui/section-header";
+
+import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
 import { CalendarClock, Link2, SkipForward, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -8,9 +10,12 @@ import { useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import { PlanWorkoutActivityLinkControl } from "@/components/plan/plan-workout-activity-link-control";
 import {
+  MobileSheetNavigationContext,
+  useMobileSheetNavigation,
+} from "@/components/mobile-app/components/mobile-sheet-navigation";
+import {
   buildWorkoutListTitle,
   canMutatePlanWorkoutSchedule,
-  formatSportTypeLabel,
   getPlanWorkoutDisplayKind,
   getPlanWorkoutMovedByLabel,
   getPlanWorkoutStatusLabel,
@@ -32,6 +37,9 @@ import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { cn } from "@/lib/utils";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
+import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
+import { getSportDisplayName } from "@/api/sports";
 
 type PendingConfirmation = "postpone" | "skip" | null;
 
@@ -93,7 +101,7 @@ function WorkoutStructureChart({ workout }: { workout: PlanWorkout }) {
 
   return (
     <DetailSection title={t("workoutChartLabel")}>
-      <div className="overflow-hidden rounded-surface bg-muted/60">
+      <div className="overflow-hidden rounded-surface bg-surface">
         <svg
           className="h-[124px] w-full"
           viewBox="0 0 320 124"
@@ -156,9 +164,13 @@ function DetailSection({
   title: string;
 }) {
   return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
-      {children}
+    <section>
+      <header className={sectionHeaderClassName}>
+        <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+      </header>
+      <div className="flex flex-col space-y-2">
+        {children}
+      </div>
     </section>
   );
 }
@@ -168,7 +180,7 @@ function HighlightedWorkoutText({ text }: { text: string }) {
     /(\b(?:warmup|cooldown|repeat|rest|recovery|work|pace|power|hr|cadence|z[1-7])\b|\d+(?:\.\d+)?(?:km|m|min|sec|s|h|w|bpm|rpm|%))/gi,
   );
   return (
-    <p className="whitespace-pre-wrap rounded-control-lg bg-muted/60 px-3 py-2 text-base leading-6 text-foreground/80">
+    <p className="whitespace-pre-wrap rounded-control-lg bg-surface px-3 py-2 text-[13px] leading-5 text-foreground/80">
       {tokens.map((token, index) => {
         const highlighted =
           /\b(?:warmup|cooldown|repeat|rest|recovery|work|pace|power|hr|cadence|z[1-7])\b/i.test(
@@ -194,23 +206,7 @@ function WorkoutStructure({ workout }: { workout: PlanWorkout }) {
   if (workout.structure.kind === "STRENGTH") {
     return (
       <DetailSection title={t("workoutStructureLabel")}>
-        <div className="space-y-2">
-          {workout.structure.exercises.map((exercise, index) => (
-            <div
-              key={exercise.id ?? `${exercise.name}-${index}`}
-              className="rounded-control-lg bg-muted/60 px-3 py-2.5"
-            >
-              <div className="text-base font-semibold text-foreground">
-                {exercise.name || t("exerciseFallback", { index: index + 1 })}
-              </div>
-              {exercise.equipmentCode ? (
-                <div className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
-                  {exercise.equipmentCode}
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
+        <WorkoutRenderer workout={workout} density="SHEET" />
       </DetailSection>
     );
   }
@@ -253,6 +249,7 @@ export function MobileViewWorkoutContent({
   loading,
   onPostpone,
   actions,
+  primaryAction,
   onSkip,
   pending,
   workout,
@@ -260,6 +257,7 @@ export function MobileViewWorkoutContent({
   loading: boolean;
   onPostpone: () => Promise<void>;
   actions?: ReactNode;
+  primaryAction?: ReactNode;
   onSkip: () => Promise<void>;
   pending: boolean;
   workout: PlanWorkout | null;
@@ -278,10 +276,6 @@ export function MobileViewWorkoutContent({
         scheduledDate: workout.scheduledDate,
       })
     : "upcoming";
-  const sport = workout ? formatSportTypeLabel(detailT, workout.sportType) : "";
-  const duration = workout
-    ? formatWorkoutDuration(workout.summary.durationSeconds)
-    : "";
   const statusLabel = workout
     ? getPlanWorkoutStatusLabel(detailT, displayKind)
     : "";
@@ -298,7 +292,7 @@ export function MobileViewWorkoutContent({
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col bg-neutral-50 dark:bg-visual-artwork-sheet-dark">
+      <div className="flex min-h-0 flex-1 flex-col bg-background">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-safe-or-3 py-4">
           {loading && !workout ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
@@ -306,32 +300,11 @@ export function MobileViewWorkoutContent({
             </div>
           ) : workout ? (
             <div className="space-y-4 px-1">
-              <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-muted-foreground">
-                    {t("workoutDetailMeta")}
-                  </div>
-                  <div className="mt-1 text-base text-foreground/75">
-                    {[sport, duration !== "--" ? duration : null]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                </div>
-                <span
-                  className={cn(
-                    "shrink-0 text-mobile-caption font-semibold pc:text-xs",
-                    getWeekWorkoutStatusLabelClass(displayKind),
-                  )}
-                >
-                  {statusLabel}
-                </span>
-              </div>
-
               <WorkoutStructureChart workout={workout} />
 
               {workout.notes?.trim() ? (
                 <DetailSection title={t("workoutDescriptionLabel")}>
-                  <p className="whitespace-pre-wrap text-base leading-6 text-foreground/80">
+                  <p className="whitespace-pre-wrap rounded-control-lg bg-surface px-3 py-2 text-[13px] leading-5 text-foreground/80">
                     {workout.notes.trim()}
                   </p>
                 </DetailSection>
@@ -339,7 +312,7 @@ export function MobileViewWorkoutContent({
 
               <WorkoutStructure workout={workout} />
 
-              <div className="flex items-center gap-1.5 border-t border-border pt-3 text-sm text-muted-foreground">
+              <div className="flex items-center gap-1.5 border-t border-border/60 pt-3 text-xs text-muted-foreground">
                 <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">
                   {primaryLink?.activity?.title
@@ -351,28 +324,38 @@ export function MobileViewWorkoutContent({
                       })
                     : t("notLinked")}
                 </span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium",
+                    getWeekWorkoutStatusLabelClass(displayKind),
+                  )}
+                >
+                  {statusLabel}
+                </span>
               </div>
             </div>
           ) : null}
         </div>
 
         {workout ? (
-          <div className="shrink-0 space-y-2 border-t border-border/60 bg-background px-safe-or-3 pb-safe-or-3 pt-3 dark:bg-visual-artwork-sheet-dark">
+          <div className="shrink-0 space-y-2 bg-background px-4 pb-safe-or-4 pt-3">
+            {primaryAction}
             {displayKind === "moved" ? (
               movedByLabel ? (
                 <div className="text-center text-mobile-caption text-muted-foreground pc:text-xs">
                   {movedByLabel}
                 </div>
               ) : null
-            ) : (
+            ) : !actions ? (
               <PlanWorkoutActivityLinkControl
                 workoutId={workout.id}
                 sportType={workout.sportType}
                 scheduledDateKey={workout.scheduledDate?.slice(0, 10) ?? null}
                 links={workout.links}
                 mobileAction
+                capsule
               />
-            )}
+            ) : null}
             {actions ??
               (canMutate ? (
                 <div className="flex items-center justify-center gap-2">
@@ -434,6 +417,8 @@ export function MobileViewWorkoutDialog({
   onOpenChange,
   onPostpone,
   actions,
+  primaryAction,
+  page,
   onSkip,
   open,
   pending,
@@ -443,6 +428,8 @@ export function MobileViewWorkoutDialog({
   onOpenChange: (open: boolean) => void;
   onPostpone: () => Promise<void>;
   actions?: ReactNode;
+  primaryAction?: ReactNode;
+  page?: ReactNode;
   onSkip: () => Promise<void>;
   open: boolean;
   pending: boolean;
@@ -451,10 +438,29 @@ export function MobileViewWorkoutDialog({
   const t = useTranslations("ViewWorkoutDialog.mobile");
   const tShared = useTranslations("SharedUI");
   const detailT = useTranslations("V2PlanDetailPage");
+  const tSports = useTranslations("SportCatalog");
+  const navigation = useMobileSheetNavigation({
+    open,
+    resetKey: workout?.id,
+    onClose: () => onOpenChange(false),
+  });
+  const activePage = page ?? navigation.page?.content;
   const title = workout
     ? buildWorkoutListTitle(detailT, workout)
     : t("plannedWorkout");
-  const sport = workout ? formatSportTypeLabel(detailT, workout.sportType) : "";
+  const sport = workout
+    ? getSportDisplayName(
+        [],
+        {
+          ...workout,
+          sportType:
+            resolveWorkoutSportLabelKind(workout) === "strength"
+              ? "STRENGTH"
+              : workout.sportType,
+        },
+        tSports,
+      )
+    : "";
   const duration = workout
     ? formatWorkoutDuration(workout.summary.durationSeconds)
     : "";
@@ -465,41 +471,59 @@ export function MobileViewWorkoutDialog({
       onOpenChange={onOpenChange}
       shouldScaleBackground={false}
     >
-      <DrawerContent className="flex h-[96dvh] max-h-[96dvh] flex-col gap-0 overflow-hidden rounded-t-2xl bg-neutral-50 p-0 pb-0 dark:bg-visual-artwork-sheet-dark">
-        <div
-          aria-hidden="true"
-          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-black/15 dark:bg-white/20"
-        />
-        <DrawerHeader className="relative shrink-0 border-b border-border/60 px-4 pb-3 pt-2 text-left dark:bg-visual-artwork-sheet-dark">
-          <div className="min-w-0 pr-14">
-            <DrawerTitle className="truncate text-[17px] leading-6">
-              {title}
-            </DrawerTitle>
-            <DrawerDescription className="mt-0.5 truncate text-[13px] leading-[18px] text-muted-foreground">
-              {[sport, duration !== "--" ? duration : null]
-                .filter(Boolean)
-                .join(" · ")}
-            </DrawerDescription>
-          </div>
-          <DrawerClose asChild>
-            <button
-              type="button"
-              aria-label={tShared("close")}
-              className="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/70 text-zinc-900 shadow-sm ring-1 ring-black/5 backdrop-blur-xl transition hover:bg-white/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-white/10 dark:text-zinc-50 dark:ring-white/10 dark:hover:bg-white/15"
-            >
-              <X className="size-[18px]" aria-hidden="true" />
-            </button>
-          </DrawerClose>
-        </DrawerHeader>
-        <MobileViewWorkoutContent
-          loading={loading}
-          pending={pending}
-          workout={workout}
-          actions={actions}
-          onPostpone={onPostpone}
-          onSkip={onSkip}
-        />
-      </DrawerContent>
+      <MobileSheetNavigationContext.Provider value={navigation.controls}>
+        <DrawerContent
+          ref={navigation.contentRef}
+          {...(navigation.page
+            ? {
+                "aria-label": navigation.page.title,
+                "aria-labelledby": undefined,
+              }
+            : {})}
+          className="flex h-[96dvh] max-h-[96dvh] flex-col gap-0 overflow-clip rounded-t-[28px] border-0 bg-background p-0 pb-0"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-black/15 dark:bg-white/20"
+          />
+          {activePage ? (
+            activePage
+          ) : (
+            <>
+              <DrawerHeader className="relative shrink-0 px-4 pb-2 pt-2 text-left">
+                <div className="min-w-0 pr-10">
+                  <DrawerTitle className="truncate text-base font-semibold leading-[22px]">
+                    {title}
+                  </DrawerTitle>
+                  <DrawerDescription className="mt-0.5 truncate text-[13px] leading-[18px] text-muted-foreground">
+                    {[sport, duration !== "--" ? duration : null]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </DrawerDescription>
+                </div>
+                <DrawerClose asChild>
+                  <button
+                    type="button"
+                    aria-label={tShared("close")}
+                    className="absolute right-2 top-1 grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <X className="size-[18px]" aria-hidden="true" />
+                  </button>
+                </DrawerClose>
+              </DrawerHeader>
+              <MobileViewWorkoutContent
+                loading={loading}
+                pending={pending}
+                workout={workout}
+                actions={actions}
+                primaryAction={primaryAction}
+                onPostpone={onPostpone}
+                onSkip={onSkip}
+              />
+            </>
+          )}
+        </DrawerContent>
+      </MobileSheetNavigationContext.Provider>
     </Drawer>
   );
 }
