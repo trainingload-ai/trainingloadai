@@ -3752,11 +3752,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 28
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
-          "line": 68
+          "line": 69
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter-direction-page.tsx",
@@ -3956,11 +3956,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 55
+          "line": 56
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
-          "line": 96
+          "line": 97
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
@@ -4000,11 +4000,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 15
+          "line": 16
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
-          "line": 56
+          "line": 57
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
@@ -4092,7 +4092,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 44
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
@@ -4223,7 +4223,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 110
+          "line": 111
         }
       ]
     },
@@ -4447,7 +4447,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 107
+          "line": 108
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
