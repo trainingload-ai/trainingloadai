@@ -164,11 +164,11 @@ export default async function MarathonTargetPacePage({
         <div className={styles.stack}>
           <header className={styles.header}>
             <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-              <a href="/">Home</a>
+              <Link href="/">Home</Link>
               <span aria-hidden>/</span>
-              <a href="/pace-charts">Pace Charts</a>
+              <Link href="/pace-charts">Pace Charts</Link>
               <span aria-hidden>/</span>
-              <a href="/pace-charts/marathon">Marathon Pace Chart</a>
+              <Link href="/pace-charts/marathon">Marathon Pace Chart</Link>
               <span aria-hidden>/</span>
               <span>{cfg.breadcrumbLabel}</span>
             </nav>
