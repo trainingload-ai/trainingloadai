@@ -428,6 +428,7 @@ describe('continuous plan runtime / PostgreSQL', () => {
       prisma as never,
       {} as never,
       f.query,
+      { tryAutoLinkForActivity: async () => undefined } as never,
     );
     let release!: () => void, locked!: () => void;
     const gate = new Promise<void>((done) => {
@@ -1045,6 +1046,7 @@ describe('continuous plan runtime / PostgreSQL', () => {
       prisma as never,
       {} as never,
       f.query,
+      { tryAutoLinkForActivity: async () => undefined } as never,
     );
     const started = await strength.startPlanned('user', {
       planId,

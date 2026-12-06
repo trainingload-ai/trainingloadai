@@ -58,7 +58,8 @@ export function normalizeSportDefinitionCode(
     ?.trim()
     .replace(/[\s-]+/g, '_')
     .toUpperCase();
-  if (!normalized || normalized === family) {
+  // Strength promotion also accepts the old neutral family alias as a default.
+  if (!normalized || normalized === family || (family === 'STRENGTH' && normalized === 'UNKNOWN')) {
     return defaultSportDefinitionCode(family);
   }
   return normalized;

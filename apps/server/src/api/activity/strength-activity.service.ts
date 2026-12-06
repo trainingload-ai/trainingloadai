@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import {
   Injectable,
   Logger,
-  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
@@ -66,8 +65,7 @@ export class StrengthActivityService {
     private readonly prisma: PrismaService,
     private readonly workoutPersistence: WorkoutPersistenceService,
     private readonly planQuery: PlanQueryService,
-    @Optional()
-    private readonly planLinkMatcher?: PlanLinkMatcherService,
+    private readonly planLinkMatcher: PlanLinkMatcherService,
   ) {}
 
   /**
@@ -335,7 +333,7 @@ export class StrengthActivityService {
       };
     });
 
-    if (!result.workoutId && this.planLinkMatcher) {
+    if (!result.workoutId) {
       await this.planLinkMatcher
         .tryAutoLinkForActivity(result.activityId)
         .catch((error) => {

@@ -291,14 +291,20 @@ describe('continuous training / PostgreSQL', () => {
     return { planId, request, preview, apply };
   }
   it.each([
-    ['STRENGTH', 'STRENGTH_TRAINING'],
-    ['STRENGTH', undefined],
-    ['STRETCHING', 'STRETCHING'],
-    ['OTHER', 'OTHER'],
-    ['UNKNOWN', 'OTHER'],
+    ['STRENGTH', 'STRENGTH_TRAINING', 'UNKNOWN'],
+    ['STRENGTH', undefined, 'UNKNOWN'],
+    ['STRENGTH', 'STRENGTH_TRAINING', 'STRENGTH'],
+    ['STRENGTH', undefined, 'STRENGTH'],
+    ['STRENGTH', 'OTHER', 'UNKNOWN'],
+    ['STRENGTH', 'OTHER', 'STRENGTH'],
+    ['STRENGTH', 'UNKNOWN', 'UNKNOWN'],
+    ['STRENGTH', 'UNKNOWN', 'STRENGTH'],
+    ['STRETCHING', 'STRETCHING', 'STRETCHING'],
+    ['OTHER', 'OTHER', 'UNKNOWN'],
+    ['UNKNOWN', 'OTHER', 'UNKNOWN'],
   ] as const)(
     'starts and automatically generates only the authorized %s sport using its persisted family',
-    async (sport, code) => {
+    async (sport, code, family) => {
       const definition =
         sport === 'STRENGTH'
           ? {
@@ -316,7 +322,7 @@ describe('continuous training / PostgreSQL', () => {
       const { planId, apply } = await ready('2099-11-18', (request) => {
         request.rolling!.policy.sportTypes = [sport];
         Object.assign(request.additions[0].workout, {
-          sportType: sport === 'STRETCHING' ? 'STRETCHING' : 'UNKNOWN',
+          sportType: family,
           sportDefinitionCode: code,
           definition,
         });
@@ -349,7 +355,7 @@ describe('continuous training / PostgreSQL', () => {
             workout: {
               weekIndex: 1,
               dayIndex: 6,
-              sportType: sport === 'STRETCHING' ? 'STRETCHING' : 'UNKNOWN',
+              sportType: family,
               sportDefinitionCode: code,
               definition,
             },

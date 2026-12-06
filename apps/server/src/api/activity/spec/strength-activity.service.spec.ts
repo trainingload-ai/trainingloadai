@@ -23,6 +23,7 @@ function createService(prisma: object) {
     prisma as never,
     new WorkoutPersistenceService(new PlanWorkoutRepository({} as never)),
     createPlanQuery(prisma),
+    { tryAutoLinkForActivity: async () => undefined } as never,
   );
 }
 
