@@ -65,12 +65,16 @@ test("content surfaces preserve Client's rendered hierarchy", () => {
   assert.equal(colors.light.surface, "#F2F2F4");
   assert.equal(colors.light.surfaceStrong, colors.light.surface);
   assert.notEqual(colors.light.surface, colors.light.card);
-  assert.equal(colors.dark.surfaceStrong, "#1E1E22");
+  assert.equal(colors.dark.surfaceStrong, "#27272E");
   assert.ok(
     luminance(colors.dark.background) < luminance(colors.dark.surface) &&
       luminance(colors.dark.surface) < luminance(colors.dark.card) &&
       luminance(colors.dark.card) < luminance(colors.dark.popover),
   );
+  assert.ok(contrast(colors.dark.surface, colors.dark.background) >= 1.1);
+  assert.ok(contrast(colors.dark.card, colors.dark.surface) >= 1.1);
+  assert.ok(contrast(colors.dark.popover, colors.dark.card) >= 1.15);
+  assert.ok(contrast(colors.dark.mutedForeground, colors.dark.popover) >= 4.5);
   for (const [mode, scheme] of Object.entries(colors)) {
     assert.ok(contrast(scheme.foreground, scheme.surface) >= 4.5);
     assert.ok(contrast(scheme.foreground, scheme.surfaceStrong) >= 4.5);
