@@ -348,7 +348,7 @@
     color: var(--muted-foreground);
   }
   [data-uplot-chart] .u-cursor-x {
-    border-left-color: var(--border);
+    border-left-color: var(--chart-grid);
     border-left-style: dashed;
   }
 
@@ -378,6 +378,7 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--tl-font-ui);
+    font-variant-numeric: tabular-nums;
     text-rendering: optimizeLegibility;
   }
 }
@@ -430,9 +431,22 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-info-soft: var(--info-soft);
+  --color-load-soft: var(--load-soft);
+  --color-brand-text: var(--brand-text);
+  --color-input-surface: var(--input-surface);
+  --color-nav-active: var(--nav-active);
+  --color-nav-active-foreground: var(--nav-active-foreground);
   --color-border: var(--border);
+  --color-chart-grid: var(--chart-grid);
+  --color-track: var(--track);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --shadow-card: var(--tl-shadow-card);
+  --shadow-popover: var(--tl-shadow-popover);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

@@ -1,79 +1,110 @@
 export const colors = Object.freeze({
   "light": {
-    "background": "#F4F5F0",
-    "foreground": "#171A16",
+    "background": "#FAFAFA",
+    "foreground": "#09090B",
     "card": "#FFFFFF",
-    "surface": "#E5E8DF",
-    "surfaceStrong": "#E5E8DF",
-    "surfacePressed": "#D8DDD2",
-    "track": "#D4D9CE",
+    "surface": "#F2F2F4",
+    "surfaceStrong": "#F2F2F4",
+    "surfacePressed": "#E4E4E7",
+    "track": "#E4E4E7",
     "stateNeutral": "#CBD5E1",
-    "cardForeground": "#171A16",
+    "cardForeground": "#09090B",
     "popover": "#FFFFFF",
-    "popoverForeground": "#171A16",
-    "primary": "#171A16",
-    "primaryForeground": "#FFFFFF",
-    "secondary": "#E9ECE4",
-    "secondaryForeground": "#2B3029",
-    "muted": "#DCE0D6",
-    "mutedForeground": "#4E554B",
-    "load": "#633CB8",
-    "accent": "#D9F2E3",
-    "accentForeground": "#153526",
+    "popoverForeground": "#09090B",
+    "primary": "#18181B",
+    "primaryForeground": "#FAFAFA",
+    "secondary": "#E4E4E7",
+    "secondaryForeground": "#18181B",
+    "muted": "#ECECEF",
+    "mutedForeground": "#52525B",
+    "load": "#5B3CC4",
+    "loadSoft": "#F0ECFC",
+    "accent": "#E6F9F0",
+    "accentForeground": "#0A2618",
     "brand": "#20C77A",
-    "brandForeground": "#102319",
-    "brandSoft": "#D9F2E3",
-    "destructive": "#BD4E47",
+    "brandForeground": "#082416",
+    "brandSoft": "#E6F9F0",
+    "brandText": "#0F6B41",
+    "destructive": "#B92B27",
     "destructiveForeground": "#FFFFFF",
-    "success": "#237345",
-    "warning": "#946012",
-    "info": "#2E639B",
-    "border": "#C0C7B9",
-    "input": "#B2BBB0",
+    "destructiveSoft": "#FCEBE9",
+    "success": "#156E3E",
+    "successSoft": "#E7F6EE",
+    "warning": "#9A5106",
+    "warningSoft": "#FDF1E3",
+    "info": "#1D5FA7",
+    "infoSoft": "#E9F2FC",
+    "border": "#00000000",
+    "chartGrid": "#09090B14",
+    "input": "#D4D4D8",
+    "inputSurface": "#EFEFF2",
     "ring": "#16865A",
-    "sidebar": "#E8EBE3",
-    "sidebarForeground": "#2B3029",
+    "sidebar": "#F4F4F5",
+    "sidebarForeground": "#18181B",
     "sidebarAccent": "#20C77A",
-    "sidebarAccentForeground": "#102319",
-    "sidebarBorder": "#CDD3C6"
+    "sidebarAccentForeground": "#082416",
+    "sidebarBorder": "#00000000",
+    "navActive": "#E4E4E7",
+    "navActiveForeground": "#09090B"
   },
   "dark": {
-    "background": "#111312",
-    "foreground": "#F4F6F2",
-    "card": "#1C1F1D",
-    "surface": "#1E221F",
-    "surfaceStrong": "#323834",
-    "surfacePressed": "#2A302C",
-    "track": "#2D332F",
+    "background": "#09090B",
+    "foreground": "#FAFAFA",
+    "card": "#151517",
+    "surface": "#111114",
+    "surfaceStrong": "#1E1E22",
+    "surfacePressed": "#27272A",
+    "track": "#27272A",
     "stateNeutral": "#CBD5E1",
-    "cardForeground": "#F4F6F2",
-    "popover": "#222724",
-    "popoverForeground": "#F4F6F2",
-    "primary": "#F4F6F2",
-    "primaryForeground": "#111312",
-    "secondary": "#252A27",
-    "secondaryForeground": "#ECEFE9",
-    "muted": "#2E3430",
-    "mutedForeground": "#B7BEB5",
-    "load": "#BFA9F8",
-    "accent": "#193F2D",
+    "cardForeground": "#FAFAFA",
+    "popover": "#222226",
+    "popoverForeground": "#FAFAFA",
+    "primary": "#FAFAFA",
+    "primaryForeground": "#09090B",
+    "secondary": "#1E1E22",
+    "secondaryForeground": "#FAFAFA",
+    "muted": "#27272A",
+    "mutedForeground": "#A1A1AA",
+    "load": "#B79EFF",
+    "loadSoft": "#211A36",
+    "accent": "#13291E",
     "accentForeground": "#D2F8E0",
     "brand": "#20C77A",
-    "brandForeground": "#102319",
-    "brandSoft": "#193F2D",
-    "destructive": "#E87D76",
-    "destructiveForeground": "#111312",
-    "success": "#68D391",
-    "warning": "#DFA952",
-    "info": "#7BB0E6",
-    "border": "#39403C",
-    "input": "#474F4A",
+    "brandForeground": "#082416",
+    "brandSoft": "#13291E",
+    "brandText": "#3AD98E",
+    "destructive": "#F87171",
+    "destructiveForeground": "#09090B",
+    "destructiveSoft": "#2E1618",
+    "success": "#4ADE80",
+    "successSoft": "#12291B",
+    "warning": "#F5B041",
+    "warningSoft": "#2B2010",
+    "info": "#60A5FA",
+    "infoSoft": "#132238",
+    "border": "#00000000",
+    "chartGrid": "#FAFAFA14",
+    "input": "#3F3F46",
+    "inputSurface": "#1C1C20",
     "ring": "#3AD98E",
-    "sidebar": "#0B0D0C",
-    "sidebarForeground": "#ECEFE9",
+    "sidebar": "#0E0E11",
+    "sidebarForeground": "#FAFAFA",
     "sidebarAccent": "#20C77A",
-    "sidebarAccentForeground": "#102319",
-    "sidebarBorder": "#323834"
+    "sidebarAccentForeground": "#082416",
+    "sidebarBorder": "#00000000",
+    "navActive": "#27272A",
+    "navActiveForeground": "#FAFAFA"
+  }
+});
+
+export const shadows = Object.freeze({
+  "light": {
+    "card": "0 1px 2px rgba(9, 9, 11, 0.06), 0 6px 18px rgba(9, 9, 11, 0.05)",
+    "popover": "0 4px 12px rgba(9, 9, 11, 0.08), 0 18px 38px rgba(9, 9, 11, 0.14)"
+  },
+  "dark": {
+    "card": "0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 22px rgba(0, 0, 0, 0.34)",
+    "popover": "0 12px 32px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45)"
   }
 });
 
@@ -122,7 +153,7 @@ export const palette = Object.freeze({
   "zinc-800": "#27272A",
   "zinc-900": "#18181B",
   "zinc-950": "#09090B",
-  "neutral-100": "#E5E8DF",
+  "neutral-100": "#F2F2F4",
   "neutral-950": "#0A0A0A",
   "stone-50": "#FAFAF9",
   "stone-100": "#F5F5F4",
@@ -599,6 +630,22 @@ export const spacing = Object.freeze({
   "sixteen": 64
 });
 
+export const semanticSpacing = Object.freeze({
+  "page": 32,
+  "section": 24,
+  "surface": 20,
+  "card": 20,
+  "grid": 16,
+  "rowY": 12,
+  "rowX": 16,
+  "rowGap": 8,
+  "rowMinHeight": 56,
+  "controlHeight": 36,
+  "controlPadX": 16,
+  "inputPadX": 12,
+  "iconGap": 8
+});
+
 export const radii = Object.freeze({
   "micro": 2,
   "xs": 4,
@@ -606,9 +653,12 @@ export const radii = Object.freeze({
   "control": 8,
   "lg": 10,
   "controlLg": 10,
-  "surface": 12,
-  "overlay": 16,
+  "card": 12,
+  "popover": 12,
+  "surface": 16,
+  "overlay": 18,
   "feature": 20,
+  "badge": 999,
   "full": 999
 });
 
@@ -619,9 +669,48 @@ export const motion = Object.freeze({
   "page": 260
 });
 
+export const typeScale = Object.freeze({
+  "caption": {
+    "fontSize": 12,
+    "lineHeight": 16,
+    "fontWeight": 500,
+    "letterSpacing": "0.01em"
+  },
+  "body": {
+    "fontSize": 14,
+    "lineHeight": 20,
+    "fontWeight": 400,
+    "letterSpacing": "0em"
+  },
+  "subheading": {
+    "fontSize": 16,
+    "lineHeight": 24,
+    "fontWeight": 600,
+    "letterSpacing": "-0.01em"
+  },
+  "title": {
+    "fontSize": 20,
+    "lineHeight": 28,
+    "fontWeight": 600,
+    "letterSpacing": "-0.015em"
+  },
+  "display": {
+    "fontSize": 24,
+    "lineHeight": 32,
+    "fontWeight": 600,
+    "letterSpacing": "-0.02em"
+  },
+  "metric": {
+    "fontSize": 32,
+    "lineHeight": 36,
+    "fontWeight": 600,
+    "letterSpacing": "-0.03em"
+  }
+});
+
 export const typography = Object.freeze({
-  "webSans": "'Space Grotesk Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif",
-  "webDisplay": "'Jost Variable', 'Space Grotesk Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif",
+  "webSans": "'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif",
+  "webDisplay": "'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif",
   "nativeSans": "system-ui",
   "nativeMono": "ui-monospace"
 });

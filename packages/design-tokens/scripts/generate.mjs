@@ -8,11 +8,15 @@ import { toRgb } from "../src/color-utils.mjs";
 
 import {
   chartColors,
+  chartColorsByScheme,
   colors,
   motion,
   radii,
   schemaVersion,
+  semanticSpacing,
+  shadows,
   spacing,
+  typeScale,
   typography,
 } from "../src/tokens.mjs";
 
@@ -23,10 +27,14 @@ const check = process.argv.includes("--check");
 const canonical = JSON.stringify({
   schemaVersion,
   colors,
+  shadows,
   spacing,
+  semanticSpacing,
   radii,
   motion,
   chartColors,
+  chartColorsByScheme,
+  typeScale,
   typography,
   paletteHsl,
   visualColors,
@@ -47,10 +55,31 @@ const cssDeclarations = (entries, prefix = "", unit = "px") =>
 
 const light = cssDeclarations(colors.light);
 const dark = cssDeclarations(colors.dark);
+const shadowLightCss = cssDeclarations(shadows.light, "tl-shadow-");
+const shadowDarkCss = cssDeclarations(shadows.dark, "tl-shadow-");
 const spacingCss = cssDeclarations(spacing, "tl-space-");
+const semanticSpacingCss = cssDeclarations(semanticSpacing, "tl-space-");
 const radiusCss = cssDeclarations(radii, "tl-radius-");
 const motionCss = cssDeclarations(motion, "motion-", "ms");
-const chartCss = cssDeclarations(chartColors, "chart-");
+const chartCssLight = cssDeclarations(chartColorsByScheme.light, "chart-");
+const chartCssDark = cssDeclarations(chartColorsByScheme.dark, "chart-");
+const typeScaleThemeCss = Object.entries(typeScale)
+  .flatMap(([name, entry]) => {
+    const key = kebab(name);
+    return [
+      `  --text-${key}: ${entry.fontSize / 16}rem;`,
+      `  --text-${key}--line-height: ${entry.lineHeight / 16}rem;`,
+      `  --text-${key}--letter-spacing: ${entry.letterSpacing};`,
+      `  --text-${key}--font-weight: ${entry.fontWeight};`,
+    ];
+  })
+  .join("\n");
+const semanticSpacingThemeCss = Object.keys(semanticSpacing)
+  .map((name) => {
+    const key = kebab(name);
+    return `  --spacing-${key}: var(--tl-space-${key});`;
+  })
+  .join("\n");
 const legacyPaletteCss = cssDeclarations(paletteHsl);
 function flattenColors(value, prefix = '') {
   return Object.entries(value).flatMap(([key, entry]) => {
@@ -92,18 +121,26 @@ ${colorAliases}
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-load: var(--load);
+  --color-load-soft: var(--load-soft);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-text: var(--brand-text);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
   --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --color-border: var(--border);
+  --color-chart-grid: var(--chart-grid);
   --color-input: var(--input);
+  --color-input-surface: var(--input-surface);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -111,27 +148,38 @@ ${colorAliases}
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--ring);
+  --color-nav-active: var(--nav-active);
+  --color-nav-active-foreground: var(--nav-active-foreground);
+  --shadow-card: var(--tl-shadow-card);
+  --shadow-popover: var(--tl-shadow-popover);
   --font-sans: var(--tl-font-ui);
   --font-display: var(--tl-font-display);
+${typeScaleThemeCss}
+${semanticSpacingThemeCss}
   --radius-micro: var(--tl-radius-micro);
   --radius-xs: var(--tl-radius-xs);
   --radius-compact: var(--tl-radius-compact);
   --radius-control: var(--tl-radius-control);
   --radius-lg: var(--tl-radius-lg);
   --radius-control-lg: var(--tl-radius-control-lg);
+  --radius-card: var(--tl-radius-card);
+  --radius-popover: var(--tl-radius-popover);
   --radius-surface: var(--tl-radius-surface);
   --radius-overlay: var(--tl-radius-overlay);
   --radius-feature: var(--tl-radius-feature);
+  --radius-badge: var(--tl-radius-badge);
 }
 
 :root {
 ${light}
+${shadowLightCss}
 ${legacyPaletteCss}
 ${cssDeclarations(visualEntries, 'visual-')}
 ${spacingCss}
+${semanticSpacingCss}
 ${radiusCss}
 ${motionCss}
-${chartCss}
+${chartCssLight}
   --chart-1: var(--chart-actual);
   --chart-2: var(--chart-planned);
   --chart-3: var(--chart-fitness);
@@ -147,6 +195,13 @@ ${chartCss}
 
 .dark {
 ${dark}
+${shadowDarkCss}
+${chartCssDark}
+  --chart-1: var(--chart-actual);
+  --chart-2: var(--chart-planned);
+  --chart-3: var(--chart-fitness);
+  --chart-4: var(--chart-fatigue);
+  --chart-5: var(--chart-form);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
@@ -163,11 +218,11 @@ ${cssDeclarations(desktopColors.dark)}
 const integrationCss = `/* Generated selectors for upstream chart defaults; colors are owned by design-tokens. */
 @layer utilities {
 .tl-chart-bridge .recharts-cartesian-grid line[stroke='${visualColors.integration.rechartsGrid}'] {
-  stroke: color-mix(in srgb, var(--border) 50%, transparent);
+  stroke: var(--chart-grid);
 }
 .tl-chart-bridge .recharts-polar-grid [stroke='${visualColors.integration.rechartsGrid}'],
 .tl-chart-bridge .recharts-reference-line [stroke='${visualColors.integration.rechartsGrid}'] {
-  stroke: var(--border);
+  stroke: var(--chart-grid);
 }
 .tl-chart-bridge .recharts-dot[stroke='${visualColors.integration.rechartsWhite}'],
 .tl-chart-bridge .recharts-sector[stroke='${visualColors.integration.rechartsWhite}'] {
@@ -180,27 +235,36 @@ const jsExport = (name, value) =>
   `export const ${name} = Object.freeze(${JSON.stringify(value, null, 2)});\n`;
 const nativeJs = [
   jsExport("colors", colors),
+  jsExport("shadows", shadows),
   jsExport("palette", palette),
   jsExport("visualColors", visualColors),
   jsExport("desktopColors", desktopColors),
   jsExport("spacing", spacing),
+  jsExport("semanticSpacing", semanticSpacing),
   jsExport("radii", radii),
   jsExport("motion", motion),
+  jsExport("typeScale", typeScale),
   jsExport("typography", typography),
 ].join("\n") + '\nexport { withAlpha, toRgb } from "./color-utils.js";\n';
-const chartsJs = jsExport("chartColors", chartColors);
+const chartsJs = [
+  jsExport("chartColors", chartColors),
+  jsExport("chartColorsByScheme", chartColorsByScheme),
+].join("\n");
 const metaJs = `export const designTokenMeta = Object.freeze(${JSON.stringify({ schemaVersion, digest }, null, 2)});\n`;
 
 const nativeTypes = `export type ColorScheme = 'light' | 'dark';
 export declare const colors: Readonly<Record<ColorScheme, Readonly<Record<string, string>>>>;
+export declare const shadows: Readonly<Record<ColorScheme, Readonly<Record<string, string>>>>;
 export declare const palette: Readonly<Record<string, string>>;
 export declare const visualColors: ${colorTypes(visualColors)};
 export declare const desktopColors: Readonly<Record<ColorScheme, Readonly<Record<string, string>>>>;
 export declare function withAlpha(color: string, opacity: number): string;
 export declare function toRgb(color: string): { r: number; g: number; b: number; a: number };
 export declare const spacing: Readonly<Record<string, number>>;
+export declare const semanticSpacing: Readonly<Record<string, number>>;
 export declare const radii: Readonly<Record<string, number>>;
 export declare const motion: Readonly<Record<string, number>>;
+export declare const typeScale: Readonly<Record<string, Readonly<{ fontSize: number; lineHeight: number; fontWeight: number; letterSpacing: string }>>>;
 export declare const typography: Readonly<Record<string, string>>;
 `;
 function colorTypes(value) {
@@ -208,7 +272,10 @@ function colorTypes(value) {
   if (Array.isArray(value)) return 'readonly string[]';
   return `Readonly<{ ${Object.entries(value).map(([key, entry]) => `${JSON.stringify(key)}: ${colorTypes(entry)}`).join('; ')} }>`;
 }
-const chartTypes = `export declare const chartColors: Readonly<Record<string, string>>;\n`;
+const chartTypes = `export type ChartColorScheme = 'light' | 'dark';
+export declare const chartColors: Readonly<Record<string, string>>;
+export declare const chartColorsByScheme: Readonly<Record<ChartColorScheme, Readonly<Record<string, string>>>>;
+`;
 const metaTypes = `export type DesignTokenMeta = { schemaVersion: number; digest: string };
 export declare const designTokenMeta: Readonly<DesignTokenMeta>;
 `;

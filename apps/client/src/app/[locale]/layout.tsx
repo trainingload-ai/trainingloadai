@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { ReactScan } from "../ReactScan";
 import "@/app/globals.css";
-import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/inter";
 import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import QueryProvider from "@/providers/QueryProvider";
