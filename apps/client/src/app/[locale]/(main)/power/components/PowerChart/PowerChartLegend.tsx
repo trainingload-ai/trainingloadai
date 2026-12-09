@@ -5,7 +5,7 @@ export function PowerChartLegend({ items }: { items: PowerChartRangeMeta[] }) {
     <div className="overflow-x-auto">
       <div className="flex items-center gap-4 whitespace-nowrap text-mobile-caption pc:text-xs">
         {items.map((item) => (
-          <div key={item.key} className="flex items-center gap-1.5">
+          <div key={item.key} className="flex items-center gap-2">
             <div
               className="h-2 w-2 shrink-0 rounded-md"
               style={{ backgroundColor: item.color }}

@@ -66,7 +66,7 @@ export function ZoneEditorSortableRow({
     <div
       ref={setNodeRef}
       style={style}
-      className="group grid grid-cols-12 gap-2 sm:gap-4 items-center px-2 sm:px-4 py-2 border-b last:border-0 hover:bg-neutral-200 dark:hover:bg-muted transition-all"
+      className="group grid grid-cols-12 gap-2 sm:gap-4 items-center px-2 sm:px-4 py-2 rounded-control hover:bg-muted transition-all"
     >
       <div
         className="col-span-1 flex justify-center cursor-grab active:cursor-grabbing touch-none text-muted-foreground/30 group-hover:text-muted-foreground transition-colors"
@@ -92,9 +92,9 @@ export function ZoneEditorSortableRow({
           onChange={(event) => updateZone(index, "name", event.target.value)}
           placeholder={t("placeholders.name")}
           className={cn(
-            "h-8 border-transparent bg-transparent font-medium shadow-none transition-[background-color,border-color] hover:border-input/70 hover:bg-background focus:border-input focus:bg-background",
+            "h-8 bg-transparent font-medium shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring",
             isDuplicate &&
-              "border-destructive text-destructive focus:border-destructive",
+              "ring-2 ring-destructive text-destructive",
           )}
         />
       </div>
@@ -108,7 +108,7 @@ export function ZoneEditorSortableRow({
           placeholder={
             isCustom ? t("placeholders.min") : t("placeholders.minPercent")
           }
-          className="h-8 border-transparent bg-transparent tabular-nums shadow-none transition-[background-color,border-color] hover:border-input/70 hover:bg-background focus:border-input focus:bg-background"
+          className="h-8 bg-transparent tabular-nums shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
       <div className="col-span-3">
@@ -121,7 +121,7 @@ export function ZoneEditorSortableRow({
           placeholder={
             isCustom ? t("placeholders.max") : t("placeholders.maxPercent")
           }
-          className="h-8 border-transparent bg-transparent tabular-nums shadow-none transition-[background-color,border-color] hover:border-input/70 hover:bg-background focus:border-input focus:bg-background"
+          className="h-8 bg-transparent tabular-nums shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
       {!isCustom && (

@@ -56,19 +56,19 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
         className={cn(
           "overflow-hidden",
           activityDetailAppearance
-            ? "rounded-surface border border-border/55 bg-muted/25 shadow-none dark:bg-muted/35 pc:border-border/70"
+            ? "rounded-surface bg-surface shadow-none"
             : appearance === "soft"
-              ? "rounded-surface border-0 bg-neutral-100 dark:bg-muted/45"
+              ? "rounded-card bg-card shadow-card"
               : appearance === "mobile-soft"
-                ? "rounded-surface border-0 bg-neutral-100 dark:bg-muted/45 pc:border pc:border-border/70 pc:bg-card pc:dark:border-border/80 pc:dark:bg-card"
-                : "border-border/70",
+                ? "rounded-card bg-card shadow-card"
+                : "",
           className,
         )}
       >
         <CardContent
           className={cn(
             "flex flex-col",
-            activityDetailAppearance ? "relative gap-0 p-0" : "gap-1.5 p-1.5 md:max-pc:gap-2 md:p-2 pc:gap-0 pc:p-3",
+            activityDetailAppearance ? "relative gap-0 p-0" : "gap-2 p-2 md:max-pc:gap-2 md:p-2 pc:gap-0 pc:p-3",
           )}
         >
           {isLoading && <CardLoader />}
@@ -84,9 +84,9 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
               {title || titleIcon || !activityDetailAppearance ? (
                 <div
                   className={cn(
-                    "flex min-w-0 items-center gap-1.5 md:gap-2",
+                    "flex min-w-0 items-center gap-2",
                     activityDetailAppearance &&
-                      "rounded-control bg-background/90 px-2 py-1.5 shadow-sm backdrop-blur-sm",
+                      "rounded-control bg-popover px-2 py-2 shadow-popover",
                   )}
                 >
                   {titleIcon ? (
@@ -109,7 +109,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
                       className={cn(
                         "min-w-0 truncate font-semibold text-foreground",
                         activityDetailAppearance
-                          ? "text-[15px] leading-5 pc:text-xs pc:font-medium"
+                          ? "text-body leading-5 pc:text-caption pc:font-medium"
                           : "text-xs leading-5 sm:text-sm",
                       )}
                     >
@@ -121,9 +121,9 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
               {infoContent || tools ? (
                 <div
                   className={cn(
-                    "flex shrink-0 items-center gap-0.5 md:gap-1",
+                    "flex shrink-0 items-center gap-1",
                     activityDetailAppearance &&
-                      "pointer-events-auto rounded-control bg-background/90 p-0.5 shadow-sm backdrop-blur-sm",
+                      "pointer-events-auto rounded-control bg-popover p-1 shadow-popover",
                   )}
                 >
                   {infoContent ? (

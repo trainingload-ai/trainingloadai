@@ -96,7 +96,7 @@ export function DuplicateActivitiesModal({
             {duplicateFiles.map((file, fileIndex) => (
               <div
                 key={fileIndex}
-                className="max-w-full min-w-0 rounded-sm border p-2"
+                className="max-w-full min-w-0 rounded-control bg-surface p-2"
               >
                 <div
                   className="mb-3 max-w-full truncate text-sm font-medium text-blue-600"

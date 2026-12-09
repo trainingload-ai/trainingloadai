@@ -38,7 +38,7 @@ function DetailItem({
   label: string;
 }) {
   return (
-    <div className={cn("border-b border-border/60 pb-2", className)}>
+    <div className={cn("pb-2", className)}>
       <dt className="text-mobile-caption pc:text-xs text-muted-foreground">
         {label}
       </dt>
@@ -83,7 +83,7 @@ function CompetitionImpactSummary({
           impactResponse?.result.combinedImpact.strategySummary;
 
   return (
-    <section className={cn("border-t border-border pt-4", className)}>
+    <section className={cn("pt-4", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-sm font-semibold">{t("impact.title")}</h3>
         {impactResponse ? (
@@ -111,13 +111,13 @@ function CompetitionImpactSummary({
           </p>
 
           {impactLevel || eventImpact?.influenceWindow || confidence > 0 ? (
-            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 border-t border-border/70 pt-3">
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 pt-3">
               {impactLevel ? (
                 <div>
                   <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
                     {t("impact.currentLevel")}
                   </dt>
-                  <dd className="mt-0.5 text-sm font-medium">
+                  <dd className="mt-1 text-body font-medium">
                     {t(`importance.${impactLevel}.label`)}
                   </dd>
                 </div>
@@ -127,7 +127,7 @@ function CompetitionImpactSummary({
                   <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
                     {t("impact.window")}
                   </dt>
-                  <dd className="mt-0.5 text-sm font-medium">
+                  <dd className="mt-1 text-body font-medium">
                     {formatYmd(eventImpact.influenceWindow.startDate)} –{" "}
                     {formatYmd(eventImpact.influenceWindow.endDate)}
                   </dd>
@@ -138,7 +138,7 @@ function CompetitionImpactSummary({
                   <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
                     {t("impact.confidenceLabel")}
                   </dt>
-                  <dd className="mt-0.5 text-sm font-medium">
+                  <dd className="mt-1 text-body font-medium">
                     {Math.round(confidence * 100)}%
                   </dd>
                 </div>

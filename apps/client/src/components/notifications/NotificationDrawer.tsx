@@ -61,7 +61,7 @@ function NotificationList(props: {
           <TabsTrigger value="unread" className="flex-1">
             {props.labels.unread}
             {props.unreadCount > 0 ? (
-              <span className="ms-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500/15 px-1.5 text-xs text-emerald-700 dark:text-emerald-300">
+              <span className="ms-2 inline-flex h-5 min-w-5 items-center justify-center rounded-badge bg-brand-soft px-2 text-caption text-brand-text">
                 {props.unreadCount}
               </span>
             ) : null}
@@ -74,7 +74,7 @@ function NotificationList(props: {
 
       <TabsContent
         value={props.tab}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border/40 px-5 py-3"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3"
       >
         {props.loading ? (
           <div role="status" className="space-y-2">
@@ -225,7 +225,7 @@ export function NotificationDrawer({
           aria-label={tN("title")}
           aria-labelledby={undefined}
           aria-describedby={undefined}
-          className="flex h-[min(80dvh,50rem)] flex-col gap-0 overflow-hidden p-0 tablet:inset-x-auto tablet:bottom-auto tablet:left-1/2 tablet:top-1/2 tablet:w-[calc(100%-2rem)] tablet:max-w-[42rem] tablet:-translate-x-1/2 tablet:-translate-y-1/2 tablet:rounded-overlay tablet:border pc:max-w-[42rem] pc:p-0"
+          className="flex h-[min(80dvh,50rem)] flex-col gap-0 overflow-hidden p-0 tablet:inset-x-auto tablet:bottom-auto tablet:left-1/2 tablet:top-1/2 tablet:w-[calc(100%-2rem)] tablet:max-w-[42rem] tablet:-translate-x-1/2 tablet:-translate-y-1/2 tablet:rounded-popover pc:max-w-[42rem] pc:p-0"
         >
           <NotificationList
             title={tN("title")}

@@ -229,7 +229,7 @@ export function DateAdd({
                   <Button
                     variant={"ghost"}
                     size="auto"
-                    className="w-full justify-start px-2 py-1.5 text-left text-sm font-normal"
+                    className="w-full justify-start px-2 py-2 text-left text-body font-normal"
                   >
                     {t("customRange")}
                   </Button>

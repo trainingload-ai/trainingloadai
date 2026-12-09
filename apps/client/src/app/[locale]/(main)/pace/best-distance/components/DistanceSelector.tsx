@@ -161,7 +161,7 @@ export function DistanceSelector({
                       <Badge
                         key={val}
                         variant="secondary"
-                        className="mr-1 h-5 px-1 text-mobile-unit pc:text-[10px]"
+                        className="mr-1 h-5 px-1 text-caption"
                       >
                         {getLabel(opt)}
                       </Badge>
@@ -170,7 +170,7 @@ export function DistanceSelector({
                 ) : (
                   <Badge
                     variant="secondary"
-                    className="h-5 px-1 text-mobile-unit pc:text-[10px]"
+                    className="h-5 px-1 text-caption"
                   >
                     {selectedDistances.length} {t("selected")}
                   </Badge>

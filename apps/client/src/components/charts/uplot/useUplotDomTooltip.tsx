@@ -34,7 +34,7 @@ export function useUplotDomTooltip({
   margin = 8,
   keepLastIdxOnNull = true,
   rootClassName = "absolute z-10 pointer-events-none top-0 left-0 will-change-transform",
-  contentClassName = "border-border/50 bg-background grid min-w-32 items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-mobile-caption pc:text-xs shadow-xl",
+  contentClassName = "bg-popover grid min-w-32 items-start gap-2 rounded-popover px-3 py-2 text-caption text-popover-foreground shadow-popover",
 }: UseUplotDomTooltipOptions) {
   const tooltipRootRef = useRef<HTMLDivElement | null>(null);
   const tooltipContentRef = useRef<HTMLDivElement | null>(null);

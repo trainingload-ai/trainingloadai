@@ -450,7 +450,7 @@ export function MobileMeMenu({
                   disabled={savingPreference}
                   onClick={() => void selectPreference(option.value)}
                   className={cn(
-                    "flex min-h-12 w-full items-center gap-3 border-b border-border/60 px-4 py-2.5 text-left last:border-0 disabled:opacity-55",
+                    "flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left disabled:opacity-55",
                     selected && "font-medium",
                   )}
                 >

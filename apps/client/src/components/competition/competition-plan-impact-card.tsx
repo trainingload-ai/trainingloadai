@@ -63,7 +63,7 @@ export function CompetitionPlanImpactCard({
   if (assessments.length === 0 && conflicts.length === 0) return null;
 
   return (
-    <section className={cn("rounded-md border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-900/60 dark:bg-violet-950/20", className)}>
+    <section className={cn("rounded-card bg-load-soft p-4", className)}>
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Sparkles className="h-4 w-4 text-violet-600" />
         {t("planImpact.title")}
@@ -72,7 +72,7 @@ export function CompetitionPlanImpactCard({
         {assessments.map((assessment) => (
           <div
             key={assessment.eventId}
-            className="rounded-md bg-background/80 px-2.5 py-2 text-mobile-caption pc:text-xs"
+            className="rounded-control bg-card px-3 py-2 text-caption"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold">
@@ -103,9 +103,9 @@ export function CompetitionPlanImpactCard({
         {conflicts.map((conflict) => (
           <div
             key={`${conflict.type}-${conflict.eventIds.join("-")}`}
-            className="flex gap-2 rounded-md bg-amber-50 px-2.5 py-2 text-mobile-caption pc:text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+            className="flex gap-2 rounded-control bg-warning-soft px-3 py-2 text-caption text-warning"
           >
-            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <TriangleAlert className="mt-1 h-4 w-4 shrink-0" />
             <span>{conflict.summary}</span>
           </div>
         ))}
@@ -113,7 +113,7 @@ export function CompetitionPlanImpactCard({
           {data.result.combinedImpact.strategySummary}
         </p>
         {data.status === "FALLBACK" ? (
-          <p className="text-mobile-caption pc:text-[11px] text-amber-700 dark:text-amber-300">
+          <p className="text-caption text-warning">
             {t("planImpact.fallback")}
           </p>
         ) : null}

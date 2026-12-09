@@ -93,7 +93,7 @@ const ColorHighlightButton = ({
   >
     <div className="flex items-center space-x-2">
       <div
-        className="rounded-sm border px-1 py-px font-medium"
+        className="rounded-control bg-muted px-1 py-px font-medium"
         style={isHighlight ? { backgroundColor: color } : { color }}
       >
         A
@@ -146,7 +146,7 @@ export const ColorHighlightToolbar = () => {
                 active={currentColor === color}
               >
                 <div className="flex items-center gap-2">
-                  <div className="rounded-sm border px-2" style={{ color }}>
+                  <div className="rounded-control bg-muted px-2" style={{ color }}>
                     A
                   </div>
                   <span>{tPalette(key)}</span>
@@ -167,7 +167,7 @@ export const ColorHighlightToolbar = () => {
               >
                 <div className="flex items-center gap-2">
                   <div
-                    className="rounded-sm border px-2"
+                    className="rounded-control bg-muted px-2"
                     style={{ backgroundColor: color }}
                   >
                     A
@@ -207,10 +207,10 @@ export const ColorHighlightToolbar = () => {
 
         <PopoverContent
           align="start"
-          className="w-56 border-border bg-popover p-1 text-popover-foreground"
+          className="w-56 bg-popover p-1 text-popover-foreground shadow-popover"
         >
           <ScrollArea className="max-h-80 overflow-y-auto pr-2">
-            <div className="mb-2.5 mt-2 px-2 text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="mb-3 mt-2 px-2 text-caption text-muted-foreground">
               {tCh("sectionTextColor")}
             </div>
             {PALETTE_ORDER.map((key) => (
@@ -225,7 +225,7 @@ export const ColorHighlightToolbar = () => {
 
             <Separator className="my-3" />
 
-            <div className="mb-2.5 w-full px-2 pr-3 text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="mb-3 w-full px-2 pr-3 text-caption text-muted-foreground">
               {tCh("sectionBackground")}
             </div>
             {PALETTE_ORDER.map((key) => (

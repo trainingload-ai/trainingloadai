@@ -34,7 +34,7 @@ export function ThirdPartyConnectionSummary({
   extra?: ReactNode;
 }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-lg border border-border/70 bg-muted/30 p-3 text-sm text-muted-foreground">
+    <div className="min-w-0 overflow-hidden rounded-surface bg-surface p-4 text-body text-muted-foreground">
       <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
         <div className="min-w-0 break-words">{account}</div>
         <div className="flex min-w-0 items-center">
@@ -64,9 +64,9 @@ export function ThirdPartyAuthorizationNotice({
   extra?: ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-border/70 bg-muted/20 p-3 text-sm">
+    <div className="rounded-surface bg-surface p-4 text-body">
       <div className="flex items-start gap-2">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+        <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-success" />
         <div className="min-w-0 space-y-1">
           <div className="break-words font-medium">{title}</div>
           <p className="break-words text-mobile-caption leading-5 text-muted-foreground pc:text-xs">
@@ -94,7 +94,7 @@ export function ThirdPartySyncOptions({
   return (
     <div
       className={cn(
-        "max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-border/70 bg-background [scrollbar-gutter:stable]",
+        "max-h-72 space-y-1 overflow-y-auto overscroll-contain rounded-surface bg-surface p-1 [scrollbar-gutter:stable]",
         className,
       )}
     >
@@ -102,20 +102,20 @@ export function ThirdPartySyncOptions({
         <label
           key={option.id}
           className={cn(
-            "flex min-w-0 items-start gap-2.5 px-3 py-2.5 text-sm text-muted-foreground transition-colors",
-            index > 0 && "border-t border-border/60",
+            "flex min-w-0 items-start gap-3 rounded-control px-3 py-3 text-body text-muted-foreground transition-colors hover:bg-muted",
+            index > 0 && "",
             option.disabled
               ? "cursor-not-allowed opacity-55"
               : "cursor-pointer hover:bg-muted/25",
           )}
         >
           <Checkbox
-            className="mt-0.5"
+            className="mt-1"
             checked={option.checked}
             onCheckedChange={(value) => option.onCheckedChange(value === true)}
             disabled={option.disabled}
           />
-          <span className="min-w-0 space-y-0.5">
+          <span className="min-w-0 space-y-1">
             <span className="block break-words font-medium text-foreground">
               {option.label}
             </span>

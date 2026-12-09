@@ -90,7 +90,7 @@ function ToolCard({
   const content = (
     <Card
       className={cn(
-        "h-full rounded-md border-border/70 bg-background/80 p-2 transition-colors",
+        "h-full rounded-card bg-card p-3 shadow-card transition-colors",
         href
           ? "hover:bg-neutral-50 dark:hover:bg-neutral-900"
           : "opacity-75",
@@ -103,7 +103,7 @@ function ToolCard({
             <span className="truncate">{title}</span>
           </span>
           {status === "soon" ? (
-            <Badge variant="secondary" className="shrink-0 rounded-md text-mobile-unit pc:text-[10px]">
+            <Badge variant="secondary" className="shrink-0 rounded-badge text-caption">
               {soonLabel}
             </Badge>
           ) : (
@@ -164,7 +164,7 @@ export default function AnalysisPage() {
             <p className="max-w-2xl text-sm text-muted-foreground">{t("description")}</p>
           </div>
           <div className="relative w-full md:w-72">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -197,7 +197,7 @@ export default function AnalysisPage() {
           </section>
         ))}
         {visibleGroups.length === 0 ? (
-          <div className="mt-5 rounded-md border border-dashed border-border/70 px-3 py-8 text-center text-sm text-muted-foreground">
+          <div className="mt-5 rounded-card bg-surface px-4 py-8 text-center text-body text-muted-foreground">
             {t("noResults")}
           </div>
         ) : null}

@@ -52,7 +52,7 @@ function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fiel
               key={field.key}
               type="button"
               onClick={() => onOpen(field)}
-              className="flex min-h-[50px] w-full items-center gap-3 border-b border-border/60 px-4 text-left last:border-0 active:bg-muted/65"
+              className="flex min-h-[50px] w-full items-center gap-3 px-4 text-left active:bg-muted/65"
             >
               <span className="min-w-0 flex-1 truncate text-mobile-subtitle">{field.label}</span>
               <span
@@ -176,7 +176,7 @@ export function MobileProfilePanel() {
       <div>
         <div className="space-y-4">
         <p className="px-1 text-mobile-caption text-muted-foreground">{labels.hint}</p>
-        <div className="grid h-9 grid-cols-4 rounded-lg bg-muted p-0.5 text-mobile-control">
+        <div className="grid h-9 grid-cols-4 rounded-control bg-muted p-1 text-mobile-control">
           {(["DEFAULT", "RUN", "CYCLING", "SWIM"] as SportTab[]).map((value) => (
             <button key={value} type="button" onClick={() => setSport(value)} className={cn("rounded-xs", sport === value && "bg-background font-medium shadow-sm")}>{t(`tabs.${value === "DEFAULT" ? "default" : value.toLowerCase()}`)}</button>
           ))}
@@ -205,7 +205,7 @@ export function MobileProfilePanel() {
                 {editing.options?.map((item) => {
                   const selected = editing.kind === "multi" ? multiDraft.includes(item.value) : draft === item.value;
                   return (
-                    <button key={item.value} type="button" onClick={() => editing.kind === "multi" ? setMultiDraft((current) => current.includes(item.value) ? current.filter((value) => value !== item.value) : [...current, item.value]) : setDraft(item.value)} className="flex min-h-[52px] w-full items-center gap-3 border-b border-border/60 px-4 text-left last:border-0">
+                    <button key={item.value} type="button" onClick={() => editing.kind === "multi" ? setMultiDraft((current) => current.includes(item.value) ? current.filter((value) => value !== item.value) : [...current, item.value]) : setDraft(item.value)} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left">
                       <span className="flex-1 text-mobile-subtitle">{item.label}</span>{selected ? <Check className="size-4 text-emerald-600" /> : <span className="size-4" />}
                     </button>
                   );

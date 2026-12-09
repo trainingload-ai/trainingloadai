@@ -285,7 +285,7 @@ export const PowerHistoryDialog = React.memo(function PowerHistoryDialog({
           font: "12px sans-serif",
           grid: {
             show: true,
-            stroke: cssVar("var(--border)"),
+            stroke: cssVar("var(--chart-grid)"),
             width: 1,
           },
           values: (self: uPlot, splits: number[]) =>
@@ -297,7 +297,7 @@ export const PowerHistoryDialog = React.memo(function PowerHistoryDialog({
           font: "12px sans-serif",
           grid: {
             show: true,
-            stroke: cssVar("var(--border)"),
+            stroke: cssVar("var(--chart-grid)"),
             width: 1,
             dash: [5, 5],
           },

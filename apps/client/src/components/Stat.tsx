@@ -27,7 +27,7 @@ const Stat = (props: StatProps) => {
   return (
     <div
       className={cn(
-        "flex flex-col border-r border-neutral-100 dark:border-neutral-600 last:border-r-0 text-nowrap",
+        "flex flex-col text-nowrap",
         //   selectedStat === id && "bg-neutral-850"
       )}
       // onClick={() => setSelectedStat(id)}

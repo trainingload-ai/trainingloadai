@@ -135,7 +135,7 @@ export function PowerChart({ times, sportType }: PowerChartProps) {
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             {lineTooltipSeriesItems.map((item) => {
               const watts = Number(uplotData[item.dataIndex]?.[idx] ?? 0);
               return (
@@ -144,16 +144,15 @@ export function PowerChart({ times, sportType }: PowerChartProps) {
                   className="[&>svg]:text-muted-foreground flex w-full flex-wrap items-center gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5"
                 >
                   <div
-                    className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                    className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                     style={
                       {
                         "--color-bg": item.color,
-                        "--color-border": item.color,
                       } as React.CSSProperties
                     }
                   />
                   <div className="flex flex-1 justify-between leading-none items-center">
-                    <div className="grid gap-1.5">
+                    <div className="grid gap-2">
                       <span className="text-muted-foreground">
                         {item.label ?? ""}
                       </span>
@@ -167,7 +166,7 @@ export function PowerChart({ times, sportType }: PowerChartProps) {
             })}
           </div>
           {(cp || ftp || wPrime) && (
-            <div className="mt-2 pt-2 border-t border-border grid gap-1">
+            <div className="mt-2 pt-2 grid gap-1">
               {cp && (
                 <div className="flex justify-between items-center text-mobile-caption pc:text-xs">
                   <span className="text-muted-foreground">CP</span>
@@ -291,7 +290,7 @@ export function PowerChart({ times, sportType }: PowerChartProps) {
     if (width <= 0 || height <= 0) return null;
 
     const axisStroke = cssVar("var(--muted-foreground)");
-    const gridStroke = cssVar("var(--border)");
+    const gridStroke = cssVar("var(--chart-grid)");
 
     const innerYAxisLabelsPlugin = createInnerYAxisLabelsPlugin({
       axisStroke,

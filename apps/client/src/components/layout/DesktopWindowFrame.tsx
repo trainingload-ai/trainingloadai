@@ -133,7 +133,7 @@ function DesktopTitleBar({
       }}
     >
       <nav
-        className="flex shrink-0 items-center gap-0.5"
+        className="flex shrink-0 items-center gap-1"
         style={interactive}
         aria-label={t("navigation")}
       >
@@ -152,7 +152,7 @@ function DesktopTitleBar({
             >
               <SidebarToggleIcon collapsed={collapsed} />
             </Button>
-            <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border/60" />
+            <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-track" />
           </>
         ) : null}
         <Button
@@ -186,7 +186,7 @@ function DesktopTitleBar({
       {workspace ? (
         <div
           id="workspace-toolbar-slot"
-          className="mx-2 flex min-w-0 flex-1 items-center gap-1.5"
+          className="mx-2 flex min-w-0 flex-1 items-center gap-2"
           style={interactive}
         />
       ) : null}

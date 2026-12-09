@@ -234,7 +234,7 @@ export function PaceChart({ times, sportType }: PaceChartProps) {
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             {tooltipSeriesItems.map((item) => {
               const speed = Number(uplotData[item.dataIndex]?.[idx] ?? 0);
               const paceText =
@@ -247,11 +247,10 @@ export function PaceChart({ times, sportType }: PaceChartProps) {
                   className="[&>svg]:text-muted-foreground flex w-full flex-wrap items-center gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5"
                 >
                   <div
-                    className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                    className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                     style={
                       {
                         "--color-bg": item.color,
-                        "--color-border": item.color,
                       } as React.CSSProperties
                     }
                   />
@@ -290,7 +289,7 @@ export function PaceChart({ times, sportType }: PaceChartProps) {
     rootClassName:
       "absolute z-10 pointer-events-none top-0 left-0 will-change-transform",
     contentClassName:
-      "border-border/50 bg-background grid min-w-32 items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-mobile-caption pc:text-xs shadow-xl",
+      "bg-popover grid min-w-32 items-start gap-2 rounded-popover px-3 py-2 text-caption text-popover-foreground shadow-popover",
   });
 
   const uplotPlugins = useMemo(
@@ -304,7 +303,7 @@ export function PaceChart({ times, sportType }: PaceChartProps) {
     if (width <= 0 || height <= 0) return null;
 
     const axisStroke = cssVar("var(--muted-foreground)");
-    const gridStroke = cssVar("var(--border)");
+    const gridStroke = cssVar("var(--chart-grid)");
 
     const innerYAxisLabelsPlugin = createInnerYAxisLabelsPlugin({
       axisStroke,
@@ -380,7 +379,7 @@ export function PaceChart({ times, sportType }: PaceChartProps) {
     <div className={cn(isMobile ? "max-w-[92vw] overflow-x-auto" : undefined)}>
       <div className="flex items-center gap-4 whitespace-nowrap text-mobile-caption pc:text-xs">
         {legendItems.map((item) => (
-          <div key={item.key} className="flex items-center gap-1.5">
+          <div key={item.key} className="flex items-center gap-2">
             <div
               className="h-2 w-2 shrink-0 rounded-micro"
               style={{ backgroundColor: item.color }}

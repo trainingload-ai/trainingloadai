@@ -48,9 +48,9 @@ export function ZoneEditorTable({
   zones: ZoneRow[];
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border bg-background">
+    <div className="overflow-x-auto rounded-card bg-card shadow-card">
       <div className="min-w-[560px]">
-        <div className="grid grid-cols-12 gap-2 sm:gap-4 items-center border-b bg-background px-2 sm:px-4 py-3 text-mobile-caption pc:text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+        <div className="grid grid-cols-12 gap-2 sm:gap-4 items-center bg-surface px-2 sm:px-4 py-3 text-caption font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           <div className="col-span-1 text-center">{t("columns.order")}</div>
           <div className={isCustom ? "col-span-3" : "col-span-2"}>
             {t("columns.name")}
@@ -80,7 +80,7 @@ export function ZoneEditorTable({
             items={zones.map((zone) => zone.id!)}
             strategy={verticalListSortingStrategy}
           >
-            <div className="divide-y">
+            <div className="space-y-1 p-1">
               {zones.map((zone, index) => (
                 <ZoneEditorSortableRow
                   key={zone.id}

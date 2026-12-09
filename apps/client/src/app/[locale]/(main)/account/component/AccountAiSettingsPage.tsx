@@ -35,7 +35,7 @@ export function AccountAiSettingsPage() {
             <ArrowLeft aria-hidden="true" />
           </Link>
         </Button>
-        <div className="min-w-0 pt-0.5">
+        <div className="min-w-0 pt-1">
           <h1 className="text-lg font-semibold">{title}</h1>
           <p className="mt-1 max-w-2xl text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
             {description}
@@ -44,7 +44,7 @@ export function AccountAiSettingsPage() {
       </header>
 
       {selfHostAi.isResolving ? (
-        <div className="space-y-3 rounded-md border border-border bg-muted/20 px-3 py-3">
+        <div className="space-y-3 rounded-surface bg-surface px-4 py-4">
           <Skeleton className="h-4 w-40" />
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />

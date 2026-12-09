@@ -129,7 +129,7 @@ export function MobilePullToRefresh({
           >
             {refreshing ? (
               <LoaderCircle
-                className="mr-1.5 size-3.5 animate-spin text-emerald-600 dark:text-emerald-400"
+                className="mr-2 size-3.5 animate-spin text-brand"
                 aria-hidden="true"
               />
             ) : null}

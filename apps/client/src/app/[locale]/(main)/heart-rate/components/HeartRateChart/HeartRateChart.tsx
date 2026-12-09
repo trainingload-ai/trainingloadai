@@ -143,7 +143,7 @@ export function HeartRateChart({ times, sportType }: HeartRateChartProps) {
       const content = (
         <>
           <div className="font-semibold mb-1">{durationLabel}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             {durationCurveData.map((item, i) => {
               const val = item[durationLabel];
               if (val == null) return null;
@@ -162,7 +162,7 @@ export function HeartRateChart({ times, sportType }: HeartRateChartProps) {
             })}
           </div>
           {(lthr || maxHeartRate) && (
-            <div className="mt-2 pt-2 border-t border-border grid gap-1">
+            <div className="mt-2 pt-2 grid gap-1">
               {maxHeartRate && (
                 <div className="flex justify-between items-center text-mobile-caption pc:text-xs">
                   <span className="text-muted-foreground">{t("maxHr")}</span>
@@ -252,7 +252,7 @@ export function HeartRateChart({ times, sportType }: HeartRateChartProps) {
 
   const options = useMemo(() => {
     const axisStroke = cssVar("var(--muted-foreground)");
-    const gridStroke = cssVar("var(--border)");
+    const gridStroke = cssVar("var(--chart-grid)");
 
     const innerYAxisLabelsPlugin = createInnerYAxisLabelsPlugin({
       axisStroke,
@@ -333,7 +333,7 @@ export function HeartRateChart({ times, sportType }: HeartRateChartProps) {
     <div className={cn(isMobile ? "max-w-[92vw] overflow-x-auto" : undefined)}>
       <div className="flex items-center gap-4 whitespace-nowrap text-mobile-caption pc:text-xs">
         {legendItems.map((item) => (
-          <div key={item.key} className="flex items-center gap-1.5">
+          <div key={item.key} className="flex items-center gap-2">
             <div
               className="h-2 w-2 shrink-0 rounded-micro"
               style={{ backgroundColor: item.color }}

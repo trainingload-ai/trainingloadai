@@ -25,7 +25,7 @@ const toneStyles: Record<
   }
 > = {
   success: {
-    row: "border-[hsl(var(--emerald-500)/0.2)] bg-[hsl(var(--emerald-50)/0.8)] hover:bg-[hsl(var(--emerald-50))] dark:border-[hsl(var(--emerald-400)/0.25)] dark:bg-[hsl(var(--emerald-400)/0.1)] dark:hover:bg-[hsl(var(--emerald-400)/0.15)]",
+    row: "bg-success-soft hover:bg-success/15",
     iconWrap:
       "bg-[hsl(var(--emerald-500)/0.1)] text-[hsl(var(--emerald-700))] dark:text-[hsl(var(--emerald-300))]",
     icon: "text-[hsl(var(--emerald-700))] dark:text-[hsl(var(--emerald-300))]",
@@ -33,7 +33,7 @@ const toneStyles: Record<
     Icon: CheckCircle2,
   },
   warning: {
-    row: "border-[hsl(var(--amber-500)/0.25)] bg-[hsl(var(--amber-50)/0.85)] hover:bg-[hsl(var(--amber-50))] dark:border-[hsl(var(--amber-400)/0.25)] dark:bg-[hsl(var(--amber-400)/0.1)] dark:hover:bg-[hsl(var(--amber-400)/0.15)]",
+    row: "bg-warning-soft hover:bg-warning/15",
     iconWrap:
       "bg-[hsl(var(--amber-500)/0.12)] text-[hsl(var(--amber-700))] dark:text-[hsl(var(--amber-300))]",
     icon: "text-[hsl(var(--amber-700))] dark:text-[hsl(var(--amber-300))]",
@@ -41,7 +41,7 @@ const toneStyles: Record<
     Icon: AlertTriangle,
   },
   insight: {
-    row: "border-[hsl(var(--sky-500)/0.2)] bg-[hsl(var(--sky-50)/0.8)] hover:bg-[hsl(var(--sky-50))] dark:border-[hsl(var(--sky-400)/0.25)] dark:bg-[hsl(var(--sky-400)/0.1)] dark:hover:bg-[hsl(var(--sky-400)/0.15)]",
+    row: "bg-info-soft hover:bg-info/15",
     iconWrap:
       "bg-[hsl(var(--sky-500)/0.1)] text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]",
     icon: "text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]",
@@ -49,7 +49,7 @@ const toneStyles: Record<
     Icon: Sparkles,
   },
   neutral: {
-    row: "border-neutral-200/70 bg-white/75 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/7",
+    row: "bg-card shadow-card hover:bg-muted/60",
     iconWrap: "bg-neutral-500/10 text-neutral-700 dark:text-neutral-300",
     icon: "text-neutral-700 dark:text-neutral-300",
     chip: "bg-neutral-500/10 text-neutral-700 dark:bg-white/10 dark:text-neutral-300",
@@ -79,7 +79,7 @@ export function NotificationUnreadDot({ show }: { show: boolean }) {
   if (!show) return null;
   return (
     <span
-      className="pointer-events-none absolute -end-0.5 -top-0.5 size-2 rounded-full bg-brand ring-1 ring-background"
+      className="pointer-events-none absolute -end-1 -top-1 size-2 rounded-full bg-brand ring-1 ring-background"
       aria-hidden
     />
   );
@@ -113,14 +113,14 @@ export function NotificationListRow({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative w-full rounded-lg border px-3 py-3 text-left transition-colors",
+        "group relative w-full rounded-card px-4 py-3 text-left transition-colors",
         isUnread ? tone.row : toneStyles.neutral.row,
       )}
     >
       <div className="flex items-start gap-3">
         <span
           className={cn(
-            "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+            "mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-control",
             isUnread ? tone.iconWrap : toneStyles.neutral.iconWrap,
           )}
           aria-hidden
@@ -137,7 +137,7 @@ export function NotificationListRow({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-mobile-caption pc:text-[11px] font-medium uppercase text-muted-foreground">
+                <span className="truncate text-caption font-medium uppercase text-muted-foreground">
                   {display.eyebrow}
                 </span>
                 {isUnread ? (
@@ -146,7 +146,7 @@ export function NotificationListRow({
               </div>
               <div
                 className={cn(
-                  "mt-0.5 line-clamp-2 text-sm leading-snug",
+                  "mt-1 line-clamp-2 text-body leading-snug",
                   isUnread ? "font-semibold" : "font-medium",
                 )}
               >
@@ -154,13 +154,13 @@ export function NotificationListRow({
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
-              <span className="whitespace-nowrap text-mobile-caption pc:text-[11px] text-muted-foreground">
+              <span className="whitespace-nowrap text-caption text-muted-foreground">
                 {time}
               </span>
               {isUnread ? (
                 <Badge
                   variant="secondary"
-                  className="hidden rounded-full bg-[hsl(var(--emerald-500)/0.1)] px-1.5 py-0 text-mobile-unit pc:text-[10px] text-[hsl(var(--emerald-700))] dark:bg-[hsl(var(--emerald-500)/0.15)] dark:text-[hsl(var(--emerald-300))] sm:inline-flex"
+                  className="hidden rounded-badge bg-brand-soft px-2 py-0 text-caption text-brand-text sm:inline-flex"
                 >
                   {unreadLabel}
                 </Badge>
@@ -169,18 +169,18 @@ export function NotificationListRow({
           </div>
 
           {preview ? (
-            <div className="mt-1.5 line-clamp-2 text-mobile-caption pc:text-xs leading-relaxed text-muted-foreground">
+            <div className="mt-2 line-clamp-2 text-caption leading-relaxed text-muted-foreground">
               {preview}
             </div>
           ) : null}
 
           {display.summary.length ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-2">
               {display.summary.map((summary) => (
                 <span
                   key={`${summary.label}:${summary.value}`}
                   className={cn(
-                    "inline-flex h-6 items-center gap-1 rounded-md px-2 text-mobile-caption pc:text-[11px] font-medium",
+                    "inline-flex h-6 items-center gap-1 rounded-badge px-2 text-caption font-medium",
                     toneStyles[summary.tone ?? "neutral"].chip,
                   )}
                 >

@@ -93,7 +93,7 @@ export function MobileNavigationHeader() {
         >
           <Bell className="h-5 w-5" />
           {count > 0 ? (
-            <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[9px] font-semibold text-white ring-2 ring-background">
+            <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-badge bg-destructive px-1 text-caption font-semibold text-destructive-foreground ring-2 ring-background">
               {count > 9 ? "9+" : count}
             </span>
           ) : null}

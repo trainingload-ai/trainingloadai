@@ -232,7 +232,7 @@ export function ZoneEditorToolbar({
           )}
 
           {userZoneBenchmark && userZoneBenchmark !== selectedBenchmark && (
-            <div className="flex-shrink-0 flex items-center gap-1.5 text-mobile-caption pc:text-xs text-amber-600 px-2 py-1.5 rounded-md animate-in fade-in slide-in-from-left-2">
+            <div className="flex-shrink-0 flex items-center gap-2 text-caption text-warning px-2 py-2 rounded-control animate-in fade-in slide-in-from-left-2">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span className="font-medium">
                 {t("currentUsed", {

@@ -76,9 +76,9 @@ const ZONE_WIDTHS = [24, 62, 44, 28, 16, 12];
 function SummaryStripSkeleton({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1.5">
+    <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="flex items-center gap-1.5">
+        <div key={i} className="flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-foreground/15" />
           <span className="h-2.5 w-8 rounded-full bg-foreground/[0.06]" />
           <span className="h-3 w-10 rounded-full bg-foreground/[0.10]" />
@@ -96,7 +96,7 @@ function GridlinesWithInnerTicks() {
     >
       {[0, 1, 2].map((idx) => (
         <div key={idx} className="relative flex items-center">
-          <span className="mb-2.5 h-2 w-6 rounded-full bg-foreground/[0.07]" />
+          <span className="mb-3 h-2 w-6 rounded-full bg-foreground/[0.07]" />
           <span className="absolute inset-x-0 bottom-0 h-px bg-foreground/[0.05]" />
         </div>
       ))}
@@ -137,7 +137,7 @@ export function ChartSkeleton({
       <div
         aria-busy="true"
         className={cn(
-          "flex h-full min-h-0 flex-1 animate-pulse flex-col overflow-hidden border-t border-border/50",
+          "flex h-full min-h-0 flex-1 animate-pulse flex-col overflow-hidden",
           className,
         )}
       >
@@ -152,7 +152,7 @@ export function ChartSkeleton({
             return (
               <div
                 key={i}
-                className="grid min-h-0 flex-1 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_56px] items-center border-t border-border/40 bg-card/40 px-2 py-0.5"
+                className="grid min-h-0 flex-1 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_56px] items-center odd:bg-surface/60 px-2 py-1"
               >
                 <div className="flex items-center gap-2 pr-2">
                   <span className="h-2 w-2 shrink-0 rounded-[1px] bg-foreground/[0.12]" />
@@ -187,7 +187,7 @@ export function ChartSkeleton({
         <SummaryStripSkeleton count={summaryCount} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <GridlinesWithInnerTicks />
-          <div className="relative z-[1] flex min-h-0 flex-1 items-end gap-1.5 px-1 pt-5 pb-1">
+          <div className="relative z-[1] flex min-h-0 flex-1 items-end gap-2 px-1 pt-5 pb-1">
             {BAR_HEIGHTS.map((pct, i) => (
               <div
                 key={i}

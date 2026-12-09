@@ -112,7 +112,7 @@ export function AccountDataExportSection({
     <section className="rounded-surface bg-muted/45 p-4 pc:p-3">
       {showHeader ? (
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 rounded-md bg-primary/10 p-2 text-primary">
+          <div className="mt-1 rounded-control bg-muted p-2 text-foreground">
             <Archive className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -125,7 +125,7 @@ export function AccountDataExportSection({
       ) : null}
 
       <div className={`${showHeader ? "mt-4 " : ""}grid gap-3 sm:grid-cols-2`}>
-        <label className="space-y-1.5 text-sm">
+        <label className="space-y-2 text-body">
           <span className="font-medium">{t("modeLabel")}</span>
           <Select
             value={mode}
@@ -154,7 +154,7 @@ export function AccountDataExportSection({
           </span>
         </label>
 
-        <label className="space-y-1.5 text-sm">
+        <label className="space-y-2 text-body">
           <span className="font-medium">{t("privacyLabel")}</span>
           <Select
             value={locationPrivacy}
@@ -181,9 +181,9 @@ export function AccountDataExportSection({
         </label>
       </div>
 
-      <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm">
+      <label className="mt-4 flex cursor-pointer items-start gap-3 text-body">
         <Checkbox
-          className="mt-0.5"
+          className="mt-1"
           disabled={mode === "AI_ANALYSIS"}
           checked={includeOriginalFiles}
           onCheckedChange={(value) => {
@@ -194,7 +194,7 @@ export function AccountDataExportSection({
         />
         <span>
           <span className="font-medium">{t("includeOriginals")}</span>
-          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+          <span className="mt-1 block text-caption leading-relaxed text-muted-foreground">
             {t("includeOriginalsHint")}
           </span>
         </span>
@@ -230,7 +230,7 @@ export function AccountDataExportSection({
         </Button>
       </div>
 
-      <div className="mt-4 rounded-md border border-border/60 bg-muted/20 p-3">
+      <div className="mt-4 rounded-surface bg-surface p-4">
         {query.isLoading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -311,7 +311,7 @@ export function AccountDataExportSection({
       </div>
 
       <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <ShieldCheck className="mt-1 h-4 w-4 shrink-0" />
         <span>{t("boundary")}</span>
       </div>
     </section>

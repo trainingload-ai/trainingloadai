@@ -46,7 +46,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   const aiAvailable = runtimeCapabilityAvailable(useRuntimeCapability("ai"));
   const tabs = aiAvailable ? TABS : TABS.filter((tab) => tab.id !== "coach");
   return (
-    <div className="z-40 shrink-0 border-t border-border/70 bg-background pb-safe tablet:hidden">
+    <div className="z-40 shrink-0 bg-background pb-safe shadow-card tablet:hidden">
       <nav
         aria-label={t("navigationLabel")}
         className="mx-auto grid h-14 max-w-xl px-safe"
@@ -63,7 +63,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
               prefetch={false}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 text-mobile-unit font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "relative flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 active
                   ? "text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -80,7 +80,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
                   className={cn("h-[21px] w-[21px]", active && "stroke-[2.4]")}
                 />
                 {id === "me" && count > 0 ? (
-                  <span className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-semibold text-white ring-2 ring-background">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-badge bg-destructive px-1 text-caption font-semibold text-destructive-foreground ring-2 ring-background">
                     {count > 9 ? "9+" : count}
                   </span>
                 ) : null}

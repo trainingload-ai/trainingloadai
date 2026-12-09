@@ -128,29 +128,29 @@ function ProfileTable({
         <div className={isMobile ? "overflow-hidden" : "overflow-x-auto"}>
           {isMobile ? (
             <table className="w-full table-fixed border-separate border-spacing-y-1 caption-bottom text-sm">
-              <TableHeader className="[&_tr]:border-b-0">
+              <TableHeader>
                 <TableRow>
-                  <TableHead className="w-24 px-1 text-mobile-caption pc:text-[11px] text-muted-foreground">
+                  <TableHead className="w-24 px-1 text-caption text-muted-foreground">
                     {t("table.level")}
                   </TableHead>
-                  <TableHead className="px-1 text-mobile-caption pc:text-[11px] text-center text-muted-foreground">
+                  <TableHead className="px-1 text-caption text-center text-muted-foreground">
                     5s
                   </TableHead>
-                  <TableHead className="px-1 text-mobile-caption pc:text-[11px] text-center text-muted-foreground">
+                  <TableHead className="px-1 text-caption text-center text-muted-foreground">
                     1m
                   </TableHead>
-                  <TableHead className="px-1 text-mobile-caption pc:text-[11px] text-center text-muted-foreground">
+                  <TableHead className="px-1 text-caption text-center text-muted-foreground">
                     5m
                   </TableHead>
-                  <TableHead className="px-1 text-mobile-caption pc:text-[11px] text-center text-muted-foreground">
+                  <TableHead className="px-1 text-caption text-center text-muted-foreground">
                     FTP
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {grid.map((row, i) => (
-                  <TableRow key={i} className="border-b-0">
-                    <TableCell className="px-1 py-2 text-mobile-caption pc:text-[11px] leading-tight whitespace-normal">
+                  <TableRow key={i}>
+                    <TableCell className="px-1 py-2 text-caption leading-tight whitespace-normal">
                       <span className="line-clamp-2">{rowLabels[i]}</span>
                     </TableCell>
                     {(["5s", "1m", "5m", "FTP"] as DurationKey[]).map((k) => {
@@ -164,7 +164,7 @@ function ProfileTable({
                       );
                       return (
                         <TableCell key={k} className="relative px-1 py-2">
-                          <div className="text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+                          <div className="text-center text-caption text-muted-foreground">
                             {row[k].toFixed(2)}
                           </div>
                           {active && Number.isFinite(value as number) ? (
@@ -335,7 +335,7 @@ export function PowerProfile({
 
   const missingOverlay = missingReason ? (
     <div className="absolute inset-0 z-40 flex items-center justify-center rounded-md bg-background/70 backdrop-blur-sm">
-      <div className="mx-4 max-w-md rounded-md border bg-background/95 px-4 py-3">
+      <div className="mx-4 max-w-md rounded-popover bg-popover px-4 py-3 shadow-popover">
         <div className="text-sm font-medium">{t("missing.title")}</div>
         <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
           {missingReason === "missingWeight"

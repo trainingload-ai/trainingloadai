@@ -82,9 +82,8 @@ export function ReviewPeriodComparisonChart({
       >
         <CartesianGrid
           horizontal={false}
-          stroke="var(--border)"
+          stroke="var(--chart-grid)"
           strokeDasharray="3 3"
-          strokeOpacity={0.6}
         />
         <XAxis
           type="number"

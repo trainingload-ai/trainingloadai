@@ -26,7 +26,7 @@ function MobileAccountField({
   return (
     <label
       className={`flex min-h-[52px] items-center gap-3 bg-card px-4 ${
-        last ? "" : "border-b border-border/60"
+        last ? "" : ""
       }`}
     >
       <span className="w-[92px] shrink-0 text-mobile-subtitle text-foreground/80">
@@ -103,7 +103,7 @@ export function MobileNicknamePanel({ onSaved }: { onSaved: () => void }) {
 
   return (
     <div className="flex min-h-[68dvh] flex-col justify-between gap-5 pb-3">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="overflow-hidden rounded-surface bg-card">
           <MobileAccountField
             label={t("name.label")}

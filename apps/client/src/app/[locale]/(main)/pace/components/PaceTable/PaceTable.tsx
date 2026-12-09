@@ -64,7 +64,7 @@ export function PaceTable({ times = [], sportType = "all" }: PaceTableProps) {
     // sportType=all 时本就不会 enabled 发请求，这里也直接提示无数据即可
     if (sportType === "all") {
       return (
-        <div className="rounded-md border p-3 text-sm text-muted-foreground">
+        <div className="rounded-surface bg-surface p-4 text-body text-muted-foreground">
           {tPaceChart("noData") ?? "暂无数据"}
         </div>
       );
@@ -87,7 +87,7 @@ export function PaceTable({ times = [], sportType = "all" }: PaceTableProps) {
           const hasBest = Number.isFinite(best) && best > 0 && best < Infinity;
 
           return (
-            <Card key={key} className="overflow-hidden rounded-surface border-0 bg-neutral-100 dark:bg-muted/45">
+            <Card key={key} className="overflow-hidden rounded-card bg-card shadow-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1">
                 <CardTitle className="text-sm font-medium">{label}</CardTitle>
               </CardHeader>
@@ -147,7 +147,7 @@ export function PaceTable({ times = [], sportType = "all" }: PaceTableProps) {
   }
 
   return (
-    <div className="overflow-x-auto overflow-hidden rounded-md border relative bg-neutral-100 dark:bg-muted/45">
+    <div className="overflow-x-auto overflow-hidden rounded-card relative bg-card shadow-card">
       {isLoading && <CardLoader />}
       <Table>
         <TableHeader>

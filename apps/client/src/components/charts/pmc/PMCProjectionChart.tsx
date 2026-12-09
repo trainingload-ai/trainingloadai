@@ -362,7 +362,7 @@ export default function PMCProjectionChart({
               }}
               size="sm"
               spacing={0.5}
-              className="bg-muted p-0.5"
+              className="bg-muted p-1"
               aria-label={t("metricSwitch")}
               data-testid="pmc-metric-switch"
             >
@@ -383,20 +383,20 @@ export default function PMCProjectionChart({
         {!compact ? (
           <span className="flex items-center gap-2">
             <span
-              className="w-4 border-t-2"
+              className="h-[2px] w-4 rounded-full"
               style={{
-                borderColor: color(PMC_METRIC_TOKENS[focus]),
+                backgroundColor: color(PMC_METRIC_TOKENS[focus]),
               }}
             />
             {t(`metrics.${focus}`)}
           </span>
         ) : null}
         <span className="ml-auto flex items-center gap-2">
-          <span className="w-4 border-t border-current" />
+          <span className="h-px w-4 bg-current" />
           {t("actual")}
         </span>
         <span className="flex items-center gap-2">
-          <span className="w-4 border-t border-dashed border-current" />
+          <span className="h-px w-4 bg-[repeating-linear-gradient(90deg,currentColor_0_3px,transparent_3px_6px)]" />
           {t("projected")}
         </span>
       </div>
@@ -497,16 +497,16 @@ export default function PMCProjectionChart({
         </div>
         {showLoad ? (
           <>
-            <div className="mx-4 mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/70 pt-2 text-xs">
+            <div className="mx-4 mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-2 text-caption">
               <p className="font-medium">{t("load")}</p>
               <div className="flex items-center gap-3 text-muted-foreground">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <span className="size-2 rounded-xs bg-load pc:h-0.5 pc:w-3" aria-hidden />
                   {t("actual")}
                 </span>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <span
-                    className="size-2 rounded-xs border border-load bg-load/12 pc:bg-[repeating-linear-gradient(135deg,transparent_0_2px,var(--load)_2px_3px,transparent_3px_5px)] pc:opacity-50"
+                    className="size-2 rounded-xs bg-load/25 pc:bg-[repeating-linear-gradient(135deg,transparent_0_2px,var(--load)_2px_3px,transparent_3px_5px)] pc:opacity-50"
                     aria-hidden
                   />
                   {t("projected")}
@@ -531,7 +531,7 @@ export default function PMCProjectionChart({
         ) : null}
         {tooltipVisible && selected ? (
           <div
-            className="pointer-events-none absolute right-3 top-10 z-10 grid min-w-40 gap-1.5 rounded-md border border-border/50 bg-background px-3 py-2 text-xs shadow-md"
+            className="pointer-events-none absolute right-3 top-10 z-10 grid min-w-40 gap-2 rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover"
             data-testid="pmc-chart-tooltip"
             role="status"
             aria-live="polite"
@@ -541,7 +541,7 @@ export default function PMCProjectionChart({
               {selected.basis === "ACTUAL" ? t("actual") : t("projected")}
             </p>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-1 tabular-nums">
-              <dt className="flex items-center gap-1.5">
+              <dt className="flex items-center gap-2">
                 <span
                   className="h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: color("--sky-500") }}
@@ -550,7 +550,7 @@ export default function PMCProjectionChart({
                 {t("metricNames.ctl")}
               </dt>
               <dd className="text-right">{number(selected.ctl)}</dd>
-              <dt className="flex items-center gap-1.5">
+              <dt className="flex items-center gap-2">
                 <span
                   className="h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: color("--violet-500") }}

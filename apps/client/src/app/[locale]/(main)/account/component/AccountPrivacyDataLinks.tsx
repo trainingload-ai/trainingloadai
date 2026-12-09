@@ -53,7 +53,7 @@ function SettingsLink({
             </span>
           ) : null}
         </span>
-        <span className="mt-0.5 block text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
+        <span className="mt-1 block text-caption leading-relaxed text-muted-foreground">
           {description}
         </span>
       </span>
@@ -93,7 +93,7 @@ export function AccountPrivacyDataLinks() {
         </div>
       </header>
       <nav
-        className="divide-y divide-border/70 overflow-hidden rounded-surface bg-neutral-100 dark:bg-muted/45"
+        className="space-y-1 overflow-hidden rounded-surface bg-surface p-1"
         aria-label={t("title")}
       >
         <SettingsLink

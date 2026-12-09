@@ -65,7 +65,7 @@ export function HeartRateTable({
           const hasMax = Number.isFinite(max) && max > 0;
 
           return (
-            <Card key={seg.key} className="overflow-hidden rounded-surface border-0 bg-neutral-100 dark:bg-muted/45">
+            <Card key={seg.key} className="overflow-hidden rounded-card bg-card shadow-card">
               <CardHeader className="space-y-0 p-3 pb-1">
                 <CardTitle className="text-sm font-medium">{seg.label}</CardTitle>
               </CardHeader>
@@ -121,7 +121,7 @@ export function HeartRateTable({
   }
 
   return (
-    <div className="overflow-x-auto overflow-hidden rounded-md border relative bg-neutral-100 dark:bg-muted/45">
+    <div className="overflow-x-auto overflow-hidden rounded-card relative bg-card shadow-card">
       {isLoading && <CardLoader />}
       <Table>
         <TableHeader>

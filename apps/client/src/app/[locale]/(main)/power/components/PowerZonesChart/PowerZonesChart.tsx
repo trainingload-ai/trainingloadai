@@ -204,7 +204,7 @@ export function PowerZonesChart({
                 });
 
               return (
-                <div className="rounded-md border bg-background p-3 shadow-md">
+                <div className="rounded-popover bg-popover p-3 shadow-popover">
                   <div className="mb-2 text-sm font-medium">
                     {String(label)}
                   </div>

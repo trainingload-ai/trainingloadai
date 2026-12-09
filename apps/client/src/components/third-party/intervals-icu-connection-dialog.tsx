@@ -406,7 +406,7 @@ export function IntervalsIcuConnectionDialog({
           </AdaptiveDialogHeader>
           <div className="min-w-0 space-y-4">
             {connected ? (
-              <div className="min-w-0 overflow-hidden rounded-md border border-border/70 bg-muted/35 p-3 text-sm text-muted-foreground">
+              <div className="min-w-0 overflow-hidden rounded-surface bg-surface p-4 text-body text-muted-foreground">
                 <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="min-w-0 break-words">
@@ -414,7 +414,7 @@ export function IntervalsIcuConnectionDialog({
                     </span>
                     <Badge
                       variant="outline"
-                      className="shrink-0 px-2 py-0.5 text-mobile-unit pc:text-[10px]"
+                      className="shrink-0 px-2 py-1 text-caption"
                     >
                       {status.authType === "oauth"
                         ? t("intervalsIcu.oauthAuthMode")
@@ -489,9 +489,9 @@ export function IntervalsIcuConnectionDialog({
                 </TabsList>
                 <TabsContent value="oauth" className="space-y-2">
                   {!viewingCurrentAuthMode ? (
-                    <div className="rounded-md border border-border/70 bg-muted/25 p-3 text-sm">
+                    <div className="rounded-surface bg-surface p-4 text-body">
                       <div className="flex items-start gap-2">
-                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-success" />
                         <div className="min-w-0 space-y-1">
                           <div className="break-words font-medium">
                             {t("intervalsIcu.oauthTitle")}

@@ -84,7 +84,7 @@ export function UserProfileLoadSourcesField({
           </AdaptiveDialogTitle>
           <div className="text-sm text-muted-foreground">{description}</div>
         </AdaptiveDialogHeader>
-        <div className="rounded-md border bg-muted/25 p-2">
+        <div className="rounded-surface bg-surface p-2">
           <Command>
             <CommandList>
               <CommandGroup>
@@ -110,7 +110,7 @@ export function UserProfileLoadSourcesField({
                     >
                       <span
                         className={cn(
-                          "mr-2 inline-flex h-6 w-6 items-center justify-center rounded-md border text-mobile-caption pc:text-xs tabular-nums",
+                          "mr-2 inline-flex h-6 w-6 items-center justify-center rounded-control bg-muted text-caption tabular-nums",
                           selected ? "opacity-100" : "opacity-0",
                         )}
                       >

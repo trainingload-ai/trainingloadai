@@ -127,7 +127,7 @@ function HealthRangeTabs({
             key={days}
             value={days}
             disabled={disabled}
-            className="h-6 px-1.5 text-mobile-unit pc:text-[10px] md:px-2 md:text-mobile-caption"
+            className="h-6 px-2 text-caption"
           >
             {days === "latest" ? copy.latest : copy.rangeDays(Number(days))}
           </TabsTrigger>
@@ -245,7 +245,7 @@ export function HealthMetricCard({
           <>
             <span>{copy.sleep}</span>
             <span
-              className={`ml-1.5 font-mono font-semibold tabular-nums text-foreground ${compactOnly}`}
+              className={`ml-2 font-mono font-semibold tabular-nums text-foreground ${compactOnly}`}
             >
               {value}
             </span>
@@ -279,11 +279,11 @@ export function HealthMetricCard({
         <div className="flex h-full min-h-0 flex-col">
           {!showsLatestValueSummary ? (
             <div
-              className={`${isLatestSleep ? (span === 1 ? "hidden" : "hidden @[34rem]/sleep:flex") : "flex"} min-h-9 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-2.5 py-1.5`}
+              className={`${isLatestSleep ? (span === 1 ? "hidden" : "hidden @[34rem]/sleep:flex") : "flex"} min-h-9 shrink-0 items-center justify-between gap-3 px-3 py-2`}
             >
-              <div className="flex min-w-0 items-baseline gap-1.5">
+              <div className="flex min-w-0 items-baseline gap-2">
                 {card.key === "sleep" || !isLatest ? (
-                  <span className="shrink-0 text-mobile-unit text-muted-foreground pc:text-[10px]">
+                  <span className="shrink-0 text-caption text-muted-foreground">
                     {card.key !== "sleep"
                       ? copy.average
                       : period.sleepValueKind === "timeInBed"
@@ -300,12 +300,12 @@ export function HealthMetricCard({
                   {value}
                 </span>
                 {card.key !== "sleep" && card.latestUnit ? (
-                  <span className="shrink-0 text-mobile-unit text-muted-foreground pc:text-[10px]">
+                  <span className="shrink-0 text-caption text-muted-foreground">
                     {card.latestUnit}
                   </span>
                 ) : null}
               </div>
-              <div className="flex max-w-[55%] shrink-0 items-center gap-1 text-right text-mobile-unit text-muted-foreground pc:text-[10px]">
+              <div className="flex max-w-[55%] shrink-0 items-center gap-1 text-right text-caption text-muted-foreground">
                 {isLatest && recentDate ? (
                   <>
                     <span className="truncate">
@@ -331,7 +331,7 @@ export function HealthMetricCard({
             </div>
           ) : null}
           {sleepSummary ? (
-            <div className="flex shrink-0 items-center justify-between gap-2 px-2.5 py-1 text-mobile-unit text-muted-foreground pc:text-[10px]">
+            <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-1 text-caption text-muted-foreground">
               <p className="min-w-0 truncate">
                 {t("sleepRole.MAIN")}{" "}
                 {formatHealthCardValue(

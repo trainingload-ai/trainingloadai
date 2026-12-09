@@ -84,7 +84,7 @@ export function StrengthLibraryFilterControls({
             desktopLayout === "toolbar" && "pc:w-80 pc:grid-cols-2",
           )}
         >
-          <Field className="min-w-0 gap-1.5">
+          <Field className="min-w-0 gap-2">
             <FieldLabel htmlFor={`${id}-body`}>{t("bodyPart")}</FieldLabel>
             <Select
               name="exerciseBodyPart"
@@ -117,7 +117,7 @@ export function StrengthLibraryFilterControls({
               </SelectContent>
             </Select>
           </Field>
-          <Field className="min-w-0 gap-1.5">
+          <Field className="min-w-0 gap-2">
             <FieldLabel htmlFor={`${id}-equipment`}>
               {t("equipmentLabel")}
             </FieldLabel>

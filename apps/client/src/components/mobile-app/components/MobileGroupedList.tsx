@@ -55,7 +55,7 @@ function RowContent({
       <span className="min-w-0 flex-1">
         <span className="block text-mobile-subtitle">{label}</span>
         {detail ? (
-          <span className="mt-0.5 block text-mobile-caption text-muted-foreground">
+          <span className="mt-1 block text-mobile-caption text-muted-foreground">
             {detail}
           </span>
         ) : null}
@@ -76,7 +76,7 @@ function RowContent({
 }
 
 const rowClassName =
-  "flex min-h-12 w-full items-center gap-3 border-b border-border/60 px-4 py-2 text-left last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  "flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 export function MobileNavigationRow({
   href,

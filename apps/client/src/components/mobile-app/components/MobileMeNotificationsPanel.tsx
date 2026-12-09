@@ -140,7 +140,7 @@ export function MobileNotificationsPanel() {
             ) : null}
           </div>
         </div>
-        <div className="grid h-8 grid-cols-2 rounded-lg bg-muted p-0.5 text-mobile-caption">
+        <div className="grid h-8 grid-cols-2 rounded-control bg-muted p-1 text-mobile-caption">
           {(["all", "unread"] as Tab[]).map((value) => (
             <button
               key={value}
@@ -166,7 +166,7 @@ export function MobileNotificationsPanel() {
             {[0, 1, 2, 3, 4].map((row) => (
               <div
                 key={row}
-                className="flex min-h-[82px] animate-pulse items-center border-b border-border/60 px-4 last:border-0"
+                className="flex min-h-[82px] animate-pulse items-center px-4"
               >
                 <span className="mr-3 size-2.5 rounded-full bg-muted" />
                 <div className="flex-1 space-y-2">
@@ -195,7 +195,7 @@ export function MobileNotificationsPanel() {
                   key={item.id}
                   type="button"
                   onClick={() => openNotification(item)}
-                  className="flex min-h-[82px] w-full items-center border-b border-border/60 bg-card px-4 text-left last:border-0 active:bg-muted/65"
+                  className="flex min-h-[82px] w-full items-center bg-card px-4 text-left active:bg-muted/65"
                 >
                   <span className="mr-3 grid size-2.5 shrink-0 place-items-center">
                     {unread ? (
@@ -212,7 +212,7 @@ export function MobileNotificationsPanel() {
                       >
                         {display.eyebrow}
                       </span>
-                      <span className="text-border">·</span>
+                      <span className="text-muted-foreground/40">·</span>
                       <time
                         className="truncate text-muted-foreground"
                         dateTime={item.createdAt}
@@ -285,7 +285,7 @@ export function MobileNotificationsPanel() {
       >
         {selected && selectedDisplay ? (
           <article className="pb-8">
-            <div className="border-b border-border/60 pb-4">
+            <div className="pb-4">
               <div className="flex items-center gap-2 text-mobile-caption text-muted-foreground">
                 <span className="rounded-full bg-emerald-500/10 px-2 py-1 font-medium text-emerald-600">
                   {selectedDisplay.eyebrow}
@@ -299,7 +299,7 @@ export function MobileNotificationsPanel() {
                   }).format(new Date(selected.createdAt))}
                 </time>
               </div>
-              <h2 className="mt-3 text-[22px] font-semibold leading-7">
+              <h2 className="mt-3 text-display">
                 {selectedDisplay.title}
               </h2>
             </div>
@@ -316,7 +316,7 @@ export function MobileNotificationsPanel() {
               )}
             </div>
             {isThirdPartyExportFailureNotification(selected) ? (
-              <div className="border-t border-border/60 pt-4">
+              <div className="pt-4">
                 <ManagedExternalExportFailureActions
                   item={selected}
                   onResolved={() => setSelected(null)}

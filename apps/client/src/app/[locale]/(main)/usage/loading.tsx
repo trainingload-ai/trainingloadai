@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function UsageMetricSkeleton({ prominent = false }: { prominent?: boolean }) {
   return (
-    <div className="rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+    <div className="rounded-card bg-surface px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-3 w-20 bg-background/75 dark:bg-background/35" />
         <Skeleton className="h-3.5 w-3.5 bg-background/75 dark:bg-background/35" />
@@ -10,7 +10,7 @@ function UsageMetricSkeleton({ prominent = false }: { prominent?: boolean }) {
       <Skeleton
         className={`${prominent ? "h-9 w-32" : "h-7 w-24"} mt-2 bg-background/75 dark:bg-background/35`}
       />
-      <Skeleton className="mt-1.5 h-3 w-40 bg-background/75 dark:bg-background/35" />
+      <Skeleton className="mt-2 h-3 w-40 bg-background/75 dark:bg-background/35" />
     </div>
   );
 }
@@ -50,16 +50,16 @@ function UsageEventsSkeleton() {
         </div>
       </div>
       <div className="overflow-hidden rounded-md bg-neutral-100 dark:bg-muted/45">
-        <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_110px] gap-3 border-b border-border/70 px-3 py-2 md:grid">
+        <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_110px] gap-3 bg-surface px-4 py-2 md:grid">
           <Skeleton className="h-3 w-20 bg-background/75 dark:bg-background/35" />
           <Skeleton className="h-3 w-20 bg-background/75 dark:bg-background/35" />
           <Skeleton className="ml-auto h-3 w-14 bg-background/75 dark:bg-background/35" />
         </div>
-        <div className="divide-y divide-border/70">
+        <div className="space-y-1">
           {Array.from({ length: 7 }).map((_, index) => (
             <div
               key={index}
-              className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_110px] items-center gap-3 px-3 py-2.5"
+              className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_110px] items-center gap-3 px-4 py-3"
             >
               <Skeleton className="h-4 w-full max-w-[220px] bg-background/75 dark:bg-background/35" />
               <Skeleton className="h-3 w-full max-w-[170px] bg-background/75 dark:bg-background/35" />

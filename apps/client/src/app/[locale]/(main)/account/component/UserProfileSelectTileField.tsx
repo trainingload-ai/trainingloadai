@@ -80,7 +80,7 @@ export function UserProfileSelectTileField<T extends string>({
           ) : null}
         </AdaptiveDialogHeader>
         <div className="space-y-4 px-4 md:px-0">
-          <div className="rounded-md border bg-muted/25 p-2">
+          <div className="rounded-surface bg-surface p-2">
             <Command className="h-auto">
               <CommandList>
                 <CommandGroup>

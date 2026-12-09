@@ -91,7 +91,7 @@ function Panel({
 }) {
   return (
     <section
-      className={`rounded-md border border-border/70 bg-background/95 ${className}`}
+      className={`rounded-card bg-card shadow-card ${className}`}
     >
       {children}
     </section>
@@ -194,7 +194,7 @@ export default function V2MetricsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 pb-3 md:gap-4">
-      <header className="rounded-md border border-border/70 bg-background/95 px-4 py-3">
+      <header className="rounded-card bg-card shadow-card px-4 py-3">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="text-mobile-caption pc:text-xs text-muted-foreground">
@@ -208,7 +208,7 @@ export default function V2MetricsPage() {
             </p>
           </div>
           <div className="shrink-0 rounded-md bg-muted px-3 py-2 text-right">
-            <div className="text-mobile-unit pc:text-[10px] text-muted-foreground">
+            <div className="text-caption text-muted-foreground">
               {t("header.coreMetric")}
             </div>
             <div className="text-sm font-semibold">
@@ -276,7 +276,7 @@ export default function V2MetricsPage() {
               action={t("loadTrend.viewLoad")}
               t={t}
             />
-            <div className="rounded-md border border-border/60 bg-gradient-to-b from-muted/35 to-background p-3">
+            <div className="rounded-card bg-surface p-3">
               <div className="flex items-end justify-between gap-3">
                 <div>
                   <div className="text-2xl font-semibold md:text-3xl">
@@ -296,7 +296,7 @@ export default function V2MetricsPage() {
                 </div>
               </div>
               {trend.length === 0 ? (
-                <div className="mt-5 rounded-md border border-dashed border-border/70 bg-background/70 p-4">
+                <div className="mt-5 rounded-card bg-surface p-4">
                   <div className="text-sm font-semibold">
                     {t("loadTrend.emptyTitle")}
                   </div>
@@ -317,7 +317,7 @@ export default function V2MetricsPage() {
                           height: `${Math.round((item.value / maxLoad) * 100)}%`,
                         }}
                       />
-                      <span className="mt-2 text-mobile-unit pc:text-[10px] text-muted-foreground">
+                      <span className="mt-2 text-caption text-muted-foreground">
                         {item.label}
                       </span>
                     </div>
@@ -337,7 +337,7 @@ export default function V2MetricsPage() {
                   <Link
                     key={metric.key}
                     href={metric.href}
-                    className="block rounded-md border border-border/70 bg-background p-3 text-left transition-colors hover:bg-neutral-200 dark:hover:bg-muted"
+                    className="block rounded-card bg-card p-3 shadow-card text-left transition-colors hover:bg-muted"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="rounded-md bg-neutral-100 dark:bg-muted/45 p-2 text-muted-foreground">

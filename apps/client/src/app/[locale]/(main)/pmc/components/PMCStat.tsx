@@ -157,10 +157,10 @@ const PMCStat: React.FC<PMCStatProps> = ({
   const isSelected = pmcSelectedStat?.id === type;
   const selectedClass =
     type === "fitness"
-      ? "border-sky-400/60 bg-sky-500/[0.06] ring-1 ring-sky-400/25 dark:border-sky-400/45 dark:bg-sky-400/[0.08]"
+      ? "bg-info-soft ring-1 ring-info/30"
       : type === "fatigue"
-        ? "border-violet-400/60 bg-violet-500/[0.06] ring-1 ring-violet-400/25 dark:border-violet-400/45 dark:bg-violet-400/[0.08]"
-        : "border-slate-300/80 bg-slate-500/[0.05] ring-1 ring-slate-300/40 dark:border-slate-500/60 dark:bg-slate-300/[0.06]";
+        ? "bg-load-soft ring-1 ring-load/30"
+        : "bg-muted ring-1 ring-foreground/15";
   const focusClass =
     type === "fitness"
       ? "focus-visible:ring-sky-400/45"
@@ -179,7 +179,7 @@ const PMCStat: React.FC<PMCStatProps> = ({
       aria-label={`${title} (${typeAbbr})`}
       tabIndex={0}
       className={cn(
-        "flex min-w-0 cursor-pointer flex-col rounded-md border border-neutral-200 bg-background/55 shadow-none transition-[background-color,border-color,box-shadow] hover:border-neutral-300 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:border-neutral-700 dark:bg-background/35 dark:hover:border-neutral-600 dark:hover:bg-background/70",
+        "flex min-w-0 cursor-pointer flex-col rounded-card bg-card shadow-card transition-[background-color,box-shadow] hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
         focusClass,
         isSelected && selectedClass,
         className,
@@ -197,7 +197,7 @@ const PMCStat: React.FC<PMCStatProps> = ({
             <span className="min-w-0 truncate">{title}</span>
             <span
               className={cn(
-                "rounded-full border border-border/70 px-1.5 py-0.5 text-mobile-unit text-muted-foreground/80 pc:text-[10px]",
+                "rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground",
                 isSelected && getTypeColor(type),
               )}
             >

@@ -67,7 +67,7 @@ export function LocalAccountDeleteSection() {
         <div className="flex flex-col gap-3 rounded-surface bg-background px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <ShieldAlert
-              className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
+              className="mt-1 h-4 w-4 shrink-0 text-destructive"
               aria-hidden="true"
             />
             <div className="min-w-0">

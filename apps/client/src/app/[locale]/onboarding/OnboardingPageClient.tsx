@@ -399,7 +399,7 @@ function Field({
   label: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 sm:gap-2">
+    <div className="flex flex-col gap-2">
       <Label className="text-foreground">{label}</Label>
       {children}
       {description ? (
@@ -435,7 +435,7 @@ function TopProgress({
       />
       <div
         aria-hidden="true"
-        className="flex w-full max-w-[480px] items-center gap-1.5 sm:gap-2"
+        className="flex w-full max-w-[480px] items-center gap-2"
       >
         {Array.from(
           { length: totalSteps },
@@ -536,7 +536,7 @@ function IntroStep({
         <p className="text-sm font-medium text-muted-foreground">
           {t("intro.badge")}
         </p>
-        <h1 className="max-w-3xl text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
+        <h1 className="max-w-3xl text-display leading-tight tracking-tight text-foreground sm:text-4xl">
           {t("intro.title")}
         </h1>
         <p className="text-mobile-body leading-6 text-muted-foreground sm:text-base sm:leading-7">
@@ -550,7 +550,7 @@ function IntroStep({
             const Icon = feature.icon;
             return (
               <div key={feature.key} className="flex items-start gap-3">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+                <Icon className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
                 <div>
                   <div className="text-sm font-semibold text-foreground">
                     {t(`intro.features.${feature.key}.title`)}
@@ -610,7 +610,7 @@ function ChoiceGroup<Value extends string>({
             role="radio"
             aria-checked={selected}
             className={cn(
-              "min-h-9 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+              "min-h-9 rounded-control px-3 py-2 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               selected
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground",

@@ -358,7 +358,7 @@ export function PersonalConnectionDialog({
               >
                 {t("reconnect")}
               </Button>
-              <div className=" border-t border-border pt-4 pc:pt-3">
+              <div className="pt-4 pc:pt-3">
                 <header className={sectionHeaderInsetClassName}>
                   <h3 className="font-semibold">{t("syncTitle")}</h3>
                 </header>
@@ -492,7 +492,7 @@ export function PersonalConnectionDialog({
                   </ul>
                                 </div>
               </div>
-              <div className="space-y-2 border-t border-border pt-4">
+              <div className="space-y-2 pt-4">
                 <p className="text-xs text-muted-foreground">
                   {t("disconnectHint")}
                 </p>
@@ -546,7 +546,7 @@ export function PersonalConnectionDialog({
           }}
           className={
             adaptiveDialogFooterActionsClassName +
-            " m-0 shrink-0 border-t border-border bg-background px-5 py-4 pc:px-6"
+            "m-0 shrink-0 bg-popover px-5 py-4 pc:px-6"
           }
         >
           <Button

@@ -479,7 +479,7 @@ function MeasurementRuler({
                       width: distance + 1,
                       height: 80,
                     }),
-                backgroundImage: `repeating-linear-gradient(to ${vertical ? "bottom" : "right"}, var(--border) 0, var(--border) 1px, transparent 1px, transparent ${ruler.spacing}px)`,
+                backgroundImage: `repeating-linear-gradient(to ${vertical ? "bottom" : "right"}, var(--track) 0, var(--track) 1px, transparent 1px, transparent ${ruler.spacing}px)`,
                 backgroundSize: vertical ? "20px 100%" : "100% 20px",
                 backgroundRepeat: "no-repeat",
                 backgroundPosition: vertical ? "left top" : "left bottom",
@@ -501,11 +501,11 @@ function MeasurementRuler({
                   }
                 >
                   {vertical ? (
-                    <span className="w-8 border-t border-muted-foreground" />
+                    <span className="h-px w-8 bg-muted-foreground" />
                   ) : null}
                   <span>{mark}</span>
                   {!vertical ? (
-                    <span className="h-8 border-l border-muted-foreground" />
+                    <span className="h-8 w-px bg-muted-foreground" />
                   ) : null}
                 </div>
               ))}

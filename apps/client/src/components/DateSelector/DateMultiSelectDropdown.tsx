@@ -178,7 +178,7 @@ export function DateMultiSelectDropdown({
             </DrawerDescription>
           </DrawerHeader>
           <div className="px-4 pb-2">
-            <div className="space-y-1 rounded-md border bg-card p-2">
+            <div className="space-y-1 rounded-popover bg-popover p-2 shadow-popover">
               {options
                 .filter((o) => o.visible)
                 .map((o) => {

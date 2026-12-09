@@ -64,7 +64,7 @@ export function StrengthLibraryPicker({
   );
   return (
     <div className="flex min-w-0 flex-col gap-3 pc:grid pc:min-h-0 pc:flex-1 pc:grid-cols-[240px_minmax(0,1fr)] pc:grid-rows-[minmax(0,1fr)] pc:gap-0">
-      <div className="pc:flex pc:min-h-0 pc:flex-col pc:border-e pc:border-border">
+      <div className="pc:flex pc:min-h-0 pc:flex-col pc:bg-surface">
         <search className="flex flex-col gap-3 pc:min-h-0 pc:flex-1 pc:overflow-y-auto pc:overscroll-contain pc:p-4">
           {!exact ? customAction : null}
           <Field>
@@ -111,7 +111,7 @@ export function StrengthLibraryPicker({
       <div className="flex min-w-0 flex-col gap-3 pc:min-h-0 pc:overflow-y-auto pc:overscroll-contain pc:p-4">
         <ul
           aria-label={t("chooseTitle")}
-          className="shrink-0 divide-y divide-border rounded-surface bg-muted"
+          className="shrink-0 space-y-1 rounded-surface bg-surface p-1"
         >
           {filtered.map((entry) => (
             <li key={entry.id}>
@@ -122,7 +122,7 @@ export function StrengthLibraryPicker({
                 aria-label={entry.label}
                 onClick={() => onSelect(entry.exercise)}
               >
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5 whitespace-normal">
+                <span className="flex min-w-0 flex-1 flex-col gap-1 whitespace-normal">
                   <span>{entry.label}</span>
                   <span className="text-xs text-muted-foreground">
                     {entry.personal ? `${t("personalPreset")} · ` : ""}

@@ -408,7 +408,7 @@ export function ZoneEditor({
       />
 
       {zoneSourceLabel ? (
-        <div className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/20 px-3 py-2 text-mobile-caption pc:text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 rounded-surface bg-surface px-3 py-2 text-caption text-muted-foreground">
           <span>{profileT("historyTable.columns.source")}</span>
           <Badge variant="outline">{zoneSourceLabel}</Badge>
         </div>

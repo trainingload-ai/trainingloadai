@@ -111,12 +111,12 @@ export default function CompetitionsPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col pb-8">
-      <header className={cn("flex flex-wrap items-center justify-between gap-2 py-0.5", sectionTitleSpacingClassName)}>
+      <header className={cn("flex flex-wrap items-center justify-between gap-2 py-1", sectionTitleSpacingClassName)}>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <h1 className="text-base font-semibold tracking-tight text-foreground">
             {t("page.title")}
           </h1>
-          <div className="inline-flex items-center gap-1 rounded-control bg-neutral-100 p-0.5 dark:bg-muted/45">
+          <div className="inline-flex items-center gap-1 rounded-control bg-surface p-1">
             <Button
               type="button"
               size="icon-xs"
@@ -126,7 +126,7 @@ export default function CompetitionsPage() {
             >
               <ChevronLeft aria-hidden="true" className="size-3.5" />
             </Button>
-            <span className="px-1.5 text-xs font-medium tabular-nums text-foreground">
+            <span className="px-2 text-caption font-medium tabular-nums text-foreground">
               {t("page.yearLabel", { year })}
             </span>
             <Button
@@ -143,7 +143,7 @@ export default function CompetitionsPage() {
             {t("page.count", { count: events.length })}
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <Button asChild size="sm" variant="ghost">
             <Link href="/calendar">
               <CalendarDays aria-hidden="true" className="size-3.5" />
@@ -172,7 +172,7 @@ export default function CompetitionsPage() {
         ) : eventsQuery.isError ? (
           <div
             role="alert"
-            className="rounded-surface border border-destructive/30 bg-destructive/5 px-4 py-8 text-sm text-destructive"
+            className="rounded-surface bg-destructive-soft px-4 py-8 text-body text-destructive"
           >
             {t("page.error")}
           </div>
@@ -198,7 +198,7 @@ export default function CompetitionsPage() {
                       {monthFormatter.format(monthDate)}
                     </h3>
                   </header>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {monthEvents.map((event) => {
                       const eventDate = new Date(`${event.startDate}T00:00:00`);
                       return (
@@ -222,10 +222,10 @@ export default function CompetitionsPage() {
                               >
                                 {event.title}
                               </span>
-                              <span className="rounded-compact bg-background/80 px-1.5 py-0.5 text-mobile-caption font-medium text-muted-foreground pc:text-[11px]">
+                              <span className="rounded-badge bg-muted px-2 py-1 text-caption font-medium text-muted-foreground">
                                 {t(`status.${event.status}`)}
                               </span>
-                              <span className="rounded-compact bg-rose-50 px-1.5 py-0.5 text-mobile-caption font-medium text-rose-700 dark:bg-rose-950/30 dark:text-rose-200 pc:text-[11px]">
+                              <span className="rounded-badge bg-destructive-soft px-2 py-1 text-caption font-medium text-destructive">
                                 {t(`importance.${event.importance}.label`)}
                               </span>
                             </div>

@@ -65,7 +65,7 @@ export function StrengthLibraryTable({
     return `${t("sets", { count: sets })} · ${details}${targets.size > 3 ? " / …" : ""}`;
   };
   return (
-    <div className="rounded-surface border border-border bg-card">
+    <div className="rounded-card bg-card shadow-card">
       <Table aria-label={t("title")} className="table-fixed text-xs">
         <colgroup>
           <col className="w-[32%]" />

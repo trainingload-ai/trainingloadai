@@ -22,7 +22,7 @@ export default async function AccountDataExportPage() {
             <ArrowLeft aria-hidden="true" />
           </Link>
         </Button>
-        <div className="min-w-0 pt-0.5">
+        <div className="min-w-0 pt-1">
           <h1 className="text-lg font-semibold">{t("title")}</h1>
           <p className="mt-1 max-w-2xl text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
             {t("description")}

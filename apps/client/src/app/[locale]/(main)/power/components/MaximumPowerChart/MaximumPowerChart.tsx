@@ -147,7 +147,7 @@ export function MaximumPowerChart({
     if (width <= 0 || height <= 0) return null;
 
     const axisStroke = cssVar("var(--muted-foreground)");
-    const gridStroke = cssVar("var(--border)");
+    const gridStroke = cssVar("var(--chart-grid)");
     const baseOrange = cssVar("var(--chart-1)");
 
     const withAlpha = (color: string, alpha: number) => {
@@ -336,12 +336,12 @@ export function MaximumPowerChart({
   ]);
 
   const Controls = isMobile ? (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2">
       <select
         aria-label={tDate("week")}
         value={bucket}
         onChange={(event) => setBucket(event.target.value as PowerMmpBucket)}
-        className="h-8 rounded-lg border border-border/70 bg-background px-2 text-xs"
+        className="h-9 rounded-control bg-input-surface px-3 text-caption"
       >
         {BUCKET_OPTIONS.map((option) => (
           <option key={option} value={option}>
@@ -355,7 +355,7 @@ export function MaximumPowerChart({
         onChange={(event) =>
           setDuration(event.target.value as PowerMmpDuration)
         }
-        className="h-8 rounded-lg border border-border/70 bg-background px-2 text-xs"
+        className="h-9 rounded-control bg-input-surface px-3 text-caption"
       >
         {DURATION_OPTIONS.map((option) => (
           <option key={option} value={option}>
@@ -413,7 +413,7 @@ export function MaximumPowerChart({
               ? `${Math.round(bestValue).toLocaleString()} W`
               : "--"}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{duration}</p>
+          <p className="mt-1 text-caption text-muted-foreground">{duration}</p>
         </div>
         <div className="rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
           <p className="text-xs text-muted-foreground">
@@ -422,7 +422,7 @@ export function MaximumPowerChart({
           <p className="mt-1 text-base font-semibold tabular-nums">
             {data.length}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-caption text-muted-foreground">
             {tDate(bucket)}
           </p>
         </div>

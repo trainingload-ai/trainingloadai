@@ -355,7 +355,7 @@ export function ActivitySelectorModal({
           </Button>
         </div>
 
-        <div className="relative h-[400px] overflow-y-auto rounded-md border bg-background">
+        <div className="relative h-[400px] overflow-y-auto rounded-surface bg-surface">
           {isLoading ? (
             <div className="flex justify-center items-center h-full">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />

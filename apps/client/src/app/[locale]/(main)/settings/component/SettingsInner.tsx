@@ -98,14 +98,14 @@ function SettingRow({
   return (
     <div className="flex flex-col gap-3 rounded-md bg-neutral-100 px-3 py-3 dark:bg-muted/45 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground dark:bg-black/20">
+        <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
           <Icon className="h-4 w-4" />
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-medium text-foreground">{label}</h3>
             {value ? (
-              <span className="rounded-md bg-background px-1.5 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground dark:bg-black/20">
+              <span className="rounded-badge bg-muted px-2 py-1 text-caption font-medium text-muted-foreground">
                 {value}
               </span>
             ) : null}
@@ -252,7 +252,7 @@ export function SettingsInner() {
           aria-label={usageT("open")}
         >
           <span className="flex min-w-0 items-start gap-3">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground dark:bg-black/20">
+            <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
               <WalletCards className="h-4 w-4" />
             </span>
             <span className="min-w-0">

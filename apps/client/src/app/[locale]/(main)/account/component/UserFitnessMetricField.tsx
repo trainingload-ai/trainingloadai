@@ -325,8 +325,8 @@ export function UserFitnessMetricField({
       <span
         className={
           isUp
-            ? "inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400"
-            : "inline-flex items-center gap-0.5 text-red-600 dark:text-red-400"
+            ? "inline-flex items-center gap-1 text-success"
+            : "inline-flex items-center gap-1 text-destructive"
         }
       >
         {displayedEstimated}
@@ -346,7 +346,7 @@ export function UserFitnessMetricField({
           title={label}
           value={displayedCurrent || "-"}
           secondaryValue={estimateSecondary}
-          secondaryValueClassName="text-mobile-unit pc:text-[10px] leading-tight"
+          secondaryValueClassName="text-caption leading-tight"
           secondaryValuePlacement="bottom-right"
           mutedValue={!displayedCurrent}
           tabularValue
@@ -382,7 +382,7 @@ export function UserFitnessMetricField({
             <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
               {t("fitnessMetricDialog.sections.proposed")}
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+            <div className="flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3">
               <div className="truncate text-sm font-medium text-foreground">
                 {displayedEstimated || t("empty")}
               </div>
@@ -411,7 +411,7 @@ export function UserFitnessMetricField({
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
-            <div className="min-h-[200px] max-h-[360px] overflow-auto rounded-md border border-border/70 bg-background">
+            <div className="min-h-[200px] max-h-[360px] overflow-auto rounded-surface bg-surface">
               <Table>
                 <TableHeader>
                   <TableRow>

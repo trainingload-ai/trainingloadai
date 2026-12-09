@@ -92,7 +92,7 @@ function ConnectionStatusMark({
       <span
         role="status"
         aria-label={label}
-        className="absolute right-2.5 top-2.5 z-10 text-[hsl(var(--emerald-500))]"
+        className="absolute right-3 top-3 z-10 text-[hsl(var(--emerald-500))]"
       >
         <Loader2 className="size-3.5 animate-spin" aria-hidden />
       </span>
@@ -135,7 +135,7 @@ export function ThirdPartyConnectionCard({
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div
             className={cn(
-              "flex h-10 shrink-0 items-center justify-center rounded-lg border",
+              "flex h-10 shrink-0 items-center justify-center rounded-control bg-surface",
               thirdPartyProviderLogoFrameClassName(provider, connected, layout),
             )}
           >
@@ -190,7 +190,7 @@ export function ThirdPartyConnectionCard({
         <div className="flex min-w-0 items-center gap-2">
           <div
             className={cn(
-              "relative flex h-9 shrink-0 items-center justify-center overflow-hidden rounded-md border",
+              "relative flex h-9 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface",
               thirdPartyProviderLogoFrameClassName(provider, connected, layout),
             )}
           >

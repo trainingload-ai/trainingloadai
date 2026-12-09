@@ -145,20 +145,20 @@ export function NotificationDetailModal(props: {
         {item && resolved ? (
           <>
             <ResponsiveModalHeader className={cn(
-              "shrink-0 border-b border-border/60 px-4 pb-3.5 pt-4 pr-12",
+              "shrink-0 px-4 pb-4 pt-4 pr-12",
               isReview && "pc:pl-8 pc:pt-6",
             )}>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-mobile-caption pc:text-[11px] leading-4 text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium",
+                    "inline-flex items-center gap-1 rounded-badge px-2 py-1 text-caption font-medium",
                     tone.chip,
                   )}
                 >
                   <Icon className={cn("h-3 w-3", tone.icon)} aria-hidden />
                   {resolved.eyebrow}
                 </span>
-                <span aria-hidden className="text-border">
+                <span aria-hidden className="text-muted-foreground/40">
                   ·
                 </span>
                 <time dateTime={item.createdAt}>
@@ -176,12 +176,12 @@ export function NotificationDetailModal(props: {
               </>
 
               {resolved.summary.length ? (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {resolved.summary.map((summary) => (
                     <span
                       key={`${summary.label}:${summary.value}`}
                       className={cn(
-                        "inline-flex h-6 max-w-full items-center gap-1 rounded-md px-2 text-mobile-caption pc:text-[11px] font-medium",
+                        "inline-flex h-6 max-w-full items-center gap-1 rounded-badge px-2 text-caption font-medium",
                         toneStyles[summary.tone ?? "neutral"].chip,
                       )}
                     >
@@ -208,7 +208,7 @@ export function NotificationDetailModal(props: {
 
             {reviewSid ? (
               <ResponsiveModalFooter className={cn(
-                "shrink-0 border-t border-border/60 px-4 py-3",
+                "shrink-0 px-4 py-3",
                 isReview && "pc:px-8",
               )}>
                 <Button
@@ -222,7 +222,7 @@ export function NotificationDetailModal(props: {
                 </Button>
               </ResponsiveModalFooter>
             ) : resolved.actionHref && resolved.actionLabel ? (
-              <ResponsiveModalFooter className="shrink-0 border-t border-border/60 px-4 py-3">
+              <ResponsiveModalFooter className="shrink-0 px-4 py-3">
                 <Button
                   type="button"
                   size="sm"
@@ -234,7 +234,7 @@ export function NotificationDetailModal(props: {
                 </Button>
               </ResponsiveModalFooter>
             ) : item && isThirdPartyExportFailureNotification(item) ? (
-              <ResponsiveModalFooter className="shrink-0 border-t border-border/60 px-4 py-3">
+              <ResponsiveModalFooter className="shrink-0 px-4 py-3">
                 <ManagedExternalExportFailureActions
                   item={item}
                   onResolved={() => props.onOpenChange(false)}

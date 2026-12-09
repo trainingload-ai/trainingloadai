@@ -16,7 +16,7 @@ export default function SettingsLoading() {
           <div className="min-w-0 space-y-3 md:col-start-1 md:row-start-1">
             <div className="flex items-center gap-3">
               <Skeleton className="size-9" />
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Skeleton className="h-4 w-16" />
                 <Skeleton className="h-3 w-32" />
               </div>

@@ -127,11 +127,11 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
             </Button>
           </div>
         ) : zones.length === 0 ? (
-          <p className="rounded-md border p-4 text-sm text-muted-foreground">
+          <p className="rounded-surface bg-surface p-4 text-body text-muted-foreground">
             {table("empty")}
           </p>
         ) : (
-          <div className="max-h-64 overflow-y-auto rounded-md border md:max-h-80">
+          <div className="max-h-64 overflow-y-auto rounded-surface bg-surface md:max-h-80">
             <Table aria-label={table("title")}>
               <TableHeader>
                 <TableRow>

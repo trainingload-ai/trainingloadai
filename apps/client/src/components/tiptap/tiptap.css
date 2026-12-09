@@ -165,7 +165,6 @@
   padding: 0.2em 0.4em;
   border-radius: var(--radius-xs);
   color: var(--editor-text-default);
-  border: 1px solid var(--editor-border-default);
 }
 
 .ProseMirror pre {
@@ -174,13 +173,11 @@
   background-color: var(--editor-bg-subtle);
   border-radius: var(--radius-xs);
   overflow-x: auto;
-  border: 1px solid var(--editor-border-default);
 }
 
 .ProseMirror pre code {
   background-color: transparent;
   padding: 0;
-  border: none;
   font-size: 0.875rem;
   line-height: 1.7;
   color: var(--editor-text-default);
@@ -189,7 +186,7 @@
 .ProseMirror blockquote {
   margin: var(--editor-spacing-6) 0;
   padding: var(--editor-spacing-4) var(--editor-spacing-6);
-  border-left: 4px solid var(--editor-border-strong);
+  box-shadow: inset 4px 0 0 0 var(--track);
   font-style: italic;
   color: var(--editor-text-gray);
   background-color: var(--editor-bg-subtle);
@@ -238,7 +235,7 @@
   border-collapse: separate;
   border-spacing: 0;
   margin: var(--editor-spacing-6) 0;
-  border: 1px solid var(--editor-border-default);
+  background-color: var(--card);
   border-radius: var(--radius-xs);
   overflow: hidden;
 }
@@ -248,17 +245,11 @@
   font-weight: 600;
   text-align: left;
   padding: var(--editor-spacing-3) var(--editor-spacing-4);
-  border-bottom: 2px solid var(--editor-border-default);
 }
 
 .ProseMirror td {
   padding: var(--editor-spacing-3) var(--editor-spacing-4);
-  border-bottom: 1px solid var(--editor-border-default);
   transition: background-color var(--editor-transition-fast);
-}
-
-.ProseMirror tr:last-child td {
-  border-bottom: none;
 }
 
 .ProseMirror tr:hover td {
@@ -270,7 +261,6 @@
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-xs);
-  border: 1px solid var(--editor-border-default);
   box-shadow: var(--editor-shadow-sm);
   transition:
     box-shadow var(--editor-transition-normal),
@@ -287,16 +277,15 @@
 /* Horizontal Rule */
 .ProseMirror hr {
   margin: var(--editor-spacing-8) 0;
-  border: none;
-  border-top: 2px solid var(--editor-border-default);
+  height: 1px;
+  background-color: var(--track);
 }
 
 /* Floating Menu & Toolbar */
 .floating-menu {
-  background-color: var(--editor-bg-default);
-  border: 1px solid var(--editor-border-default);
-  box-shadow: var(--editor-shadow-lg);
-  border-radius: var(--radius-compact);
+  background-color: var(--popover);
+  box-shadow: var(--tl-shadow-popover);
+  border-radius: var(--tl-radius-popover);
   padding: var(--editor-spacing-1);
   display: flex;
   gap: var(--editor-spacing-1);
@@ -316,12 +305,10 @@
   padding: 0 var(--editor-spacing-3);
   transition:
     background-color var(--editor-transition-fast),
-    border-color var(--editor-transition-fast),
     box-shadow var(--editor-transition-fast),
     color var(--editor-transition-fast);
   background-color: transparent;
   color: var(--editor-text-default);
-  border: 1px solid transparent;
 }
 
 .toolbar-button:hover {

@@ -77,7 +77,7 @@ export function HealthRecordsPage() {
       ? t("origins.MANUAL")
       : provider.replaceAll("_", " "));
   const rowsClass =
-    "grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-border py-3 last:border-b-0";
+    "grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-control px-2 py-3 transition-colors hover:bg-muted/60";
   return (
     <main className={cn("mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 pb-24 pc:p-6 pc:pt-0", sectionStackClassName)}>
       <header className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", sectionTitleSpacingClassName)}>
@@ -113,7 +113,7 @@ export function HealthRecordsPage() {
               {t("retry")}
             </Button>
           ) : quantityRows.length ? (
-            <div className="rounded-md border border-border px-3">
+            <div className="space-y-1 rounded-card bg-card p-3 shadow-card">
               {quantityRows.slice(0, expanded ? 180 : 12).map((row) => (
                 <div key={row.date + row.type} className={rowsClass}>
                   <div className="min-w-0">
@@ -166,11 +166,11 @@ export function HealthRecordsPage() {
                   </Button>
                 </div>
               ) : blood.length ? (
-                <div className="rounded-md border border-border px-3">
+                <div className="space-y-1 rounded-card bg-card p-3 shadow-card">
                   {blood.slice(0, expanded ? 100 : 10).map((row) => (
                     <div
                       key={row.id}
-                      className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-start sm:justify-between"
+                      className="flex flex-col gap-2 rounded-control px-2 py-3 transition-colors hover:bg-muted/60 sm:flex-row sm:items-start sm:justify-between"
                     >
                       <div className="min-w-0">
                         <p className="text-sm">
@@ -232,7 +232,7 @@ export function HealthRecordsPage() {
                         .filter((row) => row.scope === "INTERVAL")
                         .sort((a, b) => (a.intervalStart ?? "").localeCompare(b.intervalStart ?? ""));
                     return (
-                      <div key={head.groupId} className="rounded-md border border-border p-3">
+                      <div key={head.groupId} className="rounded-card bg-card p-4 shadow-card">
                         <div className="flex flex-wrap justify-between gap-2 text-sm">
                           <span>
                             {head.localDate} · {source(head.provider, head.sourceName)}
@@ -250,7 +250,7 @@ export function HealthRecordsPage() {
                               {periods.map((row) => (
                                 <li
                                   key={row.id}
-                                  className="flex flex-col gap-1 border-t border-border pt-2"
+                                  className="flex flex-col gap-1 pt-2"
                                 >
                                   <span>
                                     {formatObservationTime(
@@ -289,7 +289,7 @@ export function HealthRecordsPage() {
               <SectionHeader title={t("sourceReports")} />
               <div className="flex flex-col gap-2">
                 <p className="text-xs text-muted-foreground">{t("reportHint")}</p>
-                <div className="rounded-md border border-border px-3">
+                <div className="space-y-1 rounded-card bg-card p-3 shadow-card">
                   {reports.slice(0, expanded ? 100 : 10).map((row) => (
                     <div key={row.id} className={rowsClass}>
                       <div>

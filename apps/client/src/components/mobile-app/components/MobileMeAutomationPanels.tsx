@@ -120,12 +120,12 @@ function MobileToggle({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex min-h-[58px] items-center gap-3 border-b border-border/60 bg-card px-4 py-2.5 last:border-b-0">
+    <div className="flex min-h-[58px] items-center gap-3 bg-card px-4 py-3">
       <div className="min-w-0 flex-1">
         <div className="truncate text-mobile-headline leading-5 text-foreground">
           {label}
         </div>
-        <div className="mt-0.5 truncate text-mobile-caption leading-4 text-muted-foreground">
+        <div className="mt-1 truncate text-mobile-caption leading-4 text-muted-foreground">
           {detail}
         </div>
       </div>
@@ -134,7 +134,7 @@ function MobileToggle({
         checked={checked}
         disabled={disabled}
         onCheckedChange={onCheckedChange}
-        className="h-[31px] w-[51px] border-0 [&_[data-slot=switch-thumb]]:size-[27px] [&_[data-slot=switch-thumb]]:data-[state=checked]:translate-x-5"
+        className="h-[31px] w-[51px] [&_[data-slot=switch-thumb]]:size-[27px] [&_[data-slot=switch-thumb]]:data-[state=checked]:translate-x-5"
       />
     </div>
   );

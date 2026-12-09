@@ -79,7 +79,7 @@ export function SleepTimelineAxis({
   return (
     <div
       ref={axisRef}
-      className="relative col-start-2 border-t border-border/80 text-mobile-unit text-muted-foreground pc:text-[10px]"
+      className="relative col-start-2 shadow-[inset_0_1px_0_0_var(--chart-grid)] text-caption text-muted-foreground"
       style={{ height: rowCount * 18 + 6 }}
     >
       {markers.map((marker, index) => {
@@ -108,7 +108,7 @@ export function SleepTimelineAxis({
             }}
           >
             {marker.edge ? (
-              <span className="rounded-control bg-muted px-1 py-0.5">
+              <span className="rounded-control bg-muted px-1 py-1">
                 {t(marker.edge === "start" ? "chart.start" : "chart.end")}{" "}
                 {value}
               </span>

@@ -319,7 +319,7 @@ export function DateSelector({
             </div>
 
             {showCalendar && (
-              <div className="mt-3 border-t pt-3">
+              <div className="mt-3 pt-3">
                 <div className="px-2 pb-2 text-sm text-muted-foreground">
                   {t("customRange")}
                 </div>

@@ -43,7 +43,7 @@ export function CompetitionTimePicker({
 
   if (!value) {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <span className="text-mobile-caption pc:text-xs font-medium">{t("form.startTime")}</span>
         <Button
           type="button"
@@ -59,7 +59,7 @@ export function CompetitionTimePicker({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-mobile-caption pc:text-xs font-medium">{t("form.startTime")}</span>
         <button
@@ -128,7 +128,7 @@ export function CompetitionSportPicker({
 }) {
   const t = useTranslations("CompetitionEvents");
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <label htmlFor="competition-sport" className="text-mobile-caption pc:text-xs font-medium">
         {t("form.sport")}
       </label>

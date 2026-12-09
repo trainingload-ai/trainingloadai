@@ -259,7 +259,7 @@ function HealthTooltip({
 
   if (rows.length === 0) return null;
   return (
-    <div className="grid min-w-32 gap-1.5 rounded-md border border-border/70 bg-card/95 px-2.5 py-1.5 text-mobile-caption pc:text-xs shadow-xl backdrop-blur">
+    <div className="grid min-w-32 gap-2 rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
       <div className="font-medium">
         {intraday && point.time
           ? formatTime(point.time, locale)
@@ -373,7 +373,7 @@ function LatestValueSummary({
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
-      <div className="flex items-baseline gap-1.5">
+      <div className="flex items-baseline gap-2">
         <span
           className={`font-mono text-4xl font-semibold tabular-nums ${valueColor}`}
           data-health-value={card.key}
@@ -393,7 +393,7 @@ function LatestValueSummary({
         >
           {hrvStatusLabel}
           {hrvReference?.baseline ? (
-            <span className="ml-1.5 text-muted-foreground">
+            <span className="ml-2 text-muted-foreground">
               {new Intl.NumberFormat(locale, {
                 maximumFractionDigits: 1,
               }).format(hrvReference.baseline.lower)}
@@ -408,7 +408,7 @@ function LatestValueSummary({
       ) : null}
       <div className="flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
         <span
-          className="inline-flex min-w-7 items-center justify-center rounded-full bg-muted px-2 py-0.5 font-mono text-sm font-semibold text-foreground"
+          className="inline-flex min-w-7 items-center justify-center rounded-badge bg-muted px-2 py-1 font-mono text-body font-semibold text-foreground"
           aria-hidden="true"
         >
           {arrow}
@@ -428,7 +428,7 @@ function LatestValueSummary({
       {date ? (
         <time
           dateTime={date}
-          className="text-mobile-caption pc:text-[11px] text-muted-foreground/80"
+          className="text-caption text-muted-foreground"
         >
           {formatDate(date.slice(0, 10), locale, true)}
         </time>
@@ -881,7 +881,7 @@ export function HealthMetricMiniChart({
             />
             <Bar
               dataKey="awake"
-              stroke="var(--border)"
+              stroke="var(--chart-grid)"
               strokeWidth={0.6}
               onMouseEnter={() => setHoveredSleepStage("awake")}
               onMouseLeave={() => setHoveredSleepStage(null)}

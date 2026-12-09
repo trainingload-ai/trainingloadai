@@ -120,7 +120,7 @@ export function AuthorizedApplications({
                 className="flex flex-col gap-3 rounded-md bg-background/80 p-3 sm:flex-row sm:items-center"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-background text-primary">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-muted text-foreground">
                     <AppWindow className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -140,7 +140,7 @@ export function AuthorizedApplications({
                             : t("expired")}
                       </Badge>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       {displayScopes(authorization.scopes).map((scope) => (
                         <Badge
                           key={scope}
@@ -151,7 +151,7 @@ export function AuthorizedApplications({
                         </Badge>
                       ))}
                     </div>
-                    <p className="mt-2 text-mobile-unit text-muted-foreground pc:text-[11px]">
+                    <p className="mt-2 text-caption text-muted-foreground">
                       {t("authorizedOn", {
                         date: dateFormatter.format(
                           new Date(authorization.authorizedAt),
@@ -166,7 +166,7 @@ export function AuthorizedApplications({
                         : ""}
                     </p>
                     {authorization.isMcpClient ? (
-                      <p className="mt-1 text-mobile-unit text-muted-foreground pc:text-[11px]">
+                      <p className="mt-1 text-caption text-muted-foreground">
                         {authorization.lastMcpUsedAt
                           ? t("lastMcpUsed", {
                               date: dateFormatter.format(

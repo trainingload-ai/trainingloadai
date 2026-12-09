@@ -32,18 +32,18 @@ export function getThirdPartyProviderLogoFrameClassName(
 ) {
   if (providerId === "garmin") {
     // Solid Garmin-blue badge tile; white wordmark fills the icon slot.
-    return `${layout === "row" ? badgeRowFrame : badgeGridFrame} border-transparent bg-visual-providers-garmin`;
+    return `${layout === "row" ? badgeRowFrame : badgeGridFrame} bg-visual-providers-garmin`;
   }
   if (providerId === "coros") {
-    return `${layout === "row" ? badgeRowFrame : badgeGridFrame} border-border bg-white dark:border-neutral-700 dark:bg-neutral-900`;
+    return `${layout === "row" ? badgeRowFrame : badgeGridFrame} bg-card shadow-card`;
   }
   if (providerId === "intervals_icu" && layout === "row") {
-    return `${badgeRowFrame} border-border bg-white dark:border-neutral-700`;
+    return `${badgeRowFrame} bg-card shadow-card`;
   }
   return `${layout === "row" ? badgeRowFrame : "w-9 px-0"} ${
     connected
-      ? "border-border bg-background dark:border-neutral-600 dark:bg-neutral-900/80"
-      : "border-transparent bg-neutral-200/90 dark:bg-neutral-800/80"
+      ? "bg-card shadow-card"
+      : "bg-muted"
   }`;
 }
 

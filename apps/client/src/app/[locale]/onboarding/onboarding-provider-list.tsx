@@ -23,11 +23,11 @@ export function OnboardingProviderList({
           type="button"
           onClick={item.onAction}
           disabled={item.disabled || item.isLoading}
-          className="flex min-h-16 w-full items-center gap-3 border-b border-border/60 px-4 py-3 text-left last:border-b-0 active:bg-muted/65 disabled:cursor-default"
+          className="flex min-h-16 w-full items-center gap-3 rounded-control px-4 py-3 text-left transition-colors hover:bg-muted active:bg-muted/65 disabled:cursor-default"
         >
           <span
             className={cn(
-              "flex h-9 shrink-0 items-center justify-center rounded-control border",
+              "flex h-9 shrink-0 items-center justify-center rounded-control bg-muted",
               thirdPartyProviderLogoFrameClassName(
                 item.provider,
                 Boolean(item.connected),

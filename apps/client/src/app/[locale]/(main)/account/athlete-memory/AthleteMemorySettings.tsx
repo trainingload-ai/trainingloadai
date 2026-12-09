@@ -152,7 +152,7 @@ export function AthleteMemorySettings() {
         ) : null}
       </section>
 
-      <section className="min-w-0 rounded-surface border border-border bg-background p-4">
+      <section className="min-w-0 rounded-surface bg-surface p-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="athlete-document-title" className="text-base font-semibold">

@@ -300,7 +300,7 @@ function StrengthLibraryWorkspace({
           ) : (
             <ul
               aria-label={t("title")}
-              className="divide-y divide-border overflow-hidden rounded-surface bg-muted"
+              className="space-y-1 overflow-hidden rounded-surface bg-surface p-1"
             >
               {filtered.map((entry) => (
                 <li

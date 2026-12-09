@@ -52,7 +52,7 @@ export const MetricTileButton = React.forwardRef<
       >
         <div
           className={cn(
-            "text-mobile-caption pc:text-[11px] md:text-mobile-caption text-muted-foreground truncate",
+            "text-caption text-muted-foreground truncate",
             titleClassName,
           )}
         >
@@ -72,7 +72,7 @@ export const MetricTileButton = React.forwardRef<
           {secondaryValue ? (
             <div
               className={cn(
-                "text-mobile-caption pc:text-[11px] text-muted-foreground shrink-0 tabular-nums",
+                "text-caption text-muted-foreground shrink-0 tabular-nums",
                 secondaryValuePlacement === "bottom-right" &&
                   "absolute bottom-2 right-3",
                 secondaryValueClassName,

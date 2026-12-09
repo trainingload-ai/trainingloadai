@@ -81,7 +81,7 @@ export function AutoUpdateSettings() {
           </p>
         </div>
       </header>
-      <div className="rounded-surface bg-neutral-100 p-2.5 dark:bg-muted/45">
+      <div className="rounded-surface bg-surface p-3">
         {isLoading ? (
           <div className="flex min-h-[96px] items-center justify-center text-sm text-muted-foreground">
             {t("loading")}
@@ -95,7 +95,7 @@ export function AutoUpdateSettings() {
               return (
                 <div
                   key={item.metric}
-                  className="flex items-center justify-between gap-2.5 rounded-control bg-background px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-control bg-card px-4 py-3"
                 >
                   <span className="text-sm font-normal text-foreground/85">
                     {t(`metrics.${item.labelKey}`)}

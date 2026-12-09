@@ -200,7 +200,7 @@ const BestDistancePage = () => {
     return tActivityFilter("run");
   };
   const segmentButtonClassName =
-    "h-9 cursor-pointer rounded-md px-2 text-mobile-caption pc:text-xs font-medium transition-colors sm:h-auto sm:px-2.5 sm:py-1.5";
+    "h-9 cursor-pointer rounded-control px-3 text-caption font-medium transition-colors sm:h-auto sm:px-3 sm:py-2";
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 md:gap-5">
@@ -230,7 +230,7 @@ const BestDistancePage = () => {
               );
             })}
           </div>
-          <div className="hidden h-4 w-px bg-border sm:block" />
+          <div className="hidden h-4 w-px bg-track sm:block" />
           <div className="grid grid-cols-2 gap-1 rounded-md bg-background/60 p-1 dark:bg-background/25 sm:flex sm:bg-transparent sm:p-0 dark:sm:bg-transparent">
             {(["distance", "time"] as const).map((option) => {
               const isActive = mode === option;
@@ -259,7 +259,7 @@ const BestDistancePage = () => {
             setTime={(time) => setBestDistanceTimes([time])}
             exclude={["last7Days", "last14Days", "thisMonth"]}
             triggerSize="filter"
-            triggerClassName="w-full justify-center border-0 bg-background/60 font-medium text-muted-foreground shadow-none hover:bg-neutral-200 dark:bg-background/25 dark:hover:bg-muted sm:w-auto sm:bg-neutral-200/70 sm:font-normal sm:dark:bg-muted sm:dark:hover:bg-muted/80 [&_svg]:hidden pc:text-xs"
+            triggerClassName="w-full justify-center bg-input-surface font-medium text-muted-foreground shadow-none hover:bg-muted sm:w-auto sm:font-normal [&_svg]:hidden pc:text-xs"
           />
         </div>
       </section>

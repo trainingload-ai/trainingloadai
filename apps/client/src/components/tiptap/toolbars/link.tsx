@@ -77,7 +77,7 @@ const LinkToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
             e.preventDefault();
           }}
           asChild
-          className="relative px-3 py-2.5"
+          className="relative px-3 py-3"
         >
           <div className="relative">
             <PopoverClose className="absolute right-3 top-3">

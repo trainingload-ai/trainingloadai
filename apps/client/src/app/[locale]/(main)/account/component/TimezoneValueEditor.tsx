@@ -81,7 +81,7 @@ function TimezoneCommandList({
                   )}
                 />
                 <span className="min-w-0 flex-1 truncate">{tz}</span>
-                <span className="ml-auto shrink-0 rounded-xs bg-muted px-1.5 py-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
+                <span className="ml-auto shrink-0 rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground">
                   {offset}
                 </span>
               </CommandItem>

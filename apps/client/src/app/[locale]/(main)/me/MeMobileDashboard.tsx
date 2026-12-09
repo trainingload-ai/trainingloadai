@@ -39,7 +39,7 @@ export function MeMobileDashboard() {
         openLabel={t("mobile.menu")}
         badge={
           unreadCount > 0 ? (
-            <span className="absolute -right-1.5 -top-1.5 size-2.5 rounded-full bg-red-500 ring-2 ring-background" />
+            <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-red-500 ring-2 ring-background" />
           ) : null
         }
       >

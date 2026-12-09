@@ -153,7 +153,7 @@ export function PersonalProviderExplorer({
   };
   return (
     <details
-      className="border-t border-border pt-4"
+      className="pt-4"
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
       <summary className="cursor-pointer font-medium">{t("advanced")}</summary>
@@ -168,7 +168,7 @@ export function PersonalProviderExplorer({
         <Label htmlFor={`${provider}-resource`}>{t("resource")}</Label>
         <select
           id={`${provider}-resource`}
-          className="h-9 w-full rounded-md border border-input bg-background px-2"
+          className="h-9 w-full rounded-control bg-input-surface px-3"
           value={selected}
           onChange={(event) => select(event.target.value)}
         >
@@ -205,7 +205,7 @@ export function PersonalProviderExplorer({
                       setValues({ ...values, [key]: e.target.value });
                       setPreview(undefined);
                     }}
-                    className="h-9 w-full rounded-md border border-input bg-background px-2"
+                    className="h-9 w-full rounded-control bg-input-surface px-3"
                   >
                     <option value="" />
                     {definition.enum.map((value) => (

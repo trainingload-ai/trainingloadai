@@ -67,9 +67,9 @@ function ActivityThumbnail({
         </>
       ) : (
         <>
-          <span className="absolute -right-5 -top-5 size-16 rounded-full border border-zinc-300/35 dark:border-white/[0.04]" />
-          <span className="absolute -bottom-7 -left-7 size-16 rounded-full border border-zinc-300/30 dark:border-white/[0.04]" />
-          <span className="relative grid size-10 place-items-center rounded-full border border-zinc-200/70 bg-white/60 text-emerald-700/55 dark:border-white/[0.08] dark:bg-zinc-900/60 dark:text-emerald-200/70">
+          <span className="absolute -right-5 -top-5 size-16 rounded-full bg-muted/50" />
+          <span className="absolute -bottom-7 -left-7 size-16 rounded-full bg-muted/40" />
+          <span className="relative grid size-10 place-items-center rounded-full bg-card text-brand-text shadow-card">
             <Icon className="size-5" aria-hidden="true" />
           </span>
         </>
@@ -333,7 +333,7 @@ function ActivityListRow({
           }
           swipe.current = null;
         }}
-        className="relative flex min-h-[82px] touch-pan-y items-center gap-3 bg-white px-3 py-2.5 transition-transform duration-200 active:bg-zinc-100 dark:bg-zinc-900 dark:active:bg-zinc-800"
+        className="relative flex min-h-[82px] touch-pan-y items-center gap-3 bg-white px-3 py-3 transition-transform duration-200 active:bg-zinc-100 dark:bg-zinc-900 dark:active:bg-zinc-800"
         style={{ transform: `translate3d(${offset}px, 0, 0)` }}
       >
         <ActivityThumbnail activity={activity} />

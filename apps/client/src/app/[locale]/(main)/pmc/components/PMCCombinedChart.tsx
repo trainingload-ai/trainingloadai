@@ -229,23 +229,22 @@ const PMCCombinedChart: React.FC<PMCCombinedChartProps> = ({
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             {items.map((item) => (
               <div
                 key={item.label}
                 className="flex w-full flex-wrap gap-2 items-center"
               >
                 <div
-                  className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                  className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                   style={
                     {
                       "--color-bg": item.color,
-                      "--color-border": item.color,
                     } as React.CSSProperties
                   }
                 />
                 <div className="flex flex-1 justify-between leading-none items-center gap-4">
-                  <div className="grid gap-1.5">
+                  <div className="grid gap-2">
                     <span className="text-muted-foreground">{item.label}</span>
                   </div>
                   <span className="text-foreground font-mono font-medium tabular-nums">

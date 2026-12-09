@@ -138,7 +138,7 @@ function DesktopNotificationsPage() {
           <TabsTrigger value="unread" className="flex-1">
             {labels.unread}
             {unreadCount > 0 ? (
-              <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500/15 px-1.5 text-mobile-caption pc:text-xs text-emerald-700 dark:text-emerald-300">
+              <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-badge bg-brand-soft px-2 text-caption text-brand-text">
                 {unreadCount}
               </span>
             ) : null}
@@ -153,7 +153,7 @@ function DesktopNotificationsPage() {
 
       <div
         ref={parentRef}
-        className="min-h-0 w-full overflow-y-auto rounded-md border border-neutral-200/70 bg-white/40 dark:border-white/10 dark:bg-white/5"
+        className="min-h-0 w-full overflow-y-auto rounded-surface bg-surface"
         style={{
           height: "min(72dvh, calc(100dvh - 12rem))",
           maxHeight: "72dvh",
@@ -180,7 +180,7 @@ function DesktopNotificationsPage() {
                   key={it.id}
                   data-index={vi.index}
                   ref={virtualizer.measureElement}
-                  className="absolute left-0 top-0 w-full px-3 py-1.5"
+                  className="absolute left-0 top-0 w-full px-3 py-2"
                   style={{ transform: `translateY(${vi.start}px)` }}
                 >
                   <NotificationListRow
@@ -195,7 +195,7 @@ function DesktopNotificationsPage() {
         )}
 
         {infinite.isFetchingNextPage ? (
-          <div className="border-t px-3 py-2 text-center text-mobile-caption pc:text-xs text-muted-foreground">
+          <div className="px-3 py-2 text-center text-caption text-muted-foreground">
             {t("loadingMore")}
           </div>
         ) : null}

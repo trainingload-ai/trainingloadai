@@ -71,7 +71,7 @@ function ZoneRowItem({ row, index, description, deleteLabel, onEdit, onDelete, o
   };
 
   return (
-    <div className={cn("relative overflow-hidden border-b border-border/60 last:border-0", dragging && "z-20 overflow-visible")}>
+    <div className={cn("relative overflow-hidden", dragging && "z-20 overflow-visible")}>
       <button type="button" onClick={onDelete} className="absolute inset-y-0 right-0 w-[76px] bg-red-500 text-mobile-body font-semibold text-white">{deleteLabel}</button>
       <button
         type="button"
@@ -135,7 +135,7 @@ function ZoneRowItem({ row, index, description, deleteLabel, onEdit, onDelete, o
         <span className="grid h-9 w-7 shrink-0 place-items-center"><span className="size-[18px] rounded-full" style={{ backgroundColor: row.color }} /></span>
         <span className="min-w-0 flex-1">
           <strong className="block truncate text-mobile-subtitle font-medium">{row.name || `Z${index + 1}`}</strong>
-          <span className="mt-0.5 block truncate text-mobile-caption text-muted-foreground">{description}</span>
+          <span className="mt-1 block truncate text-mobile-caption text-muted-foreground">{description}</span>
         </span>
         <span className="w-[46px] text-right text-mobile-body tabular-nums text-muted-foreground">{row.min}</span>
         <span className="w-[46px] text-right text-mobile-body tabular-nums text-muted-foreground">{row.max}</span>
@@ -246,7 +246,7 @@ export function MobileZonesPanel() {
     <>
       <div>
         <div className="flex flex-col space-y-4">
-          <div className="grid h-9 grid-cols-3 rounded-lg bg-muted p-0.5 text-mobile-control">
+          <div className="grid h-9 grid-cols-3 rounded-control bg-muted p-1 text-mobile-control">
             {(["POWER", "HEART_RATE", "PACE"] as ZoneType[]).map((value) => (
               <button key={value} type="button" onClick={() => changeWithGuard(() => setZoneType(value))} className={cn("rounded-xs", zoneType === value && "bg-background font-medium shadow-sm")}>{value === "POWER" ? t("power") : value === "HEART_RATE" ? t("heartRate") : t("pace")}</button>
             ))}
@@ -257,7 +257,7 @@ export function MobileZonesPanel() {
             <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.benchmarkSection}</h2>
           </header>
           <MobileGroupedList>
-            <button type="button" onClick={() => setSelector("sport")} className="flex min-h-[50px] w-full items-center border-b border-border/60 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.sport}</span><span className="text-mobile-body text-muted-foreground">{sportLabel(sport)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
+            <button type="button" onClick={() => setSelector("sport")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.sport}</span><span className="text-mobile-body text-muted-foreground">{sportLabel(sport)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
             <button type="button" onClick={() => setSelector("benchmark")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.benchmark}</span><span className="text-mobile-body text-muted-foreground">{benchmarkLabel(benchmark)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
           </MobileGroupedList>
         </section>
@@ -290,7 +290,7 @@ export function MobileZonesPanel() {
         <MobileGroupedList>
           {(selector === "sport" ? (["CYCLING", "RUN", "SWIM"] as Sport[]) : BENCHMARKS[zoneType]).map((value) => {
             const selected = selector === "sport" ? sport === value : benchmark === value;
-            return <button key={value} type="button" onClick={() => { if (selector === "sport") changeWithGuard(() => setSport(value as Sport)); else setBenchmark(value as ZoneBenchmark); setSelector(null); }} className="flex min-h-[52px] w-full items-center gap-3 border-b border-border/60 px-4 text-left last:border-0"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <Check className="size-4 text-emerald-600" /> : <span className="size-4" />}</button>;
+            return <button key={value} type="button" onClick={() => { if (selector === "sport") changeWithGuard(() => setSport(value as Sport)); else setBenchmark(value as ZoneBenchmark); setSelector(null); }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <Check className="size-4 text-emerald-600" /> : <span className="size-4" />}</button>;
           })}
         </MobileGroupedList>
       </MobileSheet>
@@ -305,9 +305,9 @@ export function MobileZonesPanel() {
         {editDraft ? (
           <div className="flex min-h-[calc(96dvh-5rem)] flex-col space-y-4 pb-6">
             <MobileGroupedList>
-              <label className="flex min-h-[58px] items-center gap-3 border-b border-border/60 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.name}</span><input value={editDraft.name} onChange={(event) => setEditDraft({ ...editDraft, name: event.target.value })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
-              <label className="flex min-h-[58px] items-center gap-3 border-b border-border/60 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.color}</span><input type="color" value={editDraft.color ?? COLORS[0]} onChange={(event) => setEditDraft({ ...editDraft, color: event.target.value })} className="h-8 w-14 border-0 bg-transparent" /></label>
-              <label className="flex min-h-[58px] items-center gap-3 border-b border-border/60 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.min}</span><input type="number" value={editDraft.min} onChange={(event) => setEditDraft({ ...editDraft, min: Number(event.target.value) })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
+              <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.name}</span><input value={editDraft.name} onChange={(event) => setEditDraft({ ...editDraft, name: event.target.value })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
+              <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.color}</span><input type="color" value={editDraft.color ?? COLORS[0]} onChange={(event) => setEditDraft({ ...editDraft, color: event.target.value })} className="h-8 w-14 bg-transparent" /></label>
+              <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.min}</span><input type="number" value={editDraft.min} onChange={(event) => setEditDraft({ ...editDraft, min: Number(event.target.value) })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
               <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.max}</span><input type="number" value={editDraft.max} onChange={(event) => setEditDraft({ ...editDraft, max: Number(event.target.value) })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
             </MobileGroupedList>
             <button type="button" onClick={() => { setRows((current) => current.filter((row) => row.id !== editDraft.id)); setEditingId(null); }} className="flex min-h-12 items-center justify-center gap-2 rounded-control-lg bg-red-500/10 text-mobile-subtitle font-medium text-red-500"><Trash2 className="size-[18px]" />{labels.delete}</button>

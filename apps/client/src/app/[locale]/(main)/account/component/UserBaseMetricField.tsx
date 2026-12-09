@@ -349,7 +349,7 @@ export function UserBaseMetricField({
               <Plus className="h-4 w-4" />
             </Button>
           </div>
-          <div className="rounded-md border bg-background">
+          <div className="rounded-surface bg-surface">
             <div className="min-h-[200px] max-h-[360px] overflow-auto">
               <Table>
                 <TableHeader>

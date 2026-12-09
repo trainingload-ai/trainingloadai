@@ -108,7 +108,7 @@ export function SubHeaderWithTimes({
     <div>
       <div
         className={cn(
-          "flex items-center gap-1.5 md:mb-2 md:gap-2",
+          "flex items-center gap-2 md:mb-2 md:gap-2",
           inlineMobile &&
             "[&_button]:h-8 [&_button]:overflow-hidden [&_button]:rounded-compact [&_button]:px-2 [&_button]:text-sm",
         )}

@@ -290,7 +290,7 @@ function TopBarComponent({
         className={cn(
           "shrink-0",
           placement === "rail" && "px-1 py-2",
-          placement === "sidebar" && "border-b border-sidebar-border px-3 py-2",
+          placement === "sidebar" && "px-3 py-2",
         )}
       >
         <div
@@ -315,7 +315,7 @@ function TopBarComponent({
                 className={cn(
                   "min-w-0 flex-1 justify-start gap-2 px-1",
                   collapsed && "size-9 flex-none justify-center px-0",
-                  inWorkspace && "h-8 text-[13px]",
+                  inWorkspace && "h-8 text-body",
                   inWorkspace && collapsed && "w-8",
                   placement === "rail" && "desktop-rail-control",
                 )}
@@ -353,7 +353,7 @@ function TopBarComponent({
         </div>
         {inWorkspace ? (
           <div className={cn(
-            "mt-0.5 flex items-center gap-0.5 border-t border-sidebar-border/70 pt-0.5 [&_button]:size-8",
+            "mt-1 flex items-center gap-1 pt-1 [&_button]:size-8",
             collapsed && "flex-col",
           )}>
             {settingsControl}
@@ -370,7 +370,7 @@ function TopBarComponent({
 
   return (
     <>
-      <div className="relative flex h-12 w-full items-center border-b border-border bg-background px-safe-or-3 pt-safe-or-1 pc:hidden">
+      <div className="relative flex h-12 w-full items-center bg-background px-safe-or-3 pt-safe-or-1 pc:hidden">
         <Link
           href={hydrated && session ? "/" : getBaseUrl()}
           className="absolute left-1/2 flex -translate-x-1/2 items-center"
@@ -387,7 +387,7 @@ function TopBarComponent({
               onOpenChange={setMobileAccountMenuOpen}
             >
               <DropdownMenuTrigger
-                className="flex h-9 w-auto items-center justify-center gap-1 rounded-full px-1.5"
+                className="flex h-9 w-auto items-center justify-center gap-1 rounded-full px-2"
                 variant="ghost"
                 size="icon"
                 aria-label={t("account")}
@@ -406,7 +406,7 @@ function TopBarComponent({
         </div>
       </div>
 
-      <div className="hidden w-full items-center justify-center border-b border-border bg-background py-2 pl-safe-or-6 pr-safe-or-3 pt-safe-or-2 pc:flex">
+      <div className="hidden w-full items-center justify-center bg-background py-2 pl-safe-or-6 pr-safe-or-3 pt-safe-or-2 pc:flex">
         <div className="max-w-[1400px] mx-auto my-0 flex items-center justify-between flex-1">
           <div className="hidden pc:flex items-center space-x-4">
             <Link href={hydrated && session ? "/" : getBaseUrl()}>
@@ -421,13 +421,13 @@ function TopBarComponent({
             {showSessionPending ? (
               <Skeleton className="w-20 h-4 mr-2" />
             ) : session ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <DropdownMenu
                   open={desktopAccountMenuOpen}
                   onOpenChange={setDesktopAccountMenuOpen}
                 >
                   <DropdownMenuTrigger
-                    className="flex items-center gap-1.5 text-mobile-caption pc:text-xs font-medium px-2 py-0"
+                    className="flex items-center gap-2 text-caption font-medium px-2 py-0"
                     variant="ghost"
                     size="xs"
                   >
