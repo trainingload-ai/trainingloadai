@@ -248,6 +248,7 @@ export default async function FtpCalculatorPage({
     ? lang
     : "en";
   const bandRows = readBandRows(tPage.raw("sections.levels.rows"));
+  const eftpParagraphs = readProof(tPage.raw("sections.eftp.paragraphs"));
   const pageLinks = readPageLinks(tPage.raw("links"));
 
   const ui = tPage.raw("ui") as {
@@ -400,6 +401,7 @@ export default async function FtpCalculatorPage({
                         definitionFaq?.question ?? ui.jump.protocols,
                       ],
                       ["#protocols", ui.jump.protocols],
+                      ["#what-is-eftp", ui.jump.eftp],
                       ["#levels", ui.jump.levels],
                       ["#categories", ui.jump.categories],
                       ["#using-ftp", zonesFaq?.question ?? ui.jump.levels],
@@ -596,6 +598,51 @@ export default async function FtpCalculatorPage({
               <p className={styles.note}>
                 {tPage("sections.protocols.groups.curve.note")}
               </p>
+            </div>
+          </Section>
+
+          <Section id="what-is-eftp" title={tPage("sections.eftp.title")}>
+            {eftpParagraphs.map((paragraph) => (
+              <p key={paragraph} className={styles.sectionBody}>
+                {paragraph}
+              </p>
+            ))}
+            <div className={styles.inlineLinks}>
+              <TrackedLink
+                href={`${prefix}/docs/guide/intervals-icu-alternative-for-training-load`}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: `${prefix}/docs/guide/intervals-icu-alternative-for-training-load`,
+                  location: "ftp_calculator_what_is_eftp",
+                }}
+                className={styles.inlineLink}
+              >
+                {tPage("sections.eftp.links.intervalsGuide")}{" "}
+                <span aria-hidden="true">→</span>
+              </TrackedLink>
+              <TrackedLink
+                href={`${prefix}/features/cp-ftp-lthr-estimator`}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: `${prefix}/features/cp-ftp-lthr-estimator`,
+                  location: "ftp_calculator_what_is_eftp",
+                }}
+                className={styles.inlineLink}
+              >
+                {tPage("sections.eftp.links.estimatorFeature")}{" "}
+                <span aria-hidden="true">→</span>
+              </TrackedLink>
+              <TrackedLink
+                href={`${prefix}/critical-power-calculator`}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: `${prefix}/critical-power-calculator`,
+                  location: "ftp_calculator_what_is_eftp",
+                }}
+                className={styles.inlineLink}
+              >
+                {pageLinks.criticalPower} <span aria-hidden="true">→</span>
+              </TrackedLink>
             </div>
           </Section>
 

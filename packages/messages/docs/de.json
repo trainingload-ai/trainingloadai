@@ -4324,6 +4324,14 @@
         {
           "question": "Wo liegen die Einschränkungen?",
           "answer": "Die Faktoren korrigieren lediglich die Belastungsdauer. Sie beheben kein schlechtes Pacing, keinen driftenden Powermeter und keinen ungewöhnlichen Tag. Wer die 20 Minuten zu hart beginnt und einbricht, erhält einen zu niedrigen Durchschnitt. Ein starker anaerober Anteil kann dagegen 20-Minuten- oder Rampentest-Schätzungen nach oben verzerren – besonders bei Rampentests, weil die letzte Minute eine kurze Maximalstufe ist und 0,75 × dieser Minute oft über der realen Stundenleistung liegt.\n\nEin einzelner Test ist nur ein Ausgangspunkt. Wiederhole dasselbe Protokoll, bevor du deine Zonen änderst. Wenn du eine Modellanpassung über mehrere Dauern möchtest, nutze den CP-Rechner. Das Ergebnis dieser Seite bleibt FTP. Bei der Dateischätzung wird das stärkste Zeitfenster in dieser Datei verwendet – eine besonders harte Spitze außerhalb des geplanten Tests kann die Schätzung daher anheben."
+        },
+        {
+          "question": "Wie berechnet man die FTP ohne 20-Minuten-Test?",
+          "answer": "Vier praxisnahe Alternativen sind der Stufentest (beste 1-Min.-Leistung × 0,75), der 2×8-Minuten-Test (Mittelwert beider Blöcke × 0,90), ein 60-Minuten-Zeitfahren (1,00 × Ø/NP) sowie eine eFTP-Schätzung aus einer aktuellen 3–60-Min.-Bestleistung.\n\nIm Tab „eFTP (Bestleistung)“ oben kannst du entweder eine einzelne harte Fahrt oder zwei Maximalbelastungen im 2-Punkt-CP-Modus eingeben."
+        },
+        {
+          "question": "Was ist der Unterschied zwischen FTP und eFTP?",
+          "answer": "Getestete FTP stammt aus einem gezielten Testprotokoll an einem bestimmten Tag (z. B. 95 % eines 20-Min.-Tests oder 75 % eines Stufentests). eFTP (Estimated Functional Threshold Power) modelliert die Schwelle laufend aus alltäglichen Bestleistungen über ein Leistungs-Dauer-Modell wie Morton 3-Parameter CP (CP, W′ und Pmax).\n\neFTP erspart häufige Spezialtests, kann aber bei sehr kurzen Belastungen um 3 Minuten für anaerob starke Fahrer zu hoch ausfallen."
         }
       ]
     },
@@ -4520,6 +4528,14 @@
         {
           "question": "Wo liegen die Einschränkungen?",
           "answer": "Das sind Schätzungen, keine direkten physiologischen Messungen. Genauigkeit des Powermeters, Pacing, Ermüdung und die tatsächliche Ausbelastung spielen alle eine Rolle. Auch normale Trainingsdaten können hilfreich sein, doch eine lockere Einheit beschreibt eher diese Fahrt als deine maximale Leistungsfähigkeit. Ordne Veränderungen immer im Verlauf deiner Trainingshistorie ein."
+        },
+        {
+          "question": "Wie berechnet man die FTP ohne 20-Minuten-Test?",
+          "answer": "Vier praxisnahe Alternativen sind der Stufentest (beste 1-Min.-Leistung × 0,75), der 2×8-Minuten-Test (Mittelwert beider Blöcke × 0,90), ein 60-Minuten-Zeitfahren (1,00 × Ø/NP) sowie eine eFTP-Schätzung aus einer aktuellen 3–60-Min.-Bestleistung.\n\nIm Tab „eFTP (Bestleistung)“ oben kannst du entweder eine einzelne harte Fahrt oder zwei Maximalbelastungen im 2-Punkt-CP-Modus eingeben."
+        },
+        {
+          "question": "Was ist der Unterschied zwischen FTP und eFTP?",
+          "answer": "Getestete FTP stammt aus einem gezielten Testprotokoll an einem bestimmten Tag (z. B. 95 % eines 20-Min.-Tests oder 75 % eines Stufentests). eFTP (Estimated Functional Threshold Power) modelliert die Schwelle laufend aus alltäglichen Bestleistungen über ein Leistungs-Dauer-Modell wie Morton 3-Parameter CP (CP, W′ und Pmax).\n\neFTP erspart häufige Spezialtests, kann aber bei sehr kurzen Belastungen um 3 Minuten für anaerob starke Fahrer zu hoch ausfallen."
         }
       ],
       "cta": {
@@ -4540,7 +4556,8 @@
           "howTo": "Anleitung",
           "result": "Ergebnis",
           "levels": "W/kg-Orientierung",
-          "categories": "FTP-Tabelle"
+          "categories": "FTP-Tabelle",
+          "eftp": "Was ist eFTP?"
         },
         "visual": {
           "signal": "LEISTUNGSMODELL",
@@ -4556,7 +4573,7 @@
           "description": "Ein FTP-Rechner schätzt Functional Threshold Power, einen praktischen Leistungsanker für Trainingszonen und Workout-Ziele. In Trainingload.ai können hochgeladene GPX-, FIT- oder TCX-Aktivitätsdaten außerdem helfen, Critical Power, W' und Lauf-W/kg zu schätzen, damit Schwellenänderungen zusammen mit der Trainingsbelastung bewertet werden."
         },
         "protocols": {
-          "title": "FTP-Testprotokolle",
+          "title": "FTP berechnen: Alle 5 Testformeln im Vergleich",
           "description": "Wähle den absolvierten Rad-FTP-Test und gib seine Durchschnittsleistung ein – oder lade eine Fahrt mit aufgezeichneten Leistungsdaten hoch.",
           "caption": "FTP-Testmethoden und Umrechnungsfaktoren",
           "headers": {
@@ -4575,27 +4592,33 @@
           "rows": [
             {
               "protocol": "20-Minuten-Test",
-              "multiplier": "×0,95",
-              "bestFor": "Du hast eine gleichmäßige 20-Minuten-Belastung absolviert.",
-              "risk": "Der Faktor 0,95 ist ein Näherungswert. Pacing, Ermüdung und anaerober Anteil beeinflussen das Ergebnis."
+              "multiplier": "FTP = 0,95 × 20-Min.-Ø-Leistung",
+              "bestFor": "Klassischer Feldtest nach einem 5-minütigen intensiven Vorbelastungs-Warm-up zum Abbau anaerober Reserven.",
+              "risk": "Ohne die 5-Min.-Vorbelastung oder bei zu schnellem Start kann die anaerobe Kapazität das Ergebnis erhöhen."
             },
             {
-              "protocol": "Rampentest",
-              "multiplier": "×0,75",
-              "bestFor": "Du hast einen stufenweisen Rampentest gefahren.",
-              "risk": "Nutze exakt den im Testprotokoll definierten Wert. Kurzzeit-Leistung kann deine Dauerleistung überschätzen."
+              "protocol": "Stufentest (MAP)",
+              "multiplier": "FTP = 0,75 × beste 1-Min.-Leistung",
+              "bestFor": "Indoor-Test ohne Pacing-Stress mit minütlich steigender Leistung bis zur Ausbelastung.",
+              "risk": "Der echte Faktor liegt oft zwischen 0,72 und 0,77; anaerob starke Fahrer überschätzen ihre Schwelle leicht."
             },
             {
               "protocol": "2 × 8-Minuten-Test",
-              "multiplier": "×0,90",
-              "bestFor": "Du hast zwei 8-Minuten-Belastungen aufgezeichnet.",
-              "risk": "Beide Belastungen fließen ein. Nur den stärkeren Durchgang einzutragen verfälscht diese Rechnung."
+              "multiplier": "FTP = 0,90 × Ø beider 8-Min.-Intervalle",
+              "bestFor": "Zwei harte 8-Min.-Blöcke mit 10 Min. lockerer Pause, wenn ein 20-Min.-Pacing schwerfällt.",
+              "risk": "Beide Intervalle zählen gleich; nur den stärkeren ersten Block einzugeben verzerrt den Wert nach oben."
             },
             {
-              "protocol": "60-Minuten-Test",
-              "multiplier": "= FTP",
-              "bestFor": "Du hast eine durchgehende Stunde gefahren.",
-              "risk": "Bedingungen, Ermüdung und Pacing bleiben entscheidend. Eine lockere Stunde spiegelt diese Fahrt wider, nicht dein Maximum."
+              "protocol": "60-Minuten-Zeitfahren",
+              "multiplier": "FTP = 1,00 × 60-Min.-NP/Ø-Leistung",
+              "bestFor": "Direkter Stunden-Benchmark aus einem 40-km-Zeitfahren, langen Anstieg oder harten Rennen.",
+              "risk": "Körperlich und mental sehr fordernd; Pacing-Fehler oder Hitze drücken den Wert unter das wahre Niveau."
+            },
+            {
+              "protocol": "eFTP (Geschätzte FTP)",
+              "multiplier": "Morton-3P-CP-Modell (3–30-Min.-Bestwerte)",
+              "bestFor": "Laufende Schwellenschätzung aus alltäglichen Maximalbelastungen ganz ohne separaten Testtag.",
+              "risk": "Zu kurze Mindestdauern (z. B. 3 Min.) überschätzen die FTP bei Sprintern mit hohem W′."
             }
           ],
           "details": [
@@ -4736,6 +4759,17 @@
           "wattNote": "Die Spalten für 65, 70 und 75 kg zeigen gerundete Wattwerte auf Basis der Männer-Referenzbereiche.",
           "citation": "Quelle: Garmin FTP Ratings nach Hunter Allen und Andrew Coggan, Training and Racing with a Power Meter (2010).",
           "sourceLink": "Quelle ansehen"
+        },
+        "eftp": {
+          "title": "Was ist eFTP? (Und wie sie sich von getesteter FTP unterscheidet)",
+          "paragraphs": [
+            "eFTP steht für Estimated Functional Threshold Power – eine fortlaufende Schätzung deiner nachhaltigen Schwellenleistung aus alltäglichen Bestleistungen, Anstiegen und Rennen statt aus einem einzelnen Testtag. Bekannt wurde der Ansatz durch Plattformen wie Intervals.icu, die deine aktuelle Leistungs-Dauer-Kurve mit dem 3-Parameter-Critical-Power-Modell nach Morton modellieren und aerobe Critical Power (CP), anaerobe Kapazität (W′) und Spitzenleistung (Pmax) trennen.",
+            "Der größte Vorteil gegenüber einem 20-Minuten- oder Stufentest ist der geringe Aufwand: Du verfolgst Fortschritte Woche für Woche ohne belastenden Spezialtest. Dennoch ist eFTP nur so verlässlich wie die zugrunde liegenden Bestwerte. Eine zu kurze Mindestdauer – etwa 3 Minuten – überschätzt die Schwelle bei Sprintern mit großem W′ häufig. Nutze daher mindestens eine 8- bis 20-minütige Maximalbelastung oder prüfe den Wert über einen Zwei-Punkt-CP-Fit, bevor du Trainingszonen anpasst. Für automatische Kurven- und Belastungsanalysen vergleiche Trainingload.ai mit Intervals.icu oder entdecke unseren CP-, FTP- und LTHR-Schätzer."
+          ],
+          "links": {
+            "intervalsGuide": "Trainingload.ai vs. Intervals.icu vergleichen",
+            "estimatorFeature": "CP-, FTP- & LTHR-Schätzer entdecken"
+          }
         }
       },
       "proof": [
@@ -4867,6 +4901,41 @@
         "title": "Setze deine FTP auf deiner nächsten Fahrt ein.",
         "body": "Synchronisiere deine Fahrten, verfolge Veränderungen deiner Fitness und trainiere in der Intensität, die zu dir passt.",
         "button": "Mein Training planen"
+      },
+      "boardTitle": "FTP-Rechner",
+      "eftp": {
+        "tab": "eFTP (Bestleistung)",
+        "lead": "Schätze deine FTP aus einer einzelnen 3–60-Min.-Bestleistung oder zwei Maximalbelastungen – ganz ohne 20-Minuten-Test.",
+        "modeLabel": "eFTP-Schätzmodus",
+        "modes": {
+          "single": "Einzelne Bestleistung",
+          "twoPoint": "2-Punkt-CP-Schätzung"
+        },
+        "durationLabel": "Belastungsdauer (3–60 Min.)",
+        "powerLabel": "Durchschnittsleistung (W)",
+        "minutesSuffix": "Min.",
+        "shortDurationLabel": "Kurze Belastungsdauer",
+        "shortPowerLabel": "Kurze Leistung (W)",
+        "longDurationLabel": "Lange Belastungsdauer",
+        "longPowerLabel": "Lange Leistung (W)",
+        "cardLabel": "Geschätzte eFTP",
+        "empty": "Gib eine gültige Dauer und Leistung ein, um eFTP zu schätzen.",
+        "estimateDisclaimer": "Vereinfachte Leistungs-Dauer-Schätzung (3–60 Min.), kein Laktat-Labortest.",
+        "singleEstimateNote": "Schätzwert mit Faktor ×{multiplier} ({duration} Min. Bestleistung). Kein Labortest.",
+        "singleFormulaSummary": "{power} W × {multiplier} · {duration} Min. Bestleistung (Schätzung)",
+        "twoPointFormulaNote": "Lineares CP-Modell: CP = (P₂ × t₂ − P₁ × t₁) / (t₂ − t₁). Die zweite Belastung muss länger und wattärmer sein.",
+        "twoPointEstimateNote": "2-Punkt-CP-Schätzung: {cp} W · Anaerobe Kapazität W′ = {wPrimeKj} kJ.",
+        "twoPointFormulaSummary": "2-Punkt-CP-Schätzung · W′ {wPrimeKj} kJ",
+        "cpCta": "Vollständigen Critical-Power- & W′-Rechner öffnen",
+        "errors": {
+          "invalidDuration": "Gib eine Belastungsdauer zwischen 3 und 60 Minuten ein.",
+          "invalidCpDuration": "Gib Belastungsdauern zwischen 1 und 180 Minuten ein.",
+          "invalid_duration": "Gib Belastungsdauern zwischen 1 und 180 Minuten ein.",
+          "invalid_power": "Gib Leistungen zwischen 1 und 2000 W ein.",
+          "duration_order": "Die lange Belastungsdauer muss größer als die kurze sein.",
+          "power_order": "Die kurze Belastungsleistung muss höher als die lange sein.",
+          "non_positive_cp": "Diese Werte ergeben keine positive Critical Power. Prüfe beide Zeiten und Wattwerte."
+        }
       }
     }
   },

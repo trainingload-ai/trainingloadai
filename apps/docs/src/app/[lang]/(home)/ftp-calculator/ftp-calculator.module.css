@@ -94,12 +94,12 @@
 }
 
 .heroTitle {
-  max-width: 12ch;
+  max-width: 19ch;
   margin-top: 0.85rem;
-  font-size: clamp(2.65rem, 5.4vw, 4.25rem);
+  font-size: clamp(2.15rem, 4.1vw, 3.35rem);
   font-weight: 700;
   letter-spacing: -0.04em !important;
-  line-height: 1.02;
+  line-height: 1.06;
   text-wrap: balance;
   font-family: var(--tl-font-display);
 }
@@ -242,6 +242,7 @@
 
 .boardHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
@@ -391,6 +392,66 @@
   color: var(--ftp-danger);
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.eftpNote {
+  margin: 0;
+  color: var(--ftp-muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.eftpCtaRow {
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--ftp-line);
+}
+
+.eftpCpLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--success);
+  font-size: 0.88rem;
+  font-weight: 620;
+  text-decoration: none;
+}
+
+.eftpCpLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.eftpCpLink:focus-visible {
+  outline: 2px solid var(--ftp-accent);
+  outline-offset: 3px;
+}
+
+.inlineLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--success);
+  font-size: 0.92rem;
+  font-weight: 620;
+  text-decoration: none;
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.inlineLink:focus-visible {
+  outline: 2px solid var(--ftp-accent);
+  outline-offset: 3px;
 }
 
 .filePanel[hidden],
@@ -963,7 +1024,8 @@
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   text-align: left;
 }
 
@@ -990,6 +1052,9 @@
 }
 
 .table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
   background: color-mix(in srgb, var(--ftp-canvas) 70%, var(--ftp-surface));
   color: var(--ftp-muted);
   font-size: 0.7rem;
@@ -999,6 +1064,10 @@
 }
 
 .table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--ftp-surface);
   font-weight: 620;
 }
 

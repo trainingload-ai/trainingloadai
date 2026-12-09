@@ -4325,6 +4325,14 @@
         {
           "question": "Quali sono i limiti?",
           "answer": "I fattori correggono solo la durata: non compensano una gestione errata del ritmo, un misuratore che deriva o una giornata anomala. Partire troppo forte nei 20 minuti e calare nel finale abbassa la media. Un forte contributo anaerobico può sovrastimare il risultato nei test da 20 minuti o a rampa: nei test a rampa capita spesso, perché l’ultimo minuto è uno step breve e massimale e 0,75 × quel minuto può restare sopra la potenza sostenibile per un’ora.\n\nUn singolo test è un punto di partenza: ripeti lo stesso protocollo prima di modificare le zone. Se vuoi un adattamento su più durate, usa il calcolatore Potenza Critica. Il risultato di questa pagina resta la FTP. Nel percorso da file viene estratta la finestra migliore di quel file, quindi un picco più intenso del test previsto può alzare la stima."
+        },
+        {
+          "question": "Come calcolare la FTP senza un test di 20 minuti?",
+          "answer": "Esistono quattro valide alternative: Ramp Test (miglior minuto × 0,75), test 2×8 minuti (media di entrambi gli intervalli × 0,90), sforzo massimale di 60 minuti (1,00 × media o NP) oppure una stima eFTP da un recente record di 3–60 minuti.\n\nUsa la scheda «eFTP (Miglior sforzo)» sopra con una salita intensa o un tratto di gara, oppure attiva la modalità CP a 2 punti con uno sforzo breve e uno lungo."
+        },
+        {
+          "question": "Qual è la differenza tra FTP ed eFTP?",
+          "answer": "La FTP testata deriva da un protocollo dedicato svolto in un giorno preciso (come il 95% di 20 minuti o il 75% di un ramp test). L'eFTP (Estimated Functional Threshold Power) modella in modo continuo la soglia dagli sforzi massimali delle uscite abituali usando il modello Critical Power a 3 parametri di Morton (CP, W′ e Pmax).\n\nL'eFTP elimina il bisogno di test frequenti, ma sforzi troppo brevi (circa 3 minuti) possono sovrastimare la FTP nei ciclisti con forte componente anaerobica."
         }
       ]
     },
@@ -4521,6 +4529,14 @@
         {
           "question": "Quali sono i limiti?",
           "answer": "Si tratta di stime, non di misurazioni fisiologiche dirette. Precisione del misuratore di potenza, gestione del ritmo, fatica e intensità registrata contano molto. Anche i dati di allenamento esistenti possono essere utili, ma un’attività facile descrive più quella seduta che la tua capacità massima. Interpreta le variazioni insieme allo storico di allenamento."
+        },
+        {
+          "question": "Come calcolare la FTP senza un test di 20 minuti?",
+          "answer": "Esistono quattro valide alternative: Ramp Test (miglior minuto × 0,75), test 2×8 minuti (media di entrambi gli intervalli × 0,90), sforzo massimale di 60 minuti (1,00 × media o NP) oppure una stima eFTP da un recente record di 3–60 minuti.\n\nUsa la scheda «eFTP (Miglior sforzo)» sopra con una salita intensa o un tratto di gara, oppure attiva la modalità CP a 2 punti con uno sforzo breve e uno lungo."
+        },
+        {
+          "question": "Qual è la differenza tra FTP ed eFTP?",
+          "answer": "La FTP testata deriva da un protocollo dedicato svolto in un giorno preciso (come il 95% di 20 minuti o il 75% di un ramp test). L'eFTP (Estimated Functional Threshold Power) modella in modo continuo la soglia dagli sforzi massimali delle uscite abituali usando il modello Critical Power a 3 parametri di Morton (CP, W′ e Pmax).\n\nL'eFTP elimina il bisogno di test frequenti, ma sforzi troppo brevi (circa 3 minuti) possono sovrastimare la FTP nei ciclisti con forte componente anaerobica."
         }
       ],
       "cta": {
@@ -4541,7 +4557,8 @@
           "howTo": "Come usarlo",
           "result": "Risultato",
           "levels": "Guida W/kg",
-          "categories": "Tabella FTP"
+          "categories": "Tabella FTP",
+          "eftp": "Cos'è l'eFTP?"
         },
         "visual": {
           "signal": "MODELLO DI POTENZA",
@@ -4557,7 +4574,7 @@
           "description": "Un calcolatore FTP stima Functional Threshold Power, un ancoraggio pratico di potenza per zone di allenamento e obiettivi delle sedute. In Trainingload.ai, i dati GPX, FIT o TCX caricati possono aiutare anche a stimare Critical Power, W' e W/kg nella corsa, così le variazioni di soglia vengono lette insieme al carico di allenamento."
         },
         "protocols": {
-          "title": "Protocolli di test FTP",
+          "title": "Come calcolare la FTP: le 5 formule a confronto",
           "description": "Scegli il test FTP ciclistico che hai svolto e inserisci la sua potenza media, oppure carica un’uscita con dati di potenza registrati.",
           "caption": "Metodi di test FTP e fattori di conversione",
           "headers": {
@@ -4575,28 +4592,34 @@
           },
           "rows": [
             {
-              "protocol": "Test da 20 minuti",
-              "multiplier": "×0,95",
-              "bestFor": "Hai uno sforzo regolare di 20 minuti.",
-              "risk": "Il fattore 0,95 è approssimativo. Gestione del ritmo, fatica e contributo anaerobico possono influenzare il risultato."
+              "protocol": "Test 20 minuti",
+              "multiplier": "FTP = 0,95 × potenza media 20 min",
+              "bestFor": "Benchmark standard su strada o rulli dopo un riscaldamento con 5 min intensi per ridurre la quota anaerobica.",
+              "risk": "Saltare i 5 min intensi o partire troppo forte consente al contributo anaerobico di gonfiare la media."
             },
             {
-              "protocol": "Test a rampa",
-              "multiplier": "×0,75",
-              "bestFor": "Hai completato un test progressivo a rampa.",
-              "risk": "Usa il dato previsto dal protocollo del tuo test. La potenza su brevi durate può sovrastimare quella sostenibile."
+              "protocol": "Ramp Test (MAP)",
+              "multiplier": "FTP = 0,75 × miglior minuto",
+              "bestFor": "Test indoor senza gestione del ritmo con incrementi di potenza ogni minuto fino ad esaurimento.",
+              "risk": "Il rapporto reale varia tra 0,72 e 0,77; ciclisti esplosivi tendono a sovrastimare la soglia sostenibile."
             },
             {
               "protocol": "Test 2 × 8 minuti",
-              "multiplier": "×0,90",
-              "bestFor": "Hai registrato due sforzi da 8 minuti.",
-              "risk": "Entrambi gli sforzi contribuiscono al risultato: inserire solo il più alto falsa il calcolo."
+              "multiplier": "FTP = 0,90 × media dei due blocchi",
+              "bestFor": "Due sforzi da 8 min separati da 10 min facili quando gestire un unico blocco da 20 min è difficile.",
+              "risk": "Entrambi gli intervalli contano; inserire solo il primo blocco più alto falsa la FTP verso l'alto."
             },
             {
-              "protocol": "Test da 60 minuti",
-              "multiplier": "= FTP",
-              "bestFor": "Hai un’ora continua di pedalata.",
-              "risk": "Condizioni, fatica e ritmo contano comunque. Un’ora facile riflette quell’uscita, non la tua capacità massima."
+              "protocol": "Cronometro 60 minuti",
+              "multiplier": "FTP = 1,00 × potenza media/NP 60 min",
+              "bestFor": "Riferimento diretto di un'ora da una crono di 40 km, una lunga salita o una gara tirata.",
+              "risk": "Molto impegnativo fisicamente e mentalmente; errori di ritmo o caldo possono sottostimare il valore."
+            },
+            {
+              "protocol": "eFTP (FTP stimata)",
+              "multiplier": "Modello CP Morton 3P (sforzi max 3–30 min)",
+              "bestFor": "Monitorare la soglia in modo continuo dai record quotidiani di 3–30 min senza test dedicati.",
+              "risk": "Una durata minima troppo breve (es. 3 min) sovrastima la eFTP per velocisti con W′ elevato."
             }
           ],
           "details": [
@@ -4737,6 +4760,17 @@
           "wattNote": "Le colonne 65, 70 e 75 kg mostrano watt arrotondati calcolati dagli intervalli maschili.",
           "citation": "Fonte: Garmin FTP Ratings, attribuiti a Hunter Allen e Andrew Coggan, Training and Racing with a Power Meter (2010).",
           "sourceLink": "Vedi fonte"
+        },
+        "eftp": {
+          "title": "Cos'è l'eFTP? (E in cosa differisce dalla FTP testata)",
+          "paragraphs": [
+            "eFTP significa Estimated Functional Threshold Power: una stima continua della potenza di soglia calcolata automaticamente dagli sforzi massimali registrati in uscite, salite e gare ordinarie invece che da un singolo test programmato. Resa popolare da piattaforme come Intervals.icu, l'eFTP modella la tua curva potenza-durata recente con il modello Critical Power a 3 parametri di Morton, separando Critical Power aerobica (CP), capacità anaerobica (W′) e potenza di picco (Pmax).",
+            "Il vantaggio principale rispetto a un test da 20 minuti o a un ramp test è la praticità: puoi seguire i progressi settimana dopo settimana senza dedicare una seduta a uno sforzo massimale estenuante. Tuttavia, l'eFTP è affidabile solo quanto i dati che la alimentano. Impostare una durata minima troppo breve — come 3 minuti — sovrastima spesso la soglia nei velocisti e negli atleti con W′ elevato. Ancora la tua eFTP ad almeno uno sforzo massimale di 8–20 minuti o verificala con una stima CP a due punti prima di aggiornare le zone. Per seguire curve di potenza e carico insieme al tuo piano, confronta Trainingload.ai con Intervals.icu o scopri il nostro stimatore CP, FTP e LTHR."
+          ],
+          "links": {
+            "intervalsGuide": "Confronta Trainingload.ai vs Intervals.icu",
+            "estimatorFeature": "Esplora lo stimatore CP, FTP e LTHR"
+          }
         }
       },
       "proof": [
@@ -4868,6 +4902,41 @@
         "title": "Metti la tua FTP al lavoro nella prossima uscita.",
         "body": "Sincronizza le uscite, segui l’evoluzione della condizione e allenati all’intensità giusta per te.",
         "button": "Inizia a pianificare l’allenamento"
+      },
+      "boardTitle": "Calcolatore FTP",
+      "eftp": {
+        "tab": "eFTP (Miglior sforzo)",
+        "lead": "Stima la FTP da un singolo record di 3–60 min o da due sforzi massimali, senza fare un test di 20 minuti.",
+        "modeLabel": "Modalità stima eFTP",
+        "modes": {
+          "single": "Singolo miglior sforzo",
+          "twoPoint": "Stima CP a 2 punti"
+        },
+        "durationLabel": "Durata sforzo (3–60 min)",
+        "powerLabel": "Potenza media (W)",
+        "minutesSuffix": "min",
+        "shortDurationLabel": "Durata sforzo breve",
+        "shortPowerLabel": "Potenza sforzo breve (W)",
+        "longDurationLabel": "Durata sforzo lungo",
+        "longPowerLabel": "Potenza sforzo lungo (W)",
+        "cardLabel": "eFTP stimata",
+        "empty": "Inserisci durata e potenza valide per stimare la eFTP.",
+        "estimateDisclaimer": "Stima semplificata potenza-durata (3–60 min), non un test lattato di laboratorio.",
+        "singleEstimateNote": "Stima con fattore ×{multiplier} (sforzo di {duration} min). Non è un test di laboratorio.",
+        "singleFormulaSummary": "{power} W × {multiplier} · miglior sforzo {duration} min (stima)",
+        "twoPointFormulaNote": "Modello lineare CP: CP = (P₂ × t₂ − P₁ × t₁) / (t₂ − t₁). Il secondo sforzo deve essere più lungo e a potenza inferiore.",
+        "twoPointEstimateNote": "Stima CP a 2 punti: {cp} W · Capacità anaerobica W′ = {wPrimeKj} kJ.",
+        "twoPointFormulaSummary": "Stima CP 2 punti · W′ {wPrimeKj} kJ",
+        "cpCta": "Apri il calcolatore completo Critical Power & W′",
+        "errors": {
+          "invalidDuration": "Inserisci una durata tra 3 e 60 minuti.",
+          "invalidCpDuration": "Inserisci durate tra 1 e 180 minuti.",
+          "invalid_duration": "Inserisci durate tra 1 e 180 minuti.",
+          "invalid_power": "Inserisci potenze tra 1 e 2000 W.",
+          "duration_order": "La durata dello sforzo lungo deve essere maggiore di quello breve.",
+          "power_order": "La potenza dello sforzo breve deve essere maggiore di quello lungo.",
+          "non_positive_cp": "Questi sforzi producono una Critical Power non positiva. Controlla durate e watt."
+        }
       }
     }
   },
