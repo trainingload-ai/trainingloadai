@@ -90,7 +90,7 @@ vi.mock("next-intl", () => ({
       collapse: "Collapse sidebar",
       dashboard: "Overview",
       expand: "Expand sidebar",
-      home: "Home",
+      home: "Overview",
       navigationLabel: "Primary navigation",
       plan: "Plan",
       resize: "Resize sidebar",
@@ -162,7 +162,7 @@ describe("workspace sidebar", () => {
       });
       expect(
         [...navigation.querySelectorAll("a")].map((link) => link.textContent),
-      ).toEqual(["Home", "Calendar", "Activities"]);
+      ).toEqual(["Overview", "Calendar", "Activities"]);
       expect(screen.getByTestId("sidebar-account-menu")).toBeInTheDocument();
       expect(screen.getByTestId("coach-history")).toBeInTheDocument();
     },
@@ -195,7 +195,7 @@ describe("workspace sidebar", () => {
     mocks.collapsed = true;
     render(<Sidebar />);
     expect(
-      screen.getByRole("link", { name: "Home" }).closest("aside"),
+      screen.getByRole("link", { name: "Overview" }).closest("aside"),
     ).toHaveStyle({ width: "48px" });
     expect(screen.getByRole("link", { name: "Coach" })).toBeInTheDocument();
     expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
