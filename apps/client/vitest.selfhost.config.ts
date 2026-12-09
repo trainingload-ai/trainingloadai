@@ -229,6 +229,7 @@ export default defineConfig({
       "src/hooks/useChartPalette.test.ts",
       "src/app/[locale]/(main)/activities/[activityId]/components/activity-zone-table.test.tsx",
       "src/app/[locale]/(main)/activities/[activityId]/components/laps/ActivityLaps.test.ts",
+      "src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-thresholds.test.ts",
     ],
   },
 });

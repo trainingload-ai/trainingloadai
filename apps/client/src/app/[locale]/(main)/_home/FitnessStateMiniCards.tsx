@@ -33,7 +33,11 @@ import {
 } from "@/api/charts";
 import { formatValue } from "@/hooks/useFormatterBySettings";
 import type { FitnessStatusMetricKey } from "@/hooks/useFitnessStatusConfig";
-import { FitnessStatusCardSubContent } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/components/FitnessStatusCardSubContent";
+import {
+  FitnessStatusCardHeaderBadge,
+  FitnessStatusCardSparkline,
+  FitnessStatusCardSubContent,
+} from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/components/FitnessStatusCardSubContent";
 import { FitnessStatusStatCard } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/components/FitnessStatusStatCard";
 import { MetricHistoryDialog } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryDialog";
 import {
@@ -99,8 +103,13 @@ export default function FitnessStateMiniCards({
 
   const {
     fitnessData,
+    pmcExtremes,
     atlPercent,
     ctlPercent,
+    atlSeries14d,
+    atlDelta7d,
+    ctlSeries14d,
+    ctlDelta7d,
     tsbDomainMin,
     tsbDomainMax,
     tsbFillPercent,
@@ -109,6 +118,7 @@ export default function FitnessStateMiniCards({
     acRatioZone,
     monotonyFillPercent,
     monotonyZone,
+    intensityZone,
     isPending: isPMCPending,
   } = useDashboardPMC();
 
@@ -232,9 +242,11 @@ export default function FitnessStateMiniCards({
         <FitnessStatusCardSubContent
           stat={stat}
           t={t}
+          locale={locale}
           weeklySummaryPair={weeklySummaryPair}
           formatWeeklyValue={formatWeeklyValue}
           fitnessData={fitnessData}
+          pmcExtremes={pmcExtremes}
           atlPercent={atlPercent}
           ctlPercent={ctlPercent}
           tsbZone={tsbZone}
@@ -245,6 +257,7 @@ export default function FitnessStateMiniCards({
           acRatioFillPercent={acRatioFillPercent}
           monotonyZone={monotonyZone}
           monotonyFillPercent={monotonyFillPercent}
+          intensityZone={intensityZone}
         />
       );
       return content;
@@ -256,8 +269,11 @@ export default function FitnessStateMiniCards({
       ctlPercent,
       fitnessData,
       formatWeeklyValue,
+      intensityZone,
+      locale,
       monotonyFillPercent,
       monotonyZone,
+      pmcExtremes,
       t,
       tsbDomainMax,
       tsbDomainMin,
@@ -267,12 +283,49 @@ export default function FitnessStateMiniCards({
     ],
   );
 
+  const headerBadge = React.useCallback(
+    (stat: FitnessStatCard) => (
+      <FitnessStatusCardHeaderBadge
+        statKey={stat.key}
+        t={t}
+        fitnessData={fitnessData}
+        tsbZone={tsbZone}
+        acRatioZone={acRatioZone}
+        monotonyZone={monotonyZone}
+        intensityZone={intensityZone}
+        atlDelta7d={atlDelta7d}
+        ctlDelta7d={ctlDelta7d}
+      />
+    ),
+    [
+      acRatioZone,
+      atlDelta7d,
+      ctlDelta7d,
+      fitnessData,
+      intensityZone,
+      monotonyZone,
+      t,
+      tsbZone,
+    ],
+  );
+
   const isStatsPending = isPMCPending || isWeeklyPending;
 
-  const valueAccessory = (stat: FitnessStatCard) =>
-    stat.key === "vo2Max" ? (
-      <VdotForecastSummary compact currentValue={stat.value} />
-    ) : null;
+  const valueAccessory = (stat: FitnessStatCard) => {
+    if (stat.key === "vo2Max") {
+      return <VdotForecastSummary compact currentValue={stat.value} />;
+    }
+    if (stat.key === "atl" || stat.key === "ctl") {
+      return (
+        <FitnessStatusCardSparkline
+          statKey={stat.key}
+          atlSeries14d={atlSeries14d}
+          ctlSeries14d={ctlSeries14d}
+        />
+      );
+    }
+    return null;
+  };
 
   const handleSaveLayout = React.useCallback(() => {
     if (publicDemo.active) return;
@@ -392,6 +445,7 @@ export default function FitnessStateMiniCards({
                       stat={stat}
                       span={1}
                       showSpanControls={false}
+                      headerBadge={headerBadge(stat)}
                       subContent={subContent(stat)}
                       valueAccessory={valueAccessory(stat)}
                       onSpanChange={() => {}}
@@ -410,6 +464,7 @@ export default function FitnessStateMiniCards({
                 <div className={getSpanClass(1)}>
                   <FitnessStatusStatCard
                     stat={activeDragItem.stat}
+                    headerBadge={headerBadge(activeDragItem.stat)}
                     subContent={subContent(activeDragItem.stat)}
                     valueAccessory={valueAccessory(activeDragItem.stat)}
                     rightAccessory={
@@ -437,6 +492,7 @@ export default function FitnessStateMiniCards({
               stat={stat}
               onClick={stat.onClick}
               className="bg-card p-4 shadow-card hover:cursor-pointer hover:bg-muted/60"
+              headerBadge={headerBadge(stat)}
               subContent={subContent(stat)}
               valueAccessory={valueAccessory(stat)}
               rightAccessory={

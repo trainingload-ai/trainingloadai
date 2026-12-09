@@ -22,7 +22,11 @@ import {
 } from "@/api/charts";
 import { useDashboardPMC } from "@/api/usePMC";
 import { parseFitnessStatusLayout } from "./util";
-import { FitnessStatusCardSubContent } from "./components/FitnessStatusCardSubContent";
+import {
+  FitnessStatusCardHeaderBadge,
+  FitnessStatusCardSparkline,
+  FitnessStatusCardSubContent,
+} from "./components/FitnessStatusCardSubContent";
 import { useDashboardEditMode } from "@/hooks/useDashboardEditMode";
 import {
   buildFitnessStatusStats,
@@ -92,8 +96,13 @@ const FitnessStatus = () => {
   // PMC 概览数据（含派生的百分比/区间）
   const {
     fitnessData,
+    pmcExtremes,
     atlPercent,
     ctlPercent,
+    atlSeries14d,
+    atlDelta7d,
+    ctlSeries14d,
+    ctlDelta7d,
     tsbDomainMin,
     tsbDomainMax,
     tsbFillPercent,
@@ -102,6 +111,7 @@ const FitnessStatus = () => {
     acRatioZone,
     monotonyFillPercent,
     monotonyZone,
+    intensityZone,
     isPending: isPMCPending,
   } = useDashboardPMC();
 
@@ -206,9 +216,11 @@ const FitnessStatus = () => {
     <FitnessStatusCardSubContent
       stat={stat}
       t={t}
+      locale={locale}
       weeklySummaryPair={weeklySummaryPair}
       formatWeeklyValue={formatWeeklyValue}
       fitnessData={fitnessData}
+      pmcExtremes={pmcExtremes}
       atlPercent={atlPercent}
       ctlPercent={ctlPercent}
       tsbZone={tsbZone}
@@ -219,8 +231,32 @@ const FitnessStatus = () => {
       acRatioFillPercent={acRatioFillPercent}
       monotonyZone={monotonyZone}
       monotonyFillPercent={monotonyFillPercent}
+      intensityZone={intensityZone}
     />
   );
+
+  const renderHeaderBadge = (stat: FitnessStatCard) => (
+    <FitnessStatusCardHeaderBadge
+      statKey={stat.key}
+      t={t}
+      fitnessData={fitnessData}
+      tsbZone={tsbZone}
+      acRatioZone={acRatioZone}
+      monotonyZone={monotonyZone}
+      intensityZone={intensityZone}
+      atlDelta7d={atlDelta7d}
+      ctlDelta7d={ctlDelta7d}
+    />
+  );
+
+  const renderValueAccessory = (stat: FitnessStatCard) =>
+    stat.key === "atl" || stat.key === "ctl" ? (
+      <FitnessStatusCardSparkline
+        statKey={stat.key}
+        atlSeries14d={atlSeries14d}
+        ctlSeries14d={ctlSeries14d}
+      />
+    ) : null;
 
   return (
     <div className="mb-3">
@@ -263,6 +299,8 @@ const FitnessStatus = () => {
                   stat={stat}
                   onClick={stat.onClick}
                   className={className}
+                  headerBadge={renderHeaderBadge(stat)}
+                  valueAccessory={renderValueAccessory(stat)}
                   subContent={renderSubContent(stat)}
                   rightAccessory={
                     stat.onClick ? (

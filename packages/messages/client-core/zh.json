@@ -3383,7 +3383,7 @@
       "monotony": {
         "title": "单调性",
         "description": "低风险",
-        "details": "训练变异性的衡量标准（范围 0.29-1.0）。低单调性（< 0.6）表示训练变化丰富，高单调性（> 0.8）可能增加过度训练风险。",
+        "details": "归一化训练单调指数（范围 0–1）= 近 7 日平均负荷 / (负荷标准差 + 平均负荷)。低单调指数（< 0.6）表示训练有张有弛，高单调指数（> 0.8）会增加过度训练风险。",
         "status": {
           "low": "健康 (<0.6)",
           "moderate": "中等 (0.6-0.8)",
@@ -3391,7 +3391,7 @@
         },
         "guide": {
           "what": "什么是单调性？",
-          "whatContent": "单调性 (Monotony) = 平均每日负荷 / 负荷标准差。它衡量训练的单一程度。如果每天训练强度都一样，单调性就高。",
+          "whatContent": "归一化单调指数 (Monotony, 0–1) = 近 7 日平均每日负荷 / (负荷标准差 + 平均每日负荷)。它衡量训练的单一程度：每天负荷越接近，指数越趋近 1。",
           "use": "如何使用？",
           "useContent": "低单调性 (< 0.6) 说明训练有张有弛（轻松日与强度日交替），有利于恢复。高单调性 (> 0.8) 容易导致过度训练和倦怠。",
           "reference": "参考范围",
@@ -3402,7 +3402,7 @@
       "intensity": {
         "title": "训练压力",
         "description": "Training Strain",
-        "details": "训练压力 (Training Strain) = 总训练负荷 × 单调性 / 0.5。反映近期训练负荷对身体造成的综合压力。",
+        "details": "训练压力 (Training Strain) = 近 7 日总训练负荷 × 归一化单调指数 / 0.5。反映高负荷且缺乏变化对身体造成的综合压力。",
         "status": {
           "low": "低负荷",
           "optimal": "适中负荷",
@@ -3410,7 +3410,7 @@
         },
         "guide": {
           "what": "什么是训练压力？",
-          "whatContent": "训练压力 (Training Strain) = 总训练负荷 × 单调性。它反映了高负荷且缺乏变化对身体造成的综合压力。",
+          "whatContent": "训练压力 (Training Strain) = 近 7 日总训练负荷 × 归一化单调指数 / 0.5。它反映了高负荷且缺乏变化对身体造成的综合压力。",
           "use": "如何使用？",
           "useContent": "即使总负荷很高，如果单调性低（有休息日），压力也会受控。反之，持续中等强度的训练（垃圾跑量）会导致高压力。",
           "reference": "参考范围",
@@ -5738,7 +5738,9 @@
         "mobileWeekTabsAria": "切换本周或下周",
         "prefillScheduleGap": "帮我把 {range} 的训练课排出来",
         "prefillAdjust": "帮我看看本周和下周的课表，想结合近期状态做一下调整",
-        "unscheduledShort": "未排课"
+        "unscheduledShort": "未排课",
+        "askCoachThisDay": "让教练安排这天",
+        "prefillSingleDay": "帮我安排 {date} 的训练"
       },
       "reviews": {
         "title": "周报与月报",

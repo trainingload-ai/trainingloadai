@@ -47,6 +47,7 @@ export function SortableFitnessStatCard({
   span,
   onSpanChange,
   onRemove,
+  headerBadge,
   subContent,
   valueAccessory,
   showSpanControls = true,
@@ -55,6 +56,7 @@ export function SortableFitnessStatCard({
   span: FitnessStatusMetricSpan;
   onSpanChange: (span: FitnessStatusMetricSpan) => void;
   onRemove?: () => void;
+  headerBadge?: React.ReactNode;
   subContent: React.ReactNode;
   valueAccessory?: React.ReactNode;
   /** 为 false 时隐藏宽度 ± 按钮（仅竖向单列布局时使用） */
@@ -171,6 +173,7 @@ export function SortableFitnessStatCard({
 
       <FitnessStatusStatCard
         stat={stat}
+        headerBadge={headerBadge}
         subContent={subContent}
         valueAccessory={valueAccessory}
         rightAccessory={

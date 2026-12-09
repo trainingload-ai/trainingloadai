@@ -92,7 +92,7 @@ export function VdotForecastSummary({
       )}
     </p>
   );
-  if (compact) return projection ?? unavailable;
+  if (compact) return projection;
 
   return (
     <div

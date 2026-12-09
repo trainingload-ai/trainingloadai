@@ -5,6 +5,12 @@ import type {
   FitnessStatusLayoutItem,
   FitnessStatusMetricKey,
 } from "@/hooks/useFitnessStatusConfig";
+import {
+  classifyAcRatioZone,
+  classifyIntensityZone,
+  classifyMonotonyZone,
+  classifyTsbZone,
+} from "./fitness-thresholds";
 
 export function parseFitnessStatusLayout(
   raw: string,
@@ -73,33 +79,40 @@ export function formatPaceSeconds(
   return formatValue(n, "paceSeconds", systemUnit);
 }
 
+export function getTsbStatus(
+  t: (key: string) => string,
+  value: number | undefined,
+) {
+  if (value === undefined || !Number.isFinite(value)) return t("tsb.description");
+  const zone = classifyTsbZone(value);
+  if (zone === "danger") return t("tsb.status.highRisk");
+  return t(`tsb.status.${zone}`);
+}
+
 export function getACRatioStatus(
   t: (key: string) => string,
   value: number | undefined,
 ) {
-  if (value === undefined) return t("acRatio.description");
-  if (value < 0.8) return t("acRatio.status.low");
-  if (value <= 1.3) return t("acRatio.status.optimal");
-  if (value <= 1.5) return t("acRatio.status.high");
-  return t("acRatio.status.danger");
+  if (value === undefined || !Number.isFinite(value))
+    return t("acRatio.description");
+  const zone = classifyAcRatioZone(value);
+  return t(`acRatio.status.${zone}`);
 }
 
 export function getMonotonyStatus(
   t: (key: string) => string,
   value: number | undefined,
 ) {
-  if (value === undefined) return t("monotony.description");
-  if (value < 0.6) return t("monotony.status.low");
-  if (value <= 0.8) return t("monotony.status.moderate");
-  return t("monotony.status.high");
+  const zone = classifyMonotonyZone(value);
+  if (zone === "none") return t("monotony.description");
+  return t(`monotony.status.${zone}`);
 }
 
 export function getIntensityStatus(
   t: (key: string) => string,
   value: number | undefined,
 ) {
-  if (value === undefined) return t("intensity.description");
-  if (value < 600) return t("intensity.status.low");
-  if (value <= 1000) return t("intensity.status.optimal");
-  return t("intensity.status.high");
+  const zone = classifyIntensityZone(value);
+  if (zone === "none") return t("intensity.description");
+  return t(`intensity.status.${zone}`);
 }

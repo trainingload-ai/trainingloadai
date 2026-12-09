@@ -3464,10 +3464,10 @@
       "monotony": {
         "title": "Monotony",
         "description": "Low Risk",
-        "details": "Measure of training variability (Range 0.29-1.0). Low monotony (< 0.6) indicates good variation, high monotony (> 0.8) increases overtraining risk.",
+        "details": "Normalized training monotony index (range 0–1) = 7-day Avg Load / (StdDev + Avg Load). Lower values (< 0.6) indicate healthy day-to-day variation; high values (> 0.8) increase overtraining risk.",
         "guide": {
           "what": "What is Monotony?",
-          "whatContent": "Monotony measures the variability of your daily training load. It is calculated as Average Daily Load / Standard Deviation.",
+          "whatContent": "Normalized Monotony (0–1) = 7-day Average Daily Load / (Standard Deviation + Average Daily Load). It measures how uniform your daily loads are, approaching 1.0 when every day has the same load.",
           "use": "How to use?",
           "useContent": "Low monotony means good variation (hard days mixed with easy days). High monotony means you are doing the same load every day, which can lead to staleness and overtraining.",
           "reference": "Reference",
@@ -3483,10 +3483,10 @@
       "intensity": {
         "title": "Training Strain",
         "description": "Load Metric",
-        "details": "Training Strain = Total Load × Monotony / 0.5. Reflects the comprehensive stress of recent training load.",
+        "details": "Training Strain = 7-day Total Load × Normalized Monotony / 0.5. Reflects cumulative physiological stress from high load combined with low variation.",
         "guide": {
           "what": "What is Training Strain?",
-          "whatContent": "Training Strain = Total Weekly Load * Monotony. It quantifies the overall stress of the training week.",
+          "whatContent": "Training Strain = 7-day Total Load × Normalized Monotony / 0.5. It quantifies cumulative stress from high weekly load combined with insufficient recovery variation.",
           "use": "How to use?",
           "useContent": "High strain indicates high load with little variation. This is a strong marker for potential overtraining or illness.",
           "reference": "Reference",
@@ -5757,7 +5757,9 @@
         "mobileWeekTabsAria": "Switch between this week and next week",
         "prefillScheduleGap": "Please schedule my workouts for {range}",
         "prefillAdjust": "Let us review my schedule for this week and next week and make adjustments",
-        "unscheduledShort": "Unscheduled"
+        "unscheduledShort": "Unscheduled",
+        "askCoachThisDay": "Ask coach to plan this day",
+        "prefillSingleDay": "Please schedule a workout for {date}"
       },
       "reviews": {
         "title": "Weekly & monthly reviews",

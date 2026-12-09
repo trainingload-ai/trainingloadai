@@ -3,7 +3,22 @@ import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import dayjs from "dayjs";
 import { useMemo } from "react";
-import { calcClampedPercent, clamp } from "@/lib/utils";
+import { calcClampedPercent } from "@/lib/utils";
+import {
+  AC_RATIO_DOMAIN,
+  MONOTONY_DOMAIN,
+  TSB_DOMAIN,
+  classifyAcRatioZone,
+  classifyIntensityZone,
+  classifyMonotonyZone,
+  classifyTsbZone,
+  extractRecentPmcTrend,
+  toTrackPercent,
+  type ACRatioZone,
+  type IntensityZone,
+  type MonotonyZone,
+  type TsbZone,
+} from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-thresholds";
 
 // PMC Data Type Definition
 export interface PMCData {
@@ -76,15 +91,7 @@ export interface PMCExtremes {
   atlRecordedAt?: string | null;
 }
 
-type TsbZone =
-  | "danger"
-  | "optimal"
-  | "neutral"
-  | "fresh"
-  | "peak"
-  | "transition";
-type ACRatioZone = "low" | "optimal" | "high" | "danger";
-type MonotonyZone = "none" | "low" | "moderate" | "high";
+export type { TsbZone, ACRatioZone, MonotonyZone, IntensityZone };
 
 /**
  * FitnessStatus 专用：获取 PMC 概览数据 + 相关派生状态
@@ -103,51 +110,55 @@ export function useDashboardPMC() {
     placeholderData: keepPreviousData,
   });
 
+  const trendRange = useMemo(
+    () => ({
+      startDate: dayjs().subtract(14, "day").format("YYYY-MM-DD"),
+      endDate: dayjs().format("YYYY-MM-DD"),
+    }),
+    [],
+  );
+
+  const recentPmcQuery = useQuery<PMCData[] | undefined>({
+    queryKey: queryKeys.pmc.series(trendRange),
+    queryFn: () =>
+      apiFetch<PMCData[]>(
+        `/pmc/data?startDate=${trendRange.startDate}&endDate=${trendRange.endDate}`,
+      ),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
+
   const fitnessData = fitnessQuery.data;
   const pmcExtremes = extremesQuery.data;
+  const recentPmcSeries = recentPmcQuery.data;
   const isPending = fitnessQuery.isPending || extremesQuery.isPending;
 
   return useMemo(() => {
     const atlPercent = calcClampedPercent(fitnessData?.atl, pmcExtremes?.atl);
     const ctlPercent = calcClampedPercent(fitnessData?.ctl, pmcExtremes?.ctl);
 
+    const atlTrend = extractRecentPmcTrend(recentPmcSeries, "fatigue");
+    const ctlTrend = extractRecentPmcTrend(recentPmcSeries, "fitness");
+
     const tsbValue =
       fitnessData?.tsb !== undefined && Number.isFinite(fitnessData.tsb)
         ? fitnessData.tsb
         : 0;
-    const tsbDomainMin = -40;
-    const tsbDomainMax = 40;
-    const tsbFillPercent = clamp(
-      ((tsbValue - tsbDomainMin) / (tsbDomainMax - tsbDomainMin)) * 100,
-      0,
-      100,
-    );
-    const tsbZone: TsbZone =
-      tsbValue < -30
-        ? "danger"
-        : tsbValue < -10
-          ? "optimal"
-          : tsbValue < 5
-            ? "neutral"
-            : tsbValue < 15
-              ? "fresh"
-              : tsbValue < 25
-                ? "peak"
-                : "transition";
+    const tsbDomainMin = TSB_DOMAIN.min;
+    const tsbDomainMax = TSB_DOMAIN.max;
+    const tsbFillPercent = toTrackPercent(tsbValue, tsbDomainMin, tsbDomainMax);
+    const tsbZone: TsbZone = classifyTsbZone(fitnessData?.tsb);
 
     const acRatioValue =
       fitnessData?.acRatio !== undefined && Number.isFinite(fitnessData.acRatio)
         ? fitnessData.acRatio
         : 0;
-    const acRatioFillPercent = calcClampedPercent(acRatioValue, 2);
-    const acRatioZone: ACRatioZone =
-      acRatioValue < 0.8
-        ? "low"
-        : acRatioValue < 1.3
-          ? "optimal"
-          : acRatioValue < 1.5
-            ? "high"
-            : "danger";
+    const acRatioFillPercent = toTrackPercent(
+      acRatioValue,
+      AC_RATIO_DOMAIN.min,
+      AC_RATIO_DOMAIN.max,
+    );
+    const acRatioZone: ACRatioZone = classifyAcRatioZone(fitnessData?.acRatio);
 
     const monotonyValue =
       fitnessData?.monotony !== undefined &&
@@ -156,19 +167,16 @@ export function useDashboardPMC() {
         : undefined;
     const monotonyFillPercent =
       monotonyValue !== undefined
-        ? Math.max(
-            0,
-            Math.min(100, ((monotonyValue - 0.29) / (1.0 - 0.29)) * 100),
+        ? toTrackPercent(
+            monotonyValue,
+            MONOTONY_DOMAIN.min,
+            MONOTONY_DOMAIN.max,
           )
         : 0;
-    const monotonyZone: MonotonyZone =
-      monotonyValue === undefined
-        ? "none"
-        : monotonyValue < 0.6
-          ? "low"
-          : monotonyValue <= 0.8
-            ? "moderate"
-            : "high";
+    const monotonyZone: MonotonyZone = classifyMonotonyZone(monotonyValue);
+    const intensityZone: IntensityZone = classifyIntensityZone(
+      fitnessData?.intensity,
+    );
 
     return {
       fitnessData,
@@ -176,6 +184,10 @@ export function useDashboardPMC() {
       isPending,
       atlPercent,
       ctlPercent,
+      atlSeries14d: atlTrend.points,
+      atlDelta7d: atlTrend.delta7d,
+      ctlSeries14d: ctlTrend.points,
+      ctlDelta7d: ctlTrend.delta7d,
       tsbValue,
       tsbDomainMin,
       tsbDomainMax,
@@ -187,8 +199,9 @@ export function useDashboardPMC() {
       monotonyValue,
       monotonyFillPercent,
       monotonyZone,
+      intensityZone,
     };
-  }, [fitnessData, isPending, pmcExtremes]);
+  }, [fitnessData, isPending, pmcExtremes, recentPmcSeries]);
 }
 
 /**

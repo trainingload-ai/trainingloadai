@@ -10,6 +10,7 @@ export function FitnessStatusStatCard({
   className,
   onClick,
   subContent,
+  headerBadge,
   rightAccessory,
   valueAccessory,
 }: {
@@ -17,6 +18,7 @@ export function FitnessStatusStatCard({
   className?: string;
   onClick?: () => void;
   subContent: React.ReactNode;
+  headerBadge?: React.ReactNode;
   rightAccessory?: React.ReactNode;
   valueAccessory?: React.ReactNode;
 }) {
@@ -30,13 +32,15 @@ export function FitnessStatusStatCard({
       )}
       onClick={onClick}
     >
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 p-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-0">
         <CardTitle className="truncate text-body font-medium text-foreground">
           {stat.title}
         </CardTitle>
-        <div className={cn("shrink-0 rounded-full", stat.bgColor)}>
-          <stat.icon className={cn("h-4 w-4", stat.color)} />
-        </div>
+        {headerBadge ?? (
+          <div className="shrink-0 text-muted-foreground">
+            <stat.icon className="h-4 w-4" />
+          </div>
+        )}
       </CardHeader>
       <CardContent className="mt-2 flex flex-1 flex-col justify-between p-0">
         <div className="flex items-baseline justify-between gap-3">
