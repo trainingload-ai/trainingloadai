@@ -17843,5 +17843,244 @@
         }
       ]
     }
+  },
+  "treadmillCalorieCalculator": {
+    "metadata": {
+      "title": "Treadmill Calorie Calculator (With Incline, Walk & Run)",
+      "description": "Calculate exact calories burned on a treadmill by speed, incline %, time, and body weight (ACSM formula). Includes 12-3-30 preset, gross vs. net burn & chart.",
+      "keywords": [
+        "treadmill calorie calculator",
+        "treadmill calorie burned calculator",
+        "treadmill incline calorie calculator",
+        "treadmill running calorie calculator",
+        "12-3-30 workout calories burned",
+        "ACSM treadmill calorie formula"
+      ],
+      "openGraph": {
+        "title": "Treadmill Calorie Calculator (With Incline, Walk & Run)",
+        "description": "Calculate exact calories burned on a treadmill by speed, incline %, time, and body weight (ACSM formula). Includes 12-3-30 preset, gross vs. net burn & chart.",
+        "imageAlt": "Treadmill Calorie Calculator showing 12-3-30 workout burn: 304 gross kcal and 267 net kcal at 70 kg"
+      }
+    },
+    "schema": {
+      "featureList": [
+        "Official ACSM incline metabolic equations for walking and running",
+        "One-click presets for 12-3-30 Workout, Incline Power Walk, and Easy 5K Run",
+        "Gross vs. net calories burned breakdown with resting BMR separated",
+        "Manual Walk / Run mode override with automatic 3.7 mph (5.95 km/h) transition",
+        "Full mph / km/h and lbs / kg unit toggles with shareable URL parameters",
+        "30-minute incline calorie reference chart and downloadable PNG"
+      ]
+    },
+    "page": {
+      "title": "Treadmill Calorie Calculator (Speed & Incline)",
+      "subtitle": "Free treadmill calorie burned calculator using the official ACSM incline metabolic equations. Adjust speed, incline %, duration, and body weight to compare gross vs. net calories burned for walking and running.",
+      "breadcrumb": {
+        "ariaLabel": "Breadcrumb",
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Treadmill Calorie Calculator"
+      },
+      "chart": {
+        "title": "Treadmill Calories Burned Chart by Speed & Incline",
+        "lead": "Estimated gross calories burned in 30 minutes for a 70 kg (154 lb) athlete walking or running hands-free on a treadmill across 0% to 12% incline, computed directly from the ACSM metabolic equations. Subtract ~37 kcal of resting BMR for net exercise calories.",
+        "caption": "Treadmill calories burned in 30 minutes at 70 kg across 0%, 1%, 5%, 10%, and 12% incline",
+        "colSpeed": "Treadmill Speed",
+        "colMode": "Mode",
+        "colIncline": "{incline}% Incline",
+        "modeWalk": "Walk",
+        "modeRun": "Run",
+        "badge12330": "12-3-30",
+        "kcalSuffix": "kcal",
+        "speedPair": "{mph} mph ({kph} km/h)",
+        "pngAlt": "Treadmill calories burned chart by speed and incline percentage for walking and running",
+        "pngCaption": "30-minute treadmill incline calorie reference chart (70 kg / 154 lb, hands-free ACSM equations).",
+        "downloadPng": "Download Chart PNG",
+        "printChart": "Print / Save PDF",
+        "rowLabels": {
+          "walk_2_5": "Easy Walk",
+          "walk_3_0": "Moderate Walk",
+          "walk_3_5": "Brisk Walk",
+          "walk_4_0": "Power Walk",
+          "run_4_5": "Easy Jog",
+          "run_5_0": "Steady Jog",
+          "run_6_0": "Moderate Run",
+          "run_7_0": "Aerobic Run",
+          "run_8_0": "Tempo Run",
+          "run_9_0": "Fast Run"
+        }
+      },
+      "formula": {
+        "title": "How Incline Affects Treadmill Calorie Burn (ACSM Formula)",
+        "lead": "Unlike flat-table estimates, this treadmill incline calorie calculator computes oxygen uptake (VO2 in ml/kg/min) directly from belt speed in meters per minute (v) and decimal grade (e.g., 12% = 0.12), then converts oxygen consumption to energy using 5.0 kcal per liter of O2.",
+        "walkTitle": "ACSM Walking Equation (Default < 3.7 mph / 5.95 km/h)",
+        "walkEquation": "VO2 = 3.5 + (0.1 × v) + (1.8 × v × grade)",
+        "walkBody": "Because the walking vertical coefficient (1.8) is twice the running vertical coefficient (0.9), steep grades dramatically raise oxygen demand without requiring flight-phase impact. At 3.0 mph and 12% incline (the 12-3-30 workout), vertical climbing accounts for more than half of total oxygen uptake.",
+        "runTitle": "ACSM Running Equation (Default ≥ 3.7 mph / 5.95 km/h)",
+        "runEquation": "VO2 = 3.5 + (0.2 × v) + (0.9 × v × grade)",
+        "runBody": "Running doubles the horizontal cost per meter (0.2 vs. 0.1) because of the airborne stride phase, while adding half the incremental grade multiplier per unit speed. That is why a 3.0 mph walk at 12% incline (~304 gross kcal in 30 min at 70 kg) approaches the burn of a flat 5.0 mph jog (~318 kcal).",
+        "conversionTitle": "From VO2 to Gross & Net Calories",
+        "conversionEquation": "Gross kcal/min = (VO2 × kg / 1000) × 5.0  ·  Net kcal/min = ((VO2 − 3.5) × kg / 1000) × 5.0",
+        "conversionBody": "Speed converts as v = mph × 26.8224 or v = km/h × 16.6667. Use the manual Walk or Run override whenever your biomechanics differ from the 3.7 mph auto threshold, such as a slow 3.5 mph shuffle-jog or a 4.0 mph race-walk."
+      },
+      "displayAccuracy": {
+        "title": "Why Treadmill Displays Overestimate Calories Burned (Gross vs. Net)",
+        "lead": "Commercial gym treadmill consoles commonly read 15% to 25% higher than true active calorie expenditure. Three factors explain almost the entire gap:",
+        "items": [
+          {
+            "title": "1. Gross calories include resting BMR (3.5 ml/kg/min)",
+            "body": "Almost every treadmill screen displays gross calories—the sum of your exercise effort plus the resting metabolic rate you would burn sitting still. For a 70 kg athlete, resting BMR adds about 37 kcal every 30 minutes. Net calories strip out that baseline so you see only the extra energy created by the workout."
+          },
+          {
+            "title": "2. Default machine body weight (usually 70–75 kg / 155–165 lbs)",
+            "body": "If you tap Quick Start without entering your weight, the console calculates oxygen consumption against an assumed default user—typically 155 to 170 lbs. Lighter athletes can see readings inflated by 20% or more, while heavier athletes may see underestimates."
+          },
+          {
+            "title": "3. Holding handrails cuts actual incline work by 20%–35%",
+            "body": "The ACSM incline term assumes your legs lift your full body weight against gravity on every step. Gripping the side rails or front console offloads body weight through your arms and reduces real incline calorie burn by roughly 20% to 35% even though the treadmill screen still credits the full grade."
+          }
+        ]
+      },
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "How many calories does the 12-3-30 treadmill workout burn?",
+          "answer": "Using the official ACSM walking equation without holding handrails, the 12-3-30 workout (12% incline, 3.0 mph, 30 minutes) produces a VO2 of about 28.9 ml/kg/min (8.3 METs). For a 70 kg (154 lb) person, that burns approximately 304 gross calories and 267 net calories above rest. Heavier bodies burn proportionally more and lighter bodies burn proportionally less."
+        },
+        {
+          "question": "Why does my treadmill display show more calories than this calculator (Gross vs. Net)?",
+          "answer": "Most gym treadmills report gross calories (including resting BMR of 3.5 ml/kg/min), assume a default 155–165 lb weight if you hit Quick Start, and cannot detect whether you are leaning on the handrails. Comparing your console against net calories—and entering your real body weight—explains why displays often look 15% to 25% higher."
+        },
+        {
+          "question": "Does a 1% treadmill incline match outdoor running calorie burn?",
+          "answer": "For moderate-to-fast running speeds, setting a 1% treadmill incline closely offsets the lack of outdoor air resistance so total energy cost matches flat road running. At slower walking speeds below 4.0 mph, aerodynamic drag outdoors is tiny, so 0% to 0.5% incline already approximates flat outdoor walking."
+        },
+        {
+          "question": "Why does steep incline walking burn nearly as many calories as jogging?",
+          "answer": "In the ACSM equations, walking carries a vertical grade multiplier of 1.8 versus 0.9 for running, because each walking step lifts your center of mass with less elastic tendon recoil. At 10% to 12% incline, walking at 3.0–3.5 mph reaches 8 to 9.5 METs—comparable to an easy flat 5.0–5.5 mph jog."
+        },
+        {
+          "question": "How much does holding the treadmill handrails reduce calories burned?",
+          "answer": "Supporting your upper body on the handrails or console during incline walking can lower actual energy expenditure by roughly 20% to 35% because your arms carry part of your weight instead of your legs lifting it up the grade. If you need to hold on to keep up, lowering the incline or speed slightly so you can walk hands-free usually yields a more honest and effective workout."
+        }
+      ],
+      "related": {
+        "title": "Related Treadmill & Running Calculators",
+        "items": {
+          "treadmillPace": "Treadmill Pace Chart & Calculator",
+          "runningPace": "Running Pace Calculator",
+          "stepsToMiles": "Steps to Miles Calculator",
+          "paceConversion": "Race Pace Conversion Chart",
+          "zone2": "Zone 2 Heart Rate Calculator",
+          "vo2Max": "VO2 Max Calculator",
+          "allTools": "All Free Training Tools"
+        }
+      },
+      "promo": {
+        "title": "Track real training load beyond treadmill calories.",
+        "lead": "Pair indoor incline walks and treadmill runs with heart rate, pace, and weekly fatigue in one adaptive training log.",
+        "actionTitle": "Turn treadmill sessions into consistent fitness",
+        "actionBody": "Import Garmin, Apple Health, or FIT workouts into Trainingload.ai to track aerobic load, recovery, and plan adjustments.",
+        "steps": [
+          {
+            "title": "Estimate session energy",
+            "body": "Use the ACSM calculator to verify incline work and compare gross vs. net calorie burn."
+          },
+          {
+            "title": "Convert indoor pace",
+            "body": "Translate treadmill speed and grade into equivalent outdoor road pace for pacing consistency."
+          },
+          {
+            "title": "Review weekly training load",
+            "body": "Combine treadmill runs, incline walks, and outdoor sessions to guide recovery and progression."
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "Treadmill Inputs",
+      "presetsLabel": "Quick workout presets",
+      "presets": {
+        "12-3-30": {
+          "name": "12-3-30 Workout",
+          "meta": "12% · 3.0 mph · 30 min · Walk"
+        },
+        "incline-power-walk": {
+          "name": "Incline Power Walk",
+          "meta": "8% · 3.5 mph · 45 min · Walk"
+        },
+        "easy-5k-run": {
+          "name": "Easy 5K Run",
+          "meta": "1% · 6.0 mph · 31 min · Run"
+        }
+      },
+      "fields": {
+        "weightLabel": "Body weight",
+        "weightUnitAria": "Weight unit",
+        "kg": "kg",
+        "lbs": "lbs",
+        "speedLabel": "Treadmill speed",
+        "speedUnitAria": "Speed unit",
+        "mph": "mph",
+        "kph": "km/h",
+        "inclineLabel": "Incline grade",
+        "inclineSliderAria": "Treadmill incline percentage slider",
+        "inclineNumberAria": "Treadmill incline percentage value",
+        "inclineValueText": "{incline}% incline",
+        "durationLabel": "Duration (minutes)",
+        "gaitLabel": "Biomechanics equation",
+        "gaitUnitAria": "Walk or run equation mode",
+        "gaitAuto": "Auto",
+        "gaitWalk": "Walk",
+        "gaitRun": "Run",
+        "gaitAutoWalkHint": "Auto uses the ACSM Walking equation below 3.7 mph (5.95 km/h).",
+        "gaitAutoRunHint": "Auto uses the ACSM Running equation at or above 3.7 mph (5.95 km/h).",
+        "gaitManualWalkHint": "Manual override: ACSM Walking equation active.",
+        "gaitManualRunHint": "Manual override: ACSM Running equation active."
+      },
+      "errors": {
+        "weight": "Enter a body weight between 30 and 250 kg (66 to 551 lbs).",
+        "speed": "Enter a treadmill speed between 0.5 and 15.5 mph (0.8 to 24.9 km/h).",
+        "incline": "Enter an incline grade between 0% and 30%.",
+        "duration": "Enter a workout duration between 1 and 600 minutes."
+      },
+      "results": {
+        "grossLabel": "Gross Calories Burned",
+        "grossSub": "{perMin} kcal/min · Total incl. resting BMR",
+        "netLabel": "Net Calories Burned",
+        "netSub": "{perMin} kcal/min · Active burn above rest",
+        "vo2Label": "Estimated VO2 & METs",
+        "vo2Value": "{vo2} ml/kg/min",
+        "vo2Sub": "{mets} METs · {equation}",
+        "equationWalk": "ACSM Walk",
+        "equationRun": "ACSM Run",
+        "distanceLabel": "Distance & Belt Pace",
+        "distanceValue": "{miles} mi / {km} km",
+        "distanceSub": "{paceMile} /mi · {paceKm} /km",
+        "bmrLabel": "Resting BMR Included",
+        "bmrValue": "{kcal} kcal",
+        "bmrSub": "3.5 ml/kg/min baseline",
+        "perUnitLabel": "Energy per Distance",
+        "perUnitValue": "{perMile} kcal/mi",
+        "perUnitSub": "{perKm} kcal/km (gross)",
+        "kcalUnit": "kcal",
+        "empty": "—"
+      },
+      "handrail": {
+        "title": "Handrail accuracy note",
+        "body": "Holding treadmill handrails or leaning on the console reduces actual incline calorie burn by roughly 20%–35%.",
+        "adjustedRange": "Estimated hands-on gross range for this workout: ~{min}–{max} kcal."
+      },
+      "paceCta": {
+        "title": "Need equivalent outdoor road pace?",
+        "body": "Convert treadmill speed & incline to equivalent outdoor running pace",
+        "action": "Open Treadmill Pace Calculator"
+      },
+      "actions": {
+        "copyLink": "Copy Share Link",
+        "copied": "Link Copied",
+        "copyError": "Copy failed"
+      }
+    }
   }
 }

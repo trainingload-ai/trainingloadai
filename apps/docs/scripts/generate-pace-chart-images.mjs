@@ -137,6 +137,103 @@ async function writePng(fileName, svg) {
   console.log(`Generated ${path.relative(process.cwd(), target)}`);
 }
 
+if (process.argv.includes("--treadmill-calorie")) {
+  const {
+    TREADMILL_CALORIE_CHART_INCLINES,
+    buildTreadmillCalorieChartRows,
+  } = await import("../src/lib/treadmill-calorie.ts");
+  const rows = buildTreadmillCalorieChartRows(70, 30);
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableW = width - padX * 2;
+  const headerH = 148;
+  const tableHeadH = 48;
+  const rowH = 54;
+  const tableH = tableHeadH + rows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const colXs = [68, 306, 560, 702, 844, 986, 1126];
+  const columns = [
+    "SPEED (MPH / KM/H)",
+    "MODE",
+    ...TREADMILL_CALORIE_CHART_INCLINES.map((inc) => `${inc}% INCLINE`),
+  ];
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="treadmillCalorieClip"><rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="48" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="2" fill="#71717A">ACSM INCLINE METABOLIC REFERENCE · 30 MINUTES · 70 KG (154 LB)</text>`,
+    `<text x="${padX}" y="92" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Treadmill Calories Burned Chart</text>`,
+    `<text x="${padX}" y="124" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">Gross kcal burned in 30 min across 0%–12% incline (hands-free; holding handrails cuts burn ~20–35%)</text>`,
+    `<g transform="translate(${width - padX - 204} 36) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="60" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#treadmillCalorieClip)">`,
+    `  <rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableHeadH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${headerH + tableHeadH}" x2="${padX + tableW}" y2="${headerH + tableHeadH}" stroke="#D4D4D8" stroke-width="1"/>`,
+  ];
+
+  columns.forEach((col, i) => {
+    const align = i <= 1 ? "start" : "end";
+    lines.push(
+      `  <text x="${colXs[i]}" y="${headerH + 30}" text-anchor="${align}" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(col)}</text>`,
+    );
+  });
+
+  rows.forEach((row, idx) => {
+    const y = headerH + tableHeadH + idx * rowH;
+    const isHighlight = row.isTwelveThreeThirtyRow;
+    const bg = isHighlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+    lines.push(
+      `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+      `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+    );
+    if (isHighlight) {
+      lines.push(
+        `  <rect x="${padX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`,
+      );
+    }
+    const speedCell = `${row.speedMph.toFixed(1)} mph (${row.speedKph.toFixed(1)} km/h)`;
+    const modeCell = row.gait === "walk" ? "Walk" : "Run";
+    const textY = y + 33;
+    lines.push(
+      `  <text x="${colXs[0]}" y="${textY}" text-anchor="start" font-family="${mono}" font-size="16" font-weight="700" fill="#09090B">${escapeXml(speedCell)}</text>`,
+      `  <text x="${colXs[1]}" y="${textY}" text-anchor="start" font-family="${sans}" font-size="15" font-weight="${isHighlight ? "700" : "600"}" fill="${row.gait === "walk" ? "#3F3F46" : "#09090B"}">${escapeXml(modeCell)}${isHighlight ? " · 12-3-30" : ""}</text>`,
+    );
+    row.caloriesByIncline.forEach((cell, cIdx) => {
+      const x = colXs[cIdx + 2];
+      const weight = cell.isTwelveThreeThirtyCell || isHighlight ? "800" : "600";
+      const fill = cell.isTwelveThreeThirtyCell ? "#09090B" : "#27272A";
+      lines.push(
+        `  <text x="${x}" y="${textY}" text-anchor="end" font-family="${mono}" font-size="16.5" font-weight="${weight}" fill="${fill}">${cell.grossKcal} kcal</text>`,
+      );
+    });
+  });
+
+  const noteY = headerH + tableH + 42;
+  lines.push(
+    `</g>`,
+    `<rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<text x="${padX}" y="${noteY}" font-family="${sans}" font-size="14.5" font-weight="600" fill="#27272A">12-3-30 Benchmark (70 kg): 304 gross kcal / 267 net kcal (VO2 28.9 ml/kg/min) · Subtract ~37 kcal resting BMR for 30-min net burn.</text>`,
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="14" font-weight="600" fill="#52525B">trainingload.ai/treadmill-calorie-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="14" font-weight="500" fill="#71717A">ACSM Walking &amp; Running Equations · Free printable chart</text>`,
+    `</svg>`,
+  );
+
+  await writePng("treadmill-incline-calorie-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--15k")) {
   const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
   const rows = buildRaceChartRows("15k");

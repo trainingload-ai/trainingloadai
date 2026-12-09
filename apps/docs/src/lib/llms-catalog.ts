@@ -416,6 +416,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate running pace, time, or distance; convert min/km, min/mile, km/h, and mph; and use goal-time pace charts and even splits for 5K, 10K, half marathon, and marathon. Times at the same pace are arithmetic conversions, not fitness-based race predictions. Includes formulas, examples, and print/share results.",
   },
   {
+    title: "Treadmill Calorie Calculator (With Incline, Walk & Run)",
+    path: "/treadmill-calorie-calculator",
+    description:
+      "Calculate exact calories burned on a treadmill using ACSM incline walking and running metabolic equations across speed (mph or km/h), incline (0–30%), duration, and body weight (kg or lbs). Includes 12-3-30, Incline Power Walk, and Easy 5K Run presets, gross vs. net calorie burn, handrail accuracy disclaimer, and a 30-minute reference chart.",
+  },
+  {
     title: "Race Time Predictor",
     path: "/race-time-predictor",
     description:

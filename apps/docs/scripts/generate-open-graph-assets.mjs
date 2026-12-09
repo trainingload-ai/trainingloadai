@@ -359,6 +359,17 @@ const assets = {
     preview: "zones",
     tabs: ["3–4H", "1–2H", "15–30M"],
   },
+  "treadmill-calorie-calculator": {
+    kicker: "TREADMILL TOOL",
+    title: ["Treadmill Calorie", "Calculator"],
+    description: "ACSM incline walk & run burn, 12-3-30 preset & chart",
+    screenTitle: "12-3-30 workout · 70 kg",
+    metric: "304",
+    unit: "GROSS KCAL",
+    detail: "267 net kcal · 12% incline · 3.0 mph · 30 min",
+    preview: "zones",
+    tabs: ["12-3-30", "WALK", "RUN"],
+  },
 };
 
 const escapeXml = (value) =>

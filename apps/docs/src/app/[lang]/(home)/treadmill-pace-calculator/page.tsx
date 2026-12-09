@@ -79,6 +79,10 @@ const COPY_BY_LOCALE = {
     ],
     relatedTitle: "Related Pace Tools & Charts",
     related: [
+      [
+        "/treadmill-calorie-calculator",
+        "Treadmill Calorie Calculator (Speed & Incline)",
+      ],
       ["/race-pace-conversion-chart", "Race Pace Conversion Chart"],
       ["/running-pace-calculator", "Running Pace Calculator"],
       ["/pace-charts", "All Running Pace Charts"],
