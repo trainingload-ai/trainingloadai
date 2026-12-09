@@ -436,7 +436,7 @@ export default function FitnessStateMiniCards({
               key={stat.key}
               stat={stat}
               onClick={stat.onClick}
-              className="bg-card p-3 shadow-card hover:cursor-pointer hover:bg-muted/60"
+              className="bg-card p-4 shadow-card hover:cursor-pointer hover:bg-muted/60"
               subContent={subContent(stat)}
               valueAccessory={valueAccessory(stat)}
               rightAccessory={

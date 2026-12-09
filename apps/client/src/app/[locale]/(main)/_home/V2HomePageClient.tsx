@@ -432,80 +432,80 @@ function LoadComparisonChart({
           className="flex flex-col gap-3"
           header={<SectionHeader title={t("load.chartTitle")} />}
         >
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex min-w-0 flex-col rounded-card bg-card px-4 py-3 shadow-card">
-              <div className="truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
+          <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
+            <div className="flex h-full min-w-0 flex-col rounded-card bg-card p-4 shadow-card">
+              <div className="truncate text-caption font-medium text-muted-foreground">
                 {t("load.weeklyTrainingLoad")}
               </div>
-              <div className="mt-2 flex items-end justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div
-                    data-testid="home-weekly-load"
-                    className="text-2xl font-semibold leading-none tabular-nums text-load"
-                  >
-                    {isLoading ? "—" : Math.round(weeklyActualSummary.load)}
-                  </div>
-                  <div className="mt-1 text-caption text-muted-foreground">{t("load.loadUnit")}</div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <div
+                  data-testid="home-weekly-load"
+                  className="shrink-0 text-display font-semibold leading-none tabular-nums text-load"
+                >
+                  {isLoading ? "—" : Math.round(weeklyActualSummary.load)}
                 </div>
                 {weeklySummary.plannedLoad > 0 ? (
-                  <div className="shrink-0 text-right">
-                    <div className="text-caption text-muted-foreground">
-                      {t("load.goal")} {weeklySummary.plannedLoad}
-                    </div>
-                    <div className="mt-1 text-body font-semibold tabular-nums text-success">
-                      {loadProgress}%
-                    </div>
+                  <div className="min-w-0 truncate text-right text-caption tabular-nums text-muted-foreground">
+                    {t("load.goal")} {weeklySummary.plannedLoad}
                   </div>
+                ) : null}
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2 text-caption text-muted-foreground">
+                <span className="truncate">{t("load.loadUnit")}</span>
+                {weeklySummary.plannedLoad > 0 ? (
+                  <span className="shrink-0 font-semibold tabular-nums text-success">
+                    {loadProgress}%
+                  </span>
                 ) : (
-                  <div className="max-w-24 shrink-0 text-right text-caption leading-4 text-muted-foreground">
+                  <span className="min-w-0 truncate text-right">
                     {t("load.noPlanTarget")}
-                  </div>
+                  </span>
                 )}
               </div>
               {weeklySummary.plannedLoad > 0 ? (
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-                  <div
-                    aria-label={t("load.weeklyTrainingLoad")}
-                    aria-valuemax={100}
-                    aria-valuemin={0}
-                    aria-valuenow={loadProgress}
-                    className="h-full rounded-full bg-[hsl(var(--emerald-500))] dark:bg-[hsl(var(--emerald-400))]"
-                    role="progressbar"
-                    style={{ width: `${loadProgress}%` }}
-                  />
+                <div className="mt-auto flex items-end pt-3">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+                    <div
+                      aria-label={t("load.weeklyTrainingLoad")}
+                      aria-valuemax={100}
+                      aria-valuemin={0}
+                      aria-valuenow={loadProgress}
+                      className="h-full rounded-full bg-[hsl(var(--emerald-500))] dark:bg-[hsl(var(--emerald-400))]"
+                      role="progressbar"
+                      style={{ width: `${loadProgress}%` }}
+                    />
+                  </div>
                 </div>
               ) : null}
             </div>
 
-            <div className="flex min-w-0 flex-col rounded-card bg-card px-4 py-3 shadow-card">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1 truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
-                  {t("load.weeklySessionCount")}
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className="flex items-baseline justify-end gap-1">
-                    <span className="text-2xl font-semibold leading-none tabular-nums">
-                      {weeklyActualSummary.activityCount}
+            <div className="flex h-full min-w-0 flex-col rounded-card bg-card p-4 shadow-card">
+              <div className="truncate text-caption font-medium text-muted-foreground">
+                {t("load.weeklySessionCount")}
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-display font-semibold leading-none tabular-nums text-foreground">
+                    {weeklyActualSummary.activityCount}
+                  </span>
+                  {weeklySummary.plannedSessions > 0 ? (
+                    <span className="text-caption tabular-nums text-muted-foreground">
+                      / {weeklySummary.plannedSessions}
                     </span>
-                    {weeklySummary.plannedSessions > 0 ? (
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        / {weeklySummary.plannedSessions}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-1 text-caption text-muted-foreground">
-                    {weeklySummary.plannedSessions > 0
-                      ? `${t("load.completedLabel")} / ${t("load.goal")}`
-                      : t("load.completedLabel")}
-                  </div>
+                  ) : null}
                 </div>
               </div>
-              <div className="mt-auto flex items-end justify-between gap-1 pt-1">
+              <div className="mt-1 truncate text-caption text-muted-foreground">
+                {weeklySummary.plannedSessions > 0
+                  ? `${t("load.completedLabel")} / ${t("load.goal")}`
+                  : t("load.completedLabel")}
+              </div>
+              <div className="mt-auto flex items-end justify-between gap-1 pt-3">
                 {weeklySummary.sessionBars.map((bar, index) => {
                   const actual = weeklyActualSummary.activityCountsByDay[index] ?? 0;
                   const plannedHeight = Math.max(
                     6,
-                    Math.round((Math.max(actual, bar.planned) / sessionCountScale) * 30),
+                    Math.round((Math.max(actual, bar.planned) / sessionCountScale) * 28),
                   );
                   const completedRatio =
                     Math.max(actual, bar.planned) > 0 ? actual / Math.max(actual, bar.planned) : 0;

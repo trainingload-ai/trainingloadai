@@ -88,12 +88,13 @@ export function MobileTopBar({
   );
 }
 
-export function MobileTopBarContent({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<"main">) {
+export const MobileTopBarContent = React.forwardRef<
+  HTMLElement,
+  React.ComponentPropsWithoutRef<"main">
+>(function MobileTopBarContent({ className, ...props }, ref) {
   return (
     <main
+      ref={ref}
       data-mobile-top-bar-content
       className={cn(
         "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pt-[calc(env(safe-area-inset-top,0px)+2.75rem)] scroll-pt-[calc(env(safe-area-inset-top,0px)+2.75rem)] outline-none tablet:pt-0 tablet:scroll-pt-0",
@@ -102,7 +103,7 @@ export function MobileTopBarContent({
       {...props}
     />
   );
-}
+});
 
 export function MobileTopBarAction({
   asChild = false,

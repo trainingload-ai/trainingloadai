@@ -234,10 +234,10 @@ export function RightColumnStatWidget({
       <button
         type="button"
         onClick={() => setChartOpen(true)}
-        className="group flex w-full flex-col gap-2 rounded-card bg-card p-3 text-left shadow-card transition-colors hover:bg-muted/60"
+        className="group flex h-full w-full flex-col justify-between gap-2 rounded-card bg-card p-4 text-left shadow-card transition-colors hover:bg-muted/60"
       >
         <div className="flex w-full items-center justify-between gap-2">
-          <span className="truncate text-xs font-semibold text-foreground">
+          <span className="truncate text-body font-medium text-foreground">
             {title}
           </span>
           <Icon
@@ -246,12 +246,12 @@ export function RightColumnStatWidget({
           />
         </div>
         <div className="flex items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold tabular-nums tracking-tight text-foreground">
+          <div className="flex items-baseline gap-1">
+            <span className="text-display font-semibold leading-none tabular-nums tracking-tight text-foreground">
               {displayValue}
             </span>
             {displayUnit ? (
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-caption font-normal text-muted-foreground">
                 {displayUnit}
               </span>
             ) : null}

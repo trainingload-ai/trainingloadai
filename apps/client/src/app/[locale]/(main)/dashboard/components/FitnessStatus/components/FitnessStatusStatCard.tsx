@@ -24,48 +24,44 @@ export function FitnessStatusStatCard({
     <Card
       data-metric={stat.key}
       className={cn(
-        "relative overflow-hidden rounded-card bg-card shadow-card transition-colors hover:bg-muted/60 p-3",
+        "relative flex h-full flex-col justify-between overflow-hidden rounded-card bg-card p-4 shadow-card transition-colors hover:bg-muted/60",
         className,
         onClick && "tap-feedback",
       )}
       onClick={onClick}
     >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 p-0">
-        <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-        <div className={cn("rounded-full", stat.bgColor)}>
+        <CardTitle className="truncate text-body font-medium text-foreground">
+          {stat.title}
+        </CardTitle>
+        <div className={cn("shrink-0 rounded-full", stat.bgColor)}>
           <stat.icon className={cn("h-4 w-4", stat.color)} />
         </div>
       </CardHeader>
-      <CardContent className="p-0">
-        <div className="mt-2 sm:mt-3">
+      <CardContent className="mt-2 flex flex-1 flex-col justify-between p-0">
+        <div className="flex items-baseline justify-between gap-3">
           <div
             className={cn(
-              "flex items-end justify-between gap-4",
-              stat.key === "vo2Max" && "mb-3",
+              "font-semibold leading-none tracking-tight tabular-nums text-foreground",
+              stat.key === "vo2Max" ? "text-metric" : "text-display",
             )}
           >
-            <div
-              className={cn(
-                "text-2xl font-bold",
-                stat.key === "vo2Max" &&
-                  "text-4xl leading-none tracking-tight tabular-nums",
-              )}
-            >
-              {stat.value}
-              {stat.unit && (
-                <span className="text-mobile-caption pc:text-xs font-normal text-muted-foreground ml-1">
-                  {stat.unit}
-                </span>
-              )}
-            </div>
-            {valueAccessory}
+            {stat.value}
+            {stat.unit && (
+              <span className="ml-1 text-caption font-normal text-muted-foreground">
+                {stat.unit}
+              </span>
+            )}
           </div>
-          <div className="flex items-center justify-between">
-            {subContent}
-            <div className="w-6 shrink-0 flex justify-end">
+          {valueAccessory}
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          {subContent}
+          {rightAccessory ? (
+            <div className="flex w-6 shrink-0 justify-end">
               {rightAccessory}
             </div>
-          </div>
+          ) : null}
         </div>
       </CardContent>
     </Card>

@@ -2,9 +2,10 @@
 
 import { useGuestAccessText } from "@deployment/managed-ui";
 
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { usePathname } from "@/i18n/navigation";
 
 import { cn } from "@/lib/utils";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
@@ -65,7 +66,7 @@ function subscribeToNavigation(callback: () => void) {
   return () => navigation?.removeEventListener("currententrychange", callback);
 }
 
-function WorkspaceToolbar() {
+function WorkspaceToolbar({ scrolled }: { scrolled: boolean }) {
   const { collapsed, toggleCollapsed } = useWorkspaceSidebarCollapsed();
   const t = useTranslations("sidebar");
   const desktopT = useTranslations("desktopChrome");
@@ -84,7 +85,11 @@ function WorkspaceToolbar() {
   return (
     <nav
       aria-label={desktopT("navigation")}
-      className="hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm tablet:flex"
+      data-scrolled={scrolled ? "true" : "false"}
+      className={cn(
+        "relative z-20 hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none tablet:flex",
+        scrolled && "shadow-card dark:bg-surface/95 dark:shadow-sm",
+      )}
     >
       <Button
         variant="ghost"
@@ -136,9 +141,23 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
   const isMobileViewport = useMobileViewport();
   const usesDesktopWorkspaceTitleBar = usesDesktopTitleBar && isMobileViewport === false;
   const [mobileSidePageOpen, setMobileSidePageOpen] = useState(false);
+  const [contentScrolled, setContentScrolled] = useState(false);
+  const mainContentRef = useRef<HTMLElement | null>(null);
+  const pathname = usePathname();
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
   const locale = useLocale();
+
+  useEffect(() => {
+    const mainEl = mainContentRef.current;
+    if (!mainEl) return;
+    const syncScroll = () => {
+      setContentScrolled(mainEl.scrollTop > 0);
+    };
+    syncScroll();
+    mainEl.addEventListener("scroll", syncScroll, { passive: true });
+    return () => mainEl.removeEventListener("scroll", syncScroll);
+  }, [pathname]);
 
   useEffect(() => {
     const handleSidePage = (event: Event) => {
@@ -229,8 +248,11 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
               {usesDesktopWorkspaceTitleBar ? <DesktopWorkspaceTitleBar /> : null}
               <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background tablet:mb-2 tablet:me-2 tablet:rounded-surface">
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                  {!usesDesktopTitleBar ? <WorkspaceToolbar /> : null}
+                  {!usesDesktopTitleBar ? (
+                    <WorkspaceToolbar scrolled={contentScrolled} />
+                  ) : null}
                   <MobileTopBarContent
+                    ref={mainContentRef}
                     id="main-content"
                     tabIndex={-1}
                     className={publicDemo.active ? "overscroll-y-auto" : undefined}
