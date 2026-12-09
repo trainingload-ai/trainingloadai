@@ -4,6 +4,7 @@ import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   localePrefix,
   robotsForPublicPath,
 } from "@/lib/locale-url";
@@ -64,6 +65,10 @@ const COPY = {
   ],
   relatedTitle: "Related Guides & Calculators",
   related: [
+    [
+      "/walking-calorie-calculator",
+      "Walking Calorie Calculator — By Time, Distance, Steps & Grade",
+    ],
     [
       "/blog/how-many-steps-in-a-mile",
       "How Many Steps in a Mile? Walking & Running Charts",
@@ -260,22 +265,27 @@ export default async function StepsToMilesCalculatorPage({
           <section id="related" className={styles.section}>
             <h2 className={styles.sectionTitle}>{COPY.relatedTitle}</h2>
             <div className={styles.relatedGrid}>
-              {COPY.related.map(([href, label]) => (
-                <TrackedLink
-                  key={href}
-                  href={`${prefix}${href}`}
-                  eventName="related_tool_clicked"
-                  eventProperties={{
-                    href: `${prefix}${href}`,
-                    label,
-                    location: "steps_to_miles_related",
-                  }}
-                  className={styles.relatedCard}
-                >
-                  <span>{label}</span>
-                  <span aria-hidden>→</span>
-                </TrackedLink>
-              ))}
+              {COPY.related.map(([href, label]) => {
+                const resolvedHref = isEnglishOnlyIndexedPath(href)
+                  ? href
+                  : `${prefix}${href}`;
+                return (
+                  <TrackedLink
+                    key={href}
+                    href={resolvedHref}
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      href: resolvedHref,
+                      label,
+                      location: "steps_to_miles_related",
+                    }}
+                    className={styles.relatedCard}
+                  >
+                    <span>{label}</span>
+                    <span aria-hidden>→</span>
+                  </TrackedLink>
+                );
+              })}
             </div>
           </section>
         </div>

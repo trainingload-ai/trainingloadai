@@ -4000,11 +4000,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 99
+          "line": 104
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 153
+          "line": 158
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -4077,6 +4077,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
           "line": 275
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/walking-calorie-calculator/page.tsx",
+          "line": 55
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",

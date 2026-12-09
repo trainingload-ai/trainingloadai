@@ -422,6 +422,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate exact calories burned on a treadmill using ACSM incline walking and running metabolic equations across speed (mph or km/h), incline (0–30%), duration, and body weight (kg or lbs). Includes 12-3-30, Incline Power Walk, and Easy 5K Run presets, gross vs. net calorie burn, handrail accuracy disclaimer, and a 30-minute reference chart.",
   },
   {
+    title: "Walking Calorie Calculator",
+    path: "/walking-calorie-calculator",
+    description:
+      "Calculate gross and net calories burned walking by distance, duration, or steps using the ACSM metabolic walking equation. Adjusts for walking speed, 0%–15% incline grade, and 0–40 lbs (0–18 kg) rucking backpack weight, with an 8-row body-weight chart and printable PNG.",
+  },
+  {
     title: "Race Time Predictor",
     path: "/race-time-predictor",
     description:

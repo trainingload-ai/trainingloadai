@@ -125,6 +125,25 @@ describe("locale proxy", () => {
       "https://www.trainingload.ai/en/cycling-calorie-calculator",
     );
   });
+
+  it("serves the English walking calorie calculator despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/walking-calorie-calculator",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/walking-calorie-calculator",
+      );
+    }
+  });
   it("suggests browser languages on the client without redirecting an English URL", () => {
     const response = proxy(
       new NextRequest("https://www.trainingload.ai/docs", {
