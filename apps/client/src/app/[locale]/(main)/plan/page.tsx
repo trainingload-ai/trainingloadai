@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Layers3, MessageSquare } from "lucide-react";
+import { Layers3 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { addCalendarDays } from "@shared/plan-calendar";
 import {
@@ -23,6 +24,7 @@ import {
   calendarWorkingDraftQueryOptions,
 } from "@/app/[locale]/(main)/calendar/components/use-calendar-working-draft";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { MainScrollPageShell } from "@/components/layout/MainScrollPageShell";
 import { Button } from "@/components/ui/button";
 import { useLinkedWorkoutMetrics } from "@/hooks/use-linked-workout-metrics";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
@@ -51,6 +53,48 @@ import {
 } from "./plan-secondary-sections";
 import { PlanTemplateLibraryDialog } from "./plan-template-library-dialog";
 import { PlanTwoWeeksSection } from "./plan-two-weeks-section";
+
+function PlanWorkspaceToolbar({
+  onOpenTemplates,
+}: {
+  onOpenTemplates: () => void;
+}) {
+  const t = useTranslations("V2PlanPage.overview");
+  const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const findSlot = () =>
+      setSlotEl(document.getElementById("workspace-toolbar-slot"));
+    findSlot();
+    const timer = window.setTimeout(findSlot, 50);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const toolbarControl = (
+    <div className="flex items-center gap-2">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onOpenTemplates}
+        className="h-8 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
+      >
+        <Layers3 className="size-3.5" aria-hidden="true" />
+        <span>{t("templatesAction")}</span>
+      </Button>
+    </div>
+  );
+
+  if (slotEl) {
+    return createPortal(toolbarControl, slotEl);
+  }
+
+  return (
+    <div className="flex items-center justify-end gap-2 pc:hidden">
+      {toolbarControl}
+    </div>
+  );
+}
 
 export default function V2PlanPage() {
   const t = useTranslations("V2PlanPage.overview");
@@ -276,33 +320,9 @@ export default function V2PlanPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-title font-semibold text-foreground">
-          {t("pageTitle")}
-        </h1>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setTemplatesOpen(true)}
-          >
-            <Layers3 className="size-3.5" aria-hidden="true" />
-            <span>{t("templatesAction")}</span>
-          </Button>
-          {!isEmpty ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => coachPanel.setOpen(true)}
-            >
-              <MessageSquare className="size-3.5" aria-hidden="true" />
-              <span>{t("askCoachAction")}</span>
-            </Button>
-          ) : null}
-        </div>
-      </header>
+    <MainScrollPageShell className="flex flex-col gap-6 pb-6">
+      <h1 className="sr-only">{t("pageTitle")}</h1>
+      <PlanWorkspaceToolbar onOpenTemplates={() => setTemplatesOpen(true)} />
 
       {isEmpty ? (
         <PlanEmptyState
@@ -310,8 +330,8 @@ export default function V2PlanPage() {
           onOpenTemplates={() => setTemplatesOpen(true)}
         />
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-4 pc:grid-cols-[minmax(0,1.32fr)_minmax(340px,1fr)]">
+        <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-1 items-stretch gap-4 pc:grid-cols-[minmax(0,1.32fr)_minmax(340px,1fr)]">
             <PlanWhyTrainCard
               primaryCompetition={primaryCompetition}
               impactSummary={impactSummary}
@@ -346,6 +366,6 @@ export default function V2PlanPage() {
         open={templatesOpen}
         onOpenChange={setTemplatesOpen}
       />
-    </div>
+    </MainScrollPageShell>
   );
 }

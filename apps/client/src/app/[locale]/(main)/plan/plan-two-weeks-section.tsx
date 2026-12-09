@@ -15,14 +15,19 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { PlanSportType } from "@/api/plans";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  SectionHeader,
+  sectionActionClassName,
+} from "@/components/ui/section-header";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import {
   formatShortMonthDay,
   formatWeekdayShort,
-  markerToneClassName,
+  markerBadgeVariant,
 } from "./plan-overview-cards";
 import type {
   TwoWeekDayModel,
@@ -115,23 +120,20 @@ function DesktopDayCell({
           </span>
         </div>
         {isToday ? (
-          <span className="rounded-badge bg-brand px-2 py-1 text-caption font-semibold text-brand-foreground">
+          <Badge variant="brand" className="bg-brand text-brand-foreground">
             {t("schedule.todayBadge")}
-          </span>
+          </Badge>
         ) : day.marker ? (
-          <span
-            className={cn(
-              "rounded-badge px-2 py-1 text-caption font-medium",
-              markerToneClassName(day.marker.type),
-            )}
-          >
+          <Badge variant={markerBadgeVariant(day.marker.type)}>
             {t(`markers.${day.marker.type}`)}
-          </span>
+          </Badge>
         ) : null}
       </div>
 
       {day.workouts.map((item) => {
-        const duration = formatWorkoutDuration(item.workout.summary?.durationSeconds);
+        const duration = formatWorkoutDuration(
+          item.workout.summary?.durationSeconds,
+        );
         const loadText =
           item.actualLoad > 0 && item.plannedLoad > 0
             ? `${item.actualLoad}/${item.plannedLoad}`
@@ -209,7 +211,10 @@ function DesktopDayCell({
             ) : null}
             {pending.conflictKind ? (
               <span className="inline-flex items-center gap-1 text-caption text-warning">
-                <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+                <AlertTriangle
+                  className="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <span>
                   {t("schedule.pendingConflict", {
                     kind: t(`schedule.conflictKind.${pending.conflictKind}`),
@@ -269,14 +274,9 @@ function MobileDayRow({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         {day.marker ? (
           <div>
-            <span
-              className={cn(
-                "inline-flex rounded-badge px-2 py-1 text-caption font-medium",
-                markerToneClassName(day.marker.type),
-              )}
-            >
+            <Badge variant={markerBadgeVariant(day.marker.type)}>
               {t(`markers.${day.marker.type}`)}
-            </span>
+            </Badge>
           </div>
         ) : null}
 
@@ -433,7 +433,7 @@ export function PlanTwoWeeksSection({
               style={{
                 gridColumn: `span ${segment.span} / span ${segment.span}`,
               }}
-              className="flex min-h-36 flex-col justify-between gap-3 rounded-card bg-card/60 p-4"
+              className="flex min-h-36 flex-col justify-between gap-3 rounded-card bg-surface p-4"
             >
               <div className="flex flex-wrap items-center gap-3 text-caption tabular-nums text-muted-foreground">
                 {segment.dateKeys.map((dk) => (
@@ -475,167 +475,168 @@ export function PlanTwoWeeksSection({
     mobileWeek === "this" ? model.thisWeek : model.nextWeek;
 
   return (
-    <section
-      aria-labelledby="plan-schedule-heading"
-      className="flex flex-col gap-3 rounded-surface bg-surface p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2
-            id="plan-schedule-heading"
-            className="text-subheading font-semibold text-foreground"
-          >
-            {t("title")}
-          </h2>
-          <span
+    <section aria-labelledby="plan-schedule-heading" className="flex flex-col">
+      <SectionHeader
+        title={<span id="plan-schedule-heading">{t("title")}</span>}
+        subtitle={
+          <Badge
+            variant="outline"
             data-testid="plan-scheduled-through"
-            className="inline-flex items-center rounded-badge bg-muted px-2 py-1 text-caption font-medium tabular-nums text-muted-foreground"
+            className="tabular-nums text-muted-foreground"
           >
             {scheduledThroughDisplay
               ? t("scheduledThrough", { date: scheduledThroughDisplay })
               : t("notScheduledYet")}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onOpenCoachForAdjust}
-          >
-            <MessageSquare className="size-3.5" aria-hidden="true" />
-            <span>{t("askCoachAdjust")}</span>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/calendar">
+          </Badge>
+        }
+        action={
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onOpenCoachForAdjust}
+            >
+              <MessageSquare className="size-3.5" aria-hidden="true" />
+              <span>{t("askCoachAdjust")}</span>
+            </Button>
+            <Link href="/calendar" className={sectionActionClassName}>
               <CalendarDays className="size-3.5" aria-hidden="true" />
               <span>{t("editInCalendar")}</span>
             </Link>
-          </Button>
-        </div>
-      </div>
-
-      {model.pending.totalChanges > 0 ? (
-        <div
-          role="status"
-          data-testid="plan-pending-banner"
-          className="flex flex-col items-start justify-between gap-3 rounded-card bg-warning-soft px-4 py-3 text-warning tablet:flex-row tablet:items-center"
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <span
-              className="size-2 shrink-0 rounded-badge bg-warning"
-              aria-hidden="true"
-            />
-            <span className="text-body font-medium">
-              {model.pending.conflictCount > 0
-                ? t("pendingBannerWithConflicts", {
-                    count: model.pending.totalChanges,
-                    conflicts: model.pending.conflictCount,
-                  })
-                : t("pendingBanner", { count: model.pending.totalChanges })}
-            </span>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            className="shrink-0 bg-card text-foreground shadow-card hover:bg-surface"
-            onClick={onOpenCoachForPending}
+        }
+      />
+
+      <div className="flex flex-col gap-3">
+        {model.pending.totalChanges > 0 ? (
+          <div
+            role="status"
+            data-testid="plan-pending-banner"
+            className="flex flex-col items-start justify-between gap-3 rounded-card bg-warning-soft px-4 py-3 text-warning tablet:flex-row tablet:items-center"
           >
-            <span>{t("goConfirm")}</span>
-            <ArrowRight className="size-3.5" aria-hidden="true" />
-          </Button>
-        </div>
-      ) : null}
-
-      {/* Desktop 2x7 grid */}
-      <div className="hidden flex-col gap-4 pc:flex">
-        {renderDesktopRow(model.thisWeek, t("thisWeek"), thisWeekRange, true)}
-        {renderDesktopRow(model.nextWeek, t("nextWeek"), nextWeekRange, false)}
-      </div>
-
-      {/* Mobile week switcher + vertical day list */}
-      <div className="flex flex-col gap-3 pc:hidden">
-        <div
-          role="tablist"
-          aria-label={t("mobileWeekTabsAria")}
-          className="inline-flex w-fit items-center gap-1 rounded-control bg-muted p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileWeek === "this"}
-            onClick={() => setMobileWeek("this")}
-            className={cn(
-              "rounded-control px-3 py-1 text-caption font-medium transition-colors",
-              mobileWeek === "this"
-                ? "bg-card text-foreground shadow-card"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t("thisWeek")} · {thisWeekRange}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileWeek === "next"}
-            onClick={() => setMobileWeek("next")}
-            className={cn(
-              "rounded-control px-3 py-1 text-caption font-medium transition-colors",
-              mobileWeek === "next"
-                ? "bg-card text-foreground shadow-card"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t("nextWeek")} · {nextWeekRange}
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          {activeMobileRow.days
-            .filter((day) => !day.unscheduled)
-            .map((day) => (
-              <MobileDayRow key={day.dateKey} day={day} locale={locale} />
-            ))}
-
-          {activeMobileRow.unscheduledDateKeys.length > 0 ? (
-            <div className="flex flex-col items-start gap-2 rounded-card bg-card p-4 shadow-card">
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="text-body font-semibold text-foreground">
-                  {t("unscheduledMobileHeading", {
-                    range: formatDateRangeShort(
-                      locale,
-                      activeMobileRow.unscheduledDateKeys,
-                    ),
-                  })}
-                </span>
-                <span className="text-caption text-muted-foreground">
-                  {t("unscheduledDaysCount", {
-                    days: activeMobileRow.unscheduledDateKeys.length,
-                  })}
-                </span>
-              </div>
-              <p className="text-caption text-muted-foreground">
-                {scheduledThroughDisplay
-                  ? t("unscheduledDescription", {
-                      date: scheduledThroughDisplay,
-                      days: activeMobileRow.unscheduledDateKeys.length,
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                className="size-2 shrink-0 rounded-badge bg-warning"
+                aria-hidden="true"
+              />
+              <span className="text-body font-medium">
+                {model.pending.conflictCount > 0
+                  ? t("pendingBannerWithConflicts", {
+                      count: model.pending.totalChanges,
+                      conflicts: model.pending.conflictCount,
                     })
-                  : t("unscheduledNoHorizonDescription")}
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() =>
-                  onOpenCoachForScheduleGap(activeMobileRow.unscheduledDateKeys)
-                }
-              >
-                <MessageSquare className="size-3.5" aria-hidden="true" />
-                <span>{t("askCoachSchedule")}</span>
-              </Button>
+                  : t("pendingBanner", { count: model.pending.totalChanges })}
+              </span>
             </div>
-          ) : null}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="shrink-0 bg-card text-foreground shadow-card hover:bg-surface"
+              onClick={onOpenCoachForPending}
+            >
+              <span>{t("goConfirm")}</span>
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        ) : null}
+
+        {/* Desktop 2x7 grid */}
+        <div className="hidden flex-col gap-4 pc:flex">
+          {renderDesktopRow(model.thisWeek, t("thisWeek"), thisWeekRange, true)}
+          {renderDesktopRow(
+            model.nextWeek,
+            t("nextWeek"),
+            nextWeekRange,
+            false,
+          )}
+        </div>
+
+        {/* Mobile week switcher + vertical day list */}
+        <div className="flex flex-col gap-3 pc:hidden">
+          <div
+            role="tablist"
+            aria-label={t("mobileWeekTabsAria")}
+            className="inline-flex w-fit items-center gap-1 rounded-control bg-muted p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileWeek === "this"}
+              onClick={() => setMobileWeek("this")}
+              className={cn(
+                "rounded-control px-3 py-1 text-caption font-medium transition-colors",
+                mobileWeek === "this"
+                  ? "bg-card text-foreground shadow-card"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t("thisWeek")} · {thisWeekRange}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileWeek === "next"}
+              onClick={() => setMobileWeek("next")}
+              className={cn(
+                "rounded-control px-3 py-1 text-caption font-medium transition-colors",
+                mobileWeek === "next"
+                  ? "bg-card text-foreground shadow-card"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t("nextWeek")} · {nextWeekRange}
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            {activeMobileRow.days
+              .filter((day) => !day.unscheduled)
+              .map((day) => (
+                <MobileDayRow key={day.dateKey} day={day} locale={locale} />
+              ))}
+
+            {activeMobileRow.unscheduledDateKeys.length > 0 ? (
+              <div className="flex flex-col items-start gap-2 rounded-card bg-card p-4 shadow-card">
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="text-body font-semibold text-foreground">
+                    {t("unscheduledMobileHeading", {
+                      range: formatDateRangeShort(
+                        locale,
+                        activeMobileRow.unscheduledDateKeys,
+                      ),
+                    })}
+                  </span>
+                  <span className="text-caption text-muted-foreground">
+                    {t("unscheduledDaysCount", {
+                      days: activeMobileRow.unscheduledDateKeys.length,
+                    })}
+                  </span>
+                </div>
+                <p className="text-caption text-muted-foreground">
+                  {scheduledThroughDisplay
+                    ? t("unscheduledDescription", {
+                        date: scheduledThroughDisplay,
+                        days: activeMobileRow.unscheduledDateKeys.length,
+                      })
+                    : t("unscheduledNoHorizonDescription")}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() =>
+                    onOpenCoachForScheduleGap(
+                      activeMobileRow.unscheduledDateKeys,
+                    )
+                  }
+                >
+                  <MessageSquare className="size-3.5" aria-hidden="true" />
+                  <span>{t("askCoachSchedule")}</span>
+                </Button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </section>

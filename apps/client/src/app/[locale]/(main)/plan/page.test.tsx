@@ -171,6 +171,12 @@ vi.mock("./plan-template-library-dialog", () => ({
     open ? <div role="dialog">Template Library Dialog</div> : null,
 }));
 
+vi.mock("@/components/charts/load-comparison-chart", () => ({
+  LoadComparisonChart: ({ ariaLabel }: { ariaLabel: string }) => (
+    <div role="img" aria-label={ariaLabel} />
+  ),
+}));
+
 function makeWorkout(
   id: string,
   scheduledDate: string,

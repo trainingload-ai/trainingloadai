@@ -3,6 +3,7 @@
 import { Layers3, MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export function PlanEmptyState({
   onChatWithCoach,
@@ -14,9 +15,10 @@ export function PlanEmptyState({
   const t = useTranslations("V2PlanPage.overview.empty");
 
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby="plan-empty-heading"
-      className="flex flex-col gap-4 rounded-card bg-card p-6 shadow-card"
+      className="flex flex-col gap-4 p-4 pc:p-6"
     >
       <div className="flex flex-col gap-2">
         <h2
@@ -67,6 +69,6 @@ export function PlanEmptyState({
           </span>
         </div>
       </div>
-    </section>
+    </Card>
   );
 }
