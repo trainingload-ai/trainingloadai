@@ -61,6 +61,20 @@ describe("locale proxy", () => {
       "https://www.trainingload.ai/en/pace-charts/marathon/4-00",
     );
   });
+
+  it("serves the English FIT combiner page despite a saved language preference", () => {
+    const response = proxy(
+      new NextRequest("https://www.trainingload.ai/combine-fit-files", {
+        headers: { cookie: "NEXT_LOCALE=zh" },
+      }),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/combine-fit-files",
+    );
+  });
   it("suggests browser languages on the client without redirecting an English URL", () => {
     const response = proxy(
       new NextRequest("https://www.trainingload.ai/docs", {

@@ -16,6 +16,7 @@ import {
   FileChartColumn,
   FlaskConical,
   Footprints,
+  GitMerge,
   Heart,
   HeartPulse,
   Map,
@@ -136,6 +137,10 @@ export default async function ToolsPage({
   const tFitFileViewer = await getTranslations({
     locale: lang,
     namespace: "fitFileViewer",
+  });
+  const tCombineFitFiles = await getTranslations({
+    locale: lang,
+    namespace: "combineFitFiles",
   });
   const tHubs = await getTranslations({
     locale: lang,
@@ -485,6 +490,26 @@ export default async function ToolsPage({
       docsLabel: tFitFileViewer("hub.docsLabel"),
       featured: false,
     },
+    ...(lang === "en"
+      ? [
+          {
+            key: "combineFitFiles",
+            title: tCombineFitFiles("hub.title"),
+            description: tCombineFitFiles("hub.description"),
+            href: "/combine-fit-files",
+            icon: GitMerge,
+            tone: toolTones.files,
+            signal: tCombineFitFiles("hub.signal"),
+            type: ui.utility,
+            bestFor: tCombineFitFiles("hub.bestFor"),
+            output: tCombineFitFiles("hub.output"),
+            question: tCombineFitFiles("hub.question"),
+            docsHref: "https://developer.garmin.com/fit/",
+            docsLabel: tCombineFitFiles("hub.docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     {
       key: "converter",
       title: t("converter.title"),

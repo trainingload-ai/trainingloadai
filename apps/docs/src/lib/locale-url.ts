@@ -28,6 +28,7 @@ function normalizeSitePath(path: string) {
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/fit-to-csv",
+  "/combine-fit-files",
   "/race-pace-conversion-chart",
   "/steps-to-miles-calculator",
   "/treadmill-pace-calculator",

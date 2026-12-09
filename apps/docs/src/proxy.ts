@@ -135,6 +135,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         preferredLocale &&
         preferredLocale !== DEFAULT_LOCALE &&
         pathname !== "/fit-to-csv" &&
+        pathname !== "/combine-fit-files" &&
         pathname !== "/race-pace-conversion-chart" &&
         pathname !== "/pace-charts/15k" &&
         pathname !== "/pace-charts/10-miles" &&
