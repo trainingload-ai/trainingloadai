@@ -47,6 +47,12 @@ import type {
 } from "@/components/coach-panel/coach-workspace-bridge";
 import { cn } from "@/lib/utils";
 import {
+  TodayAccentBar,
+  TodayDot,
+  todayCardContainerClassName,
+  todayDateLabelClassName,
+} from "@/components/ui/today-highlight";
+import {
   CalendarDateContextMenu,
   CalendarWorkoutContextMenu,
   type CalendarCreateKind,
@@ -536,6 +542,7 @@ export function CalendarDayButton({
       className={cn(
         "group relative flex min-h-[116px] min-w-0 flex-col items-center rounded-control p-1 text-center transition-[background-color,box-shadow] duration-200 ease-out md:min-h-[176px] md:items-stretch md:px-2 md:py-2 md:text-left",
         "touch-manipulation select-none text-foreground ring-inset",
+        isToday && todayCardContainerClassName,
         isInDragRange
           ? "bg-brand/14 dark:bg-brand/18"
           : isCurrentMonth
@@ -545,6 +552,7 @@ export function CalendarDayButton({
         dropClass,
       )}
     >
+      {isToday ? <TodayAccentBar /> : null}
       <button
         type="button"
         aria-label={dateKey}
@@ -559,7 +567,7 @@ export function CalendarDayButton({
             className={cn(
               "whitespace-nowrap text-caption font-medium tracking-tight transition-colors duration-200 ease-out md:text-body",
               isToday
-                ? "font-semibold text-foreground"
+                ? todayDateLabelClassName
                 : isCurrentMonth || isSelected
                   ? "text-foreground"
                   : "text-muted-foreground/55",
@@ -567,13 +575,7 @@ export function CalendarDayButton({
           >
             {isToday ? (zh ? "今天" : "Today") : date.format("D")}
           </span>
-          {isToday ? (
-            <span
-              aria-hidden="true"
-              data-calendar-marker="today"
-              className="size-1.5 shrink-0 rounded-full bg-brand"
-            />
-          ) : null}
+          {isToday ? <TodayDot /> : null}
         </div>
         <div className="flex items-center gap-1">
           {tss !== undefined ? (

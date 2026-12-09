@@ -7,6 +7,12 @@ import {
   SectionSurfaceBlock,
   sectionActionClassName,
 } from "@/components/ui/section-header";
+import {
+  TodayAccentBar,
+  TodayDot,
+  todayCompactSlotClassName,
+  todayDateLabelClassName,
+} from "@/components/ui/today-highlight";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -508,8 +514,17 @@ function LoadComparisonChart({
                   );
                   const completedRatio =
                     Math.max(actual, planned) > 0 ? actual / Math.max(actual, planned) : 0;
+                  const isToday = day.dateKey === todayKey;
                   return (
-                    <div key={day.dateKey} className="min-w-0 flex-1 text-center">
+                    <div
+                      key={day.dateKey}
+                      aria-current={isToday ? "date" : undefined}
+                      className={cn(
+                        "min-w-0 flex-1 px-1 py-1 text-center",
+                        isToday && todayCompactSlotClassName,
+                      )}
+                    >
+                      {isToday ? <TodayAccentBar /> : null}
                       <div
                         aria-hidden="true"
                         className="mx-auto flex w-full max-w-3 items-end overflow-hidden rounded-t-sm bg-neutral-200 dark:bg-neutral-700/80"
@@ -520,8 +535,16 @@ function LoadComparisonChart({
                           style={{ height: plannedHeight * completedRatio }}
                         />
                       </div>
-                      <div className="mt-1 truncate text-caption text-muted-foreground">
-                        {homeData.loadComparison.days[index]?.day}
+                      <div
+                        className={cn(
+                          "mt-1 flex items-center justify-center gap-1 truncate text-caption",
+                          isToday
+                            ? todayDateLabelClassName
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        <span>{homeData.loadComparison.days[index]?.day}</span>
+                        {isToday ? <TodayDot /> : null}
                       </div>
                     </div>
                   );
