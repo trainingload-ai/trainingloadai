@@ -1285,11 +1285,19 @@ function HomeTwoColumnSection({
           {suggestionNode ? (
             <section className="relative">{suggestionNode}</section>
           ) : null}
-          {renderTodayTraining()}
-          {renderWeeklyLoad()}
-          {renderCurrentState()}
-          {renderSummaryShortcuts()}
-          {renderRecentActivities()}
+          <HomeWorkbenchSections
+            column="left"
+            sections={workbench.config.leftSections}
+            workbench={workbench}
+            renderWeeklyLoad={renderWeeklyLoad}
+            singleColumn
+          />
+          <HomeWorkbenchSections
+            column="right"
+            sections={workbench.config.rightSections}
+            workbench={workbench}
+            singleColumn
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
