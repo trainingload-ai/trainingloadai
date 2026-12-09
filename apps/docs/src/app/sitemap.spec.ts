@@ -177,6 +177,10 @@ describe("sitemap", () => {
       ]);
     }
 
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/pace-charts/half-marathon/2-00",
+    );
+
     for (const path of ENGLISH_ONLY_INDEXED_PATHS) {
       expect(urls).toContain(`https://www.trainingload.ai${path}`);
       for (const locale of ["zh", "ja", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"]) {

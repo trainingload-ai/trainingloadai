@@ -16985,6 +16985,7 @@
         "title": "Related Pace Tools & Plans",
         "links": {
           "marathonChart": "Full Marathon Pace Chart (2:30 – 5:45)",
+          "halfMarathon200": "2-Hour Half Marathon Pace Chart (Same 9:09/mi Pace)",
           "vdotCalculator": "VDOT Training Pace Calculator",
           "raceTimePredictor": "Race Time Predictor",
           "marathonTrainingPlan": "Marathon Training Plan",
@@ -17546,6 +17547,301 @@
         "clearedAll": "Cleared all FIT files.",
         "downloadedFile": "Downloaded {fileName} ({records} records, verified Header and File CRC)."
       }
+    }
+  },
+  "paceChartTargets": {
+    "breadcrumb": {
+      "ariaLabel": "Breadcrumb",
+      "home": "Home",
+      "paceCharts": "Pace Charts"
+    },
+    "summary": {
+      "ariaLabel": "Target pace summary",
+      "avgPacePerMile": "Average pace · per mile",
+      "avgPacePerKm": "Average pace · per km",
+      "perMileSuffix": "/mi",
+      "perKmSuffix": "/km",
+      "speedAndVdot": "· {speedMph} mph / {speedKph} km/h · VDOT {vdot}"
+    },
+    "checkpoints": {
+      "ariaLabel": "{shortLabel} key checkpoint comparison",
+      "caption": "{shortLabel} key checkpoints for even split, negative split, and GPS buffer pacing",
+      "colCheckpoint": "Checkpoint",
+      "colEven": "Even ({time})",
+      "colNegative": "Negative ({time})",
+      "colBuffer": "GPS Buffer ({time})",
+      "labels": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "20k": "20K",
+        "half21k": "Half (21.1K)",
+        "30k": "30K",
+        "40k": "40K",
+        "finish21k": "Finish (21.1K)",
+        "finish42k": "Finish (42.2K)"
+      }
+    },
+    "splits": {
+      "sectionTitle": "{shortLabel} Split Chart (Even vs. Negative Split)",
+      "unitLabel": "Split unit",
+      "strategyLabel": "Pacing strategy",
+      "strategyEvenChip": "Even ({time})",
+      "strategyNegativeChip": "Negative ({first} / {second})",
+      "strategyBufferChip": "GPS Buffer ({time})",
+      "strategyEvenLabel": "Even split",
+      "strategyNegativeLabel": "Negative split ({first} / {second})",
+      "strategyBufferLabel": "Buffer preset ({time})",
+      "tableAriaMile": "{shortLabel} mile split chart",
+      "tableAriaKm": "{shortLabel} kilometer split chart",
+      "tableCaptionMile": "{shortLabel} {strategyLabel} splits by mile",
+      "tableCaptionKm": "{shortLabel} {strategyLabel} splits by kilometer",
+      "colMile": "Mile",
+      "colKilometer": "Kilometer",
+      "colSegmentPace": "Segment Pace",
+      "colSegmentTime": "Segment Time",
+      "colCumulativeElapsed": "Cumulative Elapsed",
+      "colCheckpoint": "Checkpoint",
+      "mileRowLabel": "Mile {step}",
+      "kmRowLabel": "{step} km",
+      "finishMileRowLabel": "{distance} mi (Finish)",
+      "finishKmRowLabel": "{distance} km (Finish)",
+      "pacePerMileUnit": "/mi",
+      "pacePerKmUnit": "/km",
+      "avgPacePerMile": "{pace} min/mile",
+      "avgPacePerKm": "{pace} min/km",
+      "unitMiles": "Miles",
+      "unitKilometers": "Kilometers",
+      "emptyCell": "—",
+      "tags": {
+        "finish": "Finish",
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "20k": "20K",
+        "halfwayKm": "Halfway (~21.1K)",
+        "30k": "30K",
+        "40k": "40K",
+        "5mi": "5 mi",
+        "10mi": "10 mi",
+        "halfwayMi": "Halfway (~13.1 mi)",
+        "20mi": "20 mi"
+      }
+    },
+    "paceBand": {
+      "sectionTitle": "Printable {bandLabel} Pace Band (PNG & PDF)",
+      "sectionLead": "Export a wrist-ready pace band matching your selected unit ({unitName}) and strategy ({strategyLabel}) to wear on race day.",
+      "metaSummary": "{bandLabel}: {finishTime} — {avgPaceLabel} · {strategyLabel}",
+      "downloadPng": "Download {bandLabel} Band PNG",
+      "printBand": "Print {bandLabel} Wristband",
+      "bandTitle": "{bandLabel} ({finishTime})",
+      "checkpointMile": "Mile",
+      "checkpointKm": "KM",
+      "split": "Split",
+      "elapsed": "Elapsed",
+      "finish": "Finish",
+      "cutLine": "Cut along dashed line",
+      "checkpointCardCaption": "{shortLabel} Checkpoint Card — Save to Phone or Share (PNG)",
+      "pngButton": "PNG"
+    },
+    "readiness": {
+      "sectionTitle": "Are You Ready for {shortLabel}? Equivalent Race Times & VDOT Training Paces",
+      "leadBeforeVdot": "Most runners who hit {shortLabel} show the following benchmark race times and train near VDOT {vdot}. Fine-tune your exact zones with the",
+      "vdotLinkText": "VDOT calculator",
+      "leadBetweenLinks": "or follow a structured",
+      "leadAfterPlan": ".",
+      "benchmarksAria": "{shortLabel} equivalent race benchmarks",
+      "benchmarksCaption": "Equivalent race benchmarks for {shortLabel}",
+      "colRaceDistance": "Race Distance",
+      "colBenchmarkRange": "Benchmark Range",
+      "colWhatItSignals": "What It Signals",
+      "trainingPacesAria": "{shortLabel} VDOT training paces",
+      "trainingPacesCaption": "VDOT {vdot} training paces for {shortLabel}",
+      "colTrainingZone": "Training Zone",
+      "colPacePerMile": "Pace / Mile",
+      "colPacePerKm": "Pace / KM",
+      "colTrainingPurpose": "Training Purpose"
+    },
+    "strategy": {
+      "sectionTitle": "Race-Day Pacing Strategy for {shortLabel}"
+    },
+    "faq": {
+      "sectionTitle": "{shortLabel} Pace FAQ"
+    },
+    "related": {
+      "sectionTitle": "Related Pace Tools & Plans"
+    }
+  },
+  "paceChartHalfMarathon200": {
+    "metadata": {
+      "title": "2-Hour Half Marathon Pace Chart — 9:09/mi & 5:41/km Splits",
+      "description": "To run a sub-2 hour half marathon (1:59:59), average 9:09/mile or 5:41/km. Get full mile & km splits, negative split plan, VDOT training paces & printable band.",
+      "keywords": [
+        "2 hour half marathon pace",
+        "sub 2 hour half marathon pace",
+        "half marathon 2 hour pace",
+        "pace for 2 hour half marathon",
+        "what pace is a 2 hour half marathon",
+        "2 hour half marathon mile pace",
+        "2 hour half marathon pace in km"
+      ],
+      "openGraph": {
+        "title": "2-Hour Half Marathon Pace Chart — 9:09/mi & 5:41/km Splits",
+        "description": "To run a sub-2 hour half marathon (1:59:59), average 9:09/mile or 5:41/km. Get full mile & km splits, negative split plan, VDOT training paces & printable band."
+      }
+    },
+    "jsonLd": {
+      "calculatorName": "2-Hour Half Marathon split chart and pace band generator",
+      "featureList": [
+        "Exact 13.1-mile and 21.1-kilometer splits for a 2-hour half marathon",
+        "Even split (2:00:00), negative split (57:30 / 1:02:29), and GPS buffer (1:59:33) pacing presets",
+        "Printable PNG and PDF Sub-2 Half wristband exporter"
+      ]
+    },
+    "page": {
+      "title": "2-Hour Half Marathon Pace Chart (Sub-2 Splits)",
+      "subtitle": "Exact 13.1-mile and 21.1-kilometer splits to break 2 hours in the half marathon (9:09.2/mi or 5:41.3/km), with a 57:30 / 1:02:29 negative split plan, 5:40/km GPS buffer, VDOT ~35.6 training paces, and a printable Sub-2 Half pace band.",
+      "shortLabel": "2-Hour Half Marathon",
+      "bandLabel": "Sub-2 Half",
+      "breadcrumbLabel": "2:00 Half Marathon",
+      "parentBreadcrumbLabel": "Half Marathon",
+      "parentPlanLabel": "half marathon training plan",
+      "milesToggleLabel": "Miles (1–13.1)",
+      "kmToggleLabel": "Kilometers (1–21.1)",
+      "splitSectionLead": "Switch between miles (1–13.11) and kilometers (1–21.10), or compare even pacing against a 57:30 / 1:02:29 negative split and a 5:40/km GPS buffer.",
+      "summaryThirdLabel": "10K split & speed · VDOT",
+      "quickChartAlt": "2-Hour Half Marathon pace chart showing 5K, 10K, 15K, 20K, and 21.1K finish splits",
+      "roundingNoteTitle": "Sub-2 pacing buffer: why 5:40/km and 9:08/mi protect your goal",
+      "roundingNoteBody": "A 2:00:00 half marathon averages 5:41.3/km (9:09.2/mile), and breaking 2 hours (1:59:59) requires 5:41.2/km (9:09.1/mile). Course tangents and crowded aid stations commonly add 100–250 m to your GPS total—so targeting 5:40/km finishes in 1:59:33 (a 27-second cushion) and 9:08/mile finishes in ~1:59:44.",
+      "benchmarks": [
+        {
+          "distance": "5K",
+          "targetRange": "26:30 – 27:00",
+          "note": "Speed reserve benchmark (~5:21/km or 8:37/mi)"
+        },
+        {
+          "distance": "10K",
+          "targetRange": "55:00 – 56:00",
+          "note": "Aerobic endurance indicator (~5:33/km or 8:56/mi)"
+        },
+        {
+          "distance": "Marathon",
+          "targetRange": "4:10:00 – 4:15:00",
+          "note": "Equivalent marathon range with dedicated long-run volume"
+        }
+      ],
+      "trainingPaces": [
+        {
+          "zone": "Easy / Recovery (E)",
+          "pacePerMile": "10:20 – 11:30 /mi",
+          "pacePerKm": "6:25 – 7:10 /km",
+          "purpose": "Build aerobic volume and capillary density while staying fresh"
+        },
+        {
+          "zone": "Half Marathon Pace (HMP)",
+          "pacePerMile": "9:08 – 9:09 /mi",
+          "pacePerKm": "5:40 – 5:41 /km",
+          "purpose": "Lock in sub-2 rhythm, cadence, and race-day fueling"
+        },
+        {
+          "zone": "Lactate Threshold (T)",
+          "pacePerMile": "8:55 – 9:05 /mi",
+          "pacePerKm": "5:32 – 5:39 /km",
+          "purpose": "20-minute tempo runs and cruise intervals to raise sustainable pace"
+        },
+        {
+          "zone": "VO2max Intervals (I)",
+          "pacePerMile": "8:05 – 8:25 /mi",
+          "pacePerKm": "5:02 – 5:14 /km",
+          "purpose": "800m–1000m repeats to lift aerobic ceiling and running economy"
+        }
+      ],
+      "tips": [
+        {
+          "title": "Bank patience, not speed, in the first 10K",
+          "body": "Start around 5:45/km (9:15/mi) to cross 10K in 57:30 instead of surging on race-day adrenaline. Accelerating slightly to 5:38/km (9:04/mi) over the final 11.1K brings you home in 1:59:59 with a strong finish."
+        },
+        {
+          "title": "Use 5:40/km (9:08/mi) to beat GPS drift",
+          "body": "Because wide turns and weaving through start-line crowds add extra distance to your watch, running 5:40/km (1:59:33) builds a 27-second cushion. Cross-check your elapsed clock at 5K (28:26), 10K (56:53), 15K (1:25:19), and 20K (1:53:45)."
+        },
+        {
+          "title": "Fuel early for a 2-hour effort",
+          "body": "A 2-hour half marathon burns deep into muscle glycogen. Eat a familiar high-carb breakfast 2–3 hours before the start and take 1–2 energy gels (around 40–45 min and 80–85 min) with water.",
+          "link": {
+            "label": "Read our pre-run fueling & carb timing guide",
+            "href": "/blog/what-to-eat-before-running"
+          }
+        }
+      ],
+      "faqs": [
+        {
+          "question": "What pace is a 2 hour half marathon?",
+          "answer": "A 2:00:00 half marathon (21.0975 km / 13.11 miles) requires an exact average pace of 9:09.2 per mile or 5:41.3 per kilometer (6.55 mph / 10.55 km/h). On even splits, you pass 5K in 28:26, 10K in 56:53, 15K in 1:25:19, and 20K in 1:53:45.",
+          "link": {
+            "label": "Compare with the 4-hour marathon pace chart (same 9:09/mi pace)",
+            "href": "/pace-charts/marathon/4-00"
+          }
+        },
+        {
+          "question": "What pace is a sub-2 hour half marathon?",
+          "answer": "To finish in 1:59:59 or faster, you must average at least 9:09.1 per mile or 5:41.2 per kilometer. To allow for aid stations and course tangents, aim for 5:40/km (1:59:33 finish, 27-second cushion) or 9:08/mile (~1:59:44 finish)."
+        },
+        {
+          "question": "Should I run an even split or negative split for a 2-hour half marathon?",
+          "answer": "A mild negative split is the safest way to break 2 hours. Passing 10K in 57:30 (5:45/km) and running the final 11.1K in 1:02:29 (5:38/km) finishes in 1:59:59 while avoiding early fatigue in the final 5 kilometers."
+        },
+        {
+          "question": "What 5K, 10K, and VDOT fitness do I need for a sub-2 half marathon?",
+          "answer": "A 2:00:00 half marathon corresponds to roughly VDOT 35.6. Most runners ready for sub-2 can run a 5K in 26:30–27:00 or a 10K in 55:00–56:00 alongside consistent weekly mileage and long runs up to 16–19 km (10–12 miles).",
+          "link": {
+            "label": "Calculate your VDOT training paces",
+            "href": "/vdot-calculator"
+          }
+        },
+        {
+          "question": "How much GPS buffer should I leave to break 2 hours?",
+          "answer": "GPS watches often measure 13.15–13.25 miles (21.2–21.3 km) on road courses due to wide turns and weaving. Holding 5:40/km or 9:07–9:08/mile builds a 16–27 second cushion, and comparing your elapsed clock against official mile or km markers keeps your finish on track.",
+          "link": {
+            "label": "Build a structured half marathon training plan",
+            "href": "/half-marathon-training-plan"
+          }
+        }
+      ],
+      "relatedLinks": [
+        {
+          "href": "/pace-charts/half-marathon",
+          "label": "Full Half Marathon Pace Chart (1:10 – 3:15)"
+        },
+        {
+          "href": "/half-marathon-training-plan",
+          "label": "Half Marathon Training Plan"
+        },
+        {
+          "href": "/vdot-calculator",
+          "label": "VDOT Training Pace Calculator"
+        },
+        {
+          "href": "/running-pace-calculator",
+          "label": "Running Pace Calculator"
+        },
+        {
+          "href": "/race-time-predictor",
+          "label": "Race Time Predictor"
+        },
+        {
+          "href": "/pace-charts/marathon/4-00",
+          "label": "4-Hour Marathon Pace Chart (Same 9:09/mi Pace)"
+        },
+        {
+          "href": "/pace-charts/marathon",
+          "label": "Marathon Pace Chart (2:30 – 5:45)"
+        },
+        {
+          "href": "/blog/what-to-eat-before-running",
+          "label": "What to Eat Before a Run"
+        }
+      ]
     }
   }
 }
