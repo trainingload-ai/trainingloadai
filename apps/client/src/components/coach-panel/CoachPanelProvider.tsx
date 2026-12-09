@@ -31,6 +31,7 @@ export type CoachPanelContextValue = {
   open: boolean;
   isStandaloneCoachRoute: boolean;
   visible: boolean;
+  sessionReady: boolean;
   sid: string;
   entry: CoachRuntimeEntry | undefined;
   setOpen: (next: boolean) => void;
@@ -42,6 +43,7 @@ export type CoachPanelContextValue = {
 
 type PanelStoreState = {
   open: boolean;
+  sessionReady: boolean;
   sid: string;
   entry: CoachRuntimeEntry | undefined;
 };
@@ -58,6 +60,7 @@ function createSidePanelSid(): string {
 
 let storeState: PanelStoreState = {
   open: false,
+  sessionReady: false,
   sid: createSidePanelSid(),
   entry: undefined,
 };
@@ -118,6 +121,7 @@ function persistSid() {
 
 function openPanelNewChat() {
   storeState = {
+    ...storeState,
     open: true,
     sid: createSidePanelSid(),
     entry: undefined,
@@ -155,6 +159,7 @@ function openPanelWithPrompt(request: CoachPanelPromptRequest) {
     ...(request.openReason ? { openReason: request.openReason } : {}),
   };
   storeState = {
+    ...storeState,
     open: true,
     sid: nextSid,
     entry: {
@@ -178,7 +183,14 @@ export function CoachPanelProvider({ children }: { children: ReactNode }) {
   const { data: viewer, isPending } = useViewerSession();
   const userId = viewer?.user?.id ?? null;
   useEffect(() => {
-    if (isPending || sessionOwner === userId) return;
+    if (isPending) return;
+    if (sessionOwner === userId) {
+      if (!storeState.sessionReady) {
+        storeState = { ...storeState, sessionReady: true };
+        emit();
+      }
+      return;
+    }
     sessionOwner = userId;
     let sid: string | null = null;
     try {
@@ -189,6 +201,7 @@ export function CoachPanelProvider({ children }: { children: ReactNode }) {
     }
     storeState = {
       ...storeState,
+      sessionReady: true,
       sid: sid || createSidePanelSid(),
       entry: undefined,
     };
@@ -228,6 +241,7 @@ export function useCoachPanel(): CoachPanelContextValue {
       open: snapshot.open,
       isStandaloneCoachRoute,
       visible,
+      sessionReady: snapshot.sessionReady,
       sid: snapshot.sid,
       entry: snapshot.entry,
       setOpen,
@@ -244,6 +258,7 @@ export function useCoachPanel(): CoachPanelContextValue {
       setSid,
       snapshot.entry,
       snapshot.open,
+      snapshot.sessionReady,
       snapshot.sid,
       toggle,
       visible,

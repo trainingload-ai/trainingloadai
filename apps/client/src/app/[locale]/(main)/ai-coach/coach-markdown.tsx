@@ -12,7 +12,13 @@ import {
 import { COACH_ASSISTANT_PROSE_CLASS } from "./coach-assistant-prose";
 import { DesktopExternalLinkDialog } from "./desktop-external-link-dialog";
 
-import { createContext, useContext } from "react";
+import {
+  createContext,
+  memo,
+  useContext,
+  useMemo,
+  type ComponentProps,
+} from "react";
 
 export const CoachMarkdownSessionIdContext = createContext<string | null>(null);
 
@@ -22,7 +28,7 @@ type CoachMarkdownProps = {
   streaming?: boolean;
 };
 
-export function CoachMarkdown({
+export const CoachMarkdown = memo(function CoachMarkdown({
   children,
   className,
   streaming = false,
@@ -31,9 +37,44 @@ export function CoachMarkdown({
   const sharedT = useTranslations("SharedUI");
   const { isDesktopSelfHost, desktop } = useRuntimeEnvironment();
   const contextSid = useContext(CoachMarkdownSessionIdContext);
-  const effectiveSid = contextSid ?? useSearchParams()?.get("sid") ?? "";
+  const searchParams = useSearchParams();
+  const effectiveSid = contextSid ?? searchParams?.get("sid") ?? "";
   const reviewSession = effectiveSid.startsWith("review-digest-");
   const proseClass = cn(COACH_ASSISTANT_PROSE_CLASS, className);
+  const translations = useMemo(
+    () => ({
+      openExternalLink: t("title"),
+      externalLinkWarning: t("webDescription"),
+      copyLink: t("copy"),
+      copied: t("copied"),
+      openLink: t("open"),
+      close: sharedT("close"),
+    }),
+    [sharedT, t],
+  );
+  const openExternalLink = desktop?.openExternalLink;
+  const linkSafety = useMemo(
+    () => ({
+      enabled: true,
+      renderModal: isDesktopSelfHost
+        ? (
+            props: Parameters<
+              NonNullable<
+                NonNullable<
+                  ComponentProps<typeof Streamdown>["linkSafety"]
+                >["renderModal"]
+              >
+            >[0],
+          ) => (
+            <DesktopExternalLinkDialog
+              {...props}
+              openExternalLink={openExternalLink}
+            />
+          )
+        : undefined,
+    }),
+    [isDesktopSelfHost, openExternalLink],
+  );
   if (!streaming && reviewSession && hasReviewComparison(children)) {
     return (
       <ReviewReportMarkdown
@@ -49,27 +90,10 @@ export function CoachMarkdown({
       controls={false}
       mode={streaming ? "streaming" : "static"}
       parseIncompleteMarkdown={streaming}
-      translations={{
-        openExternalLink: t("title"),
-        externalLinkWarning: t("webDescription"),
-        copyLink: t("copy"),
-        copied: t("copied"),
-        openLink: t("open"),
-        close: sharedT("close"),
-      }}
-      linkSafety={{
-        enabled: true,
-        renderModal: isDesktopSelfHost
-          ? (props) => (
-              <DesktopExternalLinkDialog
-                {...props}
-                openExternalLink={desktop?.openExternalLink}
-              />
-            )
-          : undefined,
-      }}
+      translations={translations}
+      linkSafety={linkSafety}
     >
       {children}
     </Streamdown>
   );
-}
+});

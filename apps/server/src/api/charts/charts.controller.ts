@@ -73,6 +73,43 @@ export class ChartsController {
   }
 
   /**
+   * Single-call metric availability check for an activity.
+   *
+   * Example:
+   * - GET `/charts/execute/activity/availability?activityId=<hashId>&metrics=speed,heartRate,cadence`
+   */
+  @Get('execute/activity/availability')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
+  async getActivityMetricAvailability(
+    @Query('activityId') hashId: string,
+    @Query('metrics') metricsParam?: string,
+    @CurrentUserId() userId?: string,
+    @I18n() i18n?: I18nContext,
+  ) {
+    if (!hashId) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.activity_hash_id_cannot_be_empty'),
+      });
+    }
+    if (!userId) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.USER_NOT_FOUND,
+        message: i18n?.t('common.error.current_user_not_logged_in'),
+      });
+    }
+    const metrics = (metricsParam ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    return await this.chartsService.getActivityMetricAvailability(
+      hashId,
+      metrics,
+      userId,
+    );
+  }
+
+  /**
    * 单一指标的汇总（按时间范围/运动类型等过滤）
    *
    * 示例：

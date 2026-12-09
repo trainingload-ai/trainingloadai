@@ -79,7 +79,7 @@ describe("course draft query lifecycle", () => {
         data: { calendarEdit: { planId: "plan" }, revision, status: "running" },
       });
     await vi.advanceTimersByTimeAsync(1000);
-    expect(invalidate).toHaveBeenCalledTimes(6);
+    expect(invalidate).toHaveBeenCalledTimes(4);
     expect(invalidate).toHaveBeenCalledWith(
       { queryKey: ["calendar-working-draft", "plan"] },
       { cancelRefetch: true },
@@ -89,7 +89,20 @@ describe("course draft query lifecycle", () => {
       { cancelRefetch: true },
     );
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(invalidate).toHaveBeenCalledTimes(6);
+    expect(invalidate).toHaveBeenCalledTimes(4);
+    refresh.cancel();
+    client.clear();
+  });
+  it("skips invalidation on finishIfDirty when a turn only ran plain Q&A without mutations", async () => {
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const refresh = createCoachCourseChangeRefresh(client);
+    refresh.receive({
+      type: "data-coach-activity",
+      data: { toolName: "plan.day_view", status: "completed" },
+    });
+    expect(refresh.finishIfDirty()).toBe(false);
+    expect(invalidate).not.toHaveBeenCalled();
     refresh.cancel();
     client.clear();
   });
@@ -144,9 +157,9 @@ describe("course draft query lifecycle", () => {
     refresh.receive({ type: "data-coach-tool", data: { name, input: {} } });
     refresh.finish();
     await vi.advanceTimersByTimeAsync(0);
-    expect(invalidate).toHaveBeenCalledTimes(6);
+    expect(invalidate).toHaveBeenCalledTimes(4);
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(invalidate).toHaveBeenCalledTimes(6);
+    expect(invalidate).toHaveBeenCalledTimes(4);
     refresh.cancel();
     client.clear();
   });

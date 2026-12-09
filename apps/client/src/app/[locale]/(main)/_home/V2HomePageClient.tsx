@@ -1264,7 +1264,18 @@ function HomeTwoColumnSection({
         <HomeWorkbenchConfigurator workbench={workbench} />
       ) : null}
 
-      {isMobileViewport === false ? (
+      {isMobileViewport === true ? (
+        <div className="flex flex-col gap-3">
+          {suggestionNode ? (
+            <section className="relative">{suggestionNode}</section>
+          ) : null}
+          {renderTodayTraining()}
+          {renderWeeklyLoad()}
+          {renderCurrentState()}
+          {renderSummaryShortcuts()}
+          {renderRecentActivities()}
+        </div>
+      ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
           <main className="flex min-h-0 min-w-0 flex-col gap-3">
             {suggestionNode ? (
@@ -1290,17 +1301,6 @@ function HomeTwoColumnSection({
               renderUploadTraining={renderUploadTraining}
             />
           </aside>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {suggestionNode ? (
-            <section className="relative">{suggestionNode}</section>
-          ) : null}
-          {renderTodayTraining()}
-          {renderWeeklyLoad()}
-          {renderCurrentState()}
-          {renderSummaryShortcuts()}
-          {renderRecentActivities()}
         </div>
       )}
     </div>
@@ -1587,6 +1587,7 @@ export default function V2HomePageClient({
   useMobileNavigation({
     title: <ThemeLogo width={120} height={24} />,
   });
+  const isMobileViewport = useMobileViewport();
   const baseHomeData = useMemo(() => buildHomeData(t), [t]);
   const shouldVerifyEmptyInitialData =
     !initialData.activePlan &&
@@ -1604,7 +1605,8 @@ export default function V2HomePageClient({
   const activePlan = sourceData.activePlan;
   const adviceRefetchInterval = useMemo(
     () => createTodaySuggestionRefetchInterval(),
-    [],
+    // Each query identity owns a separate transient-response retry budget.
+    [locale, deviceTimezone, publicDemo.active, aiConsent.data?.decidedAt],
   );
   const {
     data: todayAdvice,
@@ -1627,12 +1629,10 @@ export default function V2HomePageClient({
       ),
     enabled: deviceTimezone !== null && canUseAiSuggestion,
     meta: { errorSurface: "silent" },
-    staleTime: 0,
-    refetchOnMount: "always",
+    staleTime: 5 * 60_000,
     refetchInterval: adviceRefetchInterval,
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: "always",
-    refetchOnReconnect: "always",
+    refetchOnReconnect: true,
     retry: false,
   });
   const resolvedTodayAdvice = isTodayAdviceError
@@ -1950,7 +1950,9 @@ export default function V2HomePageClient({
                   displayedHomeData.aiTodaySuggestion.weatherAttribution,
                 details: displayedHomeData.aiTodaySuggestion.details,
               }}
-              suggestionPreviewLeading={<MobilePmcStatusPreview />}
+              suggestionPreviewLeading={
+                isMobileViewport === true ? <MobilePmcStatusPreview /> : null
+              }
             />
           }
         />

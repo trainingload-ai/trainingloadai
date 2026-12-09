@@ -63,6 +63,7 @@ vi.mock("@/api/usePlans", () => ({
   usePlanDetail: () => ({ data: undefined }),
 }));
 vi.mock("@/api/ai-coach", () => ({
+  aiCoachMessagesQueryKey: (sid: string) => ["ai-coach-messages", sid] as const,
   fetchCoachSessionMessages: vi.fn().mockResolvedValue([]),
   fetchPendingCourseChanges: vi.fn().mockResolvedValue([]),
 }));
@@ -516,5 +517,26 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     );
     expect(resolveActivityDetailSectionParam("unknown-section")).toBeNull();
     expect(resolveActivityDetailSectionParam(null)).toBeNull();
+  });
+
+  it("does not fetch messages or mount runtime queries while side panel is closed", async () => {
+    const { fetchCoachSessionMessages } = await import("@/api/ai-coach");
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <CoachSidePanelRuntime
+          sid="sid-closed"
+          visible={false}
+          onPersistSid={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(fetchCoachSessionMessages).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: "Open activity overview" }),
+    ).not.toBeInTheDocument();
   });
 });

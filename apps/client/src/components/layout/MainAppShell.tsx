@@ -3,6 +3,7 @@
 import { useGuestAccessText } from "@deployment/managed-ui";
 
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
@@ -35,12 +36,34 @@ import {
   MobileSidePageScrim,
 } from "@/components/mobile-app/components/MobilePushSidePage";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { CoachPanelProvider } from "@/components/coach-panel/CoachPanelProvider";
 import { CoachCourseChangeSync } from "@/components/coach-panel/CoachCourseChangeSync";
 import {
   CoachSidePanel,
   CoachSidePanelToggleButton,
 } from "@/components/coach-panel/CoachSidePanel";
+
+function QuerySessionCacheGuard() {
+  const queryClient = useQueryClient();
+  const { data: viewer, isPending } = useViewerSession();
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (isPending) return;
+    const currentUserId = viewer?.user?.id ?? null;
+    if (
+      prevUserIdRef.current !== undefined &&
+      prevUserIdRef.current !== null &&
+      prevUserIdRef.current !== currentUserId
+    ) {
+      queryClient.clear();
+    }
+    prevUserIdRef.current = currentUserId;
+  }, [isPending, queryClient, viewer?.user?.id]);
+
+  return null;
+}
 
 function MainSidebarFallback() {
   return (
@@ -175,6 +198,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
       {/* 新用户 onboarding 跳转 */}
       <MainOnboardingRedirect />
       <PersonalFocusSync />
+      <QuerySessionCacheGuard />
       <CoachCourseChangeSync />
       <div
         className={cn(
@@ -234,9 +258,13 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
                 usesDesktopWorkspaceTitleBar && "desktop-workspace-sidebar",
               )}
             >
-              <Suspense fallback={<MainSidebarFallback />}>
-                <Sidebar />
-              </Suspense>
+              {isMobileViewport === false ? (
+                <Suspense fallback={<MainSidebarFallback />}>
+                  <Sidebar />
+                </Suspense>
+              ) : (
+                <MainSidebarFallback />
+              )}
             </div>
             <div
               className={
@@ -267,7 +295,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
           </div>
-          <MobileTabBar />
+          {isMobileViewport === true ? <MobileTabBar /> : null}
           <MobileSidePageScrim open={mobileSidePageOpen} />
         </div>
       </div>

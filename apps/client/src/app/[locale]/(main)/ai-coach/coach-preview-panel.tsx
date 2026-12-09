@@ -32,6 +32,7 @@ import type { CoachCalendarArtifact } from "./coach-calendar-artifact";
 import styles from "./coach-preview-panel.module.css";
 
 export const CoachConversationVariantContext = createContext<"page" | "embedded">("page");
+export const CoachPendingChangesEnabledContext = createContext<boolean>(true);
 
 export const CoachSchedulePreviewContext = createContext<{
   openAdjustment?: (id: string, date?: string) => void;

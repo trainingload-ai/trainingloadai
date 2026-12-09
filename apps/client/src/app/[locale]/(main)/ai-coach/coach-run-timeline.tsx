@@ -29,7 +29,10 @@ import type {
   CoachAssistantToolData,
   CoachUiMessage,
 } from "@/lib/ai-coach-ui-parts";
-import type { CoachActivity } from "@shared/ai-coach-run-contract";
+import type {
+  CoachActivity,
+  CoachInteractionSnapshot,
+} from "@shared/ai-coach-run-contract";
 import { isCoachPublicReasoningSummary } from "@shared/ai-coach-run-contract";
 import {
   coachSkillLabelKey,
@@ -256,10 +259,12 @@ function ActivityRow({
 
 const RunTimeline = memo(function RunTimeline({
   group,
-  allMessages,
+  interactions,
+  latestAttempt,
 }: {
   group: CoachTranscriptGroup;
-  allMessages: readonly CoachUiMessage[];
+  interactions: ReadonlyMap<string, CoachInteractionSnapshot>;
+  latestAttempt: boolean;
 }) {
   const t = useTranslations("AiCoachPage.timeline");
   const last = group.messages.at(-1)!;
@@ -274,10 +279,6 @@ const RunTimeline = memo(function RunTimeline({
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [run?.status]);
-  const interactions = useMemo(
-    () => coachInteractionIndex(allMessages),
-    [allMessages],
-  );
   if (!run) return null;
   const answered =
     run.status === "awaiting_input" &&
@@ -291,9 +292,6 @@ const RunTimeline = memo(function RunTimeline({
     run.status === "running"
       ? run.previousExecutionMs + Math.max(0, now - Date.parse(run.startedAt))
       : run.executionMs;
-  const latestAttempt =
-    allMessages.findLast((message) => runSnapshot(message)?.runId === run.runId)
-      ?.id === last.id;
   const nodes: React.ReactNode[] = [];
   const pinned: React.ReactNode[] = [];
   for (const message of group.messages) {
@@ -511,15 +509,70 @@ const RunTimeline = memo(function RunTimeline({
       ))}
     </section>
   );
-});
+}, (prev, next) =>
+  prev.group.key === next.group.key &&
+  prev.group.runId === next.group.runId &&
+  prev.latestAttempt === next.latestAttempt &&
+  sameGroupMessages(prev.group.messages, next.group.messages) &&
+  sameInteractionIndex(prev.interactions, next.interactions),
+);
+
+function sameGroupMessages(
+  prev: readonly CoachUiMessage[],
+  next: readonly CoachUiMessage[],
+) {
+  if (prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i += 1) {
+    if (prev[i] !== next[i]) return false;
+  }
+  return true;
+}
+
+function sameInteractionIndex(
+  prev: ReadonlyMap<string, CoachInteractionSnapshot>,
+  next: ReadonlyMap<string, CoachInteractionSnapshot>,
+) {
+  if (prev.size !== next.size) return false;
+  for (const [id, snapshot] of next) {
+    const existing = prev.get(id);
+    if (
+      !existing ||
+      existing.status !== snapshot.status ||
+      existing.revision !== snapshot.revision
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
 
 export function CoachMessageList() {
   const views = useCoachThread((state) => state.messages);
   const messages = useMemo(() => views.map((view) => view.ui), [views]);
   const groups = useMemo(() => groupCoachTranscript(messages), [messages]);
+  const interactions = useMemo(
+    () => coachInteractionIndex(messages),
+    [messages],
+  );
+  const latestMessageIdByRun = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const message of messages) {
+      const runId = runSnapshot(message)?.runId;
+      if (runId) map.set(runId, message.id);
+    }
+    return map;
+  }, [messages]);
+
   return groups.map((group) =>
     group.runId ? (
-      <RunTimeline key={group.key} group={group} allMessages={messages} />
+      <RunTimeline
+        key={group.key}
+        group={group}
+        interactions={interactions}
+        latestAttempt={
+          latestMessageIdByRun.get(group.runId) === group.messages.at(-1)?.id
+        }
+      />
     ) : (
       <CoachMessageProvider key={group.key} id={group.key}>
         {group.messages[0].role === "user" ? (

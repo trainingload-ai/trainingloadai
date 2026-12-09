@@ -15,6 +15,7 @@ export function isActivityAnalysisQuery(key: QueryKey, activityId?: string) {
   if (!id || (activityId !== undefined && id !== activityId)) return false;
   return (
     key[0] === queryKeys.activity.metricSeries(id, "")[0] ||
+    key[0] === queryKeys.activity.metricAvailability(id, "")[0] ||
     (key.length === 3 &&
       key.every(
         (value, index) => value === queryKeys.activity.timelineTrack(id)[index],

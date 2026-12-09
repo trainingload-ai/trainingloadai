@@ -225,7 +225,10 @@ export function useSmartCalculatePMC() {
  * Query PMC data by date range, aggregated by day
  * @param params Query parameters
  */
-export function usePMCData(params?: PMCDataParams) {
+export function usePMCData(
+  params?: PMCDataParams,
+  options?: { enabled?: boolean },
+) {
   return useQuery<PMCData[] | undefined>({
     queryKey: queryKeys.pmc.series(params),
     queryFn: async () => {
@@ -245,6 +248,7 @@ export function usePMCData(params?: PMCDataParams) {
       const data = await apiFetch<PMCData[]>(url);
       return data;
     },
+    enabled: options?.enabled ?? true,
     refetchOnWindowFocus: false,
   });
 }

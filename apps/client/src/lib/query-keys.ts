@@ -84,6 +84,8 @@ export const queryKeys = {
       ["activityAiReview", activityId, lang] as const,
     metricSeries: (activityId: string, metric: unknown) =>
       ["activity-metric-series", activityId, metric] as const,
+    metricAvailability: (activityId: string, metricsKey: string) =>
+      ["activity-metric-availability", activityId, metricsKey] as const,
     swimOverview: (activityId: string | null) =>
       ["activitySwimOverview", activityId] as const,
   },

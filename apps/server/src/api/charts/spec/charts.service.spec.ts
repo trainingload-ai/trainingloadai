@@ -299,3 +299,97 @@ describe('ChartsService weekPressure', () => {
     expect(result.weekPressure.previous).toBe(42);
   });
 });
+
+describe('ChartsService getActivityMetricAvailability', () => {
+  it('checks all candidate metrics in a single sensor scan including derived running dynamics and calculated power', async () => {
+    const getRecordMetricPresence = jest.fn(async () => ({
+      enhancedAltitude: { nonNullCount: 120, positiveCount: 120 },
+      speed: { nonNullCount: 120, positiveCount: 120 },
+      cadence: { nonNullCount: 120, positiveCount: 120 },
+      heartRate: { nonNullCount: 120, positiveCount: 120 },
+      power: { nonNullCount: 0, positiveCount: 0 },
+      calculatedPower: { nonNullCount: 120, positiveCount: 120 },
+      stanceTime: { nonNullCount: 0, positiveCount: 0 },
+      stanceTimePercent: { nonNullCount: 0, positiveCount: 0 },
+      verticalOscillation: { nonNullCount: 120, positiveCount: 120 },
+      verticalRatio: { nonNullCount: 0, positiveCount: 0 },
+      stepLength: { nonNullCount: 0, positiveCount: 0 },
+      totalCycles: { nonNullCount: 0, positiveCount: 0 },
+      temperature: { nonNullCount: 0, positiveCount: 0 },
+    }));
+    const activityQuery = {
+      getActivityByHashId: jest.fn(async () => ({
+        id: 42,
+        userId: 'user-1',
+        sportType: $Enums.SportType.RUN,
+        timezone: 'UTC',
+      })),
+    };
+    const service = new ChartsService(
+      { getRecordMetricPresence } as never,
+      {} as never,
+      activityQuery as never,
+      {} as never,
+      {} as never,
+      { t: jest.fn(() => 'not found') } as never,
+      {} as never,
+      {} as never,
+    );
+
+    const result = await service.getActivityMetricAvailability(
+      'activity-1',
+      [
+        'enhancedAltitude',
+        'speed',
+        'cadence',
+        'heartRate',
+        'power',
+        'stepLength',
+        'verticalOscillation',
+        'verticalRatio',
+        'stanceTime',
+        'flightTime',
+        'flightRatio',
+        'totalSteps',
+        'temperature',
+      ],
+      'user-1',
+    );
+
+    expect(getRecordMetricPresence).toHaveBeenCalledTimes(1);
+    expect(result.availableMetrics).toEqual([
+      'enhancedAltitude',
+      'speed',
+      'cadence',
+      'heartRate',
+      'power',
+      'stepLength',
+      'verticalOscillation',
+      'verticalRatio',
+      'totalSteps',
+    ]);
+  });
+
+  it('returns an empty list without touching sensor storage when metrics is empty', async () => {
+    const getRecordMetricPresence = jest.fn();
+    const service = new ChartsService(
+      { getRecordMetricPresence } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { t: jest.fn(() => 'not found') } as never,
+      {} as never,
+      {} as never,
+    );
+
+    const result = await service.getActivityMetricAvailability(
+      'activity-1',
+      [],
+      'user-1',
+    );
+
+    expect(result).toEqual({ availableMetrics: [] });
+    expect(getRecordMetricPresence).not.toHaveBeenCalled();
+  });
+});

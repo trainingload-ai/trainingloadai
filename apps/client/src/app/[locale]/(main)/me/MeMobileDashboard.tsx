@@ -53,6 +53,7 @@ export function MeMobileDashboard() {
     if (publicDemo.active || signingOut) return;
     setSigningOut(true);
     await queryClient.cancelQueries();
+    queryClient.clear();
     try {
       await authClient.signOut({
         fetchOptions: {

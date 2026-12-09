@@ -37,6 +37,9 @@ function currentErrorScope() {
     : window.location.pathname || "queries";
 }
 
+export const DEFAULT_QUERY_STALE_TIME_MS = 30_000;
+export const DEFAULT_QUERY_GC_TIME_MS = 5 * 60_000;
+
 export function createAppQueryClient(reportError: ErrorReporter = reportApiError) {
   const queryCache = new QueryCache({
     onError: (error, query) => {
@@ -73,9 +76,9 @@ export function createAppQueryClient(reportError: ErrorReporter = reportApiError
     mutationCache,
     defaultOptions: {
       queries: {
-        staleTime: 10000,
-        gcTime: 0,
-        refetchOnWindowFocus: true,
+        staleTime: DEFAULT_QUERY_STALE_TIME_MS,
+        gcTime: DEFAULT_QUERY_GC_TIME_MS,
+        refetchOnWindowFocus: false,
         refetchOnReconnect: true,
         retry: shouldRetryTransientQuery,
         retryOnMount: false,

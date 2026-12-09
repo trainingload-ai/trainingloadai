@@ -14,11 +14,6 @@ it("refreshes the same global draft at midnight once, then schedules the next da
   const client = new QueryClient();
   const read = vi
     .fn()
-    .mockResolvedValueOnce({
-      revision: 1,
-      edits: [1, 2],
-      timeContext: { refreshAt: "2026-12-09T16:00:00Z" },
-    })
     .mockResolvedValue({
       revision: 2,
       edits: [],
@@ -38,16 +33,16 @@ it("refreshes the same global draft at midnight once, then schedules the next da
   const close = connectCoachCourseChangeSync(client, "owner");
   try {
     await vi.advanceTimersByTimeAsync(0);
-    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(0);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(0);
     await vi.advanceTimersByTimeAsync(50);
     expect(observer.getCurrentResult().data).toMatchObject({
       revision: 2,
       edits: [],
     });
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(read).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(1);
   } finally {
     close();
     unsubscribe();
@@ -83,7 +78,6 @@ it("updates another conversation tab without replaying its old snapshot or broad
   });
   const read = vi
     .fn()
-    .mockResolvedValueOnce({ revision: 1, edits: [1, 2, 3, 4] })
     .mockResolvedValue({ revision: 2, edits: [1, 2] });
   const observer = new QueryObserver(b, {
     queryKey: ["calendar-working-draft", "plan"],
@@ -95,16 +89,17 @@ it("updates another conversation tab without replaying its old snapshot or broad
   const closeB = connectCoachCourseChangeSync(b, "owner");
   try {
     await vi.advanceTimersByTimeAsync(0);
+    expect(read).toHaveBeenCalledTimes(0);
     createCoachCourseChangeRefresh(a).finish();
     await vi.advanceTimersByTimeAsync(0);
     expect(observer.getCurrentResult().data).toEqual({
       revision: 2,
       edits: [1, 2],
     });
-    expect(read).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(1);
     expect(broadcasts).toBe(2); // Two runtimes in one test window announce once each; receivers never echo.
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(read).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(1);
     // A failed command can still have committed date cleanup or a partial batch.
     const command = a.getMutationCache().build(a, {
       mutationKey: ["coach-pending-course-changes"],
@@ -114,7 +109,7 @@ it("updates another conversation tab without replaying its old snapshot or broad
     });
     await command.execute(undefined).catch(() => {});
     await vi.advanceTimersByTimeAsync(0);
-    expect(read).toHaveBeenCalledTimes(3);
+    expect(read).toHaveBeenCalledTimes(2);
     expect(broadcasts).toBe(3);
   } finally {
     closeA();

@@ -690,6 +690,159 @@ export class ChartsService {
   }
 
   /**
+   * Lightweight single-call availability check for multiple activity metrics.
+   * Mirrors `executeChartForActivity` availability semantics without transferring
+   * full time-series rows for every candidate metric.
+   */
+  async getActivityMetricAvailability(
+    hashId: string,
+    metrics: string[],
+    userId?: string,
+  ): Promise<{ availableMetrics: string[] }> {
+    const uniqueMetrics = Array.from(
+      new Set(metrics.map((item) => item.trim()).filter(Boolean)),
+    ).slice(0, 50);
+    if (uniqueMetrics.length === 0) {
+      return { availableMetrics: [] };
+    }
+
+    const activity = await this.activityQuery.getActivityByHashId(
+      hashId,
+      userId,
+    );
+    if (!activity) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
+        message: this.i18n?.t('common.error.activity_not_found'),
+      });
+    }
+
+    const sourceMetrics = new Set<string>();
+    for (const metric of uniqueMetrics) {
+      switch (metric) {
+        case 'power':
+          sourceMetrics.add('power');
+          sourceMetrics.add('calculatedPower');
+          break;
+        case 'aePower':
+          sourceMetrics.add('power');
+          sourceMetrics.add('heartRate');
+          break;
+        case 're':
+        case 'ei':
+          sourceMetrics.add('speed');
+          sourceMetrics.add('power');
+          break;
+        case 'w_prime_balance':
+          sourceMetrics.add('power');
+          break;
+        case 'stepLength':
+          sourceMetrics.add('stepLength');
+          sourceMetrics.add('speed');
+          sourceMetrics.add('cadence');
+          break;
+        case 'verticalRatio':
+          sourceMetrics.add('verticalRatio');
+          sourceMetrics.add('verticalOscillation');
+          sourceMetrics.add('stepLength');
+          sourceMetrics.add('speed');
+          sourceMetrics.add('cadence');
+          break;
+        case 'totalSteps':
+          sourceMetrics.add('totalCycles');
+          sourceMetrics.add('cadence');
+          break;
+        case 'flightTime':
+        case 'flightRatio':
+          sourceMetrics.add('cadence');
+          sourceMetrics.add('stanceTime');
+          sourceMetrics.add('stanceTimePercent');
+          break;
+        default:
+          sourceMetrics.add(metric);
+          break;
+      }
+    }
+
+    const presence = await this.sensorDataService.getRecordMetricPresence(
+      activity.id,
+      [...sourceMetrics],
+    );
+    const hasNonNull = (key: string) => (presence[key]?.nonNullCount ?? 0) > 0;
+    const hasPositive = (key: string) =>
+      (presence[key]?.positiveCount ?? 0) > 0;
+
+    let wPrimeConfigured: boolean | undefined;
+    const hasWPrimeConfig = async () => {
+      if (wPrimeConfigured !== undefined) return wPrimeConfigured;
+      const [userProfile, fitnessSnapshot] = await Promise.all([
+        this.userService.getComposedUserProfile(
+          activity.userId,
+          activity.sportType,
+          activity.startTime ?? undefined,
+        ),
+        this.prisma.activityFitnessMetricsSnapshot.findUnique({
+          where: { activityId: activity.id },
+          select: { cpValue: true, cpValue2: true },
+        }),
+      ]);
+      const cp = fitnessSnapshot?.cpValue ?? userProfile?.cp;
+      const wPrime = fitnessSnapshot?.cpValue2 ?? userProfile?.wPrime;
+      wPrimeConfigured = Boolean(cp && wPrime);
+      return wPrimeConfigured;
+    };
+
+    const availableMetrics: string[] = [];
+    for (const metric of uniqueMetrics) {
+      let available = false;
+      switch (metric) {
+        case 'power':
+          available = hasNonNull('power') || hasNonNull('calculatedPower');
+          break;
+        case 'aePower':
+          available = hasNonNull('power') || hasNonNull('heartRate');
+          break;
+        case 're':
+        case 'ei':
+          available = hasNonNull('speed') || hasNonNull('power');
+          break;
+        case 'w_prime_balance':
+          available = hasNonNull('power') && (await hasWPrimeConfig());
+          break;
+        case 'stepLength':
+          available =
+            hasPositive('stepLength') ||
+            (hasPositive('speed') && hasPositive('cadence'));
+          break;
+        case 'verticalRatio':
+          available =
+            hasPositive('verticalRatio') ||
+            (hasPositive('verticalOscillation') &&
+              (hasPositive('stepLength') ||
+                (hasPositive('speed') && hasPositive('cadence'))));
+          break;
+        case 'totalSteps':
+          available =
+            hasPositive('totalCycles') ||
+            (presence.cadence?.positiveCount ?? 0) >= 2;
+          break;
+        case 'flightTime':
+        case 'flightRatio':
+          available =
+            hasPositive('cadence') &&
+            (hasPositive('stanceTime') || hasPositive('stanceTimePercent'));
+          break;
+        default:
+          available = hasNonNull(metric);
+          break;
+      }
+      if (available) availableMetrics.push(metric);
+    }
+
+    return { availableMetrics };
+  }
+
+  /**
    * 按单一 key（字段）返回 Activity 列表 + 元信息（avg/max/min/sum）
    * 支持时间范围与活动类型筛选
    */

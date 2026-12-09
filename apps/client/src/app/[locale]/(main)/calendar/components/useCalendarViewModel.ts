@@ -207,6 +207,8 @@ export function useCalendarViewModel(
   requestedRange?: { start: Dayjs; end: Dayjs } | null,
   summaryMonth = currentMonth,
   selectBufferedDates = false,
+  initialSelectedDate?: Dayjs,
+  enabled = true,
 ) {
   const t = useTranslations("CalendarExperience");
   const locale = useLocale();
@@ -220,9 +222,11 @@ export function useCalendarViewModel(
     range,
     workoutsByDate,
     independentWorkoutsByDate,
-  } = useCalendarSchedule(currentMonth, requestedRange);
+  } = useCalendarSchedule(currentMonth, requestedRange, undefined, enabled);
 
-  const [selectedDate, setSelectedDate] = React.useState<Dayjs>(() => dayjs());
+  const [selectedDate, setSelectedDate] = React.useState<Dayjs>(
+    () => initialSelectedDate ?? dayjs(),
+  );
 
   React.useEffect(() => {
     const inVisibleRange =
@@ -240,24 +244,18 @@ export function useCalendarViewModel(
     setSelectedDate(fallback);
   }, [currentMonth, requestedRange, selectBufferedDates, selectedDate, weeks]);
 
-  const { data: activeCompetitionEvents = [] } = useQuery({
-    queryKey: queryKeys.competitionEvents.range(fetchStart, fetchEnd),
-    queryFn: () => getCompetitionEvents(fetchStart!, fetchEnd!),
-    enabled: Boolean(fetchStart && fetchEnd),
-  });
-  const { data: cancelledCompetitionEvents = [] } = useQuery({
+  const { data: competitionEvents = [] } = useQuery({
     queryKey: queryKeys.competitionEvents.range(
       fetchStart,
       fetchEnd,
-      "CANCELLED",
+      "ALL_WITH_CANCELLED",
     ),
-    queryFn: () => getCompetitionEvents(fetchStart!, fetchEnd!, "CANCELLED"),
-    enabled: Boolean(fetchStart && fetchEnd),
+    queryFn: () =>
+      getCompetitionEvents(fetchStart!, fetchEnd!, undefined, {
+        includeCancelled: true,
+      }),
+    enabled: enabled && Boolean(fetchStart && fetchEnd),
   });
-  const competitionEvents = React.useMemo(
-    () => [...activeCompetitionEvents, ...cancelledCompetitionEvents],
-    [activeCompetitionEvents, cancelledCompetitionEvents],
-  );
   const competitionEventsByDate = React.useMemo(() => {
     const map: Record<string, CompetitionEvent[]> = {};
     for (const event of competitionEvents) {
@@ -273,14 +271,18 @@ export function useCalendarViewModel(
     return map;
   }, [competitionEvents]);
 
-  const { data: pmcData = [] } = usePMCData({
-    startDate: fetchStart!,
-    endDate: fetchEnd!,
-  });
+  const { data: pmcData = [] } = usePMCData(
+    {
+      startDate: fetchStart!,
+      endDate: fetchEnd!,
+    },
+    { enabled: enabled && Boolean(fetchStart && fetchEnd) },
+  );
 
   const { data: monthlyData } = useMonthlyActivities(fetchStart, fetchEnd, {
     orderBy: "startTime",
     orderDirection: "asc",
+    enabled: enabled && Boolean(fetchStart && fetchEnd),
   });
 
   const activitiesByDate: Record<string, Activity[]> = React.useMemo(() => {

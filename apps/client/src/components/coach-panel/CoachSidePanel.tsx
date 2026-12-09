@@ -340,6 +340,7 @@ export function CoachSidePanel() {
             <CoachSidePanelRuntime
               sid={panel.sid}
               entry={panel.entry}
+              visible={visible}
               onPersistSid={panel.setSid}
             />
           )

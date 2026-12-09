@@ -1,9 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/navigation";
-import { fetchCoachSessionMessages } from "@/api/ai-coach";
+import {
+  aiCoachMessagesQueryKey,
+  fetchCoachSessionMessages,
+} from "@/api/ai-coach";
 import { coachRowsToUiMessages } from "@/app/[locale]/(main)/ai-coach/coach-rows-to-ui-messages";
 import { CoachRuntimeProvider } from "@/app/[locale]/(main)/ai-coach/coach-runtime-provider";
 import { CoachMarkdownSessionIdContext } from "@/app/[locale]/(main)/ai-coach/coach-markdown";
@@ -21,7 +24,6 @@ import type {
   CoachActivityView,
   CoachEntityView,
 } from "@shared/ai-coach-schema";
-import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { usePcViewport } from "@/hooks/use-mobile";
@@ -134,37 +136,34 @@ export function resolveSidePanelLocalHref(
 export default function CoachSidePanelRuntime({
   sid,
   entry,
+  visible = true,
   onPersistSid,
 }: {
   sid: string;
   entry?: CoachRuntimeEntry;
+  visible?: boolean;
   onPersistSid: (nextSid: string) => void;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const panel = useCoachPanel();
   const desktop = usePcViewport();
-  const [initialMessages, setInitialMessages] = useState<CoachUiMessage[]>([]);
-  const [loadedSid, setLoadedSid] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoadedSid(null);
-    void fetchCoachSessionMessages(sid)
-      .then((rows) => {
-        if (cancelled) return;
-        setInitialMessages(coachRowsToUiMessages(rows ?? []));
-        setLoadedSid(sid);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setInitialMessages([]);
-        setLoadedSid(sid);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [sid]);
+  const sessionReady = panel.sessionReady !== false;
+  const messagesQuery = useQuery({
+    queryKey: aiCoachMessagesQueryKey(sid),
+    queryFn: ({ signal }) => fetchCoachSessionMessages(sid, signal),
+    enabled: visible && sessionReady && Boolean(sid),
+    staleTime: 30_000,
+    retry: false,
+  });
+  const initialMessages = useMemo(
+    () => coachRowsToUiMessages(messagesQuery.data ?? []),
+    [messagesQuery.data],
+  );
+  const loadedForSid =
+    !visible || !sessionReady
+      ? false
+      : messagesQuery.isFetched || messagesQuery.data !== undefined || messagesQuery.isError;
 
   const closePanelIfNarrow = useCallback(() => {
     if (desktop === false) {
@@ -255,7 +254,11 @@ export default function CoachSidePanelRuntime({
     void invalidateAfterPlanMutation(queryClient);
   }, [queryClient]);
 
-  if (loadedSid !== sid) {
+  if (!visible) {
+    return null;
+  }
+
+  if (!loadedForSid) {
     return (
       <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
         ...
@@ -278,6 +281,7 @@ export default function CoachSidePanelRuntime({
                       initialMessages={initialMessages}
                       variant="embedded"
                       enableUrlSeed={false}
+                      pendingChangesEnabled={visible}
                       persistSid={onPersistSid}
                       entry={entry}
                       onPlanApplied={handlePlanApplied}

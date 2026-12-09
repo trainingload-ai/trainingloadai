@@ -27,12 +27,6 @@ import { calendarScrollFetchRange } from "./components/utils";
 import { useCalendarScrollPosition } from "./components/use-calendar-scroll-position";
 import { useCalendarWorkingDraftQuery } from "./components/use-calendar-working-draft";
 import { calendarWorkingProjection } from "./components/calendar-working-draft-model";
-import {
-  useIndependentCalendarDrafts,
-  independentCalendarEntries,
-  pendingDecisionCalendarEntries,
-  usePendingCourseCalendarAdditions,
-} from "./components/use-independent-calendar-drafts";
 import { projectCalendarEdits } from "./components/calendar-edit-draft";
 import { calendarChangeLabel } from "./components/calendar-change-label";
 import { isCalendarDate } from "@shared/plan-calendar";
@@ -130,6 +124,7 @@ export default function PMCPage() {
   const tMove = useTranslations("CalendarMove");
   const locale = useLocale();
   const pcViewport = usePcViewport();
+  const viewportReady = pcViewport !== undefined;
   const isPc = pcViewport === true;
   const isMobileLayout = pcViewport === false;
   const {
@@ -202,33 +197,22 @@ export default function PMCPage() {
     requestedCalendarRange,
     displayedMonth,
     isPc,
+    undefined,
+    viewportReady,
   );
   const workingDraft = useCalendarWorkingDraftQuery(
     activePlanId ?? "",
-    Boolean(activePlanId),
+    viewportReady && Boolean(activePlanId),
   );
-  const { data: independentDrafts = [] } = useIndependentCalendarDrafts();
-  const { data: pendingCourseChanges = [] } =
-    usePendingCourseCalendarAdditions();
   const projection = React.useMemo(() => {
     const draft = calendarWorkingProjection(workingDraft.data);
-    const entries = {
-      ...pendingDecisionCalendarEntries(pendingCourseChanges),
-      ...independentCalendarEntries(independentDrafts),
-      ...draft?.entries,
-    };
-    return Object.keys(entries).length
+    return draft && Object.keys(draft.entries).length
       ? projectCalendarEdits(publishedWorkoutsByDate, {
-          batchId: draft?.batchId ?? "pending-independent",
-          entries,
+          batchId: draft.batchId,
+          entries: draft.entries,
         })
       : null;
-  }, [
-    publishedWorkoutsByDate,
-    workingDraft.data,
-    independentDrafts,
-    pendingCourseChanges,
-  ]);
+  }, [publishedWorkoutsByDate, workingDraft.data]);
   const workoutsByDate = projection?.workoutsByDate ?? publishedWorkoutsByDate;
   const mobileAgendaDays = React.useMemo(() => {
     const start = mobileAgendaWindow.start.startOf("day");

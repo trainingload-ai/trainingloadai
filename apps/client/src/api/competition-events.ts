@@ -113,9 +113,13 @@ export async function getCompetitionEvents(
   startDate: string,
   endDate: string,
   status?: CompetitionStatus,
+  options?: { includeCancelled?: boolean },
 ) {
   const params = new URLSearchParams({ startDate, endDate });
   if (status) params.set("status", status);
+  if (!status && options?.includeCancelled) {
+    params.set("includeCancelled", "true");
+  }
   const response = await apiFetch<{ events: CompetitionEvent[] }>(
     `/competition-events?${params.toString()}`,
   );

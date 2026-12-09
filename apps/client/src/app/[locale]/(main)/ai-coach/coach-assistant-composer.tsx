@@ -9,7 +9,7 @@ import type { PmcProjectionSelection } from "@shared/pmc-projection";
 
 import { useGuestAccessText } from "@deployment/managed-ui";
 
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useContext, useEffect, useMemo, useState, useRef } from "react";
 import { useCoachThread, useCoachActions } from "./coach-chat-provider";
 import {
   PromptInput,
@@ -19,6 +19,7 @@ import { ArrowUp, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { CoachPendingChangesBar } from "@/components/coach-panel/CoachPendingChangesBar";
+import { CoachPendingChangesEnabledContext } from "./coach-preview-panel";
 import { cn } from "@/lib/utils";
 import { CoachContextUsage } from "./coach-context-usage";
 import { readCoachStatusSnapshot } from "./coach-composer-status";
@@ -97,6 +98,7 @@ export function CoachComposer({
     );
   }, [draft, isEmbedded, pmcText, searchParams]);
 
+  const pendingChangesEnabled = useContext(CoachPendingChangesEnabledContext);
   const composerAction = isRunning ? (
     <Button
       type="button"
@@ -133,7 +135,10 @@ export function CoachComposer({
         !isStart && !isEmbedded && "desktop-coach-composer",
       )}
     >
-      <CoachPendingChangesBar enabled={!demoReadOnly} running={isRunning} />
+      <CoachPendingChangesBar
+        enabled={pendingChangesEnabled && !demoReadOnly}
+        running={isRunning}
+      />
       <div
         data-coach-composer-surface
         className="overflow-hidden rounded-card bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-ring/40 dark:bg-input-surface"

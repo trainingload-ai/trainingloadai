@@ -81,7 +81,6 @@ export async function invalidatePlanListsAndActive(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: queryKeys.plans.list() }),
     qc.invalidateQueries({ queryKey: queryKeys.plans.active() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.projections() }),
-    qc.invalidateQueries({ queryKey: queryKeys.plans.legacyPlans() }),
   ]);
 }
 
@@ -127,7 +126,7 @@ export function subscribePlanMutationBroadcast(qc: QueryClient): () => void {
         planId: event.data.planId,
         skipBroadcast: true,
       });
-      void qc.invalidateQueries({ queryKey: ["ai-coach", "messages"] });
+      void qc.invalidateQueries({ queryKey: ["ai-coach-messages"] });
     };
     return () => {
       channel.close();
@@ -145,13 +144,14 @@ export async function invalidateAfterPlanMutation(
   options?: {
     planId?: string;
     workout?: { planId: string; workoutId: string };
-    /** 默认 true：失效 plan-detail、plan-workout-detail 整棵子树 */
+    /** Defaults to true only when no specific planId/workout target is passed. */
     includePlanDetailTrees?: boolean;
     /** 内部用：避免跨标签广播回环 */
     skipBroadcast?: boolean;
   },
 ) {
-  const includeTrees = options?.includePlanDetailTrees !== false;
+  const hasSpecificTarget = Boolean(options?.planId || options?.workout);
+  const includeTrees = options?.includePlanDetailTrees ?? !hasSpecificTarget;
 
   const tasks: Promise<unknown>[] = [
     qc.invalidateQueries({ queryKey: ["scheduled-workouts"] }),
@@ -165,15 +165,12 @@ export async function invalidateAfterPlanMutation(
     qc.invalidateQueries({ queryKey: ["personal-connection"] }),
     qc.invalidateQueries({ queryKey: ["account-external-provider"] }),
     qc.invalidateQueries({ queryKey: queryKeys.ai.pendingDecisions() }),
-    qc.invalidateQueries({ queryKey: ["coach-pending-course-changes"] }),
     qc.invalidateQueries({ queryKey: ["coach-pending-entity-proposals"] }),
-    qc.invalidateQueries({ queryKey: ["independent-workout-drafts"] }),
     qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
     qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
     qc.invalidateQueries({ queryKey: queryKeys.plans.list() }),
     qc.invalidateQueries({ queryKey: queryKeys.plans.active() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.projections() }),
-    qc.invalidateQueries({ queryKey: queryKeys.plans.legacyPlans() }),
   ];
 
   if (includeTrees) {
@@ -183,12 +180,20 @@ export async function invalidateAfterPlanMutation(
     );
   }
 
-  if (options?.planId) {
+  const targetPlanId = options?.planId ?? options?.workout?.planId;
+  if (targetPlanId) {
     tasks.push(
       qc.invalidateQueries({
-        queryKey: queryKeys.plans.detail(options.planId),
+        queryKey: queryKeys.plans.detail(targetPlanId),
       }),
     );
+    if (!includeTrees && !options?.workout) {
+      tasks.push(
+        qc.invalidateQueries({
+          queryKey: [...queryKeys.root.planWorkoutDetail, targetPlanId],
+        }),
+      );
+    }
   }
 
   if (options?.workout) {

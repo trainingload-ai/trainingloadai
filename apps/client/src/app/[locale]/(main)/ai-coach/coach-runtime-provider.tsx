@@ -68,7 +68,10 @@ import {
 import { CoachSeedAutoStarter } from "./coach-seed-auto-starter";
 import { CoachThread } from "./coach-thread";
 import { CoachConversationWorkspace } from "./coach-conversation-workspace";
-import { CoachConversationVariantContext } from "./coach-preview-panel";
+import {
+  CoachConversationVariantContext,
+  CoachPendingChangesEnabledContext,
+} from "./coach-preview-panel";
 import { readAiOperationFromSse } from "./coach-operation-event";
 import {
   readStoredSessionIntent,
@@ -90,6 +93,7 @@ export type CoachConversationRuntimeProps = {
   sid: string;
   initialMessages: CoachUiMessage[];
   variant?: "page" | "embedded";
+  pendingChangesEnabled?: boolean;
   persistSid?: (sid: string) => void;
   enableUrlSeed?: boolean;
   entry?: CoachRuntimeEntry;
@@ -108,6 +112,7 @@ export function CoachRuntimeProvider({
   sid,
   initialMessages,
   variant = "page",
+  pendingChangesEnabled = true,
   persistSid,
   enableUrlSeed = true,
   entry,
@@ -578,10 +583,11 @@ export function CoachRuntimeProvider({
       }
       if (!staleQuestion && !isAbort && !isDisconnect && !isError)
         onTurnFinishedRef.current?.();
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.ai.pendingDecisions(),
-      });
-      courseChangeRefresh.finish();
+      if (courseChangeRefresh.finishIfDirty()) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.ai.pendingDecisions(),
+        });
+      }
       invalidateCoachSessionLists(queryClient);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.ai.usageSummary(),
@@ -619,26 +625,30 @@ export function CoachRuntimeProvider({
 
   chatRef.current = runtime;
   const appliedDecisionsSeen = useRef(new Set<string>());
-  const appliedDecisionIds = JSON.stringify(
-    [
-      ...new Set(
-        [...initialMessages, ...runtime.messages].flatMap((message) =>
-          message.parts.flatMap((part) => {
-            if (part.type !== "data-coach-tool") return [];
-            const restored = getRestoredPlanDecisionApply(part.data.input);
-            if (restored) return [restored.decisionId];
-            const input = part.data.input as
-              | { kind?: string; result?: string; decisionId?: string }
-              | undefined;
-            return input?.kind === "coach_decision_apply" &&
-              input.result === "APPLIED" &&
-              typeof input.decisionId === "string"
-              ? [input.decisionId]
-              : [];
-          }),
-        ),
+  const appliedDecisionIds = useMemo(
+    () =>
+      JSON.stringify(
+        [
+          ...new Set(
+            [...initialMessages, ...runtime.messages].flatMap((message) =>
+              message.parts.flatMap((part) => {
+                if (part.type !== "data-coach-tool") return [];
+                const restored = getRestoredPlanDecisionApply(part.data.input);
+                if (restored) return [restored.decisionId];
+                const input = part.data.input as
+                  | { kind?: string; result?: string; decisionId?: string }
+                  | undefined;
+                return input?.kind === "coach_decision_apply" &&
+                  input.result === "APPLIED" &&
+                  typeof input.decisionId === "string"
+                  ? [input.decisionId]
+                  : [];
+              }),
+            ),
+          ),
+        ].sort(),
       ),
-    ].sort(),
+    [initialMessages, runtime.messages],
   );
   useEffect(() => {
     for (const decisionId of JSON.parse(appliedDecisionIds) as string[]) {
@@ -648,7 +658,10 @@ export function CoachRuntimeProvider({
       else void invalidateAfterPlanMutation(queryClient);
     }
   }, [appliedDecisionIds, queryClient]);
-  const persistedDecisionStates = serializePlanDecisionStates(initialMessages);
+  const persistedDecisionStates = useMemo(
+    () => serializePlanDecisionStates(initialMessages),
+    [initialMessages],
+  );
   useEffect(() => {
     runtime.setMessages((current) =>
       reconcilePlanDecisionStates(current, persistedDecisionStates),
@@ -679,6 +692,16 @@ export function CoachRuntimeProvider({
     },
     [runtime, courseChangeT],
   );
+  const handleAskCoach = useCallback((text: string) => {
+    void chatRef.current?.sendMessage({ text });
+  }, []);
+  const handleStopError = useCallback((error: Error) => {
+    toast.error(error.message);
+  }, []);
+  const courseReviewValue = useMemo(
+    () => ({ reanalyze: reanalyzeCourseDecision }),
+    [reanalyzeCourseDecision],
+  );
   const thread = (
     <CoachThread
       sessionId={sid}
@@ -691,20 +714,13 @@ export function CoachRuntimeProvider({
     />
   );
   return (
-    <CoachChatProvider
-      chat={runtime}
-      onStopError={(error) => toast.error(error.message)}
-    >
+    <CoachChatProvider chat={runtime} onStopError={handleStopError}>
       <CoachConversationVariantContext.Provider value={variant}>
-        <CoachCourseDetailProvider
-          mode={variant}
-          onAskCoach={(text) => {
-            void runtime.sendMessage({ text });
-          }}
+        <CoachPendingChangesEnabledContext.Provider
+          value={pendingChangesEnabled}
         >
-          <CoachCourseReviewContext.Provider
-            value={{ reanalyze: reanalyzeCourseDecision }}
-          >
+          <CoachCourseDetailProvider mode={variant} onAskCoach={handleAskCoach}>
+            <CoachCourseReviewContext.Provider value={courseReviewValue}>
             <CoachRuntimeEntryStarter
               entry={entry}
               chat={runtime}
@@ -731,7 +747,8 @@ export function CoachRuntimeProvider({
             {children}
           </CoachCourseReviewContext.Provider>
         </CoachCourseDetailProvider>
-      </CoachConversationVariantContext.Provider>
-    </CoachChatProvider>
+      </CoachPendingChangesEnabledContext.Provider>
+    </CoachConversationVariantContext.Provider>
+  </CoachChatProvider>
   );
 }

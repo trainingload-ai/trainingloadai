@@ -199,7 +199,7 @@ export function CoachPendingChangesBar({
         queryKey: ["calendar-working-drafts"],
       }),
       queryClient.invalidateQueries({ queryKey: ["calendar-working-draft"] }),
-      queryClient.invalidateQueries({ queryKey: ["ai-coach", "messages"] }),
+      queryClient.invalidateQueries({ queryKey: ["ai-coach-messages"] }),
     ]);
   };
 

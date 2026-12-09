@@ -3,28 +3,58 @@ import { createTodaySuggestionRefetchInterval } from "./today-suggestion-refresh
 
 describe("today guidance transport refresh", () => {
   afterEach(() => vi.useRealTimers());
-  it("keeps checking the backend while the page is open even when today's content is cached", () => {
+
+  it("waits until server validUntil instead of polling every 120s in steady state", () => {
     vi.useFakeTimers().setSystemTime(new Date("2026-11-18T12:00:00Z"));
     const interval = createTodaySuggestionRefetchInterval();
-    for (let request = 0; request < 12; request++)
-      expect(
-        interval({ state: { data: { validUntil: "2026-11-18T16:00:00Z" } } }),
-      ).toBe(120_000);
-  });
-  it("honors the server retry deadline without counting model attempts in the browser", () => {
-    vi.useFakeTimers().setSystemTime(new Date("2026-11-18T12:00:00Z"));
     expect(
-      createTodaySuggestionRefetchInterval()({
-        state: { data: { retryAt: "2026-11-18T12:01:00Z" } },
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: Date.now(),
+          data: {
+            suggestionId: "steady-1",
+            validUntil: "2026-11-18T16:00:00Z",
+            delivery: { state: "READY" },
+          },
+        },
       }),
-    ).toBe(60_000);
+    ).toBe(4 * 60 * 60 * 1000);
   });
-  it("refreshes at an earlier server expiry and avoids a tight loop on errors", () => {
+
+  it("stops polling transient fallbacks after five deliveries and never polls on errors", () => {
     vi.useFakeTimers().setSystemTime(new Date("2026-11-18T12:00:00Z"));
     const interval = createTodaySuggestionRefetchInterval();
+    for (let delivery = 1; delivery <= 4; delivery++) {
+      expect(
+        interval({
+          state: {
+            status: "success",
+            dataUpdatedAt: delivery * 1000,
+            data: {
+              suggestionId: "fallback-1",
+              validUntil: "2026-11-18T12:00:30Z",
+              delivery: { state: "FACT_FALLBACK" },
+            },
+          },
+        }),
+      ).toBe(30_000);
+    }
     expect(
-      interval({ state: { data: { validUntil: "2026-11-18T12:00:30Z" } } }),
-    ).toBe(30_000);
-    expect(interval({ state: { status: "error" } })).toBe(120_000);
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: 5000,
+          data: {
+            suggestionId: "fallback-1",
+            validUntil: "2026-11-18T12:00:30Z",
+            delivery: { state: "FACT_FALLBACK" },
+          },
+        },
+      }),
+    ).toBe(false);
+    expect(
+      interval({ state: { status: "error", dataUpdatedAt: 6000 } }),
+    ).toBe(false);
   });
 });

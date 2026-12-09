@@ -88,9 +88,10 @@ export function useMonthlyActivities(
     sportType?: string;
     orderBy?: string;
     orderDirection?: "asc" | "desc";
+    enabled?: boolean;
   },
 ) {
-  const { sportType, orderBy, orderDirection } = options || {};
+  const { sportType, orderBy, orderDirection, enabled = true } = options || {};
   return useQuery({
     queryKey: queryKeys.activity.monthly(
       startDate,
@@ -121,6 +122,7 @@ export function useMonthlyActivities(
         total: responses.reduce((sum, response) => sum + response.total, 0),
       };
     },
+    enabled: enabled && Boolean(startDate && endDate),
     refetchOnWindowFocus: false,
   });
 }

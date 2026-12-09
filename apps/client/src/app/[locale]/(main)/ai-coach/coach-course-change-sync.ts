@@ -17,8 +17,23 @@ export function connectCoachCourseChangeSync(
     channel.onmessage = (event) => {
       if (event.data === "changed") reload();
     };
+  const hasActiveDraftQueries = () =>
+    client
+      .getQueryCache()
+      .findAll({
+        type: "active",
+        predicate: (query) =>
+          [
+            "calendar-working-drafts",
+            "calendar-working-draft",
+            "coach-pending-entity-proposals",
+          ].includes(String(query.queryKey[0])),
+      })
+      .length > 0;
   const visible = () => {
-    if (document.visibilityState === "visible") reload();
+    if (document.visibilityState === "visible" && hasActiveDraftQueries()) {
+      reload();
+    }
   };
   window.addEventListener("coach-course-changes", announce);
   document.addEventListener("visibilitychange", visible);
@@ -66,7 +81,6 @@ export function connectCoachCourseChangeSync(
       schedule();
   });
   schedule();
-  reload();
   return () => {
     clearTimeout(timer);
     unsubscribeQueries();

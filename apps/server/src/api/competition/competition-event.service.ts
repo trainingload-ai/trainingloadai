@@ -72,6 +72,7 @@ export class CompetitionEventService {
     startDate: string;
     endDate: string;
     status?: CompetitionStatus;
+    includeCancelled?: boolean;
   }) {
     const startDate = parseCompetitionYmd(args.startDate, 'startDate');
     const endDate = parseCompetitionYmd(args.endDate, 'endDate');
@@ -86,7 +87,21 @@ export class CompetitionEventService {
         deletedAt: null,
         ...(args.status
           ? { status: args.status }
-          : { status: { in: [CompetitionStatus.PLANNED, CompetitionStatus.COMPLETED] } }),
+          : args.includeCancelled
+            ? {
+                status: {
+                  in: [
+                    CompetitionStatus.PLANNED,
+                    CompetitionStatus.COMPLETED,
+                    CompetitionStatus.CANCELLED,
+                  ],
+                },
+              }
+            : {
+                status: {
+                  in: [CompetitionStatus.PLANNED, CompetitionStatus.COMPLETED],
+                },
+              }),
         startDate: { lte: endDate },
         OR: [{ endDate: null, startDate: { gte: startDate } }, { endDate: { gte: startDate } }],
       },

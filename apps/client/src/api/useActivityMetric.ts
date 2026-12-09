@@ -1,4 +1,5 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { ACTIVITY_ANALYSIS_CACHE } from "@/lib/activity-analysis-cache";
@@ -125,28 +126,62 @@ export function useActivityMetricSeries(
   });
 }
 
+export const buildActivityMetricAvailabilityUrl = (
+  activityId: string,
+  metrics: MetricId[],
+) => {
+  const uniqueMetrics = Array.from(new Set(metrics)).sort();
+  if (!activityId || uniqueMetrics.length === 0) return "";
+  const params = new URLSearchParams({
+    activityId,
+    metrics: uniqueMetrics.join(","),
+  });
+  return `/charts/execute/activity/availability?${params.toString()}`;
+};
+
+export type FetchMetricAvailabilityResponse = {
+  availableMetrics?: MetricId[];
+};
+
+export async function fetchActivityMetricAvailability(
+  activityId: string,
+  metrics: MetricId[],
+  signal?: AbortSignal,
+): Promise<MetricId[]> {
+  const url = buildActivityMetricAvailabilityUrl(activityId, metrics);
+  if (!url) return [];
+  const response = await apiFetch<FetchMetricAvailabilityResponse>(url, {
+    signal,
+  });
+  return Array.isArray(response?.availableMetrics)
+    ? response.availableMetrics
+    : [];
+}
+
 export function useActivityMetricAvailability(
   activityId: string,
   metrics: MetricId[],
 ) {
-  const uniqueMetrics = Array.from(new Set(metrics));
-  const queries = useQueries({
-    queries: uniqueMetrics.map((metric) => ({
-      ...ACTIVITY_ANALYSIS_CACHE,
-      queryKey: queryKeys.activity.metricSeries(activityId, metric),
-      queryFn: ({ signal }) =>
-        fetchActivityMetricSeries(activityId, metric, signal),
-      enabled: Boolean(activityId),
-    })),
+  const sortedMetrics = useMemo(
+    () => Array.from(new Set(metrics)).sort(),
+    [metrics],
+  );
+  const metricsKey = sortedMetrics.join(",");
+  const query = useQuery<MetricId[]>({
+    ...ACTIVITY_ANALYSIS_CACHE,
+    queryKey: queryKeys.activity.metricAvailability(activityId, metricsKey),
+    queryFn: ({ signal }) =>
+      fetchActivityMetricAvailability(activityId, sortedMetrics, signal),
+    enabled: Boolean(activityId) && sortedMetrics.length > 0,
   });
 
-  const availableMetrics = new Set<MetricId>();
-  queries.forEach((query, index) => {
-    if (query.data?.rows?.length) availableMetrics.add(uniqueMetrics[index]);
-  });
+  const availableMetrics = useMemo(
+    () => new Set<MetricId>(query.data ?? []),
+    [query.data],
+  );
 
   return {
     availableMetrics,
-    isLoading: queries.some((query) => query.isLoading),
+    isLoading: sortedMetrics.length > 0 && query.isLoading,
   };
 }

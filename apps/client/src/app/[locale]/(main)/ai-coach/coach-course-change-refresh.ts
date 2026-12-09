@@ -27,6 +27,7 @@ const record = (value: unknown): Record<string, unknown> =>
 export function createCoachCourseChangeRefresh(client: QueryClient) {
   const plans = new Set<string>();
   let dirty = false;
+  let hadChangesInTurn = false;
   let allPlans = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const clearTimer = () => {
@@ -38,10 +39,8 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
     if (!dirty) return;
     const keys: unknown[][] = [
       ["calendar-working-drafts"],
-      ["coach-pending-course-changes"],
       ["coach-pending-entity-proposals"],
       ["coach-course-detail"],
-      ["independent-workout-drafts"],
       ...(allPlans
         ? [["calendar-working-draft"]]
         : [...plans].map((id) => ["calendar-working-draft", id])),
@@ -75,16 +74,27 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
       const planId = calendar.planId ?? record(data.input).planId;
       if (typeof planId === "string") plans.add(planId);
       dirty = true;
+      hadChangesInTurn = true;
       timer ??= setTimeout(() => flush(), 1000);
     },
     finish(notify = true) {
       dirty = true;
       allPlans = true;
+      hadChangesInTurn = false;
       flush(notify);
+    },
+    finishIfDirty(notify = true) {
+      if (!dirty && !hadChangesInTurn) return false;
+      dirty = true;
+      allPlans = true;
+      hadChangesInTurn = false;
+      flush(notify);
+      return true;
     },
     cancel() {
       clearTimer();
       dirty = false;
+      hadChangesInTurn = false;
       allPlans = false;
       plans.clear();
     },

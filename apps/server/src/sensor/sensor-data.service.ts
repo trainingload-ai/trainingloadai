@@ -1287,6 +1287,80 @@ export class SensorDataService implements OnModuleDestroy {
   }
 
   /**
+   * Check non-null and positive sample counts for multiple metrics in a single
+   * Parquet scan so clients do not fan out one full-series query per metric.
+   */
+  async getRecordMetricPresence(
+    activityId: number,
+    metrics: string[],
+  ): Promise<Record<string, { nonNullCount: number; positiveCount: number }>> {
+    const uniqueMetrics = Array.from(
+      new Set(metrics.map((m) => m.trim()).filter(Boolean)),
+    );
+    const result: Record<
+      string,
+      { nonNullCount: number; positiveCount: number }
+    > = {};
+    for (const metric of uniqueMetrics) {
+      result[metric] = { nonNullCount: 0, positiveCount: 0 };
+    }
+    if (uniqueMetrics.length === 0) return result;
+
+    const info = await this.getActivityParquetInfo(activityId, 'record');
+    if (!info) return result;
+
+    const [localPath] = await this.ensureLocalParquetFiles([info.parquetPath]);
+    const availableColumns = await this.getParquetColumns(localPath);
+
+    const colToMetrics = new Map<string, string[]>();
+    for (const metric of uniqueMetrics) {
+      const col = this.mapMetricToColumn(metric);
+      if (!availableColumns.has(col)) continue;
+      const list = colToMetrics.get(col) ?? [];
+      list.push(metric);
+      colToMetrics.set(col, list);
+    }
+    if (colToMetrics.size === 0) return result;
+
+    const presentCols = [...colToMetrics.keys()];
+    const selectParts: string[] = [];
+    const outputCols: string[] = [];
+    presentCols.forEach((col, index) => {
+      const quoted = this.quoteIdentifier(col);
+      const nonNullAlias = `nn_${index}`;
+      const positiveAlias = `pos_${index}`;
+      selectParts.push(
+        `COUNT(${quoted}) AS ${nonNullAlias}`,
+        `COUNT(CASE WHEN try_cast(${quoted} AS DOUBLE) > 0 THEN 1 END) AS ${positiveAlias}`,
+      );
+      outputCols.push(nonNullAlias, positiveAlias);
+    });
+
+    const sql = `
+      SELECT
+        ${selectParts.join(',\n        ')}
+      FROM read_parquet('${localPath.replace(/'/g, "''")}', union_by_name=true)
+    `;
+    const rows = await this.executeQuery(sql, []);
+    const [row] = this.normalizeRows(rows, outputCols);
+    if (!row) return result;
+
+    presentCols.forEach((col, index) => {
+      const nonNullCount = Number(row[`nn_${index}`] ?? 0);
+      const positiveCount = Number(row[`pos_${index}`] ?? 0);
+      const counts = {
+        nonNullCount: Number.isFinite(nonNullCount) ? nonNullCount : 0,
+        positiveCount: Number.isFinite(positiveCount) ? positiveCount : 0,
+      };
+      for (const metric of colToMetrics.get(col) ?? []) {
+        result[metric] = counts;
+      }
+    });
+
+    return result;
+  }
+
+  /**
    * 构建记录序列查询 SQL
    */
   private buildRecordSeriesSQL(

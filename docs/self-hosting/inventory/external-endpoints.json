@@ -314,7 +314,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 205
+          "line": 229
         },
         {
           "file": "apps/docs/src/components/OfficialPlanTemplateDetailPage.tsx",

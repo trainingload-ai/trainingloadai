@@ -33,6 +33,7 @@ import {
   getNaturalWeekDateKeys,
   resolveLocalTodayDateKey,
 } from "@/lib/linked-workout-metrics";
+import { queryKeys } from "@/lib/query-keys";
 import { resolveUserDisplayTimezone } from "@/lib/user-timezone";
 import { PlanEmptyState } from "./plan-empty-state";
 import {
@@ -130,7 +131,7 @@ export default function V2PlanPage() {
   const planWithHistory = history.plan;
 
   const twoWeekScheduledQuery = useQuery({
-    queryKey: ["plan-overview", "scheduled-workouts", thisWeekStart, nextWeekEnd],
+    queryKey: queryKeys.plans.scheduled(thisWeekStart, nextWeekEnd),
     queryFn: () => getScheduledWorkouts(thisWeekStart, nextWeekEnd),
     staleTime: 30_000,
   });
@@ -150,7 +151,11 @@ export default function V2PlanPage() {
   }, [planWithHistory?.workouts, twoWeekScheduledQuery.data]);
 
   const competitionsQuery = useQuery({
-    queryKey: ["plan-overview", "competitions", todayKey, competitionRangeEnd],
+    queryKey: queryKeys.competitionEvents.range(
+      todayKey,
+      competitionRangeEnd,
+      "PLANNED",
+    ),
     queryFn: () =>
       getCompetitionEvents(todayKey, competitionRangeEnd, "PLANNED"),
     staleTime: 60_000,
@@ -163,14 +168,13 @@ export default function V2PlanPage() {
   );
 
   const competitionImpactQuery = useQuery({
-    queryKey: [
-      "plan-overview",
-      "competition-impact",
+    queryKey: queryKeys.competitionImpact.current(
+      "PLAN_EXECUTION",
       thisWeekStart,
       nextWeekEnd,
       todayKey,
       locale,
-    ],
+    ),
     queryFn: () =>
       getCurrentCompetitionImpact({
         scopeType: "PLAN_EXECUTION",
