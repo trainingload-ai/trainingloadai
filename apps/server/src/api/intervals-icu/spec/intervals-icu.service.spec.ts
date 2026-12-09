@@ -497,7 +497,7 @@ describe('IntervalsIcuService', () => {
     const updatedConnection = {
       ...existingConnection,
       syncScheduledActivities: false,
-      exportActivities: true,
+      exportActivities: false,
       metadata: {
         ...((existingConnection as { metadata?: Record<string, unknown> })
           .metadata ?? {}),
@@ -518,7 +518,7 @@ describe('IntervalsIcuService', () => {
     await expect(
       service.updateSettings('user-1', {
         syncScheduledActivities: false,
-        syncPlannedWorkouts: false,
+        syncPlannedWorkouts: true,
         exportActivities: true,
         exportPlannedWorkouts: true,
       }),
@@ -526,7 +526,7 @@ describe('IntervalsIcuService', () => {
       connected: true,
       authType: 'oauth',
       syncScheduledActivities: false,
-      exportActivities: true,
+      exportActivities: false,
       syncPlannedWorkouts: false,
       exportPlannedWorkouts: true,
     });
@@ -536,7 +536,7 @@ describe('IntervalsIcuService', () => {
       data: {
         syncScheduledActivities: false,
         syncWellness: false,
-        exportActivities: true,
+        exportActivities: false,
         exportWellness: false,
         syncSportSettings: false,
         exportSportSettings: false,

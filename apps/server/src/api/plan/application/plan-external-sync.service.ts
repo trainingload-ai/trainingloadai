@@ -155,14 +155,19 @@ export class PlanExternalSyncService {
           gte: args.start,
           lte: args.end,
         },
-        status: { in: ['PLANNED', 'IN_PROGRESS', 'MOVED'] },
+        status: 'PLANNED',
+        links: {
+          none: {
+            unlinkedAt: null,
+          },
+        },
         OR: [
           { planId: null },
           {
             plan: {
               is: {
                 OR: [
-                  { status: { in: ['ACTIVE', 'PAUSED'] } },
+                  { status: 'ACTIVE' },
                   scheduledReplacementReservationWhere(args.userId),
                 ],
               },
@@ -170,10 +175,24 @@ export class PlanExternalSyncService {
           },
         ],
       },
-      include: WORKOUT_TREE_INCLUDE,
-      orderBy: [{ scheduledDate: 'asc' }, { sessionIndex: 'asc' }],
+      include: {
+        ...WORKOUT_TREE_INCLUDE,
+        strengthExercises: {
+          orderBy: { orderIndex: 'asc' as const },
+          include: {
+            setGroups: { orderBy: { orderIndex: 'asc' as const } },
+          },
+        },
+        links: {
+          where: { unlinkedAt: null },
+          select: { id: true },
+        },
+      },
+      orderBy: [{ scheduledDate: 'asc' }, { sessionIndex: 'asc' }, { id: 'asc' }],
     });
     const visible = rows.filter((workout) => {
+      if (workout.status && workout.status !== 'PLANNED') return false;
+      if (Array.isArray(workout.links) && workout.links.length > 0) return false;
       if (!workout.plan) return true;
       const date = workout.scheduledDate?.toISOString().slice(0, 10);
       if (!date) return false;

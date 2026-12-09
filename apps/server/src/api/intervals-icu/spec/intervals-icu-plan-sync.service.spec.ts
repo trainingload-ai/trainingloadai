@@ -1,1024 +1,387 @@
-import { PlanCalendarValidationService } from '../../plan/application/plan-calendar-validation.service';
-import { PlanCalendarRepository } from '../../plan/persistence/plan-calendar.repository';
 import { describe, expect, it, jest } from '@jest/globals';
-import { PlanExternalSyncService } from '@/api/plan/application/plan-external-sync.service';
-import { PlanRepository } from '@/api/plan/persistence/plan.repository';
-import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repository';
-import { PlanActivityLinkRepository } from '@/api/plan/persistence/plan-activity-link.repository';
 import { IntervalsIcuPlanSyncService } from '../intervals-icu-plan-sync.service';
+import { IntervalsIcuApiError } from '@/integrations/intervals-icu/intervals-icu.client';
+import { externalIdForIntervalsWorkout } from '../intervals-icu-workout-builder.mapper';
 
-describe('IntervalsIcuPlanSyncService', () => {
-  function createService() {
-    const externalProviderConnection = {
-      findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      update: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-    };
-    const planWorkoutExternalMapping = {
-      findFirst: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      findMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      update: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      updateMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-    };
-    const planWorkout = {
-      findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      findFirst: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      findMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      update: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-    };
-    const planWorkoutStep = {
-      deleteMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-    };
-    const prisma = {
-      $queryRaw: jest.fn(async () => [{ id: 'locked' }]),
-      externalProviderConnection,
-      planWorkoutExternalMapping,
-      planWorkout,
-      planWorkoutStep,
-      plan: {
-        findMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-        findUnique: jest.fn(async () => ({
-          id: 'plan-local',
-          userId: 'user-1',
-          status: 'ACTIVE',
-          supersededBy: null,
-        })),
-      },
-      $transaction: jest.fn(async (fn: (value: typeof prisma) => unknown) =>
-        fn(prisma),
-      ),
-    };
-    const intervalsIcuClient = {
-      listEvents: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      createEventsBulk: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      updateEvent: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      deleteEventsBulk: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-    };
-    const intervalsIcuCredentials = {
-      decrypt: jest.fn((value: string) => `plain:${value}`),
-      resolveConnectionCredential: jest.fn(
-        (connection: { credentialCiphertext: string }) =>
-          `plain:${connection.credentialCiphertext}`,
-      ),
-    };
-    const workoutService = {
-      parseFile: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      stringifyPlan: jest.fn<(...args: unknown[]) => string>(),
-      buildPlanBlocksFromWorkoutSteps:
-        jest.fn<(...args: unknown[]) => unknown>(),
-      buildWorkoutPlanSteps: jest.fn<(...args: unknown[]) => unknown[]>(),
-      buildFITFromPlan: jest.fn<(...args: unknown[]) => Promise<Uint8Array>>(),
-    };
-    const planLoadEstimator = {
-      applyForWorkout: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-    };
-    const sportCatalog = {
-      fromProvider: jest.fn(
-        async ({ externalCode }: { externalCode: string }) => {
-          const family = String(externalCode).toUpperCase();
-          const codes: Record<string, string> = {
-            RUN: 'ROAD_RUNNING',
-            RIDE: 'ROAD_CYCLING',
-            SWIM: 'POOL_SWIMMING',
-          };
-          const code = codes[family];
-          return code ? { sport: { code } } : null;
-        },
-      ),
-      resolve: jest.fn(async (_code: unknown, family: string) => ({
-        code:
-          family === 'RUN'
-            ? 'ROAD_RUNNING'
-            : family === 'SWIM'
-              ? 'POOL_SWIMMING'
-              : 'ROAD_CYCLING',
-      })),
-      toProvider: jest.fn(
-        async ({
-          family,
-          sportCode,
-        }: {
-          family: string;
-          sportCode: string;
-        }) => {
-          const config: Record<string, [string, string, string, string]> = {
-            RUN: ['RUN', 'Run', 'running', 'generic'],
-            CYCLING: ['RIDE', 'Ride', 'cycling', 'road'],
-            SWIM: ['SWIM', 'Swim', 'swimming', 'lap_swimming'],
-          };
-          const resolved = config[family];
-          return resolved
-            ? {
-                externalCode: resolved[0],
-                metadata: { apiType: resolved[1] },
-                sport: {
-                  fitSport: resolved[2],
-                  fitSubSport:
-                    sportCode === 'TRAIL_RUNNING' ? 'trail' : resolved[3],
-                },
-              }
-            : null;
-        },
-      ),
-    };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
-    return {
-      externalProviderConnection,
-      intervalsIcuClient,
-      intervalsIcuCredentials,
-      planLoadEstimator,
-      planWorkout,
-      planWorkoutStep,
-      planWorkoutExternalMapping,
-      prisma,
-      service: new IntervalsIcuPlanSyncService(
-        prisma as never,
-        intervalsIcuClient as never,
-        intervalsIcuCredentials as never,
-        workoutService as never,
-        sportCatalog as never,
-        new PlanExternalSyncService(
-          prisma as never,
-          workoutService as never,
-          planLoadEstimator as never,
-          new PlanRepository(prisma as never),
-          new PlanWorkoutRepository(prisma as never),
-          new PlanActivityLinkRepository(prisma as never),
-          { assertMutable: jest.fn() } as never,
-          {
-            getPreferredTimezone: jest.fn(async () => 'UTC'),
-          } as never,
-          new PlanCalendarValidationService(new PlanCalendarRepository()),
-        ),
-        { model: () => externalProviderConnection } as never,
-        {
-          run: (_id: string, work: () => Promise<unknown>) => work(),
-          assertHeld: () => undefined,
-        } as never,
-      ),
-      workoutService,
-    };
-  }
-
-  function exportedFitFixture(withSteps: boolean) {
-    const fit = Buffer.from(
-      withSteps ? 'synthetic-structured-fit' : 'synthetic-empty-fit',
-    );
-    const codec = {
-      parseFile: async () => ({
-        block: withSteps
-          ? [
-              {
-                type: 'work',
-                steps: [
-                  {
-                    duration: 60,
-                    durationMeta: { kind: 'TIME', value: 60, unit: 'SECONDS' },
-                  },
-                ],
-              },
-            ]
-          : [],
-        plan: withSteps ? 'work 1m' : '',
-      }),
-    };
-    return { codec, fit };
-  }
-
-  function createImportFixture(
-    initialMapping: Record<string, unknown> | null = null,
-  ) {
-    const f = createService();
-    let local: Record<string, unknown> | null = null;
-    let mapping = initialMapping;
-    const timestamp = new Date('2026-07-01T00:00:00Z');
-    f.planWorkout.findMany.mockResolvedValue([]);
-    f.planWorkout.findFirst.mockImplementation(
-      async () => local && { ...local },
-    );
-    f.planWorkout.findUnique.mockImplementation(
-      async () => local && { ...local, links: [] },
-    );
-    f.planWorkout.create.mockImplementation(async (input) => {
-      local = {
-        id: 'imported-workout',
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        revision: 1,
-        steps: [],
-        plan: null,
-        ...(input as { data: object }).data,
-      };
-      return { ...local };
-    });
-    f.planWorkout.update.mockImplementation(async (input) => {
-      local = {
-        ...local,
-        ...(input as { data: object }).data,
-        revision: Number(local?.revision ?? 0) + 1,
-      };
-      return { ...local };
-    });
-    f.planWorkoutExternalMapping.findFirst.mockImplementation(
-      async () => mapping,
-    );
-    f.planWorkoutExternalMapping.findUnique.mockImplementation(
-      async () => mapping,
-    );
-    f.planWorkoutExternalMapping.create.mockImplementation(async (input) => {
-      mapping = { id: 'imported-mapping', ...(input as { data: object }).data };
-      return mapping;
-    });
-    f.planWorkoutExternalMapping.update.mockImplementation(async (input) => {
-      mapping = { ...mapping, ...(input as { data: object }).data };
-      return mapping;
-    });
-    f.planWorkoutExternalMapping.updateMany.mockImplementation(
-      async (input) => {
-        mapping = { ...mapping, ...(input as { data: object }).data };
-        return { count: 1 };
-      },
-    );
-    f.workoutService.buildWorkoutPlanSteps.mockReturnValue([]);
-    f.workoutService.buildPlanBlocksFromWorkoutSteps.mockReturnValue([]);
-    f.workoutService.stringifyPlan.mockReturnValue('work 30m');
-    return {
-      ...f,
-      local: () => local,
-      mapping: () => mapping,
-      importEvent: (event: unknown) =>
-        (
-          f.service as unknown as {
-            importRemoteEvent(args: unknown): Promise<{
-              created: number;
-              updated: number;
-              unchanged: number;
-              skipped: number;
-            }>;
-          }
-        ).importRemoteEvent({
-          userId: 'user-1',
-          connection: { id: 'connection-1' },
-          event,
-          window: { oldest: '2026-07-06', newest: '2026-07-12' },
-          trigger: 'manual',
-        }),
-    };
-  }
-
-  const ordinaryEvent = {
-    id: 'ordinary-event',
-    category: 'WORKOUT',
-    start_date_local: '2026-07-06',
-    type: 'Run',
-    name: 'Ordinary run',
-    description: null,
-    moving_time: 1800,
-    workout_doc: { steps: [] },
+function createFixture() {
+  const locals = new Map<string, Row>();
+  const remotes = new Map<string, Row>();
+  const mappings = new Map<string, Row>();
+  const connection: Row = {
+    id: 'conn-1',
+    userId: 'user-1',
+    externalAthleteId: 'i42',
+    status: 'ACTIVE',
+    credentialCiphertext: 'cipher-secret',
+    metadata: {
+      planSync: { syncPlannedWorkouts: true, exportPlannedWorkouts: true },
+    },
   };
 
-  it('imports an ordinary workout once, detects duration edits and upgrades the same identity to structured', async () => {
-    const f = createImportFixture();
-    await expect(f.importEvent(ordinaryEvent)).resolves.toMatchObject({
-      created: 1,
-    });
-    expect(f.local()).toMatchObject({
-      planId: null,
-      structureKind: 'FREEFORM',
-      plannedDurationSeconds: 1800,
-    });
-    const baseline = f.mapping()?.lastRemoteChecksum;
-    await expect(f.importEvent(ordinaryEvent)).resolves.toMatchObject({
-      unchanged: 1,
-    });
-    expect(f.planWorkout.create).toHaveBeenCalledTimes(1);
-    await expect(
-      f.importEvent({ ...ordinaryEvent, moving_time: 2400 }),
-    ).resolves.toMatchObject({ updated: 1 });
-    expect(f.local()).toMatchObject({
-      id: 'imported-workout',
-      plannedDurationSeconds: 2400,
-    });
-    expect(f.mapping()?.lastRemoteChecksum).not.toBe(baseline);
-    await expect(
-      f.importEvent({
-        ...ordinaryEvent,
-        workout_doc: { steps: [{ duration: 1800 }] },
-      }),
-    ).resolves.toMatchObject({ updated: 1 });
-    expect(f.local()).toMatchObject({
-      id: 'imported-workout',
-      structureKind: 'ENDURANCE',
-      plannedDurationSeconds: null,
-    });
-    expect(f.planWorkout.create).toHaveBeenCalledTimes(1);
-    await expect(f.importEvent(ordinaryEvent)).resolves.toMatchObject({
-      updated: 1,
-    });
-    expect(f.local()).toMatchObject({
-      structureKind: 'FREEFORM',
-      plannedDurationSeconds: 1800,
-    });
-  });
+  let remoteSeq = 100;
+  let mappingSeq = 0;
 
-  it('recovers a never-imported FAILED mapping in the course transaction', async () => {
-    const f = createImportFixture({
-      id: 'failed-mapping',
-      userId: 'user-1',
-      provider: 'intervals_icu',
-      syncState: 'FAILED',
-      planWorkoutId: null,
-      externalEventId: ordinaryEvent.id,
-      lastError: 'UNSUPPORTED_WORKOUT_DOCUMENT',
-    });
-    await expect(f.importEvent(ordinaryEvent)).resolves.toMatchObject({
-      created: 1,
-    });
-    expect(f.mapping()).toMatchObject({
-      id: 'failed-mapping',
-      planWorkoutId: 'imported-workout',
-      syncState: 'SYNCED',
-      lastError: null,
-    });
-    expect(f.planWorkoutExternalMapping.create).not.toHaveBeenCalled();
-    expect(f.planWorkoutExternalMapping.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          id: 'failed-mapping',
-          userId: 'user-1',
-          planWorkoutId: null,
-          syncState: 'FAILED',
-          lastLocalChecksum: null,
-          lastRemoteChecksum: null,
-          localDeletedAt: null,
-        }),
-      }),
-    );
-  });
-
-  it('does not export an empty FIT for an ordinary imported workout', async () => {
-    const f = createImportFixture();
-    await f.importEvent(ordinaryEvent);
-    (f.intervalsIcuClient as Record<string, unknown>).getEvent = jest.fn(
-      async () => ordinaryEvent,
-    );
-    await (
-      f.service as unknown as {
-        exportLocalWorkout(args: unknown): Promise<unknown>;
-      }
-    ).exportLocalWorkout({
-      userId: 'user-1',
-      connection: { id: 'connection-1' },
-      apiKey: 'key',
-      workout: f.local(),
-      remoteIndex: { byExternalKey: new Map(), byUid: new Map() },
-    });
-    expect(f.workoutService.buildFITFromPlan).not.toHaveBeenCalled();
-    expect(f.intervalsIcuClient.updateEvent).not.toHaveBeenCalled();
-    expect(f.intervalsIcuClient.createEventsBulk).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['Run', 1800, 1800],
-    ['Swim', null, null],
-    ['Run', 0, null],
-  ])(
-    'retains an ordinary %s calendar workout with duration %s',
-    async (type, duration, expected) => {
-      const f = createService();
-      const { codec, fit } = exportedFitFixture(false);
-      f.workoutService.parseFile.mockImplementation(async () =>
-        codec.parseFile(),
-      );
-      const parser = f.service as unknown as {
-        parseRemoteWorkout(event: unknown): Promise<unknown>;
-      };
-      const parsed = await parser.parseRemoteWorkout({
-        id: 'ordinary-event',
-        category: 'WORKOUT',
-        start_date_local: '2026-07-06',
-        type,
-        name: 'Ordinary training',
-        description: null,
-        moving_time: duration,
-        workout_doc: { steps: [], duration: 0 },
-        workout_file_base64: fit.toString('base64'),
-      });
-      expect(parsed).toMatchObject({
-        structureKind: 'FREEFORM',
-        plannedDurationSeconds: expected,
-        name: 'Ordinary training',
-        text: 'Ordinary training',
-        blocks: [],
-      });
-    },
-  );
-
-  it.each(['workout_doc', 'nested'])(
-    'never downgrades a nonempty unsupported %s document into an ordinary workout',
-    async (shape) => {
-      const f = createService();
-      const parsed = await (
-        f.service as unknown as {
-          parseRemoteWorkout(event: unknown): Promise<unknown>;
-        }
-      ).parseRemoteWorkout({
-        id: 'unsupported-event',
-        category: 'WORKOUT',
-        name: 'Run',
-        type: 'Run',
-        start_date_local: '2026-07-06',
-        moving_time: 1800,
-        ...(shape === 'workout_doc'
-          ? { workout_doc: { steps: [{ distance: 1000 }] } }
-          : { workout: { workout_doc: { steps: [{ distance: 1000 }] } } }),
-      });
-      expect(parsed).toBeNull();
-    },
-  );
-
-  it('reads structured workouts from the official event export file field', async () => {
-    const f = createService();
-    const { codec, fit } = exportedFitFixture(true);
-    f.workoutService.parseFile.mockImplementation(async () =>
-      codec.parseFile(),
-    );
-    const parsed = await (
-      f.service as unknown as {
-        parseRemoteWorkout(event: unknown): Promise<unknown>;
-      }
-    ).parseRemoteWorkout({
-      id: 'synthetic-fit-event',
-      start_date_local: '2026-07-06',
-      type: 'Run',
-      workout_doc: { steps: [] },
-      workout_file_base64: fit.toString('base64'),
-    });
-    expect(f.workoutService.parseFile).toHaveBeenCalledWith(fit, {
-      rejectDecodeErrors: true,
-    });
-    expect(parsed).toMatchObject({
-      blocks: [
-        { type: 'work', steps: [expect.objectContaining({ duration: 60 })] },
-      ],
-    });
-  });
-
-  it('keeps the native-document checksum when calendar GET also supplies a FIT export', async () => {
-    const f = createService();
-    const { fit } = exportedFitFixture(true);
-    f.workoutService.stringifyPlan.mockReturnValue('work 1m');
-    const event = {
-      id: 'synthetic-doc-event',
-      start_date_local: '2026-07-06',
-      type: 'Run',
-      workout_doc: {
-        steps: [{ duration: 60, power: { value: 70, units: '%ftp' } }],
-      },
-    };
-    const parser = f.service as unknown as {
-      parseRemoteWorkout(event: unknown): Promise<unknown>;
-    };
-    const original = await parser.parseRemoteWorkout(event);
-    expect(original).not.toBeNull();
-    expect(
-      await parser.parseRemoteWorkout({
-        ...event,
-        workout_file_base64: fit.toString('base64'),
-      }),
-    ).toEqual(original);
-    expect(f.workoutService.parseFile).not.toHaveBeenCalled();
-  });
-
-  it.each(['file_contents_base64', 'workout_file_base64'])(
-    'does not turn an empty %s export into a local workout',
-    async (field) => {
-      const f = createService();
-      const { codec, fit } = exportedFitFixture(false);
-      f.workoutService.parseFile.mockImplementation(async () =>
-        codec.parseFile(),
-      );
-      const parsed = await (
-        f.service as unknown as {
-          parseRemoteWorkout(event: unknown): Promise<unknown>;
-        }
-      ).parseRemoteWorkout({
-        id: 'synthetic-empty-event',
-        start_date_local: '2026-07-06',
-        type: 'Run',
-        workout_doc: { steps: [] },
-        [field]: fit.toString('base64'),
-      });
-      expect(parsed).toBeNull();
-    },
-  );
-
-  it('falls back to the structured document when the exported FIT has no steps', async () => {
-    const f = createService();
-    const { codec, fit } = exportedFitFixture(false);
-    f.workoutService.parseFile.mockImplementation(async () =>
-      codec.parseFile(),
-    );
-    f.workoutService.stringifyPlan.mockReturnValue('work 1m');
-    const parsed = await (
-      f.service as unknown as {
-        parseRemoteWorkout(event: unknown): Promise<unknown>;
-      }
-    ).parseRemoteWorkout({
-      id: 'synthetic-fallback-event',
-      start_date_local: '2026-07-06',
-      type: 'Run',
-      workout_doc: { steps: [{ duration: 60 }] },
-      file_contents_base64: fit.toString('base64'),
-    });
-    expect(parsed).toMatchObject({
-      blocks: [
-        { type: 'work', steps: [expect.objectContaining({ duration: 60 })] },
-      ],
-    });
-  });
-
-  it.each([false])(
-    'classifies empty=%s source events without changing existing mappings',
-    async (empty) => {
-      const f = createService();
-      const logger = { log: jest.fn(), warn: jest.fn(), debug: jest.fn() };
-      (f.service as unknown as { logger: typeof logger }).logger = logger;
-      const { codec, fit } = exportedFitFixture(false);
-      f.workoutService.parseFile.mockImplementation(async () =>
-        codec.parseFile(),
-      );
-      f.externalProviderConnection.findUnique.mockResolvedValue({
-        metadata: {},
-      });
-      f.planWorkoutExternalMapping.findMany.mockResolvedValue([]);
-      f.intervalsIcuClient.listEvents.mockResolvedValue(
-        ['Swim', 'Run'].map((type, i) => ({
-          id: `synthetic-empty-${i}`,
-          type,
-          category: 'WORKOUT',
-          start_date_local: '2026-07-06',
-          name: 'Private synthetic title',
-          description: null,
-          workout_doc: { steps: empty ? [] : [{ distance: 1000 }] },
-          workout_file_base64: empty ? fit.toString('base64') : undefined,
-        })),
-      );
-      const result = await f.service.syncConnectionWeek({
-        userId: 'user-1',
-        credential: 'key',
-        weekStart: '2026-07-06',
-        trigger: 'scheduled',
-        connection: {
-          id: 'private-connection',
-          status: 'ACTIVE',
-          metadata: {
-            planSync: {
-              syncPlannedWorkouts: true,
-              exportPlannedWorkouts: false,
-            },
-          },
-        },
-      });
-      expect(result.import).toMatchObject({
-        fetched: 2,
-        skipped: 2,
-        failed: 0,
-        created: 0,
-        updated: 0,
-      });
-      expect(f.planWorkout.create).not.toHaveBeenCalled();
-      expect(f.planWorkoutExternalMapping.update).not.toHaveBeenCalled();
-      expect(f.planWorkoutExternalMapping.create).not.toHaveBeenCalled();
-      expect(logger.warn).toHaveBeenCalledTimes(empty ? 0 : 2);
-      expect(logger.log).toHaveBeenCalledTimes(empty ? 2 : 0);
-      const logs = (empty ? logger.log : logger.warn).mock.calls.map(
-        ([message]) => String(message),
-      );
-      expect(
-        logs.every((message) =>
-          message.includes(
-            empty
-              ? 'reason=NO_STRUCTURED_WORKOUT_STEPS'
-              : 'reason=UNSUPPORTED_WORKOUT_DOCUMENT',
-          ),
-        ),
-      ).toBe(true);
-      expect(new Set(logs).size).toBe(2);
-      expect(logs.join(' ')).not.toMatch(
-        /private-connection|synthetic-empty|Private synthetic title/,
-      );
-    },
-  );
-
-  it.each(['unchanged', 'load-estimate', 'concurrent-edit'])(
-    'handles a local timestamp change from %s',
-    async (timestampChange) => {
-      jest.useFakeTimers().setSystemTime(new Date('2026-07-02T08:00:00.000Z'));
-      const {
-        externalProviderConnection,
-        intervalsIcuClient,
-        planLoadEstimator,
-        planWorkout,
-        planWorkoutExternalMapping,
-        service,
-        workoutService,
-      } = createService();
-      const localBlocks = [
-        {
-          type: 'work',
-          steps: [
-            {
-              duration: 1800,
-              durationMeta: { kind: 'TIME', value: 1800, unit: 'SECONDS' },
-            },
-          ],
-        },
-      ];
-      const remoteBlocks = [
-        {
-          type: 'work',
-          steps: [
-            {
-              duration: 3600,
-              durationMeta: { kind: 'TIME', value: 3600, unit: 'SECONDS' },
-            },
-          ],
-        },
-      ];
-      const remoteEvent = {
-        id: 101,
-        external_id: 'trainingload.ai:plan_workout:workout-1',
-        uid: 'trainingload.ai:plan_workout:workout-1@trainingload.ai',
-        category: 'WORKOUT',
-        start_date_local: '2026-07-06',
-        name: 'Intervals version',
-        type: 'Run',
-        file_contents_base64: Buffer.from('fit').toString('base64'),
-      };
-      const localWorkout = {
-        id: 'workout-1',
-        updatedAt: new Date('2026-07-02T08:00:00.000Z'),
-        revision: 1,
-        planId: 'plan-1',
-        scheduledDate: new Date('2026-07-06T00:00:00.000Z'),
-        sportType: 'RUN',
-        name: 'Local version',
-        notes: null,
-        status: 'PLANNED',
-        steps: [],
-        plan: { id: 'plan-1', userId: 'user-1', status: 'ACTIVE' },
-      };
-
-      externalProviderConnection.findUnique.mockResolvedValue({
-        metadata: {
-          planSync: {
-            syncPlannedWorkouts: true,
-            exportPlannedWorkouts: false,
-          },
-        },
-      });
-      externalProviderConnection.update.mockResolvedValue({});
-      intervalsIcuClient.listEvents.mockResolvedValueOnce([remoteEvent]);
-      let localReads = 0;
-      planWorkout.findFirst.mockImplementation(async () => {
-        localReads += 1;
-        if (timestampChange === 'concurrent-edit' && localReads === 3) {
-          localWorkout.updatedAt = new Date('2026-07-02T08:00:00.200Z');
-          localWorkout.revision += 1;
-        }
-        return { ...localWorkout };
-      });
-      planWorkout.findUnique.mockResolvedValue({
-        ...localWorkout,
-        userId: 'user-1',
-        links: [],
-      });
-      planWorkout.update.mockImplementation(async () => ({ ...localWorkout }));
-      if (timestampChange === 'load-estimate') {
-        planLoadEstimator.applyForWorkout.mockImplementation(async () => {
-          localWorkout.updatedAt = new Date('2026-07-02T08:00:00.100Z');
-        });
-      }
-      planWorkout.findMany.mockResolvedValue([]);
-      workoutService.buildWorkoutPlanSteps.mockReturnValue([]);
-      workoutService.parseFile.mockResolvedValue({
-        block: remoteBlocks,
-        plan: 'work 1:00:00',
-      });
-      workoutService.buildPlanBlocksFromWorkoutSteps.mockReturnValue(
-        localBlocks,
-      );
-      planWorkoutExternalMapping.findFirst.mockResolvedValueOnce({
-        id: 'mapping-1',
-        userId: 'user-1',
-        provider: 'intervals_icu',
-        planWorkoutId: 'workout-1',
-        externalEventId: '101',
-        externalSourceKey: 'trainingload.ai:plan_workout:workout-1',
-        lastLocalChecksum: null,
-        lastRemoteChecksum: null,
-        syncState: 'SYNCED',
-      });
-      planWorkoutExternalMapping.create.mockResolvedValue({
-        id: 'mapping-1',
-        planWorkoutId: 'workout-1',
-      });
-      planWorkoutExternalMapping.update.mockResolvedValue({});
-      planWorkoutExternalMapping.findMany.mockResolvedValue([]);
-
-      try {
-        await expect(
-          service.syncConnectionWeek({
-            userId: 'user-1',
-            connection: {
-              id: 'connection-1',
-              userId: 'user-1',
-              status: 'ACTIVE',
-              credentialCiphertext: 'cipher-key',
-              metadata: {
-                planSync: {
-                  syncPlannedWorkouts: true,
-                  exportPlannedWorkouts: false,
-                },
-              },
-            },
-            trigger: 'manual',
-            weekStart: '2026-07-06',
-          }),
-        ).resolves.toMatchObject({
-          enabled: true,
-          window: { oldest: '2026-07-06', newest: '2026-07-12' },
-          import: {
-            fetched: 1,
-            conflicted: 0,
-            updated: timestampChange === 'concurrent-edit' ? 0 : 1,
-            created: 0,
-            failed: timestampChange === 'concurrent-edit' ? 1 : 0,
-          },
-          outcome:
-            timestampChange === 'concurrent-edit'
-              ? 'PARTIAL_FAILURE'
-              : 'SUCCESS',
-        });
-
-        expect(planWorkout.update).toHaveBeenCalledWith(
-          expect.objectContaining({
-            where: {
-              id: 'workout-1',
-              updatedAt: new Date('2026-07-02T08:00:00.000Z'),
-            },
-            data: expect.objectContaining({
-              name: 'Intervals version',
-            }),
-          }),
-        );
-      } finally {
-        jest.useRealTimers();
-      }
-    },
-  );
-
-  it('uses yesterday through the next seven days for scheduled planned workout sync', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-07-02T08:00:00.000Z'));
-    const { service } = createService();
-
-    try {
-      await expect(
-        service.syncConnectionWeek({
-          userId: 'user-1',
-          connection: {
-            id: 'connection-1',
-            status: 'ACTIVE',
-            metadata: {
-              planSync: {
-                syncPlannedWorkouts: false,
-                exportPlannedWorkouts: false,
-              },
-            },
-          },
-          trigger: 'scheduled',
-        }),
-      ).resolves.toMatchObject({
-        enabled: false,
-        window: { oldest: '2026-07-01', newest: '2026-07-09' },
-      });
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it('resolves scheduled planned workout windows using the user timezone', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-07-01T16:30:00.000Z'));
-    const { service } = createService();
-
-    try {
-      await expect(
-        service.syncConnectionWeek({
-          userId: 'user-1',
-          connection: {
-            id: 'connection-1',
-            status: 'ACTIVE',
-            metadata: {
-              planSync: {
-                syncPlannedWorkouts: false,
-                exportPlannedWorkouts: false,
-              },
-            },
-          },
-          trigger: 'scheduled',
-          timezone: 'Asia/Shanghai',
-        }),
-      ).resolves.toMatchObject({
-        enabled: false,
-        window: { oldest: '2026-07-01', newest: '2026-07-09' },
-      });
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it('builds Intervals.icu upload payloads with stable ids and local midnight timestamps', async () => {
-    const { service, workoutService } = createService();
-    workoutService.buildPlanBlocksFromWorkoutSteps.mockReturnValue([
-      { type: 'work', steps: [] },
-    ]);
-    workoutService.buildFITFromPlan.mockResolvedValue(
-      Uint8Array.from(Buffer.from('fit-bytes')),
-    );
-
-    const payload = await (
-      service as never as {
-        buildEventPayload: (...args: unknown[]) => Promise<unknown>;
-      }
-    ).buildEventPayload(
+  const makeLocal = (id: string, extra: Row = {}): Row => ({
+    id,
+    userId: 'user-1',
+    revision: 1,
+    name: 'Easy Metric Run',
+    notes: 'Relaxed aerobic run',
+    text: null,
+    sportType: 'RUN',
+    sportDefinitionCode: 'ROAD_RUNNING',
+    scheduledDate: new Date('2026-12-16T00:00:00Z'),
+    sessionIndex: 1,
+    status: 'PLANNED',
+    structureKind: 'ENDURANCE',
+    planId: 'plan-primary',
+    plan: { id: 'plan-primary', status: 'ACTIVE', title: 'Primary Plan' },
+    links: [],
+    steps: [
       {
-        id: 'workout-1',
-        scheduledDate: new Date('2026-07-06T12:34:56.000Z'),
-        sportType: 'RUN',
-        sportDefinitionCode: 'TRAIL_RUNNING',
-        name: 'Threshold Run',
-        text: 'Threshold Run',
-        notes: 'Keep it smooth',
-        steps: [],
-        plan: { title: 'July Plan' },
+        type: 'work',
+        steps: [
+          {
+            duration: 1800,
+            stepKind: 'WORK',
+            durationMeta: { kind: 'TIME', value: 1800, unit: 'SECONDS' },
+            primaryTargetMeta: {
+              kind: 'SPEED',
+              value: 390,
+              valueHigh: 420,
+              unit: 'sec/km',
+            },
+          },
+        ],
       },
-      null,
-    );
-
-    expect(payload).toMatchObject({
-      category: 'WORKOUT',
-      start_date_local: '2026-07-06T00:00:00',
-      name: 'Threshold Run',
-      type: 'Run',
-      external_id: 'trainingload.ai:plan_workout:workout-1',
-      uid: 'trainingload.ai:plan_workout:workout-1@trainingload.ai',
-      filename: 'workout-1.fit',
-      file_contents_base64: Buffer.from('fit-bytes').toString('base64'),
-    });
-    expect(workoutService.buildFITFromPlan).toHaveBeenCalledWith(
-      expect.any(Array),
-      expect.objectContaining({ sport: 'running', subSport: 'trail' }),
-    );
+    ],
+    ...extra,
   });
 
-  it('preserves a local Trainingload plan when applying remote edits to an existing workout', async () => {
-    const {
-      planLoadEstimator,
-      planWorkout,
-      planWorkoutStep,
-      service,
-      workoutService,
-    } = createService();
-    planWorkout.findMany.mockResolvedValue([]);
-    planWorkout.findUnique.mockResolvedValue({
-      id: 'workout-1',
-      userId: 'user-1',
-      status: 'PLANNED',
-      scheduledDate: new Date('2026-07-06T00:00:00.000Z'),
-      links: [],
-      plan: {
-        id: 'plan-local',
-        status: 'ACTIVE',
-        supersededBy: null,
-      },
-    });
-    planWorkout.update.mockResolvedValue({
-      id: 'workout-1',
-      planId: 'plan-local',
-    });
-    planWorkout.findFirst.mockResolvedValue({
-      id: 'workout-1',
-      planId: 'plan-local',
-    });
-    planWorkoutStep.deleteMany.mockResolvedValue({ count: 0 });
-    workoutService.buildWorkoutPlanSteps.mockReturnValue([]);
-    planLoadEstimator.applyForWorkout.mockResolvedValue(null);
+  const planSync = {
+    findExportWindowWorkouts: jest.fn(async () => [...locals.values()]),
+    findLocalWorkout: jest.fn(async (_u: string, id: string) => locals.get(id) ?? null),
+    findMapping: jest.fn(async ({ where }: Row) =>
+      [...mappings.values()].find(
+        (m) =>
+          (!where.planWorkoutId || m.planWorkoutId === where.planWorkoutId) &&
+          (!where.externalEventId || m.externalEventId === where.externalEventId),
+      ) ?? null,
+    ),
+    findMappingUnique: jest.fn(async ({ where }: Row) => mappings.get(where.id) ?? null),
+    findMappings: jest.fn(async () => [...mappings.values()]),
+    createMapping: jest.fn(async ({ data }: Row) => {
+      const m = { id: `map-${++mappingSeq}`, ...data };
+      mappings.set(m.id, m);
+      return m;
+    }),
+    updateMapping: jest.fn(async ({ where, data }: Row) => {
+      const m = mappings.get(where.id)!;
+      Object.assign(m, data);
+      return m;
+    }),
+  };
 
-    await (
-      service as never as {
-        updateWorkoutFromRemote: (...args: unknown[]) => Promise<unknown>;
-      }
-    ).updateWorkoutFromRemote({
+  const client = {
+    listEvents: jest.fn(async () => [...remotes.values()]),
+    getEvent: jest.fn(async (_cred: unknown, id: string) => {
+      if (!remotes.has(id)) throw new IntervalsIcuApiError(404, 'Not Found');
+      return remotes.get(id)!;
+    }),
+    createEventsBulk: jest.fn(async (_cred: unknown, payloads: Row[]) =>
+      payloads.map((payload) => {
+        const existing = [...remotes.values()].find(
+          (r) => r.external_id && r.external_id === payload.external_id,
+        );
+        const id = existing ? String(existing.id) : String(++remoteSeq);
+        const saved = { id, athlete_id: 'i42', ...payload };
+        remotes.set(id, saved);
+        return saved;
+      }),
+    ),
+    updateEvent: jest.fn(async (_cred: unknown, id: string, payload: Row) => {
+      if (!remotes.has(id)) throw new IntervalsIcuApiError(404, 'Not Found');
+      const saved = { ...remotes.get(id)!, ...payload, id };
+      remotes.set(id, saved);
+      return saved;
+    }),
+    deleteEvent: jest.fn(async (_cred: unknown, id: string) => {
+      remotes.delete(id);
+    }),
+  };
+
+  const connectionModel = {
+    findFirst: jest.fn(async () => connection),
+    findUnique: jest.fn(async () => connection),
+    update: jest.fn(async ({ data }: Row) => {
+      Object.assign(connection, data);
+      return connection;
+    }),
+  };
+
+  const prisma = {
+    $executeRawUnsafe: jest.fn(async () => 1),
+  };
+
+  const workoutService = {
+    buildPlanBlocksFromWorkoutSteps: jest.fn((steps: unknown[]) => steps),
+  };
+
+  const service = new IntervalsIcuPlanSyncService(
+    prisma as never,
+    client as never,
+    { resolveConnectionCredential: () => 'resolved-key' } as never,
+    workoutService as never,
+    {} as never,
+    planSync as never,
+    { model: () => connectionModel } as never,
+    {
+      run: (_id: string, work: () => Promise<unknown>) => work(),
+      assertHeld: () => undefined,
+    } as never,
+  );
+
+  return {
+    locals,
+    remotes,
+    mappings,
+    connection,
+    planSync,
+    client,
+    connectionModel,
+    prisma,
+    makeLocal,
+    service,
+  };
+}
+
+describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
+  it('forces syncPlannedWorkouts=false and skips calendar webhook imports completely', async () => {
+    const f = createFixture();
+    expect(f.service.getPlanSyncFlags(f.connection)).toEqual({
+      syncPlannedWorkouts: false,
+      exportPlannedWorkouts: true,
+    });
+
+    const webhookResult = await f.service.handleCalendarWebhookEvent({
       userId: 'user-1',
-      workout: {
-        id: 'workout-1',
-        planId: 'plan-local',
+      connection: f.connection as never,
+      calendarEvents: [{ id: 999, name: 'Remote Workout' }],
+      deletedEvents: [888],
+    });
+    expect(webhookResult).toEqual({
+      skipped: true,
+      imported: 0,
+      deleted: 0,
+      failed: 0,
+      workoutDocPending: 0,
+    });
+    expect(f.client.getEvent).not.toHaveBeenCalled();
+  });
+
+  it('pushes same-day multi-workouts with unique external_ids, NO-OPs with 0 HTTP when unchanged, and withdraws only deleted sibling', async () => {
+    const f = createFixture();
+    f.locals.set(
+      'w-run',
+      f.makeLocal('w-run', {
+        name: 'Morning Run',
         sessionIndex: 1,
-        status: 'PLANNED',
-        plan: {
-          id: 'plan-local',
-          userId: 'user-1',
-          goal: 'marathon',
-          startDate: new Date('2026-07-01T00:00:00.000Z'),
-        },
-      },
-      parsed: {
-        scheduledDate: '2026-07-06',
-        sportType: 'RUN',
-        sportDefinitionCode: 'ROAD_RUNNING',
-        name: 'Remote edit',
-        text: 'work 45m',
-        notes: null,
-        blocks: [],
-        checksum: 'remote-checksum',
-      },
-    });
-
-    expect(planWorkout.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'workout-1' },
-        data: expect.objectContaining({
-          planId: 'plan-local',
-          dayOffset: 5,
-          sportType: 'RUN',
-          name: 'Remote edit',
-        }),
+        scheduledDate: new Date('2026-12-16T00:00:00Z'),
       }),
+    );
+    f.locals.set(
+      'w-str',
+      f.makeLocal('w-str', {
+        name: 'Evening Strength',
+        sportType: 'STRENGTH',
+        structureKind: 'STRENGTH',
+        sessionIndex: 2,
+        scheduledDate: new Date('2026-12-16T00:00:00Z'),
+        strengthExercises: [
+          {
+            name: 'Back Squat',
+            setGroups: [
+              {
+                setType: 'WORK',
+                setCount: 4,
+                prescriptionKind: 'REPS',
+                repsMin: 8,
+                repsMax: 10,
+                loadKind: 'ABSOLUTE',
+                loadValue: 80,
+                loadUnit: 'KG',
+                restSeconds: 90,
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const first = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+    expect(first.import).toBeNull();
+    expect(first.export).toMatchObject({ created: 2, unchanged: 0, deleted: 0 });
+    expect(f.remotes.size).toBe(2);
+
+    const remoteValues = [...f.remotes.values()];
+    expect(remoteValues.map((r) => r.external_id).sort()).toEqual([
+      externalIdForIntervalsWorkout('w-run'),
+      externalIdForIntervalsWorkout('w-str'),
+    ]);
+    expect(remoteValues.find((r) => r.external_id === externalIdForIntervalsWorkout('w-str'))?.type).toBe(
+      'WeightTraining',
+    );
+
+    // Second run with no changes -> STRICT NO-OP (0 write calls, 0 listEvents!)
+    f.client.listEvents.mockClear();
+    f.client.createEventsBulk.mockClear();
+    f.client.updateEvent.mockClear();
+    f.client.deleteEvent.mockClear();
+
+    const second = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'scheduled',
+    });
+    expect(second.export).toMatchObject({ unchanged: 2, created: 0, updated: 0, deleted: 0 });
+    expect(f.client.listEvents).not.toHaveBeenCalled();
+    expect(f.client.createEventsBulk).not.toHaveBeenCalled();
+    expect(f.client.updateEvent).not.toHaveBeenCalled();
+    expect(f.client.deleteEvent).not.toHaveBeenCalled();
+
+    // Delete only the run workout; strength workout on the same day stays untouched!
+    f.locals.delete('w-run');
+    const third = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'near_term',
+    });
+    expect(third.export).toMatchObject({ deleted: 1, unchanged: 1 });
+    expect(f.remotes.size).toBe(1);
+    expect([...f.remotes.values()][0].external_id).toBe(
+      externalIdForIntervalsWorkout('w-str'),
     );
   });
 
-  it('creates Intervals.icu-only planned workouts as independent workouts', async () => {
-    const {
-      planLoadEstimator,
-      planWorkout,
-      planWorkoutStep,
-      service,
-      workoutService,
-    } = createService();
-    planWorkout.findMany.mockResolvedValue([]);
-    planWorkout.findFirst.mockResolvedValue({
-      id: 'workout-remote',
-      userId: 'user-1',
-      planId: null,
-    });
-    planWorkout.create.mockResolvedValue({
-      id: 'workout-remote',
-      userId: 'user-1',
-      planId: null,
-    });
-    planWorkoutStep.deleteMany.mockResolvedValue({ count: 0 });
-    workoutService.buildWorkoutPlanSteps.mockReturnValue([]);
-    planLoadEstimator.applyForWorkout.mockResolvedValue(null);
-
-    const created = await (
-      service as never as {
-        createWorkoutFromRemote: (...args: unknown[]) => Promise<unknown>;
-      }
-    ).createWorkoutFromRemote({
-      userId: 'user-1',
-      parsed: {
-        scheduledDate: '2026-07-06',
-        sportType: 'RUN',
-        sportDefinitionCode: 'ROAD_RUNNING',
-        name: 'Remote planned workout',
-        text: 'work 45m',
-        notes: null,
-        blocks: [],
-        checksum: 'remote-checksum',
-      },
-    });
-
-    expect(created).toMatchObject({
-      id: 'workout-remote',
-      userId: 'user-1',
-      planId: null,
-    });
-    expect(planWorkout.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          userId: 'user-1',
-          planId: null,
-          dayOffset: 0,
-          sessionIndex: 1,
-          scheduledDate: new Date('2026-07-06T00:00:00.000Z'),
-          sportType: 'RUN',
-          name: 'Remote planned workout',
-        }),
+  it('excludes MOVED/CANCELLED/SKIPPED workouts and withdraws previously synced MOVED-out-of-window events while protecting DONE history', async () => {
+    const f = createFixture();
+    f.locals.set(
+      'w-moved',
+      f.makeLocal('w-moved', {
+        scheduledDate: new Date('2026-12-17T00:00:00Z'),
       }),
+    );
+    f.locals.set(
+      'w-done',
+      f.makeLocal('w-done', {
+        scheduledDate: new Date('2026-12-18T00:00:00Z'),
+      }),
+    );
+    await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+    expect(f.remotes.size).toBe(2);
+
+    // Mark w-moved as MOVED and w-done as DONE
+    f.locals.get('w-moved')!.status = 'MOVED';
+    f.locals.get('w-done')!.status = 'DONE';
+
+    const res = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'near_term',
+    });
+    expect(res.export).toMatchObject({ discovered: 0, deleted: 1 });
+    expect(f.remotes.size).toBe(1);
+    expect([...f.remotes.values()][0].external_id).toBe(
+      externalIdForIntervalsWorkout('w-done'),
+    );
+  });
+
+  it('auto-reconciles UNKNOWN delivery via external_id lookup without creating duplicates', async () => {
+    const f = createFixture();
+    const w = f.makeLocal('w-unknown', {
+      scheduledDate: new Date('2026-12-16T00:00:00Z'),
+    });
+    f.locals.set('w-unknown', w);
+
+    // Simulate a timed-out first attempt where Intervals.icu actually saved the event
+    f.client.createEventsBulk.mockImplementationOnce(async (_cred, payloads: Row[]) => {
+      const saved = { id: '777', athlete_id: 'i42', ...payloads[0] };
+      f.remotes.set('777', saved);
+      throw new Error('AbortError: timeout');
+    });
+
+    const first = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+    expect(first.export).toMatchObject({ failed: 1, created: 0 });
+    const failedMapping = [...f.mappings.values()][0];
+    expect(failedMapping.lastErrorCode).toBe('INTERVALS_RESULT_UNKNOWN');
+    expect(failedMapping.metadata.deliveryState).toBe('UNKNOWN');
+
+    // Second run must NOT skip UNKNOWN: it looks up by external_id, adopts id=777, and heals with 0 writes!
+    f.client.createEventsBulk.mockClear();
+    f.client.updateEvent.mockClear();
+    const second = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'scheduled',
+    });
+    expect(second.export).toMatchObject({ reconciled: 1, created: 0, updated: 0, failed: 0 });
+    expect(f.client.createEventsBulk).not.toHaveBeenCalled();
+    expect(f.client.updateEvent).not.toHaveBeenCalled();
+    expect(f.remotes.size).toBe(1);
+    expect([...f.mappings.values()][0]).toMatchObject({
+      externalEventId: '777',
+      syncState: 'SYNCED',
+      lastErrorCode: null,
+    });
+  });
+
+  it('marks connection INVALID and records blocked_reason on 401/403 without leaking secrets', async () => {
+    const f = createFixture();
+    f.locals.set('w-auth', f.makeLocal('w-auth'));
+    f.client.createEventsBulk.mockRejectedValueOnce(
+      new IntervalsIcuApiError(401, 'Unauthorized Basic c2VjcmV0'),
+    );
+
+    await expect(
+      f.service.syncConnectionWeek({
+        userId: 'user-1',
+        connection: f.connection as never,
+        weekStart: '2026-12-16',
+        trigger: 'scheduled',
+      }),
+    ).rejects.toThrow(IntervalsIcuApiError);
+
+    expect(f.connection.status).toBe('INVALID');
+    expect(String(f.connection.lastError)).not.toContain('c2VjcmV0');
+    expect(f.prisma.$executeRawUnsafe).toHaveBeenCalledWith(
+      expect.stringContaining('t_external_plan_sync_state'),
+      'conn-1',
+      'user-1',
+      'AUTH_REVOKED',
+      'HTTP_401',
+      expect.not.stringContaining('c2VjcmV0'),
     );
   });
 });

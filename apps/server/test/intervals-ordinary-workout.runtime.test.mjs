@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Logger } from '@nestjs/common';
 import { Encoder, Profile } from '@garmin/fitsdk';
 import { WorkoutService } from '../src/api/workout/workout.service.ts';
-import { IntervalsIcuPlanSyncService } from '../src/api/intervals-icu/intervals-icu-plan-sync.service.ts';
+import { mapIntervalsWorkout } from '../src/api/intervals-icu/intervals-icu-workout-builder.mapper.ts';
 
 Logger.overrideLogger(false);
 
@@ -32,40 +32,56 @@ function fitFile(withStep) {
   return Buffer.from(encoder.close());
 }
 
-function parser() {
-  const service = Object.create(IntervalsIcuPlanSyncService.prototype);
-  service.workoutService = new WorkoutService({ t: (key) => key });
-  service.sportCatalog = {
-    fromProvider: async () => ({ sport: { code: 'ROAD_RUNNING' } }),
-  };
-  return (fit) =>
-    service.parseRemoteWorkout({
-      id: 'synthetic',
-      category: 'WORKOUT',
-      type: 'Run',
-      name: 'Ordinary run',
-      moving_time: 1800,
-      start_date_local: '2026-07-06',
-      workout_doc: { steps: [] },
-      workout_file_base64: fit.toString('base64'),
-    });
-}
+test('FIT decoder parses structured steps and rejects CRC corruption', async () => {
+  const workoutService = new WorkoutService({ t: (key) => key });
+  const structured = await workoutService.parseFile(fitFile(true), {
+    rejectDecodeErrors: true,
+  });
+  assert.equal(structured.block[0].steps[0].duration, 60);
 
-test('a valid empty FIT retains an ordinary calendar prescription', async () => {
-  const parsed = await parser()(fitFile(false));
-  assert.equal(parsed.structureKind, 'FREEFORM');
-  assert.equal(parsed.plannedDurationSeconds, 1800);
-  assert.deepEqual(parsed.blocks, []);
+  const corrupted = fitFile(false);
+  corrupted[corrupted.length - 1] ^= 1;
+  await assert.rejects(
+    workoutService.parseFile(corrupted, { rejectDecodeErrors: true }),
+  );
 });
 
-test('a CRC-corrupted FIT is rejected instead of downgraded to ordinary', async () => {
-  const fit = fitFile(false);
-  fit[fit.length - 1] ^= 1;
-  await assert.rejects(parser()(fit));
-});
-
-test('an independently encoded structured FIT still retains its real duration', async () => {
-  const parsed = await parser()(fitFile(true));
-  assert.equal(parsed.structureKind, 'ENDURANCE');
-  assert.equal(parsed.blocks[0].steps[0].duration, 60);
+test('Intervals.icu outbound workout builder produces valid pace, swim pool, and strength payloads', () => {
+  const run = mapIntervalsWorkout({
+    id: 'w-run-1',
+    revision: 1,
+    status: 'PLANNED',
+    name: 'Metric Easy Run',
+    description: 'Stay relaxed',
+    sportType: 'RUN',
+    sportDefinitionCode: 'ROAD_RUNNING',
+    scheduledDate: '2026-12-16',
+    structure: {
+      kind: 'ENDURANCE',
+      version: 1,
+      blocks: [
+        {
+          type: 'work',
+          steps: [
+            {
+              duration: 1800,
+              stepKind: 'WORK',
+              durationMeta: { kind: 'TIME', value: 1800, unit: 'SECONDS' },
+              primaryTargetMeta: {
+                kind: 'SPEED',
+                value: 390,
+                valueHigh: 420,
+                unit: 'sec/km',
+              },
+            },
+          ],
+        },
+      ],
+    },
+    checksum: 'chk-1',
+  });
+  assert.equal(run.status, 'LOSSLESS');
+  assert.equal(run.payload?.type, 'Run');
+  assert.equal(run.payload?.external_id, 'trainingloadai:workout:w-run-1');
+  assert.ok(run.payload?.description?.includes('6:30-7:00/km Pace'));
 });

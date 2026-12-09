@@ -46,6 +46,10 @@ describe('ExternalProviderStatusQueryService Core', () => {
       operations: {
         completedActivities: {
           import: { state: 'AUTOMATIC_DISABLED' },
+          export: { state: 'UNSUPPORTED' },
+        },
+        plannedWorkouts: {
+          import: { state: 'UNSUPPORTED' },
           export: { state: 'AUTOMATIC_ENABLED' },
         },
       },

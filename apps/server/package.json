@@ -255,6 +255,14 @@
       "types": "./src/api/intervals-icu/intervals-icu-export.service.ts",
       "default": "./src/api/intervals-icu/intervals-icu-export.service.ts"
     },
+    "./api/intervals-icu/intervals-icu-plan-listener.service": {
+      "types": "./src/api/intervals-icu/intervals-icu-plan-listener.service.ts",
+      "default": "./src/api/intervals-icu/intervals-icu-plan-listener.service.ts"
+    },
+    "./api/intervals-icu/intervals-icu-plan-sync-lock.service": {
+      "types": "./src/api/intervals-icu/intervals-icu-plan-sync-lock.service.ts",
+      "default": "./src/api/intervals-icu/intervals-icu-plan-sync-lock.service.ts"
+    },
     "./api/intervals-icu/intervals-icu-plan-sync.service": {
       "types": "./src/api/intervals-icu/intervals-icu-plan-sync.service.ts",
       "default": "./src/api/intervals-icu/intervals-icu-plan-sync.service.ts"
@@ -262,6 +270,10 @@
     "./api/intervals-icu/intervals-icu-scheduled-sync.task": {
       "types": "./src/api/intervals-icu/intervals-icu-scheduled-sync.task.ts",
       "default": "./src/api/intervals-icu/intervals-icu-scheduled-sync.task.ts"
+    },
+    "./api/intervals-icu/intervals-icu-workout-builder.mapper": {
+      "types": "./src/api/intervals-icu/intervals-icu-workout-builder.mapper.ts",
+      "default": "./src/api/intervals-icu/intervals-icu-workout-builder.mapper.ts"
     },
     "./api/intervals-icu/intervals-icu.module": {
       "types": "./src/api/intervals-icu/intervals-icu.module.ts",

@@ -101,9 +101,7 @@ export function IntervalsIcuConnectionDialog({
   const [apiKey, setApiKey] = useState("");
   const [immediateSync, setImmediateSync] = useState(true);
   const [syncScheduledActivities, setSyncScheduledActivities] = useState(true);
-  const [exportActivities, setExportActivities] = useState(false);
   const [syncWellness, setSyncWellness] = useState(false);
-  const [syncPlannedWorkouts, setSyncPlannedWorkouts] = useState(false);
   const [exportPlannedWorkouts, setExportPlannedWorkouts] = useState(false);
   const [syncSportSettings, setSyncSportSettings] = useState(false);
   const [pendingSave, setPendingSave] =
@@ -142,11 +140,7 @@ export function IntervalsIcuConnectionDialog({
     setImmediateSync(!connected);
     const settings = thirdPartySettingsFromStatus("intervals_icu", status);
     setSyncScheduledActivities(settings.importActivitiesAutomatically);
-    setExportActivities(settings.exportActivitiesAutomatically);
     setSyncWellness(settings.importWellness);
-    setSyncPlannedWorkouts(
-      intervalsIcuPlannedWorkoutSyncEnabled && settings.importPlannedWorkouts,
-    );
     setExportPlannedWorkouts(
       intervalsIcuPlannedWorkoutSyncEnabled && settings.exportPlannedWorkouts,
     );
@@ -157,9 +151,7 @@ export function IntervalsIcuConnectionDialog({
     open,
     status.settings,
     status.authType,
-    status.exportActivities,
     status.exportPlannedWorkouts,
-    status.syncPlannedWorkouts,
     status.syncScheduledActivities,
     status.syncSportSettings,
     status.syncWellness,
@@ -204,10 +196,9 @@ export function IntervalsIcuConnectionDialog({
 
   const buildSettingsPayload = () => ({
     syncScheduledActivities,
-    syncPlannedWorkouts:
-      intervalsIcuPlannedWorkoutSyncEnabled && syncPlannedWorkouts,
+    syncPlannedWorkouts: false,
     syncWellness,
-    exportActivities,
+    exportActivities: false,
     syncSportSettings,
     exportSportSettings: false,
     exportPlannedWorkouts:
@@ -537,22 +528,6 @@ export function IntervalsIcuConnectionDialog({
                   checked: syncScheduledActivities,
                   onCheckedChange: setSyncScheduledActivities,
                   disabled: busy,
-                },
-                {
-                  id: "export-activities",
-                  label: t("intervalsIcu.exportActivities"),
-                  description: t("intervalsIcu.exportActivitiesHelp"),
-                  checked: exportActivities,
-                  onCheckedChange: setExportActivities,
-                  disabled: busy,
-                },
-                {
-                  id: "import-planned-workouts",
-                  label: t("intervalsIcu.syncPlannedWorkouts"),
-                  description: t("intervalsIcu.syncPlannedWorkoutsHelp"),
-                  checked: syncPlannedWorkouts,
-                  onCheckedChange: setSyncPlannedWorkouts,
-                  disabled: !intervalsIcuPlannedWorkoutSyncEnabled || busy,
                 },
                 {
                   id: "export-planned-workouts",

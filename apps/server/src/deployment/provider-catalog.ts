@@ -21,8 +21,8 @@ export const THIRD_PARTY_CAPABILITIES: Record<string, ThirdPartyCapabilities> = 
     athleteProfile: thirdPartyDirections('MANUAL', 'UNSUPPORTED'),
   },
   intervals_icu: {
-    completedActivities: thirdPartyDirections('AUTOMATIC', 'AUTOMATIC'),
-    plannedWorkouts: thirdPartyDirections('AUTOMATIC', 'AUTOMATIC'),
+    completedActivities: thirdPartyDirections('AUTOMATIC', 'UNSUPPORTED'),
+    plannedWorkouts: thirdPartyDirections('UNSUPPORTED', 'AUTOMATIC'),
     wellness: thirdPartyDirections('AUTOMATIC', 'UNSUPPORTED'),
     athleteProfile: thirdPartyDirections('AUTOMATIC', 'UNSUPPORTED'),
   },

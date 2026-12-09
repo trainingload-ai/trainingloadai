@@ -107,50 +107,21 @@ export class IntervalsIcuExportService {
 
 
   /**
-   * 导入批次后处理入口：把非 Intervals.icu 来源活动上传回 Intervals.icu。
-   * 连接未开启 export 时整批 SKIPPED。
+   * Outbound completed-activity relay to Intervals.icu is disabled globally:
+   * completed activities are strictly inbound-only (Intervals.icu -> Trainingload.ai).
    */
   async exportBatchActivities(args: { userId: string; activityIds: number[] }) {
     const activityIds = uniquePositiveActivityIds(args.activityIds);
-    if (!activityIds.length) {
-      return {
-        exportedCount: 0,
-        failedCount: 0,
-        skippedCount: 0,
-        results: [],
-      };
-    }
-
-    const connection = await this.providerConnections.model().findUnique({
-      where: {
-        userId_provider_region: {
-          userId: args.userId,
-          provider: PROVIDER,
-          region: '',
-        },
-      },
-    });
-
-    if (
-      !connection ||
-      connection.status !== 'ACTIVE' ||
-      !connection.exportActivities ||
-      !connection.credentialCiphertext
-    ) {
-      const reason = skippedReasonForConnection(connection);
-      return {
-        exportedCount: 0,
-        failedCount: 0,
-        skippedCount: activityIds.length,
-        results: activityIds.map((activityId) => ({
-          activityId,
-          status: 'SKIPPED' as const,
-          reason,
-        })),
-      };
-    }
-
-    return this.exportConnectionActivities(connection, { activityIds });
+    return {
+      exportedCount: 0,
+      failedCount: 0,
+      skippedCount: activityIds.length,
+      results: activityIds.map((activityId) => ({
+        activityId,
+        status: 'SKIPPED' as const,
+        reason: 'activity_export_unsupported',
+      })),
+    };
   }
 
   /** 
