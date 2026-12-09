@@ -165,6 +165,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/pace-charts/marathon" ||
     pathname === "/pace-charts/marathon/3-00" ||
     pathname === "/pace-charts/marathon/3-30" ||
+    pathname === "/pace-charts/marathon/4-00" ||
     pathname === "/race-time-predictor" ||
     pathname === "/daniels-running-formula" ||
     pathname === "/power-zones-calculator" ||

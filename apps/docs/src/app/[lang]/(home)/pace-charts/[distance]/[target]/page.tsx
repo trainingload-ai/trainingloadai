@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
@@ -12,6 +13,7 @@ import {
   MARATHON_TARGET_CONFIGS,
   MARATHON_TARGET_SLUGS,
   isMarathonTargetSlug,
+  type MarathonTargetSlug,
 } from "@/lib/marathon-target-paces";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import {
@@ -22,8 +24,55 @@ import {
   webApplicationSchema,
   webPageSchema,
 } from "@/lib/seo-schema";
-import { MarathonTargetClient } from "./client";
+import {
+  MarathonTargetClient,
+  type MarathonTargetClientUi,
+} from "./client";
 import styles from "../../pace-charts.module.css";
+
+type TargetBenchmarkCopy = {
+  distance: string;
+  targetRange: string;
+  note: string;
+};
+
+type TargetTrainingPaceCopy = {
+  zone: string;
+  pacePerMile: string;
+  pacePerKm: string;
+  purpose: string;
+};
+
+type TargetTipCopy = {
+  title: string;
+  body: string;
+  link?: { label: string; href: string };
+};
+
+type TargetFaqCopy = {
+  question: string;
+  answer: string;
+  link?: { label: string; href: string };
+};
+
+type TargetCopy = {
+  shortLabel: string;
+  breadcrumbLabel: string;
+  roundingNoteTitle: string;
+  roundingNoteBody: string;
+  metadata: {
+    title: string;
+    description: string;
+    keywords: string[];
+  };
+  h1: string;
+  subtitle: string;
+  benchmarks: TargetBenchmarkCopy[];
+  trainingPaces: TargetTrainingPaceCopy[];
+  tips: TargetTipCopy[];
+  faqs: TargetFaqCopy[];
+  siblingLabels: Partial<Record<MarathonTargetSlug, string>>;
+};
 
 export function generateStaticParams() {
   return MARATHON_TARGET_SLUGS.map((target) => ({
@@ -41,6 +90,11 @@ export async function generateMetadata({
   if (distance !== "marathon" || !isMarathonTargetSlug(target) || lang !== "en")
     return {};
   const cfg = MARATHON_TARGET_CONFIGS[target];
+  const t = await getTranslations({
+    locale: "en",
+    namespace: "marathonTargetPace",
+  });
+  const targetCopy = t.raw(`targets.${cfg.slug}`) as TargetCopy;
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
@@ -50,14 +104,14 @@ export async function generateMetadata({
   const seo = optimizeSeoText({
     locale: "en",
     context: "calculator",
-    title: cfg.metadata.title,
-    description: cfg.metadata.description,
+    title: targetCopy.metadata.title,
+    description: targetCopy.metadata.description,
   });
 
   return {
     title: seo.title,
     description: seo.description,
-    keywords: cfg.metadata.keywords,
+    keywords: targetCopy.metadata.keywords,
     robots: robotsForPublicPath(lang, routePath),
     alternates: {
       canonical: pageUrl,
@@ -94,6 +148,17 @@ export default async function MarathonTargetPacePage({
   }
 
   const cfg = MARATHON_TARGET_CONFIGS[target];
+  const t = await getTranslations({
+    locale: "en",
+    namespace: "marathonTargetPace",
+  });
+  const targetCopy = t.raw(`targets.${cfg.slug}`) as TargetCopy;
+  const clientUi: MarathonTargetClientUi = {
+    summary: t.raw("ui.summary") as MarathonTargetClientUi["summary"],
+    splits: t.raw("ui.splits") as MarathonTargetClientUi["splits"],
+    paceBand: t.raw("ui.paceBand") as MarathonTargetClientUi["paceBand"],
+  };
+  const vdotDisplay = `~${cfg.vdotApprox.toFixed(1)}`;
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
@@ -104,38 +169,43 @@ export default async function MarathonTargetPacePage({
     webPageSchema({
       id: schemaId(pageUrl, "webpage"),
       url: pageUrl,
-      name: cfg.h1,
-      description: cfg.metadata.description,
+      name: targetCopy.h1,
+      description: targetCopy.metadata.description,
       lang,
       primaryImageUrl: `${siteUrl}${cfg.quickChartPng}`,
     }),
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: "Home", item: `${siteUrl}/` },
-        { name: "Pace Charts", item: `${siteUrl}/pace-charts` },
+        { name: t("ui.breadcrumb.home"), item: `${siteUrl}/` },
         {
-          name: "Marathon Pace Chart",
+          name: t("ui.breadcrumb.paceCharts"),
+          item: `${siteUrl}/pace-charts`,
+        },
+        {
+          name: t("ui.breadcrumb.marathonPaceChart"),
           item: `${siteUrl}/pace-charts/marathon`,
         },
-        { name: cfg.breadcrumbLabel, item: pageUrl },
+        { name: targetCopy.breadcrumbLabel, item: pageUrl },
       ],
     }),
     webApplicationSchema({
       id: schemaId(pageUrl, "calculator"),
       url: pageUrl,
-      name: `${cfg.shortLabel} split chart and pace band generator`,
-      description: cfg.metadata.description,
+      name: t("ui.schema.appName", { shortLabel: targetCopy.shortLabel }),
+      description: targetCopy.metadata.description,
       applicationCategory: "SportsApplication",
       featureList: [
-        `Exact mile and kilometer splits for ${cfg.shortLabel}`,
-        "Even split, negative split, and GPS buffer pacing presets",
-        "Printable PNG and PDF race wristband exporter",
+        t("ui.schema.featureExactSplits", {
+          shortLabel: targetCopy.shortLabel,
+        }),
+        t("ui.schema.featureStrategies"),
+        t("ui.schema.featurePaceBand"),
       ],
     }),
     faqPageSchema({
       id: schemaId(pageUrl, "faq"),
-      mainEntity: cfg.faqs.map((item) => ({
+      mainEntity: targetCopy.faqs.map((item) => ({
         question: item.question,
         answer: item.answer,
       })),
@@ -143,15 +213,27 @@ export default async function MarathonTargetPacePage({
   ]);
 
   const relatedLinks: Array<readonly [string, string]> = [
-    ["/pace-charts/marathon", "Full Marathon Pace Chart (2:30 – 5:45)"],
-    ...cfg.siblingTargets.map(
-      (sib) => [`/pace-charts/marathon/${sib.slug}`, sib.label] as const,
-    ),
-    ["/vdot-calculator", "VDOT Training Pace Calculator"],
-    ["/race-time-predictor", "Race Time Predictor"],
-    ["/marathon-training-plan", "Marathon Training Plan"],
-    ["/running-pace-calculator", "Running Pace Calculator"],
-    ["/blog/what-to-eat-before-running", "What to Eat Before a Run"],
+    ["/pace-charts/marathon", t("ui.relatedSection.links.marathonChart")],
+    ...cfg.siblingSlugs.flatMap((sibSlug): Array<readonly [string, string]> => {
+      const label = targetCopy.siblingLabels[sibSlug];
+      return label
+        ? [[`/pace-charts/marathon/${sibSlug}`, label] as const]
+        : [];
+    }),
+    ["/vdot-calculator", t("ui.relatedSection.links.vdotCalculator")],
+    ["/race-time-predictor", t("ui.relatedSection.links.raceTimePredictor")],
+    [
+      "/marathon-training-plan",
+      t("ui.relatedSection.links.marathonTrainingPlan"),
+    ],
+    [
+      "/running-pace-calculator",
+      t("ui.relatedSection.links.runningPaceCalculator"),
+    ],
+    [
+      "/blog/what-to-eat-before-running",
+      t("ui.relatedSection.links.preRunFueling"),
+    ],
   ];
 
   return (
@@ -163,55 +245,76 @@ export default async function MarathonTargetPacePage({
       <div className={styles.shell}>
         <div className={styles.stack}>
           <header className={styles.header}>
-            <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-              <Link href="/">Home</Link>
+            <nav
+              aria-label={t("ui.breadcrumb.ariaLabel")}
+              className={styles.breadcrumb}
+            >
+              <Link href="/">{t("ui.breadcrumb.home")}</Link>
               <span aria-hidden>/</span>
-              <Link href="/pace-charts">Pace Charts</Link>
+              <Link href="/pace-charts">{t("ui.breadcrumb.paceCharts")}</Link>
               <span aria-hidden>/</span>
-              <Link href="/pace-charts/marathon">Marathon Pace Chart</Link>
+              <Link href="/pace-charts/marathon">
+                {t("ui.breadcrumb.marathonPaceChart")}
+              </Link>
               <span aria-hidden>/</span>
-              <span>{cfg.breadcrumbLabel}</span>
+              <span>{targetCopy.breadcrumbLabel}</span>
             </nav>
-            <h1 className={styles.heroTitle}>{cfg.h1}</h1>
-            <p className={styles.heroSubtitle}>{cfg.subtitle}</p>
+            <h1 className={styles.heroTitle}>{targetCopy.h1}</h1>
+            <p className={styles.heroSubtitle}>{targetCopy.subtitle}</p>
           </header>
 
-          <MarathonTargetClient config={cfg} />
+          <MarathonTargetClient
+            config={cfg}
+            targetCopy={{
+              shortLabel: targetCopy.shortLabel,
+              roundingNoteTitle: targetCopy.roundingNoteTitle,
+              roundingNoteBody: targetCopy.roundingNoteBody,
+            }}
+            ui={clientUi}
+          />
 
           <section id="readiness" className={styles.section}>
             <h2 className={styles.sectionTitle}>
-              Are You Ready for {cfg.shortLabel}? Equivalent Race Times &amp;
-              VDOT Training Paces
+              {t("ui.readiness.title", { shortLabel: targetCopy.shortLabel })}
             </h2>
             <p className={styles.sectionLead}>
-              Most runners who hit {cfg.shortLabel} show the following benchmark
-              race times and train near VDOT {cfg.vdotApprox}. Fine-tune your
-              exact zones with the{" "}
-              <Link href="/vdot-calculator">VDOT calculator</Link> or follow a
-              structured{" "}
-              <Link href="/marathon-training-plan">marathon training plan</Link>
-              .
+              {t("ui.readiness.leadBeforeVdot", {
+                shortLabel: targetCopy.shortLabel,
+                vdot: vdotDisplay,
+              })}
+              <Link href="/vdot-calculator">
+                {t("ui.readiness.vdotLinkLabel")}
+              </Link>
+              {t("ui.readiness.leadBetweenLinks")}
+              <Link href="/marathon-training-plan">
+                {t("ui.readiness.planLinkLabel")}
+              </Link>
+              {t("ui.readiness.leadAfterPlan")}
             </p>
 
             <div
               className={styles.tableWrap}
               role="region"
               tabIndex={0}
-              aria-label={`${cfg.shortLabel} equivalent race benchmarks`}
+              aria-label={t("ui.readiness.benchmarksRegionAria", {
+                shortLabel: targetCopy.shortLabel,
+              })}
             >
               <table className={styles.table}>
                 <caption className="sr-only">
-                  Equivalent race benchmarks for {cfg.shortLabel}
+                  {t("ui.readiness.benchmarksCaption", {
+                    shortLabel: targetCopy.shortLabel,
+                  })}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Race Distance</th>
-                    <th scope="col">Benchmark Range</th>
-                    <th scope="col">What It Signals</th>
+                    <th scope="col">{t("ui.readiness.colRaceDistance")}</th>
+                    <th scope="col">{t("ui.readiness.colBenchmarkRange")}</th>
+                    <th scope="col">{t("ui.readiness.colWhatItSignals")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {cfg.benchmarks.map((item) => (
+                  {targetCopy.benchmarks.map((item) => (
                     <tr key={item.distance}>
                       <th scope="row">{item.distance}</th>
                       <td>{item.targetRange}</td>
@@ -226,22 +329,27 @@ export default async function MarathonTargetPacePage({
               className={`${styles.tableWrap} mt-4`}
               role="region"
               tabIndex={0}
-              aria-label={`${cfg.shortLabel} VDOT training paces`}
+              aria-label={t("ui.readiness.trainingPacesRegionAria", {
+                shortLabel: targetCopy.shortLabel,
+              })}
             >
               <table className={styles.table}>
                 <caption className="sr-only">
-                  VDOT {cfg.vdotApprox} training paces for {cfg.shortLabel}
+                  {t("ui.readiness.trainingPacesCaption", {
+                    shortLabel: targetCopy.shortLabel,
+                    vdot: vdotDisplay,
+                  })}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Training Zone</th>
-                    <th scope="col">Pace / Mile</th>
-                    <th scope="col">Pace / KM</th>
-                    <th scope="col">Training Purpose</th>
+                    <th scope="col">{t("ui.readiness.colTrainingZone")}</th>
+                    <th scope="col">{t("ui.readiness.colPaceMile")}</th>
+                    <th scope="col">{t("ui.readiness.colPaceKm")}</th>
+                    <th scope="col">{t("ui.readiness.colTrainingPurpose")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {cfg.trainingPaces.map((item) => (
+                  {targetCopy.trainingPaces.map((item) => (
                     <tr key={item.zone}>
                       <th scope="row">{item.zone}</th>
                       <td>{item.pacePerMile}</td>
@@ -256,10 +364,12 @@ export default async function MarathonTargetPacePage({
 
           <section id="strategy" className={styles.section}>
             <h2 className={styles.sectionTitle}>
-              Race-Day Pacing Strategy for {cfg.shortLabel}
+              {t("ui.strategySection.title", {
+                shortLabel: targetCopy.shortLabel,
+              })}
             </h2>
             <div className="grid gap-4 md:grid-cols-3">
-              {cfg.tips.map((tip) => (
+              {targetCopy.tips.map((tip) => (
                 <div
                   key={tip.title}
                   className="rounded-surface border border-border bg-card p-5"
@@ -286,9 +396,11 @@ export default async function MarathonTargetPacePage({
           </section>
 
           <section id="faq" className={styles.section}>
-            <h2 className={styles.sectionTitle}>{cfg.shortLabel} Pace FAQ</h2>
+            <h2 className={styles.sectionTitle}>
+              {t("ui.faqSection.title", { shortLabel: targetCopy.shortLabel })}
+            </h2>
             <div className={styles.faqTwoCol}>
-              {cfg.faqs.map((item) => (
+              {targetCopy.faqs.map((item) => (
                 <ToolFaqItem
                   key={item.question}
                   question={
@@ -319,7 +431,9 @@ export default async function MarathonTargetPacePage({
           </section>
 
           <section id="related" className={styles.section}>
-            <h2 className={styles.sectionTitle}>Related Pace Tools &amp; Plans</h2>
+            <h2 className={styles.sectionTitle}>
+              {t("ui.relatedSection.title")}
+            </h2>
             <div className={styles.relatedGrid}>
               {relatedLinks.map(([href, label]) => (
                 <TrackedLink
