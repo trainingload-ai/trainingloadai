@@ -542,6 +542,7 @@ export class PlanCalendarDraftService {
         ) {
           const resolved = this.workoutDefinitionService.resolve(
             normalized.workout.definition,
+            { sportType: normalized.workout.sportType },
           );
           const before = draft.workouts[id] as
             | Record<string, unknown>
@@ -564,6 +565,8 @@ export class PlanCalendarDraftService {
             sportDefinitionCode: normalized.workout.sportDefinitionCode,
             name: normalized.workout.name,
             notes: normalized.workout.notes,
+            poolLength: normalized.workout.poolLength ?? null,
+            poolLengthUnit: normalized.workout.poolLengthUnit ?? null,
             text: resolved.text,
             structureKind: resolved.kind,
             dslVersion: resolved.version,

@@ -80,6 +80,7 @@ export default defineConfig({
       "src/components/coach-panel/CoachPanelProvider.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-calendar-flow.test.tsx",
       "src/components/plan/workout-time-field.test.tsx",
+      "src/components/plan/workout-expression-codec.test.ts",
       "src/components/plan/StructuredWorkoutBuilder.mobile.test.tsx",
       "src/components/plan/use-workout-detail-commands.test.tsx",
       "src/api/ai-data-consent.test.tsx",

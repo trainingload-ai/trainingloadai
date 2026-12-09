@@ -214,6 +214,59 @@ describe('WorkoutService workout step generation', () => {
     const service = createService();
 
     expect(() => service.parsePlanText(text)).toThrow(/only one target/i);
+    expect(() =>
+      service.parsePlanText(text, { sportType: 'RUN' }),
+    ).toThrow(/only one target/i);
+    expect(() =>
+      service.parsePlanText(text, { sportType: 'SWIM' }),
+    ).toThrow(/only one target/i);
+  });
+
+  it('allows CYCLING single-step primary power + secondary cadence and round-trips through stringify and step persistence', () => {
+    const service = createService();
+    const text = 'work 10m power 180-210W cadence 85-95rpm';
+    const blocks = service.parsePlanText(text, { sportType: 'CYCLING' });
+    expect(blocks).toHaveLength(1);
+    const step = (blocks[0] as any).steps[0];
+    expect(step.primaryTargetMeta).toMatchObject({
+      kind: 'POWER_CUSTOM',
+      value: 180,
+      valueHigh: 210,
+      unit: 'W',
+    });
+    expect(step.secondaryTarget).toMatchObject({
+      kind: 'CADENCE',
+      value: 85,
+      valueHigh: 95,
+      unit: 'rpm',
+    });
+    expect(service.stringifyPlan(blocks, { sportType: 'CYCLING' })).toBe(text);
+    const drafts = service.buildWorkoutPlanSteps(blocks);
+    const restored = service.buildPlanBlocksFromWorkoutSteps(
+      drafts as any,
+      'CYCLING',
+    );
+    expect((restored[0] as any).steps[0].secondaryTarget).toMatchObject({
+      kind: 'CADENCE',
+      value: 85,
+      valueHigh: 95,
+      unit: 'rpm',
+    });
+  });
+
+  it('parses and round-trips swim stroke tokens with distance and pace', () => {
+    const service = createService();
+    const text = 'work 100meters freestyle pace 1:55-2:05 100m';
+    const blocks = service.parsePlanText(text, { sportType: 'SWIM' });
+    const step = (blocks[0] as any).steps[0];
+    expect(step.swimMeta).toEqual({ stroke: 'FREESTYLE' });
+    expect(step.primaryTargetMeta).toMatchObject({
+      kind: 'SPEED',
+      value: 115,
+      valueHigh: 125,
+      unit: 'sec/100m',
+    });
+    expect(service.stringifyPlan(blocks, { sportType: 'SWIM' })).toBe(text);
   });
 
   it.each(['work power>250W cadence 90rpm', 'work hr<150bpm power 220W'])(

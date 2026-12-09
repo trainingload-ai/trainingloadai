@@ -13,7 +13,13 @@ import type { PlanSportType } from "@/api/plans";
 import { useHeartRateZones } from "@/api/use-heart-rate";
 import { usePowerZones } from "@/api/use-power";
 import { useResolvedPaceZones } from "@/api/use-pace";
-import { getExpressionSpeedUnitForSport } from "@/components/plan/workout-expression-codec";
+import {
+  METERS_PER_100_YARDS,
+  METERS_PER_MILE,
+  getDisplaySpeedUnitForSport,
+  type WorkoutExpressionSpeedUnit,
+} from "@/components/plan/workout-expression-codec";
+import { useStore } from "@/lib/store";
 import {
   createRepeatModule,
   createStepModule,
@@ -53,12 +59,23 @@ const isSupportedSportType = (
 const formatNumericZoneValue = (value: number, unit: string) =>
   `${Math.round(value)}${unit}`;
 
-const formatPaceZoneValue = (seconds: number, unit: string) => {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "-";
-  const total = Math.round(seconds);
+const formatPaceZoneValue = (value: number, unit: string) => {
+  if (!Number.isFinite(value) || value <= 0) return "-";
+  if (unit === "km/h" || unit === "mph") {
+    return `${Math.round(value * 10) / 10} ${unit}`;
+  }
+  const total = Math.round(value);
   const minutes = Math.floor(total / 60);
   const secs = String(total % 60).padStart(2, "0");
-  return `${minutes}:${secs}${unit === "sec/100m" ? "/100m" : "/km"}`;
+  const suffix =
+    unit === "sec/100yd"
+      ? "/100yd"
+      : unit === "sec/100m"
+        ? "/100m"
+        : unit === "sec/mi"
+          ? "/mi"
+          : "/km";
+  return `${minutes}:${secs}${suffix}`;
 };
 
 const mapResolvedZonesToOptions = (
@@ -105,6 +122,7 @@ export function useStructuredWorkoutBuilderModel({
   value,
   onChange,
 }: Args) {
+  const systemUnit = useStore((state) => state.systemUnit);
   const resolvedSportType = isSupportedSportType(sportType)
     ? (String(sportType) as SportType.RUN | SportType.CYCLING | SportType.SWIM)
     : undefined;
@@ -137,14 +155,51 @@ export function useStructuredWorkoutBuilderModel({
   );
 
   const paceZones = React.useMemo<ZoneOption[]>(() => {
-    const speedUnit = getExpressionSpeedUnitForSport(sportType);
+    const displayUnit: WorkoutExpressionSpeedUnit = getDisplaySpeedUnitForSport(
+      sportType,
+      systemUnit,
+    );
+    if (displayUnit === "km/h" || displayUnit === "mph") {
+      const factor = displayUnit === "mph" ? 3600 / METERS_PER_MILE : 3.6;
+      const converted = (paceZoneData?.zones ?? []).map((zone) => {
+        const rawMin = Number(zone.min);
+        const rawMax = Number(zone.max);
+        const speedA = rawMax > 0 ? factor / rawMax : NaN;
+        const speedB = rawMin > 0 ? factor / rawMin : NaN;
+        return {
+          ...zone,
+          min:
+            Number.isFinite(speedA) && Number.isFinite(speedB)
+              ? Math.min(speedA, speedB)
+              : speedA,
+          max:
+            Number.isFinite(speedA) && Number.isFinite(speedB)
+              ? Math.max(speedA, speedB)
+              : speedB,
+        };
+      });
+      return mapResolvedZonesToOptions(converted, {
+        unit: displayUnit,
+        zoneSystem: String(paceZoneData?.benchmark ?? "PACE"),
+        scale: 1,
+        formatValue: formatPaceZoneValue,
+      });
+    }
+    const scale =
+      displayUnit === "sec/100yd"
+        ? METERS_PER_100_YARDS
+        : displayUnit === "sec/100m"
+          ? 100
+          : displayUnit === "sec/mi"
+            ? METERS_PER_MILE
+            : 1000;
     return mapResolvedZonesToOptions(paceZoneData?.zones, {
-      unit: speedUnit,
+      unit: displayUnit,
       zoneSystem: String(paceZoneData?.benchmark ?? "PACE"),
-      scale: speedUnit === "sec/100m" ? 100 : 1000,
+      scale,
       formatValue: formatPaceZoneValue,
     });
-  }, [paceZoneData?.benchmark, paceZoneData?.zones, sportType]);
+  }, [paceZoneData?.benchmark, paceZoneData?.zones, sportType, systemUnit]);
 
   const handleDragEnd = React.useCallback(
     (event: DragEndEvent) => {

@@ -169,6 +169,28 @@ function mutableWorkoutLinks(workout: unknown): MutableActualLoadLink[] | null {
   return links as MutableActualLoadLink[];
 }
 
+function normalizeSwimPoolFields(
+  sportType: string,
+  poolLength?: number | null,
+  poolLengthUnit?: string | null,
+): { poolLength: number | null; poolLengthUnit: 'METER' | 'YARD' | null } {
+  if (sportType !== 'SWIM') {
+    return { poolLength: null, poolLengthUnit: null };
+  }
+  const len =
+    typeof poolLength === 'number' &&
+    Number.isFinite(poolLength) &&
+    poolLength > 0 &&
+    poolLength <= 1000
+      ? poolLength
+      : null;
+  if (len == null) {
+    return { poolLength: null, poolLengthUnit: null };
+  }
+  const unit = poolLengthUnit === 'YARD' ? 'YARD' : 'METER';
+  return { poolLength: len, poolLengthUnit: unit };
+}
+
 type PersistedWorkoutInput = PlanWorkoutInputDto & {
   id?: string;
 };
@@ -879,6 +901,7 @@ export class PlanWriteSupport {
           name: dto.name ?? null,
           text: definition.text,
           notes: dto.notes ?? null,
+          ...normalizeSwimPoolFields(sportType, dto.poolLength, dto.poolLengthUnit),
           structureKind: definition.kind,
           dslVersion: definition.version,
           status: 'PLANNED',
@@ -996,6 +1019,7 @@ export class PlanWriteSupport {
             ),
             name: dto.name ?? null,
             notes: dto.notes ?? null,
+            ...normalizeSwimPoolFields(sportType, dto.poolLength, dto.poolLengthUnit),
             text: definition.text,
             structureKind: definition.kind,
             dslVersion: definition.version,
@@ -1128,6 +1152,15 @@ export class PlanWriteSupport {
             name: dto.name ?? null,
             text: definition.text,
             notes: dto.notes ?? null,
+            ...normalizeSwimPoolFields(
+              normalizeSportFamily(
+                dto.sportType,
+                dto.sportDefinitionCode,
+                definition.kind,
+              ),
+              dto.poolLength,
+              dto.poolLengthUnit,
+            ),
             structureKind: definition.kind,
             dslVersion: definition.version,
             status: 'PLANNED',
@@ -1667,8 +1700,12 @@ export class PlanWriteSupport {
     structureKind?: string;
     blocks?: unknown;
     definition?: ParseWorkoutDefinitionDto;
+    sportType?: string | null;
   }): ResolvedWorkoutDefinition {
     try {
+      const resolveOpts = input.sportType
+        ? { sportType: input.sportType }
+        : undefined;
       if (input.definition) {
         const raw = input.definition;
         const definitionInput: WorkoutDefinitionInput =
@@ -1685,29 +1722,38 @@ export class PlanWriteSupport {
                 source: 'TEXT',
                 text: String(raw.text ?? ''),
               };
-        return this.workoutDefinitionService.resolve(definitionInput);
+        return this.workoutDefinitionService.resolve(
+          definitionInput,
+          resolveOpts,
+        );
       }
 
       const legacyBlocks = this.getLegacyBlocksInput(input.blocks);
       if (legacyBlocks) {
-        return this.workoutDefinitionService.resolve({
-          kind: 'ENDURANCE',
-          version: 1,
-          source: 'STRUCTURE',
-          structure: {
+        return this.workoutDefinitionService.resolve(
+          {
             kind: 'ENDURANCE',
             version: 1,
-            blocks: legacyBlocks as EndurancePlanBlock[],
+            source: 'STRUCTURE',
+            structure: {
+              kind: 'ENDURANCE',
+              version: 1,
+              blocks: legacyBlocks as EndurancePlanBlock[],
+            },
           },
-        });
+          resolveOpts,
+        );
       }
 
-      return this.workoutDefinitionService.resolve({
-        kind: (input.structureKind ?? 'ENDURANCE') as WorkoutStructure['kind'],
-        version: 1,
-        source: 'TEXT',
-        text: String(input.text ?? ''),
-      });
+      return this.workoutDefinitionService.resolve(
+        {
+          kind: (input.structureKind ?? 'ENDURANCE') as WorkoutStructure['kind'],
+          version: 1,
+          source: 'TEXT',
+          text: String(input.text ?? ''),
+        },
+        resolveOpts,
+      );
     } catch (error) {
       if (error instanceof WorkoutDefinitionValidationError) {
         throw new UnprocessableEntityException({
@@ -2394,6 +2440,11 @@ export class PlanWriteSupport {
       name: workout.name ?? null,
       text: definition.text,
       notes: workout.notes ?? null,
+      ...normalizeSwimPoolFields(
+        sportType,
+        workout.poolLength,
+        workout.poolLengthUnit,
+      ),
       structureKind: definition.kind,
       dslVersion: definition.version,
     };

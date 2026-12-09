@@ -236,6 +236,8 @@ export type PlanWorkout = {
   name?: string | null;
   text: string;
   notes?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
   sportType: PlanSportType;
   sportDefinitionCode?: string | null;
   structureKind: WorkoutStructureKind;
@@ -292,6 +294,8 @@ export type CreatePlanDto = {
     definition?: WorkoutDefinitionInput;
     notes?: string;
     name?: string;
+    poolLength?: number | null;
+    poolLengthUnit?: "METER" | "YARD" | null;
     plannedSessionRpe?: number;
     sportType: PlanSportType;
     sportDefinitionCode?: string | null;
@@ -313,6 +317,8 @@ export type UpdatePlanDto = {
     definition?: WorkoutDefinitionInput;
     notes?: string | null;
     name?: string | null;
+    poolLength?: number | null;
+    poolLengthUnit?: "METER" | "YARD" | null;
     sportType: PlanSportType;
     sportDefinitionCode?: string | null;
     blocks?: unknown[] | string | Record<string, unknown> | null;
@@ -330,6 +336,8 @@ export type UpdatePlanWorkoutDto = {
   definition?: WorkoutDefinitionInput;
   notes?: string | null;
   name?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
   sportType: PlanSportType;
   sportDefinitionCode?: string | null;
   reason?: string;
@@ -718,6 +726,8 @@ export type CreateScheduledWorkoutDto = {
   definition?: WorkoutDefinitionInput;
   name?: string | null;
   notes?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
   blocks?: unknown;
 };
 

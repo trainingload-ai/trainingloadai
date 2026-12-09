@@ -1,6 +1,7 @@
 import {
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Min,
@@ -59,6 +60,16 @@ export class UpdatePlanWorkoutDto {
   @IsOptional()
   @IsString()
   name?: string | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  poolLength?: number | null;
+
+  @IsOptional()
+  @IsIn(['METER', 'YARD'])
+  poolLengthUnit?: 'METER' | 'YARD' | null;
 
   @IsOptional()
   @IsString()

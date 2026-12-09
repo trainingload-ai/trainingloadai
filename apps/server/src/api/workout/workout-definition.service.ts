@@ -26,13 +26,16 @@ export class WorkoutDefinitionService {
 
   resolve(
     input: WorkoutDefinitionInput,
-    options: { tolerateStoredInvalid?: boolean } = {},
+    options: { tolerateStoredInvalid?: boolean; sportType?: string | null } = {},
   ): ResolvedWorkoutDefinition {
     const version = Number(input.version ?? 1);
     const codec = this.registry.get(input.kind, version);
+    const codecOptions = options.sportType
+      ? { sportType: options.sportType }
+      : undefined;
     const structure =
       input.source === 'TEXT'
-        ? codec.parseText(input.text, version)
+        ? codec.parseText(input.text, version, codecOptions)
         : input.structure;
 
     if (structure.kind !== input.kind || structure.version !== version) {
@@ -46,7 +49,7 @@ export class WorkoutDefinitionService {
       ]);
     }
 
-    const issues = codec.validate(structure, version);
+    const issues = codec.validate(structure, version, codecOptions);
     const errors = issues.filter((item) => item.severity === 'ERROR');
     if (errors.length && !options.tolerateStoredInvalid) {
       throw new WorkoutDefinitionValidationError(errors);
@@ -54,7 +57,7 @@ export class WorkoutDefinitionService {
     return {
       kind: input.kind,
       version,
-      text: codec.stringify(structure, version),
+      text: codec.stringify(structure, version, codecOptions),
       structure,
       summary: codec.summarize(structure),
       warnings: options.tolerateStoredInvalid

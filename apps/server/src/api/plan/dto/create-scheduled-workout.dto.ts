@@ -1,10 +1,12 @@
 import {
   IsIn,
+  IsNumber,
   IsOptional,
   IsInt,
   IsString,
   IsUUID,
   Matches,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -40,6 +42,16 @@ export class CreateScheduledWorkoutDto {
   @IsOptional()
   @IsString()
   notes?: string | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  poolLength?: number | null;
+
+  @IsOptional()
+  @IsIn(['METER', 'YARD'])
+  poolLengthUnit?: 'METER' | 'YARD' | null;
 
   @IsOptional()
   blocks?: unknown;

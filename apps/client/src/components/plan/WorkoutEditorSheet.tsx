@@ -80,6 +80,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { useStore } from "@/lib/store";
 import { useSidebarActionBarSpacing } from "@/hooks/use-sidebar-action-bar-spacing";
 
 export type PlanSportType = ApiPlanSportType;
@@ -95,6 +96,8 @@ export type WorkoutEditorPayload = {
   summary: WorkoutSummary;
   definition: WorkoutDefinitionInput;
   name?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
 };
 
 export type WorkoutEditorInitialValue = {
@@ -107,6 +110,8 @@ export type WorkoutEditorInitialValue = {
   structure?: WorkoutStructure | null;
   summary?: WorkoutSummary | null;
   name?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
 };
 
 type WorkoutEditorSheetProps = {
@@ -173,6 +178,7 @@ export function WorkoutEditorSheet({
 }: WorkoutEditorSheetProps) {
   const isMobile = useIsMobile();
   const isPc = usePcViewport();
+  const systemUnit = useStore((state) => state.systemUnit);
   const { actionBarRef, paddingBottom } = useSidebarActionBarSpacing();
   const mobilePlanLayout = useMobilePlanLayout && !inline;
   const panelLayout = inline && inlineLayout === "panel";
@@ -186,6 +192,10 @@ export function WorkoutEditorSheet({
   const [sportType, setSportType] = useState<PlanSportType>("RUN");
   const [sportDefinitionCode, setSportDefinitionCode] =
     useState("ROAD_RUNNING");
+  const [poolLength, setPoolLength] = useState<number | null>(null);
+  const [poolLengthUnit, setPoolLengthUnit] = useState<"METER" | "YARD">(
+    systemUnit === "imperial" ? "YARD" : "METER",
+  );
   const [error, setError] = useState<string | null>(null);
   const [parsedPlan, setParsedPlan] = useState<ParsedPlan | null>(null);
   const [structureKind, setStructureKind] =
@@ -272,6 +282,20 @@ export function WorkoutEditorSheet({
     );
     setWorkoutSummary(seed.summary ?? null);
     setSportType(nextSportType);
+    const defaultPoolUnit: "METER" | "YARD" =
+      systemUnit === "imperial" ? "YARD" : "METER";
+    setPoolLength(
+      nextSportType === "SWIM"
+        ? (typeof seed.poolLength === "number" && Number.isFinite(seed.poolLength)
+            ? seed.poolLength
+            : 25)
+        : null,
+    );
+    setPoolLengthUnit(
+      seed.poolLengthUnit === "YARD" || seed.poolLengthUnit === "METER"
+        ? seed.poolLengthUnit
+        : defaultPoolUnit,
+    );
     setSportDefinitionCode(
       seed.sportDefinitionCode ||
         (nextSportType === "CYCLING"
@@ -287,6 +311,7 @@ export function WorkoutEditorSheet({
     const seededStructure = structureModulesFromBlocks(
       seed.blocks || null,
       nextSportType,
+      systemUnit,
     );
     const useDefaultMobileStructure =
       mobilePlanLayout &&
@@ -297,7 +322,9 @@ export function WorkoutEditorSheet({
       ? createDefaultMobileEnduranceStructure()
       : seededStructure;
     const defaultMobilePlan = useDefaultMobileStructure
-      ? structureModulesToBlocks(nextStructure, nextSportType)
+      ? structureModulesToBlocks(nextStructure, nextSportType, undefined, {
+          systemUnit,
+        })
       : null;
 
     setStructure(nextStructure);
@@ -340,7 +367,7 @@ export function WorkoutEditorSheet({
           structure,
           sportType,
           zoneResolution,
-          { strict: true },
+          { strict: true, systemUnit },
         );
         input = {
           kind: "ENDURANCE",
@@ -408,10 +435,20 @@ export function WorkoutEditorSheet({
       setParsedPlan(nextParsedPlan);
       setWorkoutSummary(resolved.summary);
       if (resolved.structure.kind === "ENDURANCE") {
-        setStructure(structureModulesFromBlocks(nextParsedPlan, sportType));
+        setStructure(
+          structureModulesFromBlocks(nextParsedPlan, sportType, systemUnit),
+        );
       } else if (resolved.structure.kind === "STRENGTH") {
         setStrengthStructure(resolved.structure);
       }
+
+      const swimPoolPayload =
+        sportType === "SWIM"
+          ? {
+              poolLength: poolLength ?? 25,
+              poolLengthUnit,
+            }
+          : { poolLength: null, poolLengthUnit: null };
 
       await onSave({
         text: resolved.text,
@@ -429,6 +466,7 @@ export function WorkoutEditorSheet({
           structure: resolved.structure,
         },
         name: name.trim() || null,
+        ...swimPoolPayload,
       });
       onOpenChange(false);
     } catch (err) {
@@ -463,6 +501,10 @@ export function WorkoutEditorSheet({
     const nextStructureKind = getPlanningWorkoutStructureKind(definition);
     setSportDefinitionCode(code);
     setSportType(definition.family);
+    if (definition.family === "SWIM" && poolLength == null) {
+      setPoolLength(25);
+      setPoolLengthUnit(systemUnit === "imperial" ? "YARD" : "METER");
+    }
     if (nextStructureKind !== structureKind) {
       setStructureKind(nextStructureKind);
       setWorkoutSummary(null);
@@ -496,7 +538,7 @@ export function WorkoutEditorSheet({
     setStructureKind(nextKind);
     setWorkoutSummary(null);
     if (nextKind === "STRENGTH") {
-      setSportType("UNKNOWN");
+      setSportType("STRENGTH");
       setSportDefinitionCode("STRENGTH_TRAINING");
       setStrengthStructure(createDefaultStrengthWorkout());
       setParsedPlan(null);
@@ -505,7 +547,8 @@ export function WorkoutEditorSheet({
       return;
     }
 
-    const nextSportType = sportType === "UNKNOWN" ? "RUN" : sportType;
+    const nextSportType =
+      sportType === "UNKNOWN" || sportType === "STRENGTH" ? "RUN" : sportType;
     const nextStructure = createDefaultMobileEnduranceStructure();
     const nextPlan = structureModulesToBlocks(nextStructure, nextSportType);
     setSportType(nextSportType);
@@ -532,7 +575,11 @@ export function WorkoutEditorSheet({
             : "ROAD_RUNNING";
     setSportType(nextSportType);
     setSportDefinitionCode(nextCode);
-    setStructure(structureModulesFromBlocks(parsedPlan, nextSportType));
+    if (nextSportType === "SWIM" && poolLength == null) {
+      setPoolLength(25);
+      setPoolLengthUnit(systemUnit === "imperial" ? "YARD" : "METER");
+    }
+    setStructure(structureModulesFromBlocks(parsedPlan, nextSportType, systemUnit));
     if (parsedPlan) {
       setRaw(stringifyParsedPlan(parsedPlan, { sportType: nextSportType }));
     }
@@ -545,6 +592,7 @@ export function WorkoutEditorSheet({
       nextStructure,
       sportType,
       zoneResolution,
+      { systemUnit },
     );
     setParsedPlan(nextPlan);
     setRaw(
@@ -591,6 +639,19 @@ export function WorkoutEditorSheet({
         readOnly={readOnly}
         disabled={readOnly}
       />
+      {notes.length > 800 ? (
+        <div
+          className={cn(
+            "text-caption tabular-nums",
+            notes.length > 1024 ? "text-destructive" : "text-muted-foreground",
+          )}
+        >
+          {t("fields.notes.truncationHint", {
+            count: notes.length,
+            limit: 1024,
+          })}
+        </div>
+      ) : null}
     </div>
   );
   const legacyContent = (
@@ -668,6 +729,21 @@ export function WorkoutEditorSheet({
                   placeholder={t("fields.name.placeholder")}
                   disabled={readOnly}
                 />
+                {name.length > 160 ? (
+                  <div
+                    className={cn(
+                      "text-caption tabular-nums",
+                      name.length > 255
+                        ? "text-destructive"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {t("fields.name.truncationHint", {
+                      count: name.length,
+                      limit: 255,
+                    })}
+                  </div>
+                ) : null}
               </div>
             ) : null}
             <div className={cn("w-full space-y-1", !panelLayout && "pc:w-auto")}>
@@ -904,6 +980,12 @@ export function WorkoutEditorSheet({
                       value={structure}
                       sportType={sportType}
                       readOnly={readOnly}
+                      poolLength={poolLength}
+                      poolLengthUnit={poolLengthUnit}
+                      onPoolLengthChange={(next) => {
+                        setPoolLength(next.poolLength);
+                        setPoolLengthUnit(next.poolLengthUnit);
+                      }}
                       onChange={handleStructureChange}
                     />
                   ) : (
@@ -1060,6 +1142,12 @@ export function WorkoutEditorSheet({
                         value={structure}
                         sportType={sportType}
                         readOnly={readOnly}
+                        poolLength={poolLength}
+                        poolLengthUnit={poolLengthUnit}
+                        onPoolLengthChange={(next) => {
+                          setPoolLength(next.poolLength);
+                          setPoolLengthUnit(next.poolLengthUnit);
+                        }}
                         onChange={handleStructureChange}
                       />
                   </div>

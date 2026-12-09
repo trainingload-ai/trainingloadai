@@ -305,7 +305,12 @@
       "id": "0061_external_plan_sync_state_and_mapping_fields",
       "file": "0061_external_plan_sync_state_and_mapping_fields/migration.sql",
       "sha256": "3c7aa864aaea05f73d7391961b9d66b1e5c92847b8a5484b9502ad6e1923d019"
+    },
+    {
+      "id": "0062_plan_workout_pool_length",
+      "file": "0062_plan_workout_pool_length/migration.sql",
+      "sha256": "aebc9e4b270f87c3ffc52c3a75f3ed7c67eeada45d6c9347cc91497cc9f565fd"
     }
   ],
-  "schemaChecksum": "23e69656b0c0011757353cdeca585a7ad72e647faccb5e8a226441ade3b20070"
+  "schemaChecksum": "6f4a12cc9d381f789a3ec43ddaaba59eea19784598c093ed30b2f0833b2a2a6c"
 }

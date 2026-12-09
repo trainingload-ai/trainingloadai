@@ -12,12 +12,15 @@ import type {
 } from "@/api/workout";
 import { SportType } from "@/api/activities";
 import {
+  METERS_PER_YARD,
   averageExpressionSpeedAsKmh,
   convertDisplaySpeedToExpression,
   convertExpressionSpeedToDisplay,
   getDisplaySpeedUnitForSport,
   normalizeExpressionSpeedUnit,
+  type WorkoutExpressionSpeedUnit,
   type WorkoutExpressionSportType,
+  type WorkoutSystemUnit,
 } from "@/components/plan/workout-expression-codec";
 import {
   buildZoneBasisSnapshot,
@@ -275,15 +278,21 @@ export const createRepeatModule = (): WorkoutRepeatModule => ({
 const mapTargetMetaToDraft = (
   target: WorkoutStepTarget | null | undefined,
   sportType: WorkoutExpressionSportType,
+  systemUnit: WorkoutSystemUnit = "metric",
 ): WorkoutTargetDraft | null => {
-  // 后端 blocks 里的 speed 始终用表达式单位（跑步 sec/km、游泳 sec/100m），编辑器按运动类型转成展示单位。
+  // 后端 blocks 里的 speed 始终用表达式单位（跑步 sec/km、游泳 sec/100m），编辑器按运动类型与公英制转成展示单位。
   if (!target || target.kind === "NONE") return null;
 
   if (target.kind === "SPEED") {
-    const displayUnit = getDisplaySpeedUnitForSport(sportType);
+    const displayUnit = getDisplaySpeedUnitForSport(sportType, systemUnit);
     const low =
       typeof target.value === "number" && Number.isFinite(target.value)
-        ? convertExpressionSpeedToDisplay(target.value, sportType, displayUnit)
+        ? convertExpressionSpeedToDisplay(
+            target.value,
+            sportType,
+            displayUnit,
+            systemUnit,
+          )
         : undefined;
     const high =
       typeof target.valueHigh === "number" && Number.isFinite(target.valueHigh)
@@ -291,6 +300,7 @@ const mapTargetMetaToDraft = (
             target.valueHigh,
             sportType,
             displayUnit,
+            systemUnit,
           )
         : undefined;
 
@@ -372,6 +382,7 @@ const mapSwimMetaToDraft = (
 const extractTargets = (
   step: WorkRestStep,
   sportType: WorkoutExpressionSportType,
+  systemUnit: WorkoutSystemUnit = "metric",
 ): WorkoutTargetDraft[] => {
   // 优先使用结构化 targetMeta；兼容旧数据时再从 paceKmh/cadence/hr/power 字段反推 target。
   const targets: WorkoutTargetDraft[] = [];
@@ -379,6 +390,7 @@ const extractTargets = (
   const primaryFromMeta = mapTargetMetaToDraft(
     step.primaryTargetMeta,
     sportType,
+    systemUnit,
   );
   if (primaryFromMeta) {
     targets.push(primaryFromMeta);
@@ -389,13 +401,14 @@ const extractTargets = (
     typeof step.paceKmh === "number" &&
     step.paceKmh > 0
   ) {
-    const speedUnit = getDisplaySpeedUnitForSport(sportType);
+    const speedUnit = getDisplaySpeedUnitForSport(sportType, systemUnit);
     const speedValue = convertExpressionSpeedToDisplay(
       normalizeExpressionSpeedUnit(undefined, sportType) === "sec/100m"
         ? 360 / step.paceKmh
         : 3600 / step.paceKmh,
       sportType,
       speedUnit,
+      systemUnit,
     );
     targets.push({
       kind: "SPEED",
@@ -411,6 +424,7 @@ const extractTargets = (
       value: String(step.cadence),
       valueHigh: String(step.cadence),
       relation: "EQUAL",
+      unit: String(sportType) === SportType.RUN ? "spm" : "rpm",
     });
   }
   if (!primaryFromMeta && typeof step.heartRateBpm === "number") {
@@ -442,7 +456,16 @@ const extractTargets = (
     });
   }
 
-  return targets.slice(0, 1);
+  const secondaryFromMeta = mapTargetMetaToDraft(
+    step.secondaryTarget,
+    sportType,
+    systemUnit,
+  );
+  if (secondaryFromMeta && targets.length === 1) {
+    targets.push(secondaryFromMeta);
+  }
+
+  return targets.slice(0, 2);
 };
 
 const inferStepType = (
@@ -465,6 +488,8 @@ const assignTarget = (
   sportType: WorkoutExpressionSportType,
   zoneResolution: ZoneResolutionContext | null | undefined,
   strict = false,
+  isSecondary = false,
+  systemUnit: WorkoutSystemUnit = "metric",
 ) => {
   // 区间目标保留 zone provenance；当前 low/high 仅作为展示、估算和平台导出的兜底值。
   if (target.kind === "NONE") return;
@@ -476,12 +501,13 @@ const assignTarget = (
 
   if (target.kind === "SPEED") {
     const displayUnit =
-      (target.unit as "sec/km" | "sec/100m" | "km/h" | undefined) ||
-      getDisplaySpeedUnitForSport(sportType);
+      (target.unit as WorkoutExpressionSpeedUnit | undefined) ||
+      getDisplaySpeedUnitForSport(sportType, systemUnit);
     const convertedLow = convertDisplaySpeedToExpression(
       numericValue,
       sportType,
       displayUnit,
+      systemUnit,
     );
     const convertedHigh =
       typeof numericHighValue === "number"
@@ -489,6 +515,7 @@ const assignTarget = (
             numericHighValue,
             sportType,
             displayUnit,
+            systemUnit,
           )
         : undefined;
 
@@ -572,12 +599,20 @@ const assignTarget = (
     });
   }
 
+  const commitTargetMeta = (resolvedMeta: WorkoutStepTarget) => {
+    if (isSecondary) {
+      step.secondaryTarget = resolvedMeta;
+    } else {
+      step.primaryTargetMeta = resolvedMeta;
+    }
+  };
+
   if (
     typeof representativeValue !== "number" ||
     !Number.isFinite(representativeValue)
   ) {
     if (zoneReferenced && zoneType) {
-      step.primaryTargetMeta = meta;
+      commitTargetMeta(meta);
     } else {
       reportTargetAssignmentIssue(
         strict,
@@ -587,97 +622,106 @@ const assignTarget = (
     return;
   }
 
-  switch (target.kind) {
-    case "SPEED": {
-      if (representativeValue > 0) {
-        step.paceKmh = representativeValue;
+  if (!isSecondary) {
+    switch (target.kind) {
+      case "SPEED": {
+        if (representativeValue > 0) {
+          step.paceKmh = representativeValue;
+        }
+        break;
       }
-      break;
-    }
-    case "CADENCE":
-      step.cadence = representativeValue;
-      break;
-    case "HEART_RATE_ZONE": {
-      const u = `${target.unit ?? ""}`.toLowerCase();
-      if (u === "bpm") {
+      case "CADENCE":
+        step.cadence = representativeValue;
+        break;
+      case "HEART_RATE_ZONE": {
+        const u = `${target.unit ?? ""}`.toLowerCase();
+        if (u === "bpm") {
+          meta.unit = "bpm";
+          step.heartRateBpm = representativeValue;
+        } else if (u === "%") {
+          const resolved = resolveHrZonePercentToBpmRange(
+            numericValue,
+            numericHighValue,
+            zoneResolution,
+          );
+          if (!resolved) {
+            if (zoneReferenced && zoneType) {
+              commitTargetMeta(meta);
+            } else {
+              reportTargetAssignmentIssue(
+                strict,
+                "Heart rate zone target could not be resolved. Please check your heart rate zones and profile values.",
+              );
+            }
+            return;
+          }
+          step.heartRateBpm =
+            (resolved.low + (resolved.high ?? resolved.low)) / 2;
+        } else if (!zoneReferenced) {
+          reportTargetAssignmentIssue(
+            strict,
+            "Heart rate zone target is missing a zone reference.",
+          );
+          return;
+        }
+        break;
+      }
+      case "HEART_RATE_CUSTOM":
         meta.unit = "bpm";
         step.heartRateBpm = representativeValue;
-      } else if (u === "%") {
-        const resolved = resolveHrZonePercentToBpmRange(
-          numericValue,
-          numericHighValue,
-          zoneResolution,
-        );
-        if (!resolved) {
-          if (zoneReferenced && zoneType) {
-            step.primaryTargetMeta = meta;
-          } else {
-            reportTargetAssignmentIssue(
-              strict,
-              "Heart rate zone target could not be resolved. Please check your heart rate zones and profile values.",
-            );
+        break;
+      case "POWER_ZONE": {
+        const u = `${target.unit ?? ""}`.toLowerCase();
+        if (u === "w") {
+          meta.unit = "W";
+          step.powerWatts = representativeValue;
+        } else if (u === "%") {
+          const resolved = resolvePowerZonePercentToWattsRange(
+            numericValue,
+            numericHighValue,
+            zoneResolution,
+          );
+          if (!resolved) {
+            if (zoneReferenced && zoneType) {
+              commitTargetMeta(meta);
+            } else {
+              reportTargetAssignmentIssue(
+                strict,
+                "Power zone target could not be resolved. Please check your power zones and profile values.",
+              );
+            }
+            return;
           }
+          step.powerWatts = (resolved.low + (resolved.high ?? resolved.low)) / 2;
+        } else if (!zoneReferenced) {
+          reportTargetAssignmentIssue(
+            strict,
+            "Power zone target is missing a zone reference.",
+          );
           return;
         }
-        step.heartRateBpm =
-          (resolved.low + (resolved.high ?? resolved.low)) / 2;
-      } else if (!zoneReferenced) {
-        reportTargetAssignmentIssue(
-          strict,
-          "Heart rate zone target is missing a zone reference.",
-        );
-        return;
+        break;
       }
-      break;
-    }
-    case "HEART_RATE_CUSTOM":
-      meta.unit = "bpm";
-      step.heartRateBpm = representativeValue;
-      break;
-    case "POWER_ZONE": {
-      const u = `${target.unit ?? ""}`.toLowerCase();
-      if (u === "w") {
+      case "POWER_CUSTOM":
         meta.unit = "W";
         step.powerWatts = representativeValue;
-      } else if (u === "%") {
-        const resolved = resolvePowerZonePercentToWattsRange(
-          numericValue,
-          numericHighValue,
-          zoneResolution,
-        );
-        if (!resolved) {
-          if (zoneReferenced && zoneType) {
-            step.primaryTargetMeta = meta;
-          } else {
-            reportTargetAssignmentIssue(
-              strict,
-              "Power zone target could not be resolved. Please check your power zones and profile values.",
-            );
-          }
-          return;
-        }
-        step.powerWatts = (resolved.low + (resolved.high ?? resolved.low)) / 2;
-      } else if (!zoneReferenced) {
-        reportTargetAssignmentIssue(
-          strict,
-          "Power zone target is missing a zone reference.",
-        );
-        return;
-      }
-      break;
+        break;
     }
-    case "POWER_CUSTOM":
-      meta.unit = "W";
-      step.powerWatts = representativeValue;
-      break;
+  } else {
+    if (target.kind === "HEART_RATE_CUSTOM") meta.unit = "bpm";
+    if (target.kind === "POWER_CUSTOM") meta.unit = "W";
+    if (target.kind === "CADENCE" && !meta.unit) {
+      meta.unit = String(sportType) === SportType.RUN ? "spm" : "rpm";
+    }
   }
 
-  step.primaryTargetMeta = meta;
+  commitTargetMeta(meta);
 };
 
 export const structureModulesFromBlocks = (
   blocks: ParsedPlan | null | undefined,
   sportType: WorkoutExpressionSportType = "RUN",
+  systemUnit: WorkoutSystemUnit = "metric",
 ): WorkoutStructureModule[] => {
   // PlanBlock -> 编辑器模块：repeat 保留为一组模块，普通 block 展开成逐个可拖拽 step。
   if (!blocks?.length) return [];
@@ -691,7 +735,7 @@ export const structureModulesFromBlocks = (
         until: block.until,
         steps: block.children.flatMap((child) =>
           child.steps.map((step) => {
-            const targets = extractTargets(step, sportType);
+            const targets = extractTargets(step, sportType, systemUnit);
             return {
               id: createId(),
               kind: "STEP" as const,
@@ -707,7 +751,7 @@ export const structureModulesFromBlocks = (
     }
 
     return block.steps.map<WorkoutStepModule>((step) => {
-      const targets = extractTargets(step, sportType);
+      const targets = extractTargets(step, sportType, systemUnit);
       return {
         id: createId(),
         kind: "STEP" as const,
@@ -784,11 +828,12 @@ export const structureModulesToBlocks = (
   modules: WorkoutStructureModule[],
   sportType: WorkoutExpressionSportType = "RUN",
   zoneResolution?: ZoneResolutionContext | null,
-  options?: { strict?: boolean },
+  options?: { strict?: boolean; systemUnit?: WorkoutSystemUnit },
 ): ParsedPlan => {
   // 编辑器模块 -> PlanBlock：相邻同类型 step 会合并，减少生成的 DSL 行数。
   const blocks: ParsedPlan = [];
   const strict = Boolean(options?.strict);
+  const systemUnit: WorkoutSystemUnit = options?.systemUnit ?? "metric";
 
   for (const structureModule of modules) {
     if (structureModule.kind === "REPEAT") {
@@ -800,6 +845,7 @@ export const structureModulesToBlocks = (
           sportType,
           zoneResolution,
           strict,
+          systemUnit,
         );
         const last = children.at(-1);
         if (last && last.type === childType) {
@@ -826,6 +872,7 @@ export const structureModulesToBlocks = (
       sportType,
       zoneResolution,
       strict,
+      systemUnit,
     );
     const last = blocks.at(-1);
     if (last && last.type !== "repeat" && last.type === blockType) {
@@ -846,6 +893,7 @@ const stepToWorkRestStepForSport = (
   sportType: WorkoutExpressionSportType,
   zoneResolution?: ZoneResolutionContext | null,
   strict = false,
+  systemUnit: WorkoutSystemUnit = "metric",
 ) => {
   // 非时间型 duration 仍给一个占位 duration，真实语义放在 durationMeta 里。
   const normalizedDurationValue = normalizeDurationValue(
@@ -892,9 +940,59 @@ const stepToWorkRestStepForSport = (
   };
 
   if (!isThresholdDurationKind(module.durationKind)) {
-    assignTarget(step, module.primaryTarget, sportType, zoneResolution, strict);
+    assignTarget(
+      step,
+      module.primaryTarget,
+      sportType,
+      zoneResolution,
+      strict,
+      false,
+      systemUnit,
+    );
+    if (
+      String(sportType).toUpperCase() === SportType.CYCLING &&
+      module.primaryTarget.kind !== "NONE" &&
+      module.secondaryTarget.kind !== "NONE" &&
+      module.secondaryTarget.kind !== module.primaryTarget.kind
+    ) {
+      assignTarget(
+        step,
+        module.secondaryTarget,
+        sportType,
+        zoneResolution,
+        strict,
+        true,
+        systemUnit,
+      );
+    }
   }
   return step;
+};
+
+export const countExpandedWorkoutSteps = (
+  modules: WorkoutStructureModule[],
+): number =>
+  modules.reduce((sum, item) => {
+    if (item.kind === "REPEAT") {
+      const count = Math.max(1, Math.floor(Number(item.count) || 1));
+      return sum + item.steps.length * count;
+    }
+    return sum + 1;
+  }, 0);
+
+export const isSwimDistanceMultipleOfPool = (
+  distanceKm: number,
+  poolLength: number | null | undefined,
+  poolLengthUnit: "METER" | "YARD" = "METER",
+): boolean => {
+  if (!Number.isFinite(distanceKm) || distanceKm <= 0) return false;
+  if (!poolLength || !Number.isFinite(poolLength) || poolLength <= 0) return true;
+  const meters = distanceKm * 1000;
+  const poolMeters =
+    poolLength * (poolLengthUnit === "YARD" ? METERS_PER_YARD : 1);
+  if (poolMeters <= 0) return true;
+  const laps = meters / poolMeters;
+  return Math.abs(laps - Math.round(laps)) < 1e-3;
 };
 
 export const getTargetOptionsForSport = (

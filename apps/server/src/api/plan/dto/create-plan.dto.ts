@@ -61,6 +61,16 @@ export class PlanWorkoutInputDto {
   name?: string;
 
   @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  poolLength?: number | null;
+
+  @IsOptional()
+  @IsIn(['METER', 'YARD'])
+  poolLengthUnit?: 'METER' | 'YARD' | null;
+
+  @IsOptional()
   blocks?: unknown;
 }
 

@@ -2205,6 +2205,8 @@ export class PlanStartService {
         sportDefinitionCode: edit.workout?.sportDefinitionCode ?? stored?.sportDefinitionCode,
         name: edit.workout ? edit.workout.name ?? undefined : stored?.name ?? undefined,
         notes: edit.workout ? edit.workout.notes ?? undefined : stored?.notes ?? undefined,
+        poolLength: edit.workout ? edit.workout.poolLength ?? undefined : stored?.poolLength ?? undefined,
+        poolLengthUnit: edit.workout ? edit.workout.poolLengthUnit ?? undefined : stored?.poolLengthUnit ?? undefined,
         plannedSessionRpe: edit.plannedSessionRpe ?? stored?.plannedSessionRpe ?? undefined,
         definition: edit.workout
           ? edit.workout.definition as PlanStartWorkoutDraft['definition']
@@ -2215,8 +2217,15 @@ export class PlanStartService {
         (workout.sportDefinitionCode ?? null) === (stored.sportDefinitionCode ?? null) &&
         (workout.name ?? null) === (stored.name ?? null) &&
         (workout.notes ?? null) === (stored.notes ?? null) &&
+        (workout.poolLength ?? null) === (stored.poolLength ?? null) &&
+        (workout.poolLengthUnit ?? null) === (stored.poolLengthUnit ?? null) &&
         (workout.plannedSessionRpe ?? null) === (stored.plannedSessionRpe ?? null) &&
-        workoutStructureKey(this.definitions.resolve(workout.definition!).structure, this.workout) ===
+        workoutStructureKey(
+          this.definitions.resolve(workout.definition!, {
+            sportType: workout.sportType,
+          }).structure,
+          this.workout,
+        ) ===
           workoutStructureKey(stored.structure, this.workout)) {
         restoredDates.push(date);
         continue;
@@ -2899,6 +2908,8 @@ export class PlanStartService {
             sportDefinitionCode: w.sportDefinitionCode,
             name: w.name ?? undefined,
             notes: w.notes ?? undefined,
+            poolLength: w.poolLength ?? undefined,
+            poolLengthUnit: w.poolLengthUnit ?? undefined,
             plannedSessionRpe: w.plannedSessionRpe ?? undefined,
             definition: {
               kind: w.structureKind,
@@ -3374,6 +3385,7 @@ export class PlanStartService {
                 source: 'TEXT',
                 text: w.text ?? '',
               },
+              { sportType: w.sportType },
             );
             const plannedSessionRpe =
               w.plannedSessionRpe ??
@@ -4125,7 +4137,9 @@ export class PlanStartService {
           (w) => w.id === candidate.sourceWorkoutId,
         )!;
         const draft = candidate.workout;
-        const resolved = this.definitions.resolve(draft.definition!);
+        const resolved = this.definitions.resolve(draft.definition!, {
+          sportType: draft.sportType,
+        });
         if (
           prior.weekIndex === draft.weekIndex &&
           prior.dayIndex === draft.dayIndex &&
@@ -4263,6 +4277,7 @@ export class PlanStartService {
       if (!expectedSport) fail('Start workout sport readback failed');
       const expectedDefinition = this.definitions.resolve(
         c.workout.definition!,
+        { sportType: c.workout.sportType },
       );
       if (
         workoutStructureKey(actual.structure, this.workout) !==

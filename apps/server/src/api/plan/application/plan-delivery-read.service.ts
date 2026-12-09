@@ -17,6 +17,8 @@ export type PlanDeliverySnapshot = {
   sportType: string;
   sportDefinitionCode: string | null;
   scheduledDate: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: 'METER' | 'YARD' | null;
   structure: WorkoutStructure;
   /** Canonical athlete-facing prescription generated from the same resolved IR. */
   text?: string;
@@ -96,12 +98,15 @@ export class PlanDeliveryReadService {
                 row.sportType,
               ),
             };
-    const resolved = this.definitions.resolve({
-      kind: structure.kind,
-      version: 1,
-      source: 'STRUCTURE',
-      structure,
-    });
+    const resolved = this.definitions.resolve(
+      {
+        kind: structure.kind,
+        version: 1,
+        source: 'STRUCTURE',
+        structure,
+      },
+      { sportType: row.sportType },
+    );
     const data = {
       id: row.id,
       revision: row.revision,
@@ -111,6 +116,15 @@ export class PlanDeliveryReadService {
       sportType: row.sportType,
       sportDefinitionCode: row.sportDefinitionCode,
       scheduledDate: row.scheduledDate?.toISOString().slice(0, 10) ?? null,
+      ...(typeof row.poolLength === 'number' && Number.isFinite(row.poolLength)
+        ? {
+            poolLength: row.poolLength,
+            poolLengthUnit:
+              row.poolLengthUnit === 'YARD'
+                ? ('YARD' as const)
+                : ('METER' as const),
+          }
+        : {}),
       structure: resolved.structure,
       text: resolved.text,
     };

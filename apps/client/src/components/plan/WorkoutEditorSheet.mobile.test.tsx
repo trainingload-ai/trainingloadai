@@ -1,6 +1,27 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkoutEditorSheet } from "./WorkoutEditorSheet";
+
+const parseWorkoutDefinitionMock = vi.hoisted(() =>
+  vi.fn(async () => ({
+    kind: "ENDURANCE" as const,
+    text: "work 30m",
+    structure: {
+      kind: "ENDURANCE" as const,
+      version: 1 as const,
+      blocks: [{ type: "work" as const, steps: [{ duration: 1800 }] }],
+    },
+    summary: { totalDurationSeconds: 1800 },
+  })),
+);
+
+vi.mock("@/api/workout", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/workout")>();
+  return {
+    ...actual,
+    parseWorkoutDefinition: parseWorkoutDefinitionMock,
+  };
+});
 
 const viewport = vi.hoisted(() => ({ pc: false }));
 beforeEach(() => { viewport.pc = false; });
@@ -207,5 +228,67 @@ describe("WorkoutEditorSheet mobile plan layout", () => {
       "true",
     );
     expect(screen.getByTestId("mobile-workout-dsl-editor")).toBeVisible();
+  });
+
+  it("shows Garmin truncation hints for overlong titles and notes on desktop layout", () => {
+    viewport.pc = true;
+    const longTitle = "跑".repeat(260);
+    const longNotes = "备".repeat(1050);
+    render(
+      <WorkoutEditorSheet
+        open
+        onOpenChange={vi.fn()}
+        onSave={vi.fn()}
+        title="Edit workout"
+        showNameField
+        mobilePlanLayout
+        initialValue={{
+          text: "work 30m",
+          name: longTitle,
+          notes: longNotes,
+          sportType: "RUN",
+          structureKind: "ENDURANCE",
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(/WorkoutEditor\.fields\.name\.truncationHint/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/WorkoutEditor\.fields\.notes\.truncationHint/),
+    ).toBeInTheDocument();
+  });
+
+  it("allows saving with an empty or whitespace-only title and normalizes name to null", async () => {
+    viewport.pc = true;
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <WorkoutEditorSheet
+        open
+        onOpenChange={vi.fn()}
+        onSave={onSave}
+        title="Edit workout"
+        showNameField
+        mobilePlanLayout
+        initialValue={{
+          text: "work 30m",
+          name: "   ",
+          notes: "",
+          sportType: "RUN",
+          structureKind: "ENDURANCE",
+        }}
+      />,
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "WorkoutEditor.buttons.saveDraft" })[0]!,
+    );
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: null,
+          sportType: "RUN",
+        }),
+      );
+    });
   });
 });

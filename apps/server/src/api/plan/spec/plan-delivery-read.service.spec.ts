@@ -118,4 +118,32 @@ describe('provider-neutral reviewed plan snapshot', () => {
       initial?.checksum,
     );
   });
+
+  it('includes swim poolLength and poolLengthUnit in the snapshot and checksum', async () => {
+    const f = fixture();
+    f.row.sportType = 'SWIM';
+    f.row.poolLength = 25;
+    f.row.poolLengthUnit = 'METER';
+    const first = await f.service.snapshot('owner', 'workout');
+    expect(first?.poolLength).toBe(25);
+    expect(first?.poolLengthUnit).toBe('METER');
+
+    f.row.poolLength = 50;
+    const second = await f.service.snapshot('owner', 'workout');
+    expect(second?.poolLength).toBe(50);
+    expect(second?.checksum).not.toBe(first?.checksum);
+  });
+
+  it('falls back safely when stored workout name is blank or whitespace-only', async () => {
+    const f = fixture();
+    f.row.name = '   ';
+    f.row.sportDefinitionCode = 'ROAD_RUNNING';
+    const withCode = await f.service.snapshot('owner', 'workout');
+    expect(withCode?.name).toBe('ROAD_RUNNING');
+
+    f.row.name = '';
+    f.row.sportDefinitionCode = null;
+    const withSport = await f.service.snapshot('owner', 'workout');
+    expect(withSport?.name).toBe('RUN');
+  });
 });

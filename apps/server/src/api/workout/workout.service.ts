@@ -1467,7 +1467,12 @@ export class WorkoutService {
    * - 支持 repeat：`repeat 4 { ... }`，推荐多行写法；兼容 `repeat 4 { work 30s, recovery 1m }`
    * - 每个 step 只能有一个 FIT target
    */
-  parsePlanText(text: string): PlanBlock[] {
+  parsePlanText(
+    text: string,
+    options?: { sportType?: WorkoutExpressionSportType },
+  ): PlanBlock[] {
+    const allowSecondaryTarget =
+      String(options?.sportType ?? '').toUpperCase() === 'CYCLING';
     // DSL 解析器兼容旧版冒号写法和新版 stepType/repeat/多 target 写法。
     try {
       const expandInlineRepeatLines = (rawText: string): string => {
@@ -1792,9 +1797,16 @@ export class WorkoutService {
         step: Partial<WorkRestStep>,
         target: NonNullable<WorkRestStep['primaryTargetMeta']>,
       ) => {
-        // FIT workout step 只有一个 target_type；DSL 新写法一行只允许一个 target。
         if (!step.primaryTargetMeta || step.primaryTargetMeta.kind === 'NONE') {
           step.primaryTargetMeta = target;
+          return;
+        }
+        if (
+          allowSecondaryTarget &&
+          (!step.secondaryTarget || step.secondaryTarget.kind === 'NONE') &&
+          step.primaryTargetMeta.kind !== target.kind
+        ) {
+          step.secondaryTarget = target;
           return;
         }
         throw new BusinessException({
@@ -2037,6 +2049,30 @@ export class WorkoutService {
               i += 2;
               continue;
             }
+          }
+
+          const SWIM_STROKE_TOKENS: Record<
+            string,
+            NonNullable<WorkRestStep['swimMeta']>['stroke']
+          > = {
+            freestyle: 'FREESTYLE',
+            free: 'FREESTYLE',
+            breaststroke: 'BREASTSTROKE',
+            breast: 'BREASTSTROKE',
+            backstroke: 'BACKSTROKE',
+            back: 'BACKSTROKE',
+            butterfly: 'BUTTERFLY',
+            fly: 'BUTTERFLY',
+            medley: 'MEDLEY',
+            im: 'MEDLEY',
+          };
+          if (SWIM_STROKE_TOKENS[lower]) {
+            step.swimMeta = {
+              ...step.swimMeta,
+              stroke: SWIM_STROKE_TOKENS[lower],
+            };
+            i += 1;
+            continue;
           }
 
           if (!valueToken) {
@@ -2570,7 +2606,11 @@ export class WorkoutService {
     const formatStepTargets = (step: WorkRestStep): string[] => {
       const tokens: string[] = [];
 
-      const targetMetas = [step.primaryTargetMeta].filter(
+      if (step.swimMeta?.stroke) {
+        tokens.push(step.swimMeta.stroke.toLowerCase());
+      }
+
+      const targetMetas = [step.primaryTargetMeta, step.secondaryTarget].filter(
         (target): target is NonNullable<WorkRestStep['primaryTargetMeta']> =>
           Boolean(target) && target?.kind !== 'NONE',
       );

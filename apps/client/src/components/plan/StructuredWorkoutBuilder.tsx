@@ -49,8 +49,10 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  countExpandedWorkoutSteps,
   createEmptyTarget,
   createStepModule,
+  isSwimDistanceMultipleOfPool,
   type SwimEquipmentType,
   type SwimStrokeKind,
   type SwimTrainingType,
@@ -62,6 +64,14 @@ import {
   type WorkoutTargetRelation,
   type WorkoutModuleStepType,
 } from "@/components/plan/plan-workout-builder-model";
+import {
+  METERS_PER_MILE,
+  METERS_PER_YARD,
+  getDisplaySpeedUnitForSport,
+  getDistanceDisplayUnitForSport,
+  type WorkoutSystemUnit,
+} from "@/components/plan/workout-expression-codec";
+import { useStore } from "@/lib/store";
 import {
   type ZoneOption,
   useStructuredWorkoutBuilderModel,
@@ -78,6 +88,12 @@ type StructuredWorkoutBuilderProps = {
   readOnly?: boolean;
   bottomInset?: number;
   compact?: boolean;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
+  onPoolLengthChange?: (next: {
+    poolLength: number | null;
+    poolLengthUnit: "METER" | "YARD";
+  }) => void;
 };
 
 const STEP_TYPE_OPTIONS: WorkoutModuleStepType[] = [
@@ -133,6 +149,12 @@ const isRunSport = (sportType: BuilderSportType) =>
 const isSwimSport = (sportType: BuilderSportType) =>
   String(sportType) === SportType.SWIM;
 
+const isCyclingSport = (sportType: BuilderSportType) =>
+  String(sportType) === SportType.CYCLING;
+
+const KM_PER_MILE = METERS_PER_MILE / 1000;
+const GARMIN_MAX_STEPS = 100;
+
 function MobileStepTypeIcon({ stepType }: { stepType: WorkoutModuleStepType }) {
   const Icon =
     stepType === "WARMUP"
@@ -147,10 +169,22 @@ function MobileStepTypeIcon({ stepType }: { stepType: WorkoutModuleStepType }) {
   return <Icon className="size-[17px]" />;
 }
 
-type TargetFamily = "NONE" | "HEART_RATE" | "POWER" | "PACE" | "UNSUPPORTED";
+type TargetFamily =
+  | "NONE"
+  | "HEART_RATE"
+  | "POWER"
+  | "PACE"
+  | "CADENCE"
+  | "UNSUPPORTED";
 type TargetSource = "BASE" | "ZONE";
 
-const TARGET_FAMILIES: TargetFamily[] = ["NONE", "HEART_RATE", "POWER", "PACE"];
+const TARGET_FAMILIES: TargetFamily[] = [
+  "NONE",
+  "HEART_RATE",
+  "POWER",
+  "PACE",
+  "CADENCE",
+];
 
 const TARGET_RELATIONS: WorkoutTargetRelation[] = [
   "EQUAL",
@@ -171,6 +205,7 @@ const getTargetFamily = (target: WorkoutTargetDraft): TargetFamily => {
     return "POWER";
   }
   if (target.kind === "SPEED") return "PACE";
+  if (target.kind === "CADENCE") return "CADENCE";
   return "UNSUPPORTED";
 };
 
@@ -361,6 +396,8 @@ function SortableShell({
 const TargetFields = React.memo(function TargetFields({
   label,
   sportType,
+  systemUnit = "metric",
+  excludeFamily,
   readOnly,
   compact = false,
   heartRateZones,
@@ -372,6 +409,8 @@ const TargetFields = React.memo(function TargetFields({
 }: {
   label: string;
   sportType: BuilderSportType;
+  systemUnit?: WorkoutSystemUnit;
+  excludeFamily?: TargetFamily;
   readOnly?: boolean;
   compact?: boolean;
   heartRateZones: ZoneOption[];
@@ -384,8 +423,16 @@ const TargetFields = React.memo(function TargetFields({
   const mobile = useIsMobile();
   const compactControlStyle = compact ? WORKOUT_CONTROL_STYLE : undefined;
   const family = getTargetFamily(target);
-  const source = getTargetSource(target);
+  const source = family === "CADENCE" ? "BASE" : getTargetSource(target);
   const relation = source === "ZONE" ? "RANGE" : inferTargetRelation(target);
+  const availableFamilies = React.useMemo(() => {
+    const base = isSwimSport(sportType)
+      ? (["NONE", "PACE"] as TargetFamily[])
+      : TARGET_FAMILIES;
+    return excludeFamily && excludeFamily !== "NONE"
+      ? base.filter((item) => item !== excludeFamily)
+      : base;
+  }, [sportType, excludeFamily]);
   const zoneOptions =
     family === "HEART_RATE"
       ? heartRateZones
@@ -403,10 +450,11 @@ const TargetFields = React.memo(function TargetFields({
   const getCustomUnit = (targetFamily: TargetFamily) => {
     if (targetFamily === "HEART_RATE") return "bpm";
     if (targetFamily === "POWER") return "W";
+    if (targetFamily === "CADENCE") {
+      return isRunSport(sportType) ? "spm" : "rpm";
+    }
     if (targetFamily === "PACE") {
-      if (isSwimSport(sportType)) return "sec/100m";
-      if (isRunSport(sportType)) return "sec/km";
-      return "km/h";
+      return getDisplaySpeedUnitForSport(sportType, systemUnit);
     }
     return undefined;
   };
@@ -418,6 +466,20 @@ const TargetFields = React.memo(function TargetFields({
   ): WorkoutTargetDraft => {
     if (targetFamily === "NONE" || targetFamily === "UNSUPPORTED") {
       return createEmptyTarget();
+    }
+
+    if (targetFamily === "CADENCE") {
+      return {
+        kind: "CADENCE",
+        value: "",
+        valueHigh: "",
+        relation: "EQUAL",
+        zoneIndex: "",
+        zoneLabel: "",
+        zoneSystem: "",
+        zoneSource: "",
+        unit: getCustomUnit("CADENCE"),
+      };
     }
 
     if (targetSource === "ZONE") {
@@ -612,6 +674,15 @@ const TargetFields = React.memo(function TargetFields({
         ? Number(value)
         : undefined;
 
+    const displaySpeedUnit = getDisplaySpeedUnitForSport(sportType, systemUnit);
+    const paceSuffix =
+      displaySpeedUnit === "sec/100yd"
+        ? "/100yd"
+        : displaySpeedUnit === "sec/100m"
+          ? "/100m"
+          : displaySpeedUnit === "sec/mi"
+            ? "/mi"
+            : "/km";
     if (mobile && (isSwimSport(sportType) || isRunSport(sportType))) {
       return (
         <StrengthPlanNumberField
@@ -623,7 +694,7 @@ const TargetFields = React.memo(function TargetFields({
           min={1}
           max={Number.MAX_SAFE_INTEGER}
           kind="seconds"
-          unit={isSwimSport(sportType) ? "/100m" : "/km"}
+          unit={paceSuffix}
           formatValue={(value) => formatPickerTime(value, false)}
           value={numericValue}
           onChange={(next) =>
@@ -638,12 +709,12 @@ const TargetFields = React.memo(function TargetFields({
         <WorkoutTimeField compact={compact} value={numericValue}
           onChange={(next) => updateCustomValue(side, next == null ? "" : String(next))}
           disabled={readOnly}
-          label={`${t("fields.targetValue")} (${isSwimSport(sportType) ? "min/100m" : "min/km"}) · ${placeholder}`}
+          label={`${t("fields.targetValue")} (min${paceSuffix}) · ${placeholder}`}
         />
       );
     }
 
-    return renderNumericField(side, placeholder, "km/h");
+    return renderNumericField(side, placeholder, displaySpeedUnit);
   };
 
   const renderValueField = () => {
@@ -746,9 +817,16 @@ const TargetFields = React.memo(function TargetFields({
   const valueColumnClassName = stacksTargetValueOnMobile
     ? "min-w-0 space-y-2 py-2 pc:space-y-1 pc:py-0"
     : TARGET_FIELD_ROW_CLASS_NAME;
+  const displaySpeedUnit = getDisplaySpeedUnitForSport(sportType, systemUnit);
   const targetUnit = source === "ZONE" || !hasTargetDetails ? undefined
     : family === "PACE" && (isRunSport(sportType) || isSwimSport(sportType))
-      ? isSwimSport(sportType) ? "min/100m" : "min/km"
+      ? displaySpeedUnit === "sec/100yd"
+        ? "min/100yd"
+        : displaySpeedUnit === "sec/100m"
+          ? "min/100m"
+          : displaySpeedUnit === "sec/mi"
+            ? "min/mi"
+            : "min/km"
       : getCustomUnit(family);
   const targetTypeWidth = getCompactSelectWidth([
     t("fields.targetType"),
@@ -828,9 +906,15 @@ const TargetFields = React.memo(function TargetFields({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {TARGET_FAMILIES.map((option) => (
+                {availableFamilies.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {t(`targetTypes.${option}`)}
+                    {option === "CADENCE"
+                      ? t(
+                          isRunSport(sportType)
+                            ? "targets.RUN_CADENCE"
+                            : "targets.CYCLING_CADENCE",
+                        )
+                      : t(`targetTypes.${option}`)}
                   </SelectItem>
                 ))}
                 {family === "UNSUPPORTED" ? (
@@ -842,7 +926,7 @@ const TargetFields = React.memo(function TargetFields({
             </Select>
           </div>
 
-          {hasTargetDetails ? (
+          {hasTargetDetails && family !== "CADENCE" ? (
             <div className={cn(TARGET_FIELD_ROW_CLASS_NAME, "min-w-0 pc:w-[var(--target-source-width)]")}>
               <div className={TARGET_FIELD_LABEL_CLASS_NAME}>
                 {t("fields.targetSource")}
@@ -944,6 +1028,9 @@ const StepCard = React.memo(function StepCard({
   readOnly,
   compact = false,
   sportType,
+  systemUnit = "metric",
+  poolLength,
+  poolLengthUnit = "METER",
   heartRateZones,
   powerZones,
   paceZones,
@@ -956,6 +1043,9 @@ const StepCard = React.memo(function StepCard({
   readOnly?: boolean;
   compact?: boolean;
   sportType: BuilderSportType;
+  systemUnit?: WorkoutSystemUnit;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD";
   heartRateZones: ZoneOption[];
   powerZones: ZoneOption[];
   paceZones: ZoneOption[];
@@ -972,17 +1062,55 @@ const StepCard = React.memo(function StepCard({
     (next: WorkoutStepModule) => onChange(module.id, next),
     [module.id, onChange],
   );
+  const distanceDisplayUnit = getDistanceDisplayUnitForSport(
+    sportType,
+    systemUnit,
+  );
+  const toDisplayDistance = (stored: number) => {
+    if (!Number.isFinite(stored)) return stored;
+    if (isSwimSport(sportType)) {
+      return systemUnit === "imperial"
+        ? Math.round(stored / METERS_PER_YARD)
+        : stored;
+    }
+    return systemUnit === "imperial"
+      ? Math.round((stored / KM_PER_MILE) * 1000) / 1000
+      : stored;
+  };
+  const fromDisplayDistance = (displayVal: number) => {
+    if (!Number.isFinite(displayVal)) return displayVal;
+    if (isSwimSport(sportType)) {
+      return systemUnit === "imperial"
+        ? Math.round(displayVal * METERS_PER_YARD * 1000) / 1000
+        : displayVal;
+    }
+    return systemUnit === "imperial"
+      ? Math.round(displayVal * KM_PER_MILE * 10000) / 10000
+      : displayVal;
+  };
+  const swimPoolDistanceMismatch =
+    isSwimSport(sportType) &&
+    module.stepType !== "REST" &&
+    module.stepType !== "RECOVERY" &&
+    module.durationKind === "DISTANCE" &&
+    Boolean(poolLength) &&
+    !isSwimDistanceMultipleOfPool(
+      module.duration >= 10 ? module.duration / 1000 : module.duration,
+      poolLength,
+      poolLengthUnit,
+    );
+
   const mobileDuration =
     module.durationKind === "TIME"
       ? `${Math.max(1, Math.round(module.duration / 60))} min`
       : module.durationKind === "DISTANCE"
-        ? `${module.duration} ${isSwimSport(sportType) ? "m" : "km"}`
+        ? `${toDisplayDistance(module.duration)} ${distanceDisplayUnit}`
         : module.durationKind === "OPEN"
           ? pageT(`durationKinds.${module.durationKind}`)
           : String(module.duration);
 
   const durationUnit = module.durationKind === "TIME" ? "h:mm:ss"
-    : module.durationKind === "DISTANCE" ? isSwimSport(sportType) ? "m" : "km"
+    : module.durationKind === "DISTANCE" ? distanceDisplayUnit
       : module.durationKind === "CALORIES" ? "kJ"
         : module.durationKind.startsWith("POWER") ? "W"
           : module.durationKind.startsWith("CADENCE") ? "rpm"
@@ -1008,9 +1136,7 @@ const StepCard = React.memo(function StepCard({
     if (mobile && module.durationKind !== "OPEN") {
       const distance = module.durationKind === "DISTANCE";
       const unit = distance
-        ? isSwimSport(sportType)
-          ? "m"
-          : "km"
+        ? distanceDisplayUnit
         : module.durationKind === "CALORIES"
           ? "kJ"
           : module.durationKind.startsWith("POWER")
@@ -1018,6 +1144,9 @@ const StepCard = React.memo(function StepCard({
             : module.durationKind.startsWith("CADENCE")
               ? "rpm"
               : "bpm";
+      const displayVal = distance
+        ? toDisplayDistance(module.duration)
+        : module.duration;
       return (
         <StrengthPlanNumberField
           mobile
@@ -1035,8 +1164,8 @@ const StepCard = React.memo(function StepCard({
           unit={unit}
           value={
             distance && isSwimSport(sportType)
-              ? module.duration / 1000
-              : module.duration
+              ? displayVal / 1000
+              : displayVal
           }
           min={distance ? 0.001 : getDurationMinimumValue(module.durationKind)}
           formatValue={
@@ -1051,8 +1180,10 @@ const StepCard = React.memo(function StepCard({
               duration:
                 next == null
                   ? getDurationMinimumValue(module.durationKind)
-                  : distance && isSwimSport(sportType)
-                    ? next * 1000
+                  : distance
+                    ? fromDisplayDistance(
+                        isSwimSport(sportType) ? next * 1000 : next,
+                      )
                     : next,
             })
           }
@@ -1065,18 +1196,19 @@ const StepCard = React.memo(function StepCard({
         <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
           <InputGroupInput
             type="number"
-            min={minimumValue}
+            min={isSwimSport(sportType) ? minimumValue : 0.01}
             step={isSwimSport(sportType) ? 1 : 0.1}
-            value={module.duration}
-            onChange={(event) =>
+            value={toDisplayDistance(module.duration)}
+            onChange={(event) => {
+              const raw = parseNumberWithMinimum(
+                event.target.value,
+                isSwimSport(sportType) ? minimumValue : 0.01,
+              );
               emitChange({
                 ...module,
-                duration: parseNumberWithMinimum(
-                  event.target.value,
-                  minimumValue,
-                ),
-              })
-            }
+                duration: fromDisplayDistance(raw),
+              });
+            }}
             disabled={readOnly}
             aria-label={pageT("fields.durationValue")}
           />
@@ -1388,11 +1520,21 @@ const StepCard = React.memo(function StepCard({
           </div>
         ) : null}
 
+        {swimPoolDistanceMismatch && poolLength ? (
+          <div role="alert" className="text-caption text-destructive">
+            {pageT("swim.poolMultipleWarning", {
+              poolLength,
+              unit: poolLengthUnit === "YARD" ? "yd" : "m",
+            })}
+          </div>
+        ) : null}
+
         {showTargetFields && isSwimSport(sportType) ? (
           <TargetFields
             compact={compact}
             label={pageT("fields.swimIntensityTarget")}
             sportType={sportType}
+            systemUnit={systemUnit}
             readOnly={readOnly}
             target={module.primaryTarget}
             t={pageT}
@@ -1402,18 +1544,49 @@ const StepCard = React.memo(function StepCard({
             onChange={(next) => emitChange({ ...module, primaryTarget: next })}
           />
         ) : showTargetFields ? (
-          <TargetFields
-            compact={compact}
-            label={pageT("fields.primaryTarget")}
-            sportType={sportType}
-            readOnly={readOnly}
-            target={module.primaryTarget}
-            t={pageT}
-            heartRateZones={heartRateZones}
-            powerZones={powerZones}
-            paceZones={paceZones}
-            onChange={(next) => emitChange({ ...module, primaryTarget: next })}
-          />
+          <div className="space-y-2">
+            <TargetFields
+              compact={compact}
+              label={pageT("fields.primaryTarget")}
+              sportType={sportType}
+              systemUnit={systemUnit}
+              readOnly={readOnly}
+              target={module.primaryTarget}
+              t={pageT}
+              heartRateZones={heartRateZones}
+              powerZones={powerZones}
+              paceZones={paceZones}
+              onChange={(next) =>
+                emitChange({
+                  ...module,
+                  primaryTarget: next,
+                  secondaryTarget:
+                    next.kind === "NONE" ||
+                    getTargetFamily(next) === getTargetFamily(module.secondaryTarget)
+                      ? createEmptyTarget()
+                      : module.secondaryTarget,
+                })
+              }
+            />
+            {isCyclingSport(sportType) && module.primaryTarget.kind !== "NONE" ? (
+              <TargetFields
+                compact={compact}
+                label={pageT("fields.secondaryTarget")}
+                sportType={sportType}
+                systemUnit={systemUnit}
+                excludeFamily={getTargetFamily(module.primaryTarget)}
+                readOnly={readOnly}
+                target={module.secondaryTarget}
+                t={pageT}
+                heartRateZones={heartRateZones}
+                powerZones={powerZones}
+                paceZones={paceZones}
+                onChange={(next) =>
+                  emitChange({ ...module, secondaryTarget: next })
+                }
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
     </div>
@@ -1429,6 +1602,9 @@ const RepeatCard = React.memo(function RepeatCard({
   readOnly,
   compact = false,
   sportType,
+  systemUnit = "metric",
+  poolLength,
+  poolLengthUnit = "METER",
   heartRateZones,
   powerZones,
   paceZones,
@@ -1441,6 +1617,9 @@ const RepeatCard = React.memo(function RepeatCard({
   readOnly?: boolean;
   compact?: boolean;
   sportType: BuilderSportType;
+  systemUnit?: WorkoutSystemUnit;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD";
   heartRateZones: ZoneOption[];
   powerZones: ZoneOption[];
   paceZones: ZoneOption[];
@@ -1639,6 +1818,9 @@ const RepeatCard = React.memo(function RepeatCard({
                     module={step}
                     readOnly={readOnly}
                     sportType={sportType}
+                    systemUnit={systemUnit}
+                    poolLength={poolLength}
+                    poolLengthUnit={poolLengthUnit}
                     heartRateZones={heartRateZones}
                     powerZones={powerZones}
                     paceZones={paceZones}
@@ -1662,9 +1844,28 @@ export function StructuredWorkoutBuilder({
   readOnly = false,
   bottomInset = 0,
   compact = false,
+  poolLength,
+  poolLengthUnit,
+  onPoolLengthChange,
 }: StructuredWorkoutBuilderProps) {
   const t = useTranslations("PlanCreatePage");
   const tMobile = useTranslations("WorkoutEditor.mobile");
+  const systemUnit = useStore((state) => state.systemUnit);
+  const resolvedPoolUnit: "METER" | "YARD" =
+    poolLengthUnit === "YARD" || poolLengthUnit === "METER"
+      ? poolLengthUnit
+      : systemUnit === "imperial"
+        ? "YARD"
+        : "METER";
+  const resolvedPoolLength =
+    typeof poolLength === "number" && Number.isFinite(poolLength) && poolLength > 0
+      ? poolLength
+      : 25;
+  const expandedStepCount = React.useMemo(
+    () => countExpandedWorkoutSteps(value),
+    [value],
+  );
+  const stepLimitExceeded = expandedStepCount > GARMIN_MAX_STEPS;
   const {
     sensors,
     heartRateZones,
@@ -1687,7 +1888,89 @@ export function StructuredWorkoutBuilder({
         {tMobile("manualBuilderHint")}
       </p>
 
-      <div data-slot="workout-builder-toolbar" className="hidden shrink-0 flex-wrap gap-2 pc:flex">
+      {isSwimSport(sportType) && onPoolLengthChange ? (
+        <div
+          data-slot="swim-pool-length-bar"
+          className="flex flex-wrap items-center gap-2 rounded-control border border-border bg-surface px-3 py-2"
+        >
+          <span className="text-caption font-medium text-muted-foreground">
+            {t("swim.poolLengthLabel")}
+          </span>
+          {(
+            [
+              { length: 25, unit: "METER" as const, label: "25m" },
+              { length: 50, unit: "METER" as const, label: "50m" },
+              { length: 25, unit: "YARD" as const, label: "25yd" },
+            ] as const
+          ).map((preset) => {
+            const active =
+              resolvedPoolLength === preset.length &&
+              resolvedPoolUnit === preset.unit;
+            return (
+              <Button
+                key={preset.label}
+                type="button"
+                size="touch-xs"
+                variant={active ? "secondary" : "outline"}
+                disabled={readOnly}
+                onClick={() =>
+                  onPoolLengthChange({
+                    poolLength: preset.length,
+                    poolLengthUnit: preset.unit,
+                  })
+                }
+              >
+                {preset.label}
+              </Button>
+            );
+          })}
+          <div className="flex items-center gap-1.5">
+            <Input
+              type="number"
+              min={10}
+              max={1000}
+              step={1}
+              value={resolvedPoolLength}
+              disabled={readOnly}
+              aria-label={t("swim.poolLengthCustom")}
+              onChange={(event) => {
+                const parsed = Number(event.target.value);
+                if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 1000) {
+                  onPoolLengthChange({
+                    poolLength: parsed,
+                    poolLengthUnit: resolvedPoolUnit,
+                  });
+                }
+              }}
+              className="h-8 w-20 rounded-control bg-card text-body tabular-nums"
+            />
+            <Select
+              value={resolvedPoolUnit}
+              disabled={readOnly}
+              onValueChange={(unit: "METER" | "YARD") =>
+                onPoolLengthChange({
+                  poolLength: resolvedPoolLength,
+                  poolLengthUnit: unit,
+                })
+              }
+            >
+              <SelectTrigger
+                size="sm"
+                className="h-8 w-16 rounded-control bg-card text-caption"
+                aria-label={t("swim.poolLengthUnit")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="METER">m</SelectItem>
+                <SelectItem value="YARD">yd</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      ) : null}
+
+      <div data-slot="workout-builder-toolbar" className="hidden shrink-0 flex-wrap items-center gap-2 pc:flex">
         <Button
           type="button"
           size="touch-xs"
@@ -1710,7 +1993,33 @@ export function StructuredWorkoutBuilder({
           <Repeat2 className="mr-1 h-3.5 w-3.5" />
           {t("buttons.addRepeat")}
         </Button>
+        <span
+          data-slot="workout-step-counter"
+          className={cn(
+            "ml-auto text-caption tabular-nums",
+            stepLimitExceeded
+              ? "font-medium text-destructive"
+              : "text-muted-foreground",
+          )}
+        >
+          {t("states.expandedStepCount", {
+            count: expandedStepCount,
+            max: GARMIN_MAX_STEPS,
+          })}
+        </span>
       </div>
+
+      {stepLimitExceeded ? (
+        <div
+          role="alert"
+          className="rounded-control border border-destructive/30 bg-destructive/5 px-3 py-2 text-caption font-medium text-destructive"
+        >
+          {t("states.stepLimitWarning", {
+            count: expandedStepCount,
+            max: GARMIN_MAX_STEPS,
+          })}
+        </div>
+      ) : null}
 
       {value.length === 0 ? (
         <div className="min-h-0 pc:flex-1">
@@ -1734,13 +2043,16 @@ export function StructuredWorkoutBuilder({
                   <SortableShell key={module.id} id={module.id}>
                     {module.kind === "STEP" ? (
                       <StepCard
-                    compact={compact}
+                        compact={compact}
                         mobileTitle={tMobile("stepLabel", {
                           number: moduleIndex + 1,
                         })}
                         module={module}
                         readOnly={readOnly}
                         sportType={sportType}
+                        systemUnit={systemUnit}
+                        poolLength={isSwimSport(sportType) ? resolvedPoolLength : null}
+                        poolLengthUnit={resolvedPoolUnit}
                         heartRateZones={heartRateZones}
                         powerZones={powerZones}
                         paceZones={paceZones}
@@ -1756,6 +2068,9 @@ export function StructuredWorkoutBuilder({
                         module={module}
                         readOnly={readOnly}
                         sportType={sportType}
+                        systemUnit={systemUnit}
+                        poolLength={isSwimSport(sportType) ? resolvedPoolLength : null}
+                        poolLengthUnit={resolvedPoolUnit}
                         heartRateZones={heartRateZones}
                         powerZones={powerZones}
                         paceZones={paceZones}

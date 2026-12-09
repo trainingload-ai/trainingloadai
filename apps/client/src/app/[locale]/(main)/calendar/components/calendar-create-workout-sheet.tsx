@@ -56,6 +56,8 @@ export function CalendarCreateWorkoutSheet({
       text: payload.text,
       notes: payload.notes || null,
       name: payload.name ?? null,
+      poolLength: payload.poolLength ?? null,
+      poolLengthUnit: payload.poolLengthUnit ?? null,
       blocks: payload.blocks,
       definition: payload.definition,
     });

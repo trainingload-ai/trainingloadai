@@ -5651,6 +5651,8 @@ model PlanWorkout {
   dslVersion             Int                  @default(1) @map("dsl_version")
   plannedDurationSeconds Int?                 @map("planned_duration_seconds")
   plannedSessionRpe      Float?               @map("planned_session_rpe")
+  poolLength             Float?               @map("pool_length")
+  poolLengthUnit         String?              @map("pool_length_unit")
   revision               Int                  @default(1)
 
   status      PlanWorkoutStatus @default(PLANNED)

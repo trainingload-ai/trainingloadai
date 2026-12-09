@@ -42,6 +42,8 @@ export function PlanDetailWorkoutEditor({
         text: payload.text,
         notes: payload.notes,
         name: payload.name ?? null,
+        poolLength: payload.poolLength ?? null,
+        poolLengthUnit: payload.poolLengthUnit ?? null,
         sportType: payload.sportType,
         sportDefinitionCode: payload.sportDefinitionCode,
         definition: payload.definition,
@@ -76,6 +78,8 @@ export function PlanDetailWorkoutEditor({
         text: workout.text || "",
         notes: workout.notes || "",
         name: workout.name || "",
+        poolLength: workout.poolLength ?? null,
+        poolLengthUnit: workout.poolLengthUnit ?? null,
         sportType: workout.sportType || "RUN",
         sportDefinitionCode: workout.sportDefinitionCode,
         blocks: Array.isArray(workout.blocks)

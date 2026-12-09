@@ -60,6 +60,8 @@ export type PlanWorkoutRowLike = {
   estimatedLoadComputedAt?: Date | null;
   plannedDurationSeconds?: number | null;
   plannedSessionRpe?: number | null;
+  poolLength?: number | null;
+  poolLengthUnit?: string | null;
   steps?: unknown;
   strengthExercises?: unknown;
   links?: PlanWorkoutLinkRow[];
@@ -222,7 +224,7 @@ export function normalizePlanWorkoutRow(
       source: 'STRUCTURE',
       structure,
     },
-    { tolerateStoredInvalid: true },
+    { tolerateStoredInvalid: true, sportType: row.sportType },
   );
   const text =
     typeof row.text === 'string' && row.text.trim().length > 0
@@ -250,6 +252,14 @@ export function normalizePlanWorkoutRow(
     notes: row.notes ?? null,
     plannedSessionRpe:
       typeof row.plannedSessionRpe === 'number' ? row.plannedSessionRpe : null,
+    poolLength:
+      typeof row.poolLength === 'number' && Number.isFinite(row.poolLength)
+        ? row.poolLength
+        : null,
+    poolLengthUnit:
+      row.poolLengthUnit === 'METER' || row.poolLengthUnit === 'YARD'
+        ? (row.poolLengthUnit as 'METER' | 'YARD')
+        : null,
     structureKind,
     dslVersion,
     structure: resolved.structure,
