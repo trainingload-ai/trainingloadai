@@ -698,7 +698,6 @@ export class PlanStartService {
       : null;
     const planId = session.planStartPlanId ?? branch?.context.planId;
     if (!planId) {
-      await acquireHashtextAdvisoryXactLock(tx, userId);
       const pending = await tx.planProposalPreview.findMany({
         where: {
           userId,
@@ -708,6 +707,8 @@ export class PlanStartService {
         },
         select: { sourcePlanId: true },
       });
+      if (pending.length === 0) return;
+      await acquireHashtextAdvisoryXactLock(tx, userId);
       for (const id of new Set(pending.map((p) => p.sourcePlanId)))
         await this.invalidate(userId, id, tx, { sid });
       return;

@@ -29,6 +29,8 @@ import { PlanLifecycleService } from '@/api/plan/application/plan-lifecycle.serv
 import type { CreatePlanDto } from '@/api/plan/dto/create-plan.dto';
 import type { WorkoutDefinitionInput } from '@shared/workout-structure';
 import { PrismaService } from '@/prisma/prisma.service';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import type { CreatePlanTemplatePreviewDto } from './dto/create-plan-template-preview.dto';
 import { RunningPlanCapabilityService } from './running-plan-capability.service';
 import { PlanTemplatePreviewRepository } from './persistence/plan-template-preview.repository';
@@ -441,71 +443,103 @@ export class PlanTemplateService {
         reused: true,
       };
     }
-    return this.prisma.$transaction(async (tx) => {
-      const row = await this.previews.findFirst({
-        where: { tokenHash: hash, userId },
-      }, tx);
-      this.assertPreviewMatches(row, template);
-      if (row.createdPlanId) {
-        return {
-          ...(await this.plans.getPlanDetail(userId, row.createdPlanId, tx)),
-          reused: true,
-        };
-      }
-      if (row.expiresAt.getTime() <= Date.now())
-        throw new GoneException('Plan template preview has expired');
-
-      const claimedAt = new Date();
-      const claimed = await this.previews.updateMany({
-        where: {
-          id: row.id,
-          consumedAt: null,
-          createdPlanId: null,
-          expiresAt: { gt: claimedAt },
-        },
-        data: { consumedAt: claimedAt },
-      }, tx);
-      if (claimed.count !== 1) {
-        const current = await this.previews.findUnique({
-          where: { id: row.id },
-        }, tx);
-        if (current?.createdPlanId) {
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+        await lockFitnessUser(tx, userId);
+        const row = await this.previews.findFirst(
+          {
+            where: { tokenHash: hash, userId },
+          },
+          tx,
+        );
+        this.assertPreviewMatches(row, template);
+        if (row.createdPlanId) {
           return {
-            ...(await this.plans.getPlanDetail(
-              userId,
-              current.createdPlanId,
-              tx,
-            )),
-            reused: true,
+            ...(await this.plans.getPlanDetail(userId, row.createdPlanId, tx)),
+            reused: true as const,
           };
         }
-        throw new GoneException('Plan template preview is no longer available');
-      }
+        if (row.expiresAt.getTime() <= Date.now())
+          throw new GoneException('Plan template preview has expired');
 
-      const payload = row.payload as unknown as PlanTemplatePlanDraft;
-      const normalizedInput = row.normalizedInput as { startDate?: string };
-      const appended = await this.plans.appendWorkoutsToPrimaryPlan(
-        userId,
-        {
-          startDate: normalizedInput?.startDate,
-          workouts: payload.workouts as unknown as CreatePlanDto['workouts'],
-          source: 'template',
-          title: payload.title,
-          goal: payload.goal,
-          meta: {
-            source: 'manual',
-            action: 'plan_template_import',
+        const claimedAt = new Date();
+        const claimed = await this.previews.updateMany(
+          {
+            where: {
+              id: row.id,
+              consumedAt: null,
+              createdPlanId: null,
+              expiresAt: { gt: claimedAt },
+            },
+            data: { consumedAt: claimedAt },
           },
-        },
-        { tx },
+          tx,
+        );
+        if (claimed.count !== 1) {
+          const current = await this.previews.findUnique(
+            {
+              where: { id: row.id },
+            },
+            tx,
+          );
+          if (current?.createdPlanId) {
+            return {
+              ...(await this.plans.getPlanDetail(
+                userId,
+                current.createdPlanId,
+                tx,
+              )),
+              reused: true as const,
+            };
+          }
+          throw new GoneException(
+            'Plan template preview is no longer available',
+          );
+        }
+
+        const payload = row.payload as unknown as PlanTemplatePlanDraft;
+        const normalizedInput = row.normalizedInput as { startDate?: string };
+        const appended = await this.plans.appendWorkoutsToPrimaryPlan(
+          userId,
+          {
+            startDate: normalizedInput?.startDate,
+            workouts: payload.workouts as unknown as CreatePlanDto['workouts'],
+            source: 'template',
+            title: payload.title,
+            goal: payload.goal,
+            meta: {
+              source: 'manual',
+              action: 'plan_template_import',
+            },
+          },
+          { tx },
+        );
+        const planId = appended.plan.id;
+        await this.previews.update(
+          {
+            where: { id: row.id },
+            data: { createdPlanId: planId },
+          },
+          tx,
+        );
+        return { ...appended, reused: false as const };
+      },
+      { timeout: 60_000 },
+    );
+    if (
+      !result.reused &&
+      'workoutIds' in result &&
+      result.workoutIds.length > 0
+    ) {
+      await this.plans.notifyWorkoutsChanged?.(
+        userId,
+        'plan_append_template',
+        result.workoutIds,
+        result.plan.id,
       );
-      const planId = appended.plan.id;
-      await this.previews.update({
-        where: { id: row.id },
-        data: { createdPlanId: planId },
-      }, tx);
-      return { ...appended, reused: false };
-    });
+    }
+    return result;
   }
 
   private requiredTemplate(slug: string) {

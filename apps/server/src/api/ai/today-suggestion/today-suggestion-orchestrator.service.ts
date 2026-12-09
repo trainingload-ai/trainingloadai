@@ -238,10 +238,39 @@ export class TodaySuggestionOrchestratorService {
     ) {
       if (trace.attempts.length > 0) trace.date = projection.date;
       if (keyContextTimezone(cached.keyContext) !== projection.timezone) {
-        await this.prisma.aiTodaySuggestion.update({
-          where: { id: cached.id },
-          data: { keyContext: keyContext(projection) },
-        });
+        const updateTimezone = async (
+          db: Pick<PrismaService, 'aiTodaySuggestion'> & {
+            $executeRawUnsafe?: (...args: unknown[]) => Promise<unknown>;
+            $queryRawUnsafe?: (...args: unknown[]) => Promise<unknown>;
+          },
+        ) => {
+          await acquireHashtextAdvisoryXactLock(
+            db,
+            `today-advice:${args.userId}:${args.locale}:${projection.date}`,
+          );
+          if (typeof db.aiTodaySuggestion.updateMany === 'function') {
+            await db.aiTodaySuggestion.updateMany({
+              where: {
+                id: cached.id,
+                generationToken: cached.generationToken,
+              },
+              data: { keyContext: keyContext(projection) },
+            });
+          } else {
+            await db.aiTodaySuggestion.update({
+              where: { id: cached.id },
+              data: { keyContext: keyContext(projection) },
+            });
+          }
+        };
+        if (typeof this.prisma.$transaction === 'function') {
+          await this.prisma.$transaction((tx) => updateTimezone(tx));
+        } else {
+          await this.prisma.aiTodaySuggestion.update({
+            where: { id: cached.id },
+            data: { keyContext: keyContext(projection) },
+          });
+        }
       }
       await this.engagement.rollover({
         userId: args.userId,

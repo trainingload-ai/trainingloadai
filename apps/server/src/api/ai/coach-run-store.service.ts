@@ -1548,19 +1548,13 @@ export class CoachRunStore {
     return { accepted: result.count === 1, attemptId };
   }
 
-  /** A provider can settle an already-started write after abort/lease expiry.
-   * Reconcile the receipt, never revive the attempt or grant permission to replay. */
+  /** Log plan validation rejections without writing to the retired table. */
   async recordPlanValidationRejection(handle: CoachRunHandle, event: PlanValidationRejection) {
     const { attemptId } = handle.projector.run;
-    const { toolCallId, ...payload } = event;
-    try {
-      await this.prisma.coachPlanValidationRejection.createMany({
-        data: [{ attemptId, toolCallId, payload: json(payload) }],
-        skipDuplicates: true,
-      });
-    } catch {
-      this.logger.error(`Could not persist plan validation rejection attempt=${attemptId} toolCall=${toolCallId} code=${event.code}`);
-    }
+    const { toolCallId } = event;
+    this.logger.warn(
+      `Plan validation rejected attempt=${attemptId} toolCall=${toolCallId} code=${event.code}`,
+    );
   }
 
   async recordLateOutcome(handle: CoachRunHandle, event: CoachActivityEvent) {

@@ -706,57 +706,109 @@ export class PersonalConnectionService {
       return this.corosCredential(observed, force, rejectedToken);
     }
 
-    // Garmin's Personal API key exchange retains its existing retry and authorization behavior.
-    return this.prisma.$transaction(
-      async (tx) => {
-        const [lock] = await tx.$queryRaw<Array<{ locked: boolean }>>`
-        SELECT pg_try_advisory_xact_lock(hashtextextended(${`personal-token:${connectionId}`}, 0)) AS locked
-      `;
-        if (!lock.locked)
-          throw new PersonalProviderError('PROVIDER_BUSY', 5000, 409);
-        const connection = this.requireActiveConnection(
-          await this.providerConnections.model(tx).findUnique({
-            where: { id: connectionId },
-          }),
-        );
-        let credential = JSON.parse(
-          this.vault.decrypt(connection.credentialCiphertext),
-        ) as GarminCredential;
+    // Garmin's Personal API key exchange uses a short DB claim lease so the
+    // external HTTP exchange never holds a PostgreSQL transaction or pool slot.
+    const claimResult = await this.prisma.$transaction(async (tx) => {
+      const now = await this.tryRefreshLock(tx, connectionId);
+      if (!now)
+        throw new PersonalProviderError('PROVIDER_BUSY', 5000, 409);
+      const connection = this.requireActiveConnection(
+        await this.providerConnections.model(tx).findUnique({
+          where: { id: connectionId },
+        }),
+      );
+      const credential = JSON.parse(
+        this.vault.decrypt(connection.credentialCiphertext),
+      ) as GarminCredential;
+      if (
+        !this.needsRefresh(
+          credential.expiresAt,
+          credential.token,
+          force,
+          rejectedToken,
+        )
+      ) {
+        return { cached: { connection, token: credential.token } } as const;
+      }
+      const credentialVersion = createHash('sha256')
+        .update(connection.credentialCiphertext)
+        .digest('hex');
+      if (tx.personalOAuthRefresh) {
+        const existing = await tx.personalOAuthRefresh.findUnique({
+          where: { connectionId: connection.id },
+        });
         if (
-          this.needsRefresh(
-            credential.expiresAt,
-            credential.token,
-            force,
-            rejectedToken,
-          )
+          existing?.credentialVersion === credentialVersion &&
+          existing.leaseExpiresAt > now
         ) {
-          credential = await this.garmin.exchange(
-            personalRegion(connection),
-            credential.apiKey,
-          );
-          const changed = await this.providerConnections.model(tx).updateMany({
-            where: {
-              id: connection.id,
-              status: 'ACTIVE',
-              credentialCiphertext: connection.credentialCiphertext,
-            },
-            data: {
-              credentialCiphertext: this.vault.encrypt(
-                JSON.stringify(credential),
-              ),
-            },
-          });
-          if (!changed.count)
-            throw new PersonalProviderError(
-              'PROVIDER_CONNECTION_CHANGED',
-              undefined,
-              409,
-            );
+          throw new PersonalProviderError('PROVIDER_BUSY', 5000, 409);
         }
-        return { connection, token: credential.token };
-      },
-      { timeout: 90_000 },
-    );
+        const owner = {
+          connectionId: connection.id,
+          credentialVersion,
+          claimToken: randomUUID(),
+        };
+        const data = {
+          ...owner,
+          dispatchedAt: now,
+          leaseExpiresAt: new Date(now.getTime() + COROS_REFRESH_LEASE_MS),
+        };
+        await tx.personalOAuthRefresh.upsert({
+          where: { connectionId: connection.id },
+          create: data,
+          update: data,
+        });
+        return { exchange: { connection, credential, owner } } as const;
+      }
+      return { exchange: { connection, credential, owner: null } } as const;
+    });
+
+    if ('cached' in claimResult && claimResult.cached) {
+      return claimResult.cached;
+    }
+
+    const { connection, credential, owner } = claimResult.exchange;
+    let exchanged: GarminCredential;
+    try {
+      exchanged = await this.garmin.exchange(
+        personalRegion(connection),
+        credential.apiKey,
+      );
+    } catch (error) {
+      if (owner && this.prisma.personalOAuthRefresh) {
+        await this.prisma.personalOAuthRefresh
+          .deleteMany({ where: owner })
+          .catch(() => undefined);
+      }
+      throw error;
+    }
+
+    const encrypted = this.vault.encrypt(JSON.stringify(exchanged));
+    await this.prisma.$transaction(async (tx) => {
+      const now = await this.tryRefreshLock(tx, connection.id);
+      if (!now)
+        throw new PersonalProviderError('PROVIDER_BUSY', 5000, 409);
+      const changed = await this.providerConnections.model(tx).updateMany({
+        where: {
+          id: connection.id,
+          status: 'ACTIVE',
+          credentialCiphertext: connection.credentialCiphertext,
+        },
+        data: {
+          credentialCiphertext: encrypted,
+        },
+      });
+      if (owner && tx.personalOAuthRefresh) {
+        await tx.personalOAuthRefresh.deleteMany({ where: owner });
+      }
+      if (!changed.count)
+        throw new PersonalProviderError(
+          'PROVIDER_CONNECTION_CHANGED',
+          undefined,
+          409,
+        );
+    });
+    return { connection, token: exchanged.token };
   }
 
   private async corosCredential(
@@ -978,11 +1030,11 @@ export class PersonalConnectionService {
     tx: Prisma.TransactionClient,
     connectionId: string,
   ) {
-    const [lock] = await tx.$queryRaw<Array<{ locked: boolean; now: Date }>>`
+    const [lock] = await tx.$queryRaw<Array<{ locked: boolean; now?: Date }>>`
       SELECT pg_try_advisory_xact_lock(hashtextextended(${`personal-token:${connectionId}`}, 0)) AS locked,
         clock_timestamp() AS now
     `;
-    return lock.locked ? lock.now : null;
+    return lock?.locked ? (lock.now ?? new Date()) : null;
   }
 
   private requireActiveConnection(

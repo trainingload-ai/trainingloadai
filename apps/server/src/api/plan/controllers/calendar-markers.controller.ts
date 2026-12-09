@@ -16,6 +16,7 @@ import {
   PlanWorkoutCommentAuthorRole,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { OAuthHybridAuthGuard } from '@/oauth/oauth-hybrid-auth.guard';
@@ -100,14 +101,17 @@ export class CalendarMarkersController {
       throw new BadRequestException('Too many dates in one batch (max 62)');
     }
 
-    const parsedDates = uniqueDates.map(parseDateOnly);
+    const parsedDates = [...uniqueDates].sort().map(parseDateOnly);
 
     if (body.type === null || body.type === undefined) {
-      const result = await this.prisma.calendarDayMarker.deleteMany({
-        where: {
-          userId,
-          date: { in: parsedDates },
-        },
+      const result = await this.prisma.$transaction(async (tx) => {
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+        return tx.calendarDayMarker.deleteMany({
+          where: {
+            userId,
+            date: { in: parsedDates },
+          },
+        });
       });
       return { markers: [], cleared: result.count };
     }
@@ -123,9 +127,11 @@ export class CalendarMarkersController {
         : null;
     const source = body.source === 'AI_COACH' ? 'AI_COACH' : 'MANUAL';
 
-    const saved = await Promise.all(
-      parsedDates.map((date) =>
-        this.prisma.calendarDayMarker.upsert({
+    const saved = await this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      const rows = [];
+      for (const date of parsedDates) {
+        const row = await tx.calendarDayMarker.upsert({
           where: { userId_date: { userId, date } },
           create: {
             userId,
@@ -139,9 +145,11 @@ export class CalendarMarkersController {
             note,
             source,
           },
-        }),
-      ),
-    );
+        });
+        rows.push(row);
+      }
+      return rows;
+    });
 
     return {
       markers: saved.map((row) => ({

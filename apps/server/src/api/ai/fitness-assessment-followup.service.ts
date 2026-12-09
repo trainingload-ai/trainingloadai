@@ -183,9 +183,12 @@ export class FitnessAssessmentFollowupService {
     };
   }
   async wakeUser(userId: string) {
-    await this.prisma.fitnessAssessmentTask.updateMany({
-      where: { userId, tracking: true },
-      data: { nextCheckAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      await lockFitnessUser(tx, userId);
+      await tx.fitnessAssessmentTask.updateMany({
+        where: { userId, tracking: true },
+        data: { nextCheckAt: new Date() },
+      });
     });
   }
   async tick() {
@@ -228,13 +231,17 @@ export class FitnessAssessmentFollowupService {
       orderBy: { nextCheckAt: 'asc' },
     });
     for (const task of tasks) {
-      const claimed = await this.prisma.fitnessAssessmentTask.updateMany({
-        where: {
-          id: task.id,
-          tracking: true,
-          OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
-        },
-        data: { leaseUntil: new Date(now.getTime() + 120000) },
+      const leaseUntil = new Date(now.getTime() + 120000);
+      const claimed = await this.prisma.$transaction(async (tx) => {
+        await lockFitnessUser(tx, task.userId);
+        return tx.fitnessAssessmentTask.updateMany({
+          where: {
+            id: task.id,
+            tracking: true,
+            OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
+          },
+          data: { leaseUntil },
+        });
       });
       if (!claimed.count) continue;
       try {
@@ -252,9 +259,12 @@ export class FitnessAssessmentFollowupService {
           !task.trackingExpiresAt ||
           task.trackingExpiresAt <= now
         ) {
-          await this.prisma.fitnessAssessmentTask.update({
-            where: { id: task.id },
-            data: { tracking: false, stage: 'CLOSED', facts: {} },
+          await this.prisma.$transaction(async (tx) => {
+            await lockFitnessUser(tx, task.userId);
+            await tx.fitnessAssessmentTask.update({
+              where: { id: task.id },
+              data: { tracking: false, stage: 'CLOSED', facts: {} },
+            });
           });
           continue;
         }
@@ -299,12 +309,15 @@ export class FitnessAssessmentFollowupService {
           `Fitness follow-up failed: ${e instanceof Error ? e.name : 'unknown'}`,
         );
       } finally {
-        await this.prisma.fitnessAssessmentTask.updateMany({
-          where: { id: task.id, leaseUntil: new Date(now.getTime() + 120000) },
-          data: {
-            leaseUntil: null,
-            nextCheckAt: new Date(Date.now() + 300000),
-          },
+        await this.prisma.$transaction(async (tx) => {
+          await lockFitnessUser(tx, task.userId);
+          await tx.fitnessAssessmentTask.updateMany({
+            where: { id: task.id, leaseUntil },
+            data: {
+              leaseUntil: null,
+              nextCheckAt: new Date(Date.now() + 300000),
+            },
+          });
         });
       }
     }

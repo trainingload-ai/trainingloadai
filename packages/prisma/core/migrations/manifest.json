@@ -295,7 +295,12 @@
       "id": "0059_athlete_memory_english_headings",
       "file": "0059_athlete_memory_english_headings/migration.sql",
       "sha256": "6f1491d4d053945f8d5beda7ad4c1632f073c999b036d5c86dcb38b5a3addf56"
+    },
+    {
+      "id": "0060_fk_indexes_orphan_backfill_and_retired_tables",
+      "file": "0060_fk_indexes_orphan_backfill_and_retired_tables/migration.sql",
+      "sha256": "ba711691cf4f20741a60a7d3c2a967e0a530c9a79e8bed7caca6530022a1f45b"
     }
   ],
-  "schemaChecksum": "eb8b7c780aadf77af682462978522309e138c791d439dd7a7a015104335762eb"
+  "schemaChecksum": "f93c1a3e5f095c38fc023bab849fb3c2f175784a3875e08acd5e7a05cd06ab88"
 }

@@ -3,6 +3,7 @@ import {
   guardedAthleteStateWrite,
 } from '@/athlete-state/updates/athlete-state-execution-context';
 import { Injectable } from '@nestjs/common';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import {
   CoachAssessmentCaseStatus,
   CoachAssessmentQuestionStatus,
@@ -87,10 +88,13 @@ export class AthleteStateRepository {
     try {
       return await this.prisma.$transaction(async (tx) => {
         await guardAthleteStateWrite(tx);
-        // Serialize background and interactive submissions for this athlete.
-        await tx.$queryRawUnsafe(
-          'SELECT id FROM t_user WHERE id = $1 FOR UPDATE',
-          args.userId,
+        // Serialize background and interactive submissions for this athlete
+        // via a dedicated advisory lock instead of `t_user FOR UPDATE`, which
+        // would deadlock against concurrent child-table inserts (FOR KEY SHARE)
+        // that subsequently upsert `t_athlete_state_update`.
+        await acquireHashtextAdvisoryXactLock(
+          tx,
+          `athlete-state-assessment:${args.userId}`,
         );
         const newer = await tx.athleteStateAssessment.findFirst({
           where: {

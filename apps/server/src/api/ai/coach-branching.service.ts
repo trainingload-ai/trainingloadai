@@ -439,6 +439,10 @@ export class CoachBranchingService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(
+        tx,
+        `coach-thread:${branch.threadId}`,
+      );
       const msgSeq = await this.nextThreadMessageSeq(tx, branch.threadId);
 
       const msg = await tx.coachBranchMessage.create({

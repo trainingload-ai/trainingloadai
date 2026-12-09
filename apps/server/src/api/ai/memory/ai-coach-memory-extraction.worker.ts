@@ -133,6 +133,38 @@ export class AiCoachMemoryExtractionWorker
 
   private async claim() {
     const now = new Date();
+    const leaseMs = leaseDurationMs();
+    const leaseExpiresAt = new Date(now.getTime() + leaseMs);
+    if (typeof this.prisma.$transaction === 'function') {
+      return this.prisma.$transaction(async (tx) => {
+        const [picked] = await tx.$queryRaw<
+          Array<{ id: string; started_at: Date | null }>
+        >`
+          SELECT "id", "started_at"
+          FROM "t_ai_coach_memory_extraction_job"
+          WHERE (
+            ("status" = 'PENDING' AND ("next_retry_at" IS NULL OR "next_retry_at" <= ${now}))
+            OR ("status" = 'FAILED' AND "next_retry_at" <= ${now})
+            OR ("status" = 'RUNNING' AND "lease_expires_at" < ${now})
+          )
+          ORDER BY "next_retry_at" ASC NULLS FIRST, "created_at" ASC
+          FOR UPDATE SKIP LOCKED
+          LIMIT 1
+        `;
+        if (!picked) return null;
+        return tx.aiCoachMemoryExtractionJob.update({
+          where: { id: picked.id },
+          data: {
+            status: 'RUNNING',
+            attempts: { increment: 1 },
+            leaseOwner: this.ownerId,
+            leaseExpiresAt,
+            startedAt: picked.started_at ?? now,
+            lastError: null,
+          },
+        });
+      });
+    }
     const candidate = await this.prisma.aiCoachMemoryExtractionJob.findFirst({
       where: {
         OR: [
@@ -147,7 +179,6 @@ export class AiCoachMemoryExtractionWorker
       orderBy: [{ nextRetryAt: 'asc' }, { createdAt: 'asc' }],
     });
     if (!candidate) return null;
-    const leaseMs = leaseDurationMs();
     const claimed = await this.prisma.aiCoachMemoryExtractionJob.updateMany({
       where: {
         id: candidate.id,
@@ -164,7 +195,7 @@ export class AiCoachMemoryExtractionWorker
         status: 'RUNNING',
         attempts: { increment: 1 },
         leaseOwner: this.ownerId,
-        leaseExpiresAt: new Date(now.getTime() + leaseMs),
+        leaseExpiresAt,
         startedAt: candidate.startedAt ?? now,
         lastError: null,
       },

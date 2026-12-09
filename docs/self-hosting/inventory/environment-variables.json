@@ -1212,7 +1212,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-branching.service.ts",
-          "line": 2235
+          "line": 2239
         }
       ]
     },
@@ -2812,7 +2812,7 @@
         },
         {
           "file": "apps/server/src/api/ai/fitness-assessment-followup.service.ts",
-          "line": 218
+          "line": 221
         },
         {
           "file": "apps/server/src/fitness-calculation/fitness-methods.ts",
@@ -3408,7 +3408,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 339
+          "line": 370
         }
       ]
     },

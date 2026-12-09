@@ -235,16 +235,16 @@ describe('real AI SDK delivery loop', () => {
       { role: 'user' as const, content: '我今天不想做。' },
     ];
     for await (const _event of streamCoachAnswer({ ctx: context, tools: [], messages })) { /* First turn. */ }
-    expect(list).toHaveBeenCalledTimes(1);
+    expect(list).not.toHaveBeenCalled();
     expect(current).toHaveBeenCalledWith('test', 'primary-plan');
     const first = model.doStreamCalls[0].prompt.find(({ role }) => role === 'system')?.content;
     expect(first).toContain('Current pending changes');
-    expect(first).toContain('Easy mobility 15 minutes');
     expect(first).toContain('"edits":[]');
+    expect(first).toContain('"pendingAdditions":[]');
     expect(first).toContain('"pendingDecisions":[]');
     retained = false;
     for await (const _event of streamCoachAnswer({ ctx: context, tools: [], messages })) { /* Another conversation sees current state. */ }
-    expect(list).toHaveBeenCalledTimes(2);
+    expect(list).not.toHaveBeenCalled();
     const second = model.doStreamCalls[1].prompt.find(({ role }) => role === 'system')?.content;
     expect(second).toContain('"pendingAdditions":[]');
     expect(second).not.toContain('Easy mobility 15 minutes');

@@ -215,17 +215,22 @@ export class TodaySuggestionEngagementService {
       });
     }
     if (args.input.kind === 'PRESENTED') {
-      const current =
-        await this.prisma.todaySuggestionEngagementState.findUnique({
+      const state = await this.prisma.$transaction(async (tx) => {
+        await acquireHashtextAdvisoryXactLock(
+          tx,
+          `today-advice-feedback:${args.userId}`,
+        );
+        const current = await tx.todaySuggestionEngagementState.findUnique({
           where: { userId: args.userId },
           select: { firstPresentedAt: true },
         });
-      const state = await this.prisma.todaySuggestionEngagementState.update({
-        where: { userId: args.userId, generationToken: args.generationToken },
-        data: {
-          firstPresentedAt: current?.firstPresentedAt ?? now,
-          lastPresentedAt: now,
-        },
+        return tx.todaySuggestionEngagementState.update({
+          where: { userId: args.userId, generationToken: args.generationToken },
+          data: {
+            firstPresentedAt: current?.firstPresentedAt ?? now,
+            lastPresentedAt: now,
+          },
+        });
       });
       return this.publicState(state);
     }
@@ -237,38 +242,51 @@ export class TodaySuggestionEngagementService {
       ) {
         throw new NotFoundException('TODAY_SUGGESTION_INTENT_NOT_OFFERED');
       }
-      const current =
-        await this.prisma.todaySuggestionEngagementState.findUnique({
+      const intentType = args.input.intentType;
+      const state = await this.prisma.$transaction(async (tx) => {
+        await acquireHashtextAdvisoryXactLock(
+          tx,
+          `today-advice-feedback:${args.userId}`,
+        );
+        const current = await tx.todaySuggestionEngagementState.findUnique({
           where: { userId: args.userId },
         });
-      const preserveFeedback = current?.resolution?.startsWith('FEEDBACK:');
-      const state = await this.prisma.todaySuggestionEngagementState.update({
-        where: { userId: args.userId, generationToken: args.generationToken },
-        data: {
-          selectedIntent: args.input.intentType,
-          resolvedAt: preserveFeedback ? current.resolvedAt : now,
-          resolution: preserveFeedback
-            ? current.resolution
-            : `INTENT:${args.input.intentType}`,
-        },
+        const preserveFeedback = current?.resolution?.startsWith('FEEDBACK:');
+        return tx.todaySuggestionEngagementState.update({
+          where: { userId: args.userId, generationToken: args.generationToken },
+          data: {
+            selectedIntent: intentType,
+            resolvedAt: preserveFeedback ? current.resolvedAt : now,
+            resolution: preserveFeedback
+              ? current.resolution
+              : `INTENT:${intentType}`,
+          },
+        });
       });
       return this.publicState(state);
     }
+    const feedback = args.input.feedback;
     const quietUntil = this.feedbackQuietUntil(
-      args.input.feedback,
+      feedback,
       todaySuggestionValidUntil(
         suggestion.date,
         this.storedTimezone(suggestion.keyContext),
       ),
       now,
     );
-    const state = await this.prisma.todaySuggestionEngagementState.update({
-      where: { userId: args.userId, generationToken: args.generationToken },
-      data: {
-        resolvedAt: now,
-        resolution: `FEEDBACK:${args.input.feedback}`,
-        quietUntil,
-      },
+    const state = await this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(
+        tx,
+        `today-advice-feedback:${args.userId}`,
+      );
+      return tx.todaySuggestionEngagementState.update({
+        where: { userId: args.userId, generationToken: args.generationToken },
+        data: {
+          resolvedAt: now,
+          resolution: `FEEDBACK:${feedback}`,
+          quietUntil,
+        },
+      });
     });
     return this.publicState(state);
   }

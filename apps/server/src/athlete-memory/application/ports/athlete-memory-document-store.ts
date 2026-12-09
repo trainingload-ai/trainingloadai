@@ -17,7 +17,7 @@ export type MemoryDocumentRecord = MemoryDocumentContent & {
 };
 
 export interface AthleteMemoryDocumentStore {
-  read(userId: string): Promise<MemoryDocumentRecord>;
+  read(userId: string, tx?: Prisma.TransactionClient): Promise<MemoryDocumentRecord>;
   clear(userId: string): Promise<void>;
   retractSources(
     userId: string,
@@ -29,7 +29,12 @@ export interface AthleteMemoryDocumentStore {
     excludeSourceMessageId?: string,
   ): Promise<Array<{ id: string; status: string }>>;
   save(
-    input: MemoryDocumentContent & { userId: string; expectedVersion: number },
+    input: MemoryDocumentContent & {
+      userId: string;
+      expectedVersion: number;
+      preserveProvenance?: boolean;
+    },
+    tx?: Prisma.TransactionClient,
   ): Promise<MemoryDocumentRecord>;
   apply(
     input: MemoryDocumentUpdate & {

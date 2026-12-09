@@ -1,4 +1,6 @@
 import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -842,6 +844,10 @@ export class ActivityService {
     hashId: string,
     tx: Prisma.TransactionClient,
   ): Promise<{ afterCommit: () => Promise<void> }> {
+    if (userId) {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
+    }
     const where: Prisma.ActivityWhereInput = readyActivityWhere({ hashId });
     if (userId) where.userId = userId;
     const activity = await tx.activity.findFirst({ where });
@@ -853,20 +859,27 @@ export class ActivityService {
         ),
       });
     }
+    if (!userId && activity.userId) {
+      await acquireHashtextAdvisoryXactLock(tx, activity.userId);
+      await lockFitnessUser(tx, activity.userId);
+    }
 
     // 删除活动会级联删除 link；先记住由该 link 自动完成的课程，删除后再恢复孤儿课程。
-    const autoCompletedWorkoutIds =
+    const autoCompletedWorkoutIds = (
       await this.planActivityLinks.findAutoCompletedWorkoutIdsForActivity(
         activity.id,
         tx,
-      );
+      )
+    ).sort();
 
     // 查找与该活动有关联的第三方活动
     const mappings = await tx.activityThirdPartyMapping.findMany({
       where: { activityId: activity.id },
       select: { thirdPartyActivityId: true },
     });
-    const thirdPartyActivityIds = mappings.map((m) => m.thirdPartyActivityId);
+    const thirdPartyActivityIds = Array.from(
+      new Set(mappings.map((m) => m.thirdPartyActivityId)),
+    ).sort((a, b) => a - b);
 
     // 在事务中删除活动及其关联的第三方活动和派生对象
     const [parquetFiles, mapThumb] = await Promise.all([
@@ -960,6 +973,8 @@ export class ActivityService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       await tx.activity.update({
         where: { id: activityWithLoadContext.id },
         data: {
@@ -1007,44 +1022,43 @@ export class ActivityService {
     activityIds: number[],
   ): Promise<{ deleted: number }> {
     try {
+      const sortedActivityIds = Array.from(new Set(activityIds)).sort(
+        (a, b) => a - b,
+      );
       const activities = await this.prisma.activity.findMany({
-        where: readyActivityWhere({ id: { in: activityIds }, userId }),
+        where: readyActivityWhere({ id: { in: sortedActivityIds }, userId }),
       });
-      if (activities.length !== activityIds.length) {
+      if (activities.length !== sortedActivityIds.length) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
           message: '部分活动不存在或无权限删除',
         });
       }
       const result = await this.prisma.$transaction(async (tx) => {
-        const autoCompletedWorkoutIds = Array.from(
-          new Set(
-            (
-              await Promise.all(
-                activityIds.map((activityId) =>
-                  this.planActivityLinks.findAutoCompletedWorkoutIdsForActivity(
-                    activityId,
-                    tx,
-                  ),
-                ),
-              )
-            ).flat(),
-          ),
-        );
-        const [mappings, parquetFiles, mapThumbs] = await Promise.all([
-          tx.activityThirdPartyMapping.findMany({
-            where: { activityId: { in: activityIds } },
-            select: { thirdPartyActivityId: true },
-          }),
-          this.sensorFiles.parquetFiles(tx).findMany({
-            where: { activityId: { in: activityIds } },
-            select: { activityId: true, parquetPath: true },
-          }) as Promise<Array<{ activityId: number; parquetPath: string }>>,
-          tx.activityMapThumbJob.findMany({
-            where: { activityId: { in: activityIds } },
-            select: { activityId: true, r2Key: true, r2DarkKey: true },
-          }),
-        ]);
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+        await lockFitnessUser(tx, userId);
+        const autoCompletedSet = new Set<string>();
+        for (const activityId of sortedActivityIds) {
+          const linked =
+            await this.planActivityLinks.findAutoCompletedWorkoutIdsForActivity(
+              activityId,
+              tx,
+            );
+          for (const wid of linked) autoCompletedSet.add(wid);
+        }
+        const autoCompletedWorkoutIds = Array.from(autoCompletedSet).sort();
+        const mappings = await tx.activityThirdPartyMapping.findMany({
+          where: { activityId: { in: sortedActivityIds } },
+          select: { thirdPartyActivityId: true },
+        });
+        const parquetFiles = (await this.sensorFiles.parquetFiles(tx).findMany({
+          where: { activityId: { in: sortedActivityIds } },
+          select: { activityId: true, parquetPath: true },
+        })) as Array<{ activityId: number; parquetPath: string }>;
+        const mapThumbs = await tx.activityMapThumbJob.findMany({
+          where: { activityId: { in: sortedActivityIds } },
+          select: { activityId: true, r2Key: true, r2DarkKey: true },
+        });
 
         await this.storageGarbageCollector.enqueueObjects(
           [
@@ -1070,14 +1084,14 @@ export class ActivityService {
 
         const thirdPartyActivityIds = Array.from(
           new Set(mappings.map((mapping) => mapping.thirdPartyActivityId)),
-        );
+        ).sort((a, b) => a - b);
         if (thirdPartyActivityIds.length > 0) {
           await tx.thirdPartyActivity.deleteMany({
             where: { id: { in: thirdPartyActivityIds }, userId },
           });
         }
         const deleted = await tx.activity.deleteMany({
-          where: { id: { in: activityIds }, userId },
+          where: { id: { in: sortedActivityIds }, userId },
         });
         const effectiveFrom = activities
           .map((activity) => activity.startTime)

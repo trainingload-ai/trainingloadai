@@ -1,5 +1,4 @@
 import type { AiToolContext } from './tool.types';
-import { asRecord } from './ai-common.util';
 import { extractDurationMinutes } from './tools/plan-schedule-view.shared';
 
 type DraftWorkoutLike = {
@@ -30,23 +29,11 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
       : null;
     return { planId: plan?.id ?? null, draft };
   })();
-  const [calendar, additions, decisions, entityProposals] = await Promise.allSettled([
+  // Independent workout drafts and legacy multi-plan branching decisions are
+  // retired under single primary plan mode; read only the active draft and
+  // pending entity proposals.
+  const [calendar, entityProposals] = await Promise.allSettled([
     calendarRead,
-    (async () => {
-      // Import retained additions before reading the former source, so one item cannot appear twice.
-      await calendarRead.catch(() => undefined);
-      if (!ctx.planService?.listIndependentWorkoutDrafts)
-        throw new Error('Pending addition owner unavailable');
-      return ctx.planService.listIndependentWorkoutDrafts(userId);
-    })(),
-    (async () => {
-      if (!ctx.coachBranching?.listPendingDecisions)
-        throw new Error('Pending decision owner unavailable');
-      return ctx.coachBranching.listPendingDecisions({
-        userId,
-        allCourseChanges: true,
-      });
-    })(),
     (async () => {
       if (!ctx.pendingProposals?.listPending) return [];
       return ctx.pendingProposals.listPending(userId);
@@ -54,21 +41,10 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
   ]);
   const unavailable = [
     ...(calendar.status === 'rejected' ? ['calendar'] : []),
-    ...(additions.status === 'rejected' ? ['additions'] : []),
-    ...(decisions.status === 'rejected' ? ['decisions'] : []),
   ];
   const draft = calendar.status === 'fulfilled' ? calendar.value.draft : null;
   const pendingDraft =
     draft && !['APPLIED', 'DISCARDED'].includes(draft.stage) ? draft : null;
-  const pendingDecisions =
-    decisions.status === 'fulfilled'
-      ? decisions.value.decisions.filter(
-          (decision) =>
-            !pendingDraft?.edits.length ||
-            asRecord(decision.payload)?.calendarAdjustmentId !==
-              pendingDraft.id,
-        )
-      : null;
   const draftConflicts = pendingDraft?.calendarContext?.conflicts ?? [];
 
   return {
@@ -148,41 +124,12 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
           unfinishedOperation: Boolean(pendingDraft.operation),
         }
       : null,
-    pendingAdditionCount:
-      additions.status === 'fulfilled' ? additions.value.length : null,
-    pendingAdditionsTruncated:
-      additions.status === 'fulfilled' && additions.value.length > 40,
-    pendingAdditions:
-      additions.status === 'fulfilled'
-        ? additions.value.slice(0, 40).map((addition) => ({
-            id: addition.id,
-            revision: addition.revision,
-            state: addition.state,
-            targetDate: addition.workout.scheduledDate,
-            name: addition.workout.name?.slice(0, 160),
-            sportType: addition.workout.sportType,
-          }))
-        : null,
-    pendingDecisionCount: pendingDecisions?.length ?? null,
-    pendingDecisionsTruncated: (pendingDecisions?.length ?? 0) > 20,
-    pendingDecisions:
-      pendingDecisions?.slice(0, 20).map((decision) => {
-        const payload = asRecord(decision.payload);
-        const rows = asRecord(payload?.presentation)?.rows;
-        const changes = Array.isArray(rows)
-          ? rows.filter((row) => asRecord(row)?.changeKind !== 'PRESERVED')
-          : [
-              ...(Array.isArray(payload?.changes) ? payload.changes : []),
-              ...(Array.isArray(payload?.additions) ? payload.additions : []),
-            ];
-        return {
-          id: decision.id,
-          type: decision.decisionType,
-          changeCount: Array.isArray(rows)
-            ? changes.length
-            : changes.length || 1,
-        };
-      }) ?? null,
+    pendingAdditionCount: 0,
+    pendingAdditionsTruncated: false,
+    pendingAdditions: [],
+    pendingDecisionCount: 0,
+    pendingDecisionsTruncated: false,
+    pendingDecisions: [],
     pendingEntityProposals:
       entityProposals.status === 'fulfilled'
         ? entityProposals.value.slice(0, 40).map((item) => ({

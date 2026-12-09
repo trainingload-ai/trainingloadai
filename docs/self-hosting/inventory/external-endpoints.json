@@ -3638,15 +3638,15 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model.ts",
-          "line": 291
+          "line": 296
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model.ts",
-          "line": 293
+          "line": 298
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model.ts",
-          "line": 294
+          "line": 299
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/fitness-metric/page.tsx",

@@ -2938,44 +2938,46 @@ export class UserService {
           },
         });
       }
-      // 后替换所有回传上来的记录
-      await Promise.all(
-        rows.map(async (r) => {
-          const manualOrigin = this.buildOriginWriteData(MetricSource.MANUAL, {
-            changeSource: ChangeSource.USER_MANUAL,
-          });
-          rejectSystemCalculatedManualWrite({
-            source: MetricSource.MANUAL,
-            changeSource: manualOrigin.changeSource,
-          });
-          return this.users.fitnessMetrics(tx).upsert({
-            where: {
-              userId_type_source_sport_recordedAt: {
-                userId: options.userId,
-                type: options.type,
-                source: MetricSource.MANUAL,
-                sport,
-                recordedAt: r.recordedAt,
-              },
-            },
-            update: {
-              value: r.value,
-              ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
-              ...manualOrigin,
-            },
-            create: {
+      // Sequentially upsert in deterministic recordedAt order to avoid
+      // unordered lock acquisition on the same interactive PG connection.
+      const sortedRows = [...rows].sort(
+        (left, right) => left.recordedAt.getTime() - right.recordedAt.getTime(),
+      );
+      for (const r of sortedRows) {
+        const manualOrigin = this.buildOriginWriteData(MetricSource.MANUAL, {
+          changeSource: ChangeSource.USER_MANUAL,
+        });
+        rejectSystemCalculatedManualWrite({
+          source: MetricSource.MANUAL,
+          changeSource: manualOrigin.changeSource,
+        });
+        await this.users.fitnessMetrics(tx).upsert({
+          where: {
+            userId_type_source_sport_recordedAt: {
               userId: options.userId,
               type: options.type,
               source: MetricSource.MANUAL,
               sport,
-              value: r.value,
-              ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
               recordedAt: r.recordedAt,
-              ...manualOrigin,
             },
-          });
-        }),
-      );
+          },
+          update: {
+            value: r.value,
+            ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
+            ...manualOrigin,
+          },
+          create: {
+            userId: options.userId,
+            type: options.type,
+            source: MetricSource.MANUAL,
+            sport,
+            value: r.value,
+            ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
+            recordedAt: r.recordedAt,
+            ...manualOrigin,
+          },
+        });
+      }
     };
     const runObservedWrite = async (tx: Prisma.TransactionClient) =>
       this.stateFitness

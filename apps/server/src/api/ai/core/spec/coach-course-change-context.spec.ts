@@ -57,59 +57,35 @@ describe('current course-change evidence', () => {
     expect(currentCourseChangesPrompt(snapshot)).toContain('automatic date rollover');
   });
 
-  it('preserves a failed owner read as unknown rather than an empty pending list', async () => {
-    const { ctx, additions } = fixture();
-    additions.mockRejectedValueOnce(new Error('private database details'));
+  it('preserves a failed calendar owner read as unknown rather than an empty pending list', async () => {
+    const { ctx, read } = fixture();
+    read.mockRejectedValueOnce(new Error('private database details'));
     const snapshot = await readCurrentCourseChanges(ctx);
     expect(snapshot).toMatchObject({
       availability: 'PARTIAL',
-      unavailable: ['additions'],
-      pendingAdditionCount: null,
-      pendingAdditions: null,
+      unavailable: ['calendar'],
+      sharedDraft: null,
     });
-    expect(snapshot?.sharedDraft?.changeCount).toBe(1);
     expect(currentCourseChangesPrompt(snapshot)).not.toContain(
       'private database details',
     );
   });
 
-  it('retains available sources when a legacy owner is not configured', async () => {
-    const { ctx } = fixture();
+  it('does not query retired independent workout drafts or legacy branching decisions', async () => {
+    const { ctx, additions, decisions } = fixture();
     Object.assign(ctx, { coachBranching: undefined });
     const snapshot = await readCurrentCourseChanges(ctx);
     expect(snapshot).toMatchObject({
-      availability: 'PARTIAL',
-      unavailable: ['decisions'],
-      pendingDecisions: null,
+      availability: 'CURRENT',
+      unavailable: [],
       pendingAdditionCount: 0,
+      pendingAdditions: [],
+      pendingDecisionCount: 0,
+      pendingDecisions: [],
     });
     expect(snapshot?.sharedDraft?.changeCount).toBe(1);
-  });
-
-  it('does not reintroduce a proposal already represented by the shared draft', async () => {
-    const { ctx, decisions } = fixture();
-    decisions.mockResolvedValueOnce({
-      decisions: [
-        {
-          id: 'duplicate',
-          decisionType: 'PLAN_SCHEDULE',
-          payload: { calendarAdjustmentId: 'draft' },
-        },
-        {
-          id: 'retained',
-          decisionType: 'PLAN_SCHEDULE',
-          payload: {
-            presentation: {
-              rows: [{ changeKind: 'PRESERVED' }, { changeKind: 'DELETED' }],
-            },
-          },
-        },
-      ],
-    } as never);
-    const snapshot = await readCurrentCourseChanges(ctx);
-    expect(snapshot?.pendingDecisions).toEqual([
-      { id: 'retained', type: 'PLAN_SCHEDULE', changeCount: 1 },
-    ]);
+    expect(additions).not.toHaveBeenCalled();
+    expect(decisions).not.toHaveBeenCalled();
   });
 
   it.each([

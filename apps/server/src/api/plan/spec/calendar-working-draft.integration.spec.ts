@@ -100,46 +100,39 @@ describe('durable calendar workspace / PostgreSQL', () => {
     );
     return result.plan.id;
   }
-  it('adopts a retained pending addition and moves that same addition without creating or publishing another course', async () => {
+  it('adds, moves, and cancels a pending addition inside the shared calendar working draft without publishing early', async () => {
     const planId = await plan();
-    await prisma.aiCoachSession.create({ data: { id: 'retained-chat', userId: 'user' } });
-    const message = await prisma.aiCoachMessage.create({ data: {
-      userId: 'user', sessionId: 'retained-chat', role: 'USER', content: 'Create a mobility draft', sequence: 1,
-    } });
-    const retained = await prisma.independentWorkoutDraft.create({
-      data: {
-        userId: 'user',
-        sid: 'retained-chat',
-        originMessageId: message.id,
-        workout: {
-          scheduledDate: '2099-11-25',
-          sportType: 'OTHER',
-          sportDefinitionCode: null,
-          name: 'Mobility 15 minutes',
-          notes: null,
-          text: 'Gentle mobility',
-          definition: {
+    const published = await prisma.planWorkout.count({ where: { userId: 'user' } });
+    const started = await drafts.begin('user', planId);
+    const candidateKey = 'a1111111-1111-4111-8111-111111111111';
+    const initial = await drafts.patch('user', planId, started.id, started.revision, [{
+      kind: 'ADD',
+      candidateKey,
+      targetDate: '2099-11-25',
+      workout: {
+        sportType: 'OTHER',
+        sportDefinitionCode: null,
+        name: 'Mobility 15 minutes',
+        notes: null,
+        definition: {
+          kind: 'FREEFORM',
+          version: 1,
+          source: 'STRUCTURE',
+          structure: {
             kind: 'FREEFORM',
             version: 1,
-            source: 'STRUCTURE',
-            structure: {
-              kind: 'FREEFORM',
-              version: 1,
-              text: 'Gentle mobility',
-              durationSeconds: 900,
-            },
+            text: 'Gentle mobility',
+            durationSeconds: 900,
           },
         },
       },
-    });
-    const published = await prisma.planWorkout.count({ where: { userId: 'user' } });
-    const initial = await drafts.current('user', planId);
-    expect(initial?.edits).toHaveLength(1);
-    const addition = initial!.edits[0];
+    }]);
+    expect(initial.edits).toHaveLength(1);
+    const addition = initial.edits[0];
     if (addition.kind !== 'ADD') throw new Error('Expected a pending addition');
     expect(addition).toMatchObject({ kind: 'ADD', targetDate: '2099-11-25', workout: { name: 'Mobility 15 minutes' } });
     expect(await f.service.listIndependentWorkoutDrafts('user')).toEqual([]);
-    const moved = await drafts.patch('user', planId, initial!.id, initial!.revision, [{
+    const moved = await drafts.patch('user', planId, initial.id, initial.revision, [{
       kind: 'UPDATE', workoutId: addition.candidateKey, expectedRevision: 0, targetDate: '2099-11-28',
     }]);
     expect(moved.edits).toEqual([{ ...addition, targetDate: '2099-11-28' }]);
@@ -157,7 +150,6 @@ describe('durable calendar workspace / PostgreSQL', () => {
     expect(cancelled.edits).toEqual([]);
     expect(cancelled.afterWorkouts?.[addition.candidateKey]).toBeUndefined();
     expect(await prisma.planWorkout.count({ where: { userId: 'user' } })).toBe(published);
-    expect((await f.service.getIndependentWorkoutDraft('user', retained.id)).workoutId).toBeNull();
   });
 
   it('lists every pending course proposal without the home-feed limit or competing non-course suggestions', async () => {
@@ -344,27 +336,24 @@ describe('durable calendar workspace / PostgreSQL', () => {
       source: 'TEXT',
       text: 'work 20m',
     });
-    const created = await prisma.independentWorkoutDraft.create({
-      data: {
-        userId: 'user',
-        sid: 'old-chat',
-        originMessageId: message.id,
-        workout: {
-          scheduledDate: '2099-11-25',
-          sportType: 'RUN',
-          sportDefinitionCode: null,
-          name: 'New run',
-          notes: null,
-          text: resolvedRun.text,
-          definition: {
-            kind: resolvedRun.kind,
-            version: 1,
-            source: 'STRUCTURE',
-            structure: resolvedRun.structure,
-          },
+    const started = await drafts.begin('user', planId);
+    await drafts.patch('user', planId, started.id, started.revision, [{
+      kind: 'ADD',
+      candidateKey: 'b2222222-2222-4222-8222-222222222222',
+      targetDate: '2099-11-25',
+      workout: {
+        sportType: 'RUN',
+        sportDefinitionCode: null,
+        name: 'New run',
+        notes: null,
+        definition: {
+          kind: resolvedRun.kind,
+          version: 1,
+          source: 'STRUCTURE',
+          structure: resolvedRun.structure,
         },
       },
-    });
+    }]);
     await prisma.calendarDayMarker.create({
       data: { userId: 'user', date: new Date('2099-11-25'), type: 'VACATION' },
     });
@@ -395,16 +384,16 @@ describe('durable calendar workspace / PostgreSQL', () => {
     });
     expect(applied.stage).toBe('APPLIED');
     expect(await prisma.planWorkout.findFirst({ where: { planId, name: 'New run' }, select: { planId: true } })).toEqual({ planId });
-    expect((await f.service.getIndependentWorkoutDraft('user', created.id)).workoutId).toBeNull();
+    await expect(f.service.getIndependentWorkoutDraft('user', 'retired-draft')).rejects.toMatchObject({ status: 404 });
     expect(await controller.listIndependentWorkoutDrafts('user')).toEqual([]);
     await expect(
-      f.service.transitionIndependentWorkoutDraft('user', created.id, {
+      f.service.transitionIndependentWorkoutDraft('user', 'retired-draft', {
         action: 'CONFIRM',
         expectedRevision: 0,
       }),
     ).rejects.toMatchObject({ status: 410 });
     await expect(
-      f.service.transitionIndependentWorkoutDraft('user', created.id, {
+      f.service.transitionIndependentWorkoutDraft('user', 'retired-draft', {
         action: 'SAVE',
         expectedRevision: 0,
       }),

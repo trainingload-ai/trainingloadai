@@ -356,25 +356,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
       });
       expect(response).not.toHaveProperty('diagnostics');
     }
-    const rows = await prisma.coachPlanValidationRejection.findMany({
-      where: { attemptId: handle.projector.run.attemptId }, orderBy: { toolCallId: 'asc' },
-    });
-    expect(rows.map(({ toolCallId }) => toolCallId)).toEqual(['first-rejection', 'second-rejection']);
-    expect(rows[0].payload).toMatchObject({ candidate, feedback: [expect.objectContaining({
-      target: { scope: 'WEEK', weekIndex: 2 },
-      weeks: [
-        expect.objectContaining({ weekIndex: 1, phase: 'BUILD', totalEstimatedLoad: 40 }),
-        expect.objectContaining({ weekIndex: 2, phase: 'RECOVERY', totalEstimatedLoad: 46.7 }),
-        expect.objectContaining({ weekIndex: 3, phase: 'BUILD', totalEstimatedLoad: 50 }),
-      ],
-    })], diagnostics: {
-      valid: false,
-      workoutLoadEstimates: expect.arrayContaining([
-        expect.objectContaining({ weekIndex: 2, dayIndex: 1, sessionIndex: 1, estimatedLoad: 46.7, source: 'SESSION_RPE' }),
-      ]),
-    } });
     await prisma.aiCoachSession.deleteMany();
-    expect(await prisma.coachPlanValidationRejection.count()).toBe(0);
   });
   const question = {
     questions: [

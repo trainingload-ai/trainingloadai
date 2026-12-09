@@ -94,21 +94,23 @@ export class TodaySuggestionGenerationService {
   }
 
   async bind(lease: TodayGenerationLease, scope: TodayGenerationScope) {
-    const result = await this.prisma.todaySuggestionGeneration.updateMany({
-      where: {
-        userId: lease.userId,
-        token: lease.token,
-        fence: lease.fence,
-        leaseExpiresAt: { gt: new Date() },
-      },
-      data: {
-        locale: scope.locale,
-        date: scope.date,
-        inputHash: scope.inputHash,
-        leaseExpiresAt: new Date(Date.now() + LEASE_MS),
-      },
+    await this.locked(lease.userId, async (tx) => {
+      const result = await tx.todaySuggestionGeneration.updateMany({
+        where: {
+          userId: lease.userId,
+          token: lease.token,
+          fence: lease.fence,
+          leaseExpiresAt: { gt: new Date() },
+        },
+        data: {
+          locale: scope.locale,
+          date: scope.date,
+          inputHash: scope.inputHash,
+          leaseExpiresAt: new Date(Date.now() + LEASE_MS),
+        },
+      });
+      if (result.count !== 1) throw new TodayGenerationLeaseLost();
     });
-    if (result.count !== 1) throw new TodayGenerationLeaseLost();
     Object.assign(lease, scope);
   }
 

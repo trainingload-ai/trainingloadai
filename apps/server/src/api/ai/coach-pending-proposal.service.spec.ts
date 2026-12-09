@@ -269,12 +269,15 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
     expect(result.appliedIds).toEqual([dm.id, m2.id, mem.id]);
     expect(f.calendarDayMarker.upsert).toHaveBeenCalledTimes(3);
     expect(f.userService.replaceManualFitnessMetricsForDialog).toHaveBeenCalledTimes(1);
-    expect(f.memoryDocuments.save).toHaveBeenCalledWith({
-      userId: 'u-1',
-      markdown:
-        '# Athlete memory\n\n## Preferences and regular constraints\n- Available Tue/Thu/Sat for 50 min',
-      expectedVersion: 1,
-    });
+    expect(f.memoryDocuments.save).toHaveBeenCalledWith(
+      {
+        userId: 'u-1',
+        markdown:
+          '# Athlete memory\n\n## Preferences and regular constraints\n- Available Tue/Thu/Sat for 50 min',
+        expectedVersion: 1,
+      },
+      { tx: expect.anything(), preserveProvenance: true },
+    );
     expect(f.activityService.deleteActivityInTransaction).not.toHaveBeenCalled();
 
     // Queue is now empty

@@ -238,45 +238,51 @@ export class CoachPendingProposalService {
   }
 
   async withdrawProposal(userId: string, proposalId: string): Promise<{ id: string; withdrawn: boolean }> {
-    const row = await this.prisma.coachDecision.findUnique({
-      where: { id: proposalId },
-      include: { context: { select: { userId: true } } },
+    return this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      const row = await tx.coachDecision.findUnique({
+        where: { id: proposalId },
+        include: { context: { select: { userId: true } } },
+      });
+      if (
+        !row ||
+        row.context.userId !== userId ||
+        !categoryForEntityProposalDecisionType(row.decisionType)
+      ) {
+        throw new NotFoundException('Pending proposal not found');
+      }
+      const updated = await tx.coachDecision.updateMany({
+        where: {
+          id: row.id,
+          state: CoachDecisionState.PROPOSED,
+        },
+        data: {
+          state: CoachDecisionState.REJECTED,
+        },
+      });
+      return { id: row.id, withdrawn: updated.count === 1 };
     });
-    if (
-      !row ||
-      row.context.userId !== userId ||
-      !categoryForEntityProposalDecisionType(row.decisionType)
-    ) {
-      throw new NotFoundException('Pending proposal not found');
-    }
-    const updated = await this.prisma.coachDecision.updateMany({
-      where: {
-        id: row.id,
-        state: CoachDecisionState.PROPOSED,
-      },
-      data: {
-        state: CoachDecisionState.REJECTED,
-      },
-    });
-    return { id: row.id, withdrawn: updated.count === 1 };
   }
 
   async discardAll(userId: string, proposalIds?: string[]): Promise<{ discarded: number }> {
     const ids = Array.isArray(proposalIds)
-      ? proposalIds.map((id) => id.trim()).filter(Boolean)
+      ? Array.from(new Set(proposalIds.map((id) => id.trim()).filter(Boolean))).sort()
       : undefined;
-    const updated = await this.prisma.coachDecision.updateMany({
-      where: {
-        state: CoachDecisionState.PROPOSED,
-        decisionType: { in: ALL_ENTITY_PROPOSAL_DECISION_TYPES },
-        context: { userId },
-        ...(ids?.length ? { id: { in: ids } } : {}),
-      },
-      data: {
-        state: CoachDecisionState.REJECTED,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      const updated = await tx.coachDecision.updateMany({
+        where: {
+          state: CoachDecisionState.PROPOSED,
+          decisionType: { in: ALL_ENTITY_PROPOSAL_DECISION_TYPES },
+          context: { userId },
+          ...(ids?.length ? { id: { in: ids } } : {}),
+        },
+        data: {
+          state: CoachDecisionState.REJECTED,
+        },
+      });
+      return { discarded: updated.count };
     });
-    return { discarded: updated.count };
   }
 
   async confirmProposals(
@@ -333,15 +339,45 @@ export class CoachPendingProposalService {
     userId: string,
     proposal: CoachPendingEntityProposal,
   ): Promise<void> {
-    if (proposal.payload.kind === 'athlete_memory_update') {
-      await this.applyMemoryProposal(userId, proposal.id, proposal.payload);
-      return;
-    }
-
     const postCommitCallbacks: Array<() => Promise<void>> = [];
 
     await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+
+      if (proposal.payload.kind === 'athlete_memory_update') {
+        const pending = await tx.coachDecision.findFirst({
+          where: {
+            id: proposal.id,
+            state: CoachDecisionState.PROPOSED,
+            context: { userId },
+          },
+          select: { id: true },
+        });
+        if (!pending) return;
+
+        const cb = await this.applyMemoryProposalInTransaction(
+          tx,
+          userId,
+          proposal.payload,
+        );
+        if (cb) postCommitCallbacks.push(cb);
+
+        await tx.coachDecision.updateMany({
+          where: {
+            id: proposal.id,
+            state: CoachDecisionState.PROPOSED,
+            context: { userId },
+          },
+          data: {
+            state: CoachDecisionState.APPLIED,
+            approvedBy: userId,
+            approvedAt: new Date(),
+            appliedAt: new Date(),
+          },
+        });
+        return;
+      }
+
       const claimed = await tx.coachDecision.updateMany({
         where: {
           id: proposal.id,
@@ -410,9 +446,9 @@ export class CoachPendingProposalService {
     userId: string,
     payload: DayMarkerProposalPayload,
   ) {
-    const parsedDates = payload.dates.map(
-      (dateStr) => new Date(`${dateStr}T00:00:00.000Z`),
-    );
+    const parsedDates = Array.from(new Set(payload.dates))
+      .sort()
+      .map((dateStr) => new Date(`${dateStr}T00:00:00.000Z`));
     if (parsedDates.length === 0) return;
 
     if (payload.type === null) {
@@ -595,45 +631,27 @@ export class CoachPendingProposalService {
     return afterCommit;
   }
 
-  private async applyMemoryProposal(
+  private async applyMemoryProposalInTransaction(
+    tx: PrismaTx,
     userId: string,
-    proposalId: string,
     payload: AthleteMemoryProposalPayload,
-  ): Promise<void> {
+  ): Promise<(() => Promise<void>) | undefined> {
     if (!this.memoryDocuments) {
       throw new Error('Athlete memory document service is unavailable');
     }
-    // Check still pending before touching athlete.md
-    const existing = await this.prisma.coachDecision.findFirst({
-      where: {
-        id: proposalId,
-        state: CoachDecisionState.PROPOSED,
-        context: { userId },
+    // Atomically update athlete.md in the same transaction as CoachDecision
+    // (fixed lock order: userId -> athlete-memory-document), preserving
+    // unrelated provenance and in-flight background extraction jobs.
+    await this.memoryDocuments.save(
+      {
+        userId,
+        markdown: payload.afterMarkdown,
+        expectedVersion: payload.expectedDocumentVersion,
       },
-      select: { id: true },
-    });
-    if (!existing) return;
-
-    // Optimistic concurrency via expectedVersion prevents clobbering user edits
-    // or async MemoryJudgeService updates.
-    await this.memoryDocuments.save({
-      userId,
-      markdown: payload.afterMarkdown,
-      expectedVersion: payload.expectedDocumentVersion,
-    });
-
-    await this.prisma.coachDecision.updateMany({
-      where: {
-        id: proposalId,
-        state: CoachDecisionState.PROPOSED,
-        context: { userId },
-      },
-      data: {
-        state: CoachDecisionState.APPLIED,
-        approvedBy: userId,
-        approvedAt: new Date(),
-        appliedAt: new Date(),
-      },
-    });
+      { tx, preserveProvenance: true },
+    );
+    return typeof this.memoryDocuments.notifyChanged === 'function'
+      ? () => this.memoryDocuments!.notifyChanged(userId, 'CORRECTED')
+      : undefined;
   }
 }

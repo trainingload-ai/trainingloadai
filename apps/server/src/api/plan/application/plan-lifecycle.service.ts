@@ -30,6 +30,15 @@ export class PlanLifecycleService {
     return this.write.appendWorkoutsToPrimaryPlan(userId, input, options);
   }
 
+  notifyWorkoutsChanged(
+    userId: string,
+    reason: string,
+    workoutIds: string[],
+    planId?: string,
+  ) {
+    return this.write.notifyWorkoutsChanged(userId, reason, workoutIds, planId);
+  }
+
   getPlanDetail(
     userId: string,
     planId: string,

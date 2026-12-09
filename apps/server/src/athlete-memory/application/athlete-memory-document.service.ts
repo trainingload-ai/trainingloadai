@@ -45,12 +45,18 @@ export class AthleteMemoryDocumentService {
     return count;
   }
 
-  async save(input: {
-    userId: string;
-    markdown: string;
-    expectedVersion: number;
-  }) {
-    const previous = await this.read(input.userId);
+  async save(
+    input: {
+      userId: string;
+      markdown: string;
+      expectedVersion: number;
+    },
+    options?: {
+      tx?: Prisma.TransactionClient;
+      preserveProvenance?: boolean;
+    },
+  ) {
+    const previous = await this.store.read(input.userId, options?.tx);
     const lines = new Set(
       input.markdown.split('\n').map((line) => line.trim()),
     );
@@ -61,12 +67,25 @@ export class AthleteMemoryDocumentService {
       },
       previous.markdown.length,
     );
-    const document = await this.store.save({ ...input, ...content });
-    await emitAthleteMemoryChanged(this.events, {
-      userId: input.userId,
-      change: 'CORRECTED',
-    });
+    const document = await this.store.save(
+      {
+        ...input,
+        ...content,
+        ...(options?.preserveProvenance ? { preserveProvenance: true } : {}),
+      },
+      options?.tx,
+    );
+    if (!options?.tx) {
+      await emitAthleteMemoryChanged(this.events, {
+        userId: input.userId,
+        change: 'CORRECTED',
+      });
+    }
     return document;
+  }
+
+  async notifyChanged(userId: string, change: 'CORRECTED' | 'CREATED' = 'CORRECTED') {
+    await emitAthleteMemoryChanged(this.events, { userId, change });
   }
 
   async apply(input: Parameters<AthleteMemoryDocumentStore['apply']>[0]) {

@@ -91,57 +91,59 @@ export class PlanCalendarDraftService {
       updatedAt: row.updatedAt.toISOString(),
     };
   }
-  /** Transfer retained unpublished additions into the one current working draft atomically. */
-  private async adoptRetainedAdditions(userId: string, tx: PlanDb, planId?: string) {
-    const retained = await tx.independentWorkoutDraft.findMany({
-      where: { userId, workoutId: null, discardedAt: null }, orderBy: { id: 'asc' },
-    });
-    if (!retained.length) return;
-    const plan = await this.storage.findPlan(tx, {
-      where: { userId, ...(planId ? { id: planId } : {}) },
-      select: { id: true, title: true, startDate: true },
-    });
-    if (!plan?.startDate) return;
-    const time = await this.starts.workingDraftTimeContext(userId, plan.id, tx);
-    const available = retained.filter((row) => {
-      const workout = row.workout as unknown as CreateScheduledWorkoutDto;
-      return typeof workout.scheduledDate === 'string' && workout.scheduledDate >= time.date;
-    });
-    if (!available.length) return;
-    let row = await tx.planCalendarDraft.findFirst({ where: { userId, planId: plan.id, current: true } });
-    if (row && ['ARRANGING', 'CHECKING'].includes(this.view(row).stage)) return;
-    if (!row) row = await tx.planCalendarDraft.create({ data: {
-      userId, planId: plan.id,
-      data: json({ title: plan.title, stage: 'EDITING', edits: [], workouts: {}, progress: { completed: 0, total: 0 } }),
-    } });
-    const draft = this.view(row);
-    for (const retained of available) {
-      const workout = retained.workout as unknown as Omit<CreateScheduledWorkoutDto, 'definition'> & { definition: WorkoutDefinitionInput };
-      const definition = this.workoutDefinitionService.resolve(workout.definition);
-      const candidateKey = randomUUID();
-      draft.edits.push({ kind: 'ADD', candidateKey, targetDate: workout.scheduledDate,
-        workout: { sportType: workout.sportType, sportDefinitionCode: workout.sportDefinitionCode,
-          name: workout.name, notes: workout.notes,
-          definition: { kind: definition.kind, version: 1, source: 'STRUCTURE', structure: definition.structure },
-        },
-      });
-      (draft.afterWorkouts ??= {})[candidateKey] = calendarWorkoutPreview(candidateKey, workout, definition, plan.id, 0);
-      const changed = await tx.independentWorkoutDraft.updateMany({
-        where: { id: retained.id, userId, revision: retained.revision, workoutId: null, discardedAt: null },
-        data: { discardedAt: new Date(), revision: { increment: 1 } },
-      });
-      if (changed.count !== 1) throw new ConflictException('Pending addition changed; reload its current version');
+  private expiredKeys(
+    draft: CalendarWorkingDraft,
+    todayYmd: string,
+  ): Set<string> {
+    const pending = [
+      ...draft.edits,
+      ...(draft.operation?.edits.slice(draft.operation.completed) ?? []),
+    ];
+    const expired = new Set<string>();
+    for (const edit of pending) {
+      const key = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+      const source = (
+        draft.workouts[key] as { scheduledDate?: string } | undefined
+      )?.scheduledDate?.slice(0, 10);
+      const target =
+        edit.kind === 'ADD' || edit.kind === 'UPDATE'
+          ? edit.targetDate
+          : undefined;
+      if (
+        (source && source < todayYmd) ||
+        (target && target < todayYmd)
+      )
+        expired.add(key);
     }
-    await this.invalidateReview(draft, tx);
-    draft.stage = 'EDITING';
-    draft.issues = undefined;
-    draft.calendarContext = undefined;
-    draft.progress = { completed: draft.edits.length, total: draft.edits.length };
-    await this.save(draft, tx);
+    return expired;
   }
-  private reconcile(userId: string, planId?: string) {
+
+  private async reconcile(userId: string, planId?: string) {
+    // Fast read-only path (READ COMMITTED, no exclusive user lock): only
+    // escalate to a Serializable write transaction when expired edits need rollover.
+    const initialRows = await this.prisma.planCalendarDraft.findMany({
+      where: { userId, ...(planId ? { planId } : {}), current: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+    if (initialRows.length === 0) return [];
+    const preview: CalendarWorkingDraft[] = [];
+    let needsRollover = false;
+    for (const row of initialRows) {
+      const draft = this.view(row);
+      const timeContext = await this.starts.workingDraftTimeContext(
+        userId,
+        row.planId,
+        this.prisma,
+      );
+      if (this.expiredKeys(draft, timeContext.date).size > 0) {
+        needsRollover = true;
+        break;
+      }
+      preview.push({ ...draft, timeContext });
+    }
+    if (!needsRollover) return preview;
+
     return this.transaction(userId, async (tx) => {
-      await this.adoptRetainedAdditions(userId, tx, planId);
       const rows = await tx.planCalendarDraft.findMany({
         where: { userId, ...(planId ? { planId } : {}), current: true },
         orderBy: { updatedAt: 'desc' },
@@ -154,26 +156,7 @@ export class PlanCalendarDraftService {
           row.planId,
           tx,
         );
-        const pending = [
-          ...draft.edits,
-          ...(draft.operation?.edits.slice(draft.operation.completed) ?? []),
-        ];
-        const expired = new Set<string>();
-        for (const edit of pending) {
-          const key = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
-          const source = (
-            draft.workouts[key] as { scheduledDate?: string } | undefined
-          )?.scheduledDate?.slice(0, 10);
-          const target =
-            edit.kind === 'ADD' || edit.kind === 'UPDATE'
-              ? edit.targetDate
-              : undefined;
-          if (
-            (source && source < timeContext.date) ||
-            (target && target < timeContext.date)
-          )
-            expired.add(key);
-        }
+        const expired = this.expiredKeys(draft, timeContext.date);
         if (expired.size) {
           await this.invalidateReview(draft, tx);
           draft.edits = mergeCalendarDraftEdits(

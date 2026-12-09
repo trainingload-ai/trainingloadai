@@ -1,9 +1,10 @@
 import { calendarWorkoutPreview } from './calendar-workout-preview';
 import { planScheduleInvalid } from './plan-schedule-error';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { generationCoverage } from '@shared/rolling-plan';
 import { PlanCalendarValidationService } from './plan-calendar-validation.service';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import {
   isPrismaSerializableConflict,
   withSerializableRetry,
@@ -23,7 +24,6 @@ import {
   PlanWorkoutActivityLinkSource,
   Prisma,
   SportType,
-  type IndependentWorkoutDraft,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
@@ -733,119 +733,56 @@ export class PlanWriteSupport {
     return { workout: result.workout };
   }
 
-  private async independentWorkoutToday(userId: string, tx?: Tx) {
-    const timezone = await this.userService.getPreferredTimezone(userId, tx);
-    const now = new Date();
-    return (
-      activityCalendarYmdInZone(now, timezone) ?? now.toISOString().slice(0, 10)
-    );
+  async getIndependentWorkoutDraft(_userId: string, _id: string): Promise<never> {
+    throw new NotFoundException('Draft not found');
   }
 
-  private independentWorkoutDraftView(
-    draft: IndependentWorkoutDraft,
-    today: string,
-  ) {
-    const workout = draft.workout as unknown as {
-      scheduledDate: string;
-      sportType: SportType;
-      sportDefinitionCode: string | null;
-      name: string | null;
-      notes: string | null;
-      text: string;
-      definition: {
-        kind: WorkoutStructure['kind'];
-        version: 1;
-        source: 'STRUCTURE';
-        structure: WorkoutStructure;
+  async listIndependentWorkoutDrafts(_userId: string) {
+    return [] as Array<{
+      id: string;
+      revision: number;
+      workoutId: string | null;
+      workout: {
+        scheduledDate: string;
+        sportType: SportType;
+        sportDefinitionCode: string | null;
+        name: string | null;
+        notes: string | null;
+        text: string;
+        definition: {
+          kind: WorkoutStructure['kind'];
+          version: 1;
+          source: 'STRUCTURE';
+          structure: WorkoutStructure;
+        };
       };
-    };
-    const state = draft.workoutId
-      ? 'APPLIED'
-      : draft.discardedAt
-        ? 'DISCARDED'
-        : workout.scheduledDate < today
-          ? 'EXPIRED'
-          : 'READY';
-    const definition = this.workoutDefinitionService.resolve(workout.definition);
-    return {
-      id: draft.id,
-      revision: draft.revision,
-      workoutId: draft.workoutId,
-      workout,
-      state,
-      calendarWorkout: { ...calendarWorkoutPreview(`independent-draft:${draft.id}`, workout, definition, null, draft.revision), calendarTodayYmd: today },
-    };
-  }
-
-  async getIndependentWorkoutDraft(userId: string, id: string) {
-    const draft = await this.prisma.independentWorkoutDraft.findFirst({
-      where: { id, userId },
-    });
-    if (!draft) throw new NotFoundException('Draft not found');
-    return this.independentWorkoutDraftView(
-      draft,
-      await this.independentWorkoutToday(userId),
-    );
-  }
-  async listIndependentWorkoutDrafts(userId: string) {
-    const today = await this.independentWorkoutToday(userId);
-    const drafts = await this.prisma.independentWorkoutDraft.findMany({
-      where: { userId, workoutId: null, discardedAt: null },
-      orderBy: { id: 'asc' },
-    });
-    return drafts
-      .map((draft) => this.independentWorkoutDraftView(draft, today))
-      .filter((draft) => draft.state === 'READY');
+      state: 'READY' | 'APPLIED' | 'DISCARDED' | 'EXPIRED';
+      calendarWorkout: ReturnType<typeof calendarWorkoutPreview> & {
+        calendarTodayYmd: string;
+      };
+    }>;
   }
 
   /**
-   * Independent workout drafts are retired under single primary plan mode.
-   * Only DISCARD remains allowed so historical DB rows can be dismissed safely.
+   * Independent workout drafts are retired and their backing table is dropped
+   * under single primary plan mode.
    */
   async transitionIndependentWorkoutDraft(
-    userId: string,
-    id: string,
-    input: TransitionIndependentWorkoutDraftDto,
+    _userId: string,
+    _id: string,
+    _input: TransitionIndependentWorkoutDraftDto,
     _validateCalendarContext?: (
-      draft: ReturnType<PlanWriteSupport['independentWorkoutDraftView']>,
+      draft: {
+        id: string;
+        revision: number;
+        workout: { scheduledDate: string };
+      },
       tx: import('../persistence/plan-db').PlanDb,
     ) => Promise<void>,
-  ) {
-    if (input.action !== 'DISCARD') {
-      throw new GoneException(
-        'Independent workout drafts are retired; use the primary plan calendar working draft.',
-      );
-    }
-    const result = await this.prisma.$transaction(async (tx) => {
-      await acquireHashtextAdvisoryXactLock(tx, userId);
-      const draft = await tx.independentWorkoutDraft.findFirst({
-        where: { id, userId },
-      });
-      if (!draft) throw new NotFoundException('Draft not found');
-      const today = await this.independentWorkoutToday(userId, tx);
-      const view = this.independentWorkoutDraftView(draft, today);
-      if (
-        draft.revision === input.expectedRevision + 1 &&
-        view.state === 'DISCARDED'
-      ) {
-        return { view };
-      }
-      if (draft.revision !== input.expectedRevision)
-        throw new ConflictException('Draft version changed');
-      if (view.state !== 'READY' && view.state !== 'EXPIRED')
-        throw new ConflictException('Draft is no longer available');
-      const updated = await tx.independentWorkoutDraft.update({
-        where: { id },
-        data: {
-          revision: { increment: 1 },
-          discardedAt: new Date(),
-        },
-      });
-      return {
-        view: this.independentWorkoutDraftView(updated, today),
-      };
-    });
-    return result.view;
+  ): Promise<never> {
+    throw new GoneException(
+      'Independent workout drafts are retired; use the primary plan calendar working draft.',
+    );
   }
 
   /** Historical creation endpoints now append to the same current plan. */
@@ -967,6 +904,7 @@ export class PlanWriteSupport {
     const definition = this.resolveWorkoutDefinitionInput(dto);
     const workout = await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       await this.workouts.lockForUpdate(workoutId, tx);
       const current = await this.workouts.findFirst(
         {
@@ -1039,6 +977,7 @@ export class PlanWriteSupport {
   async deleteIndependentWorkout(userId: string, workoutId: string) {
     await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       await this.workouts.lockForUpdate(workoutId, tx);
       const workout = await this.workouts.findUnique(
         {
@@ -1203,6 +1142,7 @@ export class PlanWriteSupport {
   ) {
     const updated = await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       const plan = await this.assertPlanOwnership(userId, planId, tx);
       if (!plan.startDate) {
         throw new BusinessException({
@@ -2552,23 +2492,37 @@ export class PlanWriteSupport {
   }
 
   private async ensurePrimaryPlanRow(userId: string, tx?: Tx) {
+    if (!tx) {
+      const existing = await this.plans.findFirst({ where: { userId } });
+      if (existing && existing.startDate && existing.status === 'ACTIVE') {
+        return existing;
+      }
+    }
+
     const run = async (db: Tx) => {
       const existing = await this.plans.findFirst({ where: { userId } }, db);
-      if (existing) {
-        if (!existing.startDate || existing.status !== 'ACTIVE') {
+      if (existing && existing.startDate && existing.status === 'ACTIVE') {
+        return existing;
+      }
+
+      // Always serialize primary plan repair/creation under the user advisory lock.
+      await acquireHashtextAdvisoryXactLock(db, userId);
+      const locked = await this.plans.findFirst({ where: { userId } }, db);
+      if (locked) {
+        if (!locked.startDate || locked.status !== 'ACTIVE') {
           const anchor =
-            existing.startDate ??
+            locked.startDate ??
             new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
           const updated = await this.plans.update(
             {
-              where: { id: existing.id },
+              where: { id: locked.id },
               data: {
                 status: 'ACTIVE',
                 planningMode: 'ROLLING',
                 periodWeeks: null,
                 endDate: null,
                 startDate: anchor,
-                activatedAt: existing.activatedAt ?? new Date(),
+                activatedAt: locked.activatedAt ?? new Date(),
               },
             },
             db,
@@ -2583,45 +2537,69 @@ export class PlanWriteSupport {
           });
           return updated;
         }
-        return existing;
+        return locked;
       }
 
-      await acquireHashtextAdvisoryXactLock(db, userId);
-      const rechecked = await this.plans.findFirst({ where: { userId } }, db);
-      if (rechecked) return rechecked;
-
-      const today = new Date(
-        new Date().toISOString().slice(0, 10) + 'T00:00:00Z',
-      );
-      const created = await this.plans.create(
-        {
-          data: {
-            userId,
-            title: 'Training Plan',
-            sourceType: 'AI',
-            status: 'ACTIVE',
-            planningMode: 'ROLLING',
-            periodWeeks: null,
-            startDate: today,
-            endDate: null,
-            activatedAt: new Date(),
+      const now = new Date();
+      const today = new Date(now.toISOString().slice(0, 10) + 'T00:00:00Z');
+      let created: NonNullable<typeof locked> | null = null;
+      if (typeof (db as { $executeRaw?: unknown }).$executeRaw === 'function') {
+        const newId = `plan_${randomUUID().replace(/-/g, '')}`;
+        await db.$executeRaw`
+          INSERT INTO "t_plan" (
+            "id", "created_at", "updated_at", "user_id", "title",
+            "source_type", "status", "planning_mode", "period_weeks",
+            "start_date", "end_date", "activated_at"
+          )
+          VALUES (
+            ${newId}, ${now}, ${now}, ${userId}, ${'Training Plan'},
+            'AI'::"enum_plan_source_type", 'ACTIVE'::"enum_plan_status", 'ROLLING'::"enum_plan_planning_mode", NULL,
+            ${today}::date, NULL, ${now}
+          )
+          ON CONFLICT ("user_id") DO NOTHING
+        `;
+        created = await this.plans.findFirst({ where: { userId } }, db);
+        if (!created) {
+          // Under Serializable isolation a concurrent insert may have committed after snapshot start.
+          const err = new Error('Primary plan concurrent creation conflict') as Error & {
+            code?: string;
+          };
+          err.code = 'P2034';
+          throw err;
+        }
+      } else {
+        created = await this.plans.create(
+          {
+            data: {
+              userId,
+              title: 'Training Plan',
+              sourceType: 'AI',
+              status: 'ACTIVE',
+              planningMode: 'ROLLING',
+              periodWeeks: null,
+              startDate: today,
+              endDate: null,
+              activatedAt: now,
+            },
           },
-        },
-        db,
-      );
+          db,
+        );
+      }
       await this.coachContext.ensureContext({
         tx: db,
         userId,
         planId: created.id,
         status: 'ACTIVE',
-        startDate: today,
+        startDate: created.startDate ?? today,
         endDate: null,
       });
       return created;
     };
 
     if (tx) return run(tx);
-    return this.prisma.$transaction(run, { timeout: 60_000 });
+    return withSerializableRetry(() =>
+      this.prisma.$transaction(run, { timeout: 60_000 }),
+    );
   }
 
   async getOrCreatePrimaryPlan(userId: string, options?: { tx?: Tx }) {
@@ -2649,6 +2627,7 @@ export class PlanWriteSupport {
   ) {
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       const primary = await this.ensurePrimaryPlanRow(userId, tx);
       const anchorDate =
         primary.startDate ??
@@ -2662,8 +2641,9 @@ export class PlanWriteSupport {
       const overlappedSet = new Set<string>();
       const createdIds: string[] = [];
       const existingOccupiedByOffset = new Map<number, boolean>();
+      const nextSessionIndexByOffset = new Map<number, number>();
 
-      for (const workout of input.workouts) {
+      const prepared = input.workouts.map((workout) => {
         const explicitDate =
           typeof workout.scheduledDate === 'string'
             ? this.parseDate(workout.scheduledDate)
@@ -2677,7 +2657,45 @@ export class PlanWriteSupport {
         const dayOffset = Math.round(
           (targetDate.getTime() - anchorDate.getTime()) / 86_400_000,
         );
+        return { workout, targetDate, dayOffset };
+      });
 
+      const batchPrefetch =
+        typeof this.workouts.findMany === 'function' && prepared.length > 0;
+      if (batchPrefetch) {
+        const uniqueOffsets = Array.from(
+          new Set(prepared.map((item) => item.dayOffset)),
+        ).sort((a, b) => a - b);
+        const existingRows = await this.workouts.findMany(
+          {
+            where: {
+              planId: primary.id,
+              dayOffset: { in: uniqueOffsets },
+            },
+            select: {
+              dayOffset: true,
+              sessionIndex: true,
+              status: true,
+            },
+          },
+          tx,
+        );
+        for (const offset of uniqueOffsets) {
+          existingOccupiedByOffset.set(offset, false);
+          nextSessionIndexByOffset.set(offset, 1);
+        }
+        for (const row of existingRows) {
+          if (row.status === 'PLANNED') {
+            existingOccupiedByOffset.set(row.dayOffset, true);
+          }
+          const currentMax = nextSessionIndexByOffset.get(row.dayOffset) ?? 1;
+          if (row.sessionIndex >= currentMax) {
+            nextSessionIndexByOffset.set(row.dayOffset, row.sessionIndex + 1);
+          }
+        }
+      }
+
+      for (const { workout, targetDate, dayOffset } of prepared) {
         if (!existingOccupiedByOffset.has(dayOffset)) {
           const existingCount = await this.workouts.count(
             {
@@ -2695,11 +2713,17 @@ export class PlanWriteSupport {
           overlappedSet.add(targetDate.toISOString().slice(0, 10));
         }
 
-        const sessionIndex = await this.nextSessionIndexOnDay(
-          tx,
-          primary.id,
-          dayOffset,
-        );
+        let sessionIndex: number;
+        if (batchPrefetch) {
+          sessionIndex = nextSessionIndexByOffset.get(dayOffset) ?? 1;
+          nextSessionIndexByOffset.set(dayOffset, sessionIndex + 1);
+        } else {
+          sessionIndex = await this.nextSessionIndexOnDay(
+            tx,
+            primary.id,
+            dayOffset,
+          );
+        }
         const definition = this.resolveWorkoutDefinitionInput(workout);
         const created = await this.workouts.create(
           {
@@ -2773,6 +2797,16 @@ export class PlanWriteSupport {
       );
     }
     return result;
+  }
+
+  async notifyWorkoutsChanged(
+    userId: string,
+    reason: string,
+    workoutIds: string[],
+    planId?: string,
+  ) {
+    if (workoutIds.length === 0) return;
+    await this.emitWorkoutsChanged(userId, reason, workoutIds, planId);
   }
 
   private rollingReadWindow(plan: {
@@ -3129,6 +3163,7 @@ export class PlanWriteSupport {
   ) {
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       const existing = await this.assertPlanOwnership(userId, planId, tx);
       this.assertMutablePlanStatus(existing.status);
 
@@ -4101,6 +4136,7 @@ export class PlanWriteSupport {
   ) {
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       await this.workouts.lockForUpdate?.(workoutId, tx);
       const workout = await this.assertWorkoutOwnership(
         userId,
@@ -4444,6 +4480,7 @@ export class PlanWriteSupport {
     // 单节课编辑仍会重建 step 树，保证 text/steps 永远保持一致。
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       await this.workouts.lockForUpdate?.(workoutId, tx);
       const workout = await this.assertWorkoutOwnership(
         userId,
@@ -4961,6 +4998,7 @@ export class PlanWriteSupport {
     const result = await withSerializableRetry(() =>
       this.prisma.$transaction(async (tx) => {
         await acquireHashtextAdvisoryXactLock(tx, userId);
+        await lockFitnessUser(tx, userId);
         if (!(await this.links.lockLinkTargets(activity.id, workoutId, tx)))
           throw new Error('Link target no longer exists');
         const existing = await this.links.findFirst(
@@ -5071,6 +5109,7 @@ export class PlanWriteSupport {
     const result = await withSerializableRetry(() =>
       this.prisma.$transaction(async (tx) => {
         await acquireHashtextAdvisoryXactLock(tx, userId);
+        await lockFitnessUser(tx, userId);
         if (!(await this.links.lockLinkTargets(link.activityId, workoutId, tx)))
           throw new Error('Link target no longer exists');
         const current = await this.links.findUnique(
@@ -5395,6 +5434,7 @@ export class PlanWriteSupport {
   ) {
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       const activity = await this.activityRead.activity(tx).findFirst({
         // 计划关联是导入处理链的一部分，必须能看到当前刚提交、尚在 ANALYZING
         // 的活动；readyActivityWhere 明确不适用于 worker/association 场景。
@@ -5774,6 +5814,7 @@ export class PlanWriteSupport {
   ) {
     const run = async (tx: Tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       const activity = await this.activityRead.activity(tx).findFirst({
         where: readyActivityWhere({ hashId, userId }),
         select: { id: true },

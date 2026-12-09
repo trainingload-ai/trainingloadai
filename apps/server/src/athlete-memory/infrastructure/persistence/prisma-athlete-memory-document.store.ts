@@ -139,11 +139,12 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
     return row;
   }
 
-  read(userId: string) {
-    return this.prisma.$transaction(async (tx) => {
+  read(userId: string, transaction?: Tx) {
+    const run = async (tx: Tx) => {
       await lock(tx, userId);
       return record(await this.ensure(tx, userId));
-    });
+    };
+    return transaction ? run(transaction) : this.prisma.$transaction(run);
   }
 
   async clear(userId: string) {
@@ -200,13 +201,44 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
   }
 
   save(
-    input: MemoryDocumentContent & { userId: string; expectedVersion: number },
+    input: MemoryDocumentContent & {
+      userId: string;
+      expectedVersion: number;
+      preserveProvenance?: boolean;
+    },
+    transaction?: Tx,
   ) {
-    return this.prisma.$transaction(async (tx) => {
+    const run = async (tx: Tx) => {
       await lock(tx, input.userId);
       const current = await this.ensure(tx, input.userId);
       if (current.version !== input.expectedVersion)
         throw new MemoryValidationError('Memory document version conflict');
+      if (input.preserveProvenance) {
+        const currentProvenance = record(current).provenance;
+        const retainedLines = new Set(
+          input.markdown
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
+        );
+        const nextProvenance = currentProvenance.filter((entry) =>
+          retainedLines.has(entry.text.trim()),
+        );
+        const row = await tx.athleteMemoryDocument.update({
+          where: { userId: input.userId },
+          data: {
+            markdown: input.markdown,
+            timing: json(input.timing),
+            provenance: json(nextProvenance),
+            version: { increment: 1 },
+          },
+        });
+        await this.updates.requestUpdate(
+          { userId: input.userId, triggerType: 'MEMORY_CHANGED' },
+          tx,
+        );
+        return record(row);
+      }
       const row = await tx.athleteMemoryDocument.update({
         where: { userId: input.userId },
         data: {
@@ -230,7 +262,8 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
         tx,
       );
       return record(row);
-    });
+    };
+    return transaction ? run(transaction) : this.prisma.$transaction(run);
   }
 
   apply(input: Parameters<AthleteMemoryDocumentStore['apply']>[0]) {

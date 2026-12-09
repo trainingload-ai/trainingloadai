@@ -22,6 +22,7 @@ export function registerHiddenActivityLinkCleaner(
   hiddenActivityLinkCleaner = cleaner;
 }
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import {
   ImportSourceKind,
@@ -245,6 +246,8 @@ export class ActivitySourceLifecycleService {
     return withSerializableRetry(() =>
       this.prisma.$transaction(
         async (tx) => {
+          await acquireHashtextAdvisoryXactLock(tx, args.userId);
+          await lockFitnessUser(tx, args.userId);
           await acquireHashtextAdvisoryXactLock(
             tx,
             `activity-source:${args.userId}`,

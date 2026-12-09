@@ -178,6 +178,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
       { id: "0057_calendar_day_markers_and_workout_comments", source: "baseline" },
       { id: "0058_athlete_memory_document", source: "baseline" },
       { id: "0059_athlete_memory_english_headings", source: "baseline" },
+      {
+        id: "0060_fk_indexes_orphan_backfill_and_retired_tables",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -466,5 +470,167 @@ test("Core empty install contains sports, import mappings and live fitness revis
       ),
       (error) => error.code === "23514",
     );
+  });
+});
+
+test("0060 backfills orphan workouts, creates all 22 FK indexes, drops retired tables, and is idempotent", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration0060Sql = await readFile(
+    new URL(
+      "../migrations/0060_fk_indexes_orphan_backfill_and_retired_tables/migration.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await withPglite(async (databaseUrl) => {
+    await runCoreMigrations({ databaseUrl, dialect: "pglite" });
+
+    // 1. Verify all 22 Public foreign-key indexes exist.
+    const expectedIndexes = [
+      "t_user_best_metric_activity_id_idx",
+      "t_user_best_tt_activity_id_idx",
+      "t_import_item_job_activity_id_idx",
+      "t_import_item_job_source_object_id_idx",
+      "t_activity_source_batch_job_id_idx",
+      "t_activity_source_source_object_id_idx",
+      "t_activity_source_canonical_snapshot_id_idx",
+      "t_canonical_activity_snapshot_source_object_id_idx",
+      "t_plan_workout_moved_from_workout_id_idx",
+      "t_plan_calendar_draft_plan_id_idx",
+      "t_coach_decision_superseded_by_decision_id_idx",
+      "t_notification_digest_id_idx",
+      "t_user_sessions_user_id_idx",
+      "t_user_accounts_user_id_idx",
+      "t_import_event_log_user_id_idx",
+      "t_external_oauth_state_user_id_idx",
+      "t_activity_data_migration_user_id_idx",
+      "t_fitness_calculation_task_id_idx",
+      "t_coach_commit_parent_commit_id_idx",
+      "t_plan_template_preview_created_plan_id_idx",
+      "t_provider_sport_mapping_sport_code_idx",
+      "t_saved_route_version_sport_code_idx",
+    ];
+    const indexRows = await query(
+      databaseUrl,
+      "SELECT indexname FROM pg_indexes WHERE schemaname = 'public'",
+    );
+    const presentIndexes = new Set(indexRows.rows.map((row) => row.indexname));
+    for (const indexName of expectedIndexes) {
+      assert.ok(presentIndexes.has(indexName), `Missing FK index ${indexName}`);
+    }
+
+    // 2. Verify the 6 retired tables are dropped and core tables remain intact.
+    for (const dropped of [
+      "t_activity_merge_audit",
+      "t_review_digest_trend_point",
+      "t_review_digest_warning",
+      "t_coach_cycle_review_job",
+      "t_coach_plan_validation_rejection",
+      "t_independent_workout_draft",
+    ]) {
+      const reg = await query(
+        databaseUrl,
+        `SELECT to_regclass('public.${dropped}')::text AS rel`,
+      );
+      assert.equal(reg.rows[0]?.rel, null, `Expected ${dropped} to be dropped`);
+    }
+    for (const preserved of [
+      "t_ai_coach_session",
+      "t_ai_coach_message",
+      "t_coach_run",
+      "t_activity",
+      "t_plan",
+      "t_plan_workout",
+      "t_athlete_memory_document",
+      "t_health_daily_fact_revision",
+      "t_calendar_day_marker",
+      "t_competition_event",
+      "t_ai_today_suggestion",
+    ]) {
+      const reg = await query(
+        databaseUrl,
+        `SELECT to_regclass('public.${preserved}')::text AS rel`,
+      );
+      assert.equal(
+        reg.rows[0]?.rel,
+        preserved,
+        `Expected ${preserved} to be preserved`,
+      );
+    }
+
+    // 3a. Single-owner user with an existing primary plan + colliding orphan workout + SKIPPED/MOVED workouts.
+    await query(
+      databaseUrl,
+      `INSERT INTO t_user(id,name,email,email_verified,created_at,updated_at) VALUES
+        ('u-has-plan','HasPlan','hasplan@example.test',true,now(),now());
+      INSERT INTO t_plan(id,created_at,updated_at,user_id,title,source_type,status,planning_mode,start_date,activated_at)
+        VALUES ('p-existing',now(),now(),'u-has-plan','Primary','AI','ACTIVE','ROLLING','2026-12-01'::date,now());
+      INSERT INTO t_activity(id,updated_at,hash_id,user_id,activity_name)
+        VALUES (9001,now(),'act-9001','u-has-plan','Easy Run');
+      INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,plan_id,day_offset,session_index,scheduled_date,sport_type,text,status) VALUES
+        ('w-existing',now(),now(),'u-has-plan','p-existing',2,1,'2026-12-03'::date,'RUN','Easy 30m','PLANNED'),
+        ('w-orphan-collide',now(),now(),'u-has-plan',NULL,0,1,'2026-12-03'::date,'RUN','Orphan run','PLANNED'),
+        ('w-skipped-linked',now(),now(),'u-has-plan','p-existing',3,1,'2026-12-04'::date,'RUN','Linked skipped','SKIPPED'),
+        ('w-skipped-unlinked',now(),now(),'u-has-plan','p-existing',4,1,'2026-12-05'::date,'RUN','Unlinked skipped','SKIPPED'),
+        ('w-moved-unlinked',now(),now(),'u-has-plan','p-existing',5,1,'2026-12-06'::date,'RUN','Unlinked moved','MOVED');
+      INSERT INTO t_plan_workout_activity_link(id,plan_id,plan_workout_id,activity_id,source,role)
+        VALUES
+          ('lnk-orphan',NULL,'w-orphan-collide',9001,'MANUAL','SECONDARY'),
+          ('lnk-skipped','p-existing','w-skipped-linked',9001,'MANUAL','PRIMARY');`,
+    );
+
+    // Re-running 0060 SQL twice must succeed cleanly and backfill everything idempotently.
+    await query(databaseUrl, migration0060Sql);
+    await query(databaseUrl, migration0060Sql);
+
+    const remainingOrphans = await query(
+      databaseUrl,
+      "SELECT COUNT(*)::int AS c FROM t_plan_workout WHERE plan_id IS NULL",
+    );
+    assert.equal(remainingOrphans.rows[0].c, 0);
+
+    const collideRow = await query(
+      databaseUrl,
+      "SELECT plan_id, day_offset, session_index FROM t_plan_workout WHERE id = 'w-orphan-collide'",
+    );
+    assert.deepEqual(collideRow.rows[0], {
+      plan_id: "p-existing",
+      day_offset: 2,
+      session_index: 2,
+    });
+
+    const orphanLink = await query(
+      databaseUrl,
+      "SELECT plan_id FROM t_plan_workout_activity_link WHERE id = 'lnk-orphan'",
+    );
+    assert.equal(orphanLink.rows[0].plan_id, "p-existing");
+
+    const normalizedStatuses = await query(
+      databaseUrl,
+      "SELECT id, status FROM t_plan_workout WHERE id IN ('w-skipped-linked','w-skipped-unlinked','w-moved-unlinked') ORDER BY id",
+    );
+    assert.deepEqual(normalizedStatuses.rows, [
+      { id: "w-skipped-linked", status: "DONE" },
+    ]);
+  });
+
+  // 3b. Single-owner user with orphan workout and NO primary plan yet gets an ACTIVE primary plan created automatically.
+  await withPglite(async (databaseUrl) => {
+    await runCoreMigrations({ databaseUrl, dialect: "pglite" });
+    await query(
+      databaseUrl,
+      `INSERT INTO t_user(id,name,email,email_verified,created_at,updated_at) VALUES
+        ('u-no-plan','NoPlan','noplan@example.test',true,now(),now());
+      INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,plan_id,day_offset,session_index,scheduled_date,sport_type,text,status) VALUES
+        ('w-orphan-noplan',now(),now(),'u-no-plan',NULL,0,1,'2026-12-05'::date,'RUN','Orphan no plan','PLANNED');`,
+    );
+    await query(databaseUrl, migration0060Sql);
+    await query(databaseUrl, migration0060Sql);
+    const noPlanRow = await query(
+      databaseUrl,
+      "SELECT w.plan_id, w.day_offset, p.status FROM t_plan_workout w JOIN t_plan p ON p.id = w.plan_id WHERE w.id = 'w-orphan-noplan'",
+    );
+    assert.equal(noPlanRow.rows[0].status, "ACTIVE");
+    assert.equal(noPlanRow.rows[0].day_offset, 0);
   });
 });
