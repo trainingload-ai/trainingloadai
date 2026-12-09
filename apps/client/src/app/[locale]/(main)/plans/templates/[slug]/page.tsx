@@ -66,7 +66,7 @@ const PlanTemplateWorkoutChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[84px] animate-pulse rounded-xs bg-muted" />
+      <div className="h-[84px] animate-pulse rounded-control bg-muted" />
     ),
   },
 );
@@ -99,15 +99,15 @@ function WorkoutStepList({
       : null;
   return (
     <div
-      className={`mt-3 rounded-lg bg-background/55 p-3 ${plan ? "md:grid md:grid-cols-[minmax(0,1fr)_10rem] md:items-center md:gap-4" : ""}`}
+      className={`mt-4 ${plan ? "md:grid md:grid-cols-[minmax(0,1fr)_10rem] md:items-center md:gap-4" : ""}`}
     >
       <ol className="space-y-2">
         {lines.map((line, index) => (
           <li
             key={`${line}-${index}`}
-            className="flex gap-2.5 text-sm font-medium leading-5 text-foreground/85"
+            className="flex items-start gap-2 text-body font-medium leading-5 text-foreground"
           >
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-[11px] font-black text-emerald-700 dark:text-emerald-300">
+            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold tabular-nums text-muted-foreground">
               {index + 1}
             </span>
             <span>{line}</span>
@@ -117,7 +117,7 @@ function WorkoutStepList({
       {plan ? (
         <figure
           aria-label={locale.startsWith("zh") ? "训练结构图" : "Workout chart"}
-          className="hidden min-h-24 overflow-hidden rounded-md bg-muted/35 p-1.5 md:block"
+          className="hidden min-h-24 overflow-hidden rounded-control bg-surface p-2 md:block"
         >
           <PlanTemplateWorkoutChart
             plan={plan}
@@ -211,13 +211,13 @@ export default function PlanTemplateDetailPage() {
 
   if (detail.isError)
     return (
-      <div className="mx-auto max-w-5xl rounded-xl bg-destructive/10 p-8 text-destructive">
+      <div className="mx-auto max-w-5xl rounded-card bg-destructive-soft p-6 text-body text-destructive">
         {zh ? "模板不存在或加载失败。" : "This template is unavailable."}
       </div>
     );
   if (detail.isLoading || !template)
     return (
-      <div className="mx-auto h-96 max-w-5xl animate-pulse rounded-xl bg-muted" />
+      <div className="mx-auto h-96 max-w-5xl animate-pulse rounded-card bg-muted" />
     );
 
   const hasAiCoach = featureAllowed(featureAccess.data, "ai.coach");
@@ -239,24 +239,24 @@ export default function PlanTemplateDetailPage() {
           {detailT("backToGoal", { goal: displayGoal })}
         </Link>
       </Button>
-      <section className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div>
-          <p className="text-sm font-bold text-emerald-600">
+          <p className="text-body font-semibold tabular-nums text-brand-text">
             {template.periodWeeks} {zh ? "周" : "weeks"} ·{" "}
             {template.trainingDaysPerWeek}× / {zh ? "周" : "week"}
           </p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight md:text-5xl">
+          <h1 className="mt-3 text-display font-semibold tracking-tight md:text-metric">
             {template.title}
           </h1>
-          <p className="mt-5 max-w-3xl leading-7 text-muted-foreground">
+          <p className="mt-4 max-w-3xl text-body leading-6 text-muted-foreground">
             {template.description}
           </p>
           {template.publicExample ? (
             <p
-              className={`mt-3 rounded-lg px-4 py-3 text-sm font-semibold ${
+              className={`mt-4 rounded-control px-4 py-3 text-body font-medium ${
                 capability?.state === "AVAILABLE" && capability.vdot
-                  ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
-                  : "bg-amber-500/15 text-amber-800 dark:text-amber-200"
+                  ? "bg-success-soft text-success"
+                  : "bg-warning-soft text-warning"
               }`}
             >
               {capability?.state === "AVAILABLE" && capability.vdot
@@ -268,8 +268,8 @@ export default function PlanTemplateDetailPage() {
                 : coachReminderT("rpeFallback")}
             </p>
           ) : null}
-          <div className="mt-5 flex items-center gap-2.5 rounded-lg bg-muted/60 p-4 text-sm leading-5">
-            <CheckCircle2 className="size-5 shrink-0 text-emerald-600" />
+          <div className="mt-4 flex items-center gap-2 rounded-control bg-surface p-4 text-body leading-5">
+            <CheckCircle2 className="size-5 shrink-0 text-success" />
             <span className="min-w-0">{template.eligibility}</span>
           </div>
           {eligibilityOption?.status !== "ELIGIBLE" ? (
@@ -279,15 +279,15 @@ export default function PlanTemplateDetailPage() {
           ) : null}
         </div>
         <aside>
-          <Card className="rounded-xl border-0 bg-muted/55 shadow-none">
-            <CardHeader className="p-5 pb-0">
+          <Card>
+            <CardHeader className="pb-0">
               <header className={sectionHeaderRowClassName}>
-                <h2 className="font-bold">
+                <h2 className="text-subheading font-semibold">
                   {zh ? "安排到你的日历" : "Fit it to your calendar"}
                 </h2>
               </header>
             </CardHeader>
-            <CardContent className="p-5 pt-0">
+            <CardContent className="pt-4">
               <Label htmlFor="plan-template-start-date">
                 {zh ? "计划周开始日期" : "Plan-week start date"}
               </Label>
@@ -344,14 +344,14 @@ export default function PlanTemplateDetailPage() {
                         ))}
                     </SelectContent>
                   </Select>
-                  <p className="mt-2 text-xs text-muted-foreground">
+                  <p className="mt-2 text-caption text-muted-foreground">
                     {zh
                       ? "不关联赛事时，计划会按开始日期排期，并根据当前最大摄氧量设置训练强度。"
                       : "Without a linked race, the plan follows your start date and uses current VO₂max for training intensity."}
                   </p>
                   {targetRaceWeekday &&
                   !effectiveDays.includes(targetRaceWeekday) ? (
-                    <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                    <p className="mt-2 text-caption font-medium text-warning">
                       {zh
                         ? `比赛在${weekdayLabels.zh[targetRaceWeekday - 1]}，请把这一天选为训练日。`
                         : `The race is on ${weekdayLabels.en[targetRaceWeekday - 1]}; include that day as a training day.`}
@@ -440,11 +440,11 @@ export default function PlanTemplateDetailPage() {
                   : detailT("createDraft")}
               </Button>
               {createDraftMutation.isError ? (
-                <p className="mt-2 text-sm text-destructive">
+                <p className="mt-2 text-body text-destructive">
                   {detailT("createDraftFailed")}
                 </p>
               ) : null}
-              <p className="mt-3 text-xs leading-5 text-muted-foreground">
+              <p className="mt-3 text-caption leading-5 text-muted-foreground">
                 {zh
                   ? "直接导入会将完整模板课程追加到你的主计划，默认不覆盖已有安排（免费、不消耗 AI token）。"
                   : "Direct import appends all template workouts to your primary plan without overwriting existing sessions (free, no AI tokens)."}
@@ -454,20 +454,20 @@ export default function PlanTemplateDetailPage() {
         </aside>
       </section>
 
-      <section className="rounded-xl bg-gradient-to-br from-emerald-500/[0.10] via-muted/55 to-muted/40 p-6 md:p-8">
+      <section className="rounded-surface bg-surface p-6 md:p-8">
         <div className="flex gap-3">
           <ShieldCheck
             aria-hidden="true"
-            className="mt-1 size-6 shrink-0 text-emerald-600"
+            className="mt-1 size-6 shrink-0 text-brand-text"
           />
           <div className="min-w-0 flex-1">
-            <h2 className="text-balance text-2xl font-black">
+            <h2 className="text-balance text-display font-semibold">
               {template.coachFlow.title}
             </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+            <p className="mt-2 max-w-3xl text-body leading-6 text-muted-foreground">
               {template.coachFlow.summary}
             </p>
-            <div className="mt-3 rounded-lg bg-emerald-500/[0.08] px-4 py-3 text-sm leading-6 text-muted-foreground">
+            <div className="mt-4 rounded-control bg-card px-4 py-3 text-body leading-6 text-muted-foreground shadow-card">
               <p>
                 {featureAccess.isLoading
                   ? detailT("checkingAccess")
@@ -481,17 +481,22 @@ export default function PlanTemplateDetailPage() {
             </div>
           </div>
         </div>
-        <ol className="mt-6 grid gap-3 lg:grid-cols-3">
+        <ol className="mt-6 grid gap-4 lg:grid-cols-3">
           {template.coachFlow.stages.map((stage) => {
             const StageIcon = coachStageIcons[stage.id];
             return (
-              <li key={stage.id} className="rounded-xl bg-background/65 p-5">
+              <li
+                key={stage.id}
+                className="rounded-card bg-card p-5 shadow-card"
+              >
                 <StageIcon
                   aria-hidden="true"
-                  className="size-5 text-emerald-600"
+                  className="size-5 text-brand-text"
                 />
-                <h3 className="mt-3 font-bold">{stage.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                <h3 className="mt-3 text-subheading font-semibold">
+                  {stage.title}
+                </h3>
+                <p className="mt-2 text-body leading-6 text-muted-foreground">
                   {stage.description}
                 </p>
               </li>
@@ -502,60 +507,60 @@ export default function PlanTemplateDetailPage() {
 
       <section>
         <header className={sectionHeaderClassName}>
-          <h2 className="text-2xl font-black">
+          <h2 className="text-display font-semibold">
             {zh ? "完整每周训练" : "Complete weekly schedule"}
           </h2>
         </header>
         <Accordion
           type="multiple"
           defaultValue={["week-1"]}
-          className="space-y-3"
+          className="space-y-4"
         >
           {template.weeks.map((week) => (
             <AccordionItem
               key={week.weekIndex}
               value={`week-${week.weekIndex}`}
-              className="rounded-xl border-0 bg-muted/55"
+              className="rounded-surface bg-surface py-0"
             >
-              <AccordionTrigger className="gap-4 rounded-xl p-5 font-bold hover:bg-muted/35 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+              <AccordionTrigger className="gap-4 rounded-surface p-5 text-subheading font-semibold hover:bg-muted hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 <span className="min-w-0 flex-1">
                   {week.title}
-                  <span className="ml-3 text-sm font-normal text-muted-foreground">
+                  <span className="ml-3 text-body font-normal text-muted-foreground">
                     {week.description}
                   </span>
                 </span>
               </AccordionTrigger>
-              <AccordionContent className="grid gap-3 px-5 pb-5 md:grid-cols-2">
+              <AccordionContent className="grid gap-4 px-5 pb-5 md:grid-cols-2">
                 {week.workouts.map((workout) => (
                   <article
                     key={workout.semanticId}
-                    className="rounded-lg bg-muted/45 p-4"
+                    className="rounded-card bg-card p-5 shadow-card"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <h3 className="font-bold">{workout.name}</h3>
-                      <div className="flex shrink-0 flex-wrap justify-end gap-1.5 text-xs font-semibold">
-                        <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-300">
+                      <h3 className="text-subheading font-semibold">
+                        {workout.name}
+                      </h3>
+                      <div className="flex shrink-0 flex-wrap justify-end gap-1 text-caption font-medium tabular-nums">
+                        <span className="rounded-badge bg-muted px-2 py-1 text-muted-foreground">
                           {workout.intensityGuidance.rpe.display}
                         </span>
                         {workout.intensityGuidance.pace ? (
-                          <span className="rounded-full bg-sky-500/10 px-2 py-1 text-sky-700 dark:text-sky-300">
+                          <span className="rounded-badge bg-muted px-2 py-1 text-muted-foreground">
                             {workout.intensityGuidance.pace.display}
                           </span>
                         ) : null}
                       </div>
                     </div>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    <p className="mt-2 text-body leading-6 text-muted-foreground">
                       {workout.notes}
                     </p>
                     <WorkoutStepList
                       definition={workout.definition}
                       locale={locale}
                     />
-                    <div className="mt-3 rounded-lg bg-background/45 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+                    <div className="mt-4 space-y-1 text-caption leading-5 text-muted-foreground">
                       <p>{workout.intensityGuidance.talkTest}</p>
-                      <p className="mt-1">
-                        {workout.intensityGuidance.summary}
-                      </p>
+                      <p>{workout.intensityGuidance.summary}</p>
                     </div>
                   </article>
                 ))}

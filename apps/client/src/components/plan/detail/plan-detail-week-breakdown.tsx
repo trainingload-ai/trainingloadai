@@ -82,15 +82,15 @@ export function PlanDetailWeekBreakdown({
       <SectionTitle title={t("weekBreakdown.title")} />
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         {!hasWorkout && !weeks.some((week) => week.days.some((day) => day.notGenerated)) ? (
-          <div className="rounded-md border border-dashed border-border/70 bg-neutral-100 p-4 dark:bg-muted/45">
-            <div className="text-sm font-semibold">{t("weekBreakdown.emptyPlanTitle")}</div>
-            <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+          <div className="rounded-card bg-surface p-5">
+            <div className="text-body font-semibold">{t("weekBreakdown.emptyPlanTitle")}</div>
+            <p className="mt-1 text-caption leading-5 text-muted-foreground">
               {t("weekBreakdown.emptyPlanDescription")}
             </p>
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pr-1 [-webkit-overflow-scrolling:touch]">
-            <div className="space-y-3">
+            <div className="space-y-4">
               {weeks.map((week) => {
                 const days =
                   week.calendarRange && firstPlanDay
@@ -109,18 +109,18 @@ export function PlanDetailWeekBreakdown({
                   <div
                     key={week.weekIndex}
                     id={`plan-detail-week-${week.weekIndex}`}
-                    className="rounded-md bg-neutral-100 p-2.5 dark:bg-muted/45"
+                    className="rounded-surface bg-surface p-4"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <div className="text-sm font-semibold">
+                        <div className="text-body font-semibold">
                           {week.calendarRange
                             ? `${days[0]?.dateKey ?? week.calendarRange.from} – ${week.calendarRange.through}`
                             : t("weekBreakdown.weekLabel", {
                                 week: week.weekIndex,
                               })}
                         </div>
-                        <div className="mt-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
+                        <div className="mt-1 text-caption tabular-nums text-muted-foreground">
                           {notGenerated
                             ? rollingT("notGenerated")
                             : t("weekBreakdown.completedMeta", {
@@ -129,7 +129,7 @@ export function PlanDetailWeekBreakdown({
                               })}
                         </div>
                       </div>
-                      <div className="rounded-md bg-background px-2 py-0.5 text-mobile-caption pc:text-[11px] text-muted-foreground dark:bg-black/20">
+                      <div className="rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
                         {notGenerated
                           ? "—"
                           : t("weekBreakdown.sessionsCount", {
@@ -138,22 +138,22 @@ export function PlanDetailWeekBreakdown({
                       </div>
                     </div>
 
-                    <div className="mt-2 space-y-1.5">
+                    <div className="mt-3 space-y-2">
                       {days.map((day) => (
                         <div
                           key={`${week.weekIndex}-${day.dayIndex}`}
-                          className="rounded-md bg-background px-2 py-1.5 dark:bg-black/20"
+                          className="rounded-card bg-card px-4 py-3 shadow-card"
                         >
                           <div className="flex items-center justify-between gap-3">
-                            <div className="text-mobile-caption pc:text-xs font-medium text-foreground">
+                            <div className="text-caption font-medium text-foreground">
                               {day.dayLabel}
                               {day.dateLabel ? (
-                                <span className="ml-1.5 text-mobile-caption pc:text-[11px] font-normal text-muted-foreground">
+                                <span className="ml-2 text-caption font-normal tabular-nums text-muted-foreground">
                                   {day.dateLabel}
                                 </span>
                               ) : null}
                             </div>
-                            <div className="text-mobile-caption pc:text-[11px] text-muted-foreground">
+                            <div className="text-caption tabular-nums text-muted-foreground">
                               {day.notGenerated && !day.workouts.length
                                 ? "—"
                                 : t("weekBreakdown.sessionsCount", {
@@ -162,13 +162,13 @@ export function PlanDetailWeekBreakdown({
                             </div>
                           </div>
                           {day.workouts.length === 0 ? (
-                            <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+                            <div className="mt-1 text-caption text-muted-foreground">
                               {day.notGenerated
                                 ? rollingT("notGenerated")
                                 : t("weekBreakdown.emptyDay")}
                             </div>
                           ) : (
-                            <div className="mt-1.5 space-y-1">
+                            <div className="mt-2 space-y-2">
                               {day.workouts.map((workout) => (
                                 <WeekWorkoutCard
                                   key={workout.id}

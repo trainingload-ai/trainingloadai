@@ -82,15 +82,15 @@ export function StrengthExerciseEditor({
   const DrawerRoot = preset ? DrawerPrimitive.Root : DrawerPrimitive.NestedRoot;
   const Title = mobile ? DrawerTitle : DialogTitle;
   const nameField = fixedName ? (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium">
+    <div className="flex flex-col gap-2">
+      <span className="text-body font-medium">
         {t("strength.exercise.name")}
       </span>
-      <span className="text-sm text-muted-foreground">{draft.name}</span>
+      <span className="text-body text-muted-foreground">{draft.name}</span>
     </div>
   ) : (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={nameId} className="text-[13px] font-medium">
+    <div className="flex min-w-0 flex-col gap-2">
+      <label htmlFor={nameId} className="text-body font-medium">
         {t("strength.exercise.name")}
       </label>
       <Input
@@ -100,7 +100,7 @@ export function StrengthExerciseEditor({
         maxLength={preset ? 200 : undefined}
         disabled={preset?.pending}
         value={draft.name}
-        className="h-11 pc:h-8"
+        className="h-11 pc:h-9"
         onChange={(event) =>
           setDraft({
             ...draft,
@@ -135,8 +135,8 @@ export function StrengthExerciseEditor({
     />
   );
   const notesField = (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={notesId} className="text-[13px] font-medium">
+    <div className="flex min-w-0 flex-col gap-2">
+      <label htmlFor={notesId} className="text-body font-medium">
         {t("fields.notes.label")}
       </label>
       <Textarea
@@ -152,7 +152,7 @@ export function StrengthExerciseEditor({
     </div>
   );
   const sets = (
-    <div className="flex min-w-0 flex-col gap-3 rounded-surface border bg-surface p-3 pc:h-full pc:min-h-0 pc:border-0 pc:bg-transparent pc:p-0">
+    <div className="flex min-w-0 flex-col gap-3 rounded-surface bg-surface p-3 pc:h-full pc:min-h-0 pc:bg-transparent pc:p-0">
       <Button
         type="button"
         variant="outline"
@@ -185,7 +185,7 @@ export function StrengthExerciseEditor({
           {(group, index, dragHandle) => (
             <section
               aria-label={`${log("table.set")} ${index + 1}`}
-              className="flex min-w-0 flex-col gap-3 rounded-surface border border-border/60 bg-background p-3 pc:border-0 pc:bg-surface"
+              className="flex min-w-0 flex-col gap-3 rounded-card bg-card p-4 shadow-card pc:bg-surface pc:shadow-none"
             >
               <header className="flex min-h-8 items-center gap-2">
                 {dragHandle}
@@ -283,7 +283,7 @@ export function StrengthExerciseEditor({
             }
           />
         ) : (
-          <DialogHeader className="flex shrink-0 flex-row items-center gap-2 border-b px-4 py-3 text-left">
+          <DialogHeader className="flex shrink-0 flex-row items-center gap-2 px-5 py-4 text-left">
             {preset?.onBack ? (
               <Button
                 type="button"
@@ -327,17 +327,17 @@ export function StrengthExerciseEditor({
           </div>
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)] overflow-hidden">
-            <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain border-e p-4">
+            <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain bg-surface p-4">
               {nameField}
               {countField}
               {preset?.reference ? (
-                <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <div className="flex flex-col gap-1 text-caption text-muted-foreground">
                   <span>{preset.referenceLabel}</span>
                   <span>{preset.reference}</span>
                 </div>
               ) : null}
               {preset?.hint ? (
-                <p className="text-xs text-muted-foreground">{preset.hint}</p>
+                <p className="text-caption text-muted-foreground">{preset.hint}</p>
               ) : null}
               {preset ? notesField : null}
             </aside>
@@ -346,7 +346,7 @@ export function StrengthExerciseEditor({
             </div>
           </div>
         )}
-        <DialogFooter className="flex shrink-0 flex-row justify-end gap-2 border-t px-4 pb-safe-or-4 pt-3">
+        <DialogFooter className="flex shrink-0 flex-row justify-end gap-2 bg-surface px-4 pb-safe-or-4 pt-3">
           <Button
             type="button"
             variant="outline"
@@ -393,7 +393,7 @@ export function StrengthExerciseEditor({
           event.preventDefault();
           heading.current?.focus({ preventScroll: true });
         }}
-        className="flex max-h-[92dvh] flex-col overflow-clip border-0 bg-background p-0"
+        className="flex max-h-[92dvh] flex-col overflow-clip bg-background p-0"
       >
         {body}
       </DrawerContent>

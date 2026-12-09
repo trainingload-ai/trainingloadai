@@ -132,9 +132,9 @@ function StrengthRenderer({
         0,
       );
     return (
-      <div className="flex h-full min-h-12 items-center gap-2 rounded-md bg-violet-500/10 px-3 text-violet-800 dark:text-violet-200">
-        <Dumbbell className="h-4 w-4 shrink-0" aria-hidden />
-        <span className="truncate text-mobile-caption pc:text-xs font-medium">
+      <div className="flex h-full min-h-12 items-center gap-2 rounded-control bg-surface px-3 text-foreground">
+        <Dumbbell className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="truncate text-caption font-medium tabular-nums">
           {t("exerciseCount", { count: exerciseCount })} ·{" "}
           {t("workingSetCount", { count: workingSets })}
         </span>
@@ -147,12 +147,12 @@ function StrengthRenderer({
   return (
     <div
       className={
-        sheet ? "space-y-2" : "space-y-3 rounded-md bg-violet-500/5 p-3"
+        sheet ? "space-y-2" : "space-y-3 rounded-card bg-surface p-4"
       }
     >
       {!sheet ? (
-        <div className="flex items-center gap-3 text-sm font-semibold">
-          <Dumbbell className="h-4 w-4 text-violet-600" aria-hidden />
+        <div className="flex items-center gap-2 text-body font-semibold tabular-nums">
+          <Dumbbell className="h-4 w-4 text-muted-foreground" aria-hidden />
           <span>
             {t("title")} ·{" "}
             {t("exerciseCount", { count: structure.exercises.length })}
@@ -173,15 +173,15 @@ function StrengthRenderer({
               key={exercise.id ?? `${exercise.name}-${exerciseIndex}`}
               className={
                 sheet
-                  ? "rounded-control-lg bg-surface px-3 py-2.5"
-                  : "rounded-md bg-background/80 p-3"
+                  ? "rounded-control bg-surface px-4 py-3"
+                  : "rounded-card bg-card p-3 shadow-card"
               }
             >
-              <div className="break-words text-sm font-medium">
+              <div className="break-words text-body font-medium">
                 {exerciseName || t("unnamedExercise")}
               </div>
               {sheet && exercise.equipmentCode ? (
-                <div className="mt-0.5 text-xs text-muted-foreground">
+                <div className="mt-1 text-caption text-muted-foreground">
                   {getStrengthEquipmentKey(exercise.equipmentCode)
                     ? tEquipment(
                         getStrengthEquipmentKey(exercise.equipmentCode)!,
@@ -189,7 +189,7 @@ function StrengthRenderer({
                     : exercise.equipmentCode}
                 </div>
               ) : null}
-              <div className="mt-1 space-y-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
+              <div className="mt-1 space-y-1 text-caption tabular-nums text-muted-foreground">
                 {exercise.setGroups.map((group, groupIndex) => (
                   <div key={group.id ?? `${exerciseIndex}-${groupIndex}`}>
                     {sheet
@@ -241,7 +241,7 @@ export function WorkoutRenderer({
   if (structureKind === "FREEFORM") {
     return (
       <div className={className}>
-        <div className="rounded-md border border-dashed border-border/70 p-3 text-sm text-muted-foreground">
+        <div className="rounded-card bg-surface p-4 text-body text-muted-foreground">
           {structure?.kind === "FREEFORM" ? structure.text : workout.text}
         </div>
       </div>

@@ -24,7 +24,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
 import type {
   PlanStatus,
@@ -75,34 +74,22 @@ import { LoadErrorState } from "@/components/ui/load-error-state";
 import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
-function getMobilePlanStatusClass(status: PlanStatus, dark: boolean) {
+function getMobilePlanStatusClass(status: PlanStatus) {
   switch (status) {
     case "ACTIVE":
-      return dark
-        ? "bg-visual-assessment-accent-dark/10 text-visual-assessment-accent-dark"
-        : "bg-visual-assessment-accent/10 text-visual-assessment-accent";
+      return "bg-success-soft text-success";
     case "SCHEDULED":
-      return dark
-        ? "bg-violet-950/40 text-violet-300"
-        : "bg-violet-100 text-violet-700";
+      return "bg-info-soft text-info";
     case "PAUSED":
-      return dark
-        ? "bg-amber-950/40 text-amber-300"
-        : "bg-amber-100 text-amber-700";
+      return "bg-warning-soft text-warning";
     case "COMPLETED":
-      return dark ? "bg-sky-950/40 text-sky-300" : "bg-sky-100 text-sky-700";
+      return "bg-brand-soft text-brand-text";
     case "CANCELLED":
-      return dark
-        ? "bg-rose-950/40 text-rose-300"
-        : "bg-rose-100 text-rose-700";
+      return "bg-destructive-soft text-destructive";
     case "SUPERSEDED":
-      return dark
-        ? "bg-visual-recording-background/70 text-zinc-300"
-        : "bg-neutral-200 text-zinc-700";
+      return "bg-muted text-muted-foreground";
     default:
-      return dark
-        ? "bg-visual-recording-background/70 text-zinc-300"
-        : "bg-neutral-200 text-zinc-700";
+      return "bg-muted text-muted-foreground";
   }
 }
 
@@ -124,13 +111,11 @@ function LifecycleIcon({ action }: { action: PlanLifecycleAction }) {
 
 export function MobilePlanStatusBadge({ status }: { status: PlanStatus }) {
   const t = useTranslations("V2PlanDetailPage");
-  const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
   return (
     <span
       className={cn(
-        "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-mobile-caption pc:text-[11px] font-semibold",
-        getMobilePlanStatusClass(status, dark),
+        "inline-flex h-6 shrink-0 items-center rounded-badge px-2 text-caption font-semibold",
+        getMobilePlanStatusClass(status),
       )}
     >
       {getPlanStatusLabel(t, status)}
@@ -150,8 +135,6 @@ export function MobilePlanLibraryItem({
   onClick: () => void;
 }) {
   const plansT = useTranslations("V2PlansPage");
-  const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
   const description = plan.description?.trim() || plan.goal?.trim();
 
   return (
@@ -160,33 +143,22 @@ export function MobilePlanLibraryItem({
       aria-pressed={focused}
       onClick={onClick}
       className={cn(
-        "relative mb-2 block w-full overflow-hidden rounded-surface px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        dark
-          ? focused
-            ? "bg-zinc-700/80"
-            : "bg-zinc-800/80 active:bg-zinc-700/80"
-          : focused
-            ? "bg-neutral-200"
-            : "bg-neutral-100 active:bg-neutral-200",
+        "relative mb-2 block w-full overflow-hidden rounded-card px-4 py-3 text-left shadow-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        focused ? "bg-nav-active text-nav-active-foreground" : "bg-card active:bg-muted",
       )}
     >
       {active ? (
         <span
-          className={cn(
-            "absolute inset-y-2 left-0 w-0.5 rounded-r-full",
-            dark
-              ? "bg-visual-assessment-accent-dark"
-              : "bg-visual-assessment-accent",
-          )}
+          className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-brand"
           aria-hidden="true"
         />
       ) : null}
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-foreground">
+          <span className="block truncate text-body font-semibold text-foreground">
             {plan.title}
           </span>
-          <span className="mt-1 block truncate text-mobile-caption pc:text-xs text-muted-foreground">
+          <span className="mt-1 block truncate text-caption text-muted-foreground">
             {isRollingPlan(plan) ? (
               <RollingPlanCoverage plan={plan} />
             ) : (
@@ -206,7 +178,7 @@ export function MobilePlanLibraryItem({
         </span>
       </span>
       {description ? (
-        <span className="mt-2 line-clamp-3 text-mobile-caption leading-5 text-muted-foreground pc:text-xs">
+        <span className="mt-2 line-clamp-3 text-caption leading-5 text-muted-foreground">
           {description}
         </span>
       ) : null}
@@ -216,11 +188,11 @@ export function MobilePlanLibraryItem({
 
 function PlanMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
-      <p className="truncate text-mobile-caption pc:text-xs text-muted-foreground">
+    <div className="min-w-0 rounded-card bg-card p-4 shadow-card">
+      <p className="truncate text-caption text-muted-foreground">
         {label}
       </p>
-      <p className="mt-3 truncate text-base font-semibold text-foreground">
+      <p className="mt-3 truncate text-subheading font-semibold tabular-nums text-foreground">
         {value}
       </p>
     </div>
@@ -282,7 +254,7 @@ export function MobilePlanDetailContent({
   return (
     <div className="@container space-y-4 pb-2">
       <section className="space-y-3 px-1">
-        <h1 className="min-w-0 text-[30px] font-semibold leading-tight tracking-tight text-foreground">
+        <h1 className="min-w-0 text-display font-semibold leading-tight tracking-tight text-foreground">
           {plan.title}
         </h1>
         {isRollingPlan(plan) ? <RollingPlanCoverage plan={plan} /> : null}
@@ -315,7 +287,7 @@ export function MobilePlanDetailContent({
         <SectionHeader title={mobileT("training")} className="px-1" />
         <div className="space-y-2">
           {workouts.length === 0 ? (
-            <div className="rounded-surface bg-neutral-100 px-3 py-4 text-sm text-muted-foreground dark:bg-muted/45">
+            <div className="rounded-card bg-surface px-4 py-4 text-body text-muted-foreground">
               {t("weekBreakdown.emptyPlanTitle")}
             </div>
           ) : isRollingPlan(plan) && plan.status === "DRAFT" ? (
@@ -365,7 +337,7 @@ export function MobilePlanDetailContent({
                 <button
                   type="button"
                   onClick={() => setExpanded(true)}
-                  className="min-h-11 w-full rounded-control-lg bg-neutral-100 px-4 text-sm font-semibold text-emerald-600 active:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45 dark:text-emerald-400"
+                  className="min-h-11 w-full rounded-control bg-card px-4 text-body font-semibold text-brand-text shadow-card active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {mobileT("showAll")}
                 </button>
@@ -403,8 +375,8 @@ export function MobilePlanLifecycleActions({
       data-plan-lifecycle-floating={floating || undefined}
       className={
         floating
-          ? "pointer-events-auto w-fit rounded-control bg-background/95 p-1 shadow-sm"
-          : "space-y-2 border-t border-border/70 pt-4"
+          ? "pointer-events-auto w-fit rounded-popover bg-popover p-1 shadow-popover"
+          : "space-y-2 pt-4"
       }
     >
       <div className="flex flex-wrap justify-center gap-2">
@@ -424,7 +396,7 @@ export function MobilePlanLifecycleActions({
             }
             className={
               tone === "destructive"
-                ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                ? "text-destructive hover:bg-destructive-soft hover:text-destructive"
                 : undefined
             }
             disabled={pendingAction !== null || publicDemo.active}

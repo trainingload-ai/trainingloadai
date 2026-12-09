@@ -13,10 +13,10 @@ const runningGoals = [
   {
     distance: "5K",
     href: "/plans/templates/5k",
-    panelClass: "bg-emerald-600",
-    badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    iconClass: "text-emerald-600",
-    actionClass: "text-emerald-700 dark:text-emerald-300",
+    panelClass: "bg-brand",
+    badgeClass: "bg-brand-soft text-brand-text",
+    iconClass: "text-brand-text",
+    actionClass: "text-brand-text",
     zh: {
       availability: "当前已开放",
       category: "跑步训练",
@@ -43,10 +43,10 @@ const runningGoals = [
   {
     distance: "10K",
     href: "/plans/templates/10k",
-    panelClass: "bg-emerald-700",
-    badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    iconClass: "text-emerald-600",
-    actionClass: "text-emerald-700 dark:text-emerald-300",
+    panelClass: "bg-brand",
+    badgeClass: "bg-brand-soft text-brand-text",
+    iconClass: "text-brand-text",
+    actionClass: "text-brand-text",
     zh: {
       availability: "当前已开放",
       category: "跑步训练",
@@ -73,10 +73,10 @@ const runningGoals = [
   {
     distance: "21.1K",
     href: "/plans/templates/half-marathon",
-    panelClass: "bg-emerald-800",
-    badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    iconClass: "text-emerald-600",
-    actionClass: "text-emerald-700 dark:text-emerald-300",
+    panelClass: "bg-brand",
+    badgeClass: "bg-brand-soft text-brand-text",
+    iconClass: "text-brand-text",
+    actionClass: "text-brand-text",
     zh: {
       availability: "当前已开放",
       category: "半程马拉松",
@@ -103,10 +103,10 @@ const runningGoals = [
   {
     distance: "42.2K",
     href: "/plans/templates/marathon",
-    panelClass: "bg-emerald-950",
-    badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    iconClass: "text-emerald-600",
-    actionClass: "text-emerald-700 dark:text-emerald-300",
+    panelClass: "bg-brand",
+    badgeClass: "bg-brand-soft text-brand-text",
+    iconClass: "text-brand-text",
+    actionClass: "text-brand-text",
     zh: {
       availability: "当前已开放",
       category: "马拉松",
@@ -144,39 +144,39 @@ function RunningGoalCard({
   return (
     <Link
       href={goal.href}
-      className="group block rounded-surface bg-muted/55 p-5 transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group block rounded-card bg-card p-5 shadow-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <article className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-3xl font-semibold tabular-nums tracking-tight">
+            <p className="text-metric font-semibold tabular-nums tracking-tight">
               {goal.distance}
             </p>
-            <p className="mt-1 text-xs font-medium text-muted-foreground">
+            <p className="mt-1 text-caption font-medium text-muted-foreground">
               {copy.category} · {copy.planCount}
             </p>
           </div>
           <ArrowRight className="mt-1 size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-1 group-hover:text-foreground" />
         </div>
-        <h3 className="mt-5 text-xl font-semibold text-balance">
+        <h3 className="mt-5 text-title font-semibold text-balance">
           {copy.title}
         </h3>
-        <p className="mt-2 line-clamp-3 text-sm leading-6 text-pretty text-muted-foreground">
+        <p className="mt-2 line-clamp-3 text-body leading-6 text-pretty text-muted-foreground">
           {copy.description}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {copy.tags.map((label) => (
             <span
               key={label}
-              className="rounded-compact bg-background/80 px-2.5 py-1 text-xs font-medium"
+              className="rounded-badge bg-muted px-3 py-1 text-caption font-medium text-muted-foreground"
             >
               {label}
             </span>
           ))}
         </div>
-        <div className="mt-5 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className={`size-3.5 ${goal.iconClass}`} />
+        <div className="mt-5 flex items-center justify-between gap-3 text-caption text-muted-foreground">
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 className={`size-4 ${goal.iconClass}`} />
             {copy.preview}
           </span>
           <span className={`font-semibold ${goal.actionClass}`}>
@@ -203,10 +203,10 @@ export default function PlanTemplatesPage() {
           </Link>
         </Button>
         <div className="mt-5 max-w-3xl tablet:mt-0">
-          <p className="text-sm font-semibold text-emerald-600">
+          <p className="text-body font-semibold text-brand-text">
             {t("officialTraining")}
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
+          <h1 className="mt-2 text-display font-semibold tracking-tight">
             {zh ? "选择你的训练目标" : "Choose your training goal"}
           </h1>
           <p className="mt-4 text-muted-foreground">
@@ -234,7 +234,7 @@ export default function PlanTemplatesPage() {
           </span>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {runningGoals.map((goal) => (
             <RunningGoalCard key={goal.distance} goal={goal} zh={zh} />
           ))}

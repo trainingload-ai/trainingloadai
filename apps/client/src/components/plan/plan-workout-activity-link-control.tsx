@@ -282,13 +282,13 @@ export function PlanWorkoutActivityLinkControl({
       }
       className={cn(
         capsule
-          ? "min-h-9 h-auto rounded-full bg-transparent px-2 text-xs font-medium text-muted-foreground shadow-none hover:bg-muted"
+          ? "min-h-9 h-auto rounded-full bg-transparent px-2 text-caption font-medium text-muted-foreground shadow-none hover:bg-muted"
           : mobileAction
-            ? "h-11 w-full max-w-none rounded-control-lg bg-neutral-100 px-4 font-semibold text-foreground shadow-none hover:bg-neutral-200 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+            ? "h-11 w-full max-w-none rounded-control bg-surface px-4 font-semibold text-foreground shadow-none hover:bg-muted"
             : buttonSize === "sm"
               ? "min-w-0 max-w-full font-medium shadow-none"
               : compact
-                ? "min-w-0 max-w-full font-normal shadow-none pc:text-[11px]"
+                ? "min-w-0 max-w-full font-normal shadow-none pc:text-caption"
                 : "min-w-0 max-w-[min(100%,14rem)] font-normal shadow-none",
         "[&_svg]:size-3.5 data-[state=open]:bg-muted/80",
         !capsule && linkedActivity
@@ -307,7 +307,7 @@ export function PlanWorkoutActivityLinkControl({
     >
       <span
         className={cn(
-          "flex min-w-0 items-center gap-1.5",
+          "flex min-w-0 items-center gap-2",
           mobileAction ? "justify-center" : "flex-1",
         )}
       >
@@ -525,7 +525,7 @@ export function PlanWorkoutActivityLinkControl({
                     return (
                       <DropdownMenuItem
                         key={a.hashId}
-                        className="flex cursor-pointer flex-col items-start gap-0.5 py-2"
+                        className="flex cursor-pointer flex-col items-start gap-1 py-2"
                         onSelect={(e) => {
                           e.preventDefault();
                           if (isCurrent || pending || linkedHere) return;

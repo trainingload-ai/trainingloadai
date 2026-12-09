@@ -393,15 +393,15 @@ const WorkoutPlanChartComponent: React.FC<{
         });
 
       const content = (
-        <div className="grid min-w-36 items-start gap-1.5">
-          <div className="font-medium">
+        <div className="grid min-w-36 items-start gap-2">
+          <div className="font-medium tabular-nums">
             {t("labels.time")} {formatter("elTimeS", Math.round(tSec))}
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-1">
             {rows.map((r, i) => (
               <div key={i} className="flex w-full items-center gap-2">
                 <div
-                  className="h-2.5 w-2.5 shrink-0 rounded-micro"
+                  className="h-2 w-2 shrink-0 rounded-micro"
                   style={{ backgroundColor: r.color }}
                 />
                 <span className="text-muted-foreground">{r.label}</span>
@@ -449,7 +449,7 @@ const WorkoutPlanChartComponent: React.FC<{
     if (!built) return null;
 
     const axisStroke = resolveColor("--muted-foreground");
-    const gridStroke = resolveColor("--border");
+    const gridStroke = resolveColor("--chart-grid");
     const strokeMain = resolveColor("--primary");
 
     const stepped = uPlot.paths.stepped!({ align: 1 });
@@ -584,7 +584,7 @@ const WorkoutPlanChartComponent: React.FC<{
       data-uplot-chart
     >
       {!hideAxes && (
-        <span className="absolute right-2 top-0 z-10 text-[10px] text-muted-foreground">
+        <span className="absolute right-2 top-0 z-10 text-caption text-muted-foreground">
           {t(schematic ? "labels.schematic" : "labels.estimatedIf")}
         </span>
       )}

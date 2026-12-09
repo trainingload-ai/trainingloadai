@@ -94,17 +94,17 @@ function getStatusLabel(t: TranslateFn, status: PlanStatus) {
 function statusClassName(status: PlanStatus) {
   switch (status) {
     case "ACTIVE":
-      return "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-200";
+      return "bg-success-soft text-success";
     case "SCHEDULED":
-      return "bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-200";
+      return "bg-info-soft text-info";
     case "PAUSED":
-      return "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-200";
+      return "bg-warning-soft text-warning";
     case "COMPLETED":
-      return "bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-200";
+      return "bg-brand-soft text-brand-text";
     case "CANCELLED":
-      return "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-200";
+      return "bg-destructive-soft text-destructive";
     case "SUPERSEDED":
-      return "bg-neutral-100 text-neutral-600 dark:bg-neutral-900 dark:text-neutral-300";
+      return "bg-muted text-muted-foreground";
     default:
       return "bg-muted text-muted-foreground";
   }
@@ -213,15 +213,15 @@ function getCoachText(t: TranslateFn, plan: TrainingPlanSummary) {
 
 function LoadingState() {
   return (
-    <div className="mx-auto hidden w-full max-w-6xl flex-col gap-3 pb-2 pc:flex">
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-3">
-        <div className="col-start-2 row-start-1 h-40 rounded-surface bg-neutral-100 dark:bg-muted/45" />
-        <div className="col-start-2 row-start-2 h-40 rounded-surface bg-neutral-100 dark:bg-muted/45" />
-        <div className="col-start-1 row-span-3 row-start-1 space-y-2">
-          <div className="h-24 rounded-surface bg-neutral-100 dark:bg-muted/45" />
-          <div className="h-80 rounded-surface bg-neutral-100 dark:bg-muted/45" />
+    <div className="mx-auto hidden w-full max-w-6xl flex-col gap-4 pb-2 pc:flex">
+      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-4">
+        <div className="col-start-2 row-start-1 h-40 rounded-card bg-card shadow-card" />
+        <div className="col-start-2 row-start-2 h-40 rounded-card bg-card shadow-card" />
+        <div className="col-start-1 row-span-3 row-start-1 space-y-4">
+          <div className="h-24 rounded-card bg-card shadow-card" />
+          <div className="h-80 rounded-card bg-card shadow-card" />
         </div>
-        <div className="col-start-2 row-start-3 h-36 rounded-surface bg-neutral-100 dark:bg-muted/45" />
+        <div className="col-start-2 row-start-3 h-36 rounded-card bg-card shadow-card" />
       </div>
     </div>
   );
@@ -256,34 +256,34 @@ function PlanCard({
   const planHref = getPlanHref(plan);
 
   return (
-    <article className="group relative isolate rounded-surface bg-neutral-100 p-3 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted">
+    <article className="group relative isolate rounded-card bg-card p-5 shadow-card transition-colors hover:bg-muted">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-background text-muted-foreground transition-colors group-hover:text-foreground dark:bg-black/20">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface text-muted-foreground transition-colors group-hover:text-foreground">
           <StatusIcon status={plan.status} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
-                <h3 className="min-w-0 text-sm font-semibold">
+                <h3 className="min-w-0 text-body font-semibold">
                   <Link
                     href={planHref}
                     prefetch={false}
                     data-tap-feedback="false"
-                    className="after:absolute after:inset-0 after:z-[1] after:rounded-surface focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                    className="after:absolute after:inset-0 after:z-[1] after:rounded-card focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                   >
                     <span className="block truncate">{plan.title}</span>
                   </Link>
                 </h3>
                 <span
-                  className={`shrink-0 rounded-compact px-2 py-0.5 text-mobile-caption pc:text-[11px] ${statusClassName(
+                  className={`shrink-0 rounded-badge px-2 py-1 text-caption font-medium ${statusClassName(
                     plan.status,
                   )}`}
                 >
                   {getStatusLabel(t, plan.status)}
                 </span>
               </div>
-              <div className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
+              <div className="mt-1 text-caption text-muted-foreground">
                 {isRollingPlan(plan) ? <RollingPlanCoverage plan={plan} /> : <>{formatPlanProgress(t, plan)} · {formatPlanRange(t, plan)}</>}
               </div>
             </div>
@@ -294,7 +294,7 @@ function PlanCard({
                   <Link
                     href={planHref}
                     aria-label={getActionLabel(t, plan)}
-                    className="relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-control text-muted-foreground outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-background/80 dark:hover:bg-black/20"
+                    className="relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-control text-muted-foreground outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-secondary"
                   >
                     <Eye className="h-4 w-4 shrink-0" aria-hidden />
                   </Link>
@@ -309,7 +309,7 @@ function PlanCard({
                     <span className="relative z-10 inline-flex rounded-control">
                       <button
                         type="button"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-control text-emerald-600 outline-none transition-colors hover:bg-emerald-500/10 hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-emerald-500/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300 dark:disabled:hover:text-emerald-400"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-control text-success outline-none transition-colors hover:bg-success-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                         disabled={startDisabled}
                         aria-label={t("start.iconAria")}
                         onClick={() => onRequestStart(plan)}
@@ -333,7 +333,7 @@ function PlanCard({
                     <span className="relative z-10 inline-flex rounded-control">
                       <button
                         type="button"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-control text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-destructive/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-control text-muted-foreground outline-none transition-colors hover:bg-destructive-soft hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                         disabled={deleting || publicDemo.active}
                         aria-label={t("delete.iconAria")}
                         onClick={() => onRequestDelete(plan)}
@@ -353,43 +353,43 @@ function PlanCard({
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2 pc:grid-cols-4">
-            <div className="rounded-lg bg-background px-2.5 py-2 dark:bg-black/20">
-              <div className="text-mobile-unit text-muted-foreground pc:text-[10px]">
+            <div className="rounded-control bg-surface px-3 py-2">
+              <div className="text-caption text-muted-foreground">
                 {t("stats.sessionCompletion")}
               </div>
-              <div className="mt-0.5 text-sm font-semibold">
+              <div className="mt-1 text-body font-semibold tabular-nums">
                 {isRollingPlan(plan) ? "—" : `${sessionCompletion}%`}
               </div>
             </div>
-            <div className="rounded-lg bg-background px-2.5 py-2 dark:bg-black/20">
-              <div className="text-mobile-unit text-muted-foreground pc:text-[10px]">
+            <div className="rounded-control bg-surface px-3 py-2">
+              <div className="text-caption text-muted-foreground">
                 {t("stats.loadCompliance")}
               </div>
-              <div className="mt-0.5 text-sm font-semibold">
+              <div className="mt-1 text-body font-semibold tabular-nums">
                 {formatLoadCompliance(plan)}
               </div>
             </div>
-            <div className="rounded-lg bg-background px-2.5 py-2 dark:bg-black/20">
-              <div className="text-mobile-unit text-muted-foreground pc:text-[10px]">
+            <div className="rounded-control bg-surface px-3 py-2">
+              <div className="text-caption text-muted-foreground">
                 {t("stats.plannedSessions")}
               </div>
-              <div className="mt-0.5 text-sm font-semibold">
+              <div className="mt-1 text-body font-semibold tabular-nums">
                 {plan.workoutCount}
               </div>
             </div>
-            <div className="rounded-lg bg-background px-2.5 py-2 dark:bg-black/20">
-              <div className="text-mobile-unit text-muted-foreground pc:text-[10px]">
+            <div className="rounded-control bg-surface px-3 py-2">
+              <div className="text-caption text-muted-foreground">
                 {t("stats.completed")}
               </div>
-              <div className="mt-0.5 text-sm font-semibold">
+              <div className="mt-1 text-body font-semibold tabular-nums">
                 {plan.completedWorkoutCount}
               </div>
             </div>
           </div>
 
-          {!isRollingPlan(plan) ? <div className="mt-3 h-2 overflow-hidden rounded-full bg-background dark:bg-black/20">
+          {!isRollingPlan(plan) ? <div className="mt-3 h-2 overflow-hidden rounded-full bg-track">
             <div
-              className="h-full rounded-full bg-emerald-500"
+              className="h-full rounded-full bg-brand"
               style={{ width: `${sessionCompletion}%` }}
             />
           </div> : null}
@@ -508,15 +508,15 @@ export default function PlansDesktopPage() {
             <Panel className="">
               <SectionTitle title={t("create.title")} />
               <div className="space-y-3">
-                <div className="rounded-surface bg-neutral-100 p-4 dark:bg-muted/45">
+                <div className="rounded-card bg-card p-5 shadow-card">
                   <Target className="h-5 w-5 text-muted-foreground" />
-                  <div className="mt-2 text-sm font-semibold">{t("create.cardTitle")}</div>
-                  <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+                  <div className="mt-2 text-subheading font-semibold">{t("create.cardTitle")}</div>
+                  <p className="mt-1 text-caption leading-5 text-muted-foreground">
                     {t("create.description")}
                   </p>
                   <PlanCreateLauncher
                     size="sm"
-                    className="mt-3 flex w-full items-center justify-center bg-foreground font-medium text-background transition-opacity hover:opacity-90"
+                    className="mt-4 flex w-full items-center justify-center bg-primary font-medium text-primary-foreground transition-opacity hover:opacity-90"
                   >
                     {t("create.button")}
                   </PlanCreateLauncher>
@@ -531,7 +531,7 @@ export default function PlansDesktopPage() {
               <div className="space-y-3">
                 <div className="space-y-2">
                   {recentPlans.length === 0 ? (
-                    <div className="rounded-surface bg-neutral-100 px-3 py-3 text-sm text-muted-foreground dark:bg-muted/45">
+                    <div className="rounded-card bg-surface px-4 py-3 text-body text-muted-foreground">
                       {t("recent.empty")}
                     </div>
                   ) : (
@@ -539,12 +539,12 @@ export default function PlansDesktopPage() {
                       <Link
                         key={plan.id}
                         href={getPlanHref(plan)}
-                        className="group block rounded-surface bg-neutral-100 px-3 py-2.5 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+                        className="group block rounded-card bg-card px-4 py-3 shadow-card transition-colors hover:bg-muted"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="truncate text-sm font-semibold">{plan.title}</div>
-                            <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+                            <div className="truncate text-body font-semibold">{plan.title}</div>
+                            <div className="mt-1 text-caption text-muted-foreground">
                               {isRollingPlan(plan) ? (
                                 <RollingPlanCoverage plan={plan} />
                               ) : (
@@ -555,7 +555,7 @@ export default function PlansDesktopPage() {
                               )}
                             </div>
                           </div>
-                          <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                          <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
                         </div>
                         {plan.description?.trim() ? (
                           <div className="mt-2">
@@ -578,16 +578,16 @@ export default function PlansDesktopPage() {
             <Panel className="">
               <SectionTitle title={t("overview.title")} />
               <div className="space-y-3">
-                <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
                   {stats.map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-surface bg-neutral-100 px-3 py-2.5 dark:bg-muted/45"
+                      className="rounded-card bg-card p-5 shadow-card"
                     >
-                      <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+                      <div className="text-caption text-muted-foreground">
                         {stat.label}
                       </div>
-                      <div className="mt-1 text-xl font-semibold">{stat.value}</div>
+                      <div className="mt-1 text-title font-semibold tabular-nums">{stat.value}</div>
                     </div>
                   ))}
                 </div>
@@ -598,15 +598,15 @@ export default function PlansDesktopPage() {
               <SectionTitle
                 title={t("allPlans.title")}
                 action={
-                  <span className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
+                  <span className="text-caption font-medium tabular-nums text-muted-foreground">
                     {t("allPlans.count", { count: plans.length })}
                   </span>
                 }
               />
               <div className="space-y-3">
-                <div className="space-y-2">
+                <div className="space-y-4">
                   {plans.length === 0 ? (
-                    <div className="rounded-surface border border-dashed border-border/70 bg-neutral-100 px-4 py-6 text-sm text-muted-foreground dark:bg-muted/45">
+                    <div className="rounded-card bg-surface px-4 py-6 text-body text-muted-foreground">
                       {t("allPlans.empty")}
                     </div>
                   ) : (

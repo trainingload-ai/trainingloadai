@@ -18,31 +18,31 @@ export function TrainingCompletionOverview({
   const weekMax = Math.max(1, ...metrics.week.map((day) => day.scheduled));
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
   const dateLabel = (date: string) => dayjs(date).format("M/D");
-  const card = "flex min-w-0 flex-col gap-3 rounded-surface bg-muted/55 p-3.5";
-  const heading = "text-xs font-medium text-muted-foreground";
+  const card = "flex min-w-0 flex-col gap-3 rounded-card bg-card p-5 shadow-card";
+  const heading = "text-caption font-medium text-muted-foreground";
   return (
-    <section className="grid gap-3 sm:grid-cols-3" aria-label={t("title")}>
+    <section className="grid gap-4 sm:grid-cols-3" aria-label={t("title")}>
       <figure className={card}>
         <figcaption className={heading}>{t("weeklySessions")}</figcaption>
-        <div className="flex items-baseline gap-1.5 tabular-nums">
-          <span className="text-2xl font-semibold">{metrics.completed}</span>
-          <span className="text-sm text-muted-foreground">
+        <div className="flex items-baseline gap-2 tabular-nums">
+          <span className="text-display font-semibold">{metrics.completed}</span>
+          <span className="text-body text-muted-foreground">
             / {metrics.scheduled}
           </span>
-          <span className="ml-auto text-[11px] text-muted-foreground">
+          <span className="ml-auto text-caption text-muted-foreground">
             {t("completedScheduled")}
           </span>
         </div>
         <div className="grid grid-cols-7 gap-2" aria-hidden="true">
           {metrics.week.map((day) => (
             <div key={day.date} className="flex flex-col items-center gap-1">
-              <span className="text-[10px] tabular-nums text-muted-foreground">
+              <span className="text-caption tabular-nums text-muted-foreground">
                 {day.completed}/{day.scheduled}
               </span>
               <div className="relative flex h-9 w-full items-end justify-center">
                 {day.scheduled > 0 ? (
                   <span
-                    className="relative w-4 overflow-hidden rounded-sm border border-foreground/20 bg-background/50"
+                    className="relative w-4 overflow-hidden rounded-sm bg-track"
                     style={{ height: `${(day.scheduled / weekMax) * 100}%` }}
                   >
                     <span
@@ -53,12 +53,12 @@ export function TrainingCompletionOverview({
                     />
                   </span>
                 ) : (
-                  <span className="h-px w-4 bg-border" />
+                  <span className="h-px w-4 bg-track" />
                 )}
               </div>
               <span
                 className={cn(
-                  "text-[10px] text-muted-foreground",
+                  "text-caption text-muted-foreground",
                   day.date === todayKey && "font-semibold text-foreground",
                 )}
               >
@@ -89,7 +89,7 @@ export function TrainingCompletionOverview({
       </figure>
       <figure className={card}>
         <figcaption className={heading}>{t("throughToday")}</figcaption>
-        <div className="text-2xl font-semibold tabular-nums">
+        <div className="text-display font-semibold tabular-nums">
           {metrics.completionPercent === null
             ? "—"
             : `${metrics.completionPercent}%`}
@@ -98,9 +98,9 @@ export function TrainingCompletionOverview({
           value={metrics.dueCompleted}
           max={metrics.dueCount || 1}
           aria-label={t("completionProgress")}
-          className="mt-auto h-2 w-full overflow-hidden rounded-full border-0 bg-background/60 text-foreground [&::-webkit-progress-bar]:bg-background/60 [&::-webkit-progress-value]:bg-foreground/80 [&::-moz-progress-bar]:bg-foreground/80"
+          className="mt-auto h-2 w-full overflow-hidden rounded-full border-0 bg-track text-foreground [&::-webkit-progress-bar]:bg-track [&::-webkit-progress-value]:bg-foreground/80 [&::-moz-progress-bar]:bg-foreground/80"
         />
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-caption leading-relaxed text-muted-foreground">
           {metrics.dueCount
             ? t("dueSummary", {
                 completed: metrics.dueCompleted,
@@ -112,13 +112,13 @@ export function TrainingCompletionOverview({
       <figure className={card}>
         <figcaption className={heading}>{t("recent")}</figcaption>
         <div className="flex items-baseline justify-between gap-2 tabular-nums">
-          <span className="text-2xl font-semibold">
+          <span className="text-display font-semibold">
             {metrics.recentCompleted}
-            <span className="ml-1 text-xs font-normal text-muted-foreground">
+            <span className="ml-1 text-caption font-normal text-muted-foreground">
               {t("sessionsUnit")}
             </span>
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             {t("trainingDays", { count: metrics.recentTrainingDays })}
           </span>
         </div>
@@ -135,18 +135,18 @@ export function TrainingCompletionOverview({
                     ? "bg-foreground/55"
                     : day.completed === 1
                       ? "bg-foreground/30"
-                      : "border border-foreground/10 bg-background/40",
+                      : "bg-surface",
               )}
             />
           ))}
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           {t("rangeByDate", {
             from: dateLabel(metrics.recent[0].date),
             to: dateLabel(todayKey),
           })}
         </p>
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           {t("intensityLegend")}
         </p>
         <table className="sr-only">

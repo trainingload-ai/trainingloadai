@@ -31,7 +31,7 @@ export function PlanStartCalendarFooter({
   const earliest = dayjs(earliestStartDate);
 
   return (
-    <DialogFooter className="shrink-0 flex-col border-t border-border/60 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-col sm:pt-3 pc:pb-3">
+    <DialogFooter className="shrink-0 flex-col pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-col sm:pt-3 pc:pb-3">
       {notice}
       <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
         <div role="group" aria-labelledby={dateLabelId} className="flex min-w-fit flex-1 items-center gap-2 sm:flex-none sm:gap-3">

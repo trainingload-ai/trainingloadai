@@ -20,12 +20,12 @@ export type MobilePlanWeekDay = {
 };
 
 const statusTone = {
-  done: { icon: CheckCircleIcon, iconClass: "bg-palette-emerald-100 dark:bg-palette-emerald-950/45", textClass: "text-palette-emerald-700 dark:text-palette-emerald-300" },
-  incomplete: { icon: WarningCircleIcon, iconClass: "bg-palette-amber-100 dark:bg-palette-amber-950/45", textClass: "text-palette-amber-700 dark:text-palette-amber-300" },
-  moved: { icon: ArrowCircleRightIcon, iconClass: "bg-palette-amber-100 dark:bg-palette-amber-950/45", textClass: "text-palette-amber-700 dark:text-palette-amber-300" },
+  done: { icon: CheckCircleIcon, iconClass: "bg-success-soft", textClass: "text-success" },
+  incomplete: { icon: WarningCircleIcon, iconClass: "bg-warning-soft", textClass: "text-warning" },
+  moved: { icon: ArrowCircleRightIcon, iconClass: "bg-warning-soft", textClass: "text-warning" },
   skipped: { icon: XCircleIcon, iconClass: "bg-muted", textClass: "text-muted-foreground" },
-  inProgress: { icon: PlayCircleIcon, iconClass: "bg-palette-teal-100 dark:bg-palette-teal-950/45", textClass: "text-palette-teal-700 dark:text-palette-teal-300" },
-  upcoming: { icon: CircleIcon, iconClass: "bg-palette-teal-50 dark:bg-palette-teal-950/30", textClass: "text-palette-teal-700 dark:text-palette-teal-300" },
+  inProgress: { icon: PlayCircleIcon, iconClass: "bg-info-soft", textClass: "text-info" },
+  upcoming: { icon: CircleIcon, iconClass: "bg-brand-soft", textClass: "text-brand-text" },
 };
 
 export function MobilePlanWeekStrip({ days, selectedDateKey, week, onSelectDay }: {
@@ -51,7 +51,7 @@ export function MobilePlanWeekStrip({ days, selectedDateKey, week, onSelectDay }
           {days[0] ? calendarWeekLabel(days[0].dateKey) : t("weekLoad.currentWeek", { week })}
         </span>
       </header>
-      <div className="grid grid-cols-7 gap-1.5 rounded-surface bg-secondary p-2">
+      <div className="grid grid-cols-7 gap-1 rounded-surface bg-surface p-2">
         {days.map((day) => {
           const date = dayjs(day.dateKey).toDate();
           const workout = day.workouts[0];
@@ -80,35 +80,32 @@ export function MobilePlanWeekStrip({ days, selectedDateKey, week, onSelectDay }
               aria-current={day.isToday ? "date" : undefined}
               onClick={() => onSelectDay(day.dateKey)}
               className={cn(
-                "flex min-w-0 flex-col items-center rounded-lg px-0.5 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring active:opacity-70",
-                selected && "bg-background shadow-sm",
-                day.isToday &&
-                  (selected
-                    ? "bg-palette-sky-200/80 dark:bg-palette-sky-900/50"
-                    : "bg-palette-sky-100/80 dark:bg-palette-sky-950/40"),
+                "flex min-w-0 flex-col items-center rounded-control px-1 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring active:opacity-70",
+                selected && "bg-card shadow-card",
+                day.isToday && "bg-info-soft",
               )}
             >
               <span
                 className={cn(
-                  "text-[10px] text-muted-foreground",
-                  day.isToday && "font-semibold text-palette-sky-700 dark:text-palette-sky-300",
+                  "text-caption text-muted-foreground",
+                  day.isToday && "font-semibold text-info",
                 )}
               >
                 {new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(date)}
               </span>
               <span
                 className={cn(
-                  "mt-0.5 text-xs font-semibold tabular-nums",
-                  day.isToday && "text-palette-sky-900 dark:text-palette-sky-100",
+                  "mt-1 text-caption font-semibold tabular-nums",
+                  day.isToday && "text-info",
                 )}
               >
                 {date.getDate()}
               </span>
               <span
                 className={cn(
-                  "mt-1.5 grid aspect-square w-full max-w-9 place-items-center rounded-compact",
+                  "mt-2 grid aspect-square w-full max-w-9 place-items-center rounded-control",
                   tone?.iconClass ?? "bg-muted",
-                  tone?.textClass ?? "text-palette-zinc-400",
+                  tone?.textClass ?? "text-muted-foreground",
                 )}
                 aria-hidden="true"
               >
@@ -120,7 +117,7 @@ export function MobilePlanWeekStrip({ days, selectedDateKey, week, onSelectDay }
               </span>
               <span
                 className={cn(
-                  "mt-1 flex w-full min-w-0 items-center justify-center gap-0.5 text-[9px] font-medium leading-3",
+                  "mt-1 flex w-full min-w-0 items-center justify-center gap-1 text-caption font-medium leading-4",
                   tone?.textClass ?? "text-muted-foreground",
                 )}
               >

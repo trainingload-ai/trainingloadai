@@ -51,16 +51,16 @@ export function PlanDetailOverview({
     <Panel className="shrink-0">
       <SectionTitle title={t("overview.title")} />
       <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-4">
         {items.map((item) => (
           <div
             key={item.label}
-            className="rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45"
+            className="rounded-card bg-card p-5 shadow-card"
           >
-            <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="text-caption text-muted-foreground">
               {item.label}
             </div>
-            <div className="mt-1 text-xl font-semibold">{item.value}</div>
+            <div className="mt-1 text-title font-semibold tabular-nums">{item.value}</div>
           </div>
         ))}
       </div>

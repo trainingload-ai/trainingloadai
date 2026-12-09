@@ -99,7 +99,7 @@ export function WorkoutDetailActions({
     <>
       {presentation === "capsule" ? (
         <div className="flex justify-center">
-          <div className="inline-flex items-center gap-0.5 rounded-full bg-muted/70 px-2">
+          <div className="inline-flex items-center gap-1 rounded-full bg-surface px-2">
             {(["edit", "delete"] as const).map((key) => {
               const Icon = key === "edit" ? Pencil : Trash2;
               return (
@@ -108,7 +108,7 @@ export function WorkoutDetailActions({
                   type="button"
                   disabled={busy || !isAvailable(key)}
                   onClick={() => selectAction(key)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-35 ${key === "delete" ? "text-destructive" : "text-muted-foreground"}`}
+                  className={`inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-caption font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-35 ${key === "delete" ? "text-destructive" : "text-muted-foreground"}`}
                 >
                   <Icon className="size-3.5" aria-hidden="true" />
                   {key === "edit" ? t("mobile.modify") : labels[key]}
@@ -150,7 +150,7 @@ export function WorkoutDetailActions({
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="ghost" disabled={busy}>
-              <MoreHorizontal className="mr-1.5 size-4" />
+              <MoreHorizontal className="mr-2 size-4" />
               {t("moreActions")}
             </Button>
           </DropdownMenuTrigger>

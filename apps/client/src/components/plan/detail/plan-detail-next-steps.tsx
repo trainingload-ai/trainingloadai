@@ -59,9 +59,9 @@ export function PlanDetailNextSteps({
         {items.map((item) => (
           <div
             key={item}
-            className="flex items-start gap-2 rounded-md bg-neutral-100 px-3 py-2.5 text-sm dark:bg-muted/45"
+            className="flex items-start gap-2 rounded-card bg-card px-4 py-3 text-body shadow-card"
           >
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            <Sparkles className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
             <span>{item}</span>
           </div>
         ))}

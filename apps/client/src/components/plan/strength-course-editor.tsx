@@ -118,7 +118,7 @@ export function StrengthCourseEditor({
               onChange={onKindChange}
             />
           ) : (
-            <div className="flex min-h-9 items-center justify-between gap-3 text-[13px]">
+            <div className="flex min-h-9 items-center justify-between gap-3 text-body">
               <span className="text-muted-foreground">
                 {t("mobile.workoutType")}
               </span>
@@ -126,17 +126,17 @@ export function StrengthCourseEditor({
             </div>
           )}
           {scheduleLabel ? (
-            <div className="flex min-h-9 items-center justify-between gap-3 text-[13px]">
+            <div className="flex min-h-9 items-center justify-between gap-3 text-body">
               <span className="shrink-0 text-muted-foreground">
                 {t("mobile.scheduledAt")}
               </span>
               <span className="min-w-0 truncate text-end">{scheduleLabel}</span>
             </div>
           ) : null}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label
               htmlFor={`${titleId}-name`}
-              className="text-xs font-medium text-muted-foreground"
+              className="text-caption font-medium text-muted-foreground"
             >
               {t("fields.name.label")}
             </label>
@@ -146,7 +146,7 @@ export function StrengthCourseEditor({
               value={name}
               onChange={(e) => onNameChange(e.target.value)}
               placeholder={log("fields.namePlaceholder")}
-              className="h-9 border-0 bg-card text-base shadow-none pc:text-sm focus-visible:ring-2"
+              className="h-9 bg-input-surface text-base shadow-none pc:text-body focus-visible:ring-2"
             />
           </div>
           <details
@@ -154,7 +154,7 @@ export function StrengthCourseEditor({
             onToggle={(e) => setNotesOpen(e.currentTarget.open)}
             className="space-y-2"
           >
-            <summary className="cursor-pointer py-1 text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+            <summary className="cursor-pointer py-1 text-caption text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
               {t("fields.notes.label")}
             </summary>
             <label htmlFor={`${titleId}-notes`} className="sr-only">
@@ -165,7 +165,7 @@ export function StrengthCourseEditor({
               name="strengthCourseNotes"
               value={notes}
               onChange={(e) => onNotesChange(e.target.value)}
-              className="min-h-16 border-0 bg-card text-base shadow-none pc:text-sm focus-visible:ring-2"
+              className="min-h-16 bg-input-surface text-base shadow-none pc:text-body focus-visible:ring-2"
             />
           </details>
         </aside>

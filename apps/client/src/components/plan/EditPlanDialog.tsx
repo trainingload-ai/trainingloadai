@@ -143,7 +143,7 @@ export const EditPlanDialog: React.FC<EditPlanDialogProps> = ({
           <DialogFooter
             className={cn(
               "flex justify-end gap-2 pt-2",
-              mode === "view" && "shrink-0 border-t border-border/50 pt-3",
+              mode === "view" && "shrink-0 pt-4",
             )}
           >
             <Button

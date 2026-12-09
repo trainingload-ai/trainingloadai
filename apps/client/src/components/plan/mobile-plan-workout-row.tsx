@@ -241,14 +241,14 @@ export const WorkoutMiniChart = memo(function WorkoutMiniChart({
     <div
       data-testid="workout-mini-chart"
       className={cn(
-        "relative min-h-12 w-24 self-stretch shrink-0 overflow-hidden rounded-control bg-background/70 dark:bg-black/20",
+        "relative min-h-12 w-24 self-stretch shrink-0 overflow-hidden rounded-control bg-surface",
         className,
       )}
     >
       {["25%", "50%", "75%"].map((top) => (
         <span
           key={top}
-          className="absolute inset-x-1 border-t border-dashed border-zinc-300 dark:border-zinc-700"
+          className="absolute inset-x-1 h-px bg-chart-grid"
           style={{ top }}
         />
       ))}
@@ -271,7 +271,7 @@ export const WorkoutMiniChart = memo(function WorkoutMiniChart({
           );
         })
       ) : (
-        <span className="absolute inset-x-[5%] bottom-[10%] top-[48%] rounded-compact bg-zinc-300/70 dark:bg-zinc-700/70" />
+        <span className="absolute inset-x-[5%] bottom-[10%] top-[48%] rounded-compact bg-track" />
       )}
     </div>
   );

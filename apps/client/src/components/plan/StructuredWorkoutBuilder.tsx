@@ -213,21 +213,21 @@ const isThresholdDurationKind = (kind: WorkoutDurationKind) =>
   kind === "CADENCE_LESS_THAN";
 
 const BUILDER_FIELD_LABEL_CLASS_NAME =
-  "min-w-0 flex-1 truncate text-[16px] text-foreground pc:block pc:text-xs pc:font-medium pc:text-muted-foreground";
+  "min-w-0 flex-1 truncate text-base text-foreground pc:block pc:text-caption pc:font-medium pc:text-muted-foreground";
 const BUILDER_FIELD_ROW_CLASS_NAME =
-  "flex min-h-[52px] items-center gap-3 border-b border-border/60 py-2 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:border-0 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
+  "flex min-h-[52px] items-center gap-3 py-2 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
 const TARGET_FIELD_LABEL_CLASS_NAME =
-  "min-w-0 flex-1 truncate text-[16px] text-foreground pc:block pc:text-[11px] pc:font-medium pc:text-muted-foreground";
+  "min-w-0 flex-1 truncate text-base text-foreground pc:block pc:text-caption pc:font-medium pc:text-muted-foreground";
 const TARGET_FIELD_ROW_CLASS_NAME =
-  "flex min-h-[52px] items-center gap-3 border-t border-border/50 py-1.5 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:border-0 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
+  "flex min-h-[52px] items-center gap-3 py-2 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
 const BUILDER_SELECT_TRIGGER_CLASS_NAME =
-  "border-0 bg-neutral-100 shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] dark:bg-muted/45 pc:border pc:bg-card pc:dark:bg-card pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:text-sm";
+  "bg-input-surface shadow-none focus-visible:ring-2 focus-visible:ring-ring data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-base pc:bg-card pc:data-[size=sm]:h-9 pc:data-[size=sm]:rounded-control pc:data-[size=sm]:text-body";
 const DURATION_VALUE_FIELD_CLASS_NAME =
-  "h-10 rounded-control border-0 bg-neutral-100 shadow-none dark:bg-muted/45 [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-card pc:dark:bg-card pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
+  "h-10 rounded-control bg-input-surface shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-base pc:h-9 pc:bg-card pc:[&_[data-slot=input-group-control]]:h-9 pc:[&_[data-slot=input-group-control]]:text-body";
 const TARGET_SELECT_TRIGGER_CLASS_NAME =
-  "border-0 bg-background shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] pc:border pc:bg-card pc:dark:bg-card pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-xs";
+  "bg-card shadow-none focus-visible:ring-2 focus-visible:ring-ring data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-base pc:bg-card pc:data-[size=sm]:h-9 pc:data-[size=sm]:rounded-control pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-caption";
 const TARGET_VALUE_FIELD_CLASS_NAME =
-  "h-10 rounded-control border-0 bg-background shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-card pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
+  "h-10 rounded-control bg-card shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-base pc:h-9 pc:bg-card pc:[&_[data-slot=input-group-control]]:h-9 pc:[&_[data-slot=input-group-control]]:text-body";
 const TARGET_SINGLE_VALUE_COLUMN_WIDTH = 92;
 const TARGET_PACE_VALUE_COLUMN_WIDTH = 92;
 const TARGET_RANGE_VALUE_COLUMN_WIDTH = 192;
@@ -732,7 +732,7 @@ const TargetFields = React.memo(function TargetFields({
           singleField
         )}
         {rangeInvalid ? (
-          <div className="text-[13px] text-destructive pc:text-xs">
+          <div className="text-caption text-destructive">
             {t("states.invalidRange")}
           </div>
         ) : null}
@@ -744,7 +744,7 @@ const TargetFields = React.memo(function TargetFields({
   const stacksTargetValueOnMobile =
     family === "PACE" && source !== "ZONE" && relation === "RANGE";
   const valueColumnClassName = stacksTargetValueOnMobile
-    ? "min-w-0 space-y-2 border-t border-border/50 py-2 pc:space-y-1 pc:border-0 pc:py-0"
+    ? "min-w-0 space-y-2 py-2 pc:space-y-1 pc:py-0"
     : TARGET_FIELD_ROW_CLASS_NAME;
   const targetUnit = source === "ZONE" || !hasTargetDetails ? undefined
     : family === "PACE" && (isRunSport(sportType) || isSwimSport(sportType))
@@ -798,9 +798,9 @@ const TargetFields = React.memo(function TargetFields({
   return (
     <div
       data-slot="workout-target-fields"
-      className={cn("grid max-w-full gap-0 rounded-lg bg-neutral-200/70 p-3 dark:bg-white/[0.06] pc:gap-2 pc:border-0 pc:bg-background/60", compact ? "pc:p-0" : "pc:p-3")}
+      className={cn("grid max-w-full gap-0 rounded-control bg-surface p-3 pc:gap-2 pc:bg-card", compact ? "pc:p-0" : "pc:p-3")}
     >
-      <div className="text-[15px] font-semibold text-foreground pc:text-xs pc:font-medium pc:text-muted-foreground">
+      <div className="text-body font-semibold text-foreground pc:text-caption pc:font-medium pc:text-muted-foreground">
         {label}
       </div>
       <div className="max-w-full pc:-mx-1 pc:overflow-x-auto pc:overscroll-x-contain pc:px-1 pc:pb-1 pc:[-webkit-overflow-scrolling:touch]">
@@ -917,7 +917,7 @@ const TargetFields = React.memo(function TargetFields({
                   className={cn(
                     TARGET_FIELD_LABEL_CLASS_NAME,
                     stacksTargetValueOnMobile &&
-                      "text-[13px] text-muted-foreground",
+                      "text-caption text-muted-foreground",
                   )}
                 >
                   {source === "ZONE"
@@ -1144,7 +1144,7 @@ const StepCard = React.memo(function StepCard({
 
   return (
     <div data-slot="workout-builder-step"
-      className={cn("overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface", compact ? "pc:p-2" : "pc:p-3")}>
+      className={cn("overflow-hidden rounded-card bg-card shadow-card pc:overflow-visible pc:bg-surface pc:shadow-none", compact ? "pc:p-2" : "pc:p-3")}>
       <div className="flex min-h-[60px] items-center px-3 pc:hidden">
         <button
           type="button"
@@ -1153,14 +1153,14 @@ const StepCard = React.memo(function StepCard({
           onClick={() => setMobileExpanded((current) => !current)}
           className="flex min-w-0 flex-1 items-center text-left"
         >
-          <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-compact bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+          <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text">
             <MobileStepTypeIcon stepType={module.stepType} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-semibold">
+            <span className="block truncate text-subheading font-semibold">
               {mobileTitle ?? pageT("cards.step")}
             </span>
-            <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+            <span className="mt-1 block truncate text-caption text-muted-foreground">
               {pageT(`stepTypes.${module.stepType}`)} · {mobileDuration}
             </span>
           </span>
@@ -1174,7 +1174,7 @@ const StepCard = React.memo(function StepCard({
           type="button"
           size="icon-lg"
           variant="ghost"
-          className="ml-1 shrink-0 rounded-full text-red-600"
+          className="ml-1 shrink-0 rounded-full text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
         >
@@ -1191,7 +1191,7 @@ const StepCard = React.memo(function StepCard({
           >
             <GripVertical className="h-4 w-4" />
           </button>
-          <div className="text-sm font-medium">{pageT("cards.step")}</div>
+          <div className="text-body font-medium">{pageT("cards.step")}</div>
         </div>
         <Button
           type="button"
@@ -1207,7 +1207,7 @@ const StepCard = React.memo(function StepCard({
 
       <div
         className={cn(
-          "gap-3 border-t border-border/60 px-3 pb-3 pt-3 pc:grid pc:border-0 pc:px-0 pc:pb-0 pc:pt-0",
+          "gap-3 px-3 pb-3 pt-2 pc:grid pc:px-0 pc:pb-0 pc:pt-0",
           compact && "pc:gap-2",
           mobileExpanded ? "grid" : "hidden",
         )}
@@ -1496,7 +1496,7 @@ const RepeatCard = React.memo(function RepeatCard({
 
   return (
     <div data-slot="workout-builder-repeat"
-      className={cn("overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface", compact ? "pc:p-2" : "pc:p-3")}>
+      className={cn("overflow-hidden rounded-card bg-card shadow-card pc:overflow-visible pc:bg-surface pc:shadow-none", compact ? "pc:p-2" : "pc:p-3")}>
       <div className="flex min-h-[60px] items-center px-3 pc:hidden">
         <button
           type="button"
@@ -1505,14 +1505,14 @@ const RepeatCard = React.memo(function RepeatCard({
           onClick={() => setMobileExpanded((current) => !current)}
           className="flex min-w-0 flex-1 items-center text-left"
         >
-          <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-compact bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+          <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text">
             <Repeat2 className="size-[17px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-semibold">
+            <span className="block truncate text-subheading font-semibold">
               {mobileTitle ?? t("cards.repeat")}
             </span>
-            <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+            <span className="mt-1 block truncate text-caption text-muted-foreground">
               {tMobile("repeatSummary", {
                 count: module.count,
                 steps: module.steps.length,
@@ -1529,7 +1529,7 @@ const RepeatCard = React.memo(function RepeatCard({
           type="button"
           size="icon-lg"
           variant="ghost"
-          className="ml-1 shrink-0 rounded-full text-red-600"
+          className="ml-1 shrink-0 rounded-full text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
         >
@@ -1546,7 +1546,7 @@ const RepeatCard = React.memo(function RepeatCard({
           >
             <GripVertical className="h-4 w-4" />
           </button>
-          <div className="text-sm font-medium">{t("cards.repeat")}</div>
+          <div className="text-body font-medium">{t("cards.repeat")}</div>
         </div>
         <Button
           type="button"
@@ -1563,12 +1563,12 @@ const RepeatCard = React.memo(function RepeatCard({
       <div
         data-slot="workout-repeat-content"
         className={cn(
-          "border-t border-border/60 px-3 pb-3 pt-3 pc:block pc:border-0 pc:px-0 pc:pb-0 pc:pt-0",
+          "px-3 pb-3 pt-2 pc:block pc:px-0 pc:pb-0 pc:pt-0",
           mobileExpanded ? "block" : "hidden",
         )}
       >
         <div data-slot="workout-repeat-controls" className="mb-3 flex flex-wrap items-center gap-3">
-          <div className="text-[16px] text-foreground pc:text-xs pc:font-medium pc:text-muted-foreground">
+          <div className="text-base text-foreground pc:text-caption pc:font-medium pc:text-muted-foreground">
             {t("fields.repeatCount")}
           </div>
           {mobile ? (
@@ -1597,7 +1597,7 @@ const RepeatCard = React.memo(function RepeatCard({
                 })
               }
               disabled={readOnly}
-              className="h-10 w-20 rounded-control border-0 bg-neutral-100 text-[16px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-8 pc:border pc:bg-card pc:dark:bg-card pc:text-sm"
+              className="h-10 w-20 rounded-control bg-input-surface text-base tabular-nums shadow-none focus-visible:ring-2 focus-visible:ring-ring pc:h-9 pc:bg-card pc:text-body"
             />
           )}
           <Button
@@ -1605,7 +1605,7 @@ const RepeatCard = React.memo(function RepeatCard({
             size="touch-compact"
             variant={compact ? "secondary" : "outline"}
             data-slot="workout-builder-add"
-            className={compact ? "border-0 bg-card text-foreground hover:bg-surface-pressed" : "border-0 bg-neutral-100 dark:bg-muted/45 pc:border pc:bg-background"}
+            className={compact ? "bg-card text-foreground hover:bg-surface-pressed" : "bg-secondary text-secondary-foreground hover:bg-muted"}
             onClick={() =>
               emitChange({
                 ...module,
@@ -1628,7 +1628,7 @@ const RepeatCard = React.memo(function RepeatCard({
             items={module.steps.map((step) => step.id)}
             strategy={verticalListSortingStrategy}
           >
-            <div data-slot="workout-repeat-steps" className="space-y-3 rounded-control-lg bg-neutral-100 p-2 dark:bg-muted/35 pc:rounded-none pc:bg-transparent pc:p-0">
+            <div data-slot="workout-repeat-steps" className="space-y-3 rounded-control bg-surface p-2 pc:rounded-none pc:bg-transparent pc:p-0">
               {module.steps.map((step, stepIndex) => (
                 <SortableShell key={step.id} id={step.id}>
                   <StepCard
@@ -1683,7 +1683,7 @@ export function StructuredWorkoutBuilder({
 
   return (
     <div className={cn("flex min-h-0 flex-col gap-4 pc:h-full pc:gap-3", compact && "overflow-hidden")}>
-      <p className="px-1 text-[13px] leading-[18px] text-muted-foreground pc:hidden">
+      <p className="px-1 text-caption leading-5 text-muted-foreground pc:hidden">
         {tMobile("manualBuilderHint")}
       </p>
 
@@ -1692,7 +1692,7 @@ export function StructuredWorkoutBuilder({
           type="button"
           size="touch-xs"
           variant={compact ? "secondary" : "outline"}
-          className={compact ? "border-0 bg-muted text-foreground hover:bg-surface-pressed" : "border-0 bg-background pc:border"}
+          className={compact ? "bg-muted text-foreground hover:bg-surface-pressed" : "bg-secondary text-secondary-foreground hover:bg-muted"}
           onClick={addStep}
           disabled={readOnly}
         >
@@ -1703,7 +1703,7 @@ export function StructuredWorkoutBuilder({
           type="button"
           size="touch-xs"
           variant={compact ? "secondary" : "outline"}
-          className={compact ? "border-0 bg-muted text-foreground hover:bg-surface-pressed" : "border-0 bg-background pc:border"}
+          className={compact ? "bg-muted text-foreground hover:bg-surface-pressed" : "bg-secondary text-secondary-foreground hover:bg-muted"}
           onClick={addRepeat}
           disabled={readOnly}
         >
@@ -1714,7 +1714,7 @@ export function StructuredWorkoutBuilder({
 
       {value.length === 0 ? (
         <div className="min-h-0 pc:flex-1">
-          <div className="rounded-control-lg bg-background p-4 text-sm text-muted-foreground pc:border pc:border-dashed pc:border-border/70 pc:p-2">
+          <div className="rounded-card bg-surface p-4 text-body text-muted-foreground pc:p-3">
             {t("states.emptyStructure")}
           </div>
         </div>
@@ -1772,12 +1772,12 @@ export function StructuredWorkoutBuilder({
       )}
 
       {!readOnly ? (
-        <div className="overflow-hidden rounded-surface bg-background pc:hidden">
+        <div className="flex flex-col gap-2 pc:hidden">
           <button
             type="button"
             data-testid="mobile-add-workout-step"
             onClick={addStep}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 px-4 text-[16px] font-medium text-emerald-700 active:bg-neutral-50 dark:text-emerald-300 dark:active:bg-muted/45"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted"
           >
             <Plus className="size-[19px]" />
             {t("buttons.addStep")}
@@ -1786,7 +1786,7 @@ export function StructuredWorkoutBuilder({
             type="button"
             data-testid="mobile-add-workout-repeat"
             onClick={addRepeat}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 border-t border-border/60 px-4 text-[16px] font-medium text-emerald-700 active:bg-neutral-50 dark:text-emerald-300 dark:active:bg-muted/45"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted"
           >
             <Repeat2 className="size-[19px]" />
             {t("buttons.addRepeat")}

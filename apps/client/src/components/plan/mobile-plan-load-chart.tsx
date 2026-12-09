@@ -58,14 +58,14 @@ function LegendItem({
   striped?: boolean;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
       <span
         className="size-3.5 shrink-0 rounded-micro"
         style={{
           background: striped
             ? `repeating-linear-gradient(135deg, ${color} 0 2px, transparent 2px 5px)`
             : color,
-          border: striped ? `1px solid ${color}55` : undefined,
+          boxShadow: striped ? `inset 0 0 0 1px ${color}55` : undefined,
         }}
         aria-hidden="true"
       />
@@ -146,7 +146,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
           {t("loadChart.title")}
         </h2>
       </header>
-      <div className="overflow-hidden rounded-surface bg-neutral-100/80 px-3 pb-3 pt-3 dark:bg-muted/45">
+      <div className="overflow-hidden rounded-card bg-card p-4 shadow-card">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-mobile-caption text-muted-foreground pc:text-xs">
           <LegendItem
             color={LOAD_COLOR}
@@ -222,7 +222,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                     x2={contentWidth}
                     y1={y}
                     y2={y}
-                    className="stroke-border/70"
+                    className="stroke-chart-grid"
                   />
                 );
               })}
@@ -350,7 +350,7 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
                       cy={CHART_HEIGHT - 4}
                       r="2"
                       className={
-                        point.load > 0 ? "fill-emerald-600" : "fill-border"
+                        point.load > 0 ? "fill-emerald-600" : "fill-track"
                       }
                     />
                     <rect
@@ -377,20 +377,20 @@ export function MobilePlanLoadChart({ plan }: { plan: TrainingPlanDetail }) {
               })}
             </svg>
           </div>
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-neutral-100 via-neutral-100/85 to-transparent dark:from-muted dark:via-muted/85">
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-card via-card/85 to-transparent">
             {yTicks.map((tick) => {
               const y = topPad + ((yMax - tick) / yRange) * plotHeight;
               return (
                 <span
                   key={`axis-${tick}`}
-                  className="absolute right-0 w-8 text-right text-[10px] tabular-nums text-muted-foreground/70"
+                  className="absolute right-0 w-8 text-right text-caption tabular-nums text-muted-foreground"
                   style={{ top: y - 7 }}
                 >
                   {Math.round(tick)}
                 </span>
               );
             })}
-            <span className="absolute bottom-0 right-0 text-[10px] font-medium text-muted-foreground/70">
+            <span className="absolute bottom-0 right-0 text-caption font-medium text-muted-foreground">
               TSS
             </span>
           </div>

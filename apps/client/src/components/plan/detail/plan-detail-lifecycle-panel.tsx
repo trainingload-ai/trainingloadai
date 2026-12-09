@@ -68,8 +68,8 @@ export function PlanDetailLifecyclePanel({
 
   return (
     <Panel className="space-y-3">
-      <div className="space-y-3 rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
-        <p className="text-mobile-caption leading-5 text-muted-foreground pc:text-xs">
+      <div className="space-y-3 rounded-card bg-card p-5 shadow-card">
+        <p className="text-caption leading-5 text-muted-foreground">
           {getLifecycleDescription(t, plan.status)}
         </p>
         {actions.length > 0 || canExportToProvider ? (
@@ -77,8 +77,8 @@ export function PlanDetailLifecyclePanel({
             {canExportToProvider && providerAction ? (
               <Button
                 size="touch-sm"
-                variant="ghost"
-                className="max-w-full whitespace-normal bg-background/80 hover:bg-background"
+                variant="secondary"
+                className="max-w-full whitespace-normal"
                 disabled={
                   disabled ||
                   providerAction.exporting ||
@@ -108,7 +108,7 @@ export function PlanDetailLifecyclePanel({
               </Button>
             ) : null}
             {actions.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {actions.map(({ action, tone }) => {
                   const Icon = actionIcons[action];
                   return (
@@ -118,8 +118,8 @@ export function PlanDetailLifecyclePanel({
                       variant={actionVariants[tone]}
                       className={cn(
                         "max-w-full whitespace-normal",
-                        tone === "neutral" && "bg-background/80 hover:bg-background",
-                        tone === "destructive" && "ms-auto text-destructive hover:bg-destructive/10 hover:text-destructive",
+                        tone === "neutral" && "bg-secondary text-secondary-foreground hover:bg-muted",
+                        tone === "destructive" && "ms-auto text-destructive hover:bg-destructive-soft hover:text-destructive",
                       )}
                       disabled={disabled}
                       onClick={() => onRequestAction(action)}

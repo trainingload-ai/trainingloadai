@@ -379,7 +379,7 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
           openingMove.current = false;
         }}
       >
-        <DialogHeader className="shrink-0 border-b border-border/60 px-4 pb-4 pt-4 pr-14 text-left pc:border-0 pc:p-0">
+        <DialogHeader className="shrink-0 px-4 pb-4 pt-4 pr-14 text-left pc:p-0">
           <DialogTitle id={titleId}>
             {weekIndex !== undefined && dayIndex !== undefined
               ? t("titleWithWeek", {
@@ -413,10 +413,10 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
           </WorkoutDetailContent>
         </div>
 
-        <DialogFooter className="relative z-10 shrink-0 flex-row gap-1.5 border-t border-border/60 px-4 py-3 pc:gap-2 pc:px-0 pc:pb-0 pc:pt-3 sm:justify-between">
+        <DialogFooter className="relative z-10 shrink-0 flex-row gap-2 px-4 py-3 pc:px-0 pc:pb-0 pc:pt-3 sm:justify-between">
           <div
             data-dialog-actions
-            className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 pc:flex-wrap pc:gap-2"
+            className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 pc:flex-wrap"
           >
             {detail && workoutId ? (
               <PlanWorkoutActivityLinkControl
@@ -435,7 +435,7 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
             />
             {actions}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 pc:gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -560,26 +560,26 @@ function WorkoutLoadEstimateSection({ detail }: { detail: DetailLike }) {
                 {bySteps.map((step, idx) => (
                   <tr
                     key={`${step.stepId ?? idx}`}
-                    className="border-t border-border/40"
+                    className="transition-colors hover:bg-muted/60"
                   >
-                    <td className="px-2 py-1 text-muted-foreground">
+                    <td className="px-2 py-2 tabular-nums text-muted-foreground">
                       {idx + 1}
                     </td>
-                    <td className="px-2 py-1">
+                    <td className="px-2 py-2">
                       {t(`source.${step.bucket}` as const)}
                       {step.partialEstimate ? (
-                        <span className="ml-1 text-amber-600 dark:text-amber-400">
+                        <span className="ml-1 text-warning">
                           *
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-2 py-1 text-right">
+                    <td className="px-2 py-2 text-right tabular-nums">
                       {step.ifValue.toFixed(2)}
                     </td>
-                    <td className="px-2 py-1 text-right">
+                    <td className="px-2 py-2 text-right tabular-nums">
                       {Math.round(step.durationSec / 60)}m
                     </td>
-                    <td className="px-2 py-1 text-right">
+                    <td className="px-2 py-2 text-right tabular-nums">
                       {Math.round(step.contribution)}
                     </td>
                   </tr>
@@ -589,7 +589,7 @@ function WorkoutLoadEstimateSection({ detail }: { detail: DetailLike }) {
           </div>
         ) : null}
         {partialEstimate ? (
-          <div className="text-mobile-caption pc:text-[11px] text-amber-600 dark:text-amber-400">
+          <div className="text-caption text-warning">
             {t("partialEstimateTip")}
           </div>
         ) : null}

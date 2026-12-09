@@ -43,10 +43,10 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
           </Link>
         </Button>
         <div className="mt-5 max-w-3xl tablet:mt-0">
-          <p className="text-sm font-semibold text-emerald-600">
+          <p className="text-body font-semibold text-brand-text">
             {t("officialTraining")} · {displayGoal}
           </p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight md:text-5xl">
+          <h1 className="mt-2 text-display font-semibold tracking-tight">
             {zh
               ? `选择适合你的 ${displayGoal} 计划`
               : `Choose the right ${displayGoal} plan for you`}
@@ -73,7 +73,7 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
           ))}
         </div>
       ) : templates.isError ? (
-        <div className="rounded-xl bg-destructive/10 p-6 text-sm text-destructive">
+        <div className="rounded-card bg-destructive-soft p-5 text-body text-destructive">
           {locale.startsWith("zh")
             ? `${goal} 计划加载失败，请稍后重试。`
             : "Plans could not be loaded. Please try again."}
@@ -88,27 +88,25 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
             return (
               <article
                 key={template.key}
-                className="flex flex-col rounded-xl bg-muted/55 p-6"
+                className="flex flex-col rounded-card bg-card p-5 shadow-card"
               >
                 <div className="flex min-h-7 items-center justify-between gap-3">
-                  <span className="text-xs font-semibold text-muted-foreground">
+                  <span className="text-caption font-medium tabular-nums text-muted-foreground">
                     {template.periodWeeks}{" "}
                     {locale.startsWith("zh") ? "周" : "weeks"} ·{" "}
                     {template.trainingDaysPerWeek}×
                   </span>
                   {recommended ? (
-                    <span className="text-xs font-bold text-success">
+                    <span className="rounded-badge bg-success-soft px-2 py-1 text-caption font-medium text-success">
                       {locale.startsWith("zh") ? "为你推荐" : "Recommended"}
                     </span>
                   ) : null}
                 </div>
-                <h2 className="mt-5 text-xl font-black">{template.title}</h2>
+                <h2 className="mt-5 text-title font-semibold">{template.title}</h2>
                 {template.publicExample ? (
                   <p
-                    className={`mt-2 text-xs font-semibold ${
-                      hasPersonalizedPaces
-                        ? "text-emerald-700 dark:text-emerald-300"
-                        : "text-amber-700 dark:text-amber-300"
+                    className={`mt-2 text-caption font-semibold ${
+                      hasPersonalizedPaces ? "text-success" : "text-warning"
                     }`}
                   >
                     {hasPersonalizedPaces
@@ -116,11 +114,11 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
                       : t("examplePaceBadge")}
                   </p>
                 ) : null}
-                <p className="mt-3 line-clamp-5 text-sm leading-6 text-muted-foreground">
+                <p className="mt-3 line-clamp-5 text-body leading-6 text-muted-foreground">
                   {template.description}
                 </p>
-                <div className="mt-5 flex gap-2 text-sm">
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                <div className="mt-5 flex gap-2 text-body">
+                  <CheckCircle2 className="mt-1 size-4 shrink-0 text-brand-text" />
                   <span>{template.eligibility}</span>
                 </div>
                 {eligibilityOption?.status !== "ELIGIBLE" ? (

@@ -304,7 +304,7 @@ export function StrengthExerciseSetList({
                           type="button"
                           variant="ghost"
                           size="auto"
-                          className="min-h-6 w-full justify-start gap-1 whitespace-normal px-1 py-0.5 text-xs text-muted-foreground"
+                          className="min-h-6 w-full justify-start gap-1 whitespace-normal px-1 py-1 text-caption text-muted-foreground"
                           disabled={disabled}
                           aria-label={`${t("exercise.edit")} ${log("table.set")} ${index + 1} · ${summary}`}
                           aria-haspopup="dialog"

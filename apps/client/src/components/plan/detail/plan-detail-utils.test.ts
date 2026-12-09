@@ -92,33 +92,33 @@ describe("plan workout display kind", () => {
 });
 
 describe("week workout status chrome", () => {
-  it("uses emerald for completed workouts", () => {
-    expect(getWeekWorkoutCardChrome("done")).toContain("emerald");
-    expect(getWeekWorkoutStatusLabelClass("done")).toContain("emerald");
+  it("uses success soft surface for completed workouts", () => {
+    expect(getWeekWorkoutCardChrome("done")).toContain("success-soft");
+    expect(getWeekWorkoutStatusLabelClass("done")).toContain("success");
   });
 
-  it("uses amber only for overdue planned workouts", () => {
-    expect(getWeekWorkoutCardChrome("incomplete")).toContain("amber");
-    expect(getWeekWorkoutStatusLabelClass("incomplete")).toContain("amber");
+  it("uses warning soft surface only for overdue planned workouts", () => {
+    expect(getWeekWorkoutCardChrome("incomplete")).toContain("warning-soft");
+    expect(getWeekWorkoutStatusLabelClass("incomplete")).toContain("warning");
   });
 
   it("keeps upcoming planned workouts neutral", () => {
-    expect(getWeekWorkoutCardChrome("upcoming")).toContain("neutral");
+    expect(getWeekWorkoutCardChrome("upcoming")).toContain("bg-card");
     expect(getWeekWorkoutStatusLabelClass("upcoming")).toContain("muted");
   });
 
-  it("uses a distinct sky treatment for workouts in progress", () => {
-    expect(getWeekWorkoutCardChrome("inProgress")).toContain("sky");
-    expect(getWeekWorkoutStatusLabelClass("inProgress")).toContain("sky");
+  it("uses a distinct info treatment for workouts in progress", () => {
+    expect(getWeekWorkoutCardChrome("inProgress")).toContain("info-soft");
+    expect(getWeekWorkoutStatusLabelClass("inProgress")).toContain("info");
   });
 
   it("uses ghost treatment for postponed workouts", () => {
-    expect(getWeekWorkoutCardChrome("moved")).toContain("violet");
+    expect(getWeekWorkoutCardChrome("moved")).toContain("load-soft");
     expect(getWeekWorkoutCardChrome("moved")).toContain("opacity-[0.58]");
   });
 
-  it("uses quiet muted chrome for skipped workouts", () => {
-    expect(getWeekWorkoutCardChrome("skipped")).toContain("neutral");
+  it("uses quiet surface chrome for skipped workouts", () => {
+    expect(getWeekWorkoutCardChrome("skipped")).toContain("bg-surface");
     expect(getWeekWorkoutStatusLabelClass("skipped")).toContain("muted");
   });
 });

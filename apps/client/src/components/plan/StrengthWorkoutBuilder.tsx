@@ -241,9 +241,9 @@ export function StrengthWorkoutBuilder({
                   {exercise.notes}
                 </p>
               ) : null}
-              <div className="space-y-1 rounded-surface bg-surface p-2.5 pc:bg-transparent pc:p-0">
+              <div className="space-y-1 rounded-surface bg-surface p-3 pc:bg-transparent pc:p-0">
                 <div
-                  className={`grid items-center gap-2 text-center text-[11px] font-medium text-muted-foreground ${showLoad ? "grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_28px] pc:grid-cols-[44px_120px_120px_28px]" : "grid-cols-[44px_minmax(0,1fr)_28px] pc:grid-cols-[44px_160px_28px]"}`}
+                  className={`grid items-center gap-2 text-center text-caption font-medium text-muted-foreground ${showLoad ? "grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_28px] pc:grid-cols-[44px_120px_120px_28px]" : "grid-cols-[44px_minmax(0,1fr)_28px] pc:grid-cols-[44px_160px_28px]"}`}
                 >
                   <span>{log("table.set")}</span>
                   {showLoad ? <span>{log("table.weight")}</span> : null}
@@ -400,7 +400,7 @@ export function StrengthWorkoutBuilder({
                     size="sm"
                     variant="secondary"
                     data-slot="workout-builder-add"
-                    className="mt-1 min-h-9 w-full border-0 bg-muted px-3 text-xs shadow-none"
+                    className="mt-1 min-h-9 w-full bg-muted px-3 text-caption shadow-none"
                     onClick={() =>
                       updateExercise(exerciseIndex, appendStrengthPlanSet)
                     }
@@ -409,7 +409,7 @@ export function StrengthWorkoutBuilder({
                     {log("addSet")}
                   </Button>
                 ) : null}
-                <div className="flex flex-wrap gap-x-3 gap-y-1 px-1 pt-1 text-[11px] text-muted-foreground">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 px-1 pt-1 text-caption tabular-nums text-muted-foreground">
                   {[
                     ...new Set(
                       rows.map(({ group }) =>

@@ -27,9 +27,9 @@ export function PlanSummaryCard({
 
   if (loading) {
     return (
-      <section className={`rounded-surface bg-muted/70 p-3 ${className ?? ""}`}>
-        <div className="h-4 w-24 rounded-xs bg-background/80" />
-        <div className="mt-3 h-32 w-full rounded-xs bg-background/60" />
+      <section className={`rounded-card bg-card p-5 shadow-card ${className ?? ""}`}>
+        <div className="h-4 w-24 rounded-xs bg-muted" />
+        <div className="mt-3 h-32 w-full rounded-xs bg-surface" />
       </section>
     );
   }
@@ -40,10 +40,10 @@ export function PlanSummaryCard({
   return (
     <section className={`rounded-surface ${className ?? ""}`}>
       <div className={`${sectionHeaderClassName}`}>
-        <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
+        <h2 className="text-subheading font-semibold text-foreground">{t("title")}</h2>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Stat
           icon={CheckCircle2}
           label={t("completionRate")}
@@ -91,14 +91,14 @@ function Stat({
   hint?: string;
 }) {
   return (
-    <div className="rounded-surface bg-muted/70 px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-mobile-caption pc:text-xs text-muted-foreground">
-        <Icon className="h-3.5 w-3.5" />
+    <div className="rounded-card bg-card p-5 shadow-card">
+      <div className="flex items-center gap-2 text-caption text-muted-foreground">
+        <Icon className="h-4 w-4" />
         {label}
       </div>
-      <div className="mt-1 text-xl font-semibold">{value}</div>
+      <div className="mt-1 text-title font-semibold tabular-nums">{value}</div>
       {hint ? (
-        <div className="mt-1 text-mobile-caption pc:text-[11px] text-muted-foreground">
+        <div className="mt-1 text-caption tabular-nums text-muted-foreground">
           {hint}
         </div>
       ) : null}

@@ -35,18 +35,18 @@ export function planWorkoutRowSport(
 
 function statusPillClassName(displayKind: PlanWorkoutDisplayKind) {
   if (displayKind === "done") {
-    return "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/35 dark:text-emerald-200";
+    return "bg-success-soft text-success";
   }
   if (displayKind === "incomplete") {
-    return "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200";
+    return "bg-warning-soft text-warning";
   }
   if (displayKind === "inProgress") {
-    return "bg-sky-100 text-sky-800 dark:bg-sky-900/35 dark:text-sky-200";
+    return "bg-info-soft text-info";
   }
   if (displayKind === "moved") {
-    return "bg-violet-100 text-violet-700 dark:bg-violet-900/35 dark:text-violet-200";
+    return "bg-load-soft text-load";
   }
-  return "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300";
+  return "bg-muted text-muted-foreground";
 }
 
 /**
@@ -112,7 +112,7 @@ export function PlanWorkoutListRow({
     <article
       style={style}
       className={cn(
-        "relative overflow-hidden rounded-surface p-3 text-left transition-colors pc:p-2.5",
+        "relative overflow-hidden rounded-card px-4 py-3 text-left transition-colors",
         getWeekWorkoutCardChrome(displayKind),
         className,
       )}
@@ -127,16 +127,16 @@ export function PlanWorkoutListRow({
 
       <div
         className={cn(
-          "pointer-events-none relative z-10 flex min-w-0 items-center gap-3 pc:gap-2.5",
+          "pointer-events-none relative z-10 flex min-w-0 items-center gap-3",
           headerClassName,
         )}
       >
         {showDate ? (
-          <div className="flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-control-lg bg-background/70 dark:bg-black/20 pc:h-12 pc:w-14 pc:rounded-control">
-            <span className="whitespace-nowrap px-1 text-[10px] font-medium uppercase text-muted-foreground">
+          <div className="flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-control bg-surface pc:h-12 pc:w-14">
+            <span className="whitespace-nowrap px-1 text-caption font-medium uppercase text-muted-foreground">
               {dayLabel}
             </span>
-            <span className="whitespace-nowrap px-1 text-base font-semibold tabular-nums text-foreground pc:text-[13px]">
+            <span className="whitespace-nowrap px-1 text-subheading font-semibold tabular-nums text-foreground pc:text-body">
               {dateLabel ?? "--"}
             </span>
           </div>
@@ -144,29 +144,29 @@ export function PlanWorkoutListRow({
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h3 className="min-w-0 flex-1 truncate text-base font-semibold leading-5 text-foreground pc:text-sm">
+            <h3 className="min-w-0 flex-1 truncate text-subheading font-semibold leading-5 text-foreground pc:text-body">
               {localizedTitle}
             </h3>
             {sessionLabel ? (
-              <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
+              <span className="shrink-0 text-caption font-medium text-muted-foreground">
                 {sessionLabel}
               </span>
             ) : null}
           </div>
           {localizedSubtitle ? (
-            <p className="mt-0.5 line-clamp-2 text-sm leading-5 text-muted-foreground pc:line-clamp-1 pc:text-xs">
+            <p className="mt-1 line-clamp-2 text-body leading-5 text-muted-foreground pc:line-clamp-1 pc:text-caption">
               {localizedSubtitle}
             </p>
           ) : null}
-          <div className="mt-0.5 flex min-w-0 items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-caption font-medium text-muted-foreground">
               {meta}
             </span>
             {loadBadge ? <span className="shrink-0">{loadBadge}</span> : null}
             {statusLabel ? (
               <span
                 className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                  "shrink-0 rounded-badge px-2 py-1 text-caption font-semibold",
                   statusPillClassName(displayKind),
                 )}
               >
@@ -180,16 +180,16 @@ export function PlanWorkoutListRow({
       </div>
 
       {metrics?.length ? (
-        <div className="pointer-events-none relative z-10 mt-2 grid min-h-8 grid-cols-3 divide-x divide-border/60 overflow-hidden pc:min-h-0 pc:rounded-control pc:bg-background/70 pc:dark:bg-black/20">
+        <div className="pointer-events-none relative z-10 mt-3 grid min-h-8 grid-cols-3 gap-2 overflow-hidden pc:min-h-0">
           {metrics.slice(0, 3).map((metric) => (
             <div
               key={metric.label}
-              className="flex min-w-0 flex-nowrap items-center justify-center gap-1 px-1 py-1 text-center pc:block pc:px-2 pc:py-1.5"
+              className="flex min-w-0 flex-nowrap items-center justify-center gap-1 rounded-control bg-surface px-2 py-1 text-center pc:block pc:px-3 pc:py-2"
             >
-              <div className="truncate text-[10px] text-muted-foreground">
+              <div className="truncate text-caption text-muted-foreground">
                 {metric.label}
               </div>
-              <div className="shrink-0 truncate text-xs font-semibold tabular-nums text-foreground pc:mt-0.5">
+              <div className="shrink-0 truncate text-caption font-semibold tabular-nums text-foreground pc:mt-1">
                 {metric.value}
               </div>
             </div>
@@ -200,7 +200,7 @@ export function PlanWorkoutListRow({
       {showFooter ? (
         <div
           className={cn(
-            "pointer-events-none relative z-10 mt-2 min-w-0 items-center gap-2 border-t border-border/50 pt-2",
+            "pointer-events-none relative z-10 mt-3 min-w-0 items-center gap-2 pt-1",
             footerVisibility === "desktop" ? "hidden pc:flex" : "flex",
           )}
         >

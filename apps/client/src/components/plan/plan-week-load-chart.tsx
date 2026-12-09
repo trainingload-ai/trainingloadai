@@ -40,17 +40,17 @@ export function PlanWeekLoadChart({
           {t("plannedSessions")} {plannedSessions}
         </span>
       </div>
-      <div className="overflow-hidden rounded-xl bg-neutral-100 pb-1 pt-3 dark:bg-muted/45">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 text-[11px] text-muted-foreground">
+      <div className="overflow-hidden rounded-card bg-card pb-2 pt-4 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 text-caption text-muted-foreground">
           <div className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <span
                 aria-hidden="true"
                 className="h-0.5 w-2.5 rounded-full bg-palette-violet-600 dark:bg-palette-violet-400"
               />
               {tLoad("actual")}
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <svg
                 aria-hidden="true"
                 width="10"

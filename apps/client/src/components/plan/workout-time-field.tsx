@@ -111,7 +111,7 @@ export function WorkoutTimeField({
             minWidth: hours ? "7rem" : "5.25rem",
             flex: "0 0 auto",
           }}
-          className="flex h-8 min-w-0 items-center justify-between gap-1.5 rounded-md bg-transparent px-2 text-sm tabular-nums hover:bg-foreground/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+          className="flex h-9 min-w-0 items-center justify-between gap-2 rounded-control bg-transparent px-2 text-body tabular-nums hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
         >
           <span id={valueId}>{display}</span>
           <ChevronDown

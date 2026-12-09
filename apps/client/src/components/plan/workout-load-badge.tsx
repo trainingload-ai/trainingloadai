@@ -131,13 +131,13 @@ export const WorkoutLoadBadge: React.FC<WorkoutLoadBadgeProps> = ({
 
   const badgeBody = (
     <span
-      className={`inline-flex items-center gap-1 rounded-md bg-neutral-100 px-1.5 py-0.5 text-mobile-unit pc:text-[10px] font-medium text-muted-foreground dark:bg-muted/45 ${
+      className={`inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption font-medium tabular-nums text-muted-foreground ${
         className ?? ""
       }`}
     >
       <span>{expectedText}</span>
       {sourceKey !== "NONE" ? (
-        <span className="text-mobile-micro uppercase tracking-wide text-muted-foreground/80 pc:text-[9px]">
+        <span className="text-caption uppercase tracking-wide text-muted-foreground">
           {sourceLabel}
         </span>
       ) : null}
@@ -149,8 +149,8 @@ export const WorkoutLoadBadge: React.FC<WorkoutLoadBadgeProps> = ({
             <span
               className={
                 deltaText.startsWith("+") || deltaText.includes("+")
-                  ? "text-amber-600 dark:text-amber-400"
-                  : "text-emerald-600 dark:text-emerald-400"
+                  ? "text-warning"
+                  : "text-success"
               }
             >
               {deltaText}
@@ -158,7 +158,7 @@ export const WorkoutLoadBadge: React.FC<WorkoutLoadBadgeProps> = ({
           ) : null}
         </>
       ) : null}
-      {tooltip ? <Info className="h-3 w-3 text-muted-foreground/70" /> : null}
+      {tooltip ? <Info className="h-3 w-3 text-muted-foreground" /> : null}
     </span>
   );
 

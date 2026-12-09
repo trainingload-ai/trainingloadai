@@ -139,7 +139,7 @@ function StepEditor({
   };
 
   return (
-    <div className="grid gap-2.5 rounded-md border border-border/60 bg-muted/45 p-2.5 md:grid-cols-[110px_150px_1fr_auto]">
+    <div className="grid gap-3 rounded-control bg-card p-3 shadow-card md:grid-cols-[110px_150px_1fr_auto]">
       <div className="space-y-1">
         <div className="text-mobile-caption pc:text-xs text-muted-foreground">
           {t("manual.fields.duration")}
@@ -235,9 +235,9 @@ function WorkRestBlockEditor({
   const t = useTranslations("WorkoutEditor");
 
   return (
-    <div className="space-y-2.5 rounded-md border border-border/60 bg-background p-2.5">
+    <div className="space-y-3 rounded-surface bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-sm font-medium">{title}</div>
+        <div className="text-body font-medium">{title}</div>
         <div className="flex items-center gap-2">
           <Select
             value={block.type}
@@ -265,7 +265,7 @@ function WorkRestBlockEditor({
         </div>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {block.steps.map((step, stepIndex) => (
           <StepEditor
             key={stepIndex}
@@ -318,9 +318,9 @@ function RepeatBlockEditor({
   const t = useTranslations("WorkoutEditor");
 
   return (
-    <div className="space-y-2.5 rounded-md border border-border/60 bg-background p-2.5">
+    <div className="space-y-3 rounded-surface bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-sm font-medium">{title}</div>
+        <div className="text-body font-medium">{title}</div>
         <Button
           size="sm"
           variant="outline"
@@ -332,7 +332,7 @@ function RepeatBlockEditor({
       </div>
 
       <div className="space-y-1">
-        <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+        <div className="text-caption text-muted-foreground">
           {t("manual.fields.repeatCount")}
         </div>
         <Input
@@ -350,7 +350,7 @@ function RepeatBlockEditor({
         />
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {block.children.map((child, index) => (
           <WorkRestBlockEditor
             key={index}
@@ -447,7 +447,7 @@ export function ManualWorkoutBuilder({
       </div>
 
       {blocks.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
+        <div className="rounded-card bg-surface px-4 py-5 text-body text-muted-foreground">
           {t("manual.empty")}
         </div>
       ) : (

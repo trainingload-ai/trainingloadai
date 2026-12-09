@@ -29,20 +29,20 @@ export function PlanDetailCoachPanel({
     <Panel className="">
       <SectionTitle title={t("coach.title")} />
       <div className="space-y-3">
-      <div className="rounded-md bg-neutral-100 p-4 dark:bg-muted/45">
+      <div className="rounded-card bg-card p-5 shadow-card">
         <div className="pc:flex pc:items-center pc:gap-2">
           <MessageCircle className="h-5 w-5 text-muted-foreground pc:shrink-0" />
-          <div className="mt-2 text-sm font-semibold pc:mt-0">
+          <div className="mt-2 text-body font-semibold pc:mt-0">
             {t("coach.continueAsk")}
           </div>
         </div>
-        <p className="mt-1 indent-[2em] text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+        <p className="mt-1 indent-[2em] text-caption leading-5 text-muted-foreground">
           {t("coach.description")} · {t("execution.incomplete")} {ws.incomplete}{" "}
           · {t("execution.upcoming")} {ws.upcoming}
         </p>
         <AccessGuardedLink
           href={coachHref}
-          className="mt-3 flex w-full items-center justify-center rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90"
+          className="mt-4 flex h-9 w-full items-center justify-center rounded-control bg-primary px-4 text-body font-medium text-primary-foreground transition-opacity hover:opacity-90"
         >
           <span className="hidden pc:inline">{t("coach.ask")}</span>
           <span className="pc:hidden">{t("coach.enter")}</span>

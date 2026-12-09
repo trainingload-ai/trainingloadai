@@ -107,7 +107,7 @@ export function StrengthPlanNumberField({
   ) : (
     <InputGroup
       className={cn(
-        "pc:h-8 pc:bg-card pc:border-input/55",
+        "pc:h-9 pc:bg-input-surface",
         !cell && !fieldLayout && "w-32",
       )}
     >
@@ -170,14 +170,14 @@ export function StrengthPlanNumberField({
         <div
           className={cn(
             fieldLayout
-              ? "min-w-0 space-y-1.5"
+              ? "min-w-0 space-y-2"
               : "flex min-h-11 items-center justify-between gap-3",
           )}
         >
           <label
             htmlFor={mobile ? undefined : id}
             className={cn(
-              "whitespace-nowrap text-[13px] text-muted-foreground",
+              "whitespace-nowrap text-body text-muted-foreground",
               fieldLayout ? "block font-medium" : "min-w-0 flex-1",
             )}
           >
@@ -236,10 +236,10 @@ export function StrengthPlanChoices<T extends string>({
     );
   if (select)
     return (
-      <div className="min-w-0 space-y-1.5">
+      <div className="min-w-0 space-y-2">
         <label
           htmlFor={name}
-          className="block text-[13px] font-medium text-muted-foreground"
+          className="block text-body font-medium text-muted-foreground"
         >
           {label}
         </label>
@@ -261,7 +261,7 @@ export function StrengthPlanChoices<T extends string>({
     );
   return (
     <fieldset className="min-w-0 space-y-2 py-1">
-      <legend className="text-[13px] text-muted-foreground">{label}</legend>
+      <legend className="text-body text-muted-foreground">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label key={option.value} className="relative cursor-pointer">

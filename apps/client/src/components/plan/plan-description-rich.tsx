@@ -27,7 +27,7 @@ function shellClassForVariant(
       "break-words text-muted-foreground text-mobile-caption pc:text-xs leading-relaxed",
       "[&_p]:text-mobile-caption [&_li]:text-mobile-caption [&_strong]:text-mobile-caption [&_h1]:!text-mobile-caption [&_h2]:!text-mobile-caption [&_h3]:!text-mobile-caption pc:[&_p]:text-xs pc:[&_li]:text-xs pc:[&_strong]:text-xs pc:[&_h1]:!text-xs pc:[&_h2]:!text-xs pc:[&_h3]:!text-xs",
       "prose-p:my-1 prose-p:first:mt-0 prose-headings:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0",
-      "[&_pre]:my-2 [&_pre]:overflow-auto [&_pre]:max-h-48 [&_pre]:text-mobile-caption pc:[&_pre]:text-[11px]",
+      "[&_pre]:my-2 [&_pre]:overflow-auto [&_pre]:max-h-48 [&_pre]:text-caption",
       "[&_a]:text-muted-foreground [&_a]:underline",
     );
   }
@@ -49,8 +49,8 @@ function shellClassForVariant(
     "prose-p:my-0 prose-headings:my-0 prose-ul:my-0 prose-ol:my-0 prose-li:my-0",
     "[&_pre]:my-0 [&_pre]:overflow-hidden",
     variant === "sidebar"
-      ? "[&_pre]:max-h-[4rem] [&_pre]:text-mobile-unit pc:[&_pre]:text-[10px]"
-      : "[&_pre]:max-h-[3.25rem] [&_pre]:text-mobile-caption pc:[&_pre]:text-[11px]",
+      ? "[&_pre]:max-h-[4rem] [&_pre]:text-caption"
+      : "[&_pre]:max-h-[3.25rem] [&_pre]:text-caption",
     "[&_a]:text-muted-foreground [&_a]:underline",
   );
 }

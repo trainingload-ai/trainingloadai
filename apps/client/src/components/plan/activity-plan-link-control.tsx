@@ -133,7 +133,7 @@ export function ActivityPlanLinkControl({
 
   if (readOnly) {
     return linked ? (
-      <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-mobile-caption text-muted-foreground pc:text-xs">
+      <span className="inline-flex min-w-0 items-center gap-2 rounded-control bg-muted px-2 py-1 text-caption text-muted-foreground">
         <Link2 aria-hidden className="size-3.5 shrink-0" />
         <span className="min-w-0 break-words">{linkedName}</span>
       </span>
@@ -159,7 +159,7 @@ export function ActivityPlanLinkControl({
                   : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <span className="flex min-w-0 flex-1 items-center gap-1.5">
+              <span className="flex min-w-0 flex-1 items-center gap-2">
                 {pending ? (
                   <Loader2 className="shrink-0 animate-spin text-muted-foreground" />
                 ) : linked ? (
@@ -176,7 +176,7 @@ export function ActivityPlanLinkControl({
                     : t("label.unlinked")}
                 </span>
                 {linked?.source === "AUTO" ? (
-                  <span className="shrink-0 rounded-full bg-muted px-1.5 py-px text-mobile-unit pc:text-[10px] font-medium leading-none text-muted-foreground">
+                  <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption font-medium leading-none text-muted-foreground">
                     {t("label.auto")}
                   </span>
                 ) : null}
@@ -208,7 +208,7 @@ export function ActivityPlanLinkControl({
                   return (
                     <DropdownMenuItem
                       key={c.workoutId}
-                      className="flex cursor-pointer flex-col items-start gap-0.5 py-2"
+                      className="flex cursor-pointer flex-col items-start gap-1 py-2"
                       onSelect={(e) => {
                         e.preventDefault();
                         if (isCurrent || pending) return;
@@ -216,14 +216,14 @@ export function ActivityPlanLinkControl({
                       }}
                     >
                       <div className="flex w-full items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-sm">
+                        <span className="min-w-0 flex-1 truncate text-body">
                           {displayWorkoutName(c)}
                         </span>
                         {isCurrent ? (
                           <Check className="h-4 w-4 shrink-0 text-primary" />
                         ) : null}
                       </div>
-                      <span className="text-mobile-caption pc:text-[11px] text-muted-foreground">
+                      <span className="text-caption text-muted-foreground">
                         {c.planTitle ? `${c.planTitle} · ` : ""}
                         {c.expectedDurationSec != null
                           ? t("dropdown.expectedDuration", {

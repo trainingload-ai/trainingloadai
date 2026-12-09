@@ -472,7 +472,7 @@ function describePlanStatus(t: TranslateFn, plan: TrainingPlanDetail) {
 }
 
 const emptyPlanActionClassName =
-  "group flex h-full w-full flex-col items-stretch justify-start gap-0 whitespace-normal rounded-surface bg-neutral-100 px-3 py-2.5 text-left font-normal text-foreground shadow-none transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-muted/45 dark:hover:bg-muted";
+  "group flex h-full w-full flex-col items-stretch justify-start gap-0 whitespace-normal rounded-card bg-card p-5 text-left font-normal text-foreground shadow-card transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 function EmptyPlanActionContent({
   icon: Icon,
@@ -502,7 +502,7 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
     <>
       <div className="flex min-h-[520px] w-full items-center justify-center px-5 py-16 pc:hidden">
         <div className="flex max-w-sm flex-col items-center text-center">
-          <div className="grid h-11 w-11 place-items-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <div className="grid h-11 w-11 place-items-center rounded-control bg-brand-soft text-brand-text">
             <CalendarDays className="h-[21px] w-[21px]" aria-hidden="true" />
           </div>
           <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">
@@ -520,33 +520,32 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
         </div>
       </div>
 
-      <div className={cn("mx-auto hidden w-full max-w-6xl flex-col gap-3 pb-2 pc:flex", sectionStackClassName)}>
-        <header className="px-1 py-1">
-          <section className="rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
-            <div className="flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
+      <div className={cn("mx-auto hidden w-full max-w-6xl flex-col gap-6 pb-2 pc:flex", sectionStackClassName)}>
+        <header>
+          <section className="rounded-card bg-card p-5 shadow-card">
+            <div className="flex items-center gap-2 text-caption text-muted-foreground">
               <CalendarDays className="h-3.5 w-3.5" />
               <span>{t("header.title")}</span>
             </div>
-            <h1 className="mt-2 text-base font-semibold tracking-normal text-foreground">
+            <h1 className="mt-2 text-subheading font-semibold tracking-normal text-foreground">
               {t("empty.title")}
             </h1>
-            <p className="mt-1 max-w-2xl text-sm leading-5 text-muted-foreground">
+            <p className="mt-1 max-w-2xl text-body leading-5 text-muted-foreground">
               {t("empty.description")}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <PlanCreateLauncher
                 variant="default"
                 size="sm"
-                className="bg-foreground text-background hover:bg-foreground/90"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <Plus className="h-4 w-4" />
                 {t("empty.createPlan")}
               </PlanCreateLauncher>
               <Button
                 asChild
-                variant="ghost"
+                variant="secondary"
                 size="sm"
-                className="bg-background text-muted-foreground dark:bg-black/20"
               >
                 <Link href="/plans/templates">
                   <Layers3 className="h-4 w-4" />
@@ -559,7 +558,7 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
 
         <div
           className={cn(
-            "flex flex-col gap-2 pc:grid pc:grid-cols-[minmax(0,1fr)_320px] pc:items-start pc:gap-3",
+            "flex flex-col gap-4 pc:grid pc:grid-cols-[minmax(0,1fr)_320px] pc:items-start pc:gap-6",
             "pc:[grid-template-areas:'main_aside']", sectionStackClassName,
           )}
         >
@@ -567,14 +566,14 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
             <Panel className="">
               <SectionTitle title={t("empty.includesTitle")} />
               <div className="space-y-3">
-                <div className="space-y-3 text-sm text-muted-foreground">
-                  <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
+                <div className="space-y-3 text-body text-muted-foreground">
+                  <div className="rounded-card bg-card px-4 py-3 shadow-card">
                     {t("empty.includes.structure")}
                   </div>
-                  <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
+                  <div className="rounded-card bg-card px-4 py-3 shadow-card">
                     {t("empty.includes.daily")}
                   </div>
-                  <div className="rounded-surface bg-neutral-100 px-3 py-2 dark:bg-muted/45">
+                  <div className="rounded-card bg-card px-4 py-3 shadow-card">
                     {t("empty.includes.review")}
                   </div>
                 </div>
@@ -584,13 +583,13 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
 
           <main
             className={cn(
-              "order-2 flex min-w-0 flex-col gap-2 pc:gap-3 pc:order-none",
+              "order-2 flex min-w-0 flex-col gap-4 pc:order-none",
               "pc:[grid-area:main] pc:min-h-0", sectionStackClassName,
             )}
           >
             <Panel className="">
               <SectionTitle title={t("empty.nextSteps.title")} />
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <PlanCreateLauncher
                   mode="ai"
                   className={emptyPlanActionClassName}
@@ -676,9 +675,9 @@ function WorkoutList({
   return (
     <Panel className="flex flex-col gap-3">
       {hideTitle ? null : <SectionTitle title={t("workout.title")} />}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {workouts.length === 0 ? (
-          <div className="rounded-surface border border-dashed border-border/70 bg-neutral-100 px-4 py-6 text-sm text-muted-foreground dark:bg-muted/45">
+          <div className="rounded-card bg-surface px-4 py-6 text-body text-muted-foreground">
             {emptyLabel ?? t("workout.empty")}
           </div>
         ) : (
@@ -734,7 +733,7 @@ function WorkoutList({
                   <>
                     {isGhost ? (
                       movedByLabel ? (
-                        <span className="inline-flex rounded-compact bg-background/70 px-1.5 py-0.5 text-mobile-caption pc:text-[11px] text-muted-foreground dark:bg-black/20">
+                        <span className="inline-flex rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground">
                           {movedByLabel}
                         </span>
                       ) : null
@@ -814,7 +813,7 @@ function TodayWorkouts({
           t={t}
         />
       ) : (
-        <div className="rounded-surface bg-neutral-100 px-4 py-6 text-sm text-muted-foreground dark:bg-muted/45">
+        <div className="rounded-card bg-surface px-4 py-6 text-body text-muted-foreground">
           {emptyLabel ?? t("today.empty")}
         </div>
       )}
@@ -850,21 +849,21 @@ function WeekGoal({
             <Target className="h-4 w-4" />
             {t("goal.weekSessions")}
           </span>
-          <span className="font-semibold">{totalSessions}</span>
+          <span className="font-semibold tabular-nums">{totalSessions}</span>
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-muted-foreground">
             <CheckCircle2 className="h-4 w-4" />
             {t("goal.completed")}
           </span>
-          <span className="font-semibold">{completedSessions}</span>
+          <span className="font-semibold tabular-nums">{completedSessions}</span>
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-muted-foreground">
             <Mountain className="h-4 w-4" />
             {t("goal.progressTo")}
           </span>
-          <span className="font-semibold">
+          <span className="font-semibold tabular-nums">
             {currentDayIndex ? t("goal.dayNumber", { day: currentDayIndex }) : t("goal.notStarted")}
           </span>
         </div>
@@ -1249,15 +1248,15 @@ export default function V2PlanPage() {
             )}
 
             {/* 训练 / 周报月报复盘 切换 */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-1 border-b border-border/50 pb-2">
+            <div className="flex flex-col gap-4">
+              <div className="inline-flex w-fit items-center gap-1 rounded-control bg-surface p-1">
                 <button
                   type="button"
                   onClick={() => setBottomTab("workouts")}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-semibold transition-colors",
+                    "h-9 rounded-control px-4 text-body font-medium transition-colors",
                     bottomTab === "workouts"
-                      ? "bg-muted text-foreground"
+                      ? "bg-card text-foreground shadow-card"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -1267,9 +1266,9 @@ export default function V2PlanPage() {
                   type="button"
                   onClick={() => setBottomTab("reviews")}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-semibold transition-colors",
+                    "h-9 rounded-control px-4 text-body font-medium transition-colors",
                     bottomTab === "reviews"
-                      ? "bg-muted text-foreground"
+                      ? "bg-card text-foreground shadow-card"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >

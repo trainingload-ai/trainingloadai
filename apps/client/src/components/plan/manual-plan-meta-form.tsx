@@ -122,20 +122,20 @@ export function ManualPlanMetaForm({
           hideSubmitButton && "min-h-0 flex-1",
         )}
       >
-        <div className="flex shrink-0 flex-col gap-6 pc:flex-row pc:items-start pc:gap-1.5">
+        <div className="flex shrink-0 flex-col gap-6 pc:flex-row pc:items-start pc:gap-4">
           <FormField
             control={form.control}
             name="name"
             render={({ field }) => (
               <FormItem className="min-w-0 flex-1 pc:max-w-sm">
-                <FormLabel className="px-1 text-mobile-caption pc:text-xs font-medium uppercase tracking-wide text-muted-foreground pc:px-0 pc:text-sm pc:normal-case pc:tracking-normal pc:text-foreground">
+                <FormLabel className="px-1 text-caption font-medium uppercase tracking-wide text-muted-foreground pc:px-0 pc:text-body pc:normal-case pc:tracking-normal pc:text-foreground">
                   {t("name")}
                 </FormLabel>
                 <FormControl>
                   <Input
                     autoComplete="off"
                     size="default"
-                    className="h-10 w-full rounded-control-lg border-0 bg-neutral-100 px-4 text-[17px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-9 pc:border pc:bg-background pc:px-3 pc:text-sm pc:focus-visible:ring-1 pc:dark:bg-background"
+                    className="h-10 w-full rounded-control bg-input-surface px-4 text-subheading shadow-none focus-visible:ring-2 focus-visible:ring-ring pc:h-9 pc:px-3 pc:text-body"
                     maxLength={120}
                     {...field}
                   />
@@ -150,10 +150,10 @@ export function ManualPlanMetaForm({
             name="weeks"
             render={({ field }) => (
               <FormItem className="w-full shrink-0 pc:w-[7.25rem]">
-                <FormLabel className="px-1 text-mobile-caption pc:text-xs font-medium uppercase tracking-wide text-muted-foreground pc:px-0 pc:text-sm pc:normal-case pc:tracking-normal pc:text-foreground">
+                <FormLabel className="px-1 text-caption font-medium uppercase tracking-wide text-muted-foreground pc:px-0 pc:text-body pc:normal-case pc:tracking-normal pc:text-foreground">
                   {t("weeks")}
                 </FormLabel>
-                <div className="flex h-14 items-center rounded-control-lg bg-neutral-100 px-2 dark:bg-muted/45 pc:hidden">
+                <div className="flex h-14 items-center rounded-control bg-input-surface px-2 pc:hidden">
                   <button
                     type="button"
                     aria-label={t("weeks") + " -"}
@@ -161,15 +161,15 @@ export function ManualPlanMetaForm({
                     onClick={() =>
                       field.onChange(Math.max(1, Number(field.value) - 1))
                     }
-                    className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-neutral-100 disabled:opacity-30 dark:active:bg-muted"
+                    className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-muted disabled:opacity-30"
                   >
                     <Minus className="size-4" />
                   </button>
                   <div className="min-w-0 flex-1 text-center">
-                    <div className="text-xl font-semibold tabular-nums text-foreground">
+                    <div className="text-title font-semibold tabular-nums text-foreground">
                       {Number(field.value)}
                     </div>
-                    <div className="text-mobile-caption pc:text-[11px] text-muted-foreground">
+                    <div className="text-caption text-muted-foreground">
                       {t("weeks")
                         .replace(/[（）()]/g, " ")
                         .trim()
@@ -184,7 +184,7 @@ export function ManualPlanMetaForm({
                     onClick={() =>
                       field.onChange(Math.min(24, Number(field.value) + 1))
                     }
-                    className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-neutral-100 disabled:opacity-30 dark:active:bg-muted"
+                    className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-muted disabled:opacity-30"
                   >
                     <Plus className="size-4" />
                   </button>
@@ -195,7 +195,7 @@ export function ManualPlanMetaForm({
                     size="default"
                     min={1}
                     max={24}
-                    className="hidden bg-background pc:flex"
+                    className="hidden bg-input-surface pc:flex"
                     {...field}
                     onChange={(event) =>
                       field.onChange(event.target.valueAsNumber)
@@ -213,12 +213,12 @@ export function ManualPlanMetaForm({
           name="description"
           render={({ field }) => (
             <FormItem className="flex min-h-[10rem] flex-1 flex-col pc:min-h-[12rem]">
-              <FormLabel className="px-1 text-mobile-caption pc:text-xs font-medium uppercase tracking-wide text-muted-foreground pc:px-0 pc:text-sm pc:normal-case pc:tracking-normal pc:text-foreground">
+              <FormLabel className="px-1 text-caption font-medium uppercase tracking-wide text-muted-foreground pc:px-0 pc:text-body pc:normal-case pc:tracking-normal pc:text-foreground">
                 {t("description")}
               </FormLabel>
               <FormControl>
                 {isMobileViewport === undefined ? (
-                  <div className="min-h-32 flex-1 rounded-control-lg bg-neutral-100 dark:bg-muted/45 pc:min-h-0 pc:border pc:bg-background pc:dark:bg-background" />
+                  <div className="min-h-32 flex-1 rounded-control bg-input-surface pc:min-h-0" />
                 ) : isMobileViewport ? (
                   <Textarea
                     ref={field.ref}
@@ -227,12 +227,12 @@ export function ManualPlanMetaForm({
                     onBlur={field.onBlur}
                     onChange={field.onChange}
                     maxLength={PLAN_DESCRIPTION_MAX_CHARS}
-                    className="min-h-32 flex-1 resize-none rounded-control-lg border-0 bg-neutral-100 px-4 py-3 text-base leading-6 shadow-none focus-visible:ring-0 dark:bg-muted/45"
+                    className="min-h-32 flex-1 resize-none rounded-control bg-input-surface px-4 py-3 text-subheading leading-6 shadow-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 ) : (
                   <DesktopPlanDescription
                     {...field}
-                    className="min-h-32 flex-1 rounded-control-lg border-0 bg-neutral-100 dark:bg-muted/45 pc:min-h-0 pc:border pc:bg-background pc:dark:bg-background pc:[&>div:first-child]:!block"
+                    className="min-h-32 flex-1 rounded-control bg-input-surface pc:min-h-0 pc:[&>div:first-child]:!block"
                   />
                 )}
               </FormControl>

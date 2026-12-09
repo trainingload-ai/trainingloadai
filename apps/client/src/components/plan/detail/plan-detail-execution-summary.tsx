@@ -68,13 +68,13 @@ export function PlanDetailExecutionSummary({
           return (
             <div
               key={item.label}
-              className="flex items-center justify-between gap-3 rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45"
+              className="flex items-center justify-between gap-3 rounded-card bg-card px-4 py-3 shadow-card"
             >
-              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="flex items-center gap-2 text-body text-muted-foreground">
                 <Icon className="h-4 w-4" />
                 {item.label}
               </span>
-              <span className="text-sm font-semibold">{item.value}</span>
+              <span className="text-body font-semibold tabular-nums">{item.value}</span>
             </div>
           );
         })}

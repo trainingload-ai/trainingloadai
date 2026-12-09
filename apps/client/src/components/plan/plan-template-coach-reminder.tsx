@@ -102,26 +102,26 @@ export function PlanTemplateCoachReminder({
     return (
       <aside
         aria-label={t("label")}
-        className={`rounded-lg p-3.5 ${
-          caution
-            ? "bg-rose-100 dark:bg-rose-500/15"
-            : "bg-emerald-100 dark:bg-emerald-950/50"
+        className={`rounded-control p-4 ${
+          caution ? "bg-destructive-soft" : "bg-success-soft"
         }`}
       >
         <div className="flex items-start gap-3">
           <span
-            className={`flex size-8 shrink-0 items-center justify-center rounded-md text-white ${
-              caution ? "bg-rose-500" : "bg-emerald-500"
+            className={`flex size-8 shrink-0 items-center justify-center rounded-control ${
+              caution
+                ? "bg-destructive text-destructive-foreground"
+                : "bg-brand text-brand-foreground"
             }`}
           >
             <StatusIcon aria-hidden="true" className="size-4" strokeWidth={2.5} />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-black leading-5 text-foreground">
+            <p className="text-body font-semibold leading-5 text-foreground">
               {t(statusKey[option.status])}
             </p>
             {messages[0] ? (
-              <p className="mt-1 line-clamp-3 text-sm font-medium leading-5 text-foreground/80">
+              <p className="mt-1 line-clamp-3 text-body font-medium leading-5 text-foreground/80">
                 {messages[0]}
               </p>
             ) : null}
@@ -134,46 +134,44 @@ export function PlanTemplateCoachReminder({
   return (
     <aside
       aria-label={t("label")}
-      className={`rounded-xl p-5 ${
-        caution
-          ? "bg-rose-100 dark:bg-rose-500/15"
-          : "bg-emerald-100 dark:bg-emerald-950/50"
+      className={`rounded-card p-5 ${
+        caution ? "bg-destructive-soft" : "bg-success-soft"
       }`}
     >
       <div className="flex items-center gap-3">
         <span
-          className={`flex size-10 shrink-0 items-center justify-center rounded-lg text-white ${
-            caution ? "bg-rose-500" : "bg-emerald-500"
+          className={`flex size-10 shrink-0 items-center justify-center rounded-control ${
+            caution
+              ? "bg-destructive text-destructive-foreground"
+              : "bg-brand text-brand-foreground"
           }`}
         >
           <StatusIcon aria-hidden="true" className="size-5" strokeWidth={2.5} />
         </span>
         <div className="min-w-0">
           <p
-            className={`text-[11px] font-black uppercase tracking-[0.12em] ${
-              caution
-                ? "text-rose-700 dark:text-rose-300"
-                : "text-emerald-700 dark:text-emerald-300"
+            className={`text-caption font-semibold uppercase tracking-wider ${
+              caution ? "text-destructive" : "text-success"
             }`}
           >
             {t("label")}
           </p>
-          <p className="mt-0.5 text-lg font-black leading-6 tracking-tight text-balance text-foreground">
+          <p className="mt-1 text-subheading font-semibold leading-6 tracking-tight text-balance text-foreground">
             {t(statusKey[option.status])}
           </p>
         </div>
       </div>
       {messages.length > 0 ? (
-        <ul className="mt-4 space-y-2.5">
+        <ul className="mt-4 space-y-3">
           {messages.map((message, index) => (
             <li
               key={`${message}-${index}`}
-              className="flex gap-2.5 text-sm font-semibold leading-6 text-foreground/90"
+              className="flex gap-3 text-body font-medium leading-6 text-foreground/90"
             >
               <span
                 aria-hidden="true"
                 className={`mt-2 size-2 shrink-0 rounded-full ${
-                  caution ? "bg-rose-500" : "bg-emerald-500"
+                  caution ? "bg-destructive" : "bg-brand"
                 }`}
               />
               <span>{message}</span>
@@ -182,7 +180,7 @@ export function PlanTemplateCoachReminder({
         </ul>
       ) : null}
       {blocked ? (
-        <p className="mt-4 rounded-lg bg-rose-500 px-3.5 py-2.5 text-sm font-black leading-5 text-white">
+        <p className="mt-4 rounded-control bg-destructive px-4 py-3 text-body font-semibold leading-5 text-destructive-foreground">
           {t("buildBlocked")}
         </p>
       ) : null}

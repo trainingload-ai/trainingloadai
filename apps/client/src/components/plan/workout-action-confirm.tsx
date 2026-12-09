@@ -44,13 +44,13 @@ export function WorkoutActionConfirm({
     >
       <AlertDialogContent
         onCloseAutoFocus={onCloseAutoFocus}
-        className="max-w-[18.5rem] gap-0 overflow-hidden rounded-control-lg border-border/60 bg-background/95 p-0 shadow-2xl backdrop-blur-xl pc:max-w-sm pc:gap-4 pc:rounded-overlay pc:p-6"
+        className="max-w-[18.5rem] gap-0 overflow-hidden rounded-popover bg-popover p-0 shadow-popover pc:max-w-sm pc:gap-4 pc:p-6"
       >
-        <AlertDialogHeader className="gap-1.5 px-5 pb-4 pt-5 text-center pc:px-0 pc:pb-0 pc:pt-0 pc:text-left">
-          <AlertDialogTitle className="text-[17px] leading-6 pc:text-lg">
+        <AlertDialogHeader className="gap-2 px-5 pb-4 pt-5 text-center pc:px-0 pc:pb-0 pc:pt-0 pc:text-left">
+          <AlertDialogTitle className="text-subheading leading-6 pc:text-title">
             {title}
           </AlertDialogTitle>
-          <AlertDialogDescription className="mx-auto max-w-[15rem] text-[13px] leading-[18px] pc:mx-0 pc:max-w-none pc:text-sm pc:leading-5">
+          <AlertDialogDescription className="mx-auto max-w-[15rem] text-caption leading-5 pc:mx-0 pc:max-w-none pc:text-body pc:leading-5">
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>

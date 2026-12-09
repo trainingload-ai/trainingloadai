@@ -85,23 +85,23 @@ export default function VdotPlanImportPage() {
   if (failed || !preview) {
     return (
       <main className="mx-auto max-w-3xl p-6 py-16">
-        <div className="rounded-2xl border bg-card p-7 shadow-sm">
-          <TriangleAlert className="h-7 w-7 text-amber-600" />
-          <h1 className="mt-5 text-2xl font-bold">{copy.errorTitle}</h1>
+        <div className="rounded-card bg-card p-6 shadow-card">
+          <TriangleAlert className="h-7 w-7 text-warning" />
+          <h1 className="mt-5 text-display font-semibold">{copy.errorTitle}</h1>
           <p className="mt-3 leading-7 text-muted-foreground">
             {copy.errorText}
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => void load()}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+              className="inline-flex h-9 items-center rounded-control bg-primary px-4 text-body font-medium text-primary-foreground hover:bg-primary/90"
             >
               {copy.retry}
             </button>
             <Link
               href="/plan"
-              className="rounded-lg border px-4 py-2 text-sm font-semibold"
+              className="inline-flex h-9 items-center rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground hover:bg-muted"
             >
               {copy.back}
             </Link>
@@ -123,58 +123,58 @@ export default function VdotPlanImportPage() {
         {copy.back}
       </Link>
 
-      <div className="mt-7 max-w-3xl tablet:mt-0">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-600">
+      <div className="mt-6 max-w-3xl tablet:mt-0">
+        <p className="text-caption font-semibold uppercase tracking-wider text-brand-text">
           {copy.eyebrow}
         </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="mt-3 text-display font-semibold tracking-tight">
           {copy.title}
         </h1>
         <p className="mt-4 leading-7 text-muted-foreground">{copy.subtitle}</p>
       </div>
 
-      <section className="mt-8 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+      <section className="mt-8 rounded-card bg-card p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold">{summary.title}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{summary.goal}</p>
+            <h2 className="text-title font-semibold">{summary.title}</h2>
+            <p className="mt-2 text-body text-muted-foreground">{summary.goal}</p>
           </div>
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+          <span className="rounded-badge bg-success-soft px-3 py-1 text-caption font-semibold text-success">
             GENERATED · DRAFT
           </span>
         </div>
-        <dl className="mt-6 grid grid-cols-2 gap-4 border-t pt-6 sm:grid-cols-4">
+        <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
             [copy.vdot, summary.vdot],
             [copy.weeks, summary.periodWeeks],
             [copy.workouts, summary.workoutCount],
             [copy.starts, summary.startDate],
           ].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs font-semibold text-muted-foreground">
+            <div key={label} className="rounded-control bg-surface p-3">
+              <dt className="text-caption font-medium text-muted-foreground">
                 {label}
               </dt>
-              <dd className="mt-1 font-mono text-sm font-bold">{value}</dd>
+              <dd className="mt-1 font-mono text-body font-semibold tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-5 font-mono text-xs text-muted-foreground">
+        <p className="mt-5 font-mono text-caption tabular-nums text-muted-foreground">
           {copy.generated}:{" "}
           {new Date(summary.generatedAt).toLocaleString(locale)}
         </p>
       </section>
 
-      <section className="mt-6 rounded-2xl border bg-card p-5 sm:p-7">
+      <section className="mt-6 rounded-card bg-card p-5 shadow-card sm:p-6">
         <header className={sectionHeaderInsetClassName}>
-          <h2 className="font-bold">{copy.paces}</h2>
+          <h2 className="text-subheading font-semibold">{copy.paces}</h2>
         </header>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {(["E", "M", "T", "I", "R"] as const).map((zone) => (
-            <div key={zone} className="rounded-xl bg-muted/50 p-4">
-              <p className="font-mono text-lg font-bold text-emerald-700 dark:text-emerald-300">
+            <div key={zone} className="rounded-control bg-surface p-4">
+              <p className="font-mono text-subheading font-semibold text-brand-text">
                 {zone} · {copy.zones[zone]}
               </p>
-              <p className="mt-2 font-mono text-xs font-semibold">
+              <p className="mt-2 font-mono text-caption font-semibold tabular-nums">
                 {formatVdotPaceRange(draft.paceSnapshot.zones[zone], "METRIC")}
               </p>
             </div>
@@ -185,8 +185,8 @@ export default function VdotPlanImportPage() {
       <section className="mt-6">
         <div className={`${sectionHeaderClassName}`}>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <CalendarDays className="h-5 w-5 text-emerald-600" />
-          <h2 className="font-bold">{copy.schedule}</h2>
+          <CalendarDays className="h-5 w-5 text-brand-text" />
+          <h2 className="text-subheading font-semibold">{copy.schedule}</h2>
 
           </div>
         </div>
@@ -198,38 +198,38 @@ export default function VdotPlanImportPage() {
             return (
               <details
                 key={week.weekIndex}
-                className="rounded-2xl border bg-card p-5 open:shadow-sm"
+                className="rounded-card bg-card p-5 shadow-card"
               >
                 <summary className="cursor-pointer list-none">
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <span className="font-bold">
+                      <span className="font-semibold">
                         {copy.week} {week.weekIndex}
                       </span>
-                      <span className="ml-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="ml-2 text-caption font-semibold text-brand-text">
                         {week.phase}
                       </span>
                     </div>
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="font-mono text-caption tabular-nums text-muted-foreground">
                       {week.plannedTrainingDistanceKm.toFixed(1)} km
                     </span>
                   </div>
                 </summary>
-                <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2">
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {workouts.map((workout) => (
                     <article
                       key={`${workout.dayIndex}-${workout.sessionIndex}`}
-                      className="rounded-xl bg-muted/50 p-4"
+                      className="rounded-control bg-surface p-4"
                     >
-                      <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <p className="text-caption font-semibold text-brand-text">
                         {copy.weekdays[workout.dayIndex - 1]}
                       </p>
-                      <h3 className="mt-1 text-sm font-bold">{workout.name}</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <h3 className="mt-1 text-body font-semibold">{workout.name}</h3>
+                      <p className="mt-1 text-caption tabular-nums text-muted-foreground">
                         {workout.plannedDistanceKm.toFixed(1)} km ·{" "}
                         {workout.intent.primary}
                       </p>
-                      <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                      <p className="mt-3 text-caption leading-5 text-muted-foreground">
                         {workout.notes}
                       </p>
                     </article>
@@ -241,14 +241,14 @@ export default function VdotPlanImportPage() {
         </div>
       </section>
 
-      <aside className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+      <aside className="mt-6 rounded-card bg-warning-soft p-5 text-body leading-6 text-warning">
         {copy.disclosure}
       </aside>
 
       {draft.validation.warnings.length > 0 && (
-        <aside className="mt-4 rounded-2xl border border-amber-200 p-5">
-          <h2 className="font-bold">{copy.warning}</h2>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+        <aside className="mt-4 rounded-card bg-warning-soft p-5">
+          <h2 className="text-subheading font-semibold text-warning">{copy.warning}</h2>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-body text-muted-foreground">
             {draft.validation.warnings.map((warning) => (
               <li key={warning.code}>{warning.message}</li>
             ))}
@@ -256,14 +256,14 @@ export default function VdotPlanImportPage() {
         </aside>
       )}
 
-      <div className="mt-8 rounded-2xl border bg-card p-5 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-6">
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+      <div className="mt-8 rounded-card bg-card p-5 shadow-card sm:flex sm:items-center sm:justify-between sm:gap-6">
+        <p className="max-w-2xl text-body leading-6 text-muted-foreground">
           {copy.draftNote}
         </p>
         <div className="mt-5 flex shrink-0 flex-wrap gap-3 sm:mt-0">
           <Link
             href="/plans"
-            className="inline-flex h-11 items-center rounded-lg border px-5 text-sm font-semibold"
+            className="inline-flex h-9 items-center rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground hover:bg-muted"
           >
             {copy.cancel}
           </Link>
@@ -271,12 +271,12 @@ export default function VdotPlanImportPage() {
             type="button"
             onClick={() => void confirm()}
             disabled={confirming}
-            className="inline-flex h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
           >
             {confirming ? (
-              <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+              <LoaderCircle className="h-4 w-4 animate-spin" />
             ) : (
-              <CheckCircle2 className="mr-2 h-4 w-4" />
+              <CheckCircle2 className="h-4 w-4" />
             )}
             {confirming ? copy.confirming : copy.confirm}
           </button>

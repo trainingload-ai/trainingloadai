@@ -91,7 +91,7 @@ function StatusSwatch({ status }: { status: Status }) {
       )}
     >
       <span
-        className="absolute inset-0 border border-current bg-current"
+        className="absolute inset-0 bg-current"
         style={{
           opacity: status === "missed" ? 0.16 : STATUS_STYLE[status].opacity,
         }}
@@ -200,15 +200,15 @@ export function PlanCycleProgressChart({
 
   return (
     <div role="group" aria-label={ariaLabel} className={cn("flex flex-col tabular-nums", className)}>
-      <div className={cn(sectionHeaderClassName, "flex-wrap gap-x-4 gap-y-1.5")}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <h2 className="text-sm font-semibold text-foreground">{ariaLabel}</h2>
+      <div className={cn(sectionHeaderClassName, "flex-wrap gap-x-4 gap-y-2")}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
+          <h2 className="text-body font-semibold text-foreground">{ariaLabel}</h2>
           <span>{tSummary("completionHint", { done: totals.completed, total })}</span>
           {currentPoint && (
             <button
               type="button"
               onClick={() => onPointSelect(currentPoint.selectionKey)}
-              className="inline-flex items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex items-center gap-2 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t("viewWeek", { week: currentPoint.selectionKey })}
             >
               <span
@@ -225,10 +225,10 @@ export function PlanCycleProgressChart({
         </div>
         {action}
       </div>
-      <div className="overflow-hidden rounded-xl bg-neutral-100 dark:bg-muted/45">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pt-3 text-[11px] text-muted-foreground">
+      <div className="overflow-hidden rounded-card bg-card shadow-card">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pt-4 text-caption text-muted-foreground">
           {STATUSES.filter((status) => totals[status] > 0).map((status) => (
-            <span key={status} className="inline-flex items-center gap-1.5">
+            <span key={status} className="inline-flex items-center gap-2">
               <StatusSwatch status={status} />
               {labels[status]}
               <span className="text-foreground">{totals[status]}</span>
@@ -289,7 +289,7 @@ export function PlanCycleProgressChart({
                     const point = payload?.[0]?.payload as PlanCycleProgressChartPoint | undefined;
                     if (!active || !point) return null;
                     return (
-                      <div className="min-w-36 rounded-lg border border-border/60 bg-background px-3 py-2.5 text-xs shadow-sm">
+                      <div className="min-w-36 rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
                         <div className="mb-2 flex items-center justify-between gap-4 font-medium">
                           {point.label}
                           {point.selectionKey === currentKey && (
@@ -298,7 +298,7 @@ export function PlanCycleProgressChart({
                             </span>
                           )}
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
                           {STATUSES.filter((status) => (point[status] ?? 0) > 0).map((status) => (
                             <div key={status} className="flex items-center justify-between gap-6">
                               <span className="inline-flex items-center gap-2 text-muted-foreground">
@@ -373,10 +373,10 @@ export function PlanCycleProgressChart({
                   >
                     <span
                       className={cn(
-                        "whitespace-nowrap rounded px-2 py-1 transition-colors",
+                        "whitespace-nowrap rounded-control px-2 py-1 transition-colors",
                         isSelected
-                          ? "bg-background font-medium text-foreground"
-                          : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                          ? "bg-muted font-medium text-foreground"
+                          : "text-muted-foreground hover:bg-surface hover:text-foreground",
                         isCurrent && "text-palette-violet-600 dark:text-palette-violet-400",
                       )}
                     >
