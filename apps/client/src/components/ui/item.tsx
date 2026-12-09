@@ -31,17 +31,17 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-  "group/item [a]:hover:bg-neutral-200 dark:[a]:hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 [a]:transition-colors flex flex-wrap items-center rounded-surface border border-transparent text-sm outline-none transition-colors duration-100 focus-visible:ring-[3px]",
+  "group/item [a]:hover:bg-muted focus-visible:ring-ring [a]:transition-colors flex flex-wrap items-center rounded-card text-sm outline-none transition-colors duration-150 focus-visible:ring-2",
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border-border",
-        muted: "bg-muted/45",
+        outline: "bg-surface",
+        muted: "bg-muted/60",
       },
       size: {
         default: "gap-4 p-4 ",
-        sm: "gap-2.5 px-4 py-3",
+        sm: "gap-3 px-4 py-3",
       },
     },
     defaultVariants: {
@@ -77,7 +77,7 @@ const itemMediaVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "bg-muted size-8 rounded-sm border [&_svg:not([class*='size-'])]:size-4",
+        icon: "bg-muted size-8 rounded-control [&_svg:not([class*='size-'])]:size-4",
         image:
           "size-10 overflow-hidden rounded-sm [&_img]:size-full [&_img]:object-cover",
       },

@@ -70,12 +70,12 @@ function DefaultErrorFallback({ error, resetError }: ErrorFallbackProps) {
 
   return (
     <div className="flex items-center justify-center min-h-[200px] p-4">
-      <div className="max-w-md p-4 border border-red-200 bg-red-50 rounded-md">
+      <div className="max-w-md rounded-card bg-destructive-soft p-5">
         <div className="flex items-center mb-2">
-          <AlertCircle className="h-4 w-4 text-red-500 mr-2" />
-          <h3 className="text-sm font-medium text-red-800">{t("title")}</h3>
+          <AlertCircle className="h-4 w-4 text-destructive mr-2" />
+          <h3 className="text-body font-medium text-destructive">{t("title")}</h3>
         </div>
-        <p className="text-sm text-red-700 mb-4">
+        <p className="text-body text-destructive/90 mb-4">
           {error?.message || t("unknownError")}
         </p>
         <Button onClick={resetError} variant="outline" size="sm">
@@ -101,13 +101,13 @@ export function ErrorDisplay({ error, onRetry, className }: ErrorDisplayProps) {
 
   return (
     <div
-      className={`p-4 border border-red-200 bg-red-50 rounded-md ${className}`}
+      className={`rounded-card bg-destructive-soft p-4 ${className ?? ""}`}
     >
       <div className="flex items-center mb-2">
-        <AlertCircle className="h-4 w-4 text-red-500 mr-2" />
-        <h3 className="text-sm font-medium text-red-800">{t("loadFailed")}</h3>
+        <AlertCircle className="h-4 w-4 text-destructive mr-2" />
+        <h3 className="text-body font-medium text-destructive">{t("loadFailed")}</h3>
       </div>
-      <p className="text-sm text-red-700 mb-2">
+      <p className="text-body text-destructive/90 mb-2">
         {error.message || t("loadFailedDescription")}
       </p>
       {onRetry && (

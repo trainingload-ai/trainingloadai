@@ -80,7 +80,7 @@ export function DataTable<TData, TValue>({
         </div>
       )}
 
-      <div className="overflow-x-auto overflow-hidden rounded-surface border relative">
+      <div className="overflow-x-auto overflow-hidden rounded-card bg-card shadow-card relative">
         {isLoading && <CardLoader />}
         <div
           className={cn(
@@ -97,7 +97,7 @@ export function DataTable<TData, TValue>({
                     <TableHead
                       key={header.id}
                       className={cn(
-                        stickyHeader && "sticky top-0 z-20 bg-background",
+                        stickyHeader && "sticky top-0 z-20 bg-surface",
                         (header.column.columnDef.meta as ColumnMeta)
                           ?.headClassName ??
                           (header.column.columnDef.meta as ColumnMeta)

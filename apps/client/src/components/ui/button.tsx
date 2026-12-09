@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "tap-feedback inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium transition-[background-color,color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "tap-feedback inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium transition-[background-color,color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -15,18 +15,18 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border border-input bg-card text-foreground hover:bg-muted hover:text-foreground",
+          "bg-secondary text-secondary-foreground hover:bg-muted hover:text-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "bg-secondary text-secondary-foreground hover:bg-muted",
         ghost: "hover:bg-muted hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         auto: "h-auto",
         default: "h-9 px-4 py-2",
-        xs: "h-6 text-mobile-caption pc:text-xs rounded-md gap-1.5 px-2.5 has-[>svg]:px-2",
+        xs: "h-6 text-caption rounded-control gap-1 px-2 has-[>svg]:px-2",
         compact:
-          "h-7 rounded-md gap-1.5 px-2.5 text-mobile-caption pc:text-xs has-[>svg]:px-2",
+          "h-7 rounded-control gap-2 px-3 text-caption has-[>svg]:px-2",
         sm: "h-8 rounded-md px-3 text-mobile-caption pc:text-xs",
         lg: "h-10 rounded-md px-8",
         xl: "h-11 rounded-md px-8",
@@ -34,7 +34,7 @@ const buttonVariants = cva(
         "touch-sm":
           "h-11 rounded-control-lg px-4 text-mobile-caption pc:h-8 pc:px-3 pc:text-xs",
         "touch-compact":
-          "h-10 rounded-control px-3 text-[15px] pc:h-7 pc:px-2 pc:text-xs",
+          "h-10 rounded-control px-3 text-body pc:h-7 pc:px-2 pc:text-caption",
         "touch-xs":
           "h-9 rounded-control px-3 text-mobile-caption pc:h-7 pc:px-2 pc:text-xs",
         "dialog-action":
@@ -43,9 +43,9 @@ const buttonVariants = cva(
           "h-11 min-h-11 px-2 text-mobile-caption pc:text-xs sm:h-10 sm:min-h-10 sm:px-6 sm:text-sm",
         menu: "h-10 rounded-md px-3",
         composer: "size-8 rounded-full p-0 sm:w-auto sm:px-3",
-        "composer-compact": "size-8 rounded-full p-0 sm:w-auto sm:px-2.5",
+        "composer-compact": "size-8 rounded-full p-0 sm:w-auto sm:px-3",
         "toolbar-color": "h-8 w-14 p-0",
-        filter: "h-9 px-2.5 py-1.5 text-mobile-caption sm:h-auto sm:p-1.5",
+        filter: "h-9 px-3 py-2 text-caption sm:h-auto sm:p-2",
         icon: "h-9 w-9",
         "icon-xs": "size-6 rounded-xs p-0 has-[>svg]:p-0",
         "icon-compact": "size-7 rounded-md p-0 has-[>svg]:p-0",
@@ -58,7 +58,7 @@ const buttonVariants = cva(
     },
     defaultVariants: {
       variant: "default",
-      size: "sm",
+      size: "default",
     },
   },
 );

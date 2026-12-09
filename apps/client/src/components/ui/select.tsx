@@ -26,7 +26,7 @@ function SelectValue({
 
 function SelectTrigger({
   className,
-  size = "sm",
+  size = "default",
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
@@ -37,13 +37,13 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex min-w-0 w-full items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-control border border-input/55 bg-card text-foreground transition-[border-color,box-shadow,background-color] duration-150",
-        "placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-w-0 w-full items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-control border-0 bg-input-surface text-foreground transition-[background-color,box-shadow] duration-150 hover:bg-muted",
+        "placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
         "data-placeholder:text-muted-foreground",
         "[&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate",
         "[&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "data-[size=sm]:h-8 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:py-1 data-[size=sm]:text-mobile-caption md:data-[size=sm]:text-sm pc:data-[size=sm]:text-xs",
-        "data-[size=default]:h-9 data-[size=default]:px-3 data-[size=default]:py-2 data-[size=default]:text-sm",
+        "data-[size=sm]:h-8 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:py-1 data-[size=sm]:text-body",
+        "data-[size=default]:h-9 data-[size=default]:rounded-control data-[size=default]:px-3 data-[size=default]:py-2 data-[size=default]:text-body",
         className,
       )}
       {...props}
@@ -67,7 +67,7 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
-          "relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay border border-border/40 translucent-overlay text-popover-foreground shadow-md",
+          "relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-popover bg-popover text-popover-foreground shadow-popover",
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
@@ -100,7 +100,7 @@ function SelectLabel({
     <SelectPrimitive.Label
       data-slot="select-label"
       className={cn(
-        "text-muted-foreground px-2 py-1.5 text-mobile-caption pc:text-xs",
+        "text-muted-foreground px-2 py-2 text-caption",
         className,
       )}
       {...props}
@@ -117,7 +117,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "focus:bg-brand-soft focus:text-accent-foreground data-[state=checked]:font-medium [&_svg:not([class*='text-'])]:text-muted-foreground relative flex w-full cursor-pointer items-center gap-2 rounded-compact py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 last:[span]:*:flex last:[span]:*:items-center last:[span]:*:gap-2",
+        "focus:bg-brand-soft focus:text-accent-foreground data-[state=checked]:font-medium [&_svg:not([class*='text-'])]:text-muted-foreground relative flex w-full cursor-pointer items-center gap-2 rounded-control py-2 pr-8 pl-2 text-body outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 last:[span]:*:flex last:[span]:*:items-center last:[span]:*:gap-2",
         className,
       )}
       {...props}
@@ -139,7 +139,7 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn("bg-border/45 pointer-events-none -mx-1 my-1 h-px", className)}
+      className={cn("pointer-events-none my-2 h-px bg-muted", className)}
       {...props}
     />
   );

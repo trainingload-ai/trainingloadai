@@ -52,7 +52,7 @@ export function SectionHeader({
           ) : null}
         </div>
         {description ? (
-          <p className="mt-0.5 text-mobile-caption leading-4 text-muted-foreground pc:text-xs">
+          <p className="mt-1 text-caption text-muted-foreground">
             {description}
           </p>
         ) : null}

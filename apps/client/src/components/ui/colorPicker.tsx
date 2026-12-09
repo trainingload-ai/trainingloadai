@@ -62,7 +62,7 @@ export function ColorPicker({
       className={cn("rounded-full p-1", className)}
     >
       <div
-        className="h-full w-full rounded-full border border-border"
+        className="h-full w-full rounded-full bg-input-surface shadow-card"
         style={{ backgroundColor: value }}
       >
         {!value && (
@@ -91,7 +91,7 @@ export function ColorPicker({
             key={color}
             type="button"
             aria-pressed={value?.toLowerCase() === color}
-            className="h-8 w-8 rounded-full border border-border cursor-pointer hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-2"
+            className="h-8 w-8 rounded-full shadow-card cursor-pointer hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-2"
             style={{ backgroundColor: color }}
             onClick={() => {
               onChange(color);

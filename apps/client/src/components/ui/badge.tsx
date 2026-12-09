@@ -5,18 +5,28 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-compact border px-2 py-0.5 text-mobile-caption pc:text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex items-center justify-center rounded-badge px-2 py-1 text-caption font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:ring-ring focus-visible:ring-2 aria-invalid:ring-destructive/40 transition-[background-color,color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+          "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
+          "bg-secondary text-secondary-foreground [a&]:hover:bg-muted",
         destructive:
-          "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive-soft text-destructive [a&]:hover:bg-destructive-soft/80 focus-visible:ring-destructive/40",
         outline:
-          "text-foreground [a&]:hover:bg-neutral-200 [a&]:hover:text-foreground dark:[a&]:hover:bg-muted",
+          "bg-muted text-foreground [a&]:hover:bg-secondary [a&]:hover:text-foreground",
+        success:
+          "bg-success-soft text-success [a&]:hover:bg-success-soft/80",
+        warning:
+          "bg-warning-soft text-warning [a&]:hover:bg-warning-soft/80",
+        info:
+          "bg-info-soft text-info [a&]:hover:bg-info-soft/80",
+        load:
+          "bg-load-soft text-load [a&]:hover:bg-load-soft/80",
+        brand:
+          "bg-brand-soft text-brand-text [a&]:hover:bg-brand-soft/80",
       },
     },
     defaultVariants: {
