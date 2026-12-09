@@ -5337,8 +5337,7 @@
       "activityCount": "{count} activities",
       "noPlanTarget": "No plan target",
       "chartAria": "Actual and planned load for the current week",
-      "noData": "No load data for this week",
-      "linkedOnlyNote": "Linked workouts only"
+      "noData": "No load data for this week"
     },
     "summary": {
       "title": "Summary",

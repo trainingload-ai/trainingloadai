@@ -4915,8 +4915,7 @@
       "activityCount": "{count} 件のアクティビティ",
       "noPlanTarget": "プラン目標なし",
       "chartAria": "今週の実績負荷と計画負荷",
-      "noData": "今週の負荷データはありません",
-      "linkedOnlyNote": "Linked workouts only"
+      "noData": "今週の負荷データはありません"
     },
     "summary": {
       "title": "サマリー",

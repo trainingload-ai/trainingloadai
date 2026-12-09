@@ -22,6 +22,23 @@ export type LinkedWorkoutMetricsInput = {
   links?: ReadonlyArray<LinkedWorkoutLinkInput> | null;
 };
 
+/**
+ * Activity or daily-load entry used to compute total training load across
+ * ALL activities (including unlinked / free workouts).
+ */
+export type ActivityLoadInput = {
+  /** Pre-resolved civil YYYY-MM-DD date key (preferred when already grouped by date). */
+  dateKey?: string | null;
+  /** Activity start timestamp or civil date string. */
+  startTime?: string | Date | null;
+  /** Alternative date field (e.g. PMCData.date). */
+  date?: string | Date | null;
+  /** Training load / TSS value (supports Activity.load, tss, or PMCData.value). */
+  load?: number | null;
+  tss?: number | null;
+  value?: number | null;
+};
+
 export type LinkedWorkoutDayMetrics = {
   dateKey: string;
   plannedCount: number;
@@ -193,19 +210,49 @@ function isExcludedWorkout(workout: LinkedWorkoutMetricsInput): boolean {
 }
 
 /**
- * Compute unified linked-only completion and load metrics for an explicit list
- * of calendar date keys.
+ * Aggregate positive finite training load by local YYYY-MM-DD calendar date
+ * across all activities (both linked and unlinked / free workouts).
+ */
+export function buildDailyActualLoadMap(
+  activities: readonly ActivityLoadInput[] | null | undefined,
+  options?: { timeZone?: string | null },
+): Record<string, number> {
+  const byDate: Record<string, number> = {};
+  for (const activity of activities ?? []) {
+    const dateKey = toLocalCalendarDateKey(
+      activity.dateKey ?? activity.startTime ?? activity.date,
+      options?.timeZone,
+    );
+    if (!dateKey) continue;
+    const load = nonnegativeFinite(
+      activity.load ?? activity.tss ?? activity.value,
+    );
+    if (load <= 0) continue;
+    byDate[dateKey] = (byDate[dateKey] ?? 0) + load;
+  }
+  return byDate;
+}
+
+/**
+ * Compute unified workout completion and training load metrics for an explicit
+ * list of calendar date keys.
  *
  * Rules:
  * - Planned count: non-MOVED, non-original-snapshot workouts in `dateKeys`.
- * - Completed count: planned workouts with `status === "DONE"` AND an active
- *   `PRIMARY` activity link (`!unlinkedAt`).
+ * - Completed count & completion rate: planned workouts with `status === "DONE"`
+ *   AND an active `PRIMARY` activity link (`!unlinkedAt`).
  * - Planned load: sum of positive finite `estimatedLoad`.
- * - Actual load: sum of active `PRIMARY` link `actualLoad` (unlinked activities
- *   and unlinked DONE workouts do not contribute).
+ * - Actual load: sum of ALL activities' load (including unlinked / free workouts)
+ *   when `dailyActualLoadByDate` or `activities` is supplied; falls back to
+ *   active `PRIMARY` link `actualLoad` only when neither activity source is
+ *   passed.
  */
 export function computeLinkedWorkoutMetrics(input: {
   workouts: readonly LinkedWorkoutMetricsInput[] | null | undefined;
+  /** Optional list of all activities (linked + free) used to compute actualLoad. */
+  activities?: readonly ActivityLoadInput[] | null;
+  /** Optional pre-aggregated YYYY-MM-DD -> total actual load map (e.g. PMC daily values). */
+  dailyActualLoadByDate?: Readonly<Record<string, number>> | null;
   dateKeys: readonly string[];
   todayKey?: string | null;
   planStartDate?: string | null;
@@ -224,6 +271,15 @@ export function computeLinkedWorkoutMetrics(input: {
     byDate[day.dateKey] = day;
   }
 
+  const resolvedAllActivityLoadByDate =
+    input.dailyActualLoadByDate != null
+      ? input.dailyActualLoadByDate
+      : input.activities != null
+        ? buildDailyActualLoadMap(input.activities, {
+            timeZone: input.timeZone,
+          })
+        : null;
+
   let plannedCount = 0;
   let completedCount = 0;
   let plannedLoad = 0;
@@ -240,21 +296,33 @@ export function computeLinkedWorkoutMetrics(input: {
     if (!bucket) continue;
 
     const est = nonnegativeFinite(workout.estimatedLoad);
-    const actual = getWorkoutPrimaryActualLoad(workout);
     const completed = isLinkedCompletedWorkout(workout);
 
     bucket.plannedCount += 1;
     bucket.plannedLoad += est;
-    bucket.actualLoad += actual;
+    if (resolvedAllActivityLoadByDate === null) {
+      const actual = getWorkoutPrimaryActualLoad(workout);
+      bucket.actualLoad += actual;
+      actualLoad += actual;
+    }
     if (completed) {
       bucket.completedCount += 1;
     }
 
     plannedCount += 1;
     plannedLoad += est;
-    actualLoad += actual;
     if (completed) {
       completedCount += 1;
+    }
+  }
+
+  if (resolvedAllActivityLoadByDate !== null) {
+    for (const day of days) {
+      const dayLoad = nonnegativeFinite(
+        resolvedAllActivityLoadByDate[day.dateKey],
+      );
+      day.actualLoad = dayLoad;
+      actualLoad += dayLoad;
     }
   }
 
@@ -307,9 +375,11 @@ export function computeLinkedWorkoutMetrics(input: {
   };
 }
 
-/** Convenience wrapper computing unified linked-only metrics for a Monday-Sunday natural week. */
+/** Convenience wrapper computing unified metrics for a Monday-Sunday natural week. */
 export function computeLinkedWeekMetrics(input: {
   workouts: readonly LinkedWorkoutMetricsInput[] | null | undefined;
+  activities?: readonly ActivityLoadInput[] | null;
+  dailyActualLoadByDate?: Readonly<Record<string, number>> | null;
   anchorDateKey: string;
   todayKey?: string | null;
   planStartDate?: string | null;
@@ -318,6 +388,8 @@ export function computeLinkedWeekMetrics(input: {
   const dateKeys = getNaturalWeekDateKeys(input.anchorDateKey);
   return computeLinkedWorkoutMetrics({
     workouts: input.workouts,
+    activities: input.activities,
+    dailyActualLoadByDate: input.dailyActualLoadByDate,
     dateKeys,
     todayKey: input.todayKey,
     planStartDate: input.planStartDate,

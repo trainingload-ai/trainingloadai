@@ -4916,8 +4916,7 @@
       "activityCount": "{count} Aktivitäten",
       "noPlanTarget": "Kein Planziel",
       "chartAria": "Tatsächliche und geplante Belastung der aktuellen Woche",
-      "noData": "Keine Belastungsdaten für diese Woche",
-      "linkedOnlyNote": "Linked workouts only"
+      "noData": "Keine Belastungsdaten für diese Woche"
     },
     "summary": {
       "title": "Zusammenfassung",

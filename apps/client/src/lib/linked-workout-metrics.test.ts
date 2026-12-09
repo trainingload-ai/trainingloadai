@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildDailyActualLoadMap,
   computeLinkedWeekMetrics,
   computeLinkedWorkoutMetrics,
   computeScheduledThroughDate,
@@ -309,5 +310,106 @@ describe("linked-workout-metrics", () => {
 
     expect(computeScheduledThroughDate(workouts, "2026-12-11")).toBe("2026-12-17");
     expect(computeScheduledThroughDate([workouts[0]], "2026-12-11")).toBeNull();
+  });
+
+  it("sums all activities (including unlinked free workouts) for actualLoad while keeping completion linked-only", () => {
+    const workouts: LinkedWorkoutMetricsInput[] = [
+      makeWorkout({
+        id: "linked-done",
+        status: "DONE",
+        scheduledDate: "2026-12-07",
+        estimatedLoad: 50,
+        links: [{ role: "PRIMARY", unlinkedAt: null, actualLoad: 54 }],
+      }),
+      makeWorkout({
+        id: "unlinked-done",
+        status: "DONE",
+        scheduledDate: "2026-12-08",
+        estimatedLoad: 70,
+        links: [],
+      }),
+      makeWorkout({
+        id: "planned-wed",
+        status: "PLANNED",
+        scheduledDate: "2026-12-09",
+        estimatedLoad: 60,
+        links: [],
+      }),
+    ];
+
+    const summary = computeLinkedWeekMetrics({
+      workouts,
+      activities: [
+        // Linked activity on Mon
+        { startTime: "2026-12-07T08:00:00+08:00", load: 54 },
+        // Unlinked free workout on Mon
+        { startTime: "2026-12-07T18:30:00+08:00", load: 26 },
+        // Unlinked free workout on Tue (no linked workout)
+        { startTime: "2026-12-08T07:00:00+08:00", load: 40 },
+        // Unlinked free workout on Thu (rest day with no planned workout)
+        { dateKey: "2026-12-10", load: 35 },
+        // Outside week -> ignored
+        { dateKey: "2026-12-14", load: 100 },
+      ],
+      anchorDateKey: weekAnchor,
+      todayKey: "2026-12-11",
+      timeZone: "Asia/Shanghai",
+    });
+
+    // Completion count & rate remain strictly linked-only
+    expect(summary.plannedCount).toBe(3);
+    expect(summary.completedCount).toBe(1);
+    expect(summary.completionRate).toBe(33);
+    // Planned load unchanged
+    expect(summary.plannedLoad).toBe(180);
+    // Actual load includes ALL activities (54 + 26 + 40 + 35 = 155)
+    expect(summary.actualLoad).toBe(155);
+    expect(summary.byDate["2026-12-07"].actualLoad).toBe(80);
+    expect(summary.byDate["2026-12-08"].actualLoad).toBe(40);
+    expect(summary.byDate["2026-12-08"].completedCount).toBe(0);
+    expect(summary.byDate["2026-12-10"].actualLoad).toBe(35);
+    expect(summary.byDate["2026-12-10"].plannedCount).toBe(0);
+    expect(summary.actualLoadSoFar).toBe(155);
+  });
+
+  it("supports pre-aggregated dailyActualLoadByDate map (e.g. PMC daily values)", () => {
+    const map = buildDailyActualLoadMap(
+      [
+        { date: "2026-12-07", value: 62 },
+        { date: "2026-12-09", value: 48 },
+        { date: "2026-12-11", value: 30 },
+      ],
+      { timeZone: "Asia/Shanghai" },
+    );
+
+    const summary = computeLinkedWeekMetrics({
+      workouts: [
+        makeWorkout({
+          id: "mon-done",
+          status: "DONE",
+          scheduledDate: "2026-12-07",
+          estimatedLoad: 60,
+          links: [{ role: "PRIMARY", unlinkedAt: null, actualLoad: 40 }],
+        }),
+        makeWorkout({
+          id: "fri-planned",
+          status: "PLANNED",
+          scheduledDate: "2026-12-11",
+          estimatedLoad: 50,
+          links: [],
+        }),
+      ],
+      dailyActualLoadByDate: map,
+      anchorDateKey: weekAnchor,
+      todayKey: "2026-12-11",
+      timeZone: "Asia/Shanghai",
+    });
+
+    expect(summary.completedCount).toBe(1);
+    expect(summary.plannedCount).toBe(2);
+    expect(summary.plannedLoad).toBe(110);
+    expect(summary.actualLoad).toBe(140);
+    expect(summary.paceReference).toBe("today");
+    expect(summary.actualLoadSoFar).toBe(140);
   });
 });

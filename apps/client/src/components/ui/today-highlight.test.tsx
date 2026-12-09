@@ -5,26 +5,33 @@ import {
   TodayAccentBar,
   TodayDot,
   todayCardContainerClassName,
+  todayColumnBgClassName,
   todayCompactSlotClassName,
   todayDateLabelClassName,
 } from "./today-highlight";
 
 describe("TodayHighlight primitives", () => {
-  it("renders the top brand accent bar and green today marker dot", () => {
+  it("exposes a full-height bg-brand-soft column backdrop and green today dot", () => {
     const { container } = render(
       <div className={todayCardContainerClassName}>
+        <div data-testid="col" className={todayColumnBgClassName}>
+          <span className={todayDateLabelClassName}>今天</span>
+          <TodayDot />
+        </div>
         <TodayAccentBar />
-        <span className={todayDateLabelClassName}>今天</span>
-        <TodayDot />
       </div>,
     );
 
     expect(
-      container.querySelector('[data-today-accent="bar"]'),
-    ).toHaveClass("bg-brand");
-    expect(
       container.querySelector('[data-calendar-marker="today"]'),
     ).toHaveClass("bg-brand", "rounded-full");
-    expect(todayCompactSlotClassName).toContain("bg-brand-soft/35");
+    expect(container.querySelector('[data-testid="col"]')).toHaveClass(
+      "bg-brand-soft",
+      "rounded-control",
+    );
+    expect(todayCompactSlotClassName).toBe(todayColumnBgClassName);
+    expect(
+      container.querySelector('[data-today-accent="bar"]'),
+    ).toHaveClass("bg-brand");
   });
 });

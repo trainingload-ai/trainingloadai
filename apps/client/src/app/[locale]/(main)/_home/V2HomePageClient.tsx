@@ -8,9 +8,8 @@ import {
   sectionActionClassName,
 } from "@/components/ui/section-header";
 import {
-  TodayAccentBar,
   TodayDot,
-  todayCompactSlotClassName,
+  todayColumnBgClassName,
   todayDateLabelClassName,
 } from "@/components/ui/today-highlight";
 
@@ -45,6 +44,7 @@ import {
   type V2HomeResponse,
   type V2HomePlanWorkout,
 } from "@/api/v2-home";
+import { usePMCData } from "@/api/usePMC";
 import {
   getAiTodaySuggestion,
   readAuthorizedWeatherLocation,
@@ -64,8 +64,8 @@ import {
   formatHomeMonthDay,
   formatHomeWeekday,
 } from "./home-weekly-summary";
-import { Badge } from "@/components/ui/badge";
 import { useLinkedWorkoutMetrics } from "@/hooks/use-linked-workout-metrics";
+import { buildDailyActualLoadMap } from "@/lib/linked-workout-metrics";
 import { ActivityUploadCard } from "@/components/activities/ActivityUploadCard";
 import { DeferredMount } from "@/components/deferred-mount";
 import {
@@ -360,12 +360,25 @@ function LoadComparisonChart({
   const isMobileViewport = useMobileViewport();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const todayKey = String(homeData.today.isoDate).slice(0, 10);
-  const { dateKeys } = useMemo(
+  const { startDate, endDate, dateKeys } = useMemo(
     () => getHomeWeekRange(dayjs(todayKey)),
     [todayKey],
   );
+  const { data: pmcData } = usePMCData({ startDate, endDate });
+  const pmcByDate = useMemo(
+    () =>
+      new Map(
+        (pmcData ?? []).map((item) => [String(item.date).slice(0, 10), item]),
+      ),
+    [pmcData],
+  );
+  const dailyActualLoadByDate = useMemo(
+    () => (pmcData ? buildDailyActualLoadMap(pmcData) : undefined),
+    [pmcData],
+  );
   const { metrics: weeklyMetrics } = useLinkedWorkoutMetrics({
     workouts: plannedWorkouts,
+    dailyActualLoadByDate,
     dateKeys,
     todayKey,
   });
@@ -376,9 +389,10 @@ function LoadComparisonChart({
         label: homeData.loadComparison.days[index]?.day ?? day.dateKey,
         actual: day.actualLoad,
         planned: day.plannedLoad,
-        activityCount: day.completedCount,
+        activityCount:
+          pmcByDate.get(day.dateKey)?.activityCount ?? day.completedCount,
       })),
-    [weeklyMetrics.days, homeData.loadComparison.days],
+    [weeklyMetrics.days, homeData.loadComparison.days, pmcByDate],
   );
   const hasData = chartPoints.some(
     (point) => point.actual > 0 || point.planned > 0,
@@ -424,132 +438,131 @@ function LoadComparisonChart({
   return (
     <SectionCard
       contentClassName="flex flex-col gap-3"
-      header={
-        <SectionHeader
-          inset
-          title={t("load.chartTitle")}
-          action={
-            <Badge variant="outline" className="text-muted-foreground">
-              {t("load.linkedOnlyNote")}
-            </Badge>
-          }
-        />
-      }
+      header={<SectionHeader inset title={t("load.chartTitle")} />}
     >
       <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
-        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col">
+        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col justify-between p-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <div className="truncate text-caption font-medium text-muted-foreground">
                 {t("load.weeklyTrainingLoad")}
               </div>
-              <div className="mt-2 flex items-baseline justify-between gap-2">
-                <div
+              <div className="mt-1 flex items-baseline gap-1">
+                <span
                   data-testid="home-weekly-load"
-                  className="shrink-0 text-display font-semibold leading-none tabular-nums text-load"
+                  className="shrink-0 text-title font-semibold leading-none tabular-nums text-load"
                 >
                   {actualLoadRounded}
-                </div>
-                {plannedLoadRounded > 0 ? (
-                  <div className="min-w-0 truncate text-right text-caption tabular-nums text-muted-foreground">
+                </span>
+                <span className="truncate text-caption text-muted-foreground">
+                  {t("load.loadUnit")}
+                </span>
+              </div>
+            </div>
+            <div className="shrink-0 text-right tabular-nums">
+              {plannedLoadRounded > 0 ? (
+                <>
+                  <div className="text-caption text-muted-foreground">
                     {t("load.goal")} {plannedLoadRounded}
                   </div>
-                ) : null}
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-2 text-caption text-muted-foreground">
-                <span className="truncate">{t("load.loadUnit")}</span>
-                {plannedLoadRounded > 0 ? (
-                  <span className="shrink-0 font-semibold tabular-nums text-success">
+                  <div className="mt-1 text-caption font-semibold text-success">
                     {loadProgress}%
-                  </span>
-                ) : (
-                  <span className="min-w-0 truncate text-right">
-                    {t("load.noPlanTarget")}
-                  </span>
-                )}
-              </div>
-              {plannedLoadRounded > 0 ? (
-                <div className="mt-auto flex items-end pt-3">
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-                    <div
-                      aria-label={t("load.weeklyTrainingLoad")}
-                      aria-valuemax={100}
-                      aria-valuemin={0}
-                      aria-valuenow={loadProgress}
-                      className="h-full rounded-full bg-[hsl(var(--emerald-500))] dark:bg-[hsl(var(--emerald-400))]"
-                      role="progressbar"
-                      style={{ width: `${loadProgress}%` }}
-                    />
                   </div>
+                </>
+              ) : (
+                <div className="text-caption text-muted-foreground">
+                  {t("load.noPlanTarget")}
                 </div>
-              ) : null}
+              )}
+            </div>
+          </div>
+          {plannedLoadRounded > 0 ? (
+            <div className="mt-2">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-track">
+                <div
+                  aria-label={t("load.weeklyTrainingLoad")}
+                  aria-valuemax={100}
+                  aria-valuemin={0}
+                  aria-valuenow={loadProgress}
+                  className="h-full rounded-full bg-success"
+                  role="progressbar"
+                  style={{ width: `${loadProgress}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
         </SectionSurfaceBlock>
 
-        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col">
-              <div className="truncate text-caption font-medium text-muted-foreground">
-                {t("load.weeklySessionCount")}
-              </div>
-              <div className="mt-2 flex items-baseline justify-between gap-2">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-display font-semibold leading-none tabular-nums text-foreground">
-                    {weeklyMetrics.completedCount}
-                  </span>
-                  {weeklyMetrics.plannedCount > 0 ? (
-                    <span className="text-caption tabular-nums text-muted-foreground">
-                      / {weeklyMetrics.plannedCount}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              <div className="mt-1 truncate text-caption text-muted-foreground">
+        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col justify-between p-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="truncate text-caption font-medium text-muted-foreground">
+              {t("load.weeklySessionCount")}
+            </div>
+            <div className="flex shrink-0 items-baseline gap-1 text-right tabular-nums">
+              <span className="text-body font-semibold leading-none text-foreground">
+                {weeklyMetrics.completedCount}
+              </span>
+              {weeklyMetrics.plannedCount > 0 ? (
+                <span className="text-caption text-muted-foreground">
+                  / {weeklyMetrics.plannedCount}
+                </span>
+              ) : null}
+              <span className="text-caption text-muted-foreground">
                 {weeklyMetrics.plannedCount > 0
-                  ? `${t("load.completedLabel")} / ${t("load.goal")}`
+                  ? `${t("load.completedLabel")}/${t("load.goal")}`
                   : t("load.completedLabel")}
-              </div>
-              <div className="mt-auto flex items-end justify-between gap-1 pt-3">
-                {weeklyMetrics.days.map((day, index) => {
-                  const actual = day.completedCount;
-                  const planned = day.plannedCount;
-                  const plannedHeight = Math.max(
-                    6,
-                    Math.round((Math.max(actual, planned) / sessionCountScale) * 28),
-                  );
-                  const completedRatio =
-                    Math.max(actual, planned) > 0 ? actual / Math.max(actual, planned) : 0;
-                  const isToday = day.dateKey === todayKey;
-                  return (
+              </span>
+            </div>
+          </div>
+          <div className="mt-2 flex items-stretch justify-between gap-1">
+            {weeklyMetrics.days.map((day, index) => {
+              const actual = day.completedCount;
+              const planned = day.plannedCount;
+              const plannedHeight = Math.max(
+                6,
+                Math.round((Math.max(actual, planned) / sessionCountScale) * 22),
+              );
+              const completedRatio =
+                Math.max(actual, planned) > 0
+                  ? actual / Math.max(actual, planned)
+                  : 0;
+              const isToday = day.dateKey === todayKey;
+              return (
+                <div
+                  key={day.dateKey}
+                  aria-current={isToday ? "date" : undefined}
+                  className={cn(
+                    "flex min-w-0 flex-1 flex-col items-center justify-end px-1 py-1 text-center",
+                    isToday && todayColumnBgClassName,
+                  )}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto flex w-full max-w-3 items-end overflow-hidden rounded-t-sm bg-track"
+                    style={{ height: plannedHeight }}
+                  >
                     <div
-                      key={day.dateKey}
-                      aria-current={isToday ? "date" : undefined}
-                      className={cn(
-                        "min-w-0 flex-1 px-1 py-1 text-center",
-                        isToday && todayCompactSlotClassName,
-                      )}
-                    >
-                      {isToday ? <TodayAccentBar /> : null}
-                      <div
-                        aria-hidden="true"
-                        className="mx-auto flex w-full max-w-3 items-end overflow-hidden rounded-t-sm bg-neutral-200 dark:bg-neutral-700/80"
-                        style={{ height: plannedHeight }}
-                      >
-                        <div
-                          className="w-full bg-[hsl(var(--emerald-500))] dark:bg-[hsl(var(--emerald-400))]"
-                          style={{ height: plannedHeight * completedRatio }}
-                        />
-                      </div>
-                      <div
-                        className={cn(
-                          "mt-1 flex items-center justify-center gap-1 truncate text-caption",
-                          isToday
-                            ? todayDateLabelClassName
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        <span>{homeData.loadComparison.days[index]?.day}</span>
-                        {isToday ? <TodayDot /> : null}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                      className="w-full bg-success"
+                      style={{ height: plannedHeight * completedRatio }}
+                    />
+                  </div>
+                  <div
+                    className={cn(
+                      "mt-1 truncate text-caption leading-none",
+                      isToday
+                        ? todayDateLabelClassName
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {homeData.loadComparison.days[index]?.day}
+                  </div>
+                  <div className="mt-1 flex h-2 items-center justify-center">
+                    {isToday ? <TodayDot className="h-1.5 w-1.5" /> : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </SectionSurfaceBlock>
       </div>
       <SectionSurfaceBlock className="px-3 pb-3 pt-4 md:px-2 md:pt-4">

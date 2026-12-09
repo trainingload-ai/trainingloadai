@@ -144,6 +144,44 @@ describe("buildHomeWeeklySummary", () => {
     expect(summary.sessionBars[2]).toEqual({ completed: 0, planned: 1 });
     expect(summary.sessionBars[4]).toEqual({ completed: 0, planned: 0 });
   });
+
+  it("counts all activities in actualLoad when dailyActualLoadByDate is provided while keeping sessionBars linked-only", () => {
+    const summary = buildHomeWeeklySummary(
+      [
+        workout({
+          id: "linked-done",
+          status: "DONE",
+          scheduledDate: "2026-09-07",
+          estimatedLoad: 40,
+          links: [{ role: "PRIMARY", unlinkedAt: null, actualLoad: 38 }],
+        }),
+        workout({
+          id: "unlinked-done",
+          status: "DONE",
+          scheduledDate: "2026-09-08",
+          estimatedLoad: 50,
+          links: [],
+        }),
+      ],
+      dateKeys,
+      {
+        dailyActualLoadByDate: {
+          "2026-09-07": 38,
+          "2026-09-08": 52,
+          "2026-09-10": 30,
+        },
+      },
+    );
+
+    expect(summary).toMatchObject({
+      actualLoad: 120,
+      completedSessions: 1,
+      plannedLoad: 90,
+      plannedSessions: 2,
+    });
+    expect(summary.sessionBars[0]).toEqual({ completed: 1, planned: 1 });
+    expect(summary.sessionBars[1]).toEqual({ completed: 0, planned: 1 });
+  });
 });
 
 describe("formatHomeWeekday", () => {

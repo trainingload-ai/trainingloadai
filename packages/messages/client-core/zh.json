@@ -5318,8 +5318,7 @@
       "activityCount": "{count} 项活动",
       "noPlanTarget": "暂无计划目标",
       "chartAria": "本周实际负荷与计划负荷",
-      "noData": "本周暂无负荷数据",
-      "linkedOnlyNote": "只计已关联课程"
+      "noData": "本周暂无负荷数据"
     },
     "summary": {
       "title": "摘要",

@@ -4916,8 +4916,7 @@
       "activityCount": "{count} actividades",
       "noPlanTarget": "Sin objetivo de plan",
       "chartAria": "Carga real y planificada de la semana actual",
-      "noData": "No hay datos de carga para esta semana",
-      "linkedOnlyNote": "Linked workouts only"
+      "noData": "No hay datos de carga para esta semana"
     },
     "summary": {
       "title": "Resumen",

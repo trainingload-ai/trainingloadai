@@ -1,5 +1,8 @@
 import type { V2HomePlanWorkout } from "@/api/v2-home";
-import { computeLinkedWorkoutMetrics } from "@/lib/linked-workout-metrics";
+import {
+  computeLinkedWorkoutMetrics,
+  type ActivityLoadInput,
+} from "@/lib/linked-workout-metrics";
 
 export type HomeWeeklySessionBar = {
   completed: number;
@@ -67,16 +70,23 @@ function homeDate(dateKey: string) {
 }
 
 /**
- * Compute weekly sessions and load on Home using the unified linked-only
- * calculation shared across Plan, Home, and Calendar.
+ * Compute weekly sessions (linked-only completion) and load (all activities
+ * when supplied) on Home using the shared calculation across Plan, Home, and Calendar.
  */
 export function buildHomeWeeklySummary(
   workouts: V2HomePlanWorkout[] | undefined,
   dateKeys: readonly string[],
-  options?: { timeZone?: string | null; todayKey?: string | null },
+  options?: {
+    timeZone?: string | null;
+    todayKey?: string | null;
+    activities?: readonly ActivityLoadInput[] | null;
+    dailyActualLoadByDate?: Readonly<Record<string, number>> | null;
+  },
 ): HomeWeeklySummary {
   const metrics = computeLinkedWorkoutMetrics({
     workouts,
+    activities: options?.activities,
+    dailyActualLoadByDate: options?.dailyActualLoadByDate,
     dateKeys,
     todayKey: options?.todayKey,
     timeZone: options?.timeZone,

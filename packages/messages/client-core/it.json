@@ -4916,8 +4916,7 @@
       "activityCount": "{count} attività",
       "noPlanTarget": "Nessun obiettivo del piano",
       "chartAria": "Carico effettivo e pianificato della settimana corrente",
-      "noData": "Nessun dato di carico per questa settimana",
-      "linkedOnlyNote": "Linked workouts only"
+      "noData": "Nessun dato di carico per questa settimana"
     },
     "summary": {
       "title": "Riepilogo",

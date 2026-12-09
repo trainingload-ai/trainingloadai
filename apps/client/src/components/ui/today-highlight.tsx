@@ -5,16 +5,22 @@ import { cn } from "@/lib/utils";
 
 /**
  * Shared Plan A "Today" highlight primitives:
- * bold date text + crisp green dot + 2px top brand accent bar.
- * Keeps neutral Zinc card surfaces calm while making today immediately scannable
- * across Calendar (month/week), Plan (two-week horizon), and Home weekly strips.
+ * - Compact vertical bar columns / day strips use a full-height soft green
+ *   background column (`todayColumnBgClassName` / `todayCompactSlotClassName`)
+ *   paired with `todayDateLabelClassName` and `<TodayDot />` under the date
+ *   (no top green cap on bars).
+ * - Card-level surfaces (e.g. Calendar cells) can also combine
+ *   `todayCardContainerClassName` with `todayColumnBgClassName` or `<TodayDot />`.
  */
 export const todayDateLabelClassName = "font-semibold text-foreground";
 
 export const todayCardContainerClassName = "relative overflow-hidden";
 
-export const todayCompactSlotClassName =
-  "relative overflow-hidden rounded-control bg-brand-soft/35";
+/** Full-height soft-green background strip for today's column (`bg-brand-soft`). */
+export const todayColumnBgClassName =
+  "relative overflow-hidden rounded-control bg-brand-soft";
+
+export const todayCompactSlotClassName = todayColumnBgClassName;
 
 export function TodayAccentBar({ className }: { className?: string }) {
   return (
