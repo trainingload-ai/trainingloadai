@@ -71,21 +71,23 @@ export function ZoneEditorToolbar({
   return (
     <div
       data-zone-editor-toolbar=""
-      className="flex flex-wrap items-center justify-between gap-2"
+      className="flex flex-wrap items-center gap-2"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        {leadingSlot}
+      {leadingSlot}
 
-        {isMobile ? (
-          <AdaptiveDialog open={sportPickerOpen} onOpenChange={setSportPickerOpen}>
-            <AdaptiveDialogTrigger asChild>
-              <Button variant="outline" className="h-9 w-[120px] justify-between">
-                <span className="truncate">
-                  {getZoneEditorSportLabel({ sportType, t })}
-                </span>
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </AdaptiveDialogTrigger>
+      {isMobile ? (
+        <AdaptiveDialog open={sportPickerOpen} onOpenChange={setSportPickerOpen}>
+          <AdaptiveDialogTrigger asChild>
+            <Button
+              variant="outline"
+              className="h-9 w-auto shrink-0 justify-between gap-2 whitespace-nowrap"
+            >
+              <span className="truncate">
+                {getZoneEditorSportLabel({ sportType, t })}
+              </span>
+              <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </AdaptiveDialogTrigger>
             <AdaptiveDialogContent mobileClassName="p-0">
               <AdaptiveDialogHeader className="px-4 pt-4">
                 <AdaptiveDialogTitle className="text-base font-medium">
@@ -129,7 +131,10 @@ export function ZoneEditorToolbar({
           </AdaptiveDialog>
         ) : (
           <Select value={sportType} onValueChange={(value) => onSportChange(value as SportType)}>
-            <SelectTrigger size="default" className="h-9 w-[120px]">
+            <SelectTrigger
+              size="default"
+              className="h-9 w-auto shrink-0 whitespace-nowrap"
+            >
               <SelectValue placeholder={t("selectSport")} />
             </SelectTrigger>
             <SelectContent>
@@ -150,13 +155,13 @@ export function ZoneEditorToolbar({
             <AdaptiveDialogTrigger asChild>
               <Button
                 variant="outline"
-                className="h-9 min-w-[160px] justify-between"
+                className="h-9 w-auto max-w-[240px] shrink-0 justify-between gap-2 whitespace-nowrap"
               >
                 <span className="truncate">
                   {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??
                     t("selectBenchmark")}
                 </span>
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </AdaptiveDialogTrigger>
             <AdaptiveDialogContent mobileClassName="p-0">
@@ -221,7 +226,10 @@ export function ZoneEditorToolbar({
             value={selectedBenchmark}
             onValueChange={(value) => onBenchmarkChange(value as BenchmarkType)}
           >
-            <SelectTrigger size="default" className="h-9 min-w-[180px]">
+            <SelectTrigger
+              size="default"
+              className="h-9 w-auto max-w-[240px] shrink-0 whitespace-nowrap"
+            >
               <SelectValue placeholder={t("selectBenchmark")} />
             </SelectTrigger>
             <SelectContent>
@@ -261,12 +269,10 @@ export function ZoneEditorToolbar({
             </SelectContent>
           </Select>
         )}
-      </div>
-
       {!isCustom && (
         <div
           data-zone-reference-value=""
-          className="flex h-9 items-center gap-1 text-body text-muted-foreground sm:ml-auto"
+          className="ml-auto flex h-9 shrink-0 items-center gap-1 whitespace-nowrap text-body text-muted-foreground"
         >
           <span>{t("referenceValue")}:</span>
           <span className="font-semibold tabular-nums text-foreground">

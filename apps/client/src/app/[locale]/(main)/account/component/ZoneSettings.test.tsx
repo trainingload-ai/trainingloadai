@@ -53,9 +53,25 @@ describe("ZoneSettings layout and toolbar", () => {
     const toolbar = container.querySelector("[data-zone-editor-toolbar]");
     expect(toolbar).toBeInTheDocument();
     expect(toolbar?.querySelector('[role="tablist"]')).toBeInTheDocument();
-    expect(
-      toolbar?.querySelector("[data-zone-reference-value]"),
-    ).toHaveTextContent("189 W");
+    const referenceValue = toolbar?.querySelector("[data-zone-reference-value]");
+    expect(referenceValue).toHaveTextContent("189 W");
+    expect(referenceValue).toHaveClass("shrink-0", "ml-auto");
+
+    // Select triggers stay content-fitted on one line instead of stretching w-full
+    const comboboxes = screen.getAllByRole("combobox");
+    expect(comboboxes[0]).toHaveClass("w-auto", "whitespace-nowrap");
+    expect(comboboxes[1]).toHaveClass("w-auto", "whitespace-nowrap");
+    expect(comboboxes[1]).not.toHaveClass("w-full");
+
+    // Zone row inputs keep visible input-surface fill on a subtle row hover
+    const row = container.querySelector("[data-zone-editor-row]");
+    expect(row).toHaveClass("hover:bg-surface/50");
+    const rowInputs = row?.querySelectorAll("input") ?? [];
+    expect(rowInputs.length).toBe(3);
+    for (const input of rowInputs) {
+      expect(input).toHaveClass("bg-input-surface");
+      expect(input).not.toHaveClass("bg-transparent");
+    }
 
     // No "(当前应用)" suffix or "当前实际应用" warning line
     expect(toolbar?.textContent).not.toContain("ZoneSettings.editor.current");

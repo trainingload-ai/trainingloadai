@@ -61,12 +61,15 @@ export function ZoneEditorSortableRow({
   };
 
   const currentColor = zone.color || DEFAULT_ZONE_COLORS[index] || tokenPalette["slate-500"];
+  const rowInputClassName =
+    "h-8 bg-input-surface px-2 shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.08)] transition-[background-color,box-shadow] hover:bg-muted group-hover:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.12)] focus-visible:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring dark:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.14)] dark:group-hover:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.2)]";
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className="group grid grid-cols-12 gap-2 sm:gap-4 items-center px-2 sm:px-4 py-2 rounded-control hover:bg-muted transition-all"
+      data-zone-editor-row=""
+      className="group grid grid-cols-12 gap-2 sm:gap-4 items-center px-2 sm:px-4 py-2 rounded-control hover:bg-surface/50 transition-colors"
     >
       <div
         className="col-span-1 flex justify-center cursor-grab active:cursor-grabbing touch-none text-muted-foreground/30 group-hover:text-muted-foreground transition-colors"
@@ -86,7 +89,8 @@ export function ZoneEditorSortableRow({
           onChange={(event) => updateZone(index, "name", event.target.value)}
           placeholder={t("placeholders.name")}
           className={cn(
-            "h-8 min-w-0 flex-1 bg-transparent px-2 font-medium shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring",
+            rowInputClassName,
+            "min-w-0 flex-1 font-medium",
             isDuplicate &&
               "ring-2 ring-destructive text-destructive",
           )}
@@ -102,7 +106,7 @@ export function ZoneEditorSortableRow({
           placeholder={
             isCustom ? t("placeholders.min") : t("placeholders.minPercent")
           }
-          className="h-8 bg-transparent px-2 tabular-nums shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(rowInputClassName, "tabular-nums")}
         />
       </div>
       <div className={isCustom ? "col-span-3" : "col-span-2"}>
@@ -115,7 +119,7 @@ export function ZoneEditorSortableRow({
           placeholder={
             isCustom ? t("placeholders.max") : t("placeholders.maxPercent")
           }
-          className="h-8 bg-transparent px-2 tabular-nums shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(rowInputClassName, "tabular-nums")}
         />
       </div>
       {!isCustom && (

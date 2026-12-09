@@ -185,7 +185,7 @@ export function ZoneSettings() {
         : paceBenchmarks;
 
   const tabsList = (
-    <TabsList className="h-9 bg-neutral-200/70 dark:bg-muted">
+    <TabsList className="h-9 shrink-0 bg-neutral-200/70 dark:bg-muted">
       <TabsTrigger value={ZONE_TYPES.POWER}>{t("power")}</TabsTrigger>
       <TabsTrigger value={ZONE_TYPES.HEART_RATE}>{t("heartRate")}</TabsTrigger>
       <TabsTrigger value={ZONE_TYPES.PACE}>{t("pace")}</TabsTrigger>
