@@ -105,10 +105,10 @@ const OverviewStanceTimeChart: React.FC<OverviewStanceTimeChartProps> = ({
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <div className="flex w-full flex-wrap gap-2 items-center">
               <div
-                className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                 style={{ "--color-bg": color } as React.CSSProperties}
               />
               <div className="flex flex-col">

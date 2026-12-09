@@ -270,7 +270,7 @@ export const TimelineChart = memo(function TimelineChart({
     readingX <= plotWidth;
   return (
     <div
-      className="group grid border-b border-border/35 bg-muted/20 dark:bg-muted/25"
+      className="group grid bg-surface/50"
       style={{
         gridTemplateColumns: `${TIMELINE_LABEL_WIDTH}px minmax(0,1fr)`,
         paddingRight: TIMELINE_END_PADDING,
@@ -323,7 +323,7 @@ export const TimelineChart = memo(function TimelineChart({
                 const stat = statistics?.[key] ?? null;
                 return (
                   <div key={key} className="min-w-0">
-                    <dt className="truncate text-[10px] leading-3 text-muted-foreground">
+                    <dt className="truncate text-caption leading-3 text-muted-foreground">
                       {t(`statistics.${key}`)}
                     </dt>
                     <dd
@@ -368,18 +368,18 @@ export const TimelineChart = memo(function TimelineChart({
           <div
             className={cn(
               "pointer-events-none absolute inset-0 z-20 flex px-3",
-              metric.hasData
-                ? "items-start justify-end pt-1.5"
-                : "items-center justify-center",
-            )}
-          >
-            <div
-              role={metric.state === "error" ? "alert" : "status"}
-              className={cn(
-                "flex min-w-0 items-center gap-2 text-xs text-muted-foreground",
-                metric.hasData &&
-                  "rounded-control border border-border/60 bg-card/95 px-2 py-1",
+                metric.hasData
+                  ? "items-start justify-end pt-2"
+                  : "items-center justify-center",
               )}
+            >
+              <div
+                role={metric.state === "error" ? "alert" : "status"}
+                className={cn(
+                  "flex min-w-0 items-center gap-2 text-caption text-muted-foreground",
+                  metric.hasData &&
+                    "rounded-control bg-popover/95 px-2 py-1 text-popover-foreground shadow-popover",
+                )}
             >
               <span>
                 {t(
@@ -411,7 +411,7 @@ export const TimelineChart = memo(function TimelineChart({
         {showReading ? (
           <div
             data-timeline-reading
-            className="pointer-events-none absolute top-1.5 z-20 flex items-baseline gap-1 whitespace-nowrap rounded-control border border-foreground bg-foreground px-2 py-1 text-xs text-background tabular-nums"
+            className="pointer-events-none absolute top-2 z-20 flex items-baseline gap-1 whitespace-nowrap rounded-control bg-foreground px-2 py-1 text-caption text-background tabular-nums shadow-popover"
             style={{
               left:
                 readingX! > plotWidth * 0.65
@@ -424,11 +424,11 @@ export const TimelineChart = memo(function TimelineChart({
             <span className="font-semibold">
               {value === null ? "—" : metric.format(value)}
             </span>
-            <span className="text-[10px] text-background/75">
+            <span className="text-caption text-background/75">
               {metric.unit}
             </span>
             {metric.calculated ? (
-              <span className="text-[10px] text-background/75">
+              <span className="text-caption text-background/75">
                 {t("calculated")}
               </span>
             ) : null}

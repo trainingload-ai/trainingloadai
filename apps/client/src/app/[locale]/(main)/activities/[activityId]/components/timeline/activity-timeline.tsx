@@ -550,19 +550,19 @@ export default function ActivityTimeline({
   return (
     <section
       aria-label={t("title")}
-      className="overflow-hidden rounded-surface border border-border/70 bg-card"
+      className="overflow-hidden rounded-card bg-card shadow-card"
       data-timeline-start={viewport[0]}
       data-timeline-end={viewport[1]}
     >
       {focusUnavailable ? (
-        <p role="status" className="border-b border-border/60 px-3 py-2 text-xs text-muted-foreground">
+        <p role="status" className="bg-surface px-4 py-2 text-caption text-muted-foreground">
           {t("focusUnavailable")}
         </p>
       ) : null}
       {analysis.error ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 border-b border-border/60 px-3 py-2 text-xs text-muted-foreground"
+          className="flex items-center justify-between gap-3 bg-surface px-4 py-2 text-caption text-muted-foreground"
         >
           <span>{t(analysis.hasData ? "segmentsStale" : "segmentsError")}</span>
           <Button
@@ -584,13 +584,13 @@ export default function ActivityTimeline({
       >
         <div style={{ width: sceneWidth, minWidth: "100%" }}>
           <div
-            className="grid min-h-[120px] items-center border-b border-border/60"
+            className="grid min-h-[120px] items-center"
             style={{
               gridTemplateColumns: `${TIMELINE_PLOT_LEFT}px minmax(0,1fr)`,
               paddingRight: TIMELINE_END_PADDING,
             }}
           >
-            <div className="sticky left-0 z-20 flex h-full flex-col items-stretch gap-3 border-r border-border/45 bg-card p-3">
+            <div className="sticky left-0 z-20 flex h-full flex-col items-stretch gap-3 bg-card p-3">
               <div className="flex items-center justify-between gap-1">
                 <span
                   className="text-xs font-medium text-muted-foreground"
@@ -691,7 +691,7 @@ export default function ActivityTimeline({
               {visibleGroups.map((group) => (
                 <span
                   key={group.id}
-                  className="absolute inset-y-0 border-l border-border/25"
+                  className="absolute inset-y-0 w-px bg-chart-grid"
                   style={{ left: `${group.left}%` }}
                 />
               ))}
@@ -806,7 +806,7 @@ export default function ActivityTimeline({
                 {fromX !== null && toX !== null && !zoom ? (
                   <span
                     data-timeline-selection
-                    className="pointer-events-none absolute inset-y-0 border-x border-foreground/25 bg-foreground/4"
+                    className="pointer-events-none absolute inset-y-0 bg-foreground/8 ring-1 ring-inset ring-foreground/20"
                     style={{
                       left: `${percent(fromX)}%`,
                       width: `${((toX - fromX) / plotWidth) * 100}%`,
@@ -818,7 +818,7 @@ export default function ActivityTimeline({
                 currentX <= plotViewport[1] ? (
                   <span
                     data-timeline-cursor
-                    className="pointer-events-none absolute inset-y-0 border-l border-foreground/60"
+                    className="pointer-events-none absolute inset-y-0 w-px bg-foreground/60"
                     style={{ left: `${percent(currentX)}%` }}
                   />
                 ) : null}
@@ -832,12 +832,13 @@ export default function ActivityTimeline({
                 style={{ width: TIMELINE_PLOT_LEFT }}
               />
               <div
-                className="absolute inset-y-0 border-t border-border/45 text-[11px] text-muted-foreground tabular-nums"
+                className="absolute inset-y-0 text-caption text-muted-foreground tabular-nums"
                 style={{
                   left: TIMELINE_PLOT_LEFT,
                   right: TIMELINE_END_PADDING,
                 }}
               >
+                <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-chart-grid" />
                 {ticks.map((value, index) => (
                   <span
                     key={index}
@@ -853,7 +854,7 @@ export default function ActivityTimeline({
                     }}
                   >
                     <span
-                      className="absolute -top-2.5 h-1.5 border-l border-border/60"
+                      className="absolute -top-2.5 h-1.5 w-px bg-track"
                       style={{
                         left:
                           index === 0

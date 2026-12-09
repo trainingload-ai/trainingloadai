@@ -58,7 +58,7 @@ function SegmentDetails({
         </span>
         <span className="shrink-0 text-sm font-semibold">{group.duration}</span>
       </div>
-      <div className="flex min-w-0 items-center justify-between gap-2 text-[10px] text-muted-foreground">
+      <div className="flex min-w-0 items-center justify-between gap-2 text-caption text-muted-foreground">
         <span className="truncate">
           {time(group.range[0])}–{time(group.range[1])}
         </span>
@@ -73,17 +73,17 @@ function SegmentDetails({
               className="min-w-0"
               title={`${metric.label} ${metric.value}`}
             >
-              <div className="truncate text-sm font-medium leading-5">
+              <div className="truncate text-body font-medium leading-5">
                 {value}
               </div>
-              <div className="truncate text-[10px] leading-3 text-muted-foreground">
+              <div className="truncate text-caption leading-4 text-muted-foreground">
                 {units.join(" ") || metric.label}
               </div>
             </div>
           );
         })}
       </div>
-      <div className="flex min-w-0 items-center justify-between gap-2 text-[10px] text-muted-foreground">
+      <div className="flex min-w-0 items-center justify-between gap-2 text-caption text-muted-foreground">
         <span
           className="flex min-w-0 items-center gap-1"
           title={`${t("dominantHeartRateDescription")} ${group.hrZone?.name ?? "—"}`}
@@ -149,8 +149,8 @@ export function TimelineSegmentHeader({
       ref={triggerRef}
       type="button"
       className={cn(
-        "absolute inset-y-0 left-1/2 w-full min-w-2 -translate-x-1/2 overflow-hidden text-left tabular-nums hover:bg-muted/35 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
-        detailed ? "px-3 py-2.5" : labeled ? "px-2 py-2.5" : "p-0",
+        "absolute inset-y-0 left-1/2 w-full min-w-2 -translate-x-1/2 overflow-hidden text-left tabular-nums hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
+        detailed ? "px-3 py-2" : labeled ? "px-2 py-2" : "p-0",
       )}
       aria-label={`${group.label} ${time(group.range[0])}–${time(group.range[1])}`}
       aria-pressed={selected}
@@ -179,13 +179,13 @@ export function TimelineSegmentHeader({
         <span className="flex h-full min-w-0 flex-col justify-between gap-2">
           <span className="truncate text-xs font-semibold">{group.label}</span>
           <span className="truncate text-sm font-medium">{group.duration}</span>
-          <span className="truncate text-[11px] text-muted-foreground">
+          <span className="truncate text-caption text-muted-foreground">
             {group.distance}
           </span>
         </span>
       ) : (
         <span
-          className="flex h-full justify-center pt-3 text-[10px] font-medium text-muted-foreground"
+          className="flex h-full justify-center pt-3 text-caption font-medium text-muted-foreground"
           aria-hidden
         >
           {group.number}
@@ -198,7 +198,7 @@ export function TimelineSegmentHeader({
       data-segment-id={group.id}
       data-selected={selected}
       data-segment-detail={detailed ? "full" : labeled ? "compact" : "marker"}
-      className="absolute inset-y-0 border-r border-border/40 bg-card transition-colors data-[selected=true]:bg-muted/45"
+      className="absolute inset-y-0 bg-card transition-colors data-[selected=true]:bg-nav-active"
       style={{ left: `${left}%`, width: `${width}%` }}
     >
       {detailed ? (
@@ -212,7 +212,7 @@ export function TimelineSegmentHeader({
             sideOffset={8}
             collisionPadding={12}
             showArrow={false}
-            className="w-72 border border-border bg-popover p-3 text-popover-foreground shadow-md"
+            className="w-72 rounded-popover bg-popover p-3 text-popover-foreground shadow-popover"
           >
             <SegmentDetails group={group} tooltip />
           </TooltipContent>

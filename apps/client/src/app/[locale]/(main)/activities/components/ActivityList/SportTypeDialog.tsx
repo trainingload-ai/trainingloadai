@@ -110,7 +110,7 @@ export function SportTypeDialog({
           {editedActivities.map((activity, index) => (
             <div
               key={activity.hashId}
-              className="flex items-center justify-between rounded-surface border p-3"
+              className="flex items-center justify-between rounded-control bg-surface px-4 py-3"
             >
               <div className="flex items-center space-x-3">
                 <div className="text-mobile-caption pc:text-xs font-mono text-muted-foreground truncate max-w-[220px]">

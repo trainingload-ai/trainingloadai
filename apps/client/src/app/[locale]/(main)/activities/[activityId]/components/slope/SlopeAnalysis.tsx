@@ -42,9 +42,9 @@ const Stat = ({
   color?: string;
 }) => {
   return (
-    <div className="flex flex-col border-r border-b border-neutral-100 dark:border-neutral-600 text-nowrap last:border-r-0 md:last:border-r-0 md:border-b-0 ">
-      <div className="flex flex-col px-2 md:px-3 py-2 gap-2 md:gap-6">
-        <div className="text-mobile-caption pc:text-xs md:text-sm font-medium text-muted-foreground text-center md:text-left flex items-center gap-1">
+    <div className="flex flex-col text-nowrap">
+      <div className="flex flex-col px-3 py-3 gap-2 md:gap-4">
+        <div className="text-mobile-caption pc:text-caption md:text-body font-medium text-muted-foreground text-center md:text-left flex items-center gap-1">
           {color && (
             <div
               className="w-3 h-3 rounded-full"
@@ -53,11 +53,11 @@ const Stat = ({
           )}
           {title}
         </div>
-        <div className="text-lg md:text-2xl font-medium flex gap-1 md:gap-2 items-center justify-center md:justify-between">
+        <div className="text-title md:text-display font-medium tabular-nums flex gap-1 md:gap-2 items-center justify-center md:justify-between">
           <div className="flex gap-1 items-baseline">
             <span className="font-medium text-foreground">{value || "--"}</span>
             {unit && (
-              <span className="text-muted-foreground text-mobile-caption pc:text-xs">{unit}</span>
+              <span className="text-muted-foreground text-mobile-caption pc:text-caption">{unit}</span>
             )}
           </div>
         </div>
@@ -180,9 +180,9 @@ const SlopeChart = React.memo(({ slopeData, avg }: SlopeChartProps) => {
       );
 
       return (
-        <div className="bg-background border border-border rounded-md p-3 shadow-md">
-          <div className="font-medium text-sm mb-2">坡度数据</div>
-          <div className="text-mobile-caption pc:text-xs text-muted-foreground space-y-1">
+        <div className="rounded-popover bg-popover p-3 text-popover-foreground shadow-popover">
+          <div className="font-medium text-body mb-2">坡度数据</div>
+          <div className="text-mobile-caption tabular-nums pc:text-caption text-muted-foreground space-y-1">
             <div>时间: {data.timeFormatted}</div>
             <div>坡度: {data.slopeFormatted}</div>
             {data.enhancedElevationFormatted && (
@@ -418,8 +418,8 @@ const SlopeAnalysis = () => {
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="p-0 lg:p-0 w-full border-b border-neutral-100 dark:border-neutral-600">
-          <div className="grid grid-cols-3 gap-0 items-center">
+        <CardContent className="p-2 w-full">
+          <div className="grid grid-cols-3 gap-2 items-center">
             <Stat
               title={"爬升高度"}
               value={climbData?.metadata.sum || 0}

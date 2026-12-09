@@ -97,7 +97,7 @@ const RunEffectivenessChartWrapper: React.FC = () => {
 
   const options = useMemo<uPlot.Options>(() => {
     const axisStroke = cssVar("var(--muted-foreground)");
-    const gridStroke = cssVar("var(--border)");
+    const gridStroke = cssVar("var(--chart-grid)");
     const lineColor = cssVar("var(--chart-3)") || tokenPalette["indigo-500"];
 
     const innerYAxisLabelsPlugin = createInnerYAxisLabelsPlugin({

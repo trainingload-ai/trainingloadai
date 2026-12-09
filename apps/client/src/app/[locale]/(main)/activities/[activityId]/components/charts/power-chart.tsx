@@ -119,10 +119,10 @@ const OverviewPowerChart: React.FC<OverviewPowerChartProps> = ({
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <div className="flex w-full flex-wrap gap-2 items-center">
               <div
-                className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                 style={{ "--color-bg": zoneColor } as React.CSSProperties}
               />
               <div className="flex flex-col">
@@ -132,7 +132,7 @@ const OverviewPowerChart: React.FC<OverviewPowerChartProps> = ({
                   </span>
                 </div>
                 {zoneLabel && (
-                  <span className="text-[0.70rem] uppercase text-muted-foreground">
+                  <span className="text-caption uppercase text-muted-foreground">
                     {zoneLabel}
                   </span>
                 )}
@@ -280,7 +280,7 @@ const OverviewPowerChart: React.FC<OverviewPowerChartProps> = ({
         <ChartToolContainer>
           {isCalculatedPower ? (
             <span
-              className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"
+              className="rounded-badge bg-warning-soft px-2 py-1 text-caption font-medium text-warning"
               title={t("calculatedDescription")}
             >
               {t("calculatedBadge")}

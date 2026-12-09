@@ -59,18 +59,18 @@ const Stat = ({
       aria-pressed={isSelected}
       disabled={disabled}
       className={cn(
-        "h-full w-full bg-card p-3 text-left",
+        "h-full w-full rounded-control bg-card p-3 text-left transition-colors",
         disabled
           ? "cursor-not-allowed opacity-60"
-          : "tap-feedback hover:bg-neutral-50 dark:hover:bg-neutral-800/50",
-        isSelected && !disabled && "bg-neutral-100 dark:bg-neutral-800",
+          : "tap-feedback hover:bg-muted",
+        isSelected && !disabled && "bg-surface",
       )}
       onClick={handleClick}
     >
-      <div className="mb-1 text-mobile-caption text-muted-foreground pc:text-xs">
+      <div className="mb-1 text-mobile-caption text-muted-foreground pc:text-caption">
         {title}
       </div>
-      <div className="text-lg font-semibold">
+      <div className="text-title font-semibold tabular-nums">
         {isLoading ? (
           <Skeleton className="h-6 w-16" />
         ) : disabled ? (
@@ -163,7 +163,7 @@ const SwimOverview = React.memo(() => {
   return (
     <>
       <Card>
-        <CardContent className="p-0 md:p-0 w-full border-b border-neutral-100 dark:border-neutral-600">
+        <CardContent className="p-0 md:p-0 w-full">
           <ActivityMetricGrid desktopColumns={3}>
             {/* 使用 swimOverview 数据的统计卡片（heartRate 暂不处理） */}
             <Stat

@@ -61,7 +61,7 @@ function ProviderMark({ provider }: { provider: string }) {
   return (
     <span
       aria-label={label}
-      className="inline-flex size-7 items-center justify-center rounded-md border border-border bg-background/65 text-[10px] font-semibold uppercase text-muted-foreground"
+      className="inline-flex size-7 items-center justify-center rounded-control bg-surface text-caption font-semibold uppercase text-muted-foreground"
     >
       {knownProvider ? (
         <span className="inline-flex size-4 items-center justify-center overflow-hidden rounded-xs bg-white">
@@ -94,7 +94,7 @@ export function ExternalActivityMirrorCard({
         }).format(time)
       : t("common.unknownTime");
   const sourceFlow = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2">
       {mirror.discoveredVia !== mirror.originProvider && (
         <>
           <ProviderMark provider={mirror.discoveredVia} />
@@ -126,7 +126,7 @@ export function ExternalActivityMirrorCard({
               href={`https://www.trainingload.ai/${locale.startsWith("zh") ? "zh" : "en"}/docs/guide/shadow-activities`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 shrink-0 items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-8 shrink-0 items-center rounded-control px-3 text-caption font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t("mirror.why")}
             </a>
@@ -146,7 +146,7 @@ export function ExternalActivityMirrorCard({
                     setRetrying(false);
                   }
                 }}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-background/65 px-2.5 text-xs font-medium text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control bg-secondary px-3 text-caption font-medium text-secondary-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
                 <span aria-live="polite">
                   {retrying ? t("mirror.retrying") : t("mirror.retry")}
@@ -155,13 +155,13 @@ export function ExternalActivityMirrorCard({
             ) : mirror.action === "MANAGE_CONNECTION" ? (
               <Link
                 href={`/account?repairExternalMirror=${encodeURIComponent(mirror.id)}#connections`}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-background/65 px-2.5 text-xs font-medium text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control bg-secondary px-3 text-caption font-medium text-secondary-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t(connectionActionKey(mirror))}
                 <ArrowRight className="size-3.5" aria-hidden />
               </Link>
             ) : (
-              <span className="inline-flex h-8 shrink-0 items-center rounded-md bg-background/65 px-2.5 text-xs text-muted-foreground">
+              <span className="inline-flex h-8 shrink-0 items-center rounded-control bg-muted px-3 text-caption text-muted-foreground">
                 {t("mirror.pending")}
               </span>
             )}

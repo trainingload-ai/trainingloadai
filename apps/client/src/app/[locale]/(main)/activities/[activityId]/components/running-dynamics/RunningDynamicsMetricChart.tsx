@@ -115,7 +115,7 @@ export default function RunningDynamicsMetricChart({
       contentEl.innerHTML = renderToStaticMarkup(
         <>
           <div className="font-medium">{position}</div>
-          <div className="mt-1.5 flex items-center gap-2">
+          <div className="mt-2 flex items-center gap-2">
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-micro"
               style={{ backgroundColor: color }}

@@ -138,10 +138,10 @@ export function ActivitiesMetricLineChart({
   );
 
   return (
-    <Card className="rounded-surface border-0 bg-muted pc:border pc:border-border/70 pc:bg-card">
+    <Card>
       <CardContent>
         {isLoading ? (
-          <Skeleton className="h-[260px] w-full animate-none rounded-md bg-neutral-100 dark:bg-muted/45" />
+          <Skeleton className="h-[260px] w-full animate-none rounded-control bg-muted" />
         ) : (
           <ChartContainer
             config={activitiesStatsChartConfig}

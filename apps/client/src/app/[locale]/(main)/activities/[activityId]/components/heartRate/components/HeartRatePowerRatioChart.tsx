@@ -159,14 +159,14 @@ const HeartRatePowerRatioChart: React.FC<HeartRatePowerRatioChartProps> = ({
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <div className="flex items-center gap-2">
               <div
                 className="w-3 h-3 rounded-full"
                 style={{ backgroundColor: color }}
               />
               <div className="flex flex-col">
-                <span className="text-[0.70rem] uppercase text-muted-foreground">
+                <span className="text-caption uppercase text-muted-foreground">
                   {t("tooltip.ratio")}
                 </span>
                 <span className="font-bold text-foreground">
@@ -201,7 +201,7 @@ const HeartRatePowerRatioChart: React.FC<HeartRatePowerRatioChartProps> = ({
 
   const options = useMemo(() => {
     const axisStroke = cssVar("var(--muted-foreground)");
-    const gridStroke = cssVar("var(--border)");
+    const gridStroke = cssVar("var(--chart-grid)");
     const trendColor = tokenPalette["purple-600"]; // Purple for trend line
 
     const innerYAxisLabelsPlugin = createInnerYAxisLabelsPlugin({

@@ -275,27 +275,23 @@ function BestIntervalTable({
   return (
     <>
       <section
-        className="overflow-hidden rounded-md border border-border/60 bg-card"
+        className="overflow-hidden rounded-card bg-card shadow-card"
         aria-label={t(mode === "distance" ? "distanceSection" : "timeSection")}
       >
         <div className="overflow-x-auto overflow-y-hidden">
-          <Table className="text-xs tabular-nums">
-            <TableHeader className="bg-muted/40">
-              <TableRow className="border-border/60 hover:bg-transparent">
+          <Table className="text-caption tabular-nums">
+            <TableHeader className="bg-surface">
+              <TableRow className="hover:bg-transparent">
                 {columns.map((column) => (
                   <TableHead
                     key={column}
-                    className="h-10 whitespace-nowrap px-4 text-xs font-medium text-muted-foreground"
+                    className="h-10 whitespace-nowrap px-4 text-caption font-medium text-muted-foreground"
                   >
                     {label(column)}
                   </TableHead>
                 ))}
                 <TableHead
-                  className="sticky right-0 w-20 px-2"
-                  style={{
-                    background:
-                      "color-mix(in srgb, var(--muted) 40%, var(--card))",
-                  }}
+                  className="sticky right-0 w-20 bg-surface px-2"
                 >
                   <Button
                     variant="ghost"
@@ -317,7 +313,6 @@ function BestIntervalTable({
                   <TableRow
                     key={peak.id}
                     data-state={active ? "selected" : undefined}
-                    className="border-border/40 hover:bg-muted/20"
                   >
                     {columns.map((column, index) => (
                       <TableCell

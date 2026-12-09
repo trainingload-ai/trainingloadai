@@ -199,8 +199,8 @@ export function ActivitySummaryCard({
   return (
     <article
       className={cn(
-        "relative rounded-surface bg-muted/70 p-3 transition-colors",
-        clickable && "tap-feedback hover:bg-muted",
+        "relative rounded-card bg-card p-4 shadow-card transition-colors",
+        clickable && "tap-feedback hover:bg-muted/60",
         className,
       )}
     >
@@ -229,7 +229,7 @@ export function ActivitySummaryCard({
                 )}
               </h2>
               {meta.length > 0 ? (
-                <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+                <div className="mt-1 text-mobile-caption pc:text-caption tabular-nums text-muted-foreground">
                   {meta.join(" · ")}
                 </div>
               ) : null}

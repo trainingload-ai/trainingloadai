@@ -50,12 +50,12 @@ export function ActivityZoneTable({
     : "grid-cols-[minmax(110px,150px)_150px_minmax(240px,1fr)_82px]";
 
   return (
-    <section className="relative overflow-hidden border border-border/60 bg-card">
+    <section className="relative overflow-hidden rounded-card bg-card shadow-card">
       {isLoading ? <CardLoader /> : null}
       <div className="overflow-x-auto no-scrollbar">
         <div className={!showRange ? "min-w-0" : showAverage ? "min-w-[740px]" : "min-w-[640px]"}>
           <div
-            className={`grid ${gridClass} items-center border-b border-border/60 bg-muted/55 px-3 py-2 text-mobile-caption font-medium text-muted-foreground pc:text-xs dark:bg-muted/35`}
+            className={`grid ${gridClass} items-center bg-surface px-4 py-3 text-mobile-caption font-medium text-muted-foreground pc:text-caption`}
           >
             <div className="flex min-w-0 items-center gap-2">
               <span>{zoneLabel}</span>
@@ -76,7 +76,7 @@ export function ActivityZoneTable({
                 return (
                   <div
                     key={row.id}
-                    className={`relative grid ${gridClass} min-h-11 items-center border-t border-border/45 bg-card px-3 py-1.5 text-mobile-caption pc:text-xs`}
+                    className={`relative grid ${gridClass} min-h-11 items-center bg-card px-4 py-2 text-mobile-caption transition-colors hover:bg-muted/60 pc:text-caption`}
                   >
                     <span
                       aria-hidden="true"
@@ -122,7 +122,7 @@ export function ActivityZoneTable({
                             }}
                           />
                         </div> : null}
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-2.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-3 text-caption font-semibold tabular-nums text-foreground/80">
                           {safePercent === null ? "–" : `${safePercent.toFixed(1)}%`}
                         </div>
                       </div>

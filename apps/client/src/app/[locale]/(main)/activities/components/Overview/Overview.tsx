@@ -49,27 +49,27 @@ const Stat = ({
   return (
     <div
       className={cn(
-        "tap-feedback flex flex-col border-r border-neutral-100 dark:border-neutral-600 last:border-r-0 text-nowrap",
-        selectedStat?.id === id && "bg-neutral-100 dark:bg-neutral-700",
-        isHovering ? "bg-neutral-200 dark:bg-neutral-800" : "",
+        "tap-feedback flex flex-col rounded-control text-nowrap transition-colors",
+        selectedStat?.id === id && "bg-surface",
+        isHovering ? "bg-muted" : "",
       )}
       onClick={() => setSelectedStat(id, "")}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >
-      <div className="flex flex-col px-3 py-2 gap-6">
-        <div className="text-sm font-medium text-muted-foreground">
+      <div className="flex flex-col px-4 py-3 gap-6">
+        <div className="text-body font-medium text-muted-foreground">
           {t(titleKey)}
         </div>
-        <div className="text-2xl font-medium flex gap-2 items-center justify-between">
+        <div className="text-display font-medium tabular-nums flex gap-2 items-center justify-between">
           {isLoading ? (
             <>
-              <Skeleton className="w-[60px] h-9 rounded-md" />
-              <Skeleton className="w-[50px] h-5 rounded-md" />
+              <Skeleton className="w-[60px] h-9 rounded-control" />
+              <Skeleton className="w-[50px] h-5 rounded-control" />
             </>
           ) : (
             <div className="flex gap-1 items-baseline">
-              <span className="font-medium text-foreground">
+              <span className="font-medium tabular-nums text-foreground">
                 <NumberFlow
                   respectMotionPreference={false}
                   value={Number(value)}
@@ -77,7 +77,7 @@ const Stat = ({
                 />
               </span>
               {postfixKey && (
-                <span className="text-muted-foreground text-mobile-caption pc:text-xs">
+                <span className="text-muted-foreground text-mobile-caption pc:text-caption">
                   {t(postfixKey)}
                 </span>
               )}
@@ -210,8 +210,8 @@ const Overview = React.memo(() => {
   return (
     <>
       <Card>
-        <CardContent className="p-0 md:p-0 w-full border-b border-neutral-100 dark:border-neutral-600">
-          <div className="grid grid-cols-2 md:grid-cols-3 md:grid-cols-6 gap-0 items-center">
+        <CardContent className="p-2 md:p-2 w-full">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 items-center">
             <Stat titleKey="activities" id="count" postfixKey="times" />
             <Stat titleKey="distance" id="distance" postfixKey="km" />
             <Stat titleKey="duration" id="duration" postfixKey="hours" />

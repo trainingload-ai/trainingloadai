@@ -42,7 +42,7 @@ const MetricLineChart = dynamic(
     ),
   {
     loading: () => (
-      <Skeleton className="h-[292px] w-full animate-none rounded-md bg-neutral-100 dark:bg-muted/45" />
+      <Skeleton className="h-[292px] w-full animate-none rounded-card bg-surface" />
     ),
   },
 );
@@ -120,9 +120,9 @@ function YearHeatmapCard({
   rangeStart: string;
 }) {
   return (
-    <section className="overflow-hidden rounded-md p-2">
+    <section className="overflow-hidden rounded-card bg-card p-5 shadow-card">
       {isLoading ? (
-        <Skeleton className="h-[128px] w-full animate-none rounded-md bg-neutral-100 dark:bg-visual-heatmap-skeleton-dark" />
+        <Skeleton className="h-[128px] w-full animate-none rounded-control bg-muted" />
       ) : (
         <ActivityContributionHeatmap
           days={days}
@@ -155,10 +155,10 @@ function StatsControlSidebar({
               variant="ghost"
               size="touch"
               className={cn(
-                "justify-start rounded-lg px-3 text-left font-medium",
+                "justify-start rounded-control px-3 text-left font-medium tabular-nums",
                 option === year
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "bg-nav-active text-nav-active-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
               onClick={() => onYearChange(option)}
             >
@@ -187,7 +187,7 @@ function MetricSelect({
       value={metricKey}
       onValueChange={(value) => onMetricChange(value as SupportedMetricKey)}
     >
-      <SelectTrigger className="h-11 w-[128px] rounded-lg border-0 bg-muted pc:h-8 pc:border pc:bg-background">
+      <SelectTrigger className="h-11 w-[128px] rounded-control bg-input-surface pc:h-9">
         <SelectValue placeholder={t("controls.metric")} />
       </SelectTrigger>
       <SelectContent>
@@ -215,7 +215,7 @@ function GranularitySelect({
       value={granularity}
       onValueChange={(value) => onGranularityChange(value as ChartGranularity)}
     >
-      <SelectTrigger className="h-11 w-[100px] rounded-lg border-0 bg-muted pc:h-8 pc:border pc:bg-background">
+      <SelectTrigger className="h-11 w-[100px] rounded-control bg-input-surface pc:h-9">
         <SelectValue placeholder={t("granularity.placeholder")} />
       </SelectTrigger>
       <SelectContent>
@@ -319,7 +319,7 @@ export function ActivitiesStatsPageClient() {
             <div className="space-y-2">
             <DeferredMount
               fallback={
-                <Skeleton className="h-[292px] w-full animate-none rounded-md bg-neutral-100 dark:bg-muted/45" />
+                <Skeleton className="h-[292px] w-full animate-none rounded-card bg-surface" />
               }
             >
               <MetricLineChart

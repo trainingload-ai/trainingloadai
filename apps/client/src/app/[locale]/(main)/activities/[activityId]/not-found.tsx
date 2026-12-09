@@ -15,8 +15,8 @@ const ActivityNotFound = () => {
     <div className="min-h-[60vh] flex items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
-            <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive-soft">
+            <AlertCircle className="h-8 w-8 text-destructive" />
           </div>
           <CardTitle className="text-xl font-semibold">{t("title")}</CardTitle>
         </CardHeader>

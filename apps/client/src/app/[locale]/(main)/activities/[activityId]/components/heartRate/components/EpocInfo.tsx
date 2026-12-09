@@ -40,8 +40,8 @@ export function EpocInfo() {
           </div>
 
           {/* 参考来源卡片 */}
-          <div className="bg-neutral-100 dark:bg-muted/45 p-3 rounded-md border border-border/40 flex items-start gap-3">
-            <div className="bg-background p-1.5 rounded-md border border-border/50 shrink-0">
+          <div className="flex items-start gap-3 rounded-card bg-surface p-4">
+            <div className="shrink-0 rounded-control bg-card p-2">
               <ExternalLink className="h-4 w-4 text-primary" />
             </div>
             <div className="space-y-1">

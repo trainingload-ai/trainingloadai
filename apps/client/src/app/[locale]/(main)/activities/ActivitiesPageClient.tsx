@@ -46,7 +46,7 @@ function ActivitiesMiniMapFallback() {
   return (
     <div
       aria-hidden="true"
-      className="h-full w-full animate-pulse rounded-md bg-neutral-200/70 dark:bg-muted/70"
+      className="h-full w-full animate-pulse rounded-control bg-muted/70"
     />
   );
 }
@@ -391,7 +391,7 @@ export function ActivitiesPageClient({
     <div className="mx-auto flex w-full max-w-6xl flex-col pb-3 pc:min-h-0 pc:flex-1 pc:pb-0">
       <div
         className={cn(
-          "flex flex-col gap-3 pc:grid pc:min-h-0 pc:flex-1 pc:grid-cols-[minmax(0,1fr)_320px] pc:grid-rows-[minmax(0,1fr)]",
+          "flex flex-col gap-4 pc:grid pc:min-h-0 pc:flex-1 pc:grid-cols-[minmax(0,1fr)_320px] pc:grid-rows-[minmax(0,1fr)]",
           // 显式命名区域，避免「先占 col-2 再占 col-1」时主栏被排到第二行
           "pc:[grid-template-areas:'main_aside']", sectionStackClassName,
         )}
@@ -399,7 +399,7 @@ export function ActivitiesPageClient({
         {/* 桌面端：右侧一栏内纵向堆叠（地图 + 导入卡片），只占 grid 一列，避免多格 row 错位 */}
         <aside
           className={cn(
-            "order-1 flex min-w-0 flex-col gap-3 pc:order-none pc:min-h-0 pc:overflow-y-auto pc:overscroll-y-contain pc:[scrollbar-width:thin] pc:[&>*]:shrink-0",
+            "order-1 flex min-w-0 flex-col gap-4 pc:order-none pc:min-h-0 pc:overflow-y-auto pc:overscroll-y-contain pc:[scrollbar-width:thin] pc:[&>*]:shrink-0",
             "pc:[grid-area:aside]",
           )}
         >
@@ -407,15 +407,15 @@ export function ActivitiesPageClient({
             <div className="overflow-hidden">
               <Link
                 href="/map"
-                className="group block h-[200px] overflow-hidden rounded-md bg-neutral-100 p-0 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted pc:p-3"
+                className="group block h-[200px] overflow-hidden rounded-card bg-card p-0 shadow-card transition-colors hover:bg-muted/60 pc:p-4"
               >
                 <div className="mb-2 hidden items-center justify-between pc:flex">
-                  <p className="text-mobile-caption pc:text-xs text-muted-foreground">
+                  <p className="text-mobile-caption pc:text-caption text-muted-foreground">
                     {t("map.description")}
                   </p>
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                 </div>
-                <div className="relative h-[200px] rounded-md bg-background/80 dark:bg-background/40 pc:h-[150px]">
+                <div className="relative h-[200px] overflow-hidden rounded-control bg-surface pc:h-[144px]">
                   <ActivitiesMiniMap />
                 </div>
               </Link>
@@ -443,18 +443,18 @@ export function ActivitiesPageClient({
           </div>
 
           <Panel>
-            <div className="rounded-md bg-neutral-100 p-4 text-center dark:bg-muted/45">
+            <div className="rounded-card bg-card p-5 text-center shadow-card">
               <Dumbbell className="mx-auto h-6 w-6 text-muted-foreground" />
-              <div className="mt-2 text-sm font-semibold">
+              <div className="mt-2 text-body font-semibold">
                 {t("logStrength.cardTitle")}
               </div>
-              <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+              <p className="mt-1 text-mobile-caption pc:text-caption leading-5 text-muted-foreground">
                 {t("logStrength.description")}
               </p>
               <button
                 type="button"
                 onClick={() => setLogStrengthOpen(true)}
-                className="mt-3 inline-flex w-full max-w-[220px] items-center justify-center rounded-md bg-background px-3 py-2 text-sm font-medium text-foreground ring-1 ring-inset ring-border transition-colors hover:bg-neutral-200/70 dark:hover:bg-muted"
+                className="mt-3 inline-flex h-9 w-full max-w-[220px] items-center justify-center rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t("logStrength.action")}
               </button>
@@ -473,7 +473,7 @@ export function ActivitiesPageClient({
               href="/activities/search"
               onMouseEnter={prefetchSearchPage}
               onFocus={prefetchSearchPage}
-              className="flex items-center gap-2 rounded-md bg-neutral-100 dark:bg-muted/45 px-3 py-2.5 transition-colors hover:bg-neutral-200 dark:hover:bg-muted"
+              className="flex h-9 items-center gap-2 rounded-control bg-input-surface px-3 transition-colors hover:bg-muted"
             >
               <Search className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm text-muted-foreground">
@@ -511,7 +511,7 @@ export function ActivitiesPageClient({
               ) : (
                 <div className="space-y-2 pc:space-y-0">
                   <div
-                    className="flex h-0 items-end justify-center overflow-clip text-mobile-caption pc:text-[11px] text-muted-foreground transition-all"
+                    className="flex h-0 items-end justify-center overflow-clip text-mobile-caption pc:text-caption text-muted-foreground transition-all"
                     style={{ height: pullDistance > 0 ? `${pullDistance}px` : 0 }}
                   >
                     {isRefreshing
@@ -590,11 +590,11 @@ export function ActivitiesPageClient({
                     </div>
                   )}
                   {isFetchingMore ? (
-                    <div className="py-3 text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+                    <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                       {t("feed.loadingMore")}
                     </div>
                   ) : !nextCursor && items.length > 0 ? (
-                    <div className="py-3 text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+                    <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                       {t("feed.noMore")}
                     </div>
                   ) : null}

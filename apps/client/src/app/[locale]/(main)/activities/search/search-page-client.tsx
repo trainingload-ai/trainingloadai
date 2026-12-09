@@ -340,7 +340,7 @@ export function ActivitiesSearchPageClient() {
         <header className="hidden items-center justify-between gap-3 pc:flex">
           <Link
             href="/activities"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground tablet:hidden"
+            className="inline-flex items-center gap-2 text-body text-muted-foreground transition-colors hover:text-foreground tablet:hidden"
           >
             <ArrowLeft className="h-4 w-4" />
             {t("back")}
@@ -370,10 +370,10 @@ export function ActivitiesSearchPageClient() {
                   const qs = params.toString();
                   router.push(qs ? `/activities/search?${qs}` : "/activities/search");
                 }}
-                className={`cursor-pointer rounded-md px-2.5 py-1.5 text-mobile-caption pc:text-xs transition-colors ${
+                className={`cursor-pointer rounded-control px-3 py-2 text-mobile-caption pc:text-caption transition-colors ${
                   activeQuickFilter === item
-                    ? "bg-foreground text-background"
-                    : "bg-neutral-200/45 dark:bg-muted/45 text-muted-foreground hover:bg-neutral-200 dark:hover:bg-muted"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 {t(`quickFilters.${item}`)}
@@ -381,7 +381,7 @@ export function ActivitiesSearchPageClient() {
             ))}
           </div>
           {isFilterSwitching ? (
-            <div className="mt-2 text-mobile-caption pc:text-[11px] text-muted-foreground">
+            <div className="mt-2 text-mobile-caption pc:text-caption text-muted-foreground">
               {t("feed.filtering")}
             </div>
           ) : null}
@@ -390,7 +390,7 @@ export function ActivitiesSearchPageClient() {
       <section>
         <div className={sectionHeaderClassName}>
           <h2 className="text-sm font-semibold">{t("feed.title")}</h2>
-          <span className="text-mobile-caption pc:text-xs text-muted-foreground">
+          <span className="text-mobile-caption pc:text-caption tabular-nums text-muted-foreground">
             {t("feed.total", { count: total })}
           </span>
         </div>
@@ -453,11 +453,11 @@ export function ActivitiesSearchPageClient() {
               </div>
             )}
             {isFetchingMore ? (
-              <div className="py-3 text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+              <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("feed.loadingMore")}
               </div>
             ) : !nextPage && items.length > 0 ? (
-              <div className="py-3 text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+              <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("feed.noMore")}
               </div>
             ) : null}

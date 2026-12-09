@@ -117,7 +117,7 @@ export function StrengthExercisePickerSheet({
         {...focusHandlers}
         aria-labelledby={titleId}
         aria-describedby={undefined}
-        className="h-[70dvh] max-h-[85dvh] gap-0 overflow-hidden border-0 bg-background p-0"
+        className="h-[70dvh] max-h-[85dvh] gap-0 overflow-hidden bg-background p-0"
       >
         {body}
       </DrawerContent>

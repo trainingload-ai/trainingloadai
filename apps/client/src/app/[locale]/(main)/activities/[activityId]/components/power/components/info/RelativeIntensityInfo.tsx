@@ -45,7 +45,7 @@ export function RelativeIntensityInfo() {
                 ),
               })}
             </p>
-            <div className="leading-relaxed bg-neutral-100 dark:bg-muted/45 p-3 rounded-md border border-border/20">
+            <div className="leading-relaxed rounded-card bg-surface p-4">
               {t.rich("details", {
                 br: () => <br />,
                 b: (chunks) => (
@@ -62,8 +62,8 @@ export function RelativeIntensityInfo() {
 
           <Separator />
 
-          <div className="bg-neutral-100 dark:bg-muted/45 p-3 rounded-md border border-border/40 flex items-start gap-3">
-            <div className="bg-background p-1.5 rounded-md border border-border/50 shrink-0">
+          <div className="flex items-start gap-3 rounded-card bg-surface p-4">
+            <div className="shrink-0 rounded-control bg-card p-2">
               <ExternalLink className="h-4 w-4 text-primary" />
             </div>
             <div className="space-y-1">

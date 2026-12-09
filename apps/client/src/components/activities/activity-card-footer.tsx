@@ -38,10 +38,10 @@ function ProviderBadge({
           tabIndex={0}
           aria-label={label}
           className={cn(
-            "inline-flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "inline-flex size-7 items-center justify-center rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             variant === "inbound"
-              ? "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-              : "border border-border bg-background/65 text-muted-foreground",
+              ? "bg-secondary text-secondary-foreground"
+              : "bg-surface text-muted-foreground",
           )}
         >
           <span className="inline-flex size-4 items-center justify-center overflow-hidden rounded-xs bg-white">
@@ -95,7 +95,7 @@ function ThirdPartyMappingBadges({
   if (providers.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1">
       {providers.map((provider) => (
         <ProviderBadge
           key={`${side}:${provider}`}
@@ -131,7 +131,16 @@ export function ActivityCardFooter({
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {key ? (
-          <span className="rounded-md bg-muted px-2 py-1 text-mobile-caption pc:text-xs text-muted-foreground">
+          <span
+            className={cn(
+              "rounded-badge px-2 py-1 text-mobile-caption pc:text-caption font-medium",
+              activity.status === "FAILED"
+                ? "bg-destructive-soft text-destructive"
+                : activity.status === "PARTIAL_FAILED"
+                  ? "bg-warning-soft text-warning"
+                  : "bg-info-soft text-info",
+            )}
+          >
             {t(key)}
           </span>
         ) : null}

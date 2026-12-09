@@ -135,10 +135,10 @@ const HeartRateDurationCurve: React.FC = () => {
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <div className="flex w-full flex-wrap gap-2 items-center">
               <div
-                className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                 style={
                   { "--color-bg": "var(--chart-1)" } as React.CSSProperties
                 }
@@ -158,7 +158,7 @@ const HeartRateDurationCurve: React.FC = () => {
             {comparisonVal > 0 && (
               <div className="flex w-full flex-wrap gap-2 items-center">
                 <div
-                  className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                  className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                   style={{ "--color-bg": tokenPalette["rose-700"] } as React.CSSProperties}
                 />
                 <div className="flex flex-col">
@@ -189,7 +189,7 @@ const HeartRateDurationCurve: React.FC = () => {
 
   const options = useMemo(() => {
     const axisStroke = cssVar("var(--muted-foreground)");
-    const gridStroke = cssVar("var(--border)");
+    const gridStroke = cssVar("var(--chart-grid)");
     const hrColor = cssVar("var(--chart-1)") || tokenPalette["rose-600"]; // Rose-600 for HR
     const comparisonColor = tokenPalette["rose-700"]; // Darker Rose for comparison
 

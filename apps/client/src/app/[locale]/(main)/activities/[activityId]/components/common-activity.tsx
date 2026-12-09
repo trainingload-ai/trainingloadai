@@ -253,13 +253,13 @@ export function ActivityDetailContent({
             activationMode={preview ? "manual" : "automatic"}
             className="min-w-0 space-y-3"
           >
-            <div className="flex min-w-0 items-center gap-2 border-b border-border">
+            <div className="flex min-w-0 items-center gap-2">
               <div className="min-w-0 flex-1 overflow-x-auto">
-                <TabsList aria-label={t("title")} className="h-auto gap-4 rounded-none bg-transparent p-0 @min-[42rem]/activity-detail:gap-6">
+                <TabsList aria-label={t("title")} className="h-auto gap-1 rounded-control bg-surface p-1">
                   {sections.map(({ value, icon: Icon }) => (
                     <TabsTrigger
                       key={value}
-                      className="relative shrink-0 gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-0 py-3 text-mobile-caption text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none pc:text-xs"
+                      className="relative shrink-0 gap-2 rounded-control bg-transparent px-3 py-2 text-mobile-caption text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card pc:text-caption"
                       value={value}
                     >
                       <Icon aria-hidden className="size-3.5" />

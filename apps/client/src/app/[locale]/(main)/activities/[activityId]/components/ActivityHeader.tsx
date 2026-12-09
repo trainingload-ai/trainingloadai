@@ -67,7 +67,7 @@ interface ActivityHeaderProps {
 }
 
 const SPORT_TYPE_CHIP_CLASS =
-  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-muted px-2.5 text-mobile-caption font-medium text-foreground shadow-none pc:text-xs";
+  "inline-flex h-8 shrink-0 items-center gap-2 rounded-control bg-muted px-3 text-mobile-caption font-medium text-foreground shadow-none pc:text-caption";
 
 function ActivitySportTypeIcon({
   sportType,
@@ -275,7 +275,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
                 <SelectContent>
                   {sportCatalog.map((sport) => (
                     <SelectItem key={sport.code} value={sport.code}>
-                      <div className="flex min-w-0 items-center gap-1.5 text-mobile-caption pc:text-xs">
+                      <div className="flex min-w-0 items-center gap-2 text-mobile-caption pc:text-caption">
                         <ActivitySportTypeIcon
                           sportType={sport.family as SportType}
                           sportDefinitionCode={sport.code}
@@ -334,16 +334,16 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-mobile-caption text-muted-foreground pc:text-xs">
-          <span className="inline-flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-mobile-caption text-muted-foreground pc:text-caption">
+          <span className="inline-flex min-w-0 items-center gap-2">
             <Database className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="sr-only">{tDetail("source")}：</span>
             <span className="truncate">{source}</span>
           </span>
-          <span aria-hidden className="text-border">
+          <span aria-hidden className="text-muted-foreground/50">
             ·
           </span>
-          <span className="inline-flex min-w-0 items-center gap-1.5 tabular-nums">
+          <span className="inline-flex min-w-0 items-center gap-2 tabular-nums">
             <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="sr-only">{t("activities.startTime")}：</span>
             <span className="truncate">{startDate}</span>
@@ -386,7 +386,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
               disabled={setSportTypeMutation.isPending}
             >
               {setSportTypeMutation.isPending ? (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   {t("sportType.setting")}
                 </span>

@@ -39,10 +39,10 @@ export function ActivityMetricChartLoading({
       <CardHeader className="pb-2">
         <CardTitle className={`${sectionHeaderRowClassName} flex-wrap text-sm font-medium leading-5`}>
           <Skeleton
-            className={`h-4 animate-none bg-neutral-100 dark:bg-muted/45 ${titleWidthClass}`}
+            className={`h-4 animate-none bg-muted ${titleWidthClass}`}
           />
           <Skeleton
-            className={`h-3 animate-none bg-neutral-100 dark:bg-muted/45 ${periodWidthClass}`}
+            className={`h-3 animate-none bg-muted ${periodWidthClass}`}
           />
         </CardTitle>
       </CardHeader>
@@ -54,7 +54,7 @@ export function ActivityMetricChartLoading({
             {barHeights.map((height, index) => (
               <Skeleton
                 key={index}
-                className={`${barWidthClass} rounded-sm animate-none bg-neutral-100 dark:bg-muted/45`}
+                className={`${barWidthClass} rounded-sm animate-none bg-muted`}
                 style={{ height }}
               />
             ))}
@@ -65,7 +65,7 @@ export function ActivityMetricChartLoading({
             {barHeights.map((_, index) => (
               <Skeleton
                 key={index}
-                className={`h-3 rounded-sm animate-none bg-neutral-100 dark:bg-muted/45 ${xLabelWidthClass}`}
+                className={`h-3 rounded-sm animate-none bg-muted ${xLabelWidthClass}`}
               />
             ))}
           </div>

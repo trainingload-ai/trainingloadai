@@ -902,7 +902,7 @@ export function LogStrengthActivityDialog({
           ref={logScrollRef}
           className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pc:grid pc:grid-cols-[16rem_minmax(0,1fr)] pc:items-start pc:space-y-0 pc:p-0"
         >
-          <div className="space-y-2 border-b border-border/50 pb-2 pc:sticky pc:top-0 pc:space-y-3 pc:border-b-0 pc:p-4">
+          <div className="space-y-2 pb-4 pc:sticky pc:top-0 pc:space-y-3 pc:p-4">
             {!desktop && !activePlanned ? titleField : null}
             {activePlanned ? (
               <>
@@ -920,7 +920,7 @@ export function LogStrengthActivityDialog({
                     size="sm"
                     variant="outline"
                     disabled={submitting}
-                    className="absolute bottom-2 end-2 z-10 gap-1.5"
+                    className="absolute bottom-2 end-2 z-10 gap-2"
                     onClick={unlinkCourse}
                   >
                     <Unlink aria-hidden="true" className="size-3.5" />
@@ -1037,7 +1037,7 @@ export function LogStrengthActivityDialog({
                     }
                   />
                 ) : (
-                  <label className="flex min-h-11 min-w-0 items-center justify-between gap-3 text-sm pc:flex-col pc:items-start pc:gap-1.5 pc:py-1.5">
+                  <label className="flex min-h-11 min-w-0 items-center justify-between gap-3 text-sm pc:flex-col pc:items-start pc:gap-2 pc:py-2">
                     <span className="text-muted-foreground pc:text-xs">
                       {t("fields.durationMinutes")}
                     </span>
@@ -1070,7 +1070,7 @@ export function LogStrengthActivityDialog({
                     }
                   />
                 ) : (
-                  <label className="flex min-h-11 min-w-0 items-center justify-between gap-3 text-sm pc:flex-col pc:items-start pc:gap-1.5 pc:py-1.5">
+                  <label className="flex min-h-11 min-w-0 items-center justify-between gap-3 text-sm pc:flex-col pc:items-start pc:gap-2 pc:py-2">
                     <span className="text-muted-foreground pc:text-xs">
                       {t("fields.sessionRpeShort")}
                     </span>
@@ -1095,7 +1095,7 @@ export function LogStrengthActivityDialog({
               </div>
             </div>
           </div>
-          <div className="space-y-4 pc:min-h-[22rem] pc:self-stretch pc:space-y-3 pc:border-s pc:border-border/60 pc:p-4">
+          <div className="space-y-4 pc:min-h-[22rem] pc:self-stretch pc:space-y-4 pc:p-5">
             {desktop ? titleField : null}
             {exercises.map((exercise) => {
               const showWeight = exercise.loadMode !== "BODYWEIGHT";
@@ -1158,7 +1158,7 @@ export function LogStrengthActivityDialog({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
-                        <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                        <DropdownMenuLabel className="text-caption font-medium text-muted-foreground">
                           {t("menu.loadUnit")}
                         </DropdownMenuLabel>
                         <DropdownMenuRadioGroup
@@ -1188,7 +1188,7 @@ export function LogStrengthActivityDialog({
 
                         <DropdownMenuSeparator />
 
-                        <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                        <DropdownMenuLabel className="text-caption font-medium text-muted-foreground">
                           {t("menu.metricMode")}
                         </DropdownMenuLabel>
                         <DropdownMenuRadioGroup
@@ -1226,7 +1226,7 @@ export function LogStrengthActivityDialog({
                   </div>
 
                   {/* Minimalist 2-3 column Strong-style set table */}
-                  <div className="rounded-surface bg-surface p-2.5 pc:rounded-lg pc:p-3">
+                  <div className="rounded-surface bg-surface p-3 pc:rounded-card pc:p-4">
                     <table
                       className={cn(
                         "w-full table-fixed border-collapse text-xs pc:max-w-full",
@@ -1234,7 +1234,7 @@ export function LogStrengthActivityDialog({
                       )}
                     >
                       <thead>
-                        <tr className="text-[11px] font-medium text-muted-foreground">
+                        <tr className="text-caption font-medium text-muted-foreground">
                           <th className="w-14 py-1 pe-2 text-center font-medium">
                             {t("table.set")}
                           </th>
@@ -1264,7 +1264,7 @@ export function LogStrengthActivityDialog({
 
                           return (
                             <tr key={set.key} className="group">
-                              <td className="py-0.5 pr-2 pc:py-1">
+                              <td className="py-1 pr-2">
                                 <StrengthSetTypeBadge
                                   setType={set.setType}
                                   workIndex={currentWorkIndex}
@@ -1292,7 +1292,7 @@ export function LogStrengthActivityDialog({
                               </td>
 
                               {showWeight ? (
-                                <td className="py-0.5 pr-2 pc:py-1">
+                                <td className="py-1 pr-2">
                                   {set.loadMode === "BODYWEIGHT" ? (
                                     <span className="flex min-h-11 items-center justify-center text-xs text-muted-foreground pc:min-h-8">
                                       {t("load.bodyweight")}
@@ -1311,7 +1311,7 @@ export function LogStrengthActivityDialog({
                                           set.plannedWeightHint ||
                                           t("load.open")}
                                         {units.includes("/") && set.weight ? (
-                                          <span className="ms-1 text-[10px] text-muted-foreground">
+                                          <span className="ms-1 text-caption text-muted-foreground">
                                             {(
                                               set.loadMode ?? exercise.loadMode
                                             ).toLowerCase()}
@@ -1354,7 +1354,7 @@ export function LogStrengthActivityDialog({
                                 </td>
                               ) : null}
 
-                              <td className="py-0.5 pr-2 pc:py-1">
+                              <td className="py-1 pr-2">
                                 {isMobile ? (
                                   <button
                                     type="button"
@@ -1377,7 +1377,7 @@ export function LogStrengthActivityDialog({
                                         set.plannedAmountHint ||
                                         "0"}
                                       {mixedModes ? (
-                                        <span className="ms-1 text-[10px] text-muted-foreground">
+                                        <span className="ms-1 text-caption text-muted-foreground">
                                           {setMode === "TIME"
                                             ? secondsUnit
                                             : t("unit.reps")}
@@ -1423,7 +1423,7 @@ export function LogStrengthActivityDialog({
                                 )}
                               </td>
 
-                              <td className="py-0.5 text-right pc:py-1">
+                              <td className="py-1 text-right">
                                 <button
                                   type="button"
                                   aria-label={t("removeSet")}
@@ -1445,9 +1445,9 @@ export function LogStrengthActivityDialog({
                     <button
                       type="button"
                       onClick={() => addSet(exercise.key)}
-                      className="group mt-1.5 inline-flex min-h-11 w-full items-center justify-center rounded-control p-0 text-xs font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:min-h-8"
+                      className="group mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-control p-0 text-xs font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:min-h-8"
                     >
-                      <span className="inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-control bg-muted px-3 py-1.5 transition-colors group-hover:bg-secondary pc:min-h-8">
+                      <span className="inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-control bg-muted px-3 py-2 transition-colors group-hover:bg-secondary pc:min-h-8">
                         <Plus className="h-3.5 w-3.5" />
                         {t("addSet")}
                       </span>
@@ -1478,7 +1478,7 @@ export function LogStrengthActivityDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex shrink-0 flex-col gap-2.5 px-4 pb-safe-or-4 pt-3 pc:flex-row pc:items-center pc:justify-between">
+        <DialogFooter className="flex shrink-0 flex-col gap-3 px-4 pb-safe-or-4 pt-3 pc:flex-row pc:items-center pc:justify-between">
           <span className="text-center text-xs tabular-nums text-muted-foreground pc:me-auto">
             {t("footerSummary", {
               exercises: exercises.length,
@@ -1506,7 +1506,7 @@ export function LogStrengthActivityDialog({
               disabled={submitting || association.blocked}
             >
               {submitting ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
               ) : null}
               {t("save")}
             </Button>
@@ -1621,7 +1621,7 @@ export function LogStrengthActivityDialog({
         <DrawerContent
           aria-labelledby={titleId}
           aria-describedby={undefined}
-          className="h-[96dvh] max-h-[96dvh] gap-0 overflow-hidden rounded-t-[28px] border-0 bg-background p-0 pb-0"
+          className="h-[96dvh] max-h-[96dvh] gap-0 overflow-hidden rounded-t-[28px] bg-background p-0 pb-0"
         >
           <div
             aria-hidden="true"
@@ -1694,18 +1694,18 @@ function LogNumberInput({
   ...props
 }: Omit<InputProps, "className"> & { suffix?: string }) {
   return (
-    <div className="relative flex w-full min-w-0 items-center rounded-control bg-card px-2.5 transition-shadow focus-within:ring-2 focus-within:ring-ring pc:h-8">
+    <div className="relative flex w-full min-w-0 items-center rounded-control bg-card px-3 transition-shadow focus-within:ring-2 focus-within:ring-ring pc:h-8">
       <Input
         {...props}
         className={cn(
-          "h-9 min-w-0 w-full border-0 bg-transparent px-0 text-center text-sm font-medium tabular-nums shadow-none placeholder:font-normal placeholder:text-muted-foreground focus-visible:ring-0 pc:h-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+          "h-9 min-w-0 w-full bg-transparent px-0 text-center text-sm font-medium tabular-nums shadow-none placeholder:font-normal placeholder:text-muted-foreground focus-visible:ring-0 pc:h-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
           suffix && "px-6",
         )}
       />
       {suffix ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute end-2.5 text-xs text-muted-foreground"
+          className="pointer-events-none absolute end-3 text-caption text-muted-foreground"
         >
           {suffix}
         </span>

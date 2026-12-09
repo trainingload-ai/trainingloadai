@@ -58,39 +58,39 @@ export function DecouplingInfo() {
             </p>
           </div>
 
-          <div className="bg-neutral-100 dark:bg-muted/45 p-3 rounded-md border border-border/40 flex flex-col gap-2">
+          <div className="flex flex-col gap-2 rounded-card bg-surface p-4">
             <div className="space-y-1">
-              <div className="text-mobile-caption pc:text-xs font-medium text-foreground">
+              <div className="text-mobile-caption pc:text-caption font-medium text-foreground">
                 {t("pwHr")}
               </div>
-              <div className="text-mobile-caption pc:text-[11px] font-mono text-muted-foreground">
+              <div className="text-mobile-caption pc:text-caption font-mono text-muted-foreground">
                 {t("pwHrFormula")}
               </div>
             </div>
             <div className="space-y-1">
-              <div className="text-mobile-caption pc:text-xs font-medium text-foreground">
+              <div className="text-mobile-caption pc:text-caption font-medium text-foreground">
                 {t("paHr")}
               </div>
-              <div className="text-mobile-caption pc:text-[11px] font-mono text-muted-foreground">
+              <div className="text-mobile-caption pc:text-caption font-mono text-muted-foreground">
                 {t("paHrFormula")}
               </div>
             </div>
           </div>
 
           {/* 参考来源卡片 */}
-          <div className="bg-neutral-100 dark:bg-muted/45 p-3 rounded-md border border-border/40 flex items-start gap-3">
-            <div className="bg-background p-1.5 rounded-md border border-border/50 shrink-0">
+          <div className="flex items-start gap-3 rounded-card bg-surface p-4">
+            <div className="shrink-0 rounded-control bg-card p-2">
               <ExternalLink className="h-4 w-4 text-primary" />
             </div>
             <div className="space-y-1">
-              <p className="text-mobile-caption pc:text-xs font-medium text-foreground">
+              <p className="text-mobile-caption pc:text-caption font-medium text-foreground">
                 {t("source")}
               </p>
               <a
                 href="https://tailwind-coaching.com/2017/03/30/what-is-aerobic-decoupling/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-mobile-caption pc:text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
+                className="text-mobile-caption pc:text-caption text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
               >
                 {t("sourceLink")}
                 <ExternalLink className="h-2.5 w-2.5" />
@@ -100,7 +100,7 @@ export function DecouplingInfo() {
 
           <Separator />
 
-          <div className="text-mobile-caption pc:text-xs text-muted-foreground bg-yellow-500/10 ">
+          <div className="rounded-control bg-warning-soft p-3 text-mobile-caption pc:text-caption text-warning">
             {t("note")}
           </div>
         </div>

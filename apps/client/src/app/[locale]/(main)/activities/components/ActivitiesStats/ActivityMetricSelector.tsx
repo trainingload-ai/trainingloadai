@@ -56,7 +56,7 @@ export function ActivityMetricSelector({
       >
         <SelectTrigger
           size="sm"
-          className="h-6 w-auto max-w-[140px] border-0 bg-transparent text-muted-foreground shadow-none hover:text-foreground focus-visible:ring-0 data-[placeholder]:text-muted-foreground"
+          className="h-6 w-auto max-w-[140px] bg-transparent text-muted-foreground shadow-none hover:text-foreground focus-visible:ring-0 data-[placeholder]:text-muted-foreground"
           // className="h-6 w-auto max-w-[140px] "
         >
           <SelectValue className="truncate" aria-label={currentLabel} />

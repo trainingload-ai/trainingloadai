@@ -297,10 +297,10 @@ export function FileUploadDialog({
             <div
               {...rootProps}
               className={cn(
-                "cursor-pointer rounded-md border-2 border-dashed p-8 text-center transition-colors",
+                "cursor-pointer rounded-card bg-surface p-8 text-center transition-colors",
                 isDragActive || dropzoneIsDragActive
-                  ? "border-ring bg-muted/45"
-                  : "border-border hover:border-muted-foreground",
+                  ? "bg-muted ring-2 ring-ring"
+                  : "hover:bg-muted/80",
               )}
             >
               <input {...inputProps} />
@@ -329,7 +329,7 @@ export function FileUploadDialog({
                   {selectedFiles.map((file, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-2 rounded-xs border"
+                      className="flex items-center justify-between rounded-control bg-surface px-4 py-3"
                     >
                       <div className="flex items-center space-x-2 flex-1 min-w-0">
                         <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -368,10 +368,10 @@ export function FileUploadDialog({
                             return (
                               <span
                                 className={cn(
-                                  "mt-1 inline-flex rounded-xs border px-1.5 py-0.5 text-mobile-unit pc:text-[10px] font-semibold",
+                                  "mt-1 inline-flex rounded-badge px-2 py-1 text-mobile-unit pc:text-caption font-semibold",
                                   inspection.extensionMismatch
-                                    ? "border-amber-300 text-amber-600"
-                                    : "border-emerald-300 text-emerald-600",
+                                    ? "bg-warning-soft text-warning"
+                                    : "bg-success-soft text-success",
                                 )}
                               >
                                 {inspection.extensionMismatch && extension

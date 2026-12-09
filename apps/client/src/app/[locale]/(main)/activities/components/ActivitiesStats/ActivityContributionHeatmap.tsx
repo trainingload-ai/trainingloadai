@@ -121,7 +121,7 @@ export function activityContributionLevelClass(
     return "bg-[hsl(var(--sky-700)/0.85)] dark:bg-[hsl(var(--sky-500))]";
   if (level === 4)
     return "bg-[hsl(var(--sky-950))] dark:bg-[hsl(var(--sky-300))]";
-  return "bg-background ring-border/80 dark:bg-background/40";
+  return "bg-surface dark:bg-muted/45";
 }
 
 function weekMonthLabel(week: HeatmapDay[], locale: string) {
@@ -154,7 +154,7 @@ function ShowcaseHeatmap({
   return (
     <div className="w-full">
       <div
-        className={cn("grid w-full", compact ? "gap-0.5" : "gap-[3px]")}
+        className={cn("grid w-full", compact ? "gap-1" : "gap-1")}
         style={{
           gridTemplateColumns: `repeat(${Math.max(weeks.length, 1)}, minmax(0, 1fr))`,
         }}
@@ -162,10 +162,7 @@ function ShowcaseHeatmap({
         {weeks.map((week, weekIndex) => (
           <div
             key={weekIndex}
-            className={cn(
-              "grid grid-rows-7",
-              compact ? "gap-0.5" : "gap-[3px]",
-            )}
+            className="grid grid-rows-7 gap-1"
           >
             {week.map((day) => {
               const level = day.inRange ? getLevel(day.count) : 0;
@@ -320,7 +317,7 @@ export function ActivityContributionHeatmap({
                   {weeks.map((week, weekIndex) => (
                     <td
                       key={weekIndex}
-                      className="relative text-mobile-unit pc:text-[10px] leading-none text-muted-foreground"
+                      className="relative text-mobile-unit pc:text-caption leading-none text-muted-foreground"
                       style={{ width: cellSize }}
                     >
                       {weekMonthLabel(week, locale)}
@@ -334,7 +331,7 @@ export function ActivityContributionHeatmap({
                 <tr key={dayIndex} style={{ height: cellSize }}>
                   {!compact && !isShowcase ? (
                     <td
-                      className="relative pr-2 text-right text-mobile-unit pc:text-[10px] leading-none text-muted-foreground"
+                      className="relative pr-2 text-right text-mobile-unit pc:text-caption leading-none text-muted-foreground"
                       style={{ width: labelWidth }}
                     >
                       {weekdayLabel(dayIndex, locale)}
@@ -376,7 +373,7 @@ export function ActivityContributionHeatmap({
         </div>
       )}
       {!compact && !isShowcase ? (
-        <div className="mt-2 flex items-center justify-end gap-1 text-mobile-unit pc:text-[10px] text-muted-foreground">
+        <div className="mt-2 flex items-center justify-end gap-1 text-mobile-unit pc:text-caption text-muted-foreground">
           <span>{t("less")}</span>
           {[0, 1, 2, 3, 4].map((level) => (
             <span

@@ -194,7 +194,7 @@ export function RoutesLibrary() {
       {editing && (
         <form
           onSubmit={save}
-          className="flex flex-col gap-4 rounded-md border border-border p-4 pc:gap-3 pc:p-3"
+          className="flex flex-col gap-4 rounded-card bg-card p-5 shadow-card"
         >
           <h2 className="text-sm font-semibold">
             {target ? t("newVersion") : t("import")}
@@ -309,13 +309,13 @@ export function RoutesLibrary() {
                   setSelected(row.id);
                   setError("");
                 }}
-                className="flex w-full min-w-0 flex-col gap-1 rounded-md border border-border p-3 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-muted"
+                className="flex w-full min-w-0 flex-col gap-1 rounded-card bg-card px-4 py-3 text-left shadow-card transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-nav-active aria-pressed:text-nav-active-foreground"
               >
-                <span className="break-words text-sm font-medium">
+                <span className="break-words text-body font-medium">
                   {row.name}
                   {row.deletedAt ? " · " + t("pendingDelete") : ""}
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-caption tabular-nums text-muted-foreground">
                   {label(row.sportCode)} · {distance(row.distanceMeters)} ·{" "}
                   {height(row.elevationGainMeters)}
                 </span>
@@ -341,7 +341,7 @@ export function RoutesLibrary() {
             </Button>
           ) : route ? (
             <div className="flex flex-col gap-4">
-              <div className="overflow-hidden rounded-md border border-border">
+              <div className="overflow-hidden rounded-card bg-card shadow-card">
                 <RoutePreview route={route} />
               </div>
               <div>
@@ -398,7 +398,7 @@ export function RoutesLibrary() {
               )}
               <RouteDeliveryActions route={route} />
               {route.deliveries.length > 0 && (
-                <ul className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
+                <ul className="flex flex-col gap-2 rounded-surface bg-surface p-4 text-body">
                   {route.deliveries.map((delivery) => (
                     <li
                       key={delivery.id}

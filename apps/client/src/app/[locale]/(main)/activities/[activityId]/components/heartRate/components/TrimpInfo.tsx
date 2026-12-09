@@ -57,19 +57,19 @@ export function TrimpInfo() {
           </div>
 
           {/* 参考来源卡片 */}
-          <div className="bg-neutral-100 dark:bg-muted/45 p-3 rounded-md border border-border/40 flex items-start gap-3">
-            <div className="bg-background p-1.5 rounded-md border border-border/50 shrink-0">
+          <div className="flex items-start gap-3 rounded-card bg-surface p-4">
+            <div className="shrink-0 rounded-control bg-card p-2">
               <ExternalLink className="h-4 w-4 text-primary" />
             </div>
             <div className="space-y-1">
-              <p className="text-mobile-caption pc:text-xs font-medium text-foreground">
+              <p className="text-mobile-caption pc:text-caption font-medium text-foreground">
                 {t("source")}
               </p>
               <a
                 href="https://fellrnr.com/wiki/TRIMP#TRIMPexp_Exponential_Heart_Rate_Scaling"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-mobile-caption pc:text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
+                className="text-mobile-caption pc:text-caption text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
               >
                 {t("sourceLink")}
                 <ExternalLink className="h-2.5 w-2.5" />
@@ -82,36 +82,36 @@ export function TrimpInfo() {
           {/* 参考范围 */}
           <div>
             <div className={`${sectionHeaderInsetClassName}`}>
-              <h4 className="font-medium text-foreground text-sm">
+              <h4 className="font-medium text-foreground text-body">
                 {t("rangeTitle")}
               </h4>
               <a
                 href="https://www.firstbeat.com/en/blog/what-is-trimp/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-mobile-unit pc:text-[10px] text-muted-foreground hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                className="text-mobile-unit pc:text-caption text-muted-foreground hover:text-primary hover:underline transition-colors flex items-center gap-1"
               >
                 {t("rangeSource")}
                 <ExternalLink className="h-2 w-2" />
               </a>
             </div>
-            <div className="grid grid-cols-3 gap-3 text-mobile-caption pc:text-xs">
-              <div className="bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-md space-y-1">
-                <div className="font-semibold text-emerald-600 dark:text-emerald-400">
+            <div className="grid grid-cols-3 gap-3 text-mobile-caption tabular-nums pc:text-caption">
+              <div className="space-y-1 rounded-control bg-success-soft p-3">
+                <div className="font-semibold text-success">
                   {"< 70"}
                 </div>
                 <div className="text-muted-foreground">{t("ranges.easy")}</div>
               </div>
-              <div className="bg-blue-500/10 border border-blue-500/20 p-2.5 rounded-md space-y-1">
-                <div className="font-semibold text-blue-600 dark:text-blue-400">
+              <div className="space-y-1 rounded-control bg-info-soft p-3">
+                <div className="font-semibold text-info">
                   70 - 140
                 </div>
                 <div className="text-muted-foreground">
                   {t("ranges.moderate")}
                 </div>
               </div>
-              <div className="bg-orange-500/10 border border-orange-500/20 p-2.5 rounded-md space-y-1">
-                <div className="font-semibold text-orange-600 dark:text-orange-400">
+              <div className="space-y-1 rounded-control bg-warning-soft p-3">
+                <div className="font-semibold text-warning">
                   {"> 140"}
                 </div>
                 <div className="text-muted-foreground">{t("ranges.hard")}</div>
@@ -120,7 +120,7 @@ export function TrimpInfo() {
           </div>
 
           {/* 底部注解 */}
-          <div className="bg-yellow-500/5 text-yellow-600/90 dark:text-yellow-500/90 text-mobile-caption pc:text-xs p-3 ">
+          <div className="rounded-control bg-warning-soft p-3 text-mobile-caption pc:text-caption text-warning">
             {t("note")}
           </div>
         </div>

@@ -11,7 +11,7 @@ function MapLoadingFallback() {
   return (
     <div
       aria-hidden="true"
-      className="h-full w-full animate-pulse bg-neutral-200/70 dark:bg-muted/70"
+      className="h-full w-full animate-pulse bg-muted/70"
     />
   );
 }

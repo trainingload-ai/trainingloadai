@@ -71,7 +71,7 @@ const tabsListColsClass: Record<number, string> = {
 
 function CompactChartPreview({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-[210px] overflow-hidden rounded-md border border-border/70 bg-background">
+    <div className="h-[210px] overflow-hidden rounded-card bg-surface">
       <div className="w-[145%] origin-top-left scale-[0.69]">
         {children}
       </div>

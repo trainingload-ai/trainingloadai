@@ -99,14 +99,14 @@ function MetricItem({
   unit?: string;
 }) {
   return (
-    <div className="rounded-md border border-border bg-background px-3 py-2">
-      <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+    <div className="rounded-control bg-surface px-3 py-2">
+      <div className="text-mobile-caption pc:text-caption text-muted-foreground">
         {label}
       </div>
       <div className="mt-1 flex items-baseline gap-1">
-        <div className="text-sm font-semibold text-foreground">{value}</div>
+        <div className="text-body font-semibold tabular-nums text-foreground">{value}</div>
         {unit ? (
-          <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+          <div className="text-mobile-caption pc:text-caption text-muted-foreground">
             {unit}
           </div>
         ) : null}
@@ -129,10 +129,10 @@ function OverlayMetricItem({
       <div className="truncate text-mobile-caption pc:text-xs leading-4 text-white/75 drop-shadow-sm">
         {label}
       </div>
-      <div className="truncate text-xl font-semibold leading-5 text-white drop-shadow-sm">
+      <div className="truncate text-title font-semibold leading-5 tabular-nums text-white drop-shadow-sm">
         {value}
         {unit ? (
-          <span className="ml-1 text-mobile-caption pc:text-[11px] text-white/70">
+          <span className="ml-1 text-mobile-caption pc:text-caption text-white/70">
             {unit}
           </span>
         ) : null}
@@ -510,7 +510,7 @@ export function ActivitySharePosterModal({
       >
         <div className="flex h-full flex-col bg-background">
           {/* Header */}
-          <div className="border-b border-border p-2 pc:border-0 pc:p-0">
+          <div className="p-4 pc:p-0">
             <div className="flex items-start justify-between gap-3 pc:block">
               <ResponsiveModalHeader className="space-y-1 text-left">
                 <ResponsiveModalTitle className="text-foreground">
@@ -615,7 +615,7 @@ export function ActivitySharePosterModal({
           </div>
 
           {/* Footer */}
-          <ResponsiveModalFooter className="border-t border-border bg-background p-2">
+          <ResponsiveModalFooter className="bg-background p-4">
             <div data-dialog-actions className="hidden items-center justify-end gap-2 lg:flex">
               <Button variant="secondary" onClick={() => onOpenChange(false)}>
                 {t("actions.cancel")}

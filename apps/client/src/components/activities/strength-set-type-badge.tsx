@@ -69,11 +69,9 @@ export function StrengthSetTypeBadge({
 
   const badgeStyle = {
     WORK: "bg-card text-foreground hover:bg-muted",
-    WARMUP:
-      "bg-[hsl(var(--amber-500)/0.15)] text-[hsl(var(--amber-800))] hover:bg-[hsl(var(--amber-500)/0.2)] dark:bg-[hsl(var(--amber-400)/0.15)] dark:text-[hsl(var(--amber-300))] dark:hover:bg-[hsl(var(--amber-400)/0.2)]",
-    FAILURE:
-      "bg-palette-rose-500/15 text-palette-rose-700 hover:bg-palette-rose-500/20 dark:bg-palette-rose-400/15 dark:text-palette-rose-300 dark:hover:bg-palette-rose-400/20",
-    DROP: "bg-[hsl(var(--sky-500)/0.15)] text-[hsl(var(--sky-800))] hover:bg-[hsl(var(--sky-500)/0.2)] dark:bg-[hsl(var(--sky-400)/0.15)] dark:text-[hsl(var(--sky-300))] dark:hover:bg-[hsl(var(--sky-400)/0.2)]",
+    WARMUP: "bg-warning-soft text-warning hover:bg-warning-soft/80",
+    FAILURE: "bg-destructive-soft text-destructive hover:bg-destructive-soft/80",
+    DROP: "bg-info-soft text-info hover:bg-info-soft/80",
   }[setType];
 
   const ariaLabel =

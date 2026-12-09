@@ -71,9 +71,9 @@ function SortableColumn({
         zIndex: isDragging ? 1 : 0,
       }}
       className={cn(
-        "flex min-h-10 items-center gap-2 rounded-control border border-border/35 px-2",
-        index % 2 ? "bg-muted/30" : "bg-muted/55",
-        isDragging && "border-foreground/25 bg-popover shadow-md",
+        "flex min-h-10 items-center gap-2 rounded-control px-2",
+        index % 2 ? "bg-surface/60" : "bg-surface",
+        isDragging && "bg-popover shadow-popover",
       )}
     >
       <button
@@ -147,7 +147,7 @@ export function BestIntervalColumnsDialog({
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
       >
-        <DialogHeader className="border-b border-border/60 px-5 py-4">
+        <DialogHeader className="px-5 py-4">
           <DialogTitle id={`${id}-title`}>{t("editColumns")}</DialogTitle>
           <DialogDescription
             id={`${id}-description`}
@@ -176,7 +176,7 @@ export function BestIntervalColumnsDialog({
                 items={draft}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {draft.map((column, index) => (
                     <SortableColumn
                       key={column}
@@ -195,7 +195,7 @@ export function BestIntervalColumnsDialog({
           </section>
           <section
             aria-label={t("availableColumns")}
-            className="border-t border-border/45 pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0"
+            className="pt-2 sm:pt-0"
           >
             <div className={`${sectionHeaderInsetClassName} text-xs font-medium text-muted-foreground`}>
               <h3>{t("availableColumns")}</h3>
@@ -206,7 +206,7 @@ export function BestIntervalColumnsDialog({
                 <button
                   type="button"
                   key={column}
-                  className="flex min-h-9 w-full items-center justify-between gap-2.5 rounded-control px-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className="flex min-h-9 w-full items-center justify-between gap-2 rounded-control px-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                   aria-label={t("addColumn", { column: label(column) })}
                   onClick={() => setDraft([...draft, column])}
                 >
@@ -220,7 +220,7 @@ export function BestIntervalColumnsDialog({
             </div>
           </section>
         </div>
-        <DialogFooter className="flex-row items-center border-t border-border/60 px-5 py-3">
+        <DialogFooter className="flex-row items-center px-5 py-4">
           <Button
             variant="ghost"
             className="mr-auto"

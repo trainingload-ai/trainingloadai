@@ -111,15 +111,15 @@ const HeartRateZoneBarChart: React.FC<HeartRateZoneBarChartProps> = ({
               if (!row) return null;
 
               return (
-                <div className="rounded-md border bg-background p-3 shadow-md">
+                <div className="rounded-popover bg-popover p-3 text-popover-foreground shadow-popover">
                   <div className="mb-2 flex items-center gap-2">
                     <div
                       className="h-3 w-3 rounded-full"
                       style={{ backgroundColor: row.color }}
                     />
-                    <span className="text-sm font-medium">{row.zoneLabel}</span>
+                    <span className="text-body font-medium">{row.zoneLabel}</span>
                   </div>
-                  <div className="space-y-1 text-mobile-caption pc:text-xs">
+                  <div className="space-y-1 text-mobile-caption tabular-nums pc:text-caption">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
                         {t("tooltip.percentage")}:
@@ -151,7 +151,7 @@ const HeartRateZoneBarChart: React.FC<HeartRateZoneBarChartProps> = ({
             <LabelList
               dataKey="label"
               position="right"
-              className="fill-foreground text-mobile-unit pc:text-[10px]"
+              className="fill-foreground text-mobile-unit pc:text-caption"
               offset={10}
             />
             {chartData?.map((entry, index) => (

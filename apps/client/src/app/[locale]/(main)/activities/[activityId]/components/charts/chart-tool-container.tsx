@@ -18,7 +18,7 @@ const ChartToolContainer: React.FC<ChartToolContainerProps> = ({
   return (
     <div
       className={cn(
-        "flex items-center gap-0.5 rounded-full border-0 bg-transparent p-0",
+        "flex items-center gap-1 rounded-full bg-transparent p-0",
         className,
       )}
     >

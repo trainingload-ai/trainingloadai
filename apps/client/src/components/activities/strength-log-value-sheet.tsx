@@ -295,7 +295,7 @@ function OpenStrengthLogValueSheet({
           onRestoreFocus();
         }}
         aria-describedby={undefined}
-        className="border-0 bg-background p-0"
+        className="bg-background p-0"
       >
         {body}
       </DrawerContent>

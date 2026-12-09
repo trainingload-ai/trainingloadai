@@ -1,7 +1,7 @@
 "use client";
 
 import { SectionHeader } from "@/components/ui/section-header";
-import { BarChart3, HeartPulse } from "lucide-react";
+import { BarChart3, HeartPulse, Loader2 } from "lucide-react";
 import React, { Suspense } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { notFound } from "next/navigation";
@@ -62,7 +62,7 @@ const SwimActivityDetail = () => {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
+          <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
           <p className="text-muted-foreground">{t("loading")}</p>
         </div>
       </div>
@@ -76,15 +76,15 @@ const SwimActivityDetail = () => {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 pb-6">
-      <div className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
+      <div className="rounded-card bg-card p-5 shadow-card">
         {activity && <ActivityHeader activity={activity} />}
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-3">
+      <Tabs defaultValue="overview" className="space-y-4">
         <div className="overflow-x-auto no-scrollbar">
-          <TabsList className="h-auto gap-1 rounded-md bg-neutral-100 p-1 dark:bg-muted/45">
+          <TabsList className="h-auto gap-1 rounded-control bg-surface p-1">
             <TabsTrigger
-              className="gap-1.5 rounded-md px-3 py-2 text-mobile-caption pc:text-xs data-[state=active]:bg-background data-[state=active]:shadow-none md:px-5"
+              className="gap-2 rounded-control px-3 py-2 text-mobile-caption pc:text-caption data-[state=active]:bg-card data-[state=active]:shadow-card md:px-5"
               value="overview"
             >
               <BarChart3 className="h-3.5 w-3.5" />
@@ -93,7 +93,7 @@ const SwimActivityDetail = () => {
 
             {showHeartRate ? (
               <TabsTrigger
-                className="gap-1.5 rounded-md px-3 py-2 text-mobile-caption pc:text-xs data-[state=active]:bg-background data-[state=active]:shadow-none md:px-5"
+                className="gap-2 rounded-control px-3 py-2 text-mobile-caption pc:text-caption data-[state=active]:bg-card data-[state=active]:shadow-card md:px-5"
                 value="heartrate"
               >
                 <HeartPulse className="h-3.5 w-3.5" />

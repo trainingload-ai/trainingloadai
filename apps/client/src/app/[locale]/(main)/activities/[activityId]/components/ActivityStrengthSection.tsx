@@ -108,7 +108,7 @@ function SetRow({
   ].filter((value): value is string => Boolean(value));
 
   return (
-    <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2 border-t border-border/40 py-2 text-mobile-caption pc:text-xs first:border-t-0">
+    <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-control px-2 py-2 text-mobile-caption tabular-nums transition-colors hover:bg-muted/60 pc:text-caption">
       <span className="tabular-nums text-muted-foreground">
         #{set.setIndex + 1}
       </span>
@@ -144,7 +144,7 @@ function SetRow({
       </div>
       {set.completedAt ? (
         <CheckCircle2
-          className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+          className="h-4 w-4 text-success"
           aria-label={t("completed")}
         />
       ) : (
@@ -220,13 +220,13 @@ export function ActivityStrengthSection({
 
   return (
     <Card className={embedded ? "rounded-none bg-transparent shadow-none" : undefined}>
-      {!embedded ? <CardHeader className="flex-row items-center justify-between p-3">
+      {!embedded ? <CardHeader className="flex-row items-center justify-between p-5 pb-3">
         <div>
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle className="flex items-center gap-2 text-subheading">
             <Dumbbell className="h-4 w-4" />
             {t("title")}
           </CardTitle>
-          <p className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+          <p className="mt-1 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
             {response.detailsAvailability === "UNKNOWN"
               ? "—"
               : t("summary", {
@@ -236,7 +236,7 @@ export function ActivityStrengthSection({
                 })}
           </p>
           {recordedActiveSeconds > 0 || recordedRestSeconds > 0 ? (
-            <p className="mt-1 text-mobile-caption pc:text-[11px] text-muted-foreground">
+            <p className="mt-1 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
               {t("activeDuration", { seconds: recordedActiveSeconds })}
               {recordedRestSeconds > 0
                 ? ` · ${t("restDuration", { seconds: recordedRestSeconds })}`
@@ -246,9 +246,9 @@ export function ActivityStrengthSection({
         </div>
         <Badge variant="secondary">{t("readOnly")}</Badge>
       </CardHeader> : null}
-      <CardContent className={embedded ? "flex flex-col gap-3 p-0" : "space-y-3 px-3 pb-3 pt-0"}>
+      <CardContent className={embedded ? "flex flex-col gap-3 p-0" : "space-y-3 px-5 pb-5 pt-0"}>
         {showPlanned && response.planned ? (
-          <div className="flex flex-wrap gap-1.5 text-mobile-caption pc:text-xs">
+          <div className="flex flex-wrap gap-2 text-mobile-caption pc:text-caption">
             <Badge variant="outline">
               {t("plan", { count: response.planned.summary.workingSetCount })}
             </Badge>
@@ -262,7 +262,7 @@ export function ActivityStrengthSection({
           </div>
         ) : null}
         {displayExercises.length === 0 ? (
-          <p className="rounded-md border border-dashed p-4 text-center text-mobile-caption pc:text-xs text-muted-foreground">
+          <p className="rounded-control bg-surface p-4 text-center text-mobile-caption pc:text-caption text-muted-foreground">
             {showPlanned && response.planned ? t("emptyPlanned") : t("empty")}
           </p>
         ) : (
@@ -276,11 +276,11 @@ export function ActivityStrengthSection({
             return (
               <div
                 key={exercise.id ?? exercise.name}
-                className={embedded ? "rounded-control bg-foreground/[0.04] px-3" : "rounded-md border border-border/70 px-3"}
+                className={embedded ? "rounded-control bg-surface px-3 py-1" : "rounded-control bg-surface px-4 py-2"}
               >
-                <div className="flex items-center justify-between py-2">
-                  <span className="text-sm font-semibold">{exerciseName}</span>
-                  <span className="text-mobile-caption pc:text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between px-2 py-2">
+                  <span className="text-body font-semibold">{exerciseName}</span>
+                  <span className="text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
                     {exercise.sets.filter((set) => set.completedAt).length}/
                     {exercise.sets.length}
                   </span>
@@ -300,7 +300,7 @@ export function ActivityStrengthSection({
         )}
         {!embedded && (response.summary.volumeLoadKg > 0 ||
         response.summary.volumeLoadLb > 0) ? (
-          <p className="text-right text-mobile-caption pc:text-xs text-muted-foreground">
+          <p className="text-right text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
             {t("completedVolume", {
               value: [
                 response.summary.volumeLoadKg > 0

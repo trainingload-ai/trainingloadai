@@ -98,29 +98,25 @@ export function getLapColumnGroup(columnId: string): LapColumnGroup {
 
 function groupHeaderClass(group: LapColumnGroup) {
   const classes: Record<LapColumnGroup, string> = {
-    lap: "bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300",
-    pace: "bg-sky-50 text-sky-800 dark:bg-sky-950/35 dark:text-sky-300",
-    heartRate:
-      "bg-rose-50 text-rose-800 dark:bg-rose-950/35 dark:text-rose-300",
-    power:
-      "bg-amber-50 text-amber-800 dark:bg-amber-950/35 dark:text-amber-300",
-    terrain:
-      "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/35 dark:text-emerald-300",
-    dynamics: "bg-teal-50 text-teal-800 dark:bg-teal-950/35 dark:text-teal-300",
-    other:
-      "bg-neutral-100 text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400",
+    lap: "bg-surface text-foreground",
+    pace: "bg-muted/70 text-foreground",
+    heartRate: "bg-surface text-foreground",
+    power: "bg-muted/70 text-foreground",
+    terrain: "bg-surface text-foreground",
+    dynamics: "bg-muted/70 text-foreground",
+    other: "bg-surface text-muted-foreground",
   };
   return classes[group];
 }
 
 function groupValueClass(group: LapColumnGroup) {
   const classes: Record<LapColumnGroup, string> = {
-    lap: "",
-    pace: "text-sky-800 dark:text-sky-300",
-    heartRate: "text-rose-800 dark:text-rose-300",
-    power: "text-amber-800 dark:text-amber-300",
-    terrain: "text-emerald-800 dark:text-emerald-300",
-    dynamics: "text-teal-800 dark:text-teal-300",
+    lap: "text-foreground",
+    pace: "text-foreground",
+    heartRate: "text-foreground",
+    power: "text-foreground",
+    terrain: "text-foreground",
+    dynamics: "text-foreground",
     other: "text-muted-foreground",
   };
   return classes[group];
@@ -462,15 +458,10 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
     else result.push({ id, columnCount: 1 });
     return result;
   }, []);
-  const isGroupStart = (index: number) =>
-    index === 0 ||
-    getLapColumnGroup(columns[index - 1].id) !==
-      getLapColumnGroup(columns[index].id);
-
   return (
     <Card className="w-full overflow-hidden">
-      <div className="overflow-x-auto rounded-md border-none">
-        <Table>
+      <div className="overflow-x-auto">
+        <Table className="tabular-nums">
           <TableHeader>
             <TableRow>
               {groups.map((group) => (
@@ -478,7 +469,7 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
                   key={group.id}
                   colSpan={group.columnCount}
                   className={cn(
-                    "h-8 border-b border-border px-4 text-center text-[11px] font-semibold tracking-wide",
+                    "h-8 px-4 text-center text-caption font-semibold tracking-wide",
                     groupHeaderClass(group.id),
                   )}
                 >
@@ -487,7 +478,7 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
               ))}
             </TableRow>
             <TableRow className="hover:bg-transparent">
-              {columns.map((column, index) => {
+              {columns.map((column) => {
                 const group = getLapColumnGroup(column.id);
                 return (
                   <TableHead
@@ -495,9 +486,6 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
                     className={cn(
                       "h-11 whitespace-nowrap px-4 text-right font-semibold first:text-center",
                       groupHeaderClass(group),
-                      isGroupStart(index) &&
-                        index > 0 &&
-                        "border-l border-border",
                     )}
                   >
                     {column.label}
@@ -508,22 +496,16 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
           </TableHeader>
           <TableBody>
             {lapsWithDerivedData.map((lap) => (
-              <TableRow
-                key={lap.id}
-                className="hover:bg-neutral-100 dark:hover:bg-muted/70"
-              >
-                {columns.map((column, index) => {
+              <TableRow key={lap.id}>
+                {columns.map((column) => {
                   const group = getLapColumnGroup(column.id);
                   return (
                     <TableCell
                       key={column.id}
                       className={cn(
-                        "whitespace-nowrap px-4 py-4 text-right font-mono first:text-center first:font-medium",
+                        "whitespace-nowrap px-4 py-3 text-right font-mono tabular-nums first:text-center first:font-medium",
                         groupValueClass(group),
-                        column.muted && "opacity-75",
-                        isGroupStart(index) &&
-                          index > 0 &&
-                          "border-l border-border/70",
+                        column.muted && "text-muted-foreground",
                       )}
                     >
                       {column.renderLap(lap)}
@@ -533,20 +515,17 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
               </TableRow>
             ))}
           </TableBody>
-          <TableFooter className="bg-neutral-100 font-bold dark:bg-muted/45">
+          <TableFooter className="bg-surface font-semibold">
             <TableRow>
-              {columns.map((column, index) => {
+              {columns.map((column) => {
                 const group = getLapColumnGroup(column.id);
                 return (
                   <TableCell
                     key={column.id}
                     className={cn(
-                      "whitespace-nowrap px-4 py-4 text-right font-mono first:text-center",
+                      "whitespace-nowrap px-4 py-3 text-right font-mono tabular-nums first:text-center",
                       groupValueClass(group),
-                      column.muted && "opacity-75",
-                      isGroupStart(index) &&
-                        index > 0 &&
-                        "border-l border-border",
+                      column.muted && "text-muted-foreground",
                     )}
                   >
                     {column.renderSummary(summary)}
