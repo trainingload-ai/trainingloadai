@@ -28,7 +28,7 @@ function badgeClassName(tone: BadgeTone): string {
     case "delete":
       return "bg-destructive-soft text-destructive";
     case "update":
-      return "bg-warning-soft text-warning";
+      return "bg-info-soft text-info";
     case "neutral":
       return "bg-muted text-muted-foreground";
   }
@@ -516,24 +516,24 @@ export function CoachPendingProposalList({
             key={proposal.id}
             data-pending-proposal-id={proposal.id}
             data-pending-proposal-category={proposal.category}
-            className="flex w-full items-center gap-2 rounded-control bg-card p-3 text-caption shadow-card transition-colors hover:bg-muted/60"
+            className="group/proposal flex w-full items-center gap-2 rounded-control bg-card p-3 text-caption shadow-card transition-colors hover:bg-muted/60 dark:bg-popover dark:hover:bg-muted"
           >
             {canInspect ? (
               <button
                 type="button"
                 onClick={handleOpen}
-                className="flex min-w-0 flex-1 items-center gap-2 text-start transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex min-w-0 flex-1 items-center gap-2 text-start transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span
                   className={cn(
-                    "shrink-0 rounded-badge px-2 py-1 text-caption font-medium",
+                    "shrink-0 rounded-badge px-2 py-1 text-caption font-medium leading-none",
                     badgeClassName(info.tone),
                   )}
                 >
                   {info.badge}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-foreground">
+                  <span className="block truncate text-body font-medium leading-5 text-foreground">
                     {info.title}
                   </span>
                   {info.detail ? (
@@ -547,14 +547,14 @@ export function CoachPendingProposalList({
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span
                   className={cn(
-                    "shrink-0 rounded-badge px-2 py-1 text-caption font-medium",
+                    "shrink-0 rounded-badge px-2 py-1 text-caption font-medium leading-none",
                     badgeClassName(info.tone),
                   )}
                 >
                   {info.badge}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-foreground">
+                  <span className="block truncate text-body font-medium leading-5 text-foreground">
                     {info.title}
                   </span>
                   {info.detail ? (
@@ -571,7 +571,7 @@ export function CoachPendingProposalList({
               size="icon-compact"
               disabled={withdrawDisabled}
               aria-label={`${t("undo")} · ${info.title}`}
-              className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
+              className="size-6 shrink-0 text-muted-foreground opacity-40 transition-opacity hover:text-foreground group-hover/proposal:opacity-100 group-focus-within/proposal:opacity-100 focus-visible:opacity-100 sm:opacity-20"
               onClick={() => onWithdraw(proposal.id)}
             >
               <X aria-hidden="true" className="size-3.5" />

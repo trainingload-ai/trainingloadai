@@ -43,23 +43,19 @@ export type CalendarDateConflict = CalendarDateContext["conflicts"][number];
 
 const compactVariantStyles: Record<
   CompactChangeVariant,
-  { accent: string; badge: string }
+  { badge: string }
 > = {
   ADD: {
-    accent: "before:bg-success",
     badge: "bg-success-soft text-success",
   },
   DELETE: {
-    accent: "before:bg-destructive",
     badge: "bg-destructive-soft text-destructive",
   },
   MOVE: {
-    accent: "before:bg-info",
     badge: "bg-info-soft text-info",
   },
   UPDATE: {
-    accent: "before:bg-warning",
-    badge: "bg-warning-soft text-warning",
+    badge: "bg-info-soft text-info",
   },
 };
 
@@ -283,19 +279,16 @@ export function CoachPlanChangeComparison({
               <li
                 key={`${itemId || row.name}:${index}`}
                 data-compact-change-variant={variant}
-                className={cn(
-                  "relative flex items-start gap-2 overflow-hidden rounded-control bg-card shadow-card transition-colors before:absolute before:inset-y-2 before:start-2 before:w-1 before:rounded-full hover:bg-muted/60",
-                  styles.accent,
-                )}
+                className="group/change relative flex items-start gap-2 overflow-hidden rounded-control bg-card p-3 shadow-card transition-colors hover:bg-muted/60 dark:bg-popover dark:hover:bg-muted"
               >
                 <CoachCourseChangeTarget
                   workoutId={itemId || undefined}
                   date={targetDate}
                   side={targetSide}
                   aria-label={`${badgeLabels[variant]} · ${displayName} · ${targetDate ?? ""}`}
-                  className="min-w-0 flex-1 rounded-control py-3 pe-3 ps-5 text-start [overflow-wrap:anywhere]"
+                  className="min-w-0 flex-1 rounded-xs text-start [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
                     <span
                       className={cn(
                         "inline-flex shrink-0 items-center rounded-badge px-2 py-1 text-caption font-medium leading-none",
@@ -307,6 +300,7 @@ export function CoachPlanChangeComparison({
                     {variant === "MOVE" ||
                     (variant === "UPDATE" && meta.dateChanged) ? (
                       <span className="inline-flex flex-wrap items-center gap-1 text-muted-foreground">
+                        <span aria-hidden="true">·</span>
                         {isCalendarDate(meta.beforeDate) ? (
                           <time dateTime={meta.beforeDate}>
                             {formatCompactDate(meta.beforeDate)}
@@ -326,18 +320,18 @@ export function CoachPlanChangeComparison({
                         ) : null}
                       </span>
                     ) : isCalendarDate(targetDate) ? (
-                      <time
-                        dateTime={targetDate}
-                        className="text-muted-foreground"
-                      >
-                        {formatCompactDate(targetDate)}
-                      </time>
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={targetDate}>
+                          {formatCompactDate(targetDate)}
+                        </time>
+                      </span>
                     ) : null}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
+                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span
                       className={cn(
-                        "font-semibold",
+                        "text-body font-medium leading-5",
                         variant === "DELETE"
                           ? "text-muted-foreground line-through"
                           : "text-foreground",
@@ -346,20 +340,22 @@ export function CoachPlanChangeComparison({
                       {displayName}
                     </span>
                     {sport ? (
-                      <span className="text-muted-foreground">· {sport}</span>
+                      <span className="text-caption text-muted-foreground">
+                        · {sport}
+                      </span>
                     ) : null}
                     {durationSummary ? (
-                      <span className="text-muted-foreground">
+                      <span className="text-caption tabular-nums text-muted-foreground">
                         · {durationSummary}
                       </span>
                     ) : null}
                   </div>
                   {rowConflicts.length > 0 ? (
-                    <div className="mt-2 space-y-1">
+                    <div className="mt-1 space-y-1">
                       {rowConflicts.map((conflict, cIdx) => (
                         <p
                           key={`${conflict.date}:${conflict.kind}:${cIdx}`}
-                          className="flex items-center gap-1 rounded-control bg-warning-soft px-2 py-1 text-caption font-medium text-warning"
+                          className="flex items-center gap-1 text-caption text-warning"
                         >
                           <AlertTriangle
                             aria-hidden="true"
@@ -383,7 +379,7 @@ export function CoachPlanChangeComparison({
                     disabled={withdrawDisabled}
                     onClick={() => onWithdrawItem(itemId)}
                     aria-label={`${wd("undo")} · ${displayName}`}
-                    className="relative z-10 me-1 mt-1 inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40"
+                    className="relative z-10 -me-1 -mt-1 inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground opacity-40 transition-opacity hover:bg-muted hover:text-foreground group-hover/change:opacity-100 group-focus-within/change:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30 sm:opacity-20"
                   >
                     <X aria-hidden="true" className="size-3.5" />
                   </button>

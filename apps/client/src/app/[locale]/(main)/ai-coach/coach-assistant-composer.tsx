@@ -124,6 +124,7 @@ export function CoachComposer({
   return (
     <div
       className={cn(
+        "flex flex-col gap-2",
         isStart
           ? "mx-auto w-full max-w-3xl"
           : isEmbedded
@@ -132,11 +133,11 @@ export function CoachComposer({
         !isStart && !isEmbedded && "desktop-coach-composer",
       )}
     >
+      <CoachPendingChangesBar enabled={!demoReadOnly} running={isRunning} />
       <div
         data-coach-composer-surface
-        className="overflow-hidden rounded-overlay bg-surface pc:rounded-surface focus-within:ring-2 focus-within:ring-ring/30"
+        className="overflow-hidden rounded-card bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-ring/40 dark:bg-input-surface"
       >
-        <CoachPendingChangesBar enabled={!demoReadOnly} running={isRunning} />
         <PromptInput
           onSubmit={({ text }) => {
             if (!demoReadOnly && !isRunning && text.trim()) {
@@ -164,7 +165,7 @@ export function CoachComposer({
           }}
           className={cn(
             "rounded-none bg-transparent shadow-none dark:bg-transparent focus-within:ring-0",
-            "px-3 py-2 sm:p-2",
+            "px-3 py-2 sm:p-3",
           )}
         >
           {isStart ? (

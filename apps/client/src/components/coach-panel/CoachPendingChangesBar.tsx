@@ -390,7 +390,7 @@ export function CoachPendingChangesBar({
     return (
       <div
         role="alert"
-        className="flex items-center justify-between gap-2 bg-destructive-soft px-3 py-2 text-xs text-destructive"
+        className="flex items-center justify-between gap-2 rounded-card bg-destructive-soft px-3 py-2 text-caption text-destructive"
       >
         <span>{t("loadFailed")}</span>
         <Button
@@ -525,7 +525,7 @@ export function CoachPendingChangesBar({
         open={expanded}
         onOpenChange={setExpanded}
         data-calendar-pending-changes
-        className="overflow-hidden bg-surface"
+        className="overflow-hidden rounded-card bg-muted/70 p-2 dark:bg-surface-strong/60"
       >
         <CollapsibleContent className="flex max-h-[45dvh] flex-col">
           <div
@@ -551,12 +551,17 @@ export function CoachPendingChangesBar({
             </div>
           </div>
         </CollapsibleContent>
-        <div className="flex min-h-10 items-center justify-between gap-2 px-3 py-2">
+        <div
+          className={cn(
+            "flex min-h-9 items-center justify-between gap-2 px-1",
+            expanded && "pt-2",
+          )}
+        >
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
               size="sm"
-              className="min-w-0 gap-2 px-2 text-xs tabular-nums"
+              className="h-8 min-w-0 gap-1 px-2 text-caption tabular-nums"
             >
               {blocked ? (
                 <AlertCircle
@@ -578,7 +583,10 @@ export function CoachPendingChangesBar({
                 />
               )}
               <span
-                className={cn("truncate", blocked && "text-destructive")}
+                className={cn(
+                  "truncate font-medium",
+                  blocked ? "text-destructive" : "text-foreground",
+                )}
               >
                 {blocked
                   ? t("summaryBlocked")
@@ -587,11 +595,8 @@ export function CoachPendingChangesBar({
                     : t("summaryReady", { count })}
               </span>
               {!blocked && !checking && allConflicts.length > 0 ? (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-badge bg-warning-soft px-2 py-1 text-caption font-medium tabular-nums text-warning">
-                  <span
-                    aria-hidden="true"
-                    className="size-1.5 rounded-full bg-warning"
-                  />
+                <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium tabular-nums text-warning">
+                  <span aria-hidden="true">·</span>
                   <span>
                     {t("summaryConflictCount", { count: allConflicts.length })}
                   </span>
@@ -603,15 +608,16 @@ export function CoachPendingChangesBar({
             <Button
               variant="ghost"
               size="sm"
-              className="px-3"
+              className="h-8 px-3 text-caption text-muted-foreground hover:text-foreground"
               disabled={pending || running}
               onClick={() => command.mutate({ action: "discard", selection })}
             >
               {t("discardShort")}
             </Button>
             <Button
+              variant="default"
               size="sm"
-              className="px-3"
+              className="h-8 px-3 text-caption"
               disabled={
                 busy ||
                 blocked ||
