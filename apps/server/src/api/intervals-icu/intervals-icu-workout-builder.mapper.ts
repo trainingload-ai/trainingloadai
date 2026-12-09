@@ -578,7 +578,7 @@ function resolveCadenceTargetToken(
 
 function formatStrengthPrescription(prescription: StrengthPrescriptionV1): string {
   if (prescription.kind === 'TIME') {
-    return formatIntervalsDuration(prescription.durationSeconds);
+    return `${Math.max(1, Math.round(prescription.durationSeconds))}s`;
   }
   if (prescription.amrap) {
     return prescription.repsMin > 0 ? `${prescription.repsMin}+ AMRAP` : 'AMRAP';
@@ -625,9 +625,10 @@ function formatStrengthSetGroup(group: StrengthSetGroupIrV1): string {
     );
   }
   if (positive(group.restSeconds)) {
-    details.push(`rest ${formatIntervalsDuration(group.restSeconds)}`);
+    details.push(`rest ${Math.max(1, Math.round(group.restSeconds))}s`);
   }
-  const core = `${prefix}${group.setCount}x${prescription}${load ? ` @ ${load}` : ''}`;
+  // Use Unicode "×" (not ASCII "4x") so Intervals.icu never mistakes strength sets for an endurance repeat header.
+  const core = `${prefix}${group.setCount}×${prescription}${load ? ` @ ${load}` : ''}`;
   return details.length ? `${core} (${details.join(', ')})` : core;
 }
 
@@ -662,7 +663,7 @@ function formatStrengthExerciseLines(
       .map((group) => formatStrengthSetGroup(group))
       .join('; ');
     const note = exercise.notes ? sanitizeStepLabel(exercise.notes) : '';
-    const line = `${index + 1}. ${title}${setsText ? `: ${setsText}` : ''}${note ? ` — ${note}` : ''}`;
+    const line = `${title}${setsText ? `: ${setsText}` : ''}${note ? ` — ${note}` : ''}`;
     lines.push(line);
   });
   return lines;
