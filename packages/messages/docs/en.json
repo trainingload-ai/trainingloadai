@@ -18082,5 +18082,401 @@
         "copyError": "Copy failed"
       }
     }
+  },
+  "cyclingCalorieCalculator": {
+    "metadata": {
+      "title": "Cycling Calorie Calculator — Bike, Stationary & Watts (kJ)",
+      "description": "Calculate calories burned cycling by speed, distance, stationary bike, or power meter watts (kJ). Includes gross vs. net calories, charts by weight & pace.",
+      "keywords": [
+        "cycling calorie calculator",
+        "bike calorie calculator",
+        "bicycle calorie calculator",
+        "stationary cycling calorie calculator",
+        "calories burned cycling watts kj",
+        "cycling calories burned chart"
+      ],
+      "openGraph": {
+        "title": "Cycling Calorie Calculator — Bike, Stationary & Watts (kJ)",
+        "description": "Calculate calories burned cycling by speed, distance, stationary bike, or power meter watts (kJ). Includes gross vs. net calories, charts by weight & pace.",
+        "imageAlt": "Cycling Calorie Calculator — speed METs, stationary bike intensity, and power meter watts (kJ)"
+      }
+    },
+    "jsonLd": {
+      "name": "Cycling Calorie Calculator",
+      "applicationCategory": "HealthApplication",
+      "description": "Calculate calories burned cycling by speed, distance, stationary bike, or power meter watts (kJ). Includes gross vs. net calories, charts by weight & pace.",
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Cycling Calorie Calculator"
+      },
+      "featureList": [
+        "Calculate calories burned cycling by road speed, MTB trail, or stationary bike intensity using Compendium MET values",
+        "Gold-standard power meter watts to kilojoules (kJ) and kcal conversion with adjustable 22%–25% gross mechanical efficiency",
+        "Instant gross calories, net calories above rest, kcal/hour, kcal/mile, and kcal/km readouts",
+        "Estimated carbohydrate burn (grams) and practical on-bike fueling guidance",
+        "Printable cycling calories burned chart by speed and body weight (PNG & PDF)"
+      ],
+      "howTo": {
+        "name": "How to calculate calories burned cycling",
+        "description": "Estimate cycling calorie expenditure using speed-based MET bands or direct power meter watts (kJ).",
+        "steps": [
+          {
+            "name": "Choose speed/METs or power meter watts",
+            "text": "Select By Speed & Bike Type for road, mountain, or stationary bike estimates, or switch to By Power Meter (Watts) if you have average power data."
+          },
+          {
+            "name": "Enter your ride inputs",
+            "text": "In Speed mode, enter body weight (lbs or kg), ride duration, and road speed or stationary intensity. In Power mode, enter average watts, duration, and mechanical efficiency (22%–25%, default 24%)."
+          },
+          {
+            "name": "Review gross, net calories, and carbohydrate fueling",
+            "text": "Compare total gross kcal, net exercise kcal above resting metabolism, hourly burn rate, mechanical work (kJ), and estimated grams of carbohydrate burned with on-bike gel guidance."
+          }
+        ]
+      }
+    },
+    "page": {
+      "breadcrumbLabel": "Breadcrumb",
+      "jumpLinksLabel": "On this page",
+      "title": "Cycling Calorie Calculator (Road, MTB & Stationary Bike)",
+      "subtitleBefore": "Calculate calories burned on a road bike, mountain bike, or stationary bike using Compendium MET values—or switch to ",
+      "subtitleHighlight": "Power Meter Watts (kJ)",
+      "subtitleAfter": " for the gold-standard mechanical work formula, complete with gross vs. net calories and carbohydrate fueling guidance.",
+      "jumpLinks": {
+        "calculator": "Calculator",
+        "chart": "Calorie chart",
+        "formulas": "METs vs. Watts",
+        "printable": "Printable PNG",
+        "faq": "FAQ"
+      },
+      "chart": {
+        "title": "Calories Burned Cycling Chart (By Speed & Body Weight)",
+        "leadBefore": "Estimated ",
+        "leadHighlight": "gross calories burned per hour (kcal/hr)",
+        "leadAfter": " across outdoor road speeds and indoor stationary bike intensities, computed with the same Compendium of Physical Activities MET engine used in the calculator above.",
+        "caption": "Cycling calories burned per hour by speed, stationary bike intensity, MET value, and body weight (120, 150, 180, and 210 lbs)",
+        "columns": {
+          "intensity": "Speed / Intensity",
+          "met": "MET",
+          "weight": "{lbs} lbs ({kg} kg)",
+          "weightShort": "{lbs} lbs"
+        },
+        "cellKcal": "{kcal} kcal",
+        "rows": {
+          "road_10": {
+            "label": "10 mph (16 km/h)",
+            "detail": "Road · Light"
+          },
+          "road_12": {
+            "label": "12 mph (19 km/h)",
+            "detail": "Road · Moderate"
+          },
+          "road_14": {
+            "label": "14 mph (23 km/h)",
+            "detail": "Road · Vigorous"
+          },
+          "road_16": {
+            "label": "16 mph (26 km/h)",
+            "detail": "Road · Fast"
+          },
+          "road_18": {
+            "label": "18 mph (29 km/h)",
+            "detail": "Road · Racing"
+          },
+          "road_20": {
+            "label": "20 mph (32 km/h)",
+            "detail": "Road · Pro / TT"
+          },
+          "stationary_moderate": {
+            "label": "Stationary · Moderate",
+            "detail": "Indoor · Steady"
+          },
+          "stationary_vigorous": {
+            "label": "Stationary · Vigorous",
+            "detail": "Indoor · Hard / Spin"
+          }
+        },
+        "noteBefore": "Values represent gross kcal/hour (MET × weight in kg × 1 hr). Note that 16 mph and 18 mph share the 16–19.9 mph Compendium speed band (12.0 MET); real-world outdoor burn varies with wind, elevation gain, drafting, and tire rolling resistance. Use ",
+        "noteLink": "Power Meter mode",
+        "noteAfter": " when wattage data is available."
+      },
+      "formulas": {
+        "title": "How to Calculate Calories Burned Cycling (METs vs. Power Meter Watts)",
+        "lead": "Speed is easy to measure, but aerodynamics, hills, headwinds, and trainer resistance mean two rides at 15 mph can require vastly different effort. Comparing both formulas shows when speed estimates work and why a power meter is the gold standard.",
+        "metCard": {
+          "title": "Speed-Based METs Formula",
+          "intro": "Without a power meter, sports science estimates energy cost from Compendium of Physical Activities MET (Metabolic Equivalent of Task) bands:",
+          "grossFormula": "Gross kcal = MET × weight (kg) × (minutes / 60)",
+          "netFormula": "Net kcal = (MET − 1.0) × weight (kg) × (minutes / 60)",
+          "metValue": "{met} MET",
+          "roadBands": {
+            "leisure": "Road · Leisure (< 10 mph)",
+            "light": "Road · Light (10–11.9 mph)",
+            "moderate": "Road · Moderate (12–13.9 mph)",
+            "vigorous": "Road · Vigorous (14–15.9 mph)",
+            "racing": "Road · Racing / Fast (16–19.9 mph)",
+            "pro": "Road · Pro / Time Trial (≥ 20 mph)"
+          },
+          "mtbRow": "Mountain Bike (General Trail)",
+          "stationaryRow": "Stationary Bike (Light / Moderate / Vigorous)",
+          "stationaryValues": "{light} / {moderate} / {vigorous} MET"
+        },
+        "powerCard": {
+          "title": "Power Meter Formula (Why 1 kJ ≈ 1 kcal)",
+          "intro": "A power meter measures mechanical work directly at the pedals or smart trainer in kilojoules (kJ), removing wind, gradient, and body-weight estimation error:",
+          "kjFormula": "kJ = Average Watts × Duration (seconds) ÷ 1,000",
+          "kcalFormula": "kcal = kJ ÷ (4.184 × Gross Efficiency)",
+          "explanationBefore": "Because ",
+          "explanationUnit": "1 kcal = 4.184 kJ",
+          "explanationMid1": " and human cycling gross mechanical efficiency averages ",
+          "explanationEff": "~23.9% (22%–25% range)",
+          "explanationMid2": ", the denominator ",
+          "explanationMath": "4.184 × 0.24 = 1.004",
+          "explanationMid3": " cancels out almost 1:1. That is why ",
+          "explanationRule": "1 kJ of mechanical work ≈ 1 kcal burned",
+          "explanationAfter": " (for example, 180 W for 60 minutes = 648 kJ ≈ 645 kcal, or 620–704 kcal across 22%–25% efficiency).",
+          "ctaBefore": "Want to structure intervals around your wattage? ",
+          "ctaFtp": "Estimate your FTP",
+          "ctaMid": " or map out your ",
+          "ctaZones": "7 power zones",
+          "ctaAfter": "."
+        }
+      },
+      "printable": {
+        "title": "Printable Cycling Calorie Chart (PNG)",
+        "downloadPng": "Download PNG ↓",
+        "lead": "Save the high-resolution reference chart for your indoor trainer setup or print a clean one-page PDF table covering road speeds from 10 to 20 mph plus moderate and vigorous stationary bike sessions.",
+        "imageAlt": "Cycling calories burned per hour chart by speed, stationary bike intensity, and body weight",
+        "figcaption": "Gross calories burned per hour (kcal/hr) by cycling speed, stationary bike effort, and body weight, plus the 1 kJ ≈ 1 kcal power meter reference.",
+        "png": {
+          "kicker": "Cycling Energy Expenditure Reference · Compendium METs & Power (kJ)",
+          "title": "Calories Burned Cycling Chart (kcal/hour)",
+          "subtitle": "Gross kcal/hour by speed, stationary bike intensity, and body weight (120–210 lbs)",
+          "colIntensity": "SPEED / INTENSITY",
+          "colMet": "MET",
+          "colWeight": "{lbs} LBS",
+          "powerBannerTitle": "POWER METER GOLD STANDARD (1 kJ ≈ 1 kcal)",
+          "powerBannerDetail": "150 W: 538 kcal/hr (540 kJ) · 180 W: 645 kcal/hr (648 kJ) · 200 W: 717 kcal/hr (720 kJ) · 250 W: 896 kcal/hr (900 kJ)",
+          "footerPath": "trainingload.ai/cycling-calorie-calculator",
+          "footerNote": "24% gross efficiency · Gross kcal = MET × kg × hr"
+        },
+        "printSheet": {
+          "ariaLabel": "Printable cycling calorie chart",
+          "title": "Cycling Calories Burned Per Hour Chart",
+          "subtitle": "Gross kcal/hr by road speed, stationary bike intensity, and body weight · Compendium MET formula & 1 kJ ≈ 1 kcal power meter rule",
+          "footerLine1": "Speed formula: Gross kcal = MET × kg × hours · Net kcal = (MET − 1.0) × kg × hours",
+          "footerLine2": "Power formula: kJ = Watts × seconds ÷ 1,000 · kcal = kJ ÷ (4.184 × 0.24) ≈ 1.00 × kJ",
+          "footerLine3": "trainingload.ai/cycling-calorie-calculator"
+        }
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How do you calculate calories burned while cycling?",
+            "answer": "You can estimate cycling calories in two ways. Without a power meter, use the Compendium of Physical Activities MET formula: Gross kcal = MET × body weight (kg) × hours, and subtract 1.0 MET to get net exercise calories. With a power meter or smart trainer, multiply average watts by ride seconds divided by 1,000 to get kilojoules (kJ), then divide by 4.184 × gross mechanical efficiency (typically 24%, so 1 kJ ≈ 1 kcal)."
+          },
+          {
+            "question": "Can I burn 1,000 calories by cycling?",
+            "answer": "Yes. A 75 kg (165 lb) rider cycling at 15 mph (10.0 MET) burns about 750 gross kcal per hour, reaching 1,000 calories in roughly 80 minutes. Using a power meter at 200 W average power produces 720 kJ per hour (~717 kcal/hr at 24% efficiency), which reaches 1,000 calories in about 83 minutes regardless of body weight."
+          },
+          {
+            "question": "How long on a bike to burn 100 calories?",
+            "answer": "For a 165 lb (75 kg) cyclist riding at a moderate 12–13.9 mph road pace (8.0 MET, ~600 kcal/hr) or moderate stationary bike intensity (7.0 MET, ~525 kcal/hr), burning 100 gross calories takes roughly 10 to 12 minutes. Faster riding at 15 mph (10.0 MET) reaches 100 calories in about 8 minutes."
+          },
+          {
+            "question": "What is the 80% (80/20) rule in cycling?",
+            "answer": "The 80/20 polarized training guideline recommends spending roughly 80% of weekly riding time at low aerobic intensity (Zone 2, conversational pace) and about 20% at hard threshold or VO2 max efforts. Riding easy days in Zone 2 builds mitochondrial density and fat oxidation so you can sustain higher weekly calorie burn and training load without burnout.",
+            "linkHref": "/zone-2-heart-rate-calculator",
+            "linkLabel": "Calculate your Zone 2 heart rate range"
+          },
+          {
+            "question": "How accurate are indoor / stationary bike calorie counters?",
+            "answer": "Console displays on gym spin bikes and basic stationary bikes without a direct-force power meter commonly overestimate calorie burn by 20% to 40% because they infer output from flywheel speed and generic resistance tables. Smart trainers and dual-sided power meters measure mechanical work directly in watts and kJ, typically staying within ~5% to 10% of laboratory indirect calorimetry."
+          },
+          {
+            "question": "Why is 1 kJ roughly equal to 1 kcal in cycling?",
+            "answer": "One kilocalorie equals 4.184 kilojoules of heat energy, but human cycling muscles operate at roughly 22% to 25% gross mechanical efficiency (averaging ~23.9%)—the rest is released as heat. Because 4.184 × 0.239 ≈ 1.00, dividing mechanical work (kJ) by 4.184 × efficiency cancels out almost cleanly to 1 kJ ≈ 1 kcal."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Cycling & Training Calculators",
+        "items": [
+          {
+            "href": "/ftp-calculator",
+            "label": "FTP Calculator (20-min, Ramp & eFTP)"
+          },
+          {
+            "href": "/power-zones-calculator",
+            "label": "Cycling Power Zones Calculator"
+          },
+          {
+            "href": "/critical-power-calculator",
+            "label": "Critical Power & W′ Calculator"
+          },
+          {
+            "href": "/zone-2-heart-rate-calculator",
+            "label": "Zone 2 Heart Rate Calculator"
+          },
+          {
+            "href": "/tss-calculator",
+            "label": "Cycling TSS & Intensity Factor Calculator"
+          },
+          {
+            "href": "/cycling-training-plan",
+            "label": "Cycling Training Plan Hub"
+          }
+        ]
+      }
+    },
+    "client": {
+      "regionLabel": "Cycling calorie calculator",
+      "tablistLabel": "Calculation method",
+      "tabs": {
+        "speed": "By Speed & Bike Type",
+        "power": "By Power Meter (Watts)",
+        "powerBadge": "Gold Standard"
+      },
+      "actions": {
+        "copyLink": "Copy link",
+        "linkCopied": "Link copied",
+        "reset": "Reset",
+        "printPdf": "Print / Save PDF"
+      },
+      "bikeTypes": {
+        "label": "Bike type",
+        "road": "Road Bike",
+        "mtb": "Mountain Bike (MTB)",
+        "stationary": "Stationary / Indoor Bike"
+      },
+      "stationary": {
+        "label": "Indoor effort intensity",
+        "groupLabel": "Stationary bike intensity",
+        "options": {
+          "light": "Light ({met} MET)",
+          "moderate": "Moderate ({met} MET)",
+          "vigorous": "Vigorous ({met} MET)"
+        },
+        "details": {
+          "light": "Easy spin · ~50–100 W",
+          "moderate": "Steady aerobic · ~101–160 W",
+          "vigorous": "Hard intervals / spin class · ~161–200+ W"
+        }
+      },
+      "effortBands": {
+        "road_leisure": "Road Bike · Leisure (< 10 mph)",
+        "road_light": "Road Bike · Light (10–11.9 mph)",
+        "road_moderate": "Road Bike · Moderate (12–13.9 mph)",
+        "road_vigorous": "Road Bike · Vigorous (14–15.9 mph)",
+        "road_racing": "Road Bike · Racing / Fast (16–19.9 mph)",
+        "road_pro": "Road Bike · Pro / Time Trial (≥ 20 mph)",
+        "stationary_light": "Stationary Bike · Light",
+        "stationary_moderate": "Stationary Bike · Moderate",
+        "stationary_vigorous": "Stationary Bike · Vigorous",
+        "mtb_general": "Mountain Bike · General Trail"
+      },
+      "fields": {
+        "weight": {
+          "label": "Body weight",
+          "unitGroupLabel": "Weight unit",
+          "unitLbs": "lbs",
+          "unitKg": "kg",
+          "rangeLbs": "60–450 lbs",
+          "rangeKg": "27–205 kg",
+          "equivKg": " ({value} kg)",
+          "equivLbs": " ({value} lbs)",
+          "errorLbs": "Enter a valid body weight between 60 and 450 lbs.",
+          "errorKg": "Enter a valid body weight between 27 and 205 kg."
+        },
+        "duration": {
+          "label": "Ride duration (minutes)",
+          "hint": "1–1,440 min (e.g. 45, 60, 90)",
+          "error": "Enter a valid duration between 1 and 1,440 minutes."
+        },
+        "speed": {
+          "label": "Average speed",
+          "labelOptional": "Average speed (optional)",
+          "unitGroupLabel": "Speed unit",
+          "unitMph": "mph",
+          "unitKmh": "km/h",
+          "mtbHint": "Used for kcal/mile; trail effort uses 8.5 MET",
+          "rangeMph": "3–35 mph",
+          "rangeKmh": "5–56 km/h",
+          "equivKmh": " ({value} km/h)",
+          "equivMph": " ({value} mph)",
+          "errorMph": "Enter a valid average speed between 3 and 35 mph.",
+          "errorKmh": "Enter a valid average speed between 5 and 56 km/h."
+        },
+        "watts": {
+          "label": "Average power (Watts)",
+          "hint": "30–600 W from a power meter or smart trainer (independent of weight)",
+          "error": "Enter a valid average power between 30 and 600 watts."
+        },
+        "powerDuration": {
+          "label": "Ride duration (minutes)",
+          "hint": "1–1,440 min (e.g. 60 min at 180 W = 648 kJ)",
+          "error": "Enter a valid ride duration between 1 and 1,440 minutes."
+        },
+        "efficiency": {
+          "label": "Gross mechanical efficiency",
+          "hint": "Trained cyclists typically convert 22%–25% of metabolic energy into pedal work (24% is standard: 1 kJ ≈ 1.00 kcal).",
+          "option": "{pct}%",
+          "optionDefault": "{pct}% (Default)"
+        }
+      },
+      "meta": {
+        "metBadge": "{met} MET",
+        "distanceMph": "Distance: {miles} mi ({km} km)",
+        "distanceKmh": "Distance: {km} km ({miles} mi)"
+      },
+      "results": {
+        "speedTitle": "Estimated calories burned",
+        "speedContext": "{effort} · {minutes} min · {weightKg} kg",
+        "powerTitle": "Power meter calorie expenditure",
+        "powerContext": "{watts} W × {minutes} min at {efficiencyPct}% gross efficiency",
+        "grossLabel": "Gross Calories",
+        "grossSub": "Total burn including rest",
+        "netLabel": "Net Calories",
+        "netSub": "Exercise burn above BMR",
+        "rateLabel": "Burn Rate",
+        "rateMetSub": "At {met} MET",
+        "ratePowerSub": "Direct physics — no weight needed",
+        "perMileLabel": "Calories / Mile",
+        "perKmLabel": "Calories / KM",
+        "stationaryDistanceSub": "Distance not tracked indoors",
+        "addSpeedSub": "Add speed for per-distance burn",
+        "powerCaloriesLabel": "Calories Burned",
+        "powerCaloriesSub": "At {efficiencyPct}% efficiency ({kcalPerKj} kcal/kJ)",
+        "workLabel": "Mechanical Work",
+        "workSub": "1 kJ ≈ 1 kcal rule of thumb",
+        "rangeLabel": "22%–25% Efficiency Range",
+        "rangeSub": "Accounts for individual efficiency",
+        "kcalValue": "{value} kcal",
+        "kcalPerHourValue": "{value} kcal/hr",
+        "kcalPerMileValue": "{value} kcal/mi",
+        "kcalPerKmValue": "{value} kcal/km",
+        "kjValue": "{value} kJ",
+        "kcalRangeValue": "{low}–{high} kcal",
+        "dash": "—",
+        "carbsLabel": "Estimated Carbs Burned",
+        "carbsValue": "~{grams} g",
+        "carbsShareMet": "({pct}% of energy from glycogen)",
+        "carbsSharePower": "({pct}% carbohydrate share)",
+        "fuelingPrefix": "Fueling guide: {summary}",
+        "fuelingShort": "Water & electrolytes (gels optional under 45 min)",
+        "fuelingOneGel": "~{gramsPerHour} g/hr (1 gel, 25 g each)",
+        "fuelingMultiGels": "~{gramsPerHour} g/hr ({gels} gels, 25 g each)",
+        "invalidSpeedRoad": "Enter valid body weight, ride duration, and speed to see your cycling calorie estimate.",
+        "invalidSpeedOther": "Enter valid body weight and ride duration to see your cycling calorie estimate.",
+        "invalidPower": "Enter valid average power (30–600 W) and duration (1–1,440 min) to calculate mechanical work (kJ) and calories burned."
+      },
+      "ctas": {
+        "powerZones": "Calculate Your Cycling Power Zones",
+        "ftp": "Estimate Your FTP",
+        "criticalPower": "Calculate Critical Power"
+      }
+    }
   }
 }

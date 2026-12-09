@@ -370,6 +370,17 @@ const assets = {
     preview: "zones",
     tabs: ["12-3-30", "WALK", "RUN"],
   },
+  "cycling-calorie-calculator": {
+    kicker: "CYCLING TOOL",
+    title: ["Cycling Calorie", "Calculator"],
+    description: "Road, MTB, stationary bike & power meter watts (kJ)",
+    screenTitle: "Cycling energy burn",
+    metric: "645",
+    unit: "KCAL / HR",
+    detail: "180 W = 648 kJ · Gross, Net & Carbs",
+    preview: "power",
+    tabs: ["SPEED", "STATIONARY", "WATTS (KJ)"],
+  },
 };
 
 const escapeXml = (value) =>
