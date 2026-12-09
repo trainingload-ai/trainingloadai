@@ -1,5 +1,8 @@
 # 持续训练计划
 
+> [!WARNING]
+> **Superseded（已取代）**：`RollingPlanRuntimeModule` 及整套固定/持续双模式后台自动周生成已在 `feat/single-primary-plan` 移除。当前训练计划统一为「单一常驻激活主计划 + 默认两周对话驱动生成 + 统一 UI 确认框」，请以 [AI Coach Prompt、Skills 与变更工具架构](./coach-skills.zh.md) 与 [AI Coach 双容器交互与确认框规范](./coach-dual-container-ui.zh.md) 为准。本文仅保留作历史参考。
+
 `Plan.planningMode` 明确区分 `FIXED` 与 `ROLLING`。固定计划继续使用相对起点的计划周与有限 `periodWeeks`；持续计划的 `periodWeeks` 和 `endDate` 为空，不会在已生成周结束时完成。课程位置仍相对原始起点，实际训练预算与生成按 ISO 自然周统计。
 
 持续草稿通过既有完整 START 对话准备。一次真实卡片确认在同一串行化事务中启用同一个 Plan、保存用户自动管理策略、当月方向与首个自然周剩余日期的课程。跨月周引用两个自然月策略；月中开始的策略只从开始日生效。月目标是可修订的预测，不是以后必须补做的欠账。

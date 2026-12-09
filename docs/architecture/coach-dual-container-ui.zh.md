@@ -1,0 +1,82 @@
+# AI Coach 双容器交互与确认框规范
+
+本文档定义 Trainingload.ai Web 客户端（`apps/client/src/components/coach-panel/`、`apps/client/src/app/[locale]/(main)/ai-coach/`、`calendar/`、`plans/`）中 **侧栏（Side Panel）** 与 **`/ai-coach` 完整对话流** 的双容器交互契约、紧贴操作区的统一分组确认框 UI 规范、非日历卡片路由/抽屉映射表，以及官方计划模板库的纯轻量导入边界。
+
+## 1. 双容器定位与职责边界
+
+| 维度 | 侧栏容器（Side Panel，`variant="embedded"`） | 完整对话流容器（`/ai-coach`，`variant="page"`） |
+| --- | --- | --- |
+| **核心定位** | **伴随式工作副驾驶**：挂载在所有业务页右侧，核心价值是**让用户边看着当前业务界面边做调整**；对计划/日历进行常规调课、移动、增删或单日微调时，与日历界面实时联动、即时高亮反馈。 | **沉浸式教练工作台**：独立全页对话体验，适用于长上下文深度复盘、多图表/多活动对照分析及复杂多周专项规划；支持从侧栏一键放大（`/ai-coach?sid=...`）无缝延续同一会话。 |
+| **容器尺寸** | 窄容器：默认宽度 `420px`（允许拖拽 `320px～680px`），高度占满视口。 | 宽容器：左侧对话流 + 右侧按需展开的可拖拽多标签详情面板（`CoachConversationLayout` + `CoachPreviewPanel`）。 |
+| **状态共享** | 与 `/ai-coach` 共用 `CoachRuntimeProvider`、同一 `sid`、同一份服务端共享待确认队列与 React Query 缓存。 | 同左。 |
+| **点击确认框内日历/课表变更行** | **直接跳转 / 定位到页面日历**：已在 `/calendar` 则原地平滑滚动并脉冲高亮目标日期与课次（移动端收起侧栏以便查看日历）；不在 `/calendar` 则路由跳转 `/calendar` 并通过 `coachWorkspaceBridge` 自动定位高亮。 | **弹出日历同款课程审查卡片**：在当前页弹出 `<Dialog>`，渲染 `<CalendarWorkoutPreviewDetails>` / `<CalendarWorkoutInspector>`，审查完整步骤、负荷预估与前后差异，不打断对话流。 |
+| **点击非日历变更行或非日历卡片** | **直接路由跳转到对应业务页面**（桌面端保持侧栏打开以便对照讨论，移动端按需收起）。 | **在对话流侧面打开详情面板/抽屉**（`CoachPreviewPanel` 多标签抽屉，关闭后焦点自动回归触发控件）。 |
+
+## 2. 紧贴操作区的统一分组确认框规范
+
+### 2.1 锚定位置与唯一确认契约
+- **垂直锚定位置**：统一挂载在对话流下方、输入框正上方（`CoachComposer` 内输入区域顶部，类似 Cursor/IDE diff bar），侧栏与 `/ai-coach` 保持一致。
+- **UI 唯一确认入口**：所有需提交前确认的变更（课表、日历状态标记、核心体能指标、赛事、显式 Memory 更新、活动删除）均只能通过点击确认框的「确认变更」按钮提交，不提供纯文本确认提交路径。
+- **数据源收敛**：逐步收敛为单一标准待确认变更模型，淘汰 `IndependentWorkoutDraft` 与历史 `CoachDecision` 的多源拼装。
+
+### 2.2 单一状态头（消除文案重复与按钮死锁）
+折叠/展开控制条**只保留唯一一行状态摘要 + 操作按钮**，严禁在展开列表底部再次渲染 `草稿中已有 N 项变更` 造成上下重复：
+
+| 状态 | 控制条文案 | 操作按钮状态 |
+| --- | --- | --- |
+| **就绪无冲突（`READY`）** | `[v] 待确认变更 (N)` | `放弃` 可点 ｜ `确认变更` 高亮可点 |
+| **就绪含日历冲突（`READY` + `conflicts > 0`）** | `[v] 待确认变更 (N) · 含 K 项冲突`（琥珀点） | `放弃` 可点 ｜ `确认变更` 高亮可点（点击触发冲突 `<AlertDialog>`） |
+| **核对中（`ARRANGING` / `CHECKING`）** | `[spinner] 正在核对变更 (N)...` | `放弃` 可点 ｜ `确认变更` 禁用 |
+| **存在校验阻塞（`NEEDS_ATTENTION`）** | `[!] 变更需调整`（红色警示） | `放弃` 可点 ｜ `确认变更` 禁用，列表顶部展示阻塞原因 |
+
+> 后端在每次 `plan.calendar_edit(EDIT)` 后自动完成规则校验直接进入 `READY` 或 `NEEDS_ATTENTION`，不再出现滞留 `EDITING` 导致“请确认”与按钮置灰矛盾的状态。
+
+### 2.3 多类型分组展示规则
+- **单类别场景**：若当前仅有课表变更（或仅有单一其他类别），直接展示紧凑条目，不额外插入冗余分组头。
+- **混合多类别场景**：同一轮对话同时产生多种一级待确认变更时，按固定顺序在同一确认框内分组展示，每组带小标题与计数，整框共享「放弃」与「确认变更」，**每一行均提供行尾 `×` 单项撤回**：
+  1. `课表变更`
+  2. `日历状态`
+  3. `体能指标`
+  4. `赛事`
+  5. `Memory`
+  6. `活动`
+
+### 2.4 全宽单列紧凑行布局（彻底废除窄宽双列 `—` 空框）
+
+确认框内部**一律采用全宽单列紧凑行**（禁止在 420px 侧栏触发左右双列网格，禁止为新增/删除项渲染虚线空白框）：
+
+| 分组 | 变更类型 | 徽章 | 单列行展示规范 |
+| --- | --- | --- | --- |
+| **课表变更** | 新增（`ADD`） | 绿/主色「新增」 | `[新增] 12/12 周六` + 冲突徽章（若有）\n**足底恢复活动** · 拉伸 · 15m |
+| | 删除（`DELETE`） | 玫瑰红「删除」 | `[删除] 12/10 周四`\n~~节奏跑 45 分钟~~ · 跑步 · 45m |
+| | 改期（`MOVE`） | 蓝色「改期」 | `[改期] 12/09 周三 → 12/12 周六` + 冲突徽章（若有）\n**足底恢复活动** · 拉伸 · 15m |
+| | 调整（`UPDATE` / `MOVE+UPDATE`） | 琥珀/紫色「调整」 | `[调整] 12/11 周五`（同步改期则 `12/10 → 12/11`）\n**有氧轻松跑** · `60m → 40m` |
+| **日历状态** | 打标 / 修改 / 清除 | 对应状态色 | `[打标] 12/10 – 12/12 · 受伤 · 左膝拉伤` |
+| **体能指标** | 新增 / 更新 / 删除 | 琥珀/主色 | `[更新] 骑行 FTP · 240W → 260W（将重算功率区间）` |
+| **赛事** | 新增 / 更新 / 取消 / 删除 | 蓝/主色 | `[新增] 上海半程马拉松 · 2027-04-18 · A 级目标赛` |
+| **Memory** | 更新 / 遗忘 | 中性/品牌色 | `[更新] 长期约束 · 新增：周二/四/六可练，单次 50 分钟` |
+| **活动** | 删除 | 玫瑰红「删除」 | `[删除] 2026-12-08 晨跑 8.2 km（不可恢复）` |
+
+- **冲突提示与二次确认弹窗**：命中 `REST`/`SICK`/`INJURED`/`VACATION`/`COMPETITION` 的课表行在行内底部显示琥珀色冲突提示（例：`⚠ 12/12 标记为休息日`）；点击底部「确认变更」时弹出 `<AlertDialog>` 列明全部冲突日期与原因，用户点击「确认并仍要应用」后携带 `conflictAcknowledgement` 一次提交。
+- **宽屏双列对比的适用边界**：左右双列 `调整前 | 调整后` 仅用于 `/ai-coach` 宽屏审查弹窗（`>= 640px`）中同时拥有前后版本的 `UPDATE` 项；对 `ADD`/`DELETE` 项始终只渲染有效一侧。
+
+## 3. 非日历卡片与实体变更的双容器路由 / 抽屉契约
+
+`CoachSidePanelRuntime`（侧栏）与 `CoachReadViewProvider`（`/ai-coach`）必须对以下全部非日历卡片提供对称 Context 实现：
+
+| 卡片 / 变更类别 | 相关组件 | 侧栏（Side Panel）点击行为（页面跳转） | `/ai-coach` 点击行为（侧面详情抽屉） |
+| --- | --- | --- | --- |
+| **活动详情卡 / 活动删除行** | `ActivitySummaryCard`、`ActivityRecentCard`、`ActivityDayViewCard`、`CoachDetailLink(activity_detail)` | 跳转 `/activities/${encodeURIComponent(view.hashId)}`（保留 `section` 参数；不得读取不存在的 `activityId` 兜底回 `/`）。 | `CoachPreviewPanel` 打开 `CoachActivityPreview` 标签页。 |
+| **训练分析与图表卡** | `TrainingVisualizationCard`、`TrainingExplorationCard`、`PmcRangeCard` | 跳转对应分析页（PMC → `/metrics/pmc`，配速 → `/metrics/pace`，功率 → `/metrics/power`，心率 → `/metrics/hr`，综合 → `/analysis`）。 | `CoachPreviewPanel` 打开 `CoachChartPreview` / `LocalPreview` 大图面板。 |
+| **健康数据卡** | `CoachHealthCard` | 跳转 `/health?date=YYYY-MM-DD`。 | `CoachPreviewPanel` 打开健康趋势与基线对比抽屉。 |
+| **体能区间与核心指标** | `ProfileZonesCard`、`ProfileZoneRangesCard`、`FitnessAssessmentCard`、确认框「体能指标」行 | 跳转 `/dashboard/fitness-metric`（或 `/settings`）。 | `CoachPreviewPanel` 打开历史曲线与区间预览抽屉。 |
+| **日历状态标记** | 确认框「日历状态」行 | 跳转/定位 `/calendar` 对应日期并高亮。 | 弹出对应日期审查视图或右侧打开日期上下文抽屉。 |
+| **赛事列表与变更** | `CompetitionEventsCard`、确认框「赛事」行 | 跳转 `/competitions`（定位对应赛事）。 | `CoachPreviewPanel` 打开赛事详情与备赛影响抽屉。 |
+| **Athlete Memory** | 确认框「Memory」行、`CoachMemoryDiffCard` | 跳转 `/account/athlete-memory`。 | `CoachPreviewPanel` 打开 `athlete.md` 实时预览与 Diff 抽屉。 |
+| **二级轻量回执卡** | `MutationAppliedCard`（体重 / 备注 / RPE / 异步 Memory 沉淀） | 展示已应用摘要 + 一键撤销；点击实体链接跳转对应页。 | 展示已应用摘要 + 一键撤销；点击详情在右侧打开对应实体抽屉。 |
+| **仪表盘与主计划概览** | `CoachDetailLink(athlete_overview)` | `athlete_overview` 跳 `/dashboard`；主计划概览统一跳 `/calendar`（或 `/plan`）。 | `CoachPreviewPanel` 打开 `AthleteOverview` 标签页。 |
+
+## 4. 前置表单退场与官方模板纯轻量导入边界
+
+- **前置表单与多计划选择下线**：下线 `/plans/create` 问卷表单页、移动端 `MobileAiPlanCreateSheet` 与四模式 `CreatePlanModeDialog`。所有“AI 安排训练”入口统一直接拉起侧栏或 `/ai-coach` 对话流。
+- **官方计划模板库（`/plans/templates/*`）**：保留为**纯轻量导入入口**——用户选定模板与起始日期后，直接将模板课程批量写入当前唯一的激活主计划中，**不做冲突预判、不做复杂校验或 AI 改写**；导入完成后跳转 `/calendar` 展示结果，后续如需个性化微调可直接在右侧栏与教练对话调整。

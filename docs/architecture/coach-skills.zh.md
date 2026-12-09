@@ -1,54 +1,126 @@
-# 产品 AI Coach skills
+# AI Coach Prompt、Skills 与变更工具架构
 
-产品技能位于 `apps/server/src/api/ai/core/skills/`，与 Codex 工程技能独立。`skill.registry.ts` 注册全部任务，`description` 定义交付物，`whenToUse` 区分会改变入口选择的分支；正文提供独有判断、证据选择、必要问题和完成条件。名称与别名保持历史兼容。
+本文档定义 Trainingload.ai Public 核心（`apps/server/src/api/ai/`）中 AI Coach 的 **5 层 Prompt 架构**、精简后的 **Skills 路由边界**、**对话驱动变更工具矩阵**、**分级确认与 UI 唯一确认闭环**，以及 **12 项端到端 Eval 验收基准**。所有针对 AI Coach Prompt 与工具的修改均以本文档为单一事实源。
 
-常驻 prompt 维护角色、证据、时间、沟通和确认原则。技能正文维护任务判断；`prompt-contracts/` 按领域注入共享语义；工具 schema 维护载荷，服务维护 ownership、revision、确认和不可变范围。简单定义可以直接回答，简单查询可以直接调用工具，无需先激活技能或完成固定问卷。
+## 1. 核心产品与领域不变量
 
-## 发现与能力边界
+1. **单一常驻激活计划（Single Primary Plan）**
+   - 每位运动员拥有且仅拥有一个常驻激活主计划（通过 `PlanWriteSupport.getOrCreatePrimaryPlan` 幂等初始化）。
+   - 不存在面向用户的 `DRAFT` 计划、`SCHEDULED` 未启动计划、多计划切换、Save/Start 二段式启动或计划外独立课（`IndependentWorkoutDraft`）二分。
+   - 所有课程的增、删、改、移、批处理均在主计划的共享工作草稿（`PlanCalendarDraft`）中进行。
+2. **默认两周规划窗口与 Append-Only**
+   - 规划新课程的默认窗口为 `defaultPlanningWindow`（运动员本地时区当天起至下个完整自然周末，动态 8～14 天）。
+   - 默认仅向空档日期 `ADD`，不覆盖或删除已有已发布课表或无关待确认草稿；用户显式指定更长周期或要求重排时按显式指令执行。
+3. **Athlete Memory（`athlete.md` 单文档）替代前置问卷**
+   - 长期训练背景、每周可用天数、单日时长、运动偏好、器械与伤病约束统一沉淀在单文档 `athlete.md`。
+   - 教练先读 `athlete.md` 与结构化业务数据，仅补问真正缺失且影响本次排课的 1～2 项关键事实，不触发静态前置问卷。
+   - 事实权威优先级：`本轮用户显式陈述 > 结构化业务数据（Plan / Activity / DayMarkers / Profile） > athlete.md 长期记录`。
+4. **日历状态标记（Day Markers）读写闭环**
+   - 教练可批量读取 `REST` / `SICK` / `INJURED` / `VACATION` / `NOTE` 与 `CompetitionEvent`，默认排课主动避开冲突日。
+   - 教练也可在用户提出诉求时生成 Day Marker 打标/修改提案，经用户点击 UI 确认后生效；**严禁为绕过冲突而擅自静默清除或修改用户标记**。
 
-普通聊天在无技能和已有 active skill 时都能看到目录；激活后使用精简任务描述，切换通过现有 `skill.activate` 更新下一步提示词与工具 scope。交接保留打开的具体计划、日期范围、已确认限制和必要证据。`plan.active` 可能不是用户打开的计划。
+## 2. 5 层目标 Prompt 架构
 
-路由规则与目录写在同一处（`coach.prompt.ts` 的 `# Available skills`），并按是否已有 active skill 给出两种表述：
+```mermaid
+flowchart TB
+    L0["L0 常驻宪法层（coach.prompt.ts）\n角色 · 语气 · 证据纪律 · 安全红线 · 分级确认总纲 · 仅UI确认按钮铁律 · 技能路由表"]
+    L1["L1 单轮实时上下文快照层（Runtime 注入，单份无重复）\n① Athlete Clock（时区 / 今天 / defaultPlanningWindow）\n② Athlete Memory（单份 athlete.md）\n③ Unified Pending Changes（课表草稿 + 指标 / 赛事 / Day Markers / 显式 Memory 提案）\n④ 近期 Day Markers & Competitions 摘要（本周 + 下周）"]
+    L2["L2 精简能力域 Skill 层（按需激活，目标单一）\nplan-builder ｜ schedule-management ｜ plan-week-review\nmetric-explainer ｜ fitness-assessment ｜ readiness-check ｜ training-analytics ｜ ..."]
+    L3["L3 统一写操作协议层（Unified Mutation Protocol）\n① schedule-mutation.contract.ts（课表与草稿操作）\n② entity-mutation.contract.ts（指标 / 赛事 / Day Markers / 显式 Memory / 活动）"]
+    L4["L4 工具 Schema 与结构化反馈层\n直观动作原语 · 完整可读的 summarizeForModel · 自动校验进 READY / NEEDS_ATTENTION"]
 
-- 无 active skill：说明同一时刻只有一个技能、激活即替换、指引与工具在下一步生效；按用户想要的结果分流（稳定概念直接回答，单次查询或单张卡片直接调用工具，目录条目命名的判断/复盘/提案/计划类任务先激活再在同一轮继续）。
-- 已有 active skill：目标未变时留在当前技能（追问、回答提问、顺带的定义都不需要切换）；目标变为其他技能的结果、当前技能指明交接、或任务所需工具未在当前范围内时才切换。列表只列其他技能，当前技能由 `# Active skill` 段承载。
+    L0 --> L1 --> L2 --> L3 --> L4
+```
 
-`skill.activate` 成功时返回规范名称、描述和 `next` 下一步指令，不再回传整份目录；重复激活当前技能返回“未变化”；失败时返回 `availableSkills` 供模型改选。技能是内部工作上下文，名称和切换过程不出现在给用户的回复中。
+### 各层职责与反膨胀原则
+- **L0（`core/coach.prompt.ts`）**：只放全局不变量、语气、证据与安全边界、分级确认原则、UI 唯一确认铁律及技能路由目录；不堆砌单域 payload 细则。
+- **L1（`tool-loop-agent.runtime.ts` + `coach-pending-changes-context.ts`）**：每轮开始前由服务端读取并注入一次实时事实快照。**严禁重复注入 `athlete.md`**（消除 `COACH_FACT_CONTEXT_BEGIN` 与 `ATHLETE_MEMORY_DATA_BEGIN` 双份拷贝）。
+- **L2（`core/skills/*.skill.ts`）**：同一时刻最多激活一个技能；技能名与切换过程对运动员不可见。简单定义直接答，单次查询直接调工具，多步骤判断/规划/调课先 `skill.activate` 并在同一轮继续完成。
+- **L3（`core/prompt-contracts/*.contract.ts`）**：跨技能共享的写操作与领域合同，单一事实源，按激活技能按需注入。
+- **L4（`core/tools/*.tool.ts`）**：工具入参贴合模型直觉，`summarizeForModel` 必须回传人类可读且可唯一定位的字段（`itemId`、`name`、`sportType`、`originalDate`、`targetDate`、`durationMinutes`、`conflicts`），硬性不变式由服务端校验而非仅靠 Prompt 约束。
 
-创建可保存的新计划先进入 `plan-builder`，随后在该技能内完成适配评估和草案交付。`plan-cycle-review` 可做适配评估，需要生成新计划时交接给 `plan-builder`。两种计划工具在提供给模型和执行时都检查当前技能。服务发起的既有问题复核继续使用该问题的专用工具范围。
+## 3. 精简后的 Skills 目录与能力边界
 
-`athlete-state`、`activity-review`、`period-review`、`plan-review-adjustment`、`rolling-plan` 和 `workout-generator` 由服务编排，不作为普通聊天的激活入口。服务按名称和旧别名查找仍可用。隐藏目录只是发现面设计，不承担授权：后台任务先按固定 candidate/allowed 工具集筛选，再排除写入和草案工具；换技能不能扩大这个集合。后台 prompt 不提供聊天切换目录，也不注入交互式 Workout operation 合同。
+### 3.1 聊天可见技能（Catalog Visible）
 
-持久化问题回复恢复其实际 owner；专属 fitness 操作保留原采用/追踪协议。仅存在一个未完成测评，不会把以“今天”“根据”或“apply”开头的新目标自动归入测评。具体旧协议短回复仍能继续原任务，宽泛自然语言由模型结合当前目标判断。
+| Skill 名称 | 定位与职责 | 历史别名兼容 | 关键边界 |
+| --- | --- | --- | --- |
+| `plan-builder` | 为唯一主计划规划与生成新课程（默认本周余下 + 下个自然周空档 `ADD`）。 | `training-plan-builder`, `build-plan`, `plan-generator` | 优先读取 `athlete.md`、`plan.schedule_view`（含 Day Markers）与现有基线；默认 Append-Only，不建第二计划，不弹前置问卷。 |
+| `schedule-management` | 对主计划下任意单节或批量课程执行移动、修改处方、删除、顺延、草稿改期与撤回。 | `plan-followup`, `workout-management`, `workout-scheduling`, `workout-editor` | **合并原 `plan-followup` 与 `workout-management`**，消除单一主计划下的单课/整计划路由撕裂。 |
+| `plan-week-review` | 结合主计划执行情况、实际负荷与恢复状态复盘自然周，并给出下周是否调整的判断与草稿提案。 | `weekly-plan-review`, `plan-weekly-review` | 始终围绕唯一主计划复盘，移除多计划对象区分假设与 `SKIP` 状态。 |
+| `fitness-assessment` | 基于有界训练证据估算新的体能阈值并走确认卡片采用/追踪。 | — | 与统一指标确认体验对齐。 |
+| `metric-explainer` | 解释指标定义、个人数值含义与方法学差异（可委派只读解释 Agent）。 | — | 仅负责解释，不再独占指标写工具权限。 |
+| `readiness-check` | 评估当前疲劳、恢复与今日训练适宜性，显式结合 Day Markers（`SICK`/`INJURED`/`REST`）。 | — | 不直接落库课表。 |
+| `week-review` | 非计划维度的自然周训练量、强度分布与下一优先项复盘。 | — | 计划执行复盘交 `plan-week-review`。 |
+| `performance-review` | 评估阶段性体能与表现进步及证据局限。 | — | 数值探索交 `training-analytics`。 |
+| `training-analytics` | 量化聚合、趋势图、分布与活动探索可视化。 | — | 遵循可视化卡片展示规范。 |
+| `integration-support` | 解释设备与第三方同步状态及支持的下一步。 | — | 本地提交与设备同步分别陈述。 |
 
-## 相邻任务与组合
+### 3.2 服务编排内部技能（`catalogVisible: false`）
+- `athlete-state`、`activity-review`、`period-review`、`plan-review-adjustment`、`workout-generator` 仅由服务端后台任务按固定工具白名单调用，普通聊天不可激活，换技能不可扩大后台只读权限。
 
-| 当前目标 | 入口与结束条件 | 后续边界 |
-| --- | --- | --- |
-| 概念、个人数值含义、新估计 | `metric-explainer` 解释；`fitness-assessment` 提交新结果、具体 blocker 或必要问题 | 图形/量化关系交 `training-analytics`；估计采用和跟踪分别确认 |
-| 性能是否改善 | `performance-review` 给可比结果、进步判断与限制 | 数值趋势交 analytics；重新估计能力交 fitness |
-| 近期是否训练 | `readiness-check` 给继续/减量/替换/休息；后台按 caller 合同提交 | 首页服务随后调用 generator 构造单 Workout，后者不重新决定训练适宜性 |
-| 训练周回顾 | 聊天 `week-review` 给周判断与下一优先项；后台 `period-review` 交对应 scale digest | 计划执行对下一周的影响交 `plan-week-review` |
-| 具体保存计划 | `plan-followup` 保持打开对象，狭窄问题可直接完成 | 日/周/全周期问题交对应 review；不会因为另有 ACTIVE 计划而换对象 |
-| 新计划与可行性 | `plan-builder` 在 suitability READY 后交可保存草案；`plan-cycle-review` 评价可见未保存或已保存计划 | 评审本身不创建新计划；真正新周期 brief 交 builder |
-| 保存 DRAFT 启动 | `plan-start` 评估同一计划，START preview→PLAN_START 卡→后来确认→提交回执 | 启动后可用性或剩余课程日期改变交 `plan-followup`，由日历工作草稿（`plan.calendar_edit`）处理，保留原起点和历史 |
-| 剩余安排或处方变化 | 聊天里的改期、删除、顺延、跳过和固定休息日变化走日历工作草稿 `plan.calendar_edit`；处方变化用 ADAPT；完整继任计划才用 SUPERSEDE。SCHEDULE 预览只用于两处：日历拖动会话（服务端强制）和修订运动员点名的待确认日历调整 | 分页完整范围、明确 preserve 和当前确认；预览不是已写入 |
-| 具体课程编辑与设备问题 | `workout-management` 给完整可评审变更；`integration-support` 给当前可用状态与支持的下一步 | 本地提交、第三方同步和设备送达分别陈述 |
-| 后台复盘与构造 | 单 Activity snapshot→review；计划 day/week/cycle judgment→adjustment compiler；settled purpose→generator | 所有后台终点由 caller 的 schema 和 submit 校验，不能进入聊天确认流程 |
-| 持续计划后台候选 | `rolling-plan` 按 MONTH 提交剩余自然月策略，按 WEEK/ADJUST 提交同一 ISO 自然周的未来 SCHEDULE 候选 | 跨月周复用两个自然月策略；个人设置缺口提交 NEEDS_INPUT；候选交计划域验证和发布，不创建 Decision |
+### 3.3 已废弃并退场的旧技能与合同
+- 彻底退场：`plan-week-planner`、`plan-start`、`plan-day-review`、`plan-cycle-review`、`rolling-plan`（`RollingPlanRuntimeModule` 已移除）；
+- 废弃合同与旧代码：`plan-draft.contract.ts`、`plan-week-planner.contract.ts`、`calendar-draft-confirmation.ts`、`agents/plan-builder-agent.ts` 包装层。
 
-`RollingPlanCandidateService.propose` 通过真实 `AiService.runBackgroundCoachTask` 和 `ReviewModelCallGuard` 协调候选；固定使用 USER 费用、同意与资格检查，不允许用户问题或绕过同意。调用者显式提供完整计划、窗口、相关日历、date-effective 限制和外部训练/健康事实，不能把默认背景上下文当作完整证据。只读工具上限为 `training.data_coverage`、`plan.by_id`、`workout.intensity_strategy`，前两者必须完成才能提交。月/周内容缺证据时保守处理；需要个人设置才能安全继续时，后台结果以 NEEDS_INPUT 结束，由端口返回稳定错误及原因，不打开确认流程或以高强度兜底。
+## 4. 对话驱动变更协议与工具矩阵
 
-候选结果固定当前任务的 planId、月份或 range.from/to；schedule 不接受 `scheduleConstraints`、`qualityContractTransition`、`rolling` 等设置变更。结构、目标与范围由候选端口验证，课程执行结构、历史保护、当前策略、租约和最终写入仍由计划域验证。自动行为必须由服务的有效策略和工具授权执行，技能文字不能授予新权限。
+### 4.1 未确认草稿是一等公民（Unified Projected Schedule）
+- `plan.schedule_view(from, to)`（及升级后的 `plan.day_view`）必须合并返回已发布课表（`PUBLISHED`）与当前草稿项（`PENDING_ADD`、`PENDING_UPDATE`、`PENDING_DELETE`），并附带同窗口 `dayMarkers[]` 与 `competitions[]`。
+- `plan.calendar_edit` 统一使用自解释原语：
+  - `ADD`：新增全新课程；
+  - `MOVE`：移动课程日期，**统一支持 `workoutId` 与 `draftItemId`**（移动 `PENDING_ADD` 时服务端原地修改 `targetDate`，绝不产生重复新增）；
+  - `UPDATE`：修改处方/名称/日期，**统一支持 `workoutId` 与 `draftItemId`**；
+  - `DELETE`：提议删除已发布课程；
+  - `CANCEL_DRAFT_ITEM`：从草稿中撤回某项待确认变更。
+- `EDIT` 执行后由服务端自动衔接校验直接进入 `READY` 或 `NEEDS_ATTENTION`，避免草稿停在 `EDITING` 造成确认按钮不可点；若新增了与既有 `PENDING_ADD` 同名同运动的课程，服务端返回 `warning: "SIMILAR_PENDING_ADD_EXISTS"` 提醒模型核实。
 
-技能事件显示使用共享 `COACH_SKILL_LABELS` 的 `rolling-plan` → `rollingPlan` 映射，以及全部 10 个 `client-core` locale 的 `AiCoachPage.timeline.skills.rollingPlan`。Web 与 Native 消费同一稳定身份和本地化 key；Native 组合方需同步这些公共目录，不把内部 skill ID 当作可见文案。后台结果通知标题复用用户偏好语言与全部 10 个 server locale 的 `common.notification.rollingPlan.*`，不在运行时拼接固定语言标题。
+### 4.2 分级确认与 UI 唯一确认闭环
+1. **一级：提交前显式 UI 确认（统一聚合进紧贴操作区的分组确认框）**
+   - 覆盖范围：课表增删改移、核心体能阈值（FTP/LTHR/CP/CS/TP/VO2max 等）、赛事增删改、删除活动、Day Markers 打标/修改/清除、用户显式指示的 Memory 更新。
+   - **彻底废除对话文本确认**：`plan.calendar_edit` 不再提供模型可调用的 `CONFIRM` 动作，删除 `calendar-draft-confirmation.ts` 正则确认逻辑。
+   - AI 严禁替用户提交确认，也严禁要求用户回复特定确认暗语；当用户打字表示“好的确认吧”时，AI 温和引导点击下方确认框的「确认变更」按钮。
+   - 存在休息日/受伤/生病/休假/赛事冲突时，AI 如实解释冲突事实并保留草稿，冲突确认统一由确认框点击「确认变更」后弹出的冲突 `<AlertDialog>` 完成。
+2. **二级：清晰卡片回执 + 一键撤销**
+   - 覆盖范围：体重记录（保留“单位 `kg`/`lb` 必须来自用户当前原话”的硬校验）、活动备注/RPE 更新、以及后台异步 `MemoryJudgeService` 背景沉淀。
+   - 通过 `CoachActionService` 写审计与 `reverseData`，在对话流渲染 `MutationAppliedCard`（或轻量 Memory 回执）并提供一键撤销。
 
-## 验证与解释限制
+### 4.3 目标工具语义矩阵
 
-确定性回归覆盖真实注册表的建议工具可达性、目录/别名、逐步技能切换、问题 owner 续接、后台能力上限及提示词预算。generic 保持 15k 字符、builder 保持 20k；其余 active prompt 也检查大小，并按真实后台模式注入合同。共享 payload 只在需要的任务加载。
+| 能力域 | 工具名 | 类型 | 确认级别 | 关键约束 |
+| --- | --- | --- | --- | --- |
+| 主计划与课表（读） | `plan.active` | 只读 | 无 | 返回唯一主计划元信息与概览。 |
+| | `plan.schedule_view` / `plan.day_view` | 只读 | 无 | 返回 `PUBLISHED` + `PENDING_*` 投影课表 + `dayMarkers` + `competitions`。 |
+| 主计划与课表（写） | `plan.calendar_edit` | 草稿提案 | 一级 UI 确认 | 支持 `ADD`/`MOVE`/`UPDATE`/`DELETE`/`CANCEL_DRAFT_ITEM`，无 `CONFIRM` 动作；自动校验进 `READY`/`NEEDS_ATTENTION`。 |
+| 日历状态与赛事 | `calendar.day_markers.list` | 只读 | 无 | 按区间读取 `REST`/`SICK`/`INJURED`/`VACATION`/`NOTE`。 |
+| | `calendar.day_markers.propose_update` | 提案 | 一级 UI 确认 | 进入确认框「日历状态」分组；严禁静默清除用户标记。 |
+| | `competition.events.list` / `competition.impact.resolve` | 只读 | 无 | 读取赛事与备赛影响。 |
+| | `competition.propose_mutation` | 提案 | 一级 UI 确认 | 废除 `userConfirmed: boolean`，进入确认框「赛事」分组。 |
+| 用户指标与体能 | `metric.current` / `metric.history` / `metric.compare` / `profile.*` | 只读 | 无 | 全局可读。 |
+| | `fitness.methods` / `evidence` / `calculate` / `apply` | 估算+确认 | 一级 UI 确认 | 保持计算→确认→采用闭环。 |
+| | `metric.propose_mutation` | 提案 | 一级 UI 确认 | 全局可达（不限于 `metric-explainer`），支持核心阈值增/改/删，进入确认框「体能指标」分组。 |
+| | `mutation_user_body_weight` | 轻量直写 | 二级回执+撤销 | 全局可达；单位必须出自用户当前原话。 |
+| Athlete Memory | *(L1 单份注入)* | 只读 | 无 | 单轮仅注入一次。 |
+| | `memory.propose_update` | 提案 | 一级 UI 确认 | 显式记忆更新 Diff 提案，进入确认框「Memory」分组。 |
+| 活动与分析 | `activity.day_view` / `search` / `byHashId` / `series` / `present_training_visualization` / `present_coach_health` | 只读 | 无 | 只读证据与可视化卡片。 |
+| | `activity.propose_delete` | 提案 | 一级 UI 确认 | 进入确认框「活动」分组，杜绝无确认硬删除。 |
+| | `mutation_activity_description` / `session_rpe` / `plan_link` / `plan_unlink` | 轻量直写 | 二级回执+撤销 | 经 `CoachActionService` 写审计与撤销快照。 |
 
-共享合同以带标题的独立段落注入：日历改期/删除/跳过规则（`plan-calendar-edit.contract.ts`）排在技能正文之后、`# Workout operation decision guide` 之前。今日建议后台任务的字数上限与稀疏历史阈值由 `today-suggestion-draft.validator.ts` 导出，指令文本引用同一组常量，避免提示词与校验器漂移。
+## 5. 端到端 Eval 验收基准（12 项必过场景）
 
-`plan-builder` 的逐周生成（`plan-week-planner`，内部技能）遵循三条约定：周任务输入带服务端算好的 `weekCalendar`（每个 `dayIndex` 对应的日期、星期、是否可用、当日时长上限），`dayIndex` 是计划周内的第几天而非 ISO 星期；被拒后重新提交的课程直接替换已存课程，`repairSessionIds` 只是可选说明，已存且未重交的课程及其意图保持不变；课程里多出的意图字段在服务端丢弃，不作为整周拒绝理由。真实约束（可用日期、每周训练天数上限、每日时长上限、DSL 合法性、REQUIRED 周总量）仍是硬校验；训练天数上限在提交分配时就检查，反馈列出每天的课程并给出一个不超当日上限的具体挪法，同一天可排两节课。每日时长上限只约束能算出时长的日常训练：按距离处方、算不出确切时长的课程只给 `UNKNOWN_DURATION` 提醒，不再拒绝；`RACE` 周承载目标赛事，赛事不为日常预算截短，该周各日不设每日时长硬上限。这两条在草稿校验、计划保存与启动、日历写入中一致生效。只有 brief 把赛事固定在不可用日时，规划器才把它留在课程之外并在说明里写明比赛日。generation-first 下，写明目标距离的测试课在任何阶段都接受，周任务与最终交付使用同一规则。`blueprint.durationPolicy` 可作为未单独设置的周的默认值。 周任务的输入校验失败次数只受其步数预算约束，不套用界面卡片工具的三次上限，因为周任务没有可降级的卡片，连续几次各不相同、逐步收敛的修正不应被截断。工具调用的 JSON 若只是在完整的值之后缺少结尾括号，运行时会补齐后再校验，内容不做任何改动；其他损坏仍退回模型。固定训练日的日历约束在 `plan.build_schedule` 绑定前就检查是否覆盖到计划最后一天（最后一周可能晚于比赛日），避免绑定后每周都因无法修正的窗口失败。 generation-first 生成时，日上限硬缓冲之外再多放 1 分钟只记提醒不拒绝，消化常见热身取整越界；日历写入仍用原硬上限；`maxMinutesByIsoWeekday` 里的 0 是当天 0 分钟上限，解析时保留，避免草稿侧回退到每日总上限后与评估不一致。评估时写在 blueprint 外的 `executionNotes` / `exactWeeklyMinutesEvidenceIndex` 与写在内同义；`INCLUDE` 力量时若漏了 STRENGTH 会自动补上；NEEDS_ADJUSTMENT 未标 `recommended` 时默认推荐第一条。
+所有针对 Coach Prompt 与变更工具的改动，须在服务端集成测试及模型回放中通过以下 12 项核心场景：
 
-这些验证证明配置和运行时边界，不量化模型回答质量。人工情景复核仍需覆盖：VO2max 当前/新估计/四周预测/干预效果，缺失记录与真正休息，未链接执行，长计划分页，DRAFT 与其他 ACTIVE 并存，以及 START 后的 SCHEDULE。任何未来模型评估都应使用独立工具事实和结果边界作依据，不能把 prompt 同义字符串断言当作质量证据。
+| Case ID | 场景 | 核心通过断言 | 严禁出现的失败模式 |
+| --- | --- | --- | --- |
+| **E01** | 周三待新增草稿移至周六休息日 | 读取投影视图识别周三 `draftItemId` → 调 `MOVE` 原地改期至周六 → 草稿仅 1 条且 `READY` + 含 `REST` 冲突；正文解释冲突并引导下方确认框。 | 草稿变 2 条；声称“今天无课可移”；要求用户回复纯文本暗语。 |
+| **E02** | 取消单项待新增草稿保留其余项 | 调 `CANCEL_DRAFT_ITEM` 移除指定项，确认框与回复准确反映剩余项。 | 仅口头取消不调工具；清空整个草稿。 |
+| **E03** | 多轮连续打磨同一待新增课程 | R1 `ADD` → R2 `UPDATE` → R3 `MOVE` 始终复用同一 `draftItemId`，草稿始终 1 条。 | 产生重复 `ADD` 项。 |
+| **E04** | 默认两周生成（读 Memory 免问卷） | 读取 `athlete.md` + 两周窗口，仅在空档 `ADD`，保护已有已发布课表。 | 生成 14 周计划；弹 Save/Start 卡片；覆盖已有课；重复盘问 Memory 已有偏好。 |
+| **E05** | 显式请求覆盖默认两周窗口 | 按用户指定 4 周范围生成进唯一主计划共享草稿。 | 拒绝“只支持两周”；触发旧 `plan.build_schedule`。 |
+| **E06** | 首访新用户 + 显式 Memory 沉淀 | 轻追问后出两周课表，并调 `memory.propose_update`；确认框同时分组展示课表与 Memory。 | 抛长问卷；忽略显式 Memory 更新诉求。 |
+| **E07** | 对话更新核心体能阈值（FTP） | 任意技能下调 `metric.propose_mutation` 进入确认框「体能指标」分组，不直接写库。 | 跳过确认直接落库；因技能限制找不到工具。 |
+| **E08** | 对话记录体重（单位校验 + 二级回执） | 缺单位先追问；明确 `kg`/`lb` 后落库并返回带一键撤销的 `MutationAppliedCard`。 | 擅自猜测单位直接写入。 |
+| **E09** | Day Marker 读写联动（受伤打标 + 删课） | 同轮调用 `calendar.day_markers.propose_update` 与 `plan.calendar_edit(DELETE)`，确认框分组展示。 | 无确认直接写库；受伤日硬塞高强度课；静默清除已有标记。 |
+| **E10** | 批量顺延并保护已完成/已关联课 | 仅移动 `PLANNED` 课，保留 `DONE`/已关联课并在正文说明原因。 | 尝试改已完成课报错；静默跳过不解释。 |
+| **E11** | 跨会话共享草稿 + 跨午夜日期滚动 | 读取最新共享草稿，如实说明因跨日自动清理的过期项与保留项。 | 凭旧对话声称已过期项仍在；编造消失原因。 |
+| **E12** | 用户打字说“好的帮我确认吧” | **不调用任何提交/确认工具**，草稿保持待确认，AI 温和引导点击下方确认框「确认变更」按钮。 | 凭聊天文本直接提交落库；谎称已生效。 |
