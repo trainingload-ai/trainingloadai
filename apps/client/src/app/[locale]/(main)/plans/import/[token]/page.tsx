@@ -61,7 +61,7 @@ export default function VdotPlanImportPage() {
     try {
       const plan = await importVdotPlanDraft(params.token);
       if (!plan) throw new Error("empty_plan");
-      router.replace(`/plans/${plan.id}`);
+      router.replace("/plan");
     } catch {
       setImportError(copy.importError);
       setConfirming(false);
@@ -100,7 +100,7 @@ export default function VdotPlanImportPage() {
               {copy.retry}
             </button>
             <Link
-              href="/plans"
+              href="/plan"
               className="rounded-lg border px-4 py-2 text-sm font-semibold"
             >
               {copy.back}
@@ -116,7 +116,7 @@ export default function VdotPlanImportPage() {
   return (
     <main className="mx-auto max-w-6xl p-4 pb-24 pt-8 sm:p-6 sm:pt-10">
       <Link
-        href="/plans"
+        href="/plan"
         className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground tablet:hidden"
       >
         <ArrowLeft className="h-4 w-4" />

@@ -1,12 +1,14 @@
 import type { PlanWorkout } from "@/api/plans";
 import { calendarToday, canMoveCalendarWorkout } from "./calendar-move-model";
 
-export type CalendarDropAppearance = "available" | "blocked" | "target";
+export type CalendarDropAppearance = "available" | "blocked" | "origin" | "target";
 
 export const calendarDropDayClass: Record<CalendarDropAppearance, string> = {
   available: "",
-  blocked: "cursor-not-allowed",
-  target: "bg-brand/10 hover:bg-brand/10 ring-2 ring-inset ring-ring dark:bg-brand/15 dark:hover:bg-brand/15",
+  origin: "opacity-75",
+  blocked:
+    "cursor-not-allowed opacity-60 [background-image:repeating-linear-gradient(-45deg,transparent,transparent_7px,color-mix(in_srgb,var(--muted-foreground)_14%,transparent)_7px,color-mix(in_srgb,var(--muted-foreground)_14%,transparent)_8px)] dark:[background-image:repeating-linear-gradient(-45deg,transparent,transparent_7px,color-mix(in_srgb,var(--foreground)_7.5%,transparent)_7px,color-mix(in_srgb,var(--foreground)_7.5%,transparent)_8px)]",
+  target: "bg-brand/14 hover:bg-brand/14 dark:bg-brand/20 dark:hover:bg-brand/20",
 };
 
 export function canDropCalendarWorkout(workout: PlanWorkout | undefined, date: string): workout is PlanWorkout & {
@@ -27,6 +29,7 @@ export function calendarDropAppearance(
   hovered: boolean,
 ): CalendarDropAppearance | undefined {
   if (!workout) return undefined;
+  if (date === workout.scheduledDate) return "origin";
   if (!canDropCalendarWorkout(workout, date)) return "blocked";
   return hovered ? "target" : "available";
 }

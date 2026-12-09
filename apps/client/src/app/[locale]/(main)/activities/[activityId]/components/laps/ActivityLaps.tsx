@@ -13,6 +13,9 @@ import {
 } from "@/components/ui/table";
 import { cn, formatBySettings } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
+import { useStore } from "@/lib/store";
+import { formatSwimPace } from "@/lib/swim-metrics";
 import { round } from "lodash";
 import { useTranslations } from "next-intl";
 
@@ -136,6 +139,7 @@ const metricCell = (value: number | undefined, metric: FormattableMetric) =>
 
 export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
   const t = useTranslations("ActivityLaps");
+  const { systemUnit } = useStore();
   const groupLabel = (group: LapColumnGroup) => t(`groups.${group}`);
   if (!laps.length) {
     return (
@@ -148,6 +152,13 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
   }
 
   const isRun = sportType === "RUN";
+  const isSwim = sportType === "SWIM";
+  const formatLapSpeed = (speed: number | undefined) => {
+    if (isSwim) return formatSwimPace(speed) ?? "—";
+    if (!positive(speed)) return "—";
+    const metric = isRun ? "pace" : "speed";
+    return `${formatValue(speed!, metric, systemUnit)} ${getUnit(metric, systemUnit)}`;
+  };
   const sortedLaps = [...laps].sort((a, b) => (a.index || 0) - (b.index || 0));
   let currentCumulative = 0;
   const lapsWithDerivedData: DerivedLap[] = sortedLaps.map((lap) => {
@@ -231,9 +242,9 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
             id: "distance",
             label: t("columns.distance"),
             renderLap: (lap: DerivedLap) =>
-              formatBySettings(lap.distance || 0, "distance"),
+              isSwim ? `${round(lap.distance || 0)} m` : formatBySettings(lap.distance || 0, "distance"),
             renderSummary: (value: LapSummary) =>
-              formatBySettings(value.distance, "distance"),
+              isSwim ? `${round(value.distance)} m` : formatBySettings(value.distance, "distance"),
           },
         ]
       : []),
@@ -248,11 +259,11 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
       ? [
           {
             id: "speed",
-            label: isRun ? t("columns.pace") : t("columns.speed"),
+            label: isSwim ? `${t("columns.pace")} (min/100m)` : isRun ? t("columns.pace") : t("columns.speed"),
             renderLap: (lap: DerivedLap) =>
-              formatBySettings(lap.avgSpeed || 0, "speed"),
+              formatLapSpeed(lap.avgSpeed),
             renderSummary: (value: LapSummary) =>
-              formatBySettings(value.avgSpeed, "speed"),
+              formatLapSpeed(value.avgSpeed),
           },
           ...(isRun
             ? [

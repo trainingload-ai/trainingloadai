@@ -93,7 +93,10 @@ type PlanMutationBroadcastMessage = {
 };
 
 function broadcastPlanMutation(planId?: string) {
-  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
+  if (
+    typeof window === "undefined" ||
+    typeof BroadcastChannel === "undefined"
+  ) {
     return;
   }
   try {
@@ -110,7 +113,10 @@ function broadcastPlanMutation(planId?: string) {
 }
 
 export function subscribePlanMutationBroadcast(qc: QueryClient): () => void {
-  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
+  if (
+    typeof window === "undefined" ||
+    typeof BroadcastChannel === "undefined"
+  ) {
     return () => {};
   }
   try {
@@ -159,6 +165,8 @@ export async function invalidateAfterPlanMutation(
     qc.invalidateQueries({ queryKey: ["personal-connection"] }),
     qc.invalidateQueries({ queryKey: ["account-external-provider"] }),
     qc.invalidateQueries({ queryKey: queryKeys.ai.pendingDecisions() }),
+    qc.invalidateQueries({ queryKey: ["coach-pending-course-changes"] }),
+    qc.invalidateQueries({ queryKey: ["independent-workout-drafts"] }),
     qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
     qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
     qc.invalidateQueries({ queryKey: queryKeys.plans.list() }),

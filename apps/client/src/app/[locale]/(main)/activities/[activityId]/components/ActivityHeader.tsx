@@ -60,8 +60,6 @@ import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { getActivitySportVisual } from "@shared/activity-visual";
 import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
-import { ActivityDetailPlanLinkControl } from "@/components/plan/activity-plan-link-control";
-import { getActivityDetailState } from "@shared/activity-detail";
 
 interface ActivityHeaderProps {
   activity: Activity;
@@ -352,10 +350,6 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {activity.hashId &&
-          getActivityDetailState(activity).canShowEnhancedDetail ? (
-            <ActivityDetailPlanLinkControl hashId={activity.hashId} readOnly={readOnly} />
-          ) : null}
           <ActivitySessionRpeControl activity={activity} readOnly={readOnly} />
         </div>
       </div>

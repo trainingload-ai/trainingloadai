@@ -349,7 +349,7 @@ export function MobileViewWorkoutContent({
             ) : !actions ? (
               <PlanWorkoutActivityLinkControl
                 workoutId={workout.id}
-                sportType={workout.sportType}
+                sportType={workout.structure?.kind === "STRENGTH" ? "STRENGTH" : workout.sportType}
                 scheduledDateKey={workout.scheduledDate?.slice(0, 10) ?? null}
                 links={workout.links}
                 mobileAction

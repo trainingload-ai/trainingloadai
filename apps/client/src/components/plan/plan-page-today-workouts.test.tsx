@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 import type { PlanWorkout, TrainingPlanDetail } from "@/api/plans";
 import PlanPage from "@/app/[locale]/(main)/plan/page";
 
+vi.mock("@/app/[locale]/(main)/plan/plan-toolbar-and-review", () => ({ PlanToolbarPortal: () => null, PlanReviewsPanel: () => null }));
+
 const fixture = vi.hoisted(() => ({ plan: null as TrainingPlanDetail | null }));
 
 vi.mock("next-intl", () => ({
@@ -29,6 +31,7 @@ vi.mock("next/dynamic", () => ({
       ) : null,
 }));
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/plan",
   Link: ({ href, children }: { href: string; children: ReactNode }) => (
     <a href={href}>{children}</a>
   ),
@@ -38,6 +41,9 @@ vi.mock("@/api/usePlans", () => ({
     isLoading: false,
     active: { plan: fixture.plan, currentWeekIndex: 1, currentDayIndex: 5 },
   }),
+}));
+vi.mock("@/api/use-plan-history", () => ({
+  usePlanHistory: (plan: TrainingPlanDetail | null) => ({ plan }),
 }));
 vi.mock("@/api/usePlanMutations", () => ({
   useCompletePlan: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -144,22 +150,29 @@ function todaySections() {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", class {
+    observe() {}
+    disconnect() {}
+  });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 4, 12));
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
 describe("plan page today's workouts", () => {
-  it("selects a calendar day and shows all its sessions without changing the desktop today list", () => {
+  it("selects a calendar day and shows all its sessions without changing the desktop weekly list", () => {
     fixture.plan = plan([
       workout("Friday run", 1),
       workout("Saturday run", 1, { scheduledDate: "2026-12-05", dayOffset: 5, dayIndex: 6 }),
       workout("Saturday strength", 2, { scheduledDate: "2026-12-05", dayOffset: 5, dayIndex: 6, sportType: "STRENGTH" }),
     ]);
     render(<PlanPage />);
+    const desktop = screen.getByRole("main");
+    const desktopBefore = desktop.textContent;
     const week = within(screen.getByRole("region", { name: "weekSchedule.title" }));
     expect(week.getAllByRole("button")).toHaveLength(7);
     expect(week.getByRole("button", { name: /December 4/ })).toHaveAttribute("aria-pressed", "true");
@@ -169,7 +182,7 @@ describe("plan page today's workouts", () => {
     expect(selected.getAllByRole("listitem")).toHaveLength(2);
     expect(selected.getByRole("button", { name: "Saturday run" })).toBeInTheDocument();
     expect(selected.getByRole("button", { name: "Saturday strength" })).toBeInTheDocument();
-    expect(todaySections()[0].getByRole("button", { name: "Friday run" })).toBeInTheDocument();
+    expect(desktop.textContent).toBe(desktopBefore);
     fireEvent.click(week.getByRole("button", { name: /November 30/ }));
     expect(selected.queryByRole("list")).toBeNull();
     expect(selected.getByText("restDay")).toBeInTheDocument();
@@ -185,7 +198,7 @@ describe("plan page today's workouts", () => {
     expect(selected.queryByText("restDay")).toBeNull();
   });
 
-  it("shows every session in order on desktop and mobile when one is in progress", () => {
+  it("shows every mobile session in order when one is in progress", () => {
     fixture.plan = plan([
       workout("Core in progress", 4, {
         sportType: "STRENGTH",
@@ -203,7 +216,7 @@ describe("plan page today's workouts", () => {
     render(<PlanPage />);
 
     const sections = todaySections();
-    expect(sections).toHaveLength(2);
+    expect(sections).toHaveLength(1);
     for (const section of sections) {
       expect(section.getAllByRole("listitem")).toHaveLength(4);
       const names = section
@@ -218,7 +231,8 @@ describe("plan page today's workouts", () => {
       ]);
       expect(section.queryByRole("button", { name: "Tomorrow" })).toBeNull();
     }
-    fireEvent.click(screen.getByRole("button", { name: "Select week 2" }));
+    const weeks = screen.getByRole("navigation", { name: "weekNavigation" });
+    fireEvent.click(within(weeks).getAllByRole("button")[1]);
     for (const section of todaySections()) {
       expect(
         section.getByRole("button", { name: "Strength" }),
@@ -226,12 +240,12 @@ describe("plan page today's workouts", () => {
     }
   });
 
-  it("opens the workout selected from either today's list", () => {
+  it("opens the workout selected from the mobile today list", () => {
     fixture.plan = plan([
       workout("Run", 1),
       workout("Strength", 2, { sportType: "STRENGTH" }),
     ]);
-    for (let index = 0; index < 2; index++) {
+    for (let index = 0; index < 1; index++) {
       const view = render(<PlanPage />);
       fireEvent.click(
         todaySections()[index].getByRole("button", { name: "Strength" }),

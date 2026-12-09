@@ -19,7 +19,8 @@ vi.mock("@/lib/query-invalidation", () => ({invalidateAfterPlanMutation: vi.fn()
 vi.mock("@/api/usePlans", () => ({
   usePlanDetail: () => ({ data: undefined }),
 }));
-vi.mock("../calendar/components/use-calendar-working-draft", () => ({
+vi.mock("../calendar/components/use-calendar-working-draft", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../calendar/components/use-calendar-working-draft")>(),
   useCalendarWorkingDraftQuery: () => ({ data: null }),
   calendarWorkingDraftKey: (id: string) => ["calendar-working-draft",id],
 }));

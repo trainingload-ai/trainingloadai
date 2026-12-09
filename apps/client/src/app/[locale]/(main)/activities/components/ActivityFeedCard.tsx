@@ -183,7 +183,6 @@ export function ActivityFeedCard({
         durationSeconds={activity.duration ?? null}
         load={activity.load == null ? null : Math.round(activity.load)}
         loadLabel={t("common.load")}
-        note={activity.note}
         mapThumbnailDarkUrl={
           supportsDistance ? activity.mapThumbnailDarkUrl : null
         }

@@ -1,5 +1,9 @@
 "use client";
 
+import { calendarChangeLabel } from "./calendar-change-label";
+import { calendarProposalStyle } from "./calendar-proposal-appearance";
+import type { CalendarProposalMark } from "./calendar-move-model";
+
 import React from "react";
 import {
   Activity as ActivityIcon,
@@ -31,6 +35,18 @@ import {
   type ActivityTitleTranslator,
 } from "@/lib/activity-title";
 import { isGenericActivityClassification } from "@/lib/activity-presentation";
+
+import {
+  calendarActivityClassName,
+  calendarCompetitionClassName,
+  calendarWorkoutClassName,
+} from "./calendar-colors";
+
+import {
+  groupCalendarDaySessions,
+  primaryWorkoutActivity,
+} from "./calendar-workout-session";
+import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 
 type Translate = (key: string) => string;
 
@@ -93,19 +109,6 @@ function SportIcon({ visual }: { visual: ActivitySportVisual }) {
   );
 }
 
-function activityFallbackClass(visual: ActivitySportVisual) {
-  if (visual === "cycling") return "text-slate-500 dark:text-slate-300";
-  if (visual === "swim" || visual === "rowing")
-    return "text-cyan-700/60 dark:text-cyan-200/70";
-  if (visual === "strength" || visual === "hiit")
-    return "text-stone-500 dark:text-stone-300";
-  if (visual === "stretching" || visual === "yoga")
-    return "text-violet-700/55 dark:text-violet-200/70";
-  if (visual === "unknown" || visual === "other")
-    return "text-muted-foreground";
-  return "text-emerald-700/55 dark:text-emerald-200/70";
-}
-
 function ActivityThumbnail({ activity }: { activity: Activity }) {
   const definition = activity.subSportType ?? activity.sportDefinitionCode;
   const visual = getActivitySportVisual(activity.sportType, definition);
@@ -127,7 +130,7 @@ function ActivityThumbnail({ activity }: { activity: Activity }) {
         <span
           className={cn(
             "relative flex h-full w-full items-center justify-center overflow-hidden border border-zinc-200/80 bg-zinc-100/80 dark:border-white/[0.06] dark:bg-zinc-800/70",
-            activityFallbackClass(visual),
+            "text-palette-indigo-700 dark:text-palette-indigo-200",
           )}
         >
           <span className="absolute -right-5 -top-5 size-16 rounded-full border border-zinc-300/35 dark:border-white/[0.035]" />
@@ -166,19 +169,20 @@ const CompetitionCard = React.memo(function CompetitionCard({
       type="button"
       aria-label={event.title}
       onClick={() => onPress(event)}
-      className="tap-feedback w-full rounded-surface border border-violet-100/80 bg-violet-50/70 px-3 py-3 text-left transition-colors hover:bg-violet-100/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-violet-800/25 dark:bg-violet-950/20 dark:hover:bg-violet-900/25"
+      className={cn(
+        "tap-feedback w-full rounded-surface px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        calendarCompetitionClassName,
+      )}
     >
       <span
         className={cn(
-          "block text-sm font-semibold text-violet-900 dark:text-violet-100",
+          "block text-sm font-semibold",
           event.status === "CANCELLED" && "line-through opacity-60",
         )}
       >
         ⚑ {event.title}
       </span>
-      <span className="mt-1 block text-xs text-violet-700 dark:text-violet-300">
-        {meta}
-      </span>
+      <span className="mt-1 block text-xs opacity-80">{meta}</span>
     </button>
   );
 });
@@ -201,7 +205,10 @@ const SelectedActivityCard = React.memo(function SelectedActivityCard({
       type="button"
       aria-label={title}
       onClick={() => onPress(activity)}
-      className="tap-feedback w-full rounded-surface border border-sky-100/80 bg-sky-50/70 p-3 text-left transition-colors hover:bg-sky-100/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-sky-800/25 dark:bg-sky-950/20 dark:hover:bg-sky-900/25"
+      className={cn(
+        "tap-feedback w-full rounded-surface p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        calendarActivityClassName,
+      )}
     >
       <div className="flex items-center gap-3">
         <ActivityThumbnail activity={activity} />
@@ -242,9 +249,12 @@ const SheetActivityCard = React.memo(function SheetActivityCard({
       type="button"
       aria-label={title}
       onClick={() => onPress(activity)}
-      className="tap-feedback w-full rounded-surface border border-sky-100/80 bg-sky-50/70 p-3 text-left transition-colors hover:bg-sky-100/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-sky-800/25 dark:bg-sky-950/20 dark:hover:bg-sky-900/25"
+      className={cn(
+        "tap-feedback w-full rounded-surface p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        calendarActivityClassName,
+      )}
     >
-      <span className="block text-[11px] font-medium text-sky-700 dark:text-sky-300">
+      <span className="block text-[11px] font-medium text-muted-foreground">
         {t("MobileCalendarTimeline.completed")}
       </span>
       <span className="mt-1 block line-clamp-2 text-sm font-semibold text-foreground">
@@ -267,6 +277,7 @@ export const MobileCalendarDayContent = React.memo(
     variant = "selected",
     workoutContent,
     workouts,
+    proposalMarks,
   }: {
     activities: Activity[];
     events: CompetitionEvent[];
@@ -276,9 +287,15 @@ export const MobileCalendarDayContent = React.memo(
     variant?: "selected" | "sheet";
     workoutContent?: React.ReactNode;
     workouts: PlanWorkout[];
+    proposalMarks?: ReadonlyMap<string, CalendarProposalMark>;
   }) {
     const t = useTranslations();
+    const tMove = useTranslations("CalendarMove");
     const tActivityTitle = useTranslations("ActivityTitle");
+    const { sessions, standaloneActivities } = groupCalendarDaySessions(
+      workouts,
+      activities,
+    );
     const hasContent =
       activities.length > 0 || workouts.length > 0 || events.length > 0;
     const ActivityCard =
@@ -306,17 +323,42 @@ export const MobileCalendarDayContent = React.memo(
             t={t}
           />
         ))}
-        {workoutContent ?? workouts.map((workout) => (
-          <MobilePlanWorkoutRow
-            key={workout.id}
-            workout={workout}
-            emptyTitle={t("MobileCalendarTimeline.plannedWorkout")}
-            emptyDetail={t("MobileCalendarTimeline.restHint")}
-            onClick={onWorkoutPress}
-            showDateBlock={false}
-          />
-        ))}
-        {activities.map((activity) => (
+        {workoutContent ??
+          sessions.map(({ workout, activity }) => (
+            <MobilePlanWorkoutRow
+              key={workout.id}
+              workout={workout}
+              className={cn("border-0", calendarWorkoutClassName(workout))}
+              style={
+                proposalMarks?.has(workout.id)
+                  ? calendarProposalStyle(
+                      proposalMarks.get(workout.id)!,
+                      "card",
+                    )
+                  : undefined
+              }
+              emptyTitle={t("MobileCalendarTimeline.plannedWorkout")}
+              emptyDetail={t("MobileCalendarTimeline.restHint")}
+              onClick={onWorkoutPress}
+              showDateBlock={false}
+              statusLabelOverride={
+                proposalMarks?.has(workout.id)
+                  ? calendarChangeLabel(proposalMarks!.get(workout.id)!, tMove)
+                  : undefined
+              }
+              showMetrics={!primaryWorkoutActivity(workout)}
+              footerLeading={
+                primaryWorkoutActivity(workout) ? (
+                  <CalendarWorkoutComparison
+                    workout={workout}
+                    activity={activity}
+                    compact
+                  />
+                ) : undefined
+              }
+            />
+          ))}
+        {standaloneActivities.map((activity) => (
           <ActivityCard
             key={`${activity.id}-${activity.hashId ?? ""}`}
             activity={activity}

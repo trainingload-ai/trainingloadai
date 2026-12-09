@@ -12,6 +12,10 @@ import {
 import { COACH_ASSISTANT_PROSE_CLASS } from "./coach-assistant-prose";
 import { DesktopExternalLinkDialog } from "./desktop-external-link-dialog";
 
+import { createContext, useContext } from "react";
+
+export const CoachMarkdownSessionIdContext = createContext<string | null>(null);
+
 type CoachMarkdownProps = {
   children: string;
   className?: string;
@@ -26,9 +30,9 @@ export function CoachMarkdown({
   const t = useTranslations("AiCoachPage.externalLink");
   const sharedT = useTranslations("SharedUI");
   const { isDesktopSelfHost, desktop } = useRuntimeEnvironment();
-  const reviewSession = useSearchParams()
-    ?.get("sid")
-    ?.startsWith("review-digest-");
+  const contextSid = useContext(CoachMarkdownSessionIdContext);
+  const effectiveSid = contextSid ?? useSearchParams()?.get("sid") ?? "";
+  const reviewSession = effectiveSid.startsWith("review-digest-");
   const proseClass = cn(COACH_ASSISTANT_PROSE_CLASS, className);
   if (!streaming && reviewSession && hasReviewComparison(children)) {
     return (

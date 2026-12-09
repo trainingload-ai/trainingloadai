@@ -18,47 +18,24 @@ import {
   CheckCircle2,
   Layers3,
   MessageCircle,
-  MoreHorizontal,
   Mountain,
   Plus,
   Sparkles,
-  StopCircle,
   Target,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { getSportDisplayName, useSportCatalog } from "@/api/sports";
 import { useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { invalidateActivePlanAndPlanDetails } from "@/lib/query-invalidation";
-import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
 import { useActivePlan } from "@/api/usePlans";
-import { useCompletePlan } from "@/api/usePlanMutations";
+import { usePlanHistory } from "@/api/use-plan-history";
 import {
-  isWorkoutPlannedOrInProgress,
   type PlanWorkout,
   type TrainingPlanDetail,
 } from "@/api/plans";
 import type { SportType } from "@/api/activities";
 import type { ParsedPlan } from "@/api/workout";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { PlanWorkoutActivityLinkControl } from "@/components/plan/plan-workout-activity-link-control";
 import { PlanExecutionAdviceCard } from "@/components/plan/PlanExecutionAdviceCard";
@@ -68,12 +45,16 @@ import {
   planWorkoutRowSport,
 } from "@/components/plan/plan-workout-list-row";
 import { useLocale, useTranslations } from "next-intl";
-import { usePlanWorkoutActions } from "@/hooks/usePlanWorkoutActions";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { cn } from "@/lib/utils";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 import { PlanPageSkeleton } from "./plan-page-skeleton";
+import {
+  PlanReviewsPanel,
+  PlanToolbarPortal,
+  type PlanBottomTab,
+} from "./plan-toolbar-and-review";
 import { CompetitionPlanImpactCard } from "@/components/competition/competition-plan-impact-card";
 import { MobilePlanNavigation } from "@/components/mobile-app/components/MobilePlanNavigation";
 import {
@@ -83,18 +64,18 @@ import {
 import { getPlanFocusWorkouts } from "@/components/plan/mobile-plan-load-model";
 import { MobilePlanDetailSheet } from "@/components/plan/mobile-plan-detail";
 import { MobilePlanWeekStrip } from "@/components/plan/mobile-plan-week-strip";
-import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
+import { TrainingCompletionOverview } from "@/components/plan/training-completion-overview";
+import { TrainingWeekStrip } from "@/components/plan/training-week-strip";
+import { calendarWeekLabel } from "@/lib/calendar-week-label";
 import { summarizePlanCycleProgress } from "@/components/plan/plan-cycle-progress-model";
 import {
   buildWeekGroups,
   buildWorkoutListNotes,
   buildWorkoutListTitle,
-  canMutatePlanWorkoutSchedule,
   getPlanWorkoutDisplayKind,
   getPlanWorkoutMovedByLabel,
   getPlanWorkoutStatusLabel,
   getRollingPlanCurrentDate,
-  hasPrimaryActivityLink,
   type PlanWorkoutDisplayKind,
   type WeekGroup,
 } from "@/components/plan/detail/plan-detail-utils";
@@ -128,19 +109,6 @@ const PlanWeekLoadChart = dynamic(
   },
 );
 
-const PlanCycleProgressChart = dynamic(
-  () =>
-    import("@/components/plan/plan-cycle-progress-chart").then(
-      (module) => module.PlanCycleProgressChart,
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-56 animate-pulse bg-background/60" aria-hidden />
-    ),
-  },
-);
-
 type TranslateFn = ReturnType<typeof useTranslations>;
 
 function getWeekdayLabel(t: TranslateFn, dayIndex: number) {
@@ -152,11 +120,6 @@ function getWeekdayLabelFromDate(t: TranslateFn, date: dayjs.Dayjs) {
   const keys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
   return t(`weekday.${keys[date.day()]}`);
 }
-
-type PostponeAction =
-  | { type: "today" }
-  | { type: "single"; workout: DerivedWorkout }
-  | null;
 
 type DerivedWorkout = Omit<PlanWorkout, "planId"> & {
   planId: string;
@@ -181,6 +144,7 @@ function primaryActualLoadFromWorkout(workout: PlanWorkout): number {
 
 type WeekSummary = {
   week: number;
+  startDate: string | null;
   label?: string;
   workoutCount: number;
   completedCount: number;
@@ -371,6 +335,7 @@ function buildWeekSummaries(
   const weeks = rollingWeeks
     ? rollingWeeks.map(({ weekIndex, calendarRange, days }) => ({
         week: weekIndex,
+        startDate: calendarRange?.from ?? null,
         label: calendarRange
           ? `${dayjs(calendarRange.from).format("M/D")} – ${dayjs(calendarRange.through).format("M/D")}`
           : undefined,
@@ -382,7 +347,8 @@ function buildWeekSummaries(
         const week = index + 1;
         return {
           week,
-          label: undefined,
+          startDate: plan.startDate ? dayjs(plan.startDate).add(index * 7, "day").format("YYYY-MM-DD") : null,
+          label: plan.startDate ? `${dayjs(plan.startDate).add(index * 7, "day").format("M/D")} – ${dayjs(plan.startDate).add(index * 7 + 6, "day").format("M/D")}` : undefined,
           workouts: plan.workouts
             .filter((item) => getUiWeekDay(item, offsets).uiWeekIndex === week)
             .map((workout) => ({
@@ -393,7 +359,7 @@ function buildWeekSummaries(
         };
       });
 
-  return weeks.map(({ week, label, workouts }): WeekSummary => {
+  return weeks.map(({ week, startDate, label, workouts }): WeekSummary => {
     const state =
       week < currentWeekIndex
         ? "done"
@@ -408,6 +374,7 @@ function buildWeekSummaries(
 
     return {
       week,
+      startDate,
       label,
       workoutCount: workouts.length,
       completedCount: counts.completed,
@@ -581,7 +548,7 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
                 size="sm"
                 className="bg-background text-muted-foreground dark:bg-black/20"
               >
-                <Link href="/plans">
+                <Link href="/plans/templates">
                   <Layers3 className="h-4 w-4" />
                   {t("empty.viewHistory")}
                 </Link>
@@ -623,30 +590,34 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
           >
             <Panel className="">
               <SectionTitle title={t("empty.nextSteps.title")} />
-              <div className="space-y-3">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <PlanCreateLauncher mode="ai" className={emptyPlanActionClassName}>
-                    <EmptyPlanActionContent
-                      icon={Sparkles}
-                      title={t("empty.nextSteps.aiTitle")}
-                      description={t("empty.nextSteps.aiDescription")}
-                    />
-                  </PlanCreateLauncher>
-                  <Link href="/plans" className={emptyPlanActionClassName}>
-                    <EmptyPlanActionContent
-                      icon={Layers3}
-                      title={t("empty.nextSteps.historyTitle")}
-                      description={t("empty.nextSteps.historyDescription")}
-                    />
-                  </Link>
-                  <AccessGuardedLink href="/ai-coach" className={emptyPlanActionClassName}>
-                    <EmptyPlanActionContent
-                      icon={MessageCircle}
-                      title={t("empty.nextSteps.coachTitle")}
-                      description={t("empty.nextSteps.coachDescription")}
-                    />
-                  </AccessGuardedLink>
-                </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <PlanCreateLauncher
+                  mode="ai"
+                  className={emptyPlanActionClassName}
+                >
+                  <EmptyPlanActionContent
+                    icon={Sparkles}
+                    title={t("empty.nextSteps.aiTitle")}
+                    description={t("empty.nextSteps.aiDescription")}
+                  />
+                </PlanCreateLauncher>
+                <Link href="/plans/templates" className={emptyPlanActionClassName}>
+                  <EmptyPlanActionContent
+                    icon={Layers3}
+                    title={t("empty.nextSteps.historyTitle")}
+                    description={t("empty.nextSteps.historyDescription")}
+                  />
+                </Link>
+                <AccessGuardedLink
+                  href="/ai-coach"
+                  className={emptyPlanActionClassName}
+                >
+                  <EmptyPlanActionContent
+                    icon={MessageCircle}
+                    title={t("empty.nextSteps.coachTitle")}
+                    description={t("empty.nextSteps.coachDescription")}
+                  />
+                </AccessGuardedLink>
               </div>
             </Panel>
           </main>
@@ -656,65 +627,21 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
   );
 }
 
-/** 周期进度 */
-function WeekStrip({
-  weeks,
-  selectedWeek,
-  onSelectWeek,
-  t,
-}: {
-  weeks: WeekSummary[];
-  selectedWeek: number;
-  onSelectWeek: (week: number) => void;
-  t: TranslateFn;
-}) {
-  const currentWeek = weeks.find((week) => week.state === "current");
-  return (
-    <Panel>
-      <PlanCycleProgressChart
-        ariaLabel={t("weekStrip.title")}
-        currentKey={currentWeek ? String(currentWeek.week) : undefined}
-        currentPositionLabel={
-          currentWeek?.label
-            ? `${t("weekStrip.state.current")} · ${currentWeek.label}`
-            : undefined
-        }
-        selectedKey={String(selectedWeek)}
-        onPointSelect={(key) => onSelectWeek(Number(key))}
-        labels={{
-          completed: t("workout.status.done"),
-          missed: t("workout.status.overdue"),
-          skipped: t("workout.status.skipped"),
-          moved: t("workout.status.moved"),
-          pending: t("workout.status.planned"),
-        }}
-        data={weeks.map((week) => ({
-          key: String(week.week),
-          label: week.label ?? t("weekLoad.currentWeek", { week: week.week }),
-          selectionKey: String(week.week),
-          completed: week.completedCount || undefined,
-          missed: week.missedCount || undefined,
-          skipped: week.skippedCount || undefined,
-          moved: week.movedCount || undefined,
-          pending: week.pendingCount || undefined,
-        }))}
-      />
-    </Panel>
-  );
-}
-
 /** 本周负荷 */
 function WeekLoadMap({
   currentWeekIndex,
   days,
+  weekStartDate,
 }: {
   currentWeekIndex: number;
   days: DaySummary[];
+  weekStartDate?: string | null;
 }) {
   return (
     <Panel>
       <PlanWeekLoadChart
         week={currentWeekIndex}
+        weekLabel={weekStartDate ? calendarWeekLabel(weekStartDate) : undefined}
         plannedSessions={days.reduce((sum, day) => sum + day.workoutCount, 0)}
         data={days.map((day) => ({
           key: `${day.dayLabel} · ${day.dateLabel}`,
@@ -733,17 +660,13 @@ function WorkoutList({
   emptyLabel,
   t,
   onOpenWorkout,
-  onPostponeWorkout,
-  onSkipWorkout,
-  pendingWorkoutId,
+  hideTitle = false,
 }: {
   workouts: DerivedWorkout[];
   emptyLabel?: string;
   t: TranslateFn;
   onOpenWorkout: (workout: DerivedWorkout) => void;
-  onPostponeWorkout: (workout: DerivedWorkout) => Promise<void>;
-  onSkipWorkout: (workout: DerivedWorkout) => Promise<void>;
-  pendingWorkoutId: string | null;
+  hideTitle?: boolean;
 }) {
   const tSports = useTranslations("SportCatalog");
   const detailT = useTranslations("V2PlanDetailPage");
@@ -751,8 +674,8 @@ function WorkoutList({
   const tLoad = useTranslations("V2PlanDetailPage.mobile.loadChart");
   const { data: sportCatalog = [] } = useSportCatalog();
   return (
-    <Panel className="flex flex-col">
-      <SectionTitle title={t("workout.title")} />
+    <Panel className="flex flex-col gap-3">
+      {hideTitle ? null : <SectionTitle title={t("workout.title")} />}
       <div className="space-y-1.5">
         {workouts.length === 0 ? (
           <div className="rounded-surface border border-dashed border-border/70 bg-neutral-100 px-4 py-6 text-sm text-muted-foreground dark:bg-muted/45">
@@ -761,8 +684,6 @@ function WorkoutList({
         ) : (
           workouts.map((workout) => {
             const isStrength = resolveWorkoutSportLabelKind(workout) === "strength";
-            const canMutate = canMutatePlanWorkoutSchedule(workout);
-            const postponing = pendingWorkoutId === workout.id;
             const isGhost = workout.displayKind === "moved";
             const movedByLabel = getPlanWorkoutMovedByLabel(t, workout.movedBy);
             const title = buildWorkoutListTitle(detailT, workout);
@@ -830,38 +751,7 @@ function WorkoutList({
                     )}
                   </>
                 }
-                footerActions={
-                  <>
-                    {canMutate ? (
-                      <button
-                        type="button"
-                        disabled={postponing}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          void onPostponeWorkout(workout);
-                        }}
-                        className="pointer-events-auto rounded-compact bg-background/35 px-1.5 py-0.5 text-mobile-caption pc:text-[11px] text-muted-foreground/65 transition-colors hover:bg-background/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60 dark:bg-black/10 dark:hover:bg-muted/60"
-                      >
-                        {postponing
-                          ? t("actions.pending")
-                          : t("actions.postpone")}
-                      </button>
-                    ) : null}
-                    {canMutate ? (
-                      <button
-                        type="button"
-                        disabled={postponing}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          void onSkipWorkout(workout);
-                        }}
-                        className="pointer-events-auto rounded-compact bg-background/35 px-1.5 py-0.5 text-mobile-caption pc:text-[11px] text-destructive/55 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-60 dark:bg-black/10"
-                      >
-                        {t("actions.skip")}
-                      </button>
-                    ) : null}
-                  </>
-                }
+
               />
             );
           })
@@ -1113,32 +1003,21 @@ function MobileTodayWorkouts({
 export default function V2PlanPage() {
   const t = useTranslations("V2PlanPage");
   const rollingT = useTranslations("RollingPlan");
-  const tWorkoutDialog = useTranslations("ViewWorkoutDialog.mobile");
   const locale = useLocale();
   useSetPageTitle(t("header.title"));
-  const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
   const { active, isLoading } = useActivePlan(true);
-  const { mutateAsync: completeAsync, isPending: completing } =
-    useCompletePlan();
-  const queryClient = useQueryClient();
-  const {
-    pendingWorkoutId: postponingWorkoutId,
-    postponeWorkout: runPostponeWorkout,
-    skipWorkout: runSkipWorkout,
-  } = usePlanWorkoutActions();
-  const [postponingToday, setPostponingToday] = useState(false);
   const [selectedWorkout, setSelectedWorkout] = useState<DerivedWorkout | null>(
     null,
   );
-  const [postponeAction, setPostponeAction] = useState<PostponeAction>(null);
-  const [skipTarget, setSkipTarget] = useState<DerivedWorkout | null>(null);
   const [mobilePlanDetailOpen, setMobilePlanDetailOpen] = useState(false);
 
-  const plan = active?.plan ?? null;
-  const rolling = isRollingPlan(plan);
-  const todayKey = rolling && plan
-    ? getRollingPlanCurrentDate(plan)
+  const primaryPlan = active?.plan ?? null;
+  const rolling = isRollingPlan(primaryPlan);
+  const todayKey = rolling && primaryPlan
+    ? getRollingPlanCurrentDate(primaryPlan)
     : dayjs().format("YYYY-MM-DD");
+  const history = usePlanHistory(primaryPlan, todayKey);
+  const plan = history.plan;
   const rollingWeeks = useMemo(
     () => rolling && plan ? buildWeekGroups(t, plan) : null,
     [rolling, plan, t],
@@ -1168,6 +1047,7 @@ export default function V2PlanPage() {
       ? calendarIsoWeekday(todayKey)
       : active?.currentDayIndex ?? null;
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
+  const [bottomTab, setBottomTab] = useState<PlanBottomTab>("workouts");
 
   const weekSummaries = useMemo(
     () =>
@@ -1213,9 +1093,6 @@ export default function V2PlanPage() {
     () => currentWeekDays.flatMap((day) => day.workouts),
     [currentWeekDays],
   );
-  const currentWeekSummary = weekSummaries.find(({ week }) => week === currentWeekIndex);
-  const completedSessions = currentWeekSummary?.completedCount ?? 0;
-  const totalSessions = currentWeekSummary?.workoutCount ?? 0;
   const focusedWorkout = useMemo(
     () => (plan ? getPlanFocusWorkouts(plan, dayjs(todayKey).toDate()).currentWorkout : null),
     [plan, todayKey],
@@ -1280,125 +1157,6 @@ export default function V2PlanPage() {
     ? rollingT("notGenerated")
     : undefined;
 
-  const postponeTodayEligibleCount = useMemo(() => {
-    if (!plan) return 0;
-    return plan.workouts
-      .map((item) => toDerivedWorkout(t, plan, item, offsets, todayKey))
-      .filter(
-        (item) =>
-          item.isToday &&
-          isWorkoutPlannedOrInProgress(item.status) &&
-          !hasPrimaryActivityLink(item),
-      ).length;
-  }, [plan, offsets, t, todayKey]);
-
-  const postponeToday = async () => {
-    if (!plan) return;
-    const todayWorkouts = plan.workouts
-      .map((item) => toDerivedWorkout(t, plan, item, offsets, todayKey))
-      .filter(
-        (item) =>
-          item.isToday &&
-          isWorkoutPlannedOrInProgress(item.status) &&
-          !hasPrimaryActivityLink(item),
-      );
-    if (todayWorkouts.length === 0) {
-      toast.message(t("toast.noPostponableToday"));
-      return;
-    }
-    setPostponingToday(true);
-    try {
-      for (const workout of todayWorkouts) {
-        const sourceDayOffset =
-          typeof workout.dayOffset === "number"
-            ? workout.dayOffset
-            : (workout.uiWeekIndex - 1) * 7 + (workout.uiDayIndex - 1);
-        await runPostponeWorkout({
-          planId: workout.planId,
-          workoutId: workout.id,
-          status: workout.status,
-          sourceDayOffset,
-          text: workout.text,
-          notes: workout.notes ?? null,
-          name: workout.name ?? null,
-          sportType: workout.sportType,
-          sportDefinitionCode: workout.sportDefinitionCode,
-        });
-      }
-      await invalidateActivePlanAndPlanDetails(queryClient);
-      toast.success(t("toast.postponeTodaySuccess"));
-    } catch {
-      toast.error(t("toast.postponeFailed"));
-    } finally {
-      setPostponingToday(false);
-    }
-  };
-
-  const postponeWorkout = async (workout: DerivedWorkout) => {
-    const linked = hasPrimaryActivityLink(workout);
-    if (!canMutatePlanWorkoutSchedule(workout)) {
-      if (linked) toast.message(t("actions.linkedBlockedTip"));
-      return;
-    }
-    try {
-      const sourceDayOffset =
-        typeof workout.dayOffset === "number"
-          ? workout.dayOffset
-          : (workout.uiWeekIndex - 1) * 7 + (workout.uiDayIndex - 1);
-      await runPostponeWorkout({
-        planId: workout.planId,
-        workoutId: workout.id,
-        status: workout.status,
-        sourceDayOffset,
-        text: workout.text,
-        notes: workout.notes ?? null,
-        name: workout.name ?? null,
-        sportType: workout.sportType,
-        sportDefinitionCode: workout.sportDefinitionCode,
-      });
-      await invalidateActivePlanAndPlanDetails(queryClient);
-      toast.success(t("toast.postponeOneSuccess"));
-    } catch {
-      toast.error(t("toast.postponeFailed"));
-    }
-  };
-
-  const skipWorkout = async (workout: DerivedWorkout) => {
-    const linked = hasPrimaryActivityLink(workout);
-    if (!canMutatePlanWorkoutSchedule(workout)) {
-      if (linked) toast.message(t("actions.linkedBlockedTip"));
-      return;
-    }
-    try {
-      await runSkipWorkout({
-        planId: workout.planId,
-        workoutId: workout.id,
-        status: workout.status,
-      });
-      await invalidateActivePlanAndPlanDetails(queryClient);
-      toast.success(t("toast.skipSuccess"));
-    } catch {
-      toast.error(t("toast.skipFailed"));
-    }
-  };
-
-  const confirmPostpone = async () => {
-    if (!postponeAction) return;
-    if (postponeAction.type === "today") {
-      await postponeToday();
-      setPostponeAction(null);
-      return;
-    }
-    await postponeWorkout(postponeAction.workout);
-    setPostponeAction(null);
-  };
-
-  const confirmSkip = async () => {
-    if (!skipTarget) return;
-    await skipWorkout(skipTarget);
-    setSkipTarget(null);
-  };
-
   // 初始化周选择跟随当前周；当当前周变化时自动同步。
   useEffect(() => {
     setSelectedWeek(currentWeekIndex);
@@ -1428,95 +1186,16 @@ export default function V2PlanPage() {
   return (
     <>
       <MobilePlanNavigation />
-      <div className={cn("mx-auto flex w-full max-w-6xl flex-col gap-3 pb-3", sectionStackClassName)}>
-        {/* 顶部导航 */}
-        <header className="hidden pc:block">
-          <section className="rounded-surface bg-neutral-100 p-2.5 dark:bg-muted/45">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-mobile-caption leading-none text-muted-foreground pc:text-xs pc:leading-none">
-                <CalendarDays className="size-3.5 shrink-0 -translate-y-[0.5px]" aria-hidden />
-                <span>{t(rolling ? "header.title" : "header.currentCycle")}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {!rolling ? (
-                  <div className="inline-flex rounded-compact bg-white/92 px-2 py-1 text-mobile-caption pc:text-[11px] dark:bg-black/30">
-                    {t("header.remaining")}
-                    <span className="ml-1 font-semibold">
-                      {t("header.remainingWeeks", { weeks: remainingWeeks })}
-                    </span>
-                  </div>
-                ) : null}
-                <Button
-                  asChild
-                  variant="secondary"
-                  size="sm"
-                >
-                  <Link href={`/plans/${plan.id}`}>
-                    {t("today.viewTodayPlan")}
-                    <ArrowRight aria-hidden />
-                  </Link>
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    unstyled
-                    aria-label={t("header.manageAriaLabel")}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-neutral-200 hover:text-foreground dark:hover:bg-muted"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-40">
-                    <DropdownMenuItem asChild>
-                      <Link href="/plans">
-                        <Layers3 className="h-4 w-4" />
-                        {t("header.viewOtherPlans")}
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => setCompleteDialogOpen(true)}
-                    >
-                      <StopCircle className="h-4 w-4" />
-                      {t("manage.complete.menu")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </div>
-            <h1 className="mt-1 truncate text-base font-semibold tracking-normal text-foreground">
-              {plan.title}
-            </h1>
-            <div className="mt-1 flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
-              {rolling ? (
-                <RollingPlanCoverage plan={plan} />
-              ) : (
-                <span className="rounded-xs bg-white/88 px-1.5 py-0.5 dark:bg-black/28">
-                  {t("header.weekStatus", {
-                    current: currentWeekIndex,
-                    total: plan.periodWeeks ?? 1,
-                    status: describePlanStatus(t, plan),
-                  })}
-                </span>
-              )}
-              <span className="truncate">
-                {t("header.totalSessions", { count: plan.workouts.length })}
-              </span>
-            </div>
-          </section>
-        </header>
-
+      <PlanToolbarPortal />
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 pb-3 pc:gap-4">
         {/* 内容区域 */}
-        <div
-          className={cn(
-            "flex flex-col gap-3 pc:grid pc:grid-cols-[minmax(0,1fr)_320px] pc:items-start pc:gap-4",
-            "pc:[grid-template-areas:'main_aside']", sectionStackClassName,
-          )}
-        >
-          <div className="order-1 flex min-w-0 flex-col pc:hidden">
-            <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
+          <div className="order-1 flex min-w-0 flex-col gap-4 pc:hidden">
+            <div className="flex flex-col gap-0">
               <CoachSuggestion
                 plan={plan}
                 remainingWeeks={remainingWeeks}
-                completedSessions={mobileWeekWorkouts.filter(workout => workout.status === "DONE").length}
+                completedSessions={mobileWeekWorkouts.filter((workout) => workout.status === "DONE").length}
                 totalSessions={mobileWeekWorkouts.length}
                 currentWorkout={focusedWorkout}
                 mobile
@@ -1548,157 +1227,72 @@ export default function V2PlanPage() {
               onOpenWorkout={setSelectedWorkout}
             />
           </div>
-          {/* 右侧辅助列 */}
-          <aside className="order-1 hidden min-w-0 flex-col pc:flex pc:order-none pc:[grid-area:aside]">
-            <div className="order-3 flex flex-col gap-3 pc:order-none">
-              {/* 今日训练 */}
-              <TodayWorkouts
-                workouts={todayWorkouts}
-                emptyLabel={todayEmptyLabel}
-                plan={plan}
-                onOpenWorkout={setSelectedWorkout}
-                t={t}
-              />
-              {/* 今日训练延迟按钮 */}
-              <button
-                type="button"
-                onClick={() => setPostponeAction({ type: "today" })}
-                disabled={postponingToday || postponeTodayEligibleCount === 0}
-                title={
-                  postponeTodayEligibleCount === 0
-                    ? t("actions.postponeTodayBlockedTip")
-                    : undefined
-                }
-                className="flex w-full items-center justify-center rounded-control bg-neutral-100 px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-neutral-200 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60 dark:bg-muted/45 dark:hover:bg-muted"
-              >
-                {postponingToday
-                  ? t("actions.pending")
-                  : t("actions.postponeToday")}
-              </button>
-            </div>
-            <div className="hidden pc:block">
-              <WeekGoal
-                totalSessions={totalSessions}
-                completedSessions={completedSessions}
-                currentDayIndex={currentDayIndex}
-                t={t}
-              />
-            </div>
-            {planStart && planEnd ? (
-              <div className="order-2 pt-3 pc:order-none">
-                <CompetitionPlanImpactCard
-                  anchorDate={todayKey}
-                  startDate={planStart}
-                  endDate={planEnd}
-                  locale={locale}
-                />
-              </div>
-            ) : null}
-            {/* 教练建议 */}
-            <div className="order-1 pt-3 pc:order-none">
-              <CoachSuggestion
-                plan={plan}
-                remainingWeeks={remainingWeeks}
-                completedSessions={completedSessions}
-                totalSessions={totalSessions}
-                t={t}
-              />
-            </div>
-          </aside>
-          {/* 本周课表 */}
-          <main
-            className={cn(
-              "order-2 hidden min-w-0 flex-col gap-3 pc:flex pc:gap-0 pc:order-none",
-              "pc:[grid-area:main] pc:min-h-0", sectionStackClassName,
-            )}
-          >
-            {/* 周期进度 */}
-            <WeekStrip
+          {/* Desktop completion summary and weekly training. */}
+          <main className="hidden min-w-0 flex-col gap-3 pc:flex">
+            <TrainingCompletionOverview workouts={derivedWorkouts} todayKey={todayKey} />
+
+            <TrainingWeekStrip
               weeks={weekSummaries}
               selectedWeek={effectiveWeek}
               onSelectWeek={setSelectedWeek}
-              t={t}
+              onLoadEarlier={history.hasEarlier ? history.loadEarlier : undefined}
+              loadingEarlier={history.loadingEarlier}
             />
+
             {/* 本周负荷 */}
             {weekNotGenerated ? null : (
               <WeekLoadMap
                 currentWeekIndex={effectiveWeek}
                 days={currentWeekDays}
+                weekStartDate={weekSummaries.find((week) => week.week === effectiveWeek)?.startDate}
               />
             )}
-            {/* 课表列表 */}
-            <WorkoutList
-              workouts={currentWeekWorkouts}
-              emptyLabel={weekNotGenerated ? rollingT("notGenerated") : undefined}
-              t={t}
-              onOpenWorkout={setSelectedWorkout}
-              onPostponeWorkout={async (workout) => {
-                setPostponeAction({ type: "single", workout });
-              }}
-              onSkipWorkout={async (workout) => {
-                setSkipTarget(workout);
-              }}
-              pendingWorkoutId={postponingWorkoutId}
-            />
+
+            {/* 训练 / 周报月报复盘 切换 */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-1 border-b border-border/50 pb-2">
+                <button
+                  type="button"
+                  onClick={() => setBottomTab("workouts")}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-sm font-semibold transition-colors",
+                    bottomTab === "workouts"
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {t("workout.title")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBottomTab("reviews")}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-sm font-semibold transition-colors",
+                    bottomTab === "reviews"
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {locale.startsWith("zh") ? "周报 / 月报复盘" : "Weekly & Monthly Reviews"}
+                </button>
+              </div>
+
+              {bottomTab === "workouts" ? (
+                <WorkoutList
+                  hideTitle
+                  workouts={currentWeekWorkouts}
+                  emptyLabel={weekNotGenerated ? rollingT("notGenerated") : undefined}
+                  t={t}
+                  onOpenWorkout={setSelectedWorkout}
+
+                />
+              ) : (
+                <PlanReviewsPanel />
+              )}
+            </div>
           </main>
         </div>
 
-        <AlertDialog
-          open={completeDialogOpen}
-          onOpenChange={setCompleteDialogOpen}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("manage.complete.title")}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {t("manage.complete.description")}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={completing}>
-                {t("manage.cancel")}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                disabled={completing}
-                onClick={async () => {
-                  await completeAsync({ planId: plan.id });
-                  setCompleteDialogOpen(false);
-                }}
-              >
-                {t("manage.complete.confirm")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-        <WorkoutActionConfirm
-          open={Boolean(postponeAction)}
-          onOpenChange={(open) => {
-            if (!open) setPostponeAction(null);
-          }}
-          title={t("postponeConfirm.title")}
-          description={
-            postponeAction?.type === "today"
-              ? t("postponeConfirm.todayDescription")
-              : t("postponeConfirm.singleDescription")
-          }
-          cancelLabel={t("manage.cancel")}
-          confirmLabel={t("postponeConfirm.confirm")}
-          pending={postponingToday || Boolean(postponingWorkoutId)}
-          onConfirm={confirmPostpone}
-        />
-        <WorkoutActionConfirm
-          open={Boolean(skipTarget)}
-          onOpenChange={(open) => {
-            if (!open) setSkipTarget(null);
-          }}
-          title={tWorkoutDialog("confirmSkipTitle")}
-          description={tWorkoutDialog("confirmSkipMessage")}
-          cancelLabel={tWorkoutDialog("cancel")}
-          confirmLabel={tWorkoutDialog("skip")}
-          pending={Boolean(postponingWorkoutId)}
-          destructive
-          onConfirm={confirmSkip}
-        />
         {selectedWorkout ? (
           <ViewWorkoutDialog
             open={Boolean(selectedWorkout)}

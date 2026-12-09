@@ -16,11 +16,30 @@ import { useMobileEdgeSwipe } from "@/components/mobile-app/hooks/use-mobile-edg
 import { usePcViewport } from "@/hooks/use-mobile";
 import { isRollingPlan } from "@/lib/rolling-plan";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { MobileCalendarSheetPage } from "./components/MobileCalendarDaySheet";
-import { CalendarEditingDialogs, useCalendarEditing } from "./components/calendar-editing";
+import {
+  CalendarEditingDialogs,
+  useCalendarEditing,
+} from "./components/calendar-editing";
 import { useCalendarViewModel } from "./components/useCalendarViewModel";
 import { calendarScrollFetchRange } from "./components/utils";
 import { useCalendarScrollPosition } from "./components/use-calendar-scroll-position";
+import { useCalendarWorkingDraftQuery } from "./components/use-calendar-working-draft";
+import { calendarWorkingProjection } from "./components/calendar-working-draft-model";
+import {
+  useIndependentCalendarDrafts,
+  independentCalendarEntries,
+  pendingDecisionCalendarEntries,
+  usePendingCourseCalendarAdditions,
+} from "./components/use-independent-calendar-drafts";
+import { projectCalendarEdits } from "./components/calendar-edit-draft";
+import { calendarChangeLabel } from "./components/calendar-change-label";
+import { isCalendarDate } from "@shared/plan-calendar";
+import {
+  coachWorkspaceBridge,
+  useCoachWorkspaceBridge,
+} from "@/components/coach-panel/coach-workspace-bridge";
 
 function CalendarSurfaceFallback() {
   return (
@@ -32,12 +51,18 @@ function CalendarSurfaceFallback() {
 }
 
 const CalendarAdjustmentDialog = dynamic(
-  () => import("./components/calendar-adjustment-dialog").then((module) => module.CalendarAdjustmentDialog),
+  () =>
+    import("./components/calendar-adjustment-dialog").then(
+      (module) => module.CalendarAdjustmentDialog,
+    ),
   { ssr: false },
 );
 
 const CalendarMonthView = dynamic(
-  () => import("./components/CalendarMonthView").then((module) => module.CalendarMonthView),
+  () =>
+    import("./components/CalendarMonthView").then(
+      (module) => module.CalendarMonthView,
+    ),
   { loading: CalendarSurfaceFallback, ssr: false },
 );
 
@@ -45,6 +70,22 @@ const CalendarDaySheet = dynamic(
   () =>
     import("./components/CalendarDaySheet").then(
       (module) => module.CalendarDaySheet,
+    ),
+  { loading: CalendarSurfaceFallback, ssr: false },
+);
+
+const CalendarWorkoutInspector = dynamic(
+  () =>
+    import("./components/CalendarWorkoutInspector").then(
+      (module) => module.CalendarWorkoutInspector,
+    ),
+  { loading: CalendarSurfaceFallback, ssr: false },
+);
+
+const CalendarActivityInspector = dynamic(
+  () =>
+    import("./components/CalendarActivityInspector").then(
+      (module) => module.CalendarActivityInspector,
     ),
   { loading: CalendarSurfaceFallback, ssr: false },
 );
@@ -86,6 +127,7 @@ const MOBILE_AGENDA_EXTENSION_MONTHS = 3;
 export default function PMCPage() {
   const t = useTranslations("Calendar");
   const tHeader = useTranslations("CalendarHeader");
+  const tMove = useTranslations("CalendarMove");
   const locale = useLocale();
   const pcViewport = usePcViewport();
   const isPc = pcViewport === true;
@@ -111,6 +153,8 @@ export default function PMCPage() {
     React.useState<CompetitionEvent | null>(null);
   const [monthOpen, setMonthOpen] = React.useState(false);
   const [daySheetOpen, setDaySheetOpen] = React.useState(false);
+  const [selectedActivity, setSelectedActivity] =
+    React.useState<Activity | null>(null);
   const workoutDetailsTrigger = React.useRef<HTMLElement | null>(null);
   const [mobileSheetPage, setMobileSheetPage] =
     React.useState<MobileCalendarSheetPage>({ kind: "day" });
@@ -149,7 +193,7 @@ export default function PMCPage() {
     activePlan,
     selectedTss,
     activitiesByDate,
-    workoutsByDate,
+    workoutsByDate: publishedWorkoutsByDate,
     competitionEventsByDate,
     tssByDate,
     range,
@@ -159,6 +203,33 @@ export default function PMCPage() {
     displayedMonth,
     isPc,
   );
+  const workingDraft = useCalendarWorkingDraftQuery(
+    activePlanId ?? "",
+    Boolean(activePlanId),
+  );
+  const { data: independentDrafts = [] } = useIndependentCalendarDrafts();
+  const { data: pendingCourseChanges = [] } =
+    usePendingCourseCalendarAdditions();
+  const projection = React.useMemo(() => {
+    const draft = calendarWorkingProjection(workingDraft.data);
+    const entries = {
+      ...pendingDecisionCalendarEntries(pendingCourseChanges),
+      ...independentCalendarEntries(independentDrafts),
+      ...draft?.entries,
+    };
+    return Object.keys(entries).length
+      ? projectCalendarEdits(publishedWorkoutsByDate, {
+          batchId: draft?.batchId ?? "pending-independent",
+          entries,
+        })
+      : null;
+  }, [
+    publishedWorkoutsByDate,
+    workingDraft.data,
+    independentDrafts,
+    pendingCourseChanges,
+  ]);
+  const workoutsByDate = projection?.workoutsByDate ?? publishedWorkoutsByDate;
   const mobileAgendaDays = React.useMemo(() => {
     const start = mobileAgendaWindow.start.startOf("day");
     const end = mobileAgendaWindow.end.endOf("day");
@@ -233,8 +304,17 @@ export default function PMCPage() {
     (workout: PlanWorkout, date: dayjs.Dayjs) => {
       applySelectedDate(date);
       openWorkoutDetails(workout);
+      if (isPc) setDaySheetOpen(true);
     },
-    [applySelectedDate, openWorkoutDetails],
+    [applySelectedDate, isPc, openWorkoutDetails],
+  );
+
+  const handlePcSelectDate = React.useCallback(
+    (date: dayjs.Dayjs) => {
+      applySelectedDate(date);
+      setDaySheetOpen(true);
+    },
+    [applySelectedDate],
   );
 
   const openMobileSheet = React.useCallback(
@@ -271,7 +351,13 @@ export default function PMCPage() {
       );
       setSelectedDate(targetDate);
     },
-    [displayedMonth, resetScrollAnchor, selectedDate, setCurrentMonth, setSelectedDate],
+    [
+      displayedMonth,
+      resetScrollAnchor,
+      selectedDate,
+      setCurrentMonth,
+      setSelectedDate,
+    ],
   );
 
   const navigateWeek = React.useCallback(
@@ -298,16 +384,62 @@ export default function PMCPage() {
     navigateMonth(1);
   }, [effectiveDisplayMode, navigateMonth, navigateWeek]);
 
-  const handleToday = React.useCallback(() => {
-    const today = dayjs();
-    setNavigationDirection(1);
-    setCurrentMonth(today.startOf("month"));
-    resetScrollAnchor(today);
-    setSelectedDate(today);
-    setMonthOpen(false);
-  }, [resetScrollAnchor, setCurrentMonth, setSelectedDate]);
+  const jumpToDate = React.useCallback(
+    (date: dayjs.Dayjs) => {
+      setNavigationDirection(1);
+      setCurrentMonth(date.startOf("month"));
+      resetScrollAnchor(date);
+      setSelectedDate(date);
+      setMobileAgendaWindow((current) => ({
+        start: date.isBefore(current.start)
+          ? date.startOf("month")
+          : current.start,
+        end: date.isAfter(current.end) ? date.endOf("month") : current.end,
+      }));
+      setMonthOpen(false);
+    },
+    [resetScrollAnchor, setCurrentMonth, setSelectedDate],
+  );
+  const handleToday = React.useCallback(
+    () => jumpToDate(dayjs()),
+    [jumpToDate],
+  );
+  const { focusDate, focusWorkout } = useCoachWorkspaceBridge();
+  const [revealedWorkout, setRevealedWorkout] = React.useState<{
+    id: string;
+    side: "before" | "after";
+    date: string;
+  } | null>(null);
+  React.useEffect(() => {
+    if (!isCalendarDate(focusDate)) return;
+    jumpToDate(dayjs(focusDate));
+    setRevealedWorkout(
+      focusWorkout ? { ...focusWorkout, date: focusDate } : null,
+    );
+    coachWorkspaceBridge.setFocusDate(null);
+  }, [focusDate, focusWorkout, jumpToDate]);
+  React.useEffect(() => {
+    if (isPc || !revealedWorkout) return;
+    const course = (workoutsByDate[revealedWorkout.date] ?? []).find(
+      (workout) =>
+        workout.id.replace(/^original:/, "") === revealedWorkout.id &&
+        (!projection?.marks.has(workout.id) ||
+          projection.marks.get(workout.id)?.side === revealedWorkout.side),
+    );
+    if (!course) return;
+    setMobileSheetPage({ kind: "workout", workout: course });
+    setDaySheetOpen(true);
+    setRevealedWorkout(null);
+  }, [isPc, revealedWorkout, workoutsByDate, projection]);
+  React.useEffect(() => {
+    if (!isPc || !revealedWorkout) return;
+    const timer = setTimeout(() => setRevealedWorkout(null), 2400);
+    return () => clearTimeout(timer);
+  }, [isPc, revealedWorkout]);
 
-  const [adjustmentDate, setAdjustmentDate] = React.useState<string | null>(null);
+  const [adjustmentDate, setAdjustmentDate] = React.useState<string | null>(
+    null,
+  );
   const openAdjustment = activePlanId
     ? (date: dayjs.Dayjs) => setAdjustmentDate(date.format("YYYY-MM-DD"))
     : undefined;
@@ -351,13 +483,14 @@ export default function PMCPage() {
   return (
     <div
       data-testid="calendar-page"
-      className="relative grid h-full min-h-0 min-w-0 flex-1 gap-3 overflow-hidden pc:grid-cols-[minmax(0,1.24fr)_minmax(220px,260px)] pc:gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(240px,280px)]"
+      className="relative grid h-full min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 overflow-hidden"
     >
-      <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 pc:overflow-hidden pc:pr-1">
+      <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 pc:overflow-hidden">
         {pcViewport === undefined ? (
           <CalendarSurfaceFallback />
         ) : isPc ? (
           <CalendarMonthView
+            portalHeaderToToolbar
             header={{
               monthLabel,
               displayMode: effectiveDisplayMode,
@@ -371,7 +504,9 @@ export default function PMCPage() {
                 resetScrollAnchor(nextMonth);
                 setCurrentMonth(nextMonth);
                 setSelectedDate(
-                  nextMonth.date(Math.min(selectedDate.date(), nextMonth.daysInMonth())),
+                  nextMonth.date(
+                    Math.min(selectedDate.date(), nextMonth.daysInMonth()),
+                  ),
                 );
               },
             }}
@@ -383,23 +518,52 @@ export default function PMCPage() {
               selectedDate,
               displayMode: effectiveDisplayMode,
               navigationDirection,
-              onSelectDate: applySelectedDate,
+              onSelectDate: handlePcSelectDate,
+              showWeekSummary: true,
               onSelectCompetition: setSelectedCompetitionEvent,
-              onSelectWorkout: handleSelectWorkout,
-              onMoveWorkout: editing.moveWorkout,
+              onSelectWorkout: (workout, date) => {
+                setSelectedActivity(null);
+                handleSelectWorkout(workout, date);
+              },
+              onSelectActivity: (activity, date) => {
+                setSelectedPlanWorkout(null);
+                setSelectedDate(date);
+                setSelectedActivity(activity);
+                setDaySheetOpen(true);
+              },
+              onMoveWorkout: projection ? undefined : editing.moveWorkout,
               ...scroll,
               onScrollMonth: navigateMonth,
-              onCreateOnDate: editing.createOnDate,
+              onCreateOnDate: projection ? undefined : editing.createOnDate,
               onAdjustSchedule: openAdjustment,
-              onRequestMove: editing.requestMove,
+              onRequestMove: projection ? undefined : editing.requestMove,
               onPrev: handlePrev,
               onNext: handleNext,
               activitiesByDate,
               workoutsByDate,
+              presentWorkout: (workout) => {
+                const mark = projection?.marks.get(workout.id);
+                const revealed =
+                  revealedWorkout?.id ===
+                    workout.id.replace(/^(original:|candidate:)/, "") &&
+                  revealedWorkout.date === workout.scheduledDate &&
+                  (!mark || revealedWorkout.side === mark.side);
+                return mark
+                  ? {
+                      mark,
+                      caption: calendarChangeLabel(mark, tMove),
+                      readOnly: true,
+                      revealed,
+                    }
+                  : { revealed };
+              },
               competitionEventsByDate,
               tssByDate,
               range,
-              planEndDate: activePlan && !isRollingPlan(activePlan) ? range?.end : undefined,
+              planEndDate:
+                activePlan && !isRollingPlan(activePlan)
+                  ? range?.end
+                  : undefined,
             }}
           />
         ) : (
@@ -416,10 +580,12 @@ export default function PMCPage() {
                   weeks={weeks}
                   selectedDate={selectedDate}
                   onSelectDate={applySelectedDate}
-                  onCreateOnDate={editing.createOnDate}
+                  onCreateOnDate={projection ? undefined : editing.createOnDate}
                   onAdjustSchedule={openAdjustment}
-                  onMoveWorkout={editing.moveWorkout}
-                  onRequestMoveWorkout={editing.requestMove}
+                  onMoveWorkout={projection ? undefined : editing.moveWorkout}
+                  onRequestMoveWorkout={
+                    projection ? undefined : editing.requestMove
+                  }
                   onNavigateMonth={navigateMonth}
                   onSelectActivity={handleMobileActivity}
                   onSelectCompetition={(event) => {
@@ -431,7 +597,7 @@ export default function PMCPage() {
                     openMobileSheet({ kind: "workout", workout });
                   }}
                   activitiesByDate={activitiesByDate}
-                  workoutsByDate={workoutsByDate}
+                  workoutsByDate={publishedWorkoutsByDate}
                   competitionEventsByDate={competitionEventsByDate}
                   tssByDate={tssByDate}
                   activePlan={activePlan}
@@ -448,6 +614,7 @@ export default function PMCPage() {
               onSelectDate={handleMobileDayPress}
               activitiesByDate={activitiesByDate}
               workoutsByDate={workoutsByDate}
+              proposalMarks={projection?.marks}
               competitionEventsByDate={competitionEventsByDate}
               tssByDate={tssByDate}
             />
@@ -455,40 +622,17 @@ export default function PMCPage() {
         )}
       </div>
 
-      {isPc ? (
-        <div className="min-h-0 min-w-0 overflow-hidden">
-          <CalendarDaySheet
-            selectedDate={selectedDate}
-            tss={selectedTss}
-            activities={selectedActivities}
-            planWorkouts={selectedPlanWorkouts}
-            competitionEvents={selectedCompetitionEvents}
-            locale={locale}
-            activePlanId={activePlanId}
-            summaryScopes={summaryScopes}
-            selectedPlanWorkout={selectedPlanWorkout}
-            onSelectPlanWorkout={openWorkoutDetails}
-            onCreateWorkout={() => editing.createOnDate("workout", selectedDate)}
-            onMovePlanWorkout={
-              editing.requestMove
-                ? (workout) => editing.requestMove?.(workout, workoutDetailsTrigger.current)
-                : undefined
-            }
-            focusedCompetitionEvent={null}
-            className="h-full"
-          />
-        </div>
-      ) : null}
       {isMobileLayout && daySheetOpen ? (
         <MobileCalendarDaySheet
           open
           onOpenChange={setDaySheetOpen}
           page={mobileSheetPage}
           onPageChange={setMobileSheetPage}
-          onMoveWorkout={editing.requestMove}
+          onMoveWorkout={projection ? undefined : editing.requestMove}
           date={selectedDate}
           activities={selectedActivities}
-          workouts={selectedPlanWorkouts}
+          workouts={workoutsByDate[selectedDate.format("YYYY-MM-DD")] ?? []}
+          proposalMarks={projection?.marks}
           events={selectedCompetitionEvents}
         />
       ) : null}

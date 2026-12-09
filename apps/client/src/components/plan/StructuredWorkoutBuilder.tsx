@@ -23,11 +23,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { StrengthPlanNumberField } from "./strength-plan-fields";
 import {
   InputGroup,
-  InputGroupAddon,
   InputGroupInput,
-  InputGroupText,
 } from "@/components/ui/input-group";
-import { PaceInput } from "@/components/ui/pace-input";
+import { WorkoutTimeField } from "./workout-time-field";
+import { WORKOUT_CONTROL_STYLE } from "./workout-control-style";
 import {
   Select,
   SelectContent,
@@ -77,6 +76,8 @@ type StructuredWorkoutBuilderProps = {
   value: WorkoutStructureModule[];
   onChange: (next: WorkoutStructureModule[]) => void;
   readOnly?: boolean;
+  bottomInset?: number;
+  compact?: boolean;
 };
 
 const STEP_TYPE_OPTIONS: WorkoutModuleStepType[] = [
@@ -227,11 +228,10 @@ const TARGET_SELECT_TRIGGER_CLASS_NAME =
   "border-0 bg-background shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] pc:border pc:bg-card pc:dark:bg-card pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-xs";
 const TARGET_VALUE_FIELD_CLASS_NAME =
   "h-10 rounded-control border-0 bg-background shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-card pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
-const TARGET_SINGLE_VALUE_COLUMN_WIDTH = 148;
-const TARGET_PACE_VALUE_COLUMN_WIDTH = 184;
-const TARGET_RANGE_VALUE_COLUMN_WIDTH = 272;
-const TARGET_PACE_RANGE_VALUE_COLUMN_WIDTH = 384;
-const TARGET_GRID_GAP_SIZE = 8;
+const TARGET_SINGLE_VALUE_COLUMN_WIDTH = 92;
+const TARGET_PACE_VALUE_COLUMN_WIDTH = 92;
+const TARGET_RANGE_VALUE_COLUMN_WIDTH = 192;
+const TARGET_PACE_RANGE_VALUE_COLUMN_WIDTH = 192;
 
 const estimateTextWidth = (text: string) =>
   Array.from(text).reduce((width, char) => {
@@ -247,12 +247,6 @@ const getCompactSelectWidth = (labels: string[]) => {
 const clampWidth = (width: number, min: number, max: number) =>
   Math.min(max, Math.max(min, width));
 
-const clampInteger = (value: number, min: number, max?: number) => {
-  if (!Number.isFinite(value)) return min;
-  const floored = Math.floor(value);
-  const boundedMin = Math.max(min, floored);
-  return max === undefined ? boundedMin : Math.min(max, boundedMin);
-};
 
 const parseNumberWithMinimum = (value: string, min: number) => {
   const numericValue = Number(value);
@@ -281,11 +275,6 @@ const getDurationMinimumValue = (durationKind: WorkoutDurationKind) =>
     ? 0
     : 1;
 
-const TWO_DIGIT_OPTIONS = Array.from({ length: 60 }, (_, value) => ({
-  value: String(value),
-  label: value.toString().padStart(2, "0"),
-}));
-
 const REPEAT_PICKER_OPTIONS = Array.from({ length: 1000 }, (_, n) => n + 1);
 const POWER_PICKER_OPTIONS = Array.from({ length: 3001 }, (_, n) => n);
 const formatPickerTime = (value: number, hours = true) => {
@@ -300,10 +289,12 @@ const DurationTimeInput = ({
   value,
   onChange,
   disabled,
+  compact = false,
 }: {
   value: number | undefined;
   onChange: (nextValue: number | undefined) => void;
   disabled?: boolean;
+  compact?: boolean;
 }) => {
   const mobile = useIsMobile();
   const t = useTranslations("PlanCreatePage");
@@ -323,111 +314,9 @@ const DurationTimeInput = ({
         onChange={onChange}
       />
     );
-  const totalSeconds =
-    typeof value === "number" && value > 0 ? Math.floor(value) : 0;
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  const emit = (
-    nextHours: number,
-    nextMinutes: number,
-    nextSeconds: number,
-  ) => {
-    const nextTotal = nextHours * 3600 + nextMinutes * 60 + nextSeconds;
-    onChange(nextTotal > 0 ? nextTotal : undefined);
-  };
-
   return (
-    <div className="flex items-center justify-end gap-1 pc:gap-1">
-      <Input
-        type="number"
-        min={0}
-        value={hours}
-        onChange={(event) =>
-          emit(clampInteger(Number(event.target.value), 0), minutes, seconds)
-        }
-        disabled={disabled}
-        aria-label="duration hours"
-        className="h-10 w-12 rounded-control border-0 bg-neutral-100 px-1.5 text-right text-[16px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-8 pc:w-14 pc:border pc:bg-card pc:dark:bg-card pc:px-2 pc:text-sm"
-      />
-      <span className="text-[15px] text-muted-foreground pc:text-xs">:</span>
-      <Select
-        value={String(minutes)}
-        onValueChange={(next) => emit(hours, Number(next), seconds)}
-        disabled={disabled}
-      >
-        <SelectTrigger
-          size="sm"
-          className={cn(
-            BUILDER_SELECT_TRIGGER_CLASS_NAME,
-            "w-12 data-[size=sm]:px-1.5 pc:w-14 pc:gap-1 pc:data-[size=sm]:px-1.5",
-          )}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {TWO_DIGIT_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <span className="text-[15px] text-muted-foreground pc:text-xs">:</span>
-      <Select
-        value={String(seconds)}
-        onValueChange={(next) => emit(hours, minutes, Number(next))}
-        disabled={disabled}
-      >
-        <SelectTrigger
-          size="sm"
-          className={cn(
-            BUILDER_SELECT_TRIGGER_CLASS_NAME,
-            "w-12 data-[size=sm]:px-1.5 pc:w-14 pc:gap-1 pc:data-[size=sm]:px-1.5",
-          )}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {TWO_DIGIT_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-};
-
-const PaceFieldWithUnit = ({
-  value,
-  onChange,
-  disabled,
-  placeholder,
-  unit,
-}: {
-  value: number | undefined;
-  onChange: (nextValue: number | undefined) => void;
-  disabled?: boolean;
-  placeholder?: string;
-  unit: string;
-}) => {
-  return (
-    <div className="flex min-w-0 items-center gap-1.5">
-      <PaceInput
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        placeholder={placeholder}
-        size="sm"
-        className="shrink-0 [&_[data-slot=select-trigger]]:border-0 [&_[data-slot=select-trigger]]:bg-background [&_[data-slot=select-trigger]]:shadow-none [&_[data-slot=select-trigger]]:focus-visible:ring-0 [&_[data-slot=select-trigger][data-size=sm]]:h-10 [&_[data-slot=select-trigger][data-size=sm]]:rounded-control [&_[data-slot=select-trigger][data-size=sm]]:text-[16px] pc:[&_[data-slot=select-trigger]]:border pc:[&_[data-slot=select-trigger][data-size=sm]]:h-8 pc:[&_[data-slot=select-trigger][data-size=sm]]:rounded-md pc:[&_[data-slot=select-trigger][data-size=sm]]:text-sm"
-      />
-      <span className="shrink-0 text-[15px] text-muted-foreground pc:text-xs">
-        {unit}
-      </span>
-    </div>
+    <WorkoutTimeField compact={compact} value={value} onChange={onChange} hours disabled={disabled}
+      label={t("fields.durationValue")} />
   );
 };
 
@@ -473,6 +362,7 @@ const TargetFields = React.memo(function TargetFields({
   label,
   sportType,
   readOnly,
+  compact = false,
   heartRateZones,
   powerZones,
   paceZones,
@@ -483,6 +373,7 @@ const TargetFields = React.memo(function TargetFields({
   label: string;
   sportType: BuilderSportType;
   readOnly?: boolean;
+  compact?: boolean;
   heartRateZones: ZoneOption[];
   powerZones: ZoneOption[];
   paceZones: ZoneOption[];
@@ -491,6 +382,7 @@ const TargetFields = React.memo(function TargetFields({
   onChange: (next: WorkoutTargetDraft) => void;
 }) {
   const mobile = useIsMobile();
+  const compactControlStyle = compact ? WORKOUT_CONTROL_STYLE : undefined;
   const family = getTargetFamily(target);
   const source = getTargetSource(target);
   const relation = source === "ZONE" ? "RANGE" : inferTargetRelation(target);
@@ -699,7 +591,7 @@ const TargetFields = React.memo(function TargetFields({
         disabled={readOnly}
       />
     ) : (
-      <InputGroup className={TARGET_VALUE_FIELD_CLASS_NAME}>
+      <InputGroup style={compactControlStyle} className={TARGET_VALUE_FIELD_CLASS_NAME}>
         <InputGroupInput
           type="number"
           min={getTargetMinimumValue(family)}
@@ -708,10 +600,8 @@ const TargetFields = React.memo(function TargetFields({
           onChange={(event) => updateCustomValue(side, event.target.value)}
           disabled={readOnly}
           placeholder={placeholder}
+          aria-label={`${t("fields.targetValue")} · ${placeholder}`}
         />
-        <InputGroupAddon align="inline-end">
-          <InputGroupText>{unit}</InputGroupText>
-        </InputGroupAddon>
       </InputGroup>
     );
 
@@ -743,36 +633,12 @@ const TargetFields = React.memo(function TargetFields({
         />
       );
     }
-    if (isSwimSport(sportType)) {
+    if (isSwimSport(sportType) || isRunSport(sportType)) {
       return (
-        <PaceFieldWithUnit
-          value={numericValue}
-          onChange={(nextValue) =>
-            updateCustomValue(
-              side,
-              nextValue && nextValue > 0 ? String(nextValue) : "",
-            )
-          }
+        <WorkoutTimeField compact={compact} value={numericValue}
+          onChange={(next) => updateCustomValue(side, next == null ? "" : String(next))}
           disabled={readOnly}
-          placeholder={placeholder}
-          unit="/100m"
-        />
-      );
-    }
-
-    if (isRunSport(sportType)) {
-      return (
-        <PaceFieldWithUnit
-          value={numericValue}
-          onChange={(nextValue) =>
-            updateCustomValue(
-              side,
-              nextValue && nextValue > 0 ? String(nextValue) : "",
-            )
-          }
-          disabled={readOnly}
-          placeholder={placeholder}
-          unit="min/km"
+          label={`${t("fields.targetValue")} (${isSwimSport(sportType) ? "min/100m" : "min/km"}) · ${placeholder}`}
         />
       );
     }
@@ -810,6 +676,7 @@ const TargetFields = React.memo(function TargetFields({
             <SelectTrigger
               size="sm"
               className={TARGET_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
               aria-label={t("fields.zonePlaceholder")}
             >
               <SelectValue
@@ -852,10 +719,11 @@ const TargetFields = React.memo(function TargetFields({
     return (
       <div className="grid gap-2">
         {relation === "RANGE" ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 pc:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] pc:items-center">
             {family === "PACE"
               ? renderPaceField("low", t("fields.fromPlaceholder"))
               : renderNumericField("low", t("fields.fromPlaceholder"), unit)}
+            <span aria-hidden="true" className="hidden text-muted-foreground pc:block">–</span>
             {family === "PACE"
               ? renderPaceField("high", t("fields.toPlaceholder"))
               : renderNumericField("high", t("fields.toPlaceholder"), unit)}
@@ -878,6 +746,10 @@ const TargetFields = React.memo(function TargetFields({
   const valueColumnClassName = stacksTargetValueOnMobile
     ? "min-w-0 space-y-2 border-t border-border/50 py-2 pc:space-y-1 pc:border-0 pc:py-0"
     : TARGET_FIELD_ROW_CLASS_NAME;
+  const targetUnit = source === "ZONE" || !hasTargetDetails ? undefined
+    : family === "PACE" && (isRunSport(sportType) || isSwimSport(sportType))
+      ? isSwimSport(sportType) ? "min/100m" : "min/km"
+      : getCustomUnit(family);
   const targetTypeWidth = getCompactSelectWidth([
     t("fields.targetType"),
     ...TARGET_FAMILIES.map((option) => t(`targetTypes.${option}`)),
@@ -916,41 +788,27 @@ const TargetFields = React.memo(function TargetFields({
     180,
     320,
   );
-  const targetLayoutColumnWidths =
-    family === "NONE"
-      ? [targetTypeWidth]
-      : family === "UNSUPPORTED"
-        ? [targetTypeWidth, unsupportedMessageWidth]
-        : [
-            targetTypeWidth,
-            targetSourceWidth,
-            targetRelationWidth,
-            targetValueWidth,
-          ];
-  const targetLayoutMinWidth =
-    targetLayoutColumnWidths.reduce((total, width) => total + width, 0) +
-    Math.max(0, targetLayoutColumnWidths.length - 1) * TARGET_GRID_GAP_SIZE;
   const targetLayoutStyle = {
-    "--target-layout-columns": targetLayoutColumnWidths
-      .map((width) => `${width}px`)
-      .join(" "),
-    "--target-layout-min-width": `${targetLayoutMinWidth}px`,
+    "--target-type-width": `${targetTypeWidth}px`,
+    "--target-source-width": `${targetSourceWidth}px`,
+    "--target-relation-width": `${targetRelationWidth}px`,
+    "--target-value-width": `${family === "UNSUPPORTED" ? unsupportedMessageWidth : targetValueWidth}px`,
   } as React.CSSProperties;
 
   return (
     <div
       data-slot="workout-target-fields"
-      className="grid max-w-full gap-0 rounded-lg bg-neutral-200/70 p-3 dark:bg-white/[0.06] pc:gap-2 pc:border-0 pc:bg-background/60 pc:p-3"
+      className={cn("grid max-w-full gap-0 rounded-lg bg-neutral-200/70 p-3 dark:bg-white/[0.06] pc:gap-2 pc:border-0 pc:bg-background/60", compact ? "pc:p-0" : "pc:p-3")}
     >
       <div className="text-[15px] font-semibold text-foreground pc:text-xs pc:font-medium pc:text-muted-foreground">
         {label}
       </div>
       <div className="max-w-full pc:-mx-1 pc:overflow-x-auto pc:overscroll-x-contain pc:px-1 pc:pb-1 pc:[-webkit-overflow-scrolling:touch]">
         <div
-          className="grid w-full grid-cols-1 gap-0 pc:min-w-[var(--target-layout-min-width)] pc:grid-cols-[var(--target-layout-columns)] pc:gap-2"
+          className="grid w-full grid-cols-1 gap-0 pc:flex pc:flex-wrap pc:items-start pc:gap-2"
           style={targetLayoutStyle}
         >
-          <div className={TARGET_FIELD_ROW_CLASS_NAME}>
+          <div className={cn(TARGET_FIELD_ROW_CLASS_NAME, "min-w-0 pc:w-[var(--target-type-width)]")}>
             <div className={TARGET_FIELD_LABEL_CLASS_NAME}>
               {t("fields.targetType")}
             </div>
@@ -964,6 +822,7 @@ const TargetFields = React.memo(function TargetFields({
               <SelectTrigger
                 size="sm"
                 className={TARGET_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                 aria-label={t("fields.targetType")}
               >
                 <SelectValue />
@@ -984,7 +843,7 @@ const TargetFields = React.memo(function TargetFields({
           </div>
 
           {hasTargetDetails ? (
-            <div className={TARGET_FIELD_ROW_CLASS_NAME}>
+            <div className={cn(TARGET_FIELD_ROW_CLASS_NAME, "min-w-0 pc:w-[var(--target-source-width)]")}>
               <div className={TARGET_FIELD_LABEL_CLASS_NAME}>
                 {t("fields.targetSource")}
               </div>
@@ -1003,6 +862,7 @@ const TargetFields = React.memo(function TargetFields({
                 <SelectTrigger
                   size="sm"
                   className={TARGET_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={t("fields.targetSource")}
                 >
                   <SelectValue />
@@ -1020,7 +880,7 @@ const TargetFields = React.memo(function TargetFields({
           ) : null}
 
           {hasTargetDetails ? (
-            <div className={TARGET_FIELD_ROW_CLASS_NAME}>
+            <div className={cn(TARGET_FIELD_ROW_CLASS_NAME, "min-w-0 pc:w-[var(--target-relation-width)]")}>
               <div className={TARGET_FIELD_LABEL_CLASS_NAME}>
                 {t("fields.targetRelation")}
               </div>
@@ -1034,6 +894,7 @@ const TargetFields = React.memo(function TargetFields({
                 <SelectTrigger
                   size="sm"
                   className={TARGET_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={t("fields.targetRelation")}
                 >
                   <SelectValue />
@@ -1050,7 +911,7 @@ const TargetFields = React.memo(function TargetFields({
           ) : null}
 
           {family !== "NONE" ? (
-            <div className={valueColumnClassName}>
+            <div className={cn(valueColumnClassName, "max-w-full pc:w-[var(--target-value-width)]")}>
               {hasTargetDetails ? (
                 <div
                   className={cn(
@@ -1062,6 +923,7 @@ const TargetFields = React.memo(function TargetFields({
                   {source === "ZONE"
                     ? t("fields.zonePlaceholder")
                     : t("fields.targetValue")}
+                  {!mobile && targetUnit ? <span className="ml-1 font-normal">({targetUnit})</span> : null}
                 </div>
               ) : null}
               {renderValueField()}
@@ -1080,6 +942,7 @@ const StepCard = React.memo(function StepCard({
   onChange,
   onRemove,
   readOnly,
+  compact = false,
   sportType,
   heartRateZones,
   powerZones,
@@ -1091,11 +954,14 @@ const StepCard = React.memo(function StepCard({
   onChange: (moduleId: string, next: WorkoutStepModule) => void;
   onRemove: (moduleId: string) => void;
   readOnly?: boolean;
+  compact?: boolean;
   sportType: BuilderSportType;
   heartRateZones: ZoneOption[];
   powerZones: ZoneOption[];
   paceZones: ZoneOption[];
 }) {
+  const compactControlStyle = compact ? WORKOUT_CONTROL_STYLE : undefined;
+
   const pageT = useTranslations("PlanCreatePage");
   const mobile = useIsMobile();
   const [mobileExpanded, setMobileExpanded] = React.useState(false);
@@ -1115,10 +981,17 @@ const StepCard = React.memo(function StepCard({
           ? pageT(`durationKinds.${module.durationKind}`)
           : String(module.duration);
 
+  const durationUnit = module.durationKind === "TIME" ? "h:mm:ss"
+    : module.durationKind === "DISTANCE" ? isSwimSport(sportType) ? "m" : "km"
+      : module.durationKind === "CALORIES" ? "kJ"
+        : module.durationKind.startsWith("POWER") ? "W"
+          : module.durationKind.startsWith("CADENCE") ? "rpm"
+            : module.durationKind.startsWith("HR_") ? "bpm" : undefined;
   const renderDurationField = () => {
     if (module.durationKind === "TIME") {
       return (
         <DurationTimeInput
+          compact={compact}
           value={module.duration > 0 ? module.duration : undefined}
           onChange={(nextValue) =>
             emitChange({
@@ -1127,6 +1000,7 @@ const StepCard = React.memo(function StepCard({
             })
           }
           disabled={readOnly}
+          aria-label={pageT("fields.durationValue")}
         />
       );
     }
@@ -1188,7 +1062,7 @@ const StepCard = React.memo(function StepCard({
     if (module.durationKind === "DISTANCE") {
       const minimumValue = getDurationMinimumValue(module.durationKind);
       return (
-        <InputGroup className={DURATION_VALUE_FIELD_CLASS_NAME}>
+        <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
           <InputGroupInput
             type="number"
             min={minimumValue}
@@ -1204,12 +1078,8 @@ const StepCard = React.memo(function StepCard({
               })
             }
             disabled={readOnly}
+            aria-label={pageT("fields.durationValue")}
           />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>
-              {isSwimSport(sportType) ? "m" : "km"}
-            </InputGroupText>
-          </InputGroupAddon>
         </InputGroup>
       );
     }
@@ -1217,7 +1087,7 @@ const StepCard = React.memo(function StepCard({
     if (module.durationKind === "CALORIES") {
       const minimumValue = getDurationMinimumValue(module.durationKind);
       return (
-        <InputGroup className={DURATION_VALUE_FIELD_CLASS_NAME}>
+        <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
           <InputGroupInput
             type="number"
             min={minimumValue}
@@ -1233,34 +1103,24 @@ const StepCard = React.memo(function StepCard({
               })
             }
             disabled={readOnly}
+            aria-label={pageT("fields.durationValue")}
           />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>kJ</InputGroupText>
-          </InputGroupAddon>
         </InputGroup>
       );
     }
 
     if (module.durationKind === "OPEN") {
       return (
-        <InputGroup className={DURATION_VALUE_FIELD_CLASS_NAME}>
+        <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
           <InputGroupInput value="-" disabled />
         </InputGroup>
       );
     }
 
-    const thresholdUnit =
-      module.durationKind === "POWER_GREATER_THAN" ||
-      module.durationKind === "POWER_LESS_THAN"
-        ? "W"
-        : module.durationKind === "CADENCE_GREATER_THAN" ||
-            module.durationKind === "CADENCE_LESS_THAN"
-          ? "rpm"
-          : "bpm";
     const minimumValue = getDurationMinimumValue(module.durationKind);
 
     return (
-      <InputGroup className={DURATION_VALUE_FIELD_CLASS_NAME}>
+      <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
         <InputGroupInput
           type="number"
           min={minimumValue}
@@ -1276,16 +1136,15 @@ const StepCard = React.memo(function StepCard({
             })
           }
           disabled={readOnly}
+          aria-label={pageT("fields.durationValue")}
         />
-        <InputGroupAddon align="inline-end">
-          <InputGroupText>{thresholdUnit}</InputGroupText>
-        </InputGroupAddon>
       </InputGroup>
     );
   };
 
   return (
-    <div className="overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface pc:p-3">
+    <div data-slot="workout-builder-step"
+      className={cn("overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface", compact ? "pc:p-2" : "pc:p-3")}>
       <div className="flex min-h-[60px] items-center px-3 pc:hidden">
         <button
           type="button"
@@ -1323,7 +1182,7 @@ const StepCard = React.memo(function StepCard({
         </Button>
       </div>
 
-      <div className="mb-3 hidden items-start justify-between gap-3 pc:flex">
+      <div data-slot="workout-module-heading" className="mb-3 hidden items-start justify-between gap-3 pc:flex">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -1349,12 +1208,17 @@ const StepCard = React.memo(function StepCard({
       <div
         className={cn(
           "gap-3 border-t border-border/60 px-3 pb-3 pt-3 pc:grid pc:border-0 pc:px-0 pc:pb-0 pc:pt-0",
+          compact && "pc:gap-2",
           mobileExpanded ? "grid" : "hidden",
         )}
       >
-        <div className="grid gap-0 pc:grid-cols-[112px_128px_minmax(0,1fr)] pc:gap-3">
-          <div className={BUILDER_FIELD_ROW_CLASS_NAME}>
-            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}>
+        <div data-slot="workout-step-parameters"
+          style={compact ? { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 20px" } : undefined}
+          className="grid gap-0 pc:grid-cols-[112px_128px_minmax(0,1fr)] pc:gap-3">
+          <div className={BUILDER_FIELD_ROW_CLASS_NAME}
+            style={compact ? { display: "flex", alignItems: "center", gap: 6, margin: 0 } : undefined}>
+            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}
+              style={compact ? { flex: "none", whiteSpace: "nowrap", marginBlock: 0 } : undefined}>
               {pageT("fields.stepType")}
             </div>
             <Select
@@ -1367,6 +1231,7 @@ const StepCard = React.memo(function StepCard({
               <SelectTrigger
                 size="sm"
                 className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compact ? { ...compactControlStyle, width: "auto" } : undefined}
                 aria-label={pageT("fields.stepType")}
               >
                 <SelectValue />
@@ -1380,8 +1245,10 @@ const StepCard = React.memo(function StepCard({
               </SelectContent>
             </Select>
           </div>
-          <div className={BUILDER_FIELD_ROW_CLASS_NAME}>
-            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}>
+          <div className={BUILDER_FIELD_ROW_CLASS_NAME}
+            style={compact ? { display: "flex", alignItems: "center", gap: 6, margin: 0 } : undefined}>
+            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}
+              style={compact ? { flex: "none", whiteSpace: "nowrap", marginBlock: 0 } : undefined}>
               {pageT("fields.durationType")}
             </div>
             <Select
@@ -1401,6 +1268,7 @@ const StepCard = React.memo(function StepCard({
               <SelectTrigger
                 size="sm"
                 className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compact ? { ...compactControlStyle, width: "auto" } : undefined}
                 aria-label={pageT("fields.durationType")}
               >
                 <SelectValue />
@@ -1414,9 +1282,12 @@ const StepCard = React.memo(function StepCard({
               </SelectContent>
             </Select>
           </div>
-          <div className={BUILDER_FIELD_ROW_CLASS_NAME}>
-            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}>
+          <div className={BUILDER_FIELD_ROW_CLASS_NAME}
+            style={compact ? { display: "flex", alignItems: "center", gap: 6, margin: 0 } : undefined}>
+            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}
+              style={compact ? { flex: "none", whiteSpace: "nowrap", marginBlock: 0 } : undefined}>
               {pageT("fields.durationValue")}
+              {!mobile && durationUnit ? <span className="ml-1 font-normal">({durationUnit})</span> : null}
             </div>
             {renderDurationField()}
           </div>
@@ -1438,6 +1309,7 @@ const StepCard = React.memo(function StepCard({
                 <SelectTrigger
                   size="sm"
                   className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={pageT("fields.swimStroke")}
                 >
                   <SelectValue
@@ -1467,6 +1339,7 @@ const StepCard = React.memo(function StepCard({
                 <SelectTrigger
                   size="sm"
                   className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={pageT("fields.swimTrainingType")}
                 >
                   <SelectValue
@@ -1496,6 +1369,7 @@ const StepCard = React.memo(function StepCard({
                 <SelectTrigger
                   size="sm"
                   className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={pageT("fields.swimEquipment")}
                 >
                   <SelectValue
@@ -1516,6 +1390,7 @@ const StepCard = React.memo(function StepCard({
 
         {showTargetFields && isSwimSport(sportType) ? (
           <TargetFields
+            compact={compact}
             label={pageT("fields.swimIntensityTarget")}
             sportType={sportType}
             readOnly={readOnly}
@@ -1528,6 +1403,7 @@ const StepCard = React.memo(function StepCard({
           />
         ) : showTargetFields ? (
           <TargetFields
+            compact={compact}
             label={pageT("fields.primaryTarget")}
             sportType={sportType}
             readOnly={readOnly}
@@ -1551,6 +1427,7 @@ const RepeatCard = React.memo(function RepeatCard({
   onChange,
   onRemove,
   readOnly,
+  compact = false,
   sportType,
   heartRateZones,
   powerZones,
@@ -1562,11 +1439,14 @@ const RepeatCard = React.memo(function RepeatCard({
   onChange: (moduleId: string, next: WorkoutRepeatModule) => void;
   onRemove: (moduleId: string) => void;
   readOnly?: boolean;
+  compact?: boolean;
   sportType: BuilderSportType;
   heartRateZones: ZoneOption[];
   powerZones: ZoneOption[];
   paceZones: ZoneOption[];
 }) {
+  const compactControlStyle = compact ? WORKOUT_CONTROL_STYLE : undefined;
+
   const t = useTranslations("PlanCreatePage");
   const tMobile = useTranslations("WorkoutEditor.mobile");
   const mobile = useIsMobile();
@@ -1615,7 +1495,8 @@ const RepeatCard = React.memo(function RepeatCard({
   );
 
   return (
-    <div className="overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface pc:p-3">
+    <div data-slot="workout-builder-repeat"
+      className={cn("overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface", compact ? "pc:p-2" : "pc:p-3")}>
       <div className="flex min-h-[60px] items-center px-3 pc:hidden">
         <button
           type="button"
@@ -1656,7 +1537,7 @@ const RepeatCard = React.memo(function RepeatCard({
         </Button>
       </div>
 
-      <div className="mb-3 hidden items-start justify-between gap-3 pc:flex">
+      <div data-slot="workout-module-heading" className="mb-3 hidden items-start justify-between gap-3 pc:flex">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -1680,12 +1561,13 @@ const RepeatCard = React.memo(function RepeatCard({
       </div>
 
       <div
+        data-slot="workout-repeat-content"
         className={cn(
           "border-t border-border/60 px-3 pb-3 pt-3 pc:block pc:border-0 pc:px-0 pc:pb-0 pc:pt-0",
           mobileExpanded ? "block" : "hidden",
         )}
       >
-        <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div data-slot="workout-repeat-controls" className="mb-3 flex flex-wrap items-center gap-3">
           <div className="text-[16px] text-foreground pc:text-xs pc:font-medium pc:text-muted-foreground">
             {t("fields.repeatCount")}
           </div>
@@ -1704,6 +1586,7 @@ const RepeatCard = React.memo(function RepeatCard({
             />
           ) : (
             <Input
+              style={compactControlStyle}
               type="number"
               min={1}
               value={module.count}
@@ -1720,8 +1603,9 @@ const RepeatCard = React.memo(function RepeatCard({
           <Button
             type="button"
             size="touch-compact"
-            variant="outline"
-            className="border-0 bg-neutral-100 dark:bg-muted/45 pc:border pc:bg-background"
+            variant={compact ? "secondary" : "outline"}
+            data-slot="workout-builder-add"
+            className={compact ? "border-0 bg-card text-foreground hover:bg-surface-pressed" : "border-0 bg-neutral-100 dark:bg-muted/45 pc:border pc:bg-background"}
             onClick={() =>
               emitChange({
                 ...module,
@@ -1744,10 +1628,11 @@ const RepeatCard = React.memo(function RepeatCard({
             items={module.steps.map((step) => step.id)}
             strategy={verticalListSortingStrategy}
           >
-            <div className="space-y-3 rounded-control-lg bg-neutral-100 p-2 dark:bg-muted/35 pc:rounded-none pc:bg-transparent pc:p-0">
+            <div data-slot="workout-repeat-steps" className="space-y-3 rounded-control-lg bg-neutral-100 p-2 dark:bg-muted/35 pc:rounded-none pc:bg-transparent pc:p-0">
               {module.steps.map((step, stepIndex) => (
                 <SortableShell key={step.id} id={step.id}>
                   <StepCard
+                    compact={compact}
                     mobileTitle={tMobile("stepLabel", {
                       number: stepIndex + 1,
                     })}
@@ -1775,6 +1660,8 @@ export function StructuredWorkoutBuilder({
   value,
   onChange,
   readOnly = false,
+  bottomInset = 0,
+  compact = false,
 }: StructuredWorkoutBuilderProps) {
   const t = useTranslations("PlanCreatePage");
   const tMobile = useTranslations("WorkoutEditor.mobile");
@@ -1795,17 +1682,17 @@ export function StructuredWorkoutBuilder({
   });
 
   return (
-    <div className="flex min-h-0 flex-col gap-4 pc:h-full pc:gap-3">
+    <div className={cn("flex min-h-0 flex-col gap-4 pc:h-full pc:gap-3", compact && "overflow-hidden")}>
       <p className="px-1 text-[13px] leading-[18px] text-muted-foreground pc:hidden">
         {tMobile("manualBuilderHint")}
       </p>
 
-      <div className="hidden shrink-0 flex-wrap gap-2 pc:flex">
+      <div data-slot="workout-builder-toolbar" className="hidden shrink-0 flex-wrap gap-2 pc:flex">
         <Button
           type="button"
           size="touch-xs"
-          variant="outline"
-          className="border-0 bg-background pc:border"
+          variant={compact ? "secondary" : "outline"}
+          className={compact ? "border-0 bg-muted text-foreground hover:bg-surface-pressed" : "border-0 bg-background pc:border"}
           onClick={addStep}
           disabled={readOnly}
         >
@@ -1815,8 +1702,8 @@ export function StructuredWorkoutBuilder({
         <Button
           type="button"
           size="touch-xs"
-          variant="outline"
-          className="border-0 bg-background pc:border"
+          variant={compact ? "secondary" : "outline"}
+          className={compact ? "border-0 bg-muted text-foreground hover:bg-surface-pressed" : "border-0 bg-background pc:border"}
           onClick={addRepeat}
           disabled={readOnly}
         >
@@ -1832,7 +1719,7 @@ export function StructuredWorkoutBuilder({
           </div>
         </div>
       ) : (
-        <div className="min-h-0 pc:flex-1 pc:overflow-y-auto pc:pr-1">
+        <div data-slot="workout-builder-scroll" className={cn("min-h-0 pc:flex-1 pc:overflow-y-auto pc:pr-1", compact && "overscroll-contain")} style={bottomInset ? { paddingBottom: bottomInset } : undefined}>
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -1847,6 +1734,7 @@ export function StructuredWorkoutBuilder({
                   <SortableShell key={module.id} id={module.id}>
                     {module.kind === "STEP" ? (
                       <StepCard
+                    compact={compact}
                         mobileTitle={tMobile("stepLabel", {
                           number: moduleIndex + 1,
                         })}
@@ -1861,6 +1749,7 @@ export function StructuredWorkoutBuilder({
                       />
                     ) : (
                       <RepeatCard
+                        compact={compact}
                         mobileTitle={tMobile("repeatLabel", {
                           number: moduleIndex + 1,
                         })}

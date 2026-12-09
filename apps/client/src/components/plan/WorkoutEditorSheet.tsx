@@ -112,6 +112,7 @@ export type WorkoutEditorInitialValue = {
 type WorkoutEditorSheetProps = {
   open: boolean;
   inline?: boolean;
+  inlineLayout?: "workspace" | "panel";
   onOpenChange: (open: boolean) => void;
   title: string;
   mobileTitle?: string;
@@ -151,6 +152,7 @@ const DESKTOP_FOOTER_BUTTON_LAYOUT_CLASS = "hidden pc:inline-flex";
 export function WorkoutEditorSheet({
   open,
   inline = false,
+  inlineLayout = "workspace",
   onOpenChange,
   title,
   mobileTitle,
@@ -173,9 +175,11 @@ export function WorkoutEditorSheet({
   const isPc = usePcViewport();
   const { actionBarRef, paddingBottom } = useSidebarActionBarSpacing();
   const mobilePlanLayout = useMobilePlanLayout && !inline;
+  const panelLayout = inline && inlineLayout === "panel";
   const t = useTranslations("WorkoutEditor");
   const tSports = useTranslations("SportCatalog");
   const titleId = React.useId();
+  const notesId = React.useId();
   const [raw, setRaw] = useState("");
   const [notes, setNotes] = useState("");
   const [name, setName] = useState("");
@@ -568,6 +572,27 @@ export function WorkoutEditorSheet({
       {error}
     </div>
   ) : null;
+  const notesField = (
+    <div className={cn("shrink-0 space-y-2", panelLayout && "flex min-w-0 flex-col")}>
+      <label htmlFor={notesId} className="text-sm font-medium">
+        {t("fields.notes.label")}
+      </label>
+      <Textarea
+        id={notesId}
+        value={notes}
+        onChange={(event) => {
+          if (!readOnly) setNotes(event.target.value);
+        }}
+        placeholder={t("fields.notes.placeholder")}
+        className={cn(
+          "min-h-0 w-full resize-none overflow-y-auto rounded-control-lg border-0 bg-surface px-3 py-2 text-sm focus-visible:ring-0 pc:border pc:border-border/60 pc:bg-background pc:dark:bg-background",
+          panelLayout ? "h-24 flex-1 pc:bg-foreground/[0.04] pc:dark:bg-foreground/[0.04]" : "h-28 pc:h-32",
+        )}
+        readOnly={readOnly}
+        disabled={readOnly}
+      />
+    </div>
+  );
   const legacyContent = (
     <>
         {!inline && (
@@ -613,7 +638,9 @@ export function WorkoutEditorSheet({
           </div>
         ) : null}
 
-        {!(mobilePlanLayout && isMobile) ? (
+        {panelLayout ? (
+          <h2 id={titleId} className="sr-only">{title}</h2>
+        ) : !(mobilePlanLayout && isMobile) ? (
           <Header className={cn("shrink-0 px-4 py-3 text-left", inline && "pc:px-4")}>
             <Title id={titleId}>{title}</Title>
           </Header>
@@ -624,12 +651,14 @@ export function WorkoutEditorSheet({
           className={cn(
             "shrink-0 space-y-3 border-b border-border/60 px-4 pb-4 pt-2 pc:space-y-2 pc:px-4 pc:pb-3 pc:pt-4",
             mobilePlanLayout && "hidden pc:block",
+            panelLayout && "border-b-0 py-4 pc:pb-2 pc:pt-4",
           )}
         >
           {headerExtra}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className={cn(panelLayout && "grid grid-cols-[minmax(0,1fr)_minmax(0,2.5fr)] gap-4")}>
+          <div className={cn("flex gap-3", panelLayout ? "min-w-0 flex-col" : "flex-wrap items-center")}>
             {showNameField ? (
-              <div className="min-w-[180px] flex-1 space-y-1">
+              <div className={cn("flex-1 space-y-1", panelLayout ? "min-w-0" : "min-w-[180px]")}>
                 <div className="text-sm font-medium">
                   {t("fields.name.label")}
                 </div>
@@ -641,7 +670,7 @@ export function WorkoutEditorSheet({
                 />
               </div>
             ) : null}
-            <div className="w-full space-y-1 pc:w-auto">
+            <div className={cn("w-full space-y-1", !panelLayout && "pc:w-auto")}>
               <div className="text-sm font-medium">
                 {t("fields.sportType.label")}
               </div>
@@ -660,7 +689,7 @@ export function WorkoutEditorSheet({
                   onValueChange={handleSportDefinitionChange}
                 >
                   <SelectTrigger
-                    className="h-11 w-full rounded-lg bg-background pc:h-9 pc:w-52"
+                    className={cn("h-11 w-full rounded-lg bg-background pc:h-9", !panelLayout && "pc:w-52")}
                     disabled={readOnly}
                   >
                     <SelectValue placeholder={t("fields.sportType.placeholder")}>
@@ -696,6 +725,8 @@ export function WorkoutEditorSheet({
                 </Select>
               )}
             </div>
+          </div>
+          {panelLayout ? notesField : null}
           </div>
         </div>
 
@@ -917,29 +948,16 @@ export function WorkoutEditorSheet({
 
         <div
           className={cn(
-            "min-h-0 flex-1 overflow-y-auto pc:grid pc:grid-cols-5 pc:items-stretch pc:overflow-hidden",
+            "min-h-0 flex-1 overflow-y-auto pc:grid pc:items-stretch pc:overflow-hidden",
+            panelLayout ? "pc:grid-cols-1" : "pc:grid-cols-5",
             mobilePlanLayout && "hidden pc:grid",
           )}
-          style={inline ? { paddingBottom } : undefined}
+          style={inline && !panelLayout ? { paddingBottom } : undefined}
         >
+          {!panelLayout ? (
           <div data-testid="workout-editor-sidebar" className="flex min-h-0 min-w-0 flex-col gap-0 px-4 py-4 pc:col-span-2 pc:h-full pc:border-r pc:border-border/60 pc:px-4 pc:py-3">
-            <div className="shrink-0 space-y-2">
-              <div className="text-sm font-medium">{t("fields.notes.label")}</div>
-            <div className="h-28 overflow-hidden rounded-control-lg bg-surface pc:h-32 pc:border pc:border-border/60 pc:bg-background pc:dark:bg-background">
-                <Textarea
-                  value={notes}
-                  onChange={(e) => {
-                    if (readOnly) return;
-                    setNotes(e.target.value);
-                  }}
-                  placeholder={t("fields.notes.placeholder")}
-                  className="h-full min-h-0 w-full resize-none overflow-y-auto border-0 bg-transparent px-3 py-2 text-sm focus-visible:ring-0"
-                  readOnly={readOnly}
-                  disabled={readOnly}
-                />
-              </div>
-            </div>
-            {structureKind !== "STRENGTH" || !isPc || strengthStructure.exercises.length > 0 ? (
+            {notesField}
+            {(structureKind !== "STRENGTH" || !isPc || strengthStructure.exercises.length > 0) ? (
             <div className={cn("mt-2.5 flex min-h-0 flex-1 flex-col overflow-hidden", structureKind === "STRENGTH" && "pc:overflow-y-auto")}>
               {/* 运动种类：{structureKind} */}
               <div
@@ -978,10 +996,11 @@ export function WorkoutEditorSheet({
             </div>
             ) : null}
           </div>
+          ) : null}
 
-          <div data-testid="workout-editor-main" className="flex min-h-[52dvh] min-w-0 flex-col overflow-hidden border-t border-border/60 pc:col-span-3 pc:h-full pc:min-h-0 pc:border-t-0">
+          <div data-testid="workout-editor-main" className={cn("flex min-h-[52dvh] min-w-0 flex-col overflow-hidden border-t border-border/60 pc:h-full pc:min-h-0 pc:border-t-0", panelLayout ? "pc:col-span-1" : "pc:col-span-3")}>
             {structureKind === "STRENGTH" ? (
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4" style={panelLayout ? { paddingBottom } : undefined}>
                 <StrengthWorkoutBuilder
                   value={strengthStructure}
                   readOnly={readOnly}
@@ -998,8 +1017,8 @@ export function WorkoutEditorSheet({
               onValueChange={(value) => setMode(value as "rules" | "manual")}
               className="flex h-full min-h-0 flex-col"
             >
-              <div className="shrink-0 border-b border-border/50 bg-muted/30 px-3 py-2 dark:bg-muted/20">
-                <TabsList className="w-full justify-start">
+              <div className={cn("shrink-0 border-b border-border/50", panelLayout ? "px-4" : "bg-muted/30 px-3 py-2 dark:bg-muted/20")}>
+                <TabsList data-workout-editor-mode-tabs={panelLayout ? "" : undefined} className="w-full justify-start">
                   <TabsTrigger value="rules">{t("tabs.rules")}</TabsTrigger>
                   <TabsTrigger value="manual">{t("tabs.manual")}</TabsTrigger>
                 </TabsList>
@@ -1011,7 +1030,7 @@ export function WorkoutEditorSheet({
                 <div className="mb-2 shrink-0 text-sm font-medium">
                   {t("fields.rules.label")}
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-control-lg bg-surface">
+                <div className={cn("flex min-h-0 flex-1 flex-col overflow-hidden rounded-control-lg", panelLayout ? "bg-foreground/[0.04]" : "bg-surface")}>
                   <Textarea
                     value={raw}
                     onChange={(e) => {
@@ -1019,6 +1038,7 @@ export function WorkoutEditorSheet({
                       setRaw(e.target.value);
                     }}
                     placeholder={t("fields.rules.placeholder")}
+                    style={panelLayout ? { paddingBottom } : undefined}
                     className="box-border h-full min-h-0 w-full flex-1 resize-none rounded-none border-0 bg-transparent px-3 py-3 text-sm shadow-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-0 disabled:opacity-50 md:text-sm"
                     readOnly={readOnly}
                     disabled={readOnly}
@@ -1033,8 +1053,10 @@ export function WorkoutEditorSheet({
                   {t("manual.title")}
                 </div>
                 <div className="min-h-0 flex-1 overflow-hidden rounded-control-lg bg-surface pc:border-0 pc:bg-transparent">
-                  <div className="h-full max-h-full overflow-y-auto overscroll-contain p-2 pr-1">
+                  <div className={cn("h-full max-h-full overscroll-contain", panelLayout ? "overflow-hidden p-0" : "overflow-y-auto p-2 pr-1")}>
                       <StructuredWorkoutBuilder
+                        compact={panelLayout}
+                        bottomInset={panelLayout ? paddingBottom : undefined}
                         value={structure}
                         sportType={sportType}
                         readOnly={readOnly}
@@ -1050,16 +1072,19 @@ export function WorkoutEditorSheet({
 
         {!inline ? errorMessage : null}
 
-        <Footer ref={inline ? actionBarRef : undefined} className={cn(
+        <Footer ref={inline ? actionBarRef : undefined}
+          data-workout-editor-actions={panelLayout ? "" : undefined}
+          style={panelLayout ? { backgroundColor: "var(--popover)", backdropFilter: "none" } : undefined}
+          className={cn(
           inline
-            ? "absolute inset-x-0 bottom-1 z-10 mx-auto flex w-fit max-w-[calc(100%-1rem)] flex-row flex-wrap items-center justify-center gap-2 rounded-control bg-background/95 p-1 shadow-sm"
+            ? "translucent-overlay absolute inset-x-0 bottom-3 z-10 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] flex-row flex-wrap items-center justify-center gap-2 rounded-control border border-border/40 p-1.5 shadow-lg"
             : "shrink-0 gap-2 border-t border-border/60 px-4 py-3 pc:px-4 pc:py-2.5",
           readOnly && footerActions && "flex-row flex-wrap items-center justify-between sm:justify-between",
         )}
       >
         {inline ? errorMessage : null}
           {readOnly ? footerActions : null}
-          <Button
+          {!panelLayout ? <Button
             size={readOnly && !inline ? "touch-sm" : "sm"}
             variant="outline"
             onClick={() => onOpenChange(false)}
@@ -1070,7 +1095,7 @@ export function WorkoutEditorSheet({
             }
           >
             {t("buttons.close")}
-          </Button>
+          </Button> : null}
           {!readOnly ? (
             <>
               {showDelete && onDelete ? (
@@ -1106,10 +1131,11 @@ export function WorkoutEditorSheet({
                   </AlertDialogContent>
                 </AlertDialog>
               ) : null}
-              {structureKind === "ENDURANCE" ? (
+              {structureKind === "ENDURANCE" && !panelLayout ? (
                 <div className="hidden pc:block">
                   <WorkoutUploadButton
                     size="sm"
+                    variant="secondary"
                     onParsed={handleParsed}
                     onError={(msg) => setError(msg)}
                     label={t("buttons.uploadFit")}
@@ -1117,8 +1143,8 @@ export function WorkoutEditorSheet({
                 </div>
               ) : null}
               {structureKind === "ENDURANCE" ? <Button
-                size="sm"
-                variant="secondary"
+                size={panelLayout ? "compact" : "sm"}
+                variant={panelLayout ? "ghost" : "secondary"}
                 onClick={async () => {
                   setValidating(true);
                   setError(null);
@@ -1154,7 +1180,8 @@ export function WorkoutEditorSheet({
                 {validating ? t("buttons.validating") : t("buttons.validate")}
               </Button> : null}
               <Button
-                size={inline ? "sm" : "touch-sm"}
+                size={panelLayout ? "compact" : inline ? "sm" : "touch-sm"}
+                data-primary-action="save"
                 onClick={handleSave}
                 disabled={validating}
                 className={inline ? "w-auto" : "w-full pc:w-auto"}
@@ -1183,6 +1210,8 @@ export function WorkoutEditorSheet({
       ref={inlinePanel}
       tabIndex={-1}
       aria-labelledby={titleId}
+      data-workout-editor-panel={panelLayout ? "" : undefined}
+      style={panelLayout ? { backgroundColor: "var(--background)", backdropFilter: "none" } : undefined}
       className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background"
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.defaultPrevented) {
@@ -1191,6 +1220,19 @@ export function WorkoutEditorSheet({
         }
       }}
     >
+      {panelLayout ? (
+        <Button
+          type="button"
+          size="icon-compact"
+          variant="ghost"
+          aria-label={t("buttons.close")}
+          title={t("buttons.close")}
+          onClick={() => onOpenChange(false)}
+          className="absolute right-2 top-2 z-20 text-muted-foreground hover:text-foreground"
+        >
+          <X className="size-4" />
+        </Button>
+      ) : null}
       {content}
     </section>
   ) : null;

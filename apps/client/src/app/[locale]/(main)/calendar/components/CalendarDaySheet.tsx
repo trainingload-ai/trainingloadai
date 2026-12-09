@@ -1,5 +1,7 @@
 "use client";
 
+import { calendarWorkoutClassName } from "./calendar-colors";
+
 import { SectionHeader, sectionStackClassName } from "@/components/ui/section-header";
 
 import React from "react";
@@ -366,6 +368,7 @@ export function CalendarDaySheet({
                     <MobilePlanWorkoutRow
                       key={planWorkout.id}
                       workout={planWorkout}
+                      className={cn("border-0", calendarWorkoutClassName(planWorkout))}
                       showDateBlock={false}
                       emptyTitle=""
                       emptyDetail=""

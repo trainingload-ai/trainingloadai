@@ -59,7 +59,10 @@ export async function cancelCoachRun(
     );
 }
 
-export function refreshCoachCalendarMove(sid: string, previousConfirmationId?: string) {
+export function refreshCoachCalendarMove(
+  sid: string,
+  previousConfirmationId?: string,
+) {
   return apiFetch<PlanCalendarMoveRefreshResult>(
     `/ai/coach/sessions/${encodeURIComponent(sid)}/calendar-move/refresh`,
     {
@@ -423,6 +426,17 @@ export type CoachDecisionRebaseResult = {
 };
 
 export type PendingCoachDecision = {
+  calendarCourseVersions?: Record<
+    string,
+    {
+      kind?: "ADD" | "UPDATE" | "DELETE";
+      before?: import("@/api/plans").PlanWorkout;
+      after?: import("@/api/plans").PlanWorkout;
+    }
+  >;
+  calendarWorkouts?: import("@/api/plans").PlanWorkout[];
+  needsRebase?: boolean;
+  calendarContext?: import("@shared/plan-calendar-draft").CalendarDateContext;
   id: string;
   branchId: string;
   openReason: string;
@@ -546,6 +560,15 @@ export async function fetchPendingCoachDecisions(): Promise<
 > {
   return (await fetchCoachHomeReviewState()).decisions;
 }
+export async function fetchPendingCourseChanges(): Promise<
+  PendingCoachDecision[]
+> {
+  const result = await apiFetch<{ decisions: PendingCoachDecision[] }>(
+    "/ai/coach/pending-course-changes",
+    { method: "GET", suppressErrorToast: true },
+  );
+  return result?.decisions ?? [];
+}
 
 /** 首页叠卡一次拉取待确认变更与无需改计划的训练指导，避免串行请求。 */
 export async function fetchCoachHomeReviewState(): Promise<CoachHomeReviewState> {
@@ -624,8 +647,15 @@ export async function approveCoachDecision(
   await postCoachDecision(decisionId, "approve", { selectedOptionKey });
 }
 
-export async function applyCoachDecision(decisionId: string) {
-  const json = await postCoachDecision(decisionId, "apply");
+export async function applyCoachDecision(
+  decisionId: string,
+  conflictAcknowledgement?: string,
+) {
+  const json = await postCoachDecision(
+    decisionId,
+    "apply",
+    conflictAcknowledgement ? { conflictAcknowledgement } : undefined,
+  );
   assertCoachDecisionApplied(readCoachApplyResult(json));
 }
 
@@ -635,10 +665,13 @@ export async function rejectCoachDecision(decisionId: string, reason?: string) {
   });
 }
 
-export async function confirmAndApplyCoachDecision(decisionId: string) {
+export async function confirmAndApplyCoachDecision(
+  decisionId: string,
+  conflictAcknowledgement?: string,
+) {
   // 叠卡「确定」：先选 apply 选项，再真正写回计划。
   await approveCoachDecision(decisionId);
-  await applyCoachDecision(decisionId);
+  await applyCoachDecision(decisionId, conflictAcknowledgement);
 }
 
 export async function rebaseCoachDecision(

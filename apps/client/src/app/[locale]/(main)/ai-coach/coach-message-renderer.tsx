@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useMemo } from "react";
+import { useMemo } from "react";
 import { useCoachMessage, useCoachThread } from "./coach-chat-provider";
 import { LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -15,7 +15,6 @@ import { useSmoothStreamingText } from "./use-smooth-streaming-text";
 import { shouldShowTrailingCoachWaiting } from "./coach-streaming-content";
 import { useCoachThinkingEnabled } from "./coach-thinking-context";
 import { CoachV2AssistantCards } from "./coach-assistant-cards";
-import { CoachPublishedCalendarCard } from "./coach-published-calendar-card";
 import {
   isCoachTurnErrorEchoText,
   readCoachTurnError,
@@ -23,15 +22,9 @@ import {
 import { CoachTurnErrorCard } from "./coach-turn-error-card";
 import { coachActivityResults } from "./coach-run-view-model";
 import {
-  latestPublishedCalendarId,
-  readCoachPublishedCalendars,
-  type CoachPublishedCalendarArtifact,
-} from "./coach-calendar-artifact";
-import {
   calendarSaveFromMessage,
   CoachCalendarSaveMessage,
 } from "./coach-calendar-save-message";
-import { CoachSchedulePreviewContext } from "./coach-preview-panel";
 
 function isOnlyStreamingPunctuation(text: string) {
   const compact = text.trim();
@@ -217,10 +210,6 @@ function CoachAssistantMessage({
     message.ui.parts.some((part) => part.type === "data-coach-run"),
   );
   const ordered = useOrderedAssistantContent();
-  const calendars = useCoachMessage(readCoachPublishedCalendars);
-  const openPublishedCalendar = useContext(
-    CoachSchedulePreviewContext,
-  )?.openPublishedCalendar;
   const isThreadRunning = useCoachThread((state) => state.isRunning);
   const isLastMessage = useCoachThread(
     (state) =>
@@ -230,19 +219,26 @@ function CoachAssistantMessage({
     ordered.status?.type === "running" || (isThreadRunning && isLastMessage);
   const textBlocks = ordered.content.filter((part) => part.kind === "text");
   const cardGroups = ordered.content.filter((part) => part.kind === "tools");
-  const turnError = showTurnError ? ordered.turnError : null;
+  const combinedProseLength = textBlocks.reduce(
+    (sum, part) => sum + part.text.trim().length,
+    0,
+  );
+  // When the coach already delivered complete prose guidance/conflict explanation,
+  // do not show a contradictory "回复未生成完成" failure card underneath it.
+  const rawTurnError = showTurnError ? ordered.turnError : null;
+  const turnError =
+    rawTurnError && combinedProseLength >= 24 ? null : rawTurnError;
   const showTrailingWaiting =
     !hasRun &&
     !turnError &&
     shouldShowTrailingCoachWaiting(ordered.content, isStreaming);
-  const showCalendar = calendars.length > 0 && Boolean(openPublishedCalendar);
-  const showCards = (!isStreaming && cardGroups.length > 0) || showCalendar;
+  const showCards = !isStreaming && cardGroups.length > 0;
   if (!textBlocks.length && !showTrailingWaiting && !turnError && !showCards)
     return null;
 
   return (
     <div className="group flex justify-start gap-3">
-      <div className="min-w-0 flex-1 space-y-3 text-foreground">
+      <div className="min-w-0 flex-1 space-y-2.5 text-foreground">
         {textBlocks.map((part, index) => (
           <AssistantMessageTextBlock
             key={part.id}
@@ -261,46 +257,19 @@ function CoachAssistantMessage({
           />
         ) : null}
         {showCards ? (
-          <div className="space-y-2">
-            {!isStreaming &&
-              cardGroups.map((part) => (
+          <div className="@container">
+            <div className="grid grid-cols-1 gap-1.5 @[460px]:grid-cols-2">
+              {cardGroups.map((part) => (
                 <CoachV2AssistantCards
                   key={part.id}
                   toolsOverride={part.tools}
                 />
               ))}
-            {showCalendar && openPublishedCalendar
-              ? calendars.map((calendar) => (
-                  <CoachPublishedCalendarMessageCard
-                    key={calendar.id}
-                    calendar={calendar}
-                    onOpen={() => openPublishedCalendar(calendar.id)}
-                  />
-                ))
-              : null}
+            </div>
           </div>
         ) : null}
       </div>
     </div>
-  );
-}
-
-function CoachPublishedCalendarMessageCard({
-  calendar,
-  onOpen,
-}: {
-  calendar: CoachPublishedCalendarArtifact;
-  onOpen: () => void;
-}) {
-  const currentId = useCoachThread((state) =>
-    latestPublishedCalendarId(state.messages, calendar.planId),
-  );
-  return (
-    <CoachPublishedCalendarCard
-      calendar={calendar}
-      onOpen={onOpen}
-      expired={calendar.id !== currentId}
-    />
   );
 }
 

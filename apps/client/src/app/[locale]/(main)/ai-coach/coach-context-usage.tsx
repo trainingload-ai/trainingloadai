@@ -39,14 +39,11 @@ export function CoachContextUsage({
     >
       <ContextTrigger
         aria-label={percent ? t("ariaActive", { percent }) : t("ariaIdle")}
+        title={percent ? t("ariaActive", { percent }) : t("ariaIdle")}
         data-coach-context-trigger
-        className={compact ? "h-8 px-1.5 text-xs" : "h-6 px-1 text-[11px]"}
+        className={compact ? "size-8 p-0" : "h-6 px-1 text-[11px]"}
       >
-        {percent
-          ? compact
-            ? percent
-            : t("trigger", { percent })
-          : t("titleIdle")}
+        {compact ? false : percent ? t("trigger", { percent }) : t("titleIdle")}
       </ContextTrigger>
       <ContextContent
         aria-labelledby={titleId}

@@ -32,7 +32,6 @@ import {
   CalendarEditingDialogs,
   useCalendarEditing,
 } from "../../calendar/components/calendar-editing";
-import { canMoveCalendarWorkout } from "../../calendar/components/calendar-move-model";
 
 const ViewWorkoutDialog = dynamic(
   () =>
@@ -218,11 +217,7 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
           text={workout?.text}
           sportType={workout?.sportType as SportType}
           workout={workout}
-          onMoveWorkout={
-            workout && canMoveCalendarWorkout(workout)
-              ? (item) => editing.requestMove?.(item)
-              : undefined
-          }
+          onMoveWorkout={editing.requestMove}
         />
       ) : null}
       <MobileSheet

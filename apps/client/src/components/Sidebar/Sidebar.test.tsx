@@ -162,7 +162,7 @@ describe("workspace sidebar", () => {
       });
       expect(
         [...navigation.querySelectorAll("a")].map((link) => link.textContent),
-      ).toEqual(["Home", "Plan", "Calendar", "Activities", "Overview"]);
+      ).toEqual(["Home", "Plan", "Calendar", "Activities"]);
       expect(screen.getByTestId("sidebar-account-menu")).toBeInTheDocument();
       expect(screen.getByTestId("coach-history")).toBeInTheDocument();
     },

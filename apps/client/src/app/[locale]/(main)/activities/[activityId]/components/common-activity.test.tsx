@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetch } from "@/lib/api";
-import CommonActivityDetail from "./common-activity";
+import CommonActivityDetail, { ActivityDetailContent } from "./common-activity";
 const state = vi.hoisted(() => ({
   timeline: null as Promise<{ default: React.ComponentType }> | null,
   resolve: null as ((value: { default: React.ComponentType }) => void) | null,
@@ -115,6 +115,7 @@ describe("activity analysis tab loading boundary", () => {
   }
 
   beforeEach(() => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false });
     state.chartConfig = {};
     vi.mocked(apiFetch).mockClear();
     vi.mocked(apiFetch).mockImplementation(() => new Promise(() => {}));
@@ -130,6 +131,26 @@ describe("activity analysis tab loading boundary", () => {
   afterEach(() => {
     queryClient.clear();
   });
+  it("uses the shared segmented selector without exposing the timeline in embedded detail", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ActivityDetailContent activity={{ sportType: "RUN" }} activityId="activity-1" presentation="embedded" showPlanned={false} />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByTestId("summary")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("map")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("review")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "tabs.lap" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "tabs.heartrate" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "tabs.power" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "tabs.timeline" })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "PaceChart.title" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "tabs.power" }));
+    expect(screen.getByRole("button", { name: "tabs.power" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("region", { name: "tabs.power" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "PaceChart.title" })).not.toBeInTheDocument();
+  });
+
   it("reserves one labeled skeleton for every configured chart while requests are pending", () => {
     renderDetail();
 
@@ -203,11 +224,11 @@ describe("activity analysis tab loading boundary", () => {
     expect(elevation).toHaveTextContent("loading");
   });
 
-  it("keeps summary, map and review mounted while the first timeline chunk loads", async () => {
+  it("keeps summary and map mounted while the first timeline chunk loads", async () => {
     renderDetail();
     const summary = screen.getByTestId("summary"),
-      map = screen.getByTestId("map"),
-      review = screen.getByTestId("review");
+      map = screen.getByTestId("map");
+    expect(screen.queryByTestId("review")).not.toBeInTheDocument();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "tabs.timeline" }), {
       button: 0,
       ctrlKey: false,
@@ -216,14 +237,12 @@ describe("activity analysis tab loading boundary", () => {
     expect(screen.queryByText("whole-page-loading")).not.toBeInTheDocument();
     expect(summary).toBeVisible();
     expect(map).toBeVisible();
-    expect(review).toBeVisible();
     await act(async () => {
       state.resolve!({ default: () => <div>timeline-ready</div> });
     });
     expect(screen.getByText("timeline-ready")).toBeVisible();
     expect(screen.getByTestId("summary")).toBe(summary);
     expect(screen.getByTestId("map")).toBe(map);
-    expect(screen.getByTestId("review")).toBe(review);
-    expect(state.mounts).toBe(1);
+    expect(state.mounts).toBe(0);
   });
 });

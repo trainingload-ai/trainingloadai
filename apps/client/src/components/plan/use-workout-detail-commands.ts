@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dayjs from "dayjs";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -23,10 +24,17 @@ export function useWorkoutDetailCommands(
   const [deleting, setDeleting] = useState(false);
   const planId = workout?.planId ?? undefined;
   const linked = Boolean(workout?.links?.some((link) => !link.unlinkedAt));
+  const historical = Boolean(
+    workout?.scheduledDate &&
+    workout.scheduledDate.slice(0, 10) <
+      (workout.calendarTodayYmd ?? dayjs().format("YYYY-MM-DD")),
+  );
   const capabilities = {
-    delete: planId
-      ? workout?.capabilities?.delete === true
-      : workout?.status === "PLANNED" && !linked,
+    delete:
+      !historical &&
+      (planId
+        ? workout?.capabilities?.delete === true
+        : workout?.status === "PLANNED" && !linked),
     postpone: Boolean(planId) && workout?.capabilities?.postpone === true,
     skip: Boolean(planId) && workout?.capabilities?.skip === true,
   };

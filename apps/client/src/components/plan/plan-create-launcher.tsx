@@ -16,6 +16,8 @@ import { usePlanStore } from "@/lib/plan-store";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { MobileAiPlanCreateSheet } from "@/components/plan/mobile-ai-plan-create-sheet";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { useLocale } from "next-intl";
 
 type PlanCreateLauncherProps = {
   children: React.ReactNode;
@@ -38,6 +40,8 @@ export function PlanCreateLauncher({
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
   const router = useRouter();
+  const locale = useLocale();
+  const coachPanel = useCoachPanel();
   const isMobile = useIsMobile();
   const clearPlanDraft = usePlanStore((s) => s.clear);
   const access = useFeatureAccess({ enabled: !publicDemo.active });
@@ -62,12 +66,18 @@ export function PlanCreateLauncher({
         requestAnimationFrame(() => setAiMode(mode));
         return;
       }
-      router.push(mode === "rolling" ? "/plans/create?planMode=rolling" : "/plans/create");
+      const zh = locale.startsWith("zh");
+      coachPanel.openWithPrompt({
+        intent: "plan_builder",
+        prompt: zh
+          ? "请帮我为我的主计划安排今天之后本周和下周的训练课程。"
+          : "Please help me plan workouts for the rest of this week and next week in my primary training plan.",
+      });
       return;
     }
     setModeOpen(false);
     clearPlanDraft();
-    router.push("/plans/create/manual");
+    router.push("/calendar");
   };
 
   return (

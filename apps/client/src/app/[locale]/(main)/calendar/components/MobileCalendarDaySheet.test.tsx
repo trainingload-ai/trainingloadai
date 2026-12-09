@@ -8,8 +8,8 @@ import { MobileCalendarDaySheet } from "./MobileCalendarDaySheet";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
-  useTranslations: (namespace?: string) =>
-    (key: string, values?: { sport?: string }) => {
+  useTranslations:
+    (namespace?: string) => (key: string, values?: { sport?: string }) => {
       if (namespace !== "ActivityTitle") return key;
       if (key === "sports.run") return "Running";
       if (key === "periods.evening") return `Evening ${values?.sport}`;
@@ -31,9 +31,11 @@ vi.mock("./MobileActivityDetailSheetContent", () => ({
   }) => <div>activity-detail:{previewActivity.activityName}</div>,
 }));
 
-vi.mock("@/components/plan/view-workout-dialog", () => ({
-  ViewWorkoutDialog: ({ mobileEmbedded }: { mobileEmbedded?: boolean }) => (
-    <div>{mobileEmbedded ? "embedded-workout-detail" : "workout-dialog"}</div>
+vi.mock("./CalendarWorkoutInspector", () => ({
+  CalendarWorkoutInspector: ({ showHeader }: { showHeader?: boolean }) => (
+    <div>
+      {showHeader === false ? "embedded-workout-detail" : "workout-dialog"}
+    </div>
   ),
 }));
 
@@ -110,11 +112,17 @@ describe("MobileCalendarDaySheet", () => {
     render(<Harness withWorkout />);
 
     fireEvent.click(screen.getByRole("button", { name: /Easy run/ }));
-    expect(await screen.findByText("embedded-workout-detail")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "backToDay" })).toBeInTheDocument();
+    expect(
+      await screen.findByText("embedded-workout-detail"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "backToDay" }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "backToDay" }));
-    expect(screen.getByRole("button", { name: /Easy run/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Easy run/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("embedded-workout-detail")).toBeNull();
   });
 });

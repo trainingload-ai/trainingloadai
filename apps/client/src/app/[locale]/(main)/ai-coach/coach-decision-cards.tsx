@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { isCourseChangeDecision } from "@/components/coach-panel/coach-course-changes";
 import {
   getCoachAssistantToolItemsByName,
   getCoachConversationItemsFromAssistantContent,
@@ -132,25 +133,27 @@ function CoachDecisionDraftTabs({
           />
         </TabsContent>
       ))}
-      {!hasCoachPlanReview(activeDraft) ? <div className="mt-2 flex flex-col gap-2 rounded-md bg-neutral-100 p-3 dark:bg-muted/45 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
-          {t("selectedDraft", { index: activeDraftIndex + 1 })}
-        </p>
-        {onConfirmDecision &&
-        !activeDraftApplied &&
-        !["APPLIED", "REJECTED", "SUPERSEDED", "APPROVED"].includes(
-          String(activeDraft.state ?? "").toUpperCase(),
-        ) ? (
-          <Button
-            type="button"
-            size="sm"
-            disabled={confirmDisabled}
-            onClick={() => onConfirmDecision(activeDraft.decisionId)}
-          >
-            {t("confirmSelectedButton")}
-          </Button>
-        ) : null}
-      </div> : null}
+      {!hasCoachPlanReview(activeDraft) ? (
+        <div className="mt-2 flex flex-col gap-2 rounded-md bg-neutral-100 p-3 dark:bg-muted/45 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+            {t("selectedDraft", { index: activeDraftIndex + 1 })}
+          </p>
+          {onConfirmDecision &&
+          !activeDraftApplied &&
+          !["APPLIED", "REJECTED", "SUPERSEDED", "APPROVED"].includes(
+            String(activeDraft.state ?? "").toUpperCase(),
+          ) ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={confirmDisabled}
+              onClick={() => onConfirmDecision(activeDraft.decisionId)}
+            >
+              {t("confirmSelectedButton")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </Tabs>
   );
 }
@@ -179,7 +182,12 @@ export function CoachAssistantDecisionCards({
     blocks
       .filter((b) => b.name === "CoachDecisionDraft")
       .map((b) => b.payload)
-      .filter(isDecisionDraft),
+      .filter(isDecisionDraft)
+      .filter(
+        (draft) =>
+          !isCourseChangeDecision(draft.decisionType) ||
+          ["APPLIED", "REJECTED", "SUPERSEDED"].includes(draft.state),
+      ),
   );
   const applies = blocks
     .filter((b) => b.name === "CoachDecisionApplied")
@@ -226,7 +234,12 @@ export function CoachVolatileDecisionCards({
     cards
       .filter((b) => b.name === "CoachDecisionDraft")
       .map((b) => b.input)
-      .filter(isDecisionDraft),
+      .filter(isDecisionDraft)
+      .filter(
+        (draft) =>
+          !isCourseChangeDecision(draft.decisionType) ||
+          ["APPLIED", "REJECTED", "SUPERSEDED"].includes(draft.state),
+      ),
   );
   const applies = cards
     .filter((b) => b.name === "CoachDecisionApplied")

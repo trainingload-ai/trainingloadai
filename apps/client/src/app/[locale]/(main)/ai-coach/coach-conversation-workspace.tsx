@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useRef, type ComponentProps, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarEditor } from "../calendar/components/calendar-editor";
 import { calendarToday } from "../calendar/components/calendar-move-model";
@@ -32,10 +32,6 @@ import {
   CoachReadViewProvider,
   useCoachReadTabs,
 } from "./coach-read-workspace";
-import {
-  CoachIndependentWorkoutDraftContext,
-  CoachIndependentWorkoutDraftPanel,
-} from "./coach-independent-workout-draft";
 
 export function CoachDraftCalendar({
   artifact,
@@ -139,9 +135,7 @@ export function CoachConversationWorkspace({
   children: ReactNode;
   sid: string;
 }) {
-  const t = useTranslations("CalendarExperience.createWorkout");
   const generationT = useTranslations("AiCoachPage.planGeneration");
-  const [independentDraftId, setIndependentDraftId] = useState<string>();
   const artifacts = useCoachCalendarArtifacts();
   const { data: move } = useCoachCalendarMovePreview(sid);
   const adjustment = calendarAdjustmentArtifact(move);
@@ -163,16 +157,7 @@ export function CoachConversationWorkspace({
       | "plan-generation-calendar",
     id: string,
   ) => {
-    setIndependentDraftId(undefined);
     workspace.openFromCard(kind, id);
-  };
-  const openIndependent = (draftId: string) => {
-    setIndependentDraftId(draftId);
-    workspace.setMobileView("preview");
-  };
-  const closeIndependent = () => {
-    setIndependentDraftId(undefined);
-    workspace.setMobileView("conversation");
   };
 
   return (
@@ -197,89 +182,76 @@ export function CoachConversationWorkspace({
           <CoachPlanGenerationPreviewContext.Provider
             value={(id) => openCalendar("plan-generation-calendar", id)}
           >
-            <CoachIndependentWorkoutDraftContext.Provider
-              value={openIndependent}
-            >
-              <CoachConversationLayout
-                conversation={children}
-                conversationRef={workspace.conversationRef}
-                mobileView={workspace.mobileView}
-                onMobileViewChange={workspace.setMobileView}
-                previewLabel={
-                  independentDraftId ? t("scopeIndependent") : read.activeLabel
-                }
-                preview={
-                  independentDraftId ? (
-                    <CoachIndependentWorkoutDraftPanel
-                      key={independentDraftId}
-                      id={independentDraftId}
-                      onClose={closeIndependent}
-                    />
-                  ) : workspace.visible && activeKey ? (
-                    <CoachPreviewPanel
-                      onClose={() =>
-                        !read.activeId && closeEditor.current
-                          ? closeEditor.current()
-                          : read.close()
-                      }
-                      onTabClose={workspace.closeTab}
-                      tabOrder={workspace.openedIds}
-                      value={activeKey}
-                      onValueChange={workspace.setSelection}
-                      tabs={[
-                        ...workspace.tabs.map((artifact) => ({
-                          id: calendarArtifactKey(artifact),
-                          kind: artifact.kind,
-                          fillHeight:
-                            artifact.kind === "plan-generation-calendar",
-                          label:
-                            artifact.kind === "plan-generation-calendar"
-                              ? generationT("title")
-                              : artifact.kind === "plan-draft-calendar"
-                                ? artifact.draft.title
-                                : artifact.kind === "published-calendar"
-                                  ? artifact.title
-                                  : artifact.presentation.title,
-                          content:
-                            artifact.kind === "plan-generation-calendar" ? (
-                              <CoachPlanGenerationCalendar
-                                generation={artifact.generation}
-                                status={artifact.status}
-                              />
-                            ) : artifact.kind === "plan-draft-calendar" ? (
-                              <CoachDraftCalendar artifact={artifact} />
-                            ) : (
-                              <CoachEditableCalendar
-                                artifact={artifact}
-                                closeRef={
-                                  !read.activeId &&
-                                  calendarArtifactKey(artifact) ===
-                                    activeCalendarKey
-                                    ? closeEditor
-                                    : undefined
-                                }
-                                onClose={workspace.close}
-                                draft={
-                                  workspace.drafts[
-                                    calendarDraftKey(artifact)
-                                  ] ?? null
-                                }
-                                onDraftChange={(update) =>
-                                  workspace.updateDraft(
-                                    calendarDraftKey(artifact),
-                                    update,
-                                  )
-                                }
-                              />
-                            ),
-                        })),
-                        ...read.tabs,
-                      ]}
-                    />
-                  ) : null
-                }
-              />
-            </CoachIndependentWorkoutDraftContext.Provider>
+            <CoachConversationLayout
+              conversation={children}
+              conversationRef={workspace.conversationRef}
+              mobileView={workspace.mobileView}
+              onMobileViewChange={workspace.setMobileView}
+              previewLabel={read.activeLabel}
+              preview={
+                workspace.visible && activeKey ? (
+                  <CoachPreviewPanel
+                    onClose={() =>
+                      !read.activeId && closeEditor.current
+                        ? closeEditor.current()
+                        : read.close()
+                    }
+                    onTabClose={workspace.closeTab}
+                    tabOrder={workspace.openedIds}
+                    value={activeKey}
+                    onValueChange={workspace.setSelection}
+                    tabs={[
+                      ...workspace.tabs.map((artifact) => ({
+                        id: calendarArtifactKey(artifact),
+                        kind: artifact.kind,
+                        fillHeight:
+                          artifact.kind === "plan-generation-calendar",
+                        label:
+                          artifact.kind === "plan-generation-calendar"
+                            ? generationT("title")
+                            : artifact.kind === "plan-draft-calendar"
+                              ? artifact.draft.title
+                              : artifact.kind === "published-calendar"
+                                ? artifact.title
+                                : artifact.presentation.title,
+                        content:
+                          artifact.kind === "plan-generation-calendar" ? (
+                            <CoachPlanGenerationCalendar
+                              generation={artifact.generation}
+                              status={artifact.status}
+                            />
+                          ) : artifact.kind === "plan-draft-calendar" ? (
+                            <CoachDraftCalendar artifact={artifact} />
+                          ) : (
+                            <CoachEditableCalendar
+                              artifact={artifact}
+                              closeRef={
+                                !read.activeId &&
+                                calendarArtifactKey(artifact) ===
+                                  activeCalendarKey
+                                  ? closeEditor
+                                  : undefined
+                              }
+                              onClose={workspace.close}
+                              draft={
+                                workspace.drafts[calendarDraftKey(artifact)] ??
+                                null
+                              }
+                              onDraftChange={(update) =>
+                                workspace.updateDraft(
+                                  calendarDraftKey(artifact),
+                                  update,
+                                )
+                              }
+                            />
+                          ),
+                      })),
+                      ...read.tabs,
+                    ]}
+                  />
+                ) : null
+              }
+            />
           </CoachPlanGenerationPreviewContext.Provider>
         </CoachPlanDraftPreviewContext.Provider>
       </CoachSchedulePreviewContext.Provider>

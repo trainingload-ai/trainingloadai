@@ -1,0 +1,134 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@/i18n/navigation";
+import { fetchCoachSessionMessages } from "@/api/ai-coach";
+import { coachRowsToUiMessages } from "@/app/[locale]/(main)/ai-coach/coach-rows-to-ui-messages";
+import { CoachRuntimeProvider } from "@/app/[locale]/(main)/ai-coach/coach-runtime-provider";
+import { CoachMarkdownSessionIdContext } from "@/app/[locale]/(main)/ai-coach/coach-markdown";
+import {
+  CoachActivityPreviewContext,
+  CoachPlanDraftPreviewContext,
+  CoachPlanGenerationPreviewContext,
+  CoachSchedulePreviewContext,
+} from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
+import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
+import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
+
+export default function CoachSidePanelRuntime({
+  sid,
+  entry,
+  onPersistSid,
+}: {
+  sid: string;
+  entry?: CoachRuntimeEntry;
+  onPersistSid: (nextSid: string) => void;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [initialMessages, setInitialMessages] = useState<CoachUiMessage[]>([]);
+  const [loadedSid, setLoadedSid] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadedSid(null);
+    void fetchCoachSessionMessages(sid)
+      .then((rows) => {
+        if (cancelled) return;
+        setInitialMessages(coachRowsToUiMessages(rows ?? []));
+        setLoadedSid(sid);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setInitialMessages([]);
+        setLoadedSid(sid);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sid]);
+
+  const openCalendarPage = useCallback(() => {
+    router.push("/calendar");
+  }, [router]);
+
+  const openPlanPage = useCallback(() => {
+    router.push("/plan");
+  }, [router]);
+
+  const schedulePreviewValue = useMemo(
+    () => ({
+      open: () => openCalendarPage(),
+      openAdjustment: () => openCalendarPage(),
+      openPublishedCalendar: () => openCalendarPage(),
+      cancelledDecisionId: null,
+      initialMove: undefined,
+      confirmInPreview: false,
+    }),
+    [openCalendarPage],
+  );
+
+  const openEntityPage = useCallback(
+    (view: { kind?: string; activityId?: number; planId?: string }) => {
+      if ("activityId" in view && typeof view.activityId === "number") {
+        router.push(`/activities/${view.activityId}`);
+        return;
+      }
+      if (view.kind === "plan_detail") {
+        router.push("/plan");
+        return;
+      }
+      router.push("/");
+    },
+    [router],
+  );
+
+  const handlePlanApplied = useCallback(() => {
+    void invalidateAfterPlanMutation(queryClient);
+  }, [queryClient]);
+
+  if (loadedSid !== sid) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
+        ...
+      </div>
+    );
+  }
+
+  return (
+    <CoachMarkdownSessionIdContext.Provider value={sid}>
+      <CoachSchedulePreviewContext.Provider value={schedulePreviewValue}>
+        <CoachPlanDraftPreviewContext.Provider value={openCalendarPage}>
+          <CoachPlanGenerationPreviewContext.Provider value={openPlanPage}>
+            <CoachActivityPreviewContext.Provider
+              value={(view) =>
+                openEntityPage(
+                  view as {
+                    kind?: string;
+                    activityId?: number;
+                    planId?: string;
+                  },
+                )
+              }
+            >
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <CoachRuntimeProvider
+                  key={sid}
+                  sid={sid}
+                  initialMessages={initialMessages}
+                  variant="embedded"
+                  enableUrlSeed={false}
+                  persistSid={onPersistSid}
+                  entry={entry}
+                  onPlanApplied={handlePlanApplied}
+                />
+              </div>
+            </CoachActivityPreviewContext.Provider>
+          </CoachPlanGenerationPreviewContext.Provider>
+        </CoachPlanDraftPreviewContext.Provider>
+      </CoachSchedulePreviewContext.Provider>
+    </CoachMarkdownSessionIdContext.Provider>
+  );
+}

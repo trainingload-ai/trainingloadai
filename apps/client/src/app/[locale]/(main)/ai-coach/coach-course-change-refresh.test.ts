@@ -1,0 +1,208 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  calendarWorkingDraftQueryOptions,
+  calendarWorkingDraftListQueryOptions,
+} from "../calendar/components/use-calendar-working-draft";
+import { createCoachCourseChangeRefresh } from "./coach-course-change-refresh";
+
+const api = vi.hoisted(() => ({ read: vi.fn(), list: vi.fn() }));
+vi.mock("@/api/calendar-working-draft", () => ({
+  getCalendarWorkingDraft: api.read,
+  listCalendarWorkingDrafts: api.list,
+}));
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+describe("course draft query lifecycle", () => {
+  it("does not repeatedly discover drafts when the list is empty", async () => {
+    vi.useFakeTimers();
+    api.list.mockResolvedValue([]);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    const observer = new QueryObserver(
+      client,
+      calendarWorkingDraftListQueryOptions(),
+    );
+    const unsubscribe = observer.subscribe(() => {});
+    try {
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(api.list).toHaveBeenCalledTimes(1);
+    } finally {
+      unsubscribe();
+      client.clear();
+    }
+  });
+  it.each([null, "READY", "EDITING", "ARRANGING", "CHECKING"])(
+    "does not schedule background reads for %s without an update event",
+    async (stage) => {
+      vi.useFakeTimers();
+      api.read.mockResolvedValue(stage ? { stage } : null);
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+      });
+      const observer = new QueryObserver(
+        client,
+        calendarWorkingDraftQueryOptions("plan"),
+      );
+      const unsubscribe = observer.subscribe(() => {});
+      try {
+        await vi.advanceTimersByTimeAsync(0);
+        expect(api.read).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(api.read).toHaveBeenCalledTimes(1);
+      } finally {
+        unsubscribe();
+        client.clear();
+      }
+    },
+  );
+  it("ignores ordinary messages and read tools, and batches genuine progress without a recurring timer", async () => {
+    vi.useFakeTimers();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const refresh = createCoachCourseChangeRefresh(client);
+    refresh.receive({
+      type: "data-coach-activity",
+      data: { toolName: "plan.day_view", status: "completed" },
+    });
+    refresh.receive({ type: "data-coach-tool", data: { name: "PlanDayView" } });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(invalidate).not.toHaveBeenCalled();
+    for (let revision = 1; revision <= 20; revision++)
+      refresh.receive({
+        type: "data-coach-activity",
+        data: { calendarEdit: { planId: "plan" }, revision, status: "running" },
+      });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(invalidate).toHaveBeenCalledTimes(5);
+    expect(invalidate).toHaveBeenCalledWith(
+      { queryKey: ["calendar-working-draft", "plan"] },
+      { cancelRefetch: true },
+    );
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(invalidate).toHaveBeenCalledTimes(5);
+    refresh.cancel();
+    client.clear();
+  });
+  it("refreshes the active query after progress and completion, then stops", async () => {
+    vi.useFakeTimers();
+    api.read.mockResolvedValue(null);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    const observer = new QueryObserver(
+      client,
+      calendarWorkingDraftQueryOptions("plan"),
+    );
+    const unsubscribe = observer.subscribe(() => {});
+    const refresh = createCoachCourseChangeRefresh(client);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      api.read.mockResolvedValue({ stage: "ARRANGING" });
+      refresh.receive({
+        type: "data-coach-activity",
+        data: { calendarEdit: { planId: "plan" }, status: "running" },
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(observer.getCurrentResult().data).toEqual({ stage: "ARRANGING" });
+      api.read.mockResolvedValue({ stage: "READY" });
+      refresh.receive({
+        type: "data-coach-tool",
+        data: { name: "PlanCalendarEdit", input: { planId: "plan" } },
+      });
+      refresh.finish();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(observer.getCurrentResult().data).toEqual({ stage: "READY" });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(api.read).toHaveBeenCalledTimes(3);
+    } finally {
+      refresh.cancel();
+      unsubscribe();
+      client.clear();
+    }
+  });
+  it.each([
+    "CoachDecisionDraft",
+    "CoachDecisionApplied",
+    "PresentIndependentWorkoutDraft",
+  ])("refreshes retained changes when %s is delivered", async (name) => {
+    vi.useFakeTimers();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const refresh = createCoachCourseChangeRefresh(client);
+    refresh.receive({ type: "data-coach-tool", data: { name, input: {} } });
+    refresh.finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(invalidate).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(invalidate).toHaveBeenCalledTimes(5);
+    refresh.cancel();
+    client.clear();
+  });
+  it("cancels queued work on unmount", async () => {
+    vi.useFakeTimers();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const refresh = createCoachCourseChangeRefresh(client);
+    refresh.receive({
+      type: "data-coach-tool",
+      data: { name: "CoachDecisionDraft", input: {} },
+    });
+    refresh.cancel();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(invalidate).not.toHaveBeenCalled();
+    client.clear();
+  });
+  it.each([false, true])(
+    "does not let a slow %s request hide the final draft version",
+    async (hasData) => {
+      vi.useFakeTimers();
+      let resolveOld!: (value: unknown) => void;
+      api.read.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveOld = resolve;
+          }),
+      );
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+      });
+      if (hasData)
+        client.setQueryData(["calendar-working-draft", "plan"], {
+          stage: "EDITING",
+          revision: 1,
+        });
+      const observer = new QueryObserver(client, {
+        ...calendarWorkingDraftQueryOptions("plan"),
+        staleTime: 0,
+      });
+      const unsubscribe = observer.subscribe(() => {});
+      const refresh = createCoachCourseChangeRefresh(client);
+      try {
+        await vi.advanceTimersByTimeAsync(0);
+        api.read.mockResolvedValue({ stage: "READY", revision: 3 });
+        refresh.finish();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(observer.getCurrentResult().data).toEqual({
+          stage: "READY",
+          revision: 3,
+        });
+        resolveOld({ stage: "ARRANGING", revision: 2 });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(observer.getCurrentResult().data).toEqual({
+          stage: "READY",
+          revision: 3,
+        });
+      } finally {
+        refresh.cancel();
+        unsubscribe();
+        client.clear();
+      }
+    },
+  );
+});

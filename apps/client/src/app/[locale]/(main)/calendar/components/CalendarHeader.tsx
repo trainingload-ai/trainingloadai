@@ -23,6 +23,7 @@ interface CalendarHeaderProps {
   onToday: () => void;
   currentMonthDate: Date;
   onMonthChange: (month: Date) => void;
+  variant?: "default" | "toolbar";
 }
 
 const CalendarHeader: React.FC<CalendarHeaderProps> = ({
@@ -35,8 +36,67 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
   onToday,
   currentMonthDate,
   onMonthChange,
+  variant = "default",
 }) => {
   const t = useTranslations("CalendarHeader");
+
+  if (variant === "toolbar") {
+    return (
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 min-w-0 max-w-full gap-1 rounded-md px-2 text-left text-xs font-semibold tracking-tight text-foreground"
+            >
+              <span className="truncate">{monthLabel}</span>
+              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <MonthYearPicker
+              value={currentMonthDate}
+              onChange={(date) => onMonthChange(date)}
+              fromYear={2000}
+              toYear={dayjs().year() + 5}
+            />
+          </PopoverContent>
+        </Popover>
+
+        <span aria-hidden="true" className="h-3.5 w-px bg-border/60" />
+
+        <div className="flex items-center gap-0.5">
+          <Button
+            variant="ghost"
+            size="icon-compact"
+            onClick={onPrev}
+            aria-label={t("prevMonth")}
+            title={t("prevMonth")}
+          >
+            <ChevronLeft className="size-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 rounded-md px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+            onClick={onToday}
+          >
+            {t("today")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-compact"
+            onClick={onNext}
+            aria-label={t("nextMonth")}
+            title={t("nextMonth")}
+          >
+            <ChevronRight className="size-3.5" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-w-0">

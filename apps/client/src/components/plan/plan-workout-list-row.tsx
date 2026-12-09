@@ -57,6 +57,7 @@ export function PlanWorkoutListRow({
   ariaLabel,
   chart,
   className,
+  style,
   dateLabel,
   dayLabel,
   displayKind,
@@ -76,6 +77,7 @@ export function PlanWorkoutListRow({
   ariaLabel?: string;
   chart?: ReactNode;
   className?: string;
+  style?: import("react").CSSProperties;
   dateLabel?: string;
   dayLabel?: string;
   displayKind: PlanWorkoutDisplayKind;
@@ -108,6 +110,7 @@ export function PlanWorkoutListRow({
 
   return (
     <article
+      style={style}
       className={cn(
         "relative overflow-hidden rounded-surface p-3 text-left transition-colors pc:p-2.5",
         getWeekWorkoutCardChrome(displayKind),
@@ -122,7 +125,12 @@ export function PlanWorkoutListRow({
         className="absolute inset-0 z-0 cursor-pointer rounded-[inherit] bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
       />
 
-      <div className={cn("pointer-events-none relative z-10 flex min-w-0 items-center gap-3 pc:gap-2.5", headerClassName)}>
+      <div
+        className={cn(
+          "pointer-events-none relative z-10 flex min-w-0 items-center gap-3 pc:gap-2.5",
+          headerClassName,
+        )}
+      >
         {showDate ? (
           <div className="flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-control-lg bg-background/70 dark:bg-black/20 pc:h-12 pc:w-14 pc:rounded-control">
             <span className="whitespace-nowrap px-1 text-[10px] font-medium uppercase text-muted-foreground">

@@ -1,0 +1,350 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
+import {
+  ArrowLeft,
+  History,
+  Maximize2,
+  MessageSquarePlus,
+  X,
+} from "lucide-react";
+import { useLocale } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useCoachPanel } from "./CoachPanelProvider";
+
+const COACH_PANEL_WIDTH_STORAGE_KEY = "tl:coach-side-panel-width";
+const COACH_PANEL_WIDTH_LIMITS = {
+  min: 320,
+  default: 420,
+  max: 680,
+} as const;
+
+function clampCoachPanelWidth(width: number): number {
+  const viewportMax =
+    typeof window !== "undefined"
+      ? Math.max(COACH_PANEL_WIDTH_LIMITS.min, Math.floor(window.innerWidth * 0.6))
+      : COACH_PANEL_WIDTH_LIMITS.max;
+  const effectiveMax = Math.min(COACH_PANEL_WIDTH_LIMITS.max, viewportMax);
+  return Math.min(effectiveMax, Math.max(COACH_PANEL_WIDTH_LIMITS.min, Math.round(width)));
+}
+
+const CoachSidePanelRuntime = dynamic(() => import("./CoachSidePanelRuntime"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
+      ...
+    </div>
+  ),
+});
+
+const CoachHistoryFullPage = dynamic(
+  () =>
+    import("@/app/[locale]/(main)/ai-coach/coach-history-full-page").then(
+      (m) => m.CoachHistoryFullPage,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
+        ...
+      </div>
+    ),
+  },
+);
+
+export function CoachSidePanelToggleButton({
+  className,
+}: {
+  className?: string;
+}) {
+  const panel = useCoachPanel();
+  const locale = useLocale();
+  if (!panel || panel.isStandaloneCoachRoute) return null;
+
+  const zh = locale.startsWith("zh");
+  const label = panel.visible
+    ? zh
+      ? "关闭 Trainingload AI"
+      : "Close Trainingload AI"
+    : zh
+      ? "问 Trainingload AI"
+      : "Ask Trainingload AI";
+
+  return (
+    <Button
+      type="button"
+      variant="default"
+      size="sm"
+      className={cn(
+        "h-7 shrink-0 gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium shadow-none",
+        "bg-foreground text-background hover:bg-foreground/90",
+        className,
+      )}
+      aria-label={label}
+      title={label}
+      aria-expanded={panel.visible}
+      onClick={panel.toggle}
+    >
+      {panel.visible ? (
+        <>
+          <span>{label}</span>
+          <X className="size-3.5" aria-hidden="true" />
+        </>
+      ) : (
+        <span>{label}</span>
+      )}
+    </Button>
+  );
+}
+
+export function CoachSidePanel() {
+  const panel = useCoachPanel();
+  const locale = useLocale();
+  const router = useRouter();
+  const [hasOpened, setHasOpened] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [panelWidth, setPanelWidth] = useState<number>(COACH_PANEL_WIDTH_LIMITS.default);
+  const [isResizing, setIsResizing] = useState(false);
+  const dragStateRef = useRef<{ startX: number; startWidth: number } | null>(null);
+
+  const visible = Boolean(panel?.visible);
+
+  useEffect(() => {
+    if (visible) {
+      setHasOpened(true);
+    } else {
+      setHistoryOpen(false);
+    }
+  }, [visible]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(COACH_PANEL_WIDTH_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = Number.parseFloat(raw);
+      if (Number.isFinite(parsed)) {
+        setPanelWidth(clampCoachPanelWidth(parsed));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const commitWidth = useCallback((nextWidth: number) => {
+    const clamped = clampCoachPanelWidth(nextWidth);
+    setPanelWidth(clamped);
+    try {
+      window.localStorage.setItem(COACH_PANEL_WIDTH_STORAGE_KEY, String(clamped));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isResizing) return;
+
+    const { cursor, userSelect } = document.body.style;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const drag = dragStateRef.current;
+      if (!drag) return;
+      const deltaX = drag.startX - event.clientX;
+      setPanelWidth(clampCoachPanelWidth(drag.startWidth + deltaX));
+    };
+
+    const finishResize = (event: PointerEvent) => {
+      const drag = dragStateRef.current;
+      dragStateRef.current = null;
+      setIsResizing(false);
+      if (drag) {
+        const deltaX = drag.startX - event.clientX;
+        commitWidth(drag.startWidth + deltaX);
+      }
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", finishResize);
+    window.addEventListener("pointercancel", finishResize);
+
+    return () => {
+      document.body.style.cursor = cursor;
+      document.body.style.userSelect = userSelect;
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", finishResize);
+      window.removeEventListener("pointercancel", finishResize);
+    };
+  }, [isResizing, commitWidth]);
+
+  if (!panel || panel.isStandaloneCoachRoute) return null;
+
+  const zh = locale.startsWith("zh");
+  const panelStyle = {
+    "--coach-panel-width": `${panelWidth}px`,
+  } as CSSProperties;
+
+  return (
+    <aside
+      aria-label="Trainingload AI"
+      aria-hidden={!visible}
+      style={panelStyle}
+      className={cn(
+        "fixed inset-0 z-50 overflow-hidden bg-background",
+        isResizing
+          ? "transition-none"
+          : "transition-[transform,width,opacity,border-color] duration-350 ease-in-out motion-reduce:transition-none",
+        "tablet:relative tablet:inset-auto tablet:z-auto tablet:h-full tablet:shrink-0 tablet:translate-x-0",
+        visible
+          ? "pointer-events-auto translate-x-0 opacity-100 tablet:w-[var(--coach-panel-width)] tablet:border-s tablet:border-border/50"
+          : "pointer-events-none translate-x-full opacity-0 tablet:w-0 tablet:border-s-0 tablet:border-transparent",
+      )}
+    >
+      {visible ? (
+        <div
+          role="separator"
+          aria-label={zh ? "调整 Trainingload AI 侧栏宽度" : "Resize Trainingload AI panel"}
+          aria-orientation="vertical"
+          aria-valuemin={COACH_PANEL_WIDTH_LIMITS.min}
+          aria-valuemax={COACH_PANEL_WIDTH_LIMITS.max}
+          aria-valuenow={panelWidth}
+          tabIndex={0}
+          className="group/resize absolute inset-y-0 left-0 z-40 hidden w-2.5 cursor-col-resize touch-none outline-none focus-visible:outline-none tablet:flex"
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            dragStateRef.current = {
+              startX: event.clientX,
+              startWidth: panelWidth,
+            };
+            setIsResizing(true);
+          }}
+          onKeyDown={(event) => {
+            const step = event.shiftKey ? 32 : 12;
+            let nextWidth: number | null = null;
+            if (event.key === "ArrowLeft") nextWidth = panelWidth + step;
+            if (event.key === "ArrowRight") nextWidth = panelWidth - step;
+            if (event.key === "Home") nextWidth = COACH_PANEL_WIDTH_LIMITS.min;
+            if (event.key === "End") nextWidth = COACH_PANEL_WIDTH_LIMITS.max;
+            if (nextWidth === null) return;
+            event.preventDefault();
+            commitWidth(nextWidth);
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-y-0 left-0 w-0.5 rounded-full bg-transparent transition-colors duration-150 group-hover/resize:bg-brand/75 group-focus-visible/resize:bg-brand/85",
+              isResizing && "bg-brand",
+            )}
+          />
+        </div>
+      ) : null}
+      <div className="flex h-full w-full flex-col bg-background tablet:w-[var(--coach-panel-width)]">
+        <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/45 px-3">
+          <div className="flex min-w-0 items-center gap-1">
+            {historyOpen ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-compact"
+                title={zh ? "返回对话" : "Back to chat"}
+                aria-label={zh ? "返回对话" : "Back to chat"}
+                onClick={() => setHistoryOpen(false)}
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+              </Button>
+            ) : null}
+            <span className="truncate text-xs font-semibold tracking-tight text-foreground">
+              {historyOpen ? (zh ? "历史会话" : "Chat history") : "Trainingload AI"}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-compact"
+              className={cn(historyOpen && "bg-muted text-foreground")}
+              title={zh ? "历史对话" : "Chat history"}
+              aria-label={zh ? "历史对话" : "Chat history"}
+              aria-pressed={historyOpen}
+              onClick={() => setHistoryOpen((prev) => !prev)}
+            >
+              <History className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-compact"
+              title={zh ? "新对话" : "New chat"}
+              aria-label={zh ? "新对话" : "New chat"}
+              onClick={() => {
+                setHistoryOpen(false);
+                panel.openNewChat();
+              }}
+            >
+              <MessageSquarePlus className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-compact"
+              title={zh ? "放大到完整页面" : "Open full page"}
+              aria-label={zh ? "放大到完整页面" : "Open full page"}
+              onClick={() => {
+                const target = historyOpen
+                  ? "/ai-coach/history"
+                  : panel.sid
+                    ? `/ai-coach?sid=${encodeURIComponent(panel.sid)}`
+                    : "/ai-coach";
+                setHistoryOpen(false);
+                panel.setOpen(false);
+                router.push(target);
+              }}
+            >
+              <Maximize2 className="size-3.5" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-compact"
+              title={zh ? "关闭" : "Close"}
+              aria-label={zh ? "关闭" : "Close"}
+              onClick={() => panel.setOpen(false)}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </header>
+        {hasOpened ? (
+          historyOpen ? (
+            <CoachHistoryFullPage
+              embedded
+              hideHeader
+              activeSid={panel.sid}
+              onBack={() => setHistoryOpen(false)}
+              onPickSession={(nextSid) => {
+                panel.setSid(nextSid);
+                setHistoryOpen(false);
+              }}
+              onSessionDeleted={(deletedSid) => {
+                if (deletedSid === panel.sid) {
+                  panel.openNewChat();
+                }
+              }}
+            />
+          ) : (
+            <CoachSidePanelRuntime
+              sid={panel.sid}
+              entry={panel.entry}
+              onPersistSid={panel.setSid}
+            />
+          )
+        ) : null}
+      </div>
+    </aside>
+  );
+}

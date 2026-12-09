@@ -62,7 +62,6 @@ import {
 } from "./coach-question-flow";
 import { CoachReadToolCard } from "./coach-read-tool-cards";
 import { CoachVolatileDecisionCards } from "./coach-decision-cards";
-import { CoachIndependentWorkoutDraftCard } from "./coach-independent-workout-draft";
 import { PlanWorkoutAdjustmentDraftCard } from "./plan-workout-adjustment-draft-card";
 import { CoachInvalidStructuredCard } from "./coach-invalid-structured-card";
 import { useCoachThreadReceipts } from "./coach-thread-receipts";
@@ -198,9 +197,6 @@ function CoachV2AssistantCardsInner({
       ? safeParsePlanWorkoutAdjustmentDraftToolUseInput(tool.input)
       : null;
   }, [tools]);
-  const independentWorkoutDraft = tools.find(
-    (tool) => tool.name === "PresentIndependentWorkoutDraft",
-  )?.input as { draftId?: unknown } | undefined;
 
   const invalidStructuredCardCount = useMemo(
     () =>
@@ -603,12 +599,9 @@ function CoachV2AssistantCardsInner({
         </Plan>
       ) : null}
 
-      {typeof independentWorkoutDraft?.draftId === "string" && (
-        <CoachIndependentWorkoutDraftCard
-          id={independentWorkoutDraft.draftId}
-        />
-      )}
-      {workoutAdjustmentDraft ? (
+      {workoutAdjustmentDraft &&
+      (!workoutAdjustmentDraft.decisionId ||
+        receipts.appliedDecisions.has(workoutAdjustmentDraft.decisionId)) ? (
         <PlanWorkoutAdjustmentDraftCard
           draft={workoutAdjustmentDraft as PlanWorkoutAdjustmentDraft}
           alreadyApplied={

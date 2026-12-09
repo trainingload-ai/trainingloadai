@@ -19,6 +19,7 @@ import { useWorkspaceSidebarCollapsed } from "@/hooks/use-workspace-sidebar-coll
 import { SIDEBAR_COLLAPSED_WIDTH } from "@/hooks/use-persisted-sidebar-width";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { CoachSidePanelToggleButton } from "@/components/coach-panel/CoachSidePanel";
 import type {
   DesktopNavigationState,
   DesktopRuntimeBridge,
@@ -182,6 +183,18 @@ function DesktopTitleBar({
       <span className="pointer-events-none min-w-0 truncate text-sm font-medium text-foreground">
         {title}
       </span>
+      {workspace ? (
+        <div
+          id="workspace-toolbar-slot"
+          className="mx-2 flex min-w-0 flex-1 items-center gap-1.5"
+          style={interactive}
+        />
+      ) : null}
+      {workspace ? (
+        <div className="ms-auto flex shrink-0 items-center" style={interactive}>
+          <CoachSidePanelToggleButton />
+        </div>
+      ) : null}
     </header>
   );
 }

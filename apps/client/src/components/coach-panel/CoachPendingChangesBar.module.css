@@ -1,0 +1,49 @@
+@property --coach-change-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --coach-change-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.scroll {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 0.625rem;
+  scroll-padding-block: 0.75rem;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll[data-overflow="true"] {
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to bottom, black, transparent) 0 0 / 100%
+        var(--coach-change-fade-start) no-repeat no-clip,
+      linear-gradient(to bottom, transparent, black) 0 100% / 100%
+        var(--coach-change-fade-end) no-repeat no-clip;
+    animation:
+      revealStart linear both,
+      hideEnd linear both;
+    animation-timeline: scroll(self block);
+    animation-range:
+      0 0.75rem,
+      calc(100% - 0.75rem) 100%;
+  }
+}
+
+@keyframes revealStart {
+  to {
+    --coach-change-fade-start: 0.75rem;
+  }
+}
+
+@keyframes hideEnd {
+  from {
+    --coach-change-fade-end: 0.75rem;
+  }
+}

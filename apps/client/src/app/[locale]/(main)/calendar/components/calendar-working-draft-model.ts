@@ -1,5 +1,7 @@
 import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
 import type { PlanWorkout } from "@/api/plans";
+import type { PlanProposalPresentationRow } from "@shared/plan-proposal";
+import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import type {
   CalendarEditDraft,
   CalendarDraftEntry,
@@ -41,4 +43,45 @@ export function calendarWorkingProjection(
             };
   }
   return { batchId: draft.id, entries };
+}
+
+export function calendarWorkingChangeRows(
+  draft: CalendarWorkingDraft,
+): PlanProposalPresentationRow[] {
+  const projection = calendarWorkingProjection(draft);
+  return Object.entries(projection?.entries ?? {}).map(([id, entry]) => {
+    const before = entry.kind === "ADD" ? undefined : entry.before;
+    const after =
+      entry.kind === "DELETE" || entry.kind === "SKIP"
+        ? undefined
+        : entry.after;
+    const workout = after ?? before!;
+    return {
+      workoutId: before?.id,
+      candidateKey: id,
+      name: workout.name ?? "",
+      scheduledDate: after?.scheduledDate,
+      sportType: workout.sportType,
+      beforeName: before?.name ?? undefined,
+      beforeScheduledDate: before?.scheduledDate ?? undefined,
+      beforeSportType: before?.sportType,
+      changeKind:
+        entry.kind === "ADD" ? "ADDED" : after ? "CHANGED" : "DELETED",
+      disposition: "APPLY",
+      before: before
+        ? formatWorkoutDuration(before.summary?.durationSeconds)
+        : "",
+      after: after ? formatWorkoutDuration(after.summary?.durationSeconds) : "",
+      rationale: "",
+    };
+  });
+}
+
+export function canConfirmCalendarWorkingDraft(
+  draft: CalendarWorkingDraft | null | undefined,
+) {
+  return (
+    draft?.stage === "READY" &&
+    (!draft.review?.coaching || draft.review.coachAssessmentComplete === true)
+  );
 }

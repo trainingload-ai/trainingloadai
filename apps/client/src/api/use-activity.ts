@@ -55,7 +55,7 @@ const fetchActivitySwimOverview = async (
   activityId: string,
 ): Promise<SwimReviewResult | undefined> => {
   const url = `/activities/${activityId}/swim/overview`;
-  return apiFetch(url);
+  return apiFetch(url, { suppressErrorToast: true });
 };
 
 /**
@@ -68,5 +68,7 @@ export function useActivitySwimOverview(activityId: string | null) {
     queryKey: queryKeys.activity.swimOverview(activityId),
     queryFn: () => fetchActivitySwimOverview(activityId!),
     enabled: !!activityId,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 }

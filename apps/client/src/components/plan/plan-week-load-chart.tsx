@@ -1,6 +1,6 @@
 "use client";
 
-import { sectionHeaderClassName } from "@/components/ui/section-header";
+import { sectionHeaderRowClassName } from "@/components/ui/section-header";
 
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -12,10 +12,12 @@ export function PlanWeekLoadChart({
   data,
   week,
   plannedSessions,
+  weekLabel,
 }: {
   data: LoadComparisonChartPoint[];
   week: number;
   plannedSessions: number;
+  weekLabel?: string;
 }) {
   const t = useTranslations("V2PlanPage.weekLoad");
   const tLoad = useTranslations("V2HomePage.load");
@@ -28,12 +30,12 @@ export function PlanWeekLoadChart({
     }).format(value);
 
   return (
-    <div className="flex flex-col tabular-nums">
+    <div className="flex flex-col gap-2 tabular-nums">
       <div
-        className={`${sectionHeaderClassName} flex-wrap justify-start gap-x-3 gap-y-1 text-xs text-muted-foreground`}
+        className={`${sectionHeaderRowClassName} flex-wrap justify-start gap-x-3 gap-y-1 text-xs text-muted-foreground`}
       >
         <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
-        <span>{t("currentWeek", { week })}</span>
+        <span>{weekLabel ?? t("currentWeek", { week })}</span>
         <span>
           {t("plannedSessions")} {plannedSessions}
         </span>

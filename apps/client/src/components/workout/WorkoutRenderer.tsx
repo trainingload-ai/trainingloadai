@@ -80,7 +80,7 @@ function formatLoad(load: StrengthLoadV1, t: StrengthPreviewTranslator) {
   }
 }
 
-function formatPrescription(
+export function formatStrengthPrescription(
   group: StrengthSetGroupIrV1,
   t: StrengthPreviewTranslator,
 ) {
@@ -197,7 +197,7 @@ function StrengthRenderer({
                       : group.setType === "WARMUP"
                         ? `${t("warmup")} · `
                         : ""}
-                    {formatPrescription(group, t)}
+                    {formatStrengthPrescription(group, t)}
                   </div>
                 ))}
               </div>

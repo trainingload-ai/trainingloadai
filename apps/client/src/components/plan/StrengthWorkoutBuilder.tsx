@@ -112,7 +112,7 @@ export function StrengthWorkoutBuilder({
     }));
   return (
     <div className="space-y-4" data-testid="strength-plan-builder">
-      <div className="space-y-1 rounded-surface bg-surface px-3 py-2">
+      <div data-slot="workout-builder-session" className="space-y-1 rounded-surface bg-surface px-3 py-2">
         <StrengthPlanNumberField
           disabled={readOnly}
           label={t("session.durationMinutes")}
@@ -183,7 +183,7 @@ export function StrengthWorkoutBuilder({
                   : "table.reps",
               );
         return (
-          <section aria-label={name} className="pc:rounded-surface pc:bg-surface pc:p-3">
+          <section data-slot="workout-builder-exercise" aria-label={name} className="pc:rounded-surface pc:bg-surface pc:p-3">
             <div className={`${sectionHeaderInsetClassName} px-1 pc:px-0`}>
               {dragHandle}
               <h3 className="min-w-0 flex-1 text-sm font-semibold">{name}</h3>
@@ -399,6 +399,7 @@ export function StrengthWorkoutBuilder({
                     type="button"
                     size="sm"
                     variant="secondary"
+                    data-slot="workout-builder-add"
                     className="mt-1 min-h-9 w-full border-0 bg-muted px-3 text-xs shadow-none"
                     onClick={() =>
                       updateExercise(exerciseIndex, appendStrengthPlanSet)
@@ -440,6 +441,7 @@ export function StrengthWorkoutBuilder({
         <div>
           <Button
             ref={addRef}
+            data-slot="workout-builder-add"
             type="button"
             variant="secondary"
             className={`w-full rounded-surface text-sm ${value.exercises.length === 0 ? "min-h-28" : "min-h-16"}`}

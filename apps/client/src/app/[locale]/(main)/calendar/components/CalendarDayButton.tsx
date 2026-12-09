@@ -2,14 +2,50 @@
 
 import React from "react";
 import type { Dayjs } from "dayjs";
+import {
+  Activity as ActivityIcon,
+  Bandage,
+  Bike,
+  Clock,
+  Dumbbell,
+  ExternalLink,
+  Footprints,
+  Moon,
+  Mountain,
+  Palmtree,
+  Sparkles,
+  StickyNote,
+  Thermometer,
+  Trash2,
+  Waves,
+} from "lucide-react";
+import { getActivitySportVisual } from "@shared/activity-visual";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { CalendarActivityInspector } from "./CalendarActivityInspector";
+import { groupCalendarDaySessions } from "./calendar-workout-session";
+import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
+import { CalendarWorkoutPreviewDetails } from "./CalendarWorkoutPreviewDetails";
 import type { Activity } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
+import type {
+  CalendarDayMarker,
+  CalendarDayMarkerType,
+} from "@/api/calendar-markers";
 import {
   getPlanWorkoutDisplayKind,
   getPlanWorkoutStatusLabel,
 } from "@/components/plan/detail/plan-detail-utils";
+import type {
+  CalendarCardDensity,
+  PendingCalendarChange,
+} from "@/components/coach-panel/coach-workspace-bridge";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
 import {
   CalendarDateContextMenu,
   CalendarWorkoutContextMenu,
@@ -21,13 +57,65 @@ import {
   canMoveCalendarWorkout,
 } from "./calendar-move-model";
 import { calendarProposalStyle } from "./calendar-proposal-appearance";
-import { calendarDropDayClass, type CalendarDropAppearance } from "./calendar-workout-drop";
-import { CalendarWorkoutPreview, calendarWorkoutStatusClassName } from "./CalendarWorkoutPreview";
+import {
+  calendarDropDayClass,
+  type CalendarDropAppearance,
+} from "./calendar-workout-drop";
+import { CalendarWorkoutPreview } from "./CalendarWorkoutPreview";
+import {
+  calendarActivityClassName,
+  calendarMarkerColors,
+  calendarWorkoutStatusClassName,
+} from "./calendar-colors";
 
 export type CalendarWorkoutPresentation = {
+  revealed?: boolean;
   caption?: string;
   mark?: CalendarProposalMark;
+  readOnly?: boolean;
   contextMenu?: (trigger: React.ReactElement) => React.ReactElement;
+};
+
+export const DAY_MARKER_META: Record<
+  CalendarDayMarkerType,
+  { zh: string; en: string; icon: typeof Moon; className: string }
+> = {
+  REST: {
+    zh: "休息日",
+    en: "Rest Day",
+    icon: Moon,
+    className: calendarMarkerColors.REST.surface,
+  },
+  SICK: {
+    zh: "疾病",
+    en: "Sick",
+    icon: Thermometer,
+    className: calendarMarkerColors.SICK.surface,
+  },
+  INJURED: {
+    zh: "受伤",
+    en: "Injured",
+    icon: Bandage,
+    className: calendarMarkerColors.INJURED.surface,
+  },
+  VACATION: {
+    zh: "假期",
+    en: "Vacation",
+    icon: Palmtree,
+    className: calendarMarkerColors.VACATION.surface,
+  },
+  AVAILABILITY: {
+    zh: "可用时间",
+    en: "Available",
+    icon: Clock,
+    className: calendarMarkerColors.AVAILABILITY.surface,
+  },
+  NOTE: {
+    zh: "备注",
+    en: "Note",
+    icon: StickyNote,
+    className: calendarMarkerColors.NOTE.surface,
+  },
 };
 
 type CalendarDayButtonProps = {
@@ -35,13 +123,19 @@ type CalendarDayButtonProps = {
   isCurrentMonth: boolean;
   isToday: boolean;
   isSelected: boolean;
+  isInDragRange?: boolean;
+  isHighlighted?: boolean;
+  selectedRangeCount?: number;
+  dayMarker?: CalendarDayMarker;
+  cardDensity?: CalendarCardDensity;
+  pendingChanges?: PendingCalendarChange[];
   activities?: Activity[];
   planWorkouts?: PlanWorkout[];
   competitionLaneCount?: number;
   tss?: number;
-  planStartLabel?: string;
-  planEndLabel?: string;
   onSelect: () => void;
+  onPointerDownCell?: (dateKey: string, event: React.PointerEvent) => void;
+  onPointerEnterCell?: (dateKey: string) => void;
   onSelectWorkout?: (workout: PlanWorkout) => void;
   workoutDrag?: {
     acceptsDropEvent: boolean;
@@ -54,56 +148,265 @@ type CalendarDayButtonProps = {
   presentWorkout?: (workout: PlanWorkout) => CalendarWorkoutPresentation;
   onCreate?: (kind: CalendarCreateKind) => void;
   onAdjustSchedule?: () => void;
+  onSetMarker?: (type: CalendarDayMarkerType | null) => void;
+  onEditMarker?: () => void;
+  onDeleteMarker?: () => void;
+  onAskCoach?: () => void;
+  onAskCoachActivity?: (activity: Activity) => void;
+  onDeleteActivity?: (activity: Activity) => void;
+  onSelectActivity?: (activity: Activity) => void;
   createWorkoutOnly?: boolean;
   onRequestMove?: (workout: PlanWorkout, trigger?: HTMLElement | null) => void;
   getMoveWorkout?: (workout: PlanWorkout) => PlanWorkout | undefined;
 };
+
+/** Preserve keyboard focus without taking it back from a newly selected card. */
+function useCalendarPopoverFocus() {
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const interactedOutside = React.useRef(false);
+  return {
+    triggerRef,
+    onInteractOutside: (event: Event) => {
+      if (!event.defaultPrevented) interactedOutside.current = true;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      if (!interactedOutside.current)
+        triggerRef.current?.focus({ preventScroll: true });
+      interactedOutside.current = false;
+    },
+  };
+}
+
+function WorkoutPopoverCard({
+  workout,
+  activity,
+  trigger,
+  onMove,
+  readOnly = false,
+}: {
+  workout: PlanWorkout;
+  activity?: Activity;
+  trigger: React.ReactElement;
+  onMove?: (workout: PlanWorkout, trigger?: HTMLElement | null) => void;
+  readOnly?: boolean;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [editorOpen, setEditorOpen] = React.useState(false);
+  const [expanded, setExpanded] = React.useState(false);
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (
+      !expanded ||
+      !content ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    // Reveal the final layout without resizing every field on every frame.
+    const hiddenInset = "max(0px, calc(100% - 380px))";
+    const from =
+      content.dataset.side === "left"
+        ? `inset(0 0 0 ${hiddenInset})`
+        : `inset(0 ${hiddenInset} 0 0)`;
+    const animation = content.animate(
+      [{ clipPath: from }, { clipPath: "inset(0 0 0 0)" }],
+      { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    );
+    return () => animation.cancel();
+  }, [expanded]);
+  const { triggerRef, onInteractOutside, onCloseAutoFocus } =
+    useCalendarPopoverFocus();
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && editorOpen) return;
+        if (!next) setExpanded(false);
+        setOpen(next);
+      }}
+    >
+      {readOnly ? (
+        <PopoverTrigger ref={triggerRef} asChild>
+          {trigger}
+        </PopoverTrigger>
+      ) : (
+        <CalendarWorkoutContextMenu
+          workout={workout}
+          onMove={onMove}
+          trigger={
+            <PopoverTrigger ref={triggerRef} asChild>
+              {trigger}
+            </PopoverTrigger>
+          }
+        />
+      )}
+      <PopoverContent
+        ref={contentRef}
+        animated={false}
+        style={{
+          width: expanded ? "min(1140px, calc(100vw - 2rem))" : "380px",
+        }}
+        side="right"
+        align="start"
+        sideOffset={8}
+        collisionPadding={16}
+        sticky="always"
+        onFocusOutside={(event) => {
+          if (expanded) event.preventDefault();
+        }}
+        onInteractOutside={onInteractOutside}
+        onCloseAutoFocus={onCloseAutoFocus}
+        onClick={(e) => e.stopPropagation()}
+        className="@container/workout-inspector group/workout-inspector flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[380px] max-w-[var(--radix-popover-content-available-width)] flex-col overflow-hidden rounded-overlay border border-border/40 translucent-overlay p-0 text-popover-foreground shadow-xl"
+      >
+        {readOnly ? (
+          <CalendarWorkoutPreviewDetails
+            workout={workout}
+            onClose={() => setOpen(false)}
+          />
+        ) : (
+          <CalendarWorkoutInspector
+            workout={workout}
+            activity={activity}
+            onClose={() => setOpen(false)}
+            onDeleted={() => setOpen(false)}
+            onInlineEditorOpenChange={setExpanded}
+            onEditorOpenChange={(next) => {
+              setEditorOpen(next);
+            }}
+          />
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function ActivityPopoverCard({
+  activity,
+  trigger,
+}: {
+  activity: Activity;
+  trigger: React.ReactElement;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [detailOpen, setDetailOpen] = React.useState(false);
+  const { triggerRef, onInteractOutside, onCloseAutoFocus } =
+    useCalendarPopoverFocus();
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && detailOpen) return;
+        setOpen(next);
+      }}
+    >
+      <PopoverTrigger ref={triggerRef} asChild>
+        {trigger}
+      </PopoverTrigger>
+      <PopoverContent
+        animated={false}
+        side="right"
+        align="start"
+        sideOffset={8}
+        collisionPadding={16}
+        sticky="always"
+        onInteractOutside={onInteractOutside}
+        onCloseAutoFocus={onCloseAutoFocus}
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[390px] flex-col overflow-hidden rounded-overlay border border-border/40 translucent-overlay p-0 text-popover-foreground shadow-xl"
+      >
+        <CalendarActivityInspector
+          activity={activity}
+          onClose={() => setOpen(false)}
+          onDeleted={() => setOpen(false)}
+          onDetailOpenChange={setDetailOpen}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export function CalendarDayButton({
   date,
   isCurrentMonth,
   isToday,
   isSelected,
+  isInDragRange = false,
+  isHighlighted = false,
+  selectedRangeCount = 1,
+  dayMarker,
+  cardDensity = "expanded",
+  pendingChanges = [],
   activities = [],
   planWorkouts = [],
   competitionLaneCount = 0,
   tss,
-  planStartLabel,
-  planEndLabel,
   onSelect,
+  onPointerDownCell,
+  onPointerEnterCell,
   onSelectWorkout,
   workoutDrag,
   presentWorkout,
   onCreate,
   onAdjustSchedule,
+  onSetMarker,
+  onEditMarker,
+  onDeleteMarker,
+  onAskCoach,
+  onAskCoachActivity,
+  onDeleteActivity,
+  onSelectActivity,
   createWorkoutOnly,
   onRequestMove,
   getMoveWorkout,
 }: CalendarDayButtonProps) {
+  const locale = useLocale();
+  const zh = locale.startsWith("zh");
   const t = useTranslations("CalendarExperience");
   const tPlan = useTranslations("V2PlanDetailPage");
-  const renderWorkout = (workout: PlanWorkout) => {
+
+  const pendingByWorkoutId = new Map<string, PendingCalendarChange>();
+  const pendingAdds: PendingCalendarChange[] = [];
+  for (const ch of pendingChanges) {
+    if (ch.workoutId) pendingByWorkoutId.set(ch.workoutId, ch);
+    else if (ch.action === "add") pendingAdds.push(ch);
+  }
+
+  const { sessions, standaloneActivities } = groupCalendarDaySessions(
+    planWorkouts,
+    activities,
+  );
+
+  const renderWorkout = (workout: PlanWorkout, activity?: Activity) => {
     const title = workout.name?.trim() || t("plannedTraining");
     const status = getPlanWorkoutDisplayKind(workout);
     const presentation = presentWorkout?.(workout);
     const mark = presentation?.mark;
+    const pendingChange = pendingByWorkoutId.get(workout.id);
     const source = getMoveWorkout ? getMoveWorkout(workout) : workout;
-    const draggable = Boolean(workoutDrag && canMoveCalendarWorkout(source));
+    const draggable = Boolean(
+      !presentation?.readOnly && workoutDrag && canMoveCalendarWorkout(source),
+    );
     const interaction = {
       "data-calendar-workout": workout.id,
       draggable,
-      onDragStart: draggable && workoutDrag && source
-        ? (event: React.DragEvent<HTMLElement>) => {
-            event.dataTransfer.setData(CALENDAR_WORKOUT_DRAG, source.id);
-            event.dataTransfer.effectAllowed = "move";
-            event.currentTarget.focus({ preventScroll: true });
-            workoutDrag.onStart(source);
-          }
-        : undefined,
+      onDragStart:
+        draggable && workoutDrag && source
+          ? (event: React.DragEvent<HTMLElement>) => {
+              event.dataTransfer.setData(CALENDAR_WORKOUT_DRAG, source.id);
+              event.dataTransfer.effectAllowed = "move";
+              event.currentTarget.focus({ preventScroll: true });
+              workoutDrag.onStart(source);
+            }
+          : undefined,
       onClick: (event: React.MouseEvent<HTMLElement>) => {
         event.stopPropagation();
-        if (onSelectWorkout) onSelectWorkout(workout);
-        else onSelect();
+        if (presentation?.contextMenu && onSelectWorkout) {
+          onSelectWorkout(workout);
+        }
       },
     };
     const dragClass = draggable && "cursor-grab active:cursor-grabbing";
@@ -113,26 +416,53 @@ export function CalendarDayButton({
         type="button"
         data-calendar-change={mark?.side}
         data-calendar-action={mark?.action}
+        data-calendar-workout-id={workout.id.replace(
+          /^(original:|candidate:)/,
+          "",
+        )}
+        data-calendar-revealed={presentation?.revealed || undefined}
         style={calendarProposalStyle(mark, "card")}
-        aria-label={presentation?.caption ? `${title} · ${presentation.caption}` : title}
-        aria-description={mark ? undefined : getPlanWorkoutStatusLabel(tPlan, status)}
+        aria-label={
+          presentation?.caption ? `${title} · ${presentation.caption}` : title
+        }
+        aria-description={
+          mark ? undefined : getPlanWorkoutStatusLabel(tPlan, status)
+        }
         className={cn(
-          "pointer-events-auto flex min-w-0 flex-col gap-1 rounded-xs p-1 text-start hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
+          "group/workout pointer-events-auto flex min-w-0 flex-col gap-1 overflow-hidden rounded-md p-1.5 text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
           !mark && calendarWorkoutStatusClassName(status),
+          presentation?.revealed &&
+            "ring-2 ring-primary ring-offset-1 ring-offset-background",
+          pendingChange?.action === "remove" && "bg-rose-500/[0.10] opacity-85",
+          pendingChange?.action === "update" && "bg-amber-500/[0.10]",
           dragClass,
         )}
       >
-        <CalendarWorkoutPreview workout={workout} title={title} caption={presentation?.caption} />
+        <CalendarWorkoutPreview
+          workout={workout}
+          activity={activity}
+          title={title}
+          caption={presentation?.caption}
+          captionTone={mark?.action === "delete" ? "destructive" : undefined}
+          density={cardDensity}
+          pendingAction={pendingChange?.action}
+          draggable={draggable}
+        />
       </button>
     );
     if (presentation?.contextMenu) return presentation.contextMenu(card);
-    return onCreate && !createWorkoutOnly ? (
-      <CalendarWorkoutContextMenu workout={workout} trigger={card} onMove={onRequestMove} />
-    ) : card;
+    return (
+      <WorkoutPopoverCard
+        workout={workout}
+        activity={activity}
+        trigger={card}
+        onMove={onRequestMove}
+        readOnly={presentation?.readOnly}
+      />
+    );
   };
 
   const dateKey = date.format("YYYY-MM-DD");
-  const boundaryLabel = [planStartLabel, planEndLabel].filter(Boolean).join(" · ") || undefined;
   const dropHandlers = {
     "data-calendar-date": dateKey,
     "data-workout-drop": workoutDrag?.appearance,
@@ -144,13 +474,15 @@ export function CalendarDayButton({
           workoutDrag.onHover();
         }
       : undefined,
-    onDragLeave: workoutDrag?.appearance === "target"
-      ? (event: React.DragEvent<HTMLElement>) => {
-          const next = event.relatedTarget;
-          if (next instanceof Node && event.currentTarget.contains(next)) return;
-          workoutDrag.onLeave();
-        }
-      : undefined,
+    onDragLeave:
+      workoutDrag?.appearance === "target"
+        ? (event: React.DragEvent<HTMLElement>) => {
+            const next = event.relatedTarget;
+            if (next instanceof Node && event.currentTarget.contains(next))
+              return;
+            workoutDrag.onLeave();
+          }
+        : undefined,
     onDrop: workoutDrag?.acceptsDropEvent
       ? (event: React.DragEvent<HTMLElement>) => {
           const workoutId = event.dataTransfer.getData(CALENDAR_WORKOUT_DRAG);
@@ -160,24 +492,56 @@ export function CalendarDayButton({
         }
       : undefined,
   };
-  const dropClass = workoutDrag?.appearance && calendarDropDayClass[workoutDrag.appearance];
+  const dropClass =
+    workoutDrag?.appearance && calendarDropDayClass[workoutDrag.appearance];
   const withDateMenu = (cell: React.ReactElement) =>
-    onCreate ? <CalendarDateContextMenu trigger={cell} onCreate={onCreate} workoutOnly={createWorkoutOnly} onAdjustSchedule={onAdjustSchedule} /> : cell;
+    onCreate ? (
+      <CalendarDateContextMenu
+        trigger={cell}
+        onCreate={onCreate}
+        workoutOnly={createWorkoutOnly}
+        onAdjustSchedule={onAdjustSchedule}
+        onSetMarker={onSetMarker}
+        onAskCoach={onAskCoach}
+        hasMarker={Boolean(dayMarker)}
+        selectedDayCount={selectedRangeCount}
+      />
+    ) : (
+      cell
+    );
+
+  const markerMeta = dayMarker ? DAY_MARKER_META[dayMarker.type] : null;
+  const MarkerIcon = markerMeta?.icon;
 
   const dayCell = (
     <div
       {...dropHandlers}
       tabIndex={onCreate ? -1 : undefined}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        const target = event.target;
+        // Portalled inspectors and cards must bubble to the dismiss layer, not select a day.
+        if (
+          !(target instanceof Element) ||
+          !event.currentTarget.contains(target)
+        )
+          return;
+        if (target.closest("[data-calendar-workout], [data-calendar-activity]"))
+          return;
+        onPointerDownCell?.(dateKey, event);
+      }}
+      onPointerEnter={() => {
+        onPointerEnterCell?.(dateKey);
+      }}
       className={cn(
-        "group relative flex min-h-[100px] min-w-0 flex-col items-center rounded-md p-1 text-center transition-[background-color,box-shadow] duration-200 ease-out md:min-h-[112px] md:items-stretch md:px-2.5 md:py-2 md:text-left",
+        "group relative flex min-h-[116px] min-w-0 flex-col items-center rounded-md p-1 text-center transition-[background-color,box-shadow] duration-200 ease-out md:min-h-[176px] md:items-stretch md:px-2 md:py-1.5 md:text-left",
         "touch-manipulation select-none text-foreground ring-inset",
-        isSelected
-          ? "bg-card ring-2 ring-ring"
+        isInDragRange
+          ? "bg-brand/14 dark:bg-brand/18"
           : isCurrentMonth
-            ? "bg-card hover:bg-secondary"
-            : "bg-secondary hover:bg-secondary/80 dark:bg-background dark:hover:bg-background/80",
-        !isCurrentMonth && !isSelected && workoutDrag?.appearance !== "target" &&
-          "outline-1 -outline-offset-1 outline-border/70",
+            ? "bg-card hover:bg-card/90 dark:bg-background/95 dark:hover:bg-background"
+            : "bg-card/55 hover:bg-card/80 dark:bg-background/45 dark:hover:bg-background/65",
+        isHighlighted && "ring-2 ring-brand animate-pulse",
         dropClass,
       )}
     >
@@ -185,46 +549,42 @@ export function CalendarDayButton({
         type="button"
         aria-label={dateKey}
         aria-current={isToday ? "date" : undefined}
-        aria-description={boundaryLabel}
         aria-pressed={isSelected}
         onClick={onSelect}
         className="absolute inset-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       />
-      <div className="pointer-events-none relative z-10 flex w-full items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <span
             className={cn(
-              "text-[15px] font-semibold tracking-tight transition-colors duration-200 ease-out md:text-[15px]",
-              isCurrentMonth || isSelected || isToday || boundaryLabel
+              "text-xs font-semibold tracking-tight transition-colors duration-200 ease-out md:text-[13px]",
+              isCurrentMonth || isSelected || isToday
                 ? "text-foreground"
                 : "text-muted-foreground",
             )}
           >
-            {date.format("D")}
+            {isToday ? (zh ? "今天" : "Today") : date.format("D")}
           </span>
           {isToday ? (
             <span
               aria-hidden="true"
               data-calendar-marker="today"
-              className="size-1.5 shrink-0 rounded-full bg-ring"
+              className="size-1.5 shrink-0 rounded-full bg-brand"
             />
           ) : null}
-          {boundaryLabel ? (
-            <span aria-hidden="true" className="truncate text-mobile-unit font-medium text-muted-foreground pc:text-[10px]">
-              {boundaryLabel}
-            </span>
+        </div>
+        <div className="flex items-center gap-1">
+          {tss !== undefined ? (
+            <div
+              className={cn(
+                "text-mobile-unit pc:text-[10px] font-semibold tabular-nums",
+                tss > 0 ? "text-load" : "text-muted-foreground/70",
+              )}
+            >
+              {tss > 0 ? Math.round(tss) : "--"}
+            </div>
           ) : null}
         </div>
-        {tss !== undefined ? (
-          <div
-            className={cn(
-              "text-mobile-unit pc:text-[10px] font-semibold tabular-nums",
-              tss > 0 ? "text-load" : "text-muted-foreground",
-            )}
-          >
-            {tss > 0 ? Math.round(tss) : "--"}
-          </div>
-        ) : null}
       </div>
 
       <div className="pointer-events-none relative z-10 flex w-full min-w-0 flex-col">
@@ -236,15 +596,174 @@ export function CalendarDayButton({
               : undefined
           }
         >
-          {planWorkouts.map((workout) => (
-            <React.Fragment key={workout.id}>{renderWorkout(workout)}</React.Fragment>
+          {markerMeta && MarkerIcon ? (
+            <>
+              <div
+                className="hidden h-6 shrink-0 md:block"
+                aria-hidden="true"
+              />
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditMarker?.();
+                }}
+                title={dayMarker?.note || (zh ? markerMeta.zh : markerMeta.en)}
+                className={cn(
+                  "pointer-events-auto flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden",
+                  markerMeta.className,
+                )}
+              >
+                <MarkerIcon className="size-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  {dayMarker?.note?.split("\n")[0] ||
+                    (zh ? markerMeta.zh : markerMeta.en)}
+                </span>
+              </button>
+            </>
+          ) : null}
+
+          {sessions.map(({ workout, activity }) => (
+            <React.Fragment key={workout.id}>
+              {renderWorkout(workout, activity)}
+            </React.Fragment>
           ))}
 
-          {activities.length > 0 ? (
-            <div className="flex h-5 min-w-0 items-center truncate whitespace-nowrap rounded-md bg-muted px-2 text-mobile-unit pc:text-[10px] font-semibold text-secondary-foreground md:text-mobile-caption">
-              {t("activityTab")} +{activities.length}
+          {pendingAdds.map((added) => (
+            <div
+              key={added.id}
+              className="flex flex-col gap-0.5 overflow-hidden rounded-md bg-emerald-500/[0.12] p-1.5 text-left"
+            >
+              <div className="-mx-1.5 -mt-1.5 mb-0.5 bg-emerald-500/90 px-2 py-0.5 text-[10px] font-medium text-white">
+                {zh ? "新增" : "Add"}
+              </div>
+              <div className="truncate text-[11px] font-semibold text-foreground">
+                {added.title}
+              </div>
+              {added.durationMinutes ? (
+                <div className="text-[10px] tabular-nums text-muted-foreground">
+                  {added.durationMinutes}m
+                </div>
+              ) : null}
             </div>
-          ) : null}
+          ))}
+
+          {standaloneActivities.map((act) => {
+            const actRecord = act as unknown as {
+              sportType?: string;
+              subSportType?: string | null;
+              sportDefinitionCode?: string;
+              timerTime?: number;
+              duration?: number;
+              elapsedTime?: number;
+              distance?: number;
+              tss?: number;
+              trainingLoad?: number;
+            };
+            const visual = getActivitySportVisual(
+              (actRecord.sportType ?? "UNKNOWN") as Parameters<
+                typeof getActivitySportVisual
+              >[0],
+              actRecord.subSportType ?? null,
+            );
+            const isStrength =
+              visual === "strength" ||
+              actRecord.sportDefinitionCode === "STRENGTH_TRAINING" ||
+              actRecord.sportType === "STRENGTH" ||
+              /力量|核心|推拉/.test(act.activityName ?? "");
+
+            const sportStyle = isStrength
+              ? {
+                  label: zh ? "力量" : "Strength",
+                  Icon: Dumbbell,
+                }
+              : visual === "run" || visual === "walking"
+                ? {
+                    label: zh ? "跑步" : "Run",
+                    Icon: Footprints,
+                  }
+                : visual === "cycling"
+                  ? {
+                      label: zh ? "骑行" : "Bike",
+                      Icon: Bike,
+                    }
+                  : visual === "swim"
+                    ? {
+                        label: zh ? "游泳" : "Swim",
+                        Icon: Waves,
+                      }
+                    : visual === "hiking"
+                      ? {
+                          label: zh ? "徒步" : "Hike",
+                          Icon: Mountain,
+                        }
+                      : {
+                          label: zh ? "活动" : "Activity",
+                          Icon: ActivityIcon,
+                        };
+            const SportIcon = sportStyle.Icon;
+
+            const durSec =
+              Number(
+                actRecord.timerTime ??
+                  actRecord.duration ??
+                  actRecord.elapsedTime ??
+                  0,
+              ) || 0;
+            const durText =
+              durSec >= 3600
+                ? `${Math.floor(durSec / 3600)}h${Math.round((durSec % 3600) / 60)}m`
+                : durSec > 0
+                  ? `${Math.max(1, Math.round(durSec / 60))}m`
+                  : null;
+            const distM = Number(actRecord.distance ?? 0) || 0;
+            const distText =
+              distM >= 1000
+                ? `${(distM / 1000).toFixed(distM >= 10000 ? 1 : 2)}km`
+                : distM > 0
+                  ? `${Math.round(distM)}m`
+                  : null;
+            const loadVal =
+              Number(actRecord.tss ?? actRecord.trainingLoad ?? 0) || 0;
+            const loadText = loadVal > 0 ? `${Math.round(loadVal)} TSS` : null;
+            const displayTitle = act.activityName?.trim() || sportStyle.label;
+
+            return (
+              <ActivityPopoverCard
+                key={act.hashId || act.id}
+                activity={act}
+                trigger={
+                  <button
+                    type="button"
+                    data-calendar-activity={act.hashId || act.id}
+                    onClick={(e) => e.stopPropagation()}
+                    className={cn(
+                      "pointer-events-auto flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      calendarActivityClassName,
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <SportIcon
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground">
+                        {displayTitle}
+                      </span>
+                    </div>
+                    {durText || distText || loadText ? (
+                      <div className="flex flex-wrap items-center gap-x-1.5 pl-5 text-[10px] tabular-nums text-muted-foreground">
+                        {durText ? <span>{durText}</span> : null}
+                        {distText ? <span>{distText}</span> : null}
+                        {loadText ? <span>{loadText}</span> : null}
+                      </div>
+                    ) : null}
+                  </button>
+                }
+              />
+            );
+          })}
         </div>
       </div>
     </div>

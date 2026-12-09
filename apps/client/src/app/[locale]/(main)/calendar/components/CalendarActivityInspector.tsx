@@ -1,0 +1,136 @@
+"use client";
+
+import { useRef, useState } from "react";
+import dayjs from "dayjs";
+import { Loader2, Sparkles, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { type Activity } from "@/api/activities";
+import { deleteActivity } from "@/api/activity";
+import { Button } from "@/components/ui/button";
+import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
+import {
+  invalidateActivityDerivedCaches,
+  invalidateAfterPlanMutation,
+} from "@/lib/query-invalidation";
+import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
+
+export function CalendarActivityInspector({
+  activity,
+  onDeleted,
+  onClose,
+  onDetailOpenChange,
+}: {
+  activity: Activity;
+  onDeleted?: () => void;
+  onClose?: () => void;
+  onDetailOpenChange?: (open: boolean) => void;
+}) {
+  const locale = useLocale();
+  const tActivities = useTranslations("activities");
+  const zh = locale.startsWith("zh");
+  const queryClient = useQueryClient();
+  const coachPanel = useCoachPanel();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
+  const changeDeleteOpen = (next: boolean) => {
+    setDeleteOpen(next);
+    onDetailOpenChange?.(next);
+  };
+
+  const activityId = activity.hashId ?? String(activity.id ?? "");
+  const title = activity.activityName?.trim() || (zh ? "活动" : "Activity");
+  const handleAskCoach = () => {
+    const dateStr = activity.startTime
+      ? dayjs(activity.startTime).format("YYYY-MM-DD")
+      : "";
+    const prompt = zh
+      ? `请帮我分析 ${dateStr} 完成的活动「${title}」的训练表现、配速/心率表现和恢复建议。`
+      : `Please analyze my completed activity "${title}" on ${dateStr}.`;
+    coachPanel.openWithPrompt({ prompt });
+    onClose?.();
+  };
+
+  const handleDelete = async () => {
+    if (!activityId || deleting) return false;
+    setDeleting(true);
+    try {
+      await deleteActivity(activityId);
+      await Promise.all([
+        invalidateActivityDerivedCaches(queryClient),
+        invalidateAfterPlanMutation(queryClient),
+      ]);
+      toast.success(zh ? "已删除活动" : "Activity deleted");
+      onDeleted?.();
+      return true;
+    } catch {
+      toast.error(zh ? "删除活动失败" : "Failed to delete activity");
+      return false;
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-transparent text-popover-foreground">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <MobileActivityDetailSheetContent
+          previewActivity={activity}
+          embeddedInPopover
+        />
+      </div>
+
+      {/* Bottom Sticky Action Bar */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/40 px-3 py-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          ref={deleteTrigger}
+          disabled={deleting || !activityId}
+          onClick={() => changeDeleteOpen(true)}
+          className="h-7 gap-1 px-2 text-[11px] text-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+        >
+          {deleting ? (
+            <Loader2 className="size-3 animate-spin" />
+          ) : (
+            <Trash2 className="size-3" />
+          )}
+          <span>{zh ? "删除" : "Delete"}</span>
+        </Button>
+
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleAskCoach}
+            className="h-7 gap-1 px-2.5 text-[11px]"
+          >
+            <Sparkles className="size-3" />
+            <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
+          </Button>
+        </div>
+      </div>
+      <WorkoutActionConfirm
+        open={deleteOpen}
+        onOpenChange={changeDeleteOpen}
+        title={tActivities("confirmDeleteTitle")}
+        description={tActivities("confirmDeleteDescription")}
+        cancelLabel={tActivities("cancel")}
+        confirmLabel={tActivities("deleteActivity")}
+        pending={deleting}
+        destructive
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          deleteTrigger.current?.focus({ preventScroll: true });
+        }}
+        onConfirm={async () => {
+          if (await handleDelete()) changeDeleteOpen(false);
+        }}
+      />
+    </div>
+  );
+}

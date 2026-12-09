@@ -3,6 +3,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../../../../packages/messages/client-core/zh.json";
 import { CoachComposer } from "./coach-assistant-composer";
+vi.mock("@/components/coach-panel/CoachPendingChangesBar", () => ({
+  CoachPendingChangesBar: () => null,
+}));
 
 const runtime = vi.hoisted(() => ({
   isRunning: false,
@@ -59,8 +62,10 @@ describe.each(["start", "footer", "embedded"] as const)(
         expect(screen.queryByText("已就绪")).toBeNull();
         expect(screen.queryByText("正在读取最近训练活动")).toBeNull();
         expect(
-          screen.getAllByText(messages.AiCoachPage.composer.standardMode),
-        ).toHaveLength(1);
+          container.querySelector("[data-coach-context-trigger]"),
+        ).toHaveAccessibleName(
+          messages.AiCoachPage.status.contextWindow.ariaIdle,
+        );
         const form = container.querySelector("form")!;
         expect(form.parentElement?.children.length).toBe(1); // no empty status-bar row
         expect(

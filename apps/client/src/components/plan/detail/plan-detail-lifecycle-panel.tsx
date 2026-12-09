@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import type { TrainingPlanDetail } from "@/api/plans";
 import { Button } from "@/components/ui/button";
-import { RollingPlanAutomation } from "@/components/plan/rolling-plan-automation";
 import {
   getLifecycleActions,
   getLifecycleDescription,
@@ -73,7 +72,6 @@ export function PlanDetailLifecyclePanel({
         <p className="text-mobile-caption leading-5 text-muted-foreground pc:text-xs">
           {getLifecycleDescription(t, plan.status)}
         </p>
-        <RollingPlanAutomation plan={plan} />
         {actions.length > 0 || canExportToProvider ? (
           <footer className="space-y-2">
             {canExportToProvider && providerAction ? (

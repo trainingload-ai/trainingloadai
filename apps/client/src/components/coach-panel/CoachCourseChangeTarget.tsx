@@ -1,0 +1,250 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useState,
+  useId,
+  type ReactNode,
+  type CSSProperties,
+} from "react";
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { isCalendarDate } from "@shared/plan-calendar";
+import { Link } from "@/i18n/navigation";
+import {
+  getActivePlan,
+  getPlanWorkoutDetail,
+  fetchIndependentWorkoutDraft,
+  type PlanWorkout,
+} from "@/api/plans";
+import { fetchPendingCourseChanges } from "@/api/ai-coach";
+import { queryKeys } from "@/lib/query-keys";
+import { usePcViewport } from "@/hooks/use-mobile";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { LoadErrorState } from "@/components/ui/load-error-state";
+import { CalendarWorkoutInspector } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector";
+import { CalendarWorkoutPreviewDetails } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutPreviewDetails";
+import { calendarWorkingDraftQueryOptions } from "@/app/[locale]/(main)/calendar/components/use-calendar-working-draft";
+import { coachWorkspaceBridge } from "./coach-workspace-bridge";
+import { useCoachPanel } from "./CoachPanelProvider";
+
+type CourseTarget = { id: string; date: string; side: "before" | "after" };
+const CourseDetailContext = createContext<
+  ((target: CourseTarget) => void) | null
+>(null);
+
+/** Resolve the current shared version, never a stale conversation tool snapshot. */
+export async function resolveCoachCourseDetail(
+  client: QueryClient,
+  target: CourseTarget,
+) {
+  if (target.id.startsWith("independent-draft:")) {
+    const draft = await client.fetchQuery({
+      queryKey: [
+        "independent-workout-draft",
+        target.id.slice("independent-draft:".length),
+      ],
+      queryFn: () =>
+        fetchIndependentWorkoutDraft(
+          target.id.slice("independent-draft:".length),
+        ),
+    });
+    if (draft.calendarWorkout)
+      return { workout: draft.calendarWorkout, readOnly: true };
+    throw new Error("Course preview is unavailable");
+  }
+  const active = await client.ensureQueryData({
+    queryKey: queryKeys.plans.active(),
+    queryFn: getActivePlan,
+  });
+  const planId = active?.plan?.id;
+  if (!planId) throw new Error("The current plan is unavailable");
+  const draft = await client.fetchQuery(
+    calendarWorkingDraftQueryOptions(planId),
+  );
+  const before = draft?.workouts[target.id] as PlanWorkout | undefined;
+  const after = draft?.afterWorkouts?.[target.id] as PlanWorkout | undefined;
+  if (before || after) {
+    const workout =
+      target.side === "before" ? (before ?? after!) : (after ?? before!);
+    return {
+      workout: { ...workout, scheduledDate: target.date },
+      readOnly: true,
+    };
+  }
+  const decisions = await client.fetchQuery({
+    queryKey: ["coach-pending-course-changes"],
+    queryFn: fetchPendingCourseChanges,
+  });
+  const version = decisions
+    .map((decision) => decision.calendarCourseVersions?.[target.id])
+    .find(Boolean);
+  if (version) {
+    const workout =
+      target.side === "before"
+        ? (version.before ?? version.after)
+        : (version.after ?? version.before);
+    if (!workout) throw new Error("Course preview is unavailable");
+    return { workout, readOnly: true };
+  }
+  const addition = decisions
+    .flatMap((decision) => decision.calendarWorkouts ?? [])
+    .find((workout) => workout.id === target.id);
+  if (addition) return { workout: addition, readOnly: true };
+  if (
+    target.id.startsWith("coach-decision:") ||
+    decisions.some((decision) => {
+      const presentation = decision.payload.presentation as
+        | { rows?: Array<{ candidateKey?: string }> }
+        | undefined;
+      return presentation?.rows?.some((row) => row.candidateKey === target.id);
+    })
+  )
+    throw new Error("Course preview is unavailable");
+  const workout = await getPlanWorkoutDetail(planId, target.id, {
+    suppressErrorToast: true,
+  });
+  if (!workout) throw new Error("Course details are unavailable");
+  return { workout, readOnly: false };
+}
+
+export function CoachCourseDetailProvider({
+  mode,
+  children,
+  onAskCoach,
+}: {
+  mode: "page" | "embedded";
+  children: ReactNode;
+  onAskCoach?: (prompt: string) => void;
+}) {
+  const [target, setTarget] = useState<CourseTarget | null>(null);
+  const client = useQueryClient();
+  const t = useTranslations("CalendarExperience");
+  const query = useQuery({
+    queryKey: ["coach-course-detail", target?.id, target?.side, target?.date],
+    queryFn: () => resolveCoachCourseDetail(client, target!),
+    enabled: mode === "page" && Boolean(target),
+    retry: false,
+    meta: { errorSurface: "inline" },
+  });
+  return (
+    <CourseDetailContext.Provider value={mode === "page" ? setTarget : null}>
+      {children}
+      {mode === "page" ? (
+        <Dialog
+          open={Boolean(target)}
+          onOpenChange={(open) => {
+            if (!open) setTarget(null);
+          }}
+        >
+          <DialogContent
+            showFallbackTitle={false}
+            showCloseButton={!query.data?.readOnly}
+            aria-describedby={undefined}
+            className="@container/workout-inspector flex h-[46rem] max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 pc:w-[380px] pc:max-w-[calc(100vw-2rem)] pc:p-0"
+          >
+            <DialogTitle className="sr-only">
+              {query.data?.workout.name || t("workoutDetails")}
+            </DialogTitle>
+            {query.data ? (
+              query.data.readOnly ? (
+                <CalendarWorkoutPreviewDetails
+                  workout={query.data.workout}
+                  onAskCoach={onAskCoach}
+                  onClose={() => setTarget(null)}
+                />
+              ) : (
+                <CalendarWorkoutInspector
+                  workout={query.data.workout}
+                  onAskCoach={onAskCoach}
+                  onClose={() => setTarget(null)}
+                  onDeleted={() => setTarget(null)}
+                />
+              )
+            ) : query.isError ? (
+              <div className="p-4">
+                <LoadErrorState
+                  compact
+                  retrying={query.isFetching}
+                  onRetry={() => void query.refetch()}
+                />
+              </div>
+            ) : (
+              <div
+                role="status"
+                className="m-4 h-24 animate-pulse rounded-md bg-muted"
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </CourseDetailContext.Provider>
+  );
+}
+
+export function CoachCourseChangeTarget({
+  workoutId,
+  date,
+  side = "after",
+  children,
+  ...appearance
+}: {
+  workoutId?: string;
+  date?: string | null;
+  side?: "before" | "after";
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+  "aria-label"?: string;
+}) {
+  const open = useContext(CourseDetailContext);
+  const panel = useCoachPanel();
+  const desktop = usePcViewport();
+  const contentId = useId();
+  const control = {
+    className:
+      "absolute inset-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "aria-label": appearance["aria-label"],
+    "aria-labelledby": appearance["aria-label"] ? undefined : contentId,
+  };
+  return (
+    <article
+      className={`relative ${appearance.className ?? ""}`}
+      style={appearance.style}
+    >
+      <div id={contentId}>{children}</div>
+      {isCalendarDate(date) ? (
+        open && workoutId ? (
+          <button
+            {...control}
+            type="button"
+            onClick={() => open({ id: workoutId, date, side })}
+          />
+        ) : (
+          <Link
+            {...control}
+            href="/calendar"
+            onClick={(event) => {
+              coachWorkspaceBridge.setFocusDate(
+                date,
+                workoutId ? { id: workoutId, side } : undefined,
+              );
+              if (desktop === false) panel.setOpen(false);
+              if (
+                window.location.pathname
+                  .replace(/\/$/, "")
+                  .endsWith("/calendar")
+              )
+                event.preventDefault();
+            }}
+          />
+        )
+      ) : null}
+    </article>
+  );
+}

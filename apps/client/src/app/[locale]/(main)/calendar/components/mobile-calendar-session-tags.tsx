@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type SessionTag = { id: string; label: string; className: string };
-const TAG_CLASS = "min-w-0 max-w-full truncate rounded-compact border border-l-4 px-2 py-1 text-mobile-caption font-medium leading-4 pc:text-xs";
-const OVERFLOW_CLASS = "shrink-0 rounded-compact border border-border bg-muted px-2 py-1 text-mobile-caption font-medium leading-4 tabular-nums text-muted-foreground pc:text-xs";
+const TAG_CLASS = "min-w-0 max-w-full truncate rounded-compact px-2 py-1 text-mobile-caption font-medium leading-4 pc:text-xs";
+const OVERFLOW_CLASS = "shrink-0 rounded-compact bg-muted px-2 py-1 text-mobile-caption font-medium leading-4 tabular-nums text-muted-foreground pc:text-xs";
 const TAG_GAP = 6;
 
 // A fixed 90px agenda row has room for two tag lines. Reserve space for +N

@@ -33,7 +33,7 @@ export function useCalendarAdjustment(
     retry: false,
     refetchInterval: ({ state }) => {
       const data = state.data;
-      if (versionId || data?.state !== "READY") return false;
+      if (versionId || data?.state !== "READY" || !data.expiresAt) return false;
       return Math.min(
         30_000,
         Math.max(1_000, Date.parse(data.expiresAt) - Date.now() + 100),

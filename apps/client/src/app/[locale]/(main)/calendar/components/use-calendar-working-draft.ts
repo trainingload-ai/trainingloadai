@@ -5,6 +5,7 @@ import {
   useMutation,
   useQueryClient,
   useIsMutating,
+  queryOptions,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -14,6 +15,7 @@ import type {
 } from "@shared/plan-calendar-draft";
 import {
   beginCalendarWorkingDraft,
+  listCalendarWorkingDrafts,
   getCalendarWorkingDraft,
   writeCalendarWorkingDraft,
 } from "@/api/calendar-working-draft";
@@ -22,18 +24,29 @@ import { ApiFetchError } from "@/lib/api";
 
 export const calendarWorkingDraftKey = (planId: string) =>
   ["calendar-working-draft", planId] as const;
+export function calendarWorkingDraftListQueryOptions(enabled = true) {
+  return queryOptions({
+    queryKey: ["calendar-working-drafts"],
+    queryFn: listCalendarWorkingDrafts,
+    enabled,
+    retry: false,
+    staleTime: 30_000,
+  });
+}
 export function useCalendarWorkingDraftQuery(planId: string, enabled = true) {
-  const query = useQuery({
+  return useQuery(calendarWorkingDraftQueryOptions(planId, enabled));
+}
+export function calendarWorkingDraftQueryOptions(
+  planId: string,
+  enabled = true,
+) {
+  return queryOptions({
     queryKey: calendarWorkingDraftKey(planId),
     queryFn: () => getCalendarWorkingDraft(planId),
     retry: false,
     enabled,
-    refetchInterval: (q) =>
-      ["ARRANGING", "CHECKING"].includes(q.state.data?.stage ?? "")
-        ? 400
-        : 2000,
+    staleTime: 30_000,
   });
-  return query;
 }
 
 export function useCalendarWorkingDraft(
@@ -42,7 +55,7 @@ export function useCalendarWorkingDraft(
 ) {
   const t = useTranslations("CalendarMove.workingDraft");
   const queryClient = useQueryClient();
-  const query = useCalendarWorkingDraftQuery(planId);
+  const query = useCalendarWorkingDraftQuery(planId, Boolean(planId));
   const draft = query.data;
   const mutation = useMutation({
     mutationKey: ["calendar-working-command", planId],
@@ -51,16 +64,25 @@ export function useCalendarWorkingDraft(
       action: "patch" | "review" | "confirm" | "discard" | "resume" | "undo";
       edits?: CalendarWorkingEdit[];
       workoutIds?: string[];
+      conflictAcknowledgement?: string;
     }) => {
       await queryClient.cancelQueries({
         queryKey: calendarWorkingDraftKey(planId),
       });
       // Commands are serialized per plan and always carry the displayed draft revision.
-      let current =
-        queryClient.getQueryData<CalendarWorkingDraft | null>(
-          calendarWorkingDraftKey(planId),
-        ) ?? (await beginCalendarWorkingDraft(planId));
+      let current = queryClient.getQueryData<CalendarWorkingDraft | null>(
+        calendarWorkingDraftKey(planId),
+      );
+      current ??= await beginCalendarWorkingDraft(planId);
       if (!current) throw new Error("Missing calendar working draft");
+      if (input.conflictAcknowledgement)
+        return writeCalendarWorkingDraft(
+          current,
+          input.action,
+          input.edits,
+          input.workoutIds,
+          input.conflictAcknowledgement,
+        );
       return writeCalendarWorkingDraft(
         current,
         input.action,

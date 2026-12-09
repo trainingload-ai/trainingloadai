@@ -2244,6 +2244,42 @@ test("moves the keyboard action into the workout details menu and restores focus
   expect(fixture.confirms()).toBe(0);
 });
 
+for (const button of ["left", "right"] as const) {
+  test(`dismisses expanded workout with the first outside ${button} click`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1050 });
+    await openCalendar(page, false);
+    await page.route(`**/plans/${planId}/workouts/${workoutId}`, (route) =>
+      route.fulfill({ json: { data: { workout: {
+        ...workout, capabilities: { ...workout.capabilities, edit: true },
+      } } } }),
+    );
+    await cardOn(page, from).click();
+    const popup = page.locator('[data-slot="popover-content"]').filter({
+      has: page.getByRole("heading", { name: workout.name, exact: true }),
+    });
+    await popup.getByRole("button", { name: "手动编辑", exact: true }).click();
+    const editor = page.getByRole("region", { name: "编辑训练", exact: true });
+    await expect(editor).toBeVisible();
+    await editor.getByRole("textbox", { name: "备注", exact: true }).click();
+    const outside = await page.locator('[data-calendar-date]').evaluateAll((cells) => {
+      const popup = document.querySelector('[data-slot="popover-content"]')!.getBoundingClientRect();
+      for (const cell of cells) {
+        const r = cell.getBoundingClientRect();
+        const x = r.left + 10, y = r.bottom - 10;
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+        if (x >= popup.left && x <= popup.right && y >= popup.top && y <= popup.bottom) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (hit && cell.contains(hit) && hit.closest('button')?.getAttribute('aria-label') === cell.getAttribute('data-calendar-date'))
+          return { x, y };
+      }
+      return null;
+    });
+    expect(outside).not.toBeNull();
+    await page.mouse.click(outside!.x, outside!.y, { button });
+    await expect(popup).toHaveCount(0);
+  });
+}
+
 test("edits a planned workout from the main calendar using its inspected revision", async ({ page }) => {
   await openCalendar(page, false);
   const name = "更新后的轻松跑";

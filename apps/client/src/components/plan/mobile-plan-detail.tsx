@@ -7,7 +7,6 @@ import { isOfficialPlanDraft } from "@shared/plan-calendar";
 import { isRollingPlan, isPlanDateNotGenerated } from "@/lib/rolling-plan";
 import { RollingPlanCoverage } from "@/components/plan/rolling-plan-coverage";
 import { RollingPlanMonthDirection } from "@/components/plan/rolling-plan-month-direction";
-import { RollingPlanAutomation } from "@/components/plan/rolling-plan-automation";
 
 import { PlanStartConversationDialog } from "./plan-start-conversation-dialog";
 
@@ -376,7 +375,6 @@ export function MobilePlanDetailContent({
         </div>
       </section>
       <RollingPlanMonthDirection plan={plan} />
-      <RollingPlanAutomation plan={plan} />
     </div>
   );
 }

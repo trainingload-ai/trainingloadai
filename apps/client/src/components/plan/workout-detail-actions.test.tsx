@@ -23,10 +23,8 @@ describe("workout detail actions", () => {
     );
     expect(
       screen.getAllByRole("button").map((button) => button.textContent),
-    ).toEqual(["actionPostpone", "mobile.modify", "actionDelete", "Link"]);
-    expect(
-      screen.getByRole("button", { name: "actionPostpone" }),
-    ).toBeDisabled();
+    ).toEqual(["mobile.modify", "actionDelete", "Link"]);
+    expect(screen.queryByRole("button", { name: "actionPostpone" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "mobile.modify" }));
     expect(onEdit).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "actionDelete" }));
@@ -38,8 +36,6 @@ describe("workout detail actions", () => {
     await waitFor(() => expect(callbacks.onDelete).toHaveBeenCalledTimes(1));
   });
   it.each([
-    ["Postpone", "onPostpone"],
-    ["Skip", "onSkip"],
     ["Delete", "onDelete"],
   ] as const)(
     "confirms %s before making any mutation",
@@ -58,6 +54,8 @@ describe("workout detail actions", () => {
       fireEvent.click(
         await screen.findByRole("menuitem", { name: `action${label}` }),
       );
+      expect(screen.queryByRole("menuitem", { name: "actionPostpone" })).toBeNull();
+      expect(screen.queryByRole("menuitem", { name: "actionSkip" })).toBeNull();
       expect(screen.getByRole("alertdialog")).toBeVisible();
       expect(callbacks[handler]).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: `action${label}` }));

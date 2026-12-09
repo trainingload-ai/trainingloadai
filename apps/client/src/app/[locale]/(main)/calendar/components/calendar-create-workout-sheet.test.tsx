@@ -1,53 +1,58 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CalendarCreateWorkoutSheet } from "./calendar-create-workout-sheet";
-
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+import { createPlanWorkout, getActivePlan } from "@/api/plans";
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("@/api/plans", () => ({
+  createPlanWorkout: vi.fn(),
+  getActivePlan: vi.fn(),
 }));
-
-vi.mock("@tanstack/react-query", () => ({
-  useMutation: () => ({
-    isPending: false,
-    mutateAsync: vi.fn(),
-  }),
-  useQueryClient: () => ({
-    invalidateQueries: vi.fn(),
-  }),
+vi.mock("@/lib/query-invalidation", () => ({
+  invalidateAfterPlanMutation: vi.fn(),
 }));
-
 vi.mock("@/components/plan/WorkoutEditorSheet", () => ({
-  WorkoutEditorSheet: ({ headerExtra }: { headerExtra: ReactNode }) => (
-    <div>{headerExtra}</div>
+  WorkoutEditorSheet: ({ headerExtra, onSave }: any) => (
+    <div>
+      {headerExtra}
+      <button onClick={() => onSave({ sportType: "RUN", text: "work 15m" })}>
+        Save course
+      </button>
+    </div>
   ),
 }));
-
-describe("CalendarCreateWorkoutSheet", () => {
-  it("renders equal-height, equal-width workout scope controls", () => {
-    render(
-      <CalendarCreateWorkoutSheet
-        open
-        onOpenChange={vi.fn()}
-        scheduledDate="2026-07-26"
-        activePlanId="plan-1"
-      />,
-    );
-
-    const inPlan = screen.getByRole("button", { name: "scopeInPlan" });
-    const independent = screen.getByRole("button", {
-      name: "scopeIndependent",
-    });
-
-    expect(inPlan).toHaveClass("h-9", "pc:h-8");
-    expect(independent).toHaveClass("h-9", "pc:h-8");
-    expect(inPlan.parentElement).toHaveClass("grid", "grid-cols-2");
-    expect(inPlan).toHaveAttribute("aria-pressed", "true");
-
-    fireEvent.click(independent);
-
-    expect(independent).toHaveAttribute("aria-pressed", "true");
-    expect(inPlan).toHaveAttribute("aria-pressed", "false");
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getActivePlan).mockResolvedValue({
+    plan: { id: "primary" },
+  } as any);
+});
+describe("manual courses belong to the single current plan", () => {
+  it.each(["primary", undefined])(
+    "creates in the current plan without a scope selector: %s",
+    async (activePlanId) => {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <CalendarCreateWorkoutSheet
+            open
+            onOpenChange={vi.fn()}
+            scheduledDate="2026-12-09"
+            activePlanId={activePlanId}
+          />
+        </QueryClientProvider>,
+      );
+      expect(screen.queryByText("scopeIndependent")).toBeNull();
+      expect(screen.queryByText("scopeInPlan")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Save course" }));
+      await waitFor(() =>
+        expect(createPlanWorkout).toHaveBeenCalledWith(
+          "primary",
+          expect.objectContaining({
+            scheduledDate: "2026-12-09",
+            text: "work 15m",
+          }),
+        ),
+      );
+    },
+  );
 });

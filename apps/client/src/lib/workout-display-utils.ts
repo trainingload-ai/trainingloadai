@@ -1,3 +1,62 @@
+import type { PlanWorkout } from "@/api/plans";
+
+function collectPlannedDistance(blocks: unknown[]): number {
+  let total = 0;
+  for (const rawBlock of blocks) {
+    if (!rawBlock || typeof rawBlock !== "object") continue;
+    const block = rawBlock as Record<string, unknown>;
+    const repeatCount =
+      block.type === "repeat" &&
+      typeof block.count === "number" &&
+      Number.isFinite(block.count)
+        ? Math.max(1, Math.floor(block.count))
+        : 1;
+    if (Array.isArray(block.children))
+      total += collectPlannedDistance(block.children) * repeatCount;
+    if (!Array.isArray(block.steps)) continue;
+    for (const rawStep of block.steps) {
+      if (!rawStep || typeof rawStep !== "object") continue;
+      const meta = (
+        rawStep as {
+          durationMeta?: { kind?: string; value?: number; unit?: string };
+        }
+      ).durationMeta;
+      if (
+        String(meta?.kind ?? "").toUpperCase() !== "DISTANCE" ||
+        !meta ||
+        typeof meta.value !== "number" ||
+        !Number.isFinite(meta.value) ||
+        meta.value <= 0
+      )
+        continue;
+      const unit = String(meta.unit ?? "").toUpperCase();
+      total +=
+        meta.value *
+        (unit === "KILOMETERS" || unit === "KM" ? 1000 : 1) *
+        repeatCount;
+    }
+  }
+  return total;
+}
+
+export function getWorkoutPlannedDistanceMeters(
+  workout: PlanWorkout,
+): number | null {
+  const summaryDistance = (
+    workout.summary as { distanceMeters?: number | null } | undefined
+  )?.distanceMeters;
+  if (
+    typeof summaryDistance === "number" &&
+    Number.isFinite(summaryDistance) &&
+    summaryDistance >= 0
+  )
+    return summaryDistance;
+  if (workout.structure?.kind !== "ENDURANCE")
+    return workout.structure?.kind === "STRENGTH" ? 0 : null;
+  const distance = collectPlannedDistance(workout.structure.blocks);
+  return distance > 0 ? distance : null;
+}
+
 export function estimateWorkoutDurationSeconds(
   text: string | null | undefined,
 ) {

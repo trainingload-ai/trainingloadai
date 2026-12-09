@@ -1,5 +1,7 @@
 "use client";
 
+import { CoachCourseDetailProvider } from "@/components/coach-panel/CoachCourseChangeTarget";
+
 import { getRestoredPlanDecisionApply } from "@shared/plan-proposal-receipt";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 
@@ -40,8 +42,10 @@ import {
   aiCoachMessagesQueryKey,
   fetchCoachSessionMessages,
   invalidateCoachSessionLists,
+  rebaseCoachDecision,
 } from "@/api/ai-coach";
 import { allocateClientCoachSid } from "./coach-sid-model";
+import { CoachCourseReviewContext } from "./coach-course-review-context";
 import {
   buildCoachSendMessagesRequestBody,
   type CoachBranchRequestContext,
@@ -73,6 +77,7 @@ import {
 } from "./coach-runtime-storage";
 import { markCoachMessagesStale } from "./coach-message-cache";
 import { coachRowsToUiMessages } from "./coach-rows-to-ui-messages";
+import { createCoachCourseChangeRefresh } from "./coach-course-change-refresh";
 import {
   COACH_QUESTION_STALE_ERROR_CODE,
   COACH_TURN_ERROR_PART_TYPE,
@@ -113,9 +118,18 @@ export function CoachRuntimeProvider({
   const t = useTranslations("AiCoachPage");
   const operationErrorT = useTranslations("AiOperationErrors");
   const turnErrorT = useTranslations("CoachTurnErrors");
+  const courseChangeT = useTranslations("CalendarMove.workingDraft");
   const router = useRouter();
   const queryClient = useQueryClient();
+  const courseChangeRefresh = useMemo(
+    () => createCoachCourseChangeRefresh(queryClient),
+    [queryClient],
+  );
+  useEffect(() => () => courseChangeRefresh.cancel(), [courseChangeRefresh]);
   const { data: session } = useViewerSession();
+  useEffect(() => {
+    if (session?.user?.id) courseChangeRefresh.finish(false);
+  }, [sid, courseChangeRefresh, session?.user?.id]);
   const [creatingSession, setCreatingSession] = useState(false);
   const [thinkingEnabled, setThinkingEnabled] = useState(false);
   const [turnError, setTurnError] = useState<string | null>(null);
@@ -282,11 +296,11 @@ export function CoachRuntimeProvider({
         const sessionSid = sidRef.current || activeSid;
         url.searchParams.set("sid", sessionSid);
         const intentOverride =
-          entryRef.current?.intent ||
           intentOverrideRef.current?.trim() ||
+          entryRef.current?.intent ||
           readStoredSessionIntent(sessionSid);
         const branchContext =
-          entryRef.current?.branchContext ?? branchContextRef.current;
+          branchContextRef.current ?? entryRef.current?.branchContext;
         if (intentOverride) {
           url.searchParams.set("intent", intentOverride);
           intentOverrideRef.current = intentOverride;
@@ -472,6 +486,7 @@ export function CoachRuntimeProvider({
       "coach-operation": z.custom<CoachUiDataParts["coach-operation"]>(),
     },
     onData: (part) => {
+      if (mountedRef.current) courseChangeRefresh.receive(part);
       if (part.type !== COACH_TURN_ERROR_PART_TYPE) return;
       inlineTurnErrorRef.current = true;
       if (part.data.code === COACH_QUESTION_STALE_ERROR_CODE) {
@@ -562,6 +577,10 @@ export function CoachRuntimeProvider({
       }
       if (!staleQuestion && !isAbort && !isDisconnect && !isError)
         onTurnFinishedRef.current?.();
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.ai.pendingDecisions(),
+      });
+      courseChangeRefresh.finish();
       invalidateCoachSessionLists(queryClient);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.ai.usageSummary(),
@@ -645,6 +664,20 @@ export function CoachRuntimeProvider({
     };
   }, []);
 
+  const reanalyzeCourseDecision = useCallback(
+    async (decision: { id: string; planId: string }) => {
+      const result = await rebaseCoachDecision(decision.id);
+      intentOverrideRef.current = "plan-followup";
+      branchContextRef.current = {
+        planId: decision.planId,
+        branchId: result.branch.id,
+        contextId: result.branch.contextId,
+        openReason: "decision_rebase",
+      };
+      await runtime.sendMessage({ text: courseChangeT("reassessPrompt") });
+    },
+    [runtime, courseChangeT],
+  );
   const thread = (
     <CoachThread
       sessionId={sid}
@@ -661,26 +694,41 @@ export function CoachRuntimeProvider({
       chat={runtime}
       onStopError={(error) => toast.error(error.message)}
     >
-      <CoachRuntimeEntryStarter
-        entry={entry}
-        chat={runtime}
-        ready={Boolean(session?.user?.id)}
-      />
-      {enableUrlSeed ? (
-        <CoachSeedAutoStarter
-          sessionId={sid}
-          intentOverrideRef={intentOverrideRef}
-          branchContextRef={branchContextRef}
-        />
-      ) : null}
-      {threadContainer === undefined
-        ? variant === "page"
-          ? <CoachConversationWorkspace sid={sid}>{thread}</CoachConversationWorkspace>
-          : thread
-        : threadContainer
-          ? createPortal(thread, threadContainer)
-          : null}
-      {children}
+      <CoachCourseDetailProvider
+        mode={variant}
+        onAskCoach={(text) => {
+          void runtime.sendMessage({ text });
+        }}
+      >
+        <CoachCourseReviewContext.Provider
+          value={{ reanalyze: reanalyzeCourseDecision }}
+        >
+          <CoachRuntimeEntryStarter
+            entry={entry}
+            chat={runtime}
+            ready={Boolean(session?.user?.id)}
+          />
+          {enableUrlSeed ? (
+            <CoachSeedAutoStarter
+              sessionId={sid}
+              intentOverrideRef={intentOverrideRef}
+              branchContextRef={branchContextRef}
+            />
+          ) : null}
+          {threadContainer === undefined ? (
+            variant === "page" ? (
+              <CoachConversationWorkspace sid={sid}>
+                {thread}
+              </CoachConversationWorkspace>
+            ) : (
+              thread
+            )
+          ) : threadContainer ? (
+            createPortal(thread, threadContainer)
+          ) : null}
+          {children}
+        </CoachCourseReviewContext.Provider>
+      </CoachCourseDetailProvider>
     </CoachChatProvider>
   );
 }

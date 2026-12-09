@@ -12,7 +12,6 @@ import {
   thirdPartyProviderName,
   type ThirdPartyProviderBrand,
 } from "@/components/third-party/provider-favicon";
-import { ActivityPlanLinkControl } from "@/components/plan/activity-plan-link-control";
 import {
   Tooltip,
   TooltipContent,
@@ -158,12 +157,7 @@ export function ActivityCardFooter({
           side="outbound"
           manualLabel={manualLabel}
         />
-        {activity.planLinkUiVisible ? (
-          <ActivityPlanLinkControl
-            activity={activity}
-            onLinkedPlanWorkoutChange={onLinkedPlanWorkoutChange}
-          />
-        ) : null}
+
       </div>
     </div>
   );

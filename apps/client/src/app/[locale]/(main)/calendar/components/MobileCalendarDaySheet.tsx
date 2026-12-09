@@ -1,11 +1,13 @@
 "use client";
 
+import type { CalendarProposalMark } from "./calendar-move-model";
+
 import type { Dayjs } from "dayjs";
 import { ChevronLeft } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import React from "react";
-import type { Activity, SportType } from "@/api/activities";
+import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { CompetitionEventDetails } from "@/components/competition/competition-event-dialog";
@@ -18,7 +20,9 @@ import {
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
 import { MobileCalendarDayContent } from "./MobileCalendarSessionCards";
+import { isPrimaryWorkoutActivity } from "./calendar-workout-session";
 import { canMoveCalendarWorkout } from "./calendar-move-model";
+import { CalendarWorkoutPreviewDetails } from "./CalendarWorkoutPreviewDetails";
 
 export type MobileCalendarSheetPage =
   | { kind: "day" }
@@ -26,10 +30,10 @@ export type MobileCalendarSheetPage =
   | { kind: "workout"; workout: PlanWorkout }
   | { kind: "competition"; event: CompetitionEvent };
 
-const ViewWorkoutDialog = dynamic(
+const CalendarWorkoutInspector = dynamic(
   () =>
-    import("@/components/plan/view-workout-dialog").then(
-      (module) => module.ViewWorkoutDialog,
+    import("./CalendarWorkoutInspector").then(
+      (module) => module.CalendarWorkoutInspector,
     ),
   { ssr: false },
 );
@@ -44,6 +48,7 @@ export function MobileCalendarDaySheet({
   open,
   page,
   workouts,
+  proposalMarks,
 }: {
   activities: Activity[];
   date: Dayjs;
@@ -54,6 +59,7 @@ export function MobileCalendarDaySheet({
   open: boolean;
   page: MobileCalendarSheetPage;
   workouts: PlanWorkout[];
+  proposalMarks?: ReadonlyMap<string, CalendarProposalMark>;
 }) {
   const locale = useLocale();
   const t = useTranslations("MobileCalendarTimeline");
@@ -142,6 +148,7 @@ export function MobileCalendarDaySheet({
             activities={activities}
             events={events}
             workouts={workouts}
+            proposalMarks={proposalMarks}
             variant="sheet"
             onActivityPress={(activity) =>
               onPageChange({ kind: "activity", activity })
@@ -157,23 +164,27 @@ export function MobileCalendarDaySheet({
       ) : page.kind === "activity" ? (
         <MobileActivityDetailSheetContent previewActivity={page.activity} />
       ) : page.kind === "workout" ? (
-        <ViewWorkoutDialog
-          open
-          mobile
-          mobileEmbedded
-          onOpenChange={onOpenChange}
-          planId={page.workout.planId ?? undefined}
-          workoutId={page.workout.id}
-          weekIndex={Math.max(0, (page.workout.weekIndex ?? 1) - 1)}
-          dayIndex={Math.max(0, (page.workout.dayIndex ?? 1) - 1)}
-          notes={page.workout.notes}
-          text={page.workout.text}
-          sportType={page.workout.sportType as SportType}
-          workout={page.workout}
-          onMoveWorkout={
-            canMoveCalendarWorkout(page.workout) ? onMoveWorkout : undefined
-          }
-        />
+        proposalMarks?.has(page.workout.id) ? (
+          <CalendarWorkoutPreviewDetails
+            workout={page.workout}
+            onClose={() => onOpenChange(false)}
+          />
+        ) : (
+          <CalendarWorkoutInspector
+            workout={page.workout}
+            activity={activities.find((activity) =>
+              isPrimaryWorkoutActivity(page.workout, activity),
+            )}
+            showHeader={false}
+            onClose={() => onOpenChange(false)}
+            onDeleted={() => onPageChange({ kind: "day" })}
+            onMoveWorkout={
+              canMoveCalendarWorkout(page.workout) && onMoveWorkout
+                ? () => onMoveWorkout(page.workout)
+                : undefined
+            }
+          />
+        )
       ) : (
         <div className="px-4 pb-safe-or-8 pt-4">
           <CompetitionEventDetails event={page.event} impactEnabled={false} />

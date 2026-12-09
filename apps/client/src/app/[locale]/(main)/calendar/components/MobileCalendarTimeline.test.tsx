@@ -436,11 +436,11 @@ describe("MobileCalendarTimeline", () => {
       "SportCatalog.sports.STRENGTH_TRAINING · 5 min",
     );
     expect(run).toHaveClass(
-      "border-l-palette-emerald-600/55",
+      "bg-neutral-100/90",
       "text-foreground",
     );
     expect(strength).toHaveClass(
-      "border-l-palette-violet-600/55",
+      "bg-neutral-100/90",
       "text-foreground",
     );
     expect(
@@ -477,7 +477,16 @@ describe("MobileCalendarTimeline", () => {
       );
       expect(
         screen.getByText("SportCatalog.sports.STRENGTH_TRAINING · 30 min"),
-      ).toHaveClass("border-l-palette-sky-600/55", "text-foreground");
+      ).toHaveClass("bg-palette-indigo-500/15", "text-foreground");
     },
   );
+});
+
+
+it("does not double-count the original version of a pending course in planned load", () => {
+  const date = dayjs("2026-12-09");
+  const course = { id: "run", sportType: "RUN", summary: { durationSeconds: 900 }, estimatedLoad: 20 } as PlanWorkout;
+  render(<MobileCalendarTimeline days={[date]} selectedDate={date} onSelectDate={vi.fn()} activitiesByDate={{}} workoutsByDate={{ "2026-12-09": [{ ...course, id: "original:run", estimatedLoad: 40 }, course] }} proposalMarks={new Map([["original:run", { side: "before", number: 1, action: "move" }], ["run", { side: "after", number: 1, action: "move" }]])} competitionEventsByDate={{}} tssByDate={{}} />);
+  expect(screen.getByText("20")).toBeInTheDocument();
+  expect(screen.queryByText("60")).toBeNull();
 });

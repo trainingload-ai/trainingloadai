@@ -454,14 +454,6 @@ export function CalendarMovePreviewCalendar({
                               >
                                 {tm("editWorkout")}
                               </ContextMenuItem>
-                              {draft.skip &&
-                              workout.capabilities?.skip !== false ? (
-                                <ContextMenuItem
-                                  onSelect={() => draft.skip?.(workout)}
-                                >
-                                  {tm("workingDraft.skip")}
-                                </ContextMenuItem>
-                              ) : null}
                               {draft.remove &&
                               workout.capabilities?.delete !== false ? (
                                 <ContextMenuItem
@@ -538,20 +530,6 @@ export function CalendarMovePreviewCalendar({
                     >
                       {tm("moveWorkout")}
                     </Button>
-                    {draft.skip &&
-                    selectedWorkout.capabilities?.skip !== false ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={draft.disabled}
-                        onClick={() => {
-                          draft.skip?.(selectedWorkout);
-                          closeWorkout(false);
-                        }}
-                      >
-                        {td("actionSkip")}
-                      </Button>
-                    ) : null}
                     {draft.remove &&
                     selectedWorkout.capabilities?.delete !== false ? (
                       <Button

@@ -80,7 +80,7 @@ describe("MobileCalendarMonthPanel", () => {
     ).toBeInTheDocument();
     expect(
       container.querySelector('[data-calendar-marker="activity"]'),
-    ).toHaveStyle({ backgroundColor: "#0ea5e9" });
+    ).toHaveStyle({ backgroundColor: "#6366f1" });
   });
 
   it("shows both actual and planned load for the selected day", () => {
@@ -119,7 +119,7 @@ describe("MobileCalendarMonthPanel", () => {
     expect(screen.getAllByText("58").length).toBeGreaterThan(0);
   });
 
-  it("keeps the plan start distinct in the adjacent month and when selected", () => {
+  it("does not show plan lifecycle markers in the month grid", () => {
     const currentMonth = dayjs("2026-07-01");
     const startOfWeek = dayjs("2026-08-01");
     const props = {
@@ -140,13 +140,13 @@ describe("MobileCalendarMonthPanel", () => {
       <MobileCalendarMonthPanel {...props} selectedDate={currentMonth} />,
     );
     const start = container.querySelector('[data-calendar-date="2026-08-01"]');
-    expect(start).toHaveAccessibleDescription("dateLabel");
-    expect(start).not.toHaveClass("opacity-30");
+    expect(start).not.toHaveAccessibleDescription();
+    expect(start).toHaveClass("opacity-30");
     const bands = container.querySelectorAll('[data-calendar-plan-band]');
-    expect(bands).toHaveLength(2);
+    expect(bands).toHaveLength(0);
 
     rerender(<MobileCalendarMonthPanel {...props} selectedDate={startOfWeek} />);
-    expect(start).toHaveAccessibleDescription("dateLabel");
+    expect(start).not.toHaveAccessibleDescription();
     expect(start).toHaveAttribute("aria-pressed", "true");
   });
 });

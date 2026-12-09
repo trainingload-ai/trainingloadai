@@ -46,6 +46,22 @@ export const updateActivitySessionRpe = async (
   );
 };
 
+export type ActivityReadiness = {
+  activityHashId: string;
+  ready: boolean;
+  failed: boolean;
+  status: string;
+};
+
+export const fetchActivityReadiness = async (hashId: string) => {
+  const result = await apiFetch<ActivityReadiness>(
+    `/activities/${encodeURIComponent(hashId)}/readiness`,
+    { suppressErrorToast: true },
+  );
+  if (!result) throw new Error("Activity readiness is unavailable");
+  return result;
+};
+
 export const fetchActivityStrength = async (
   hashId: string,
 ): Promise<ActivityStrengthResponse | undefined> => {

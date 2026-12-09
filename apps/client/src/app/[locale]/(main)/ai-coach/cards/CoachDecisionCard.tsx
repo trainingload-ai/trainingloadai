@@ -1,5 +1,7 @@
 "use client";
 
+import { formatWorkoutDuration } from "@/lib/workout-display-utils";
+
 import * as React from "react";
 import {
   AlertTriangle,
@@ -26,18 +28,24 @@ import {
 } from "@/components/ai-elements/confirmation";
 import { CoachCard } from "./CoachCard";
 import { coachDecisionPreviewRows } from "@shared/coach-decision-preview";
-import type { PlanSportType } from "@/api/plans";
-import { CoachWorkoutPreview } from "../coach-workout-preview";
 import {
   isCalendarDate,
   parseScheduleConstraints,
 } from "@shared/plan-calendar";
-import { calendarAdjustmentRecoveryKeys, CalendarAdjustmentState, planProposalComparisonKind, type PlanProposalPresentation } from "@shared/plan-proposal";
+import {
+  calendarAdjustmentRecoveryKeys,
+  CalendarAdjustmentState,
+  planProposalComparisonKind,
+  type PlanProposalPresentation,
+} from "@shared/plan-proposal";
 import { parsePlanQualityContract } from "@shared/plan-quality";
 import { safeParseCoachPlanDraftData } from "@shared/ai-coach-schema";
 import { CoachPlanDraftCalendarPreview } from "../coach-plan-draft-calendar-preview";
 import { CoachSchedulePreviewContext } from "../coach-preview-panel";
-import { CalendarAdjustmentControls, CalendarAdjustmentUnavailableNotice } from "../../calendar/components/calendar-adjustment-controls";
+import {
+  CalendarAdjustmentControls,
+  CalendarAdjustmentUnavailableNotice,
+} from "../../calendar/components/calendar-adjustment-controls";
 import { useCalendarAdjustment } from "../../calendar/components/use-calendar-adjustments";
 import { CoachScheduleReview } from "./coach-schedule-comparison";
 import { CoachPlanChangeComparison } from "./coach-plan-change-comparison";
@@ -47,6 +55,10 @@ import { getRestoredStartDecisionApply } from "../coach-plan-decision-state";
 import { rejectCoachDecision } from "@/api/ai-coach";
 import { parseRollingStartSettings } from "@shared/rolling-plan";
 import { RollingStartSummary } from "@/components/plan/rolling-start-summary";
+import { DraftWorkoutPreview } from "../coach-independent-workout-draft";
+import { PendingWorkoutCard } from "@/components/coach-panel/PendingWorkoutCard";
+import type { IndependentWorkoutDraft } from "@/api/plans";
+import { getSportDisplayName } from "@/api/sports";
 
 export type CoachDecisionDraftToolResult = {
   kind: "coach_decision_draft";
@@ -242,6 +254,7 @@ function getPlanProposalPresentation(
           beforeName: asText(row.beforeName) || undefined,
           beforeSportType: asText(row.beforeSportType) || undefined,
           workoutId: asText(row.workoutId) || undefined,
+          candidateKey: asText(row.candidateKey) || undefined,
           beforeScheduledDate: isCalendarDate(row.beforeScheduledDate)
             ? row.beforeScheduledDate
             : undefined,
@@ -519,30 +532,44 @@ function getWorkoutDrafts(result: CoachDecisionDraftToolResult) {
 function WorkoutDraftPreview({
   dto,
   pending,
+  compact = false,
+  side = "after",
+  number = 1,
+  workoutId,
 }: {
   dto: Record<string, unknown>;
   pending: boolean;
+  compact?: boolean;
+  side?: "before" | "after";
+  number?: number;
+  workoutId?: string;
 }) {
   const t = useTranslations("AiCoachPage.decision");
-  const tw = useTranslations("WorkoutEditor.fields.sportType.options");
-  const text = asText(dto.text);
-  const structureInput = asRecord(dto.definition);
-  const structureKind =
-    asText(structureInput.kind) || asText(dto.structureKind) || "ENDURANCE";
+  const sports = useTranslations("SportCatalog");
   const sportRaw = asText(dto.sportType) || "RUN";
-  const sportType = (
-    ["RUN", "CYCLING", "SWIM"].includes(sportRaw) ? sportRaw : "RUN"
-  ) as PlanSportType;
 
-  const sportLabel =
-    sportType === "CYCLING"
-      ? tw("cycling")
-      : sportType === "SWIM"
-        ? tw("swim")
-        : tw("run");
+  const sportLabel = getSportDisplayName(
+    [],
+    {
+      sportType: sportRaw,
+      sportDefinitionCode: asText(dto.sportDefinitionCode),
+    },
+    sports,
+  );
   const name = asText(dto.name) || sportLabel;
   const position = formatPosition(t, dto);
   const notes = asText(dto.notes);
+  if (compact)
+    return (
+      <PendingWorkoutCard
+        workout={dto as Partial<IndependentWorkoutDraft["workout"]>}
+        side={side}
+        number={number}
+        workoutId={workoutId || asText(dto.workoutId) || asText(dto.id)}
+        label={pending ? t("willAdd") : undefined}
+        action={pending ? "add" : "move"}
+      />
+    );
 
   return (
     <div className="rounded-md bg-background/80 p-3 dark:bg-background/45">
@@ -561,15 +588,11 @@ function WorkoutDraftPreview({
           </span>
         )}
       </div>
-      <CoachWorkoutPreview
-        text={text}
-        sportType={sportType}
-        kind={
-          structureKind === "STRENGTH" || structureKind === "FREEFORM"
-            ? structureKind
-            : "ENDURANCE"
-        }
-      />
+      {dto.definition || asText(dto.text) ? (
+        <DraftWorkoutPreview
+          workout={dto as unknown as IndependentWorkoutDraft["workout"]}
+        />
+      ) : null}
       {notes ? (
         <p className="mt-2 whitespace-pre-line text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
           {notes}
@@ -609,6 +632,9 @@ export function CoachDecisionDraftCard({
   isApplied,
   confirmDisabled,
   showConfirmControls = true,
+  inlinePreview = false,
+  pendingCalendarWorkouts,
+  pendingCalendarVersions,
   onConfirm,
 }: {
   result: CoachDecisionDraftToolResult;
@@ -616,11 +642,15 @@ export function CoachDecisionDraftCard({
   isApplied?: boolean;
   confirmDisabled?: boolean;
   showConfirmControls?: boolean;
+  inlinePreview?: boolean;
+  pendingCalendarWorkouts?: import("@/api/plans").PlanWorkout[];
+  pendingCalendarVersions?: import("@/api/ai-coach").PendingCoachDecision["calendarCourseVersions"];
   onConfirm?: (decisionId: string) => void;
 }) {
   const t = useTranslations("AiCoachPage.decision");
   const schedulePreview = React.useContext(CoachSchedulePreviewContext);
-  const [showAllProposalRows, setShowAllProposalRows] = React.useState(false);
+  const [showAllProposalRows, setShowAllProposalRows] =
+    React.useState(inlinePreview);
   const [isCancelling, setIsCancelling] = React.useState(false);
   const [isCancelled, setIsCancelled] = React.useState(false);
   const [cancelFailed, setCancelFailed] = React.useState(false);
@@ -632,15 +662,33 @@ export function CoachDecisionDraftCard({
   }, [confirmDisabled, isCancelling]);
   const moveCopy = useTranslations("CalendarMove");
   const workspaceCopy = useTranslations("AiCoachPage.workspace");
-  const schedulePlanId = result.decisionType === "PLAN_SCHEDULE" ? asText(result.payload?.planId) : "";
-  const adjustmentId = asText(result.payload?.calendarAdjustmentId) || result.decisionId;
-  const latestVersion = useCalendarAdjustment(schedulePlanId, schedulePlanId && schedulePreview ? adjustmentId : undefined).data;
-  const historical = Boolean(latestVersion?.decisionId && latestVersion.decisionId !== result.decisionId);
-  const historicalVersionId = historical ? asText(result.payload?.previewId) : undefined;
-  const historicalVersion = useCalendarAdjustment(schedulePlanId,
-    historicalVersionId ? adjustmentId : undefined, historicalVersionId).data;
+  const schedulePlanId =
+    result.decisionType === "PLAN_SCHEDULE"
+      ? asText(result.payload?.planId)
+      : "";
+  const adjustmentId =
+    asText(result.payload?.calendarAdjustmentId) || result.decisionId;
+  const latestVersion = useCalendarAdjustment(
+    schedulePlanId,
+    schedulePlanId && schedulePreview ? adjustmentId : undefined,
+  ).data;
+  const historical = Boolean(
+    latestVersion?.decisionId && latestVersion.decisionId !== result.decisionId,
+  );
+  const historicalVersionId = historical
+    ? asText(result.payload?.previewId)
+    : undefined;
+  const historicalVersion = useCalendarAdjustment(
+    schedulePlanId,
+    historicalVersionId ? adjustmentId : undefined,
+    historicalVersionId,
+  ).data;
   const version = historical ? historicalVersion : latestVersion;
-  const applied = Boolean(isApplied || result.state === "APPLIED" || (!historical && version?.state === CalendarAdjustmentState.Applied));
+  const applied = Boolean(
+    isApplied ||
+    result.state === "APPLIED" ||
+    (!historical && version?.state === CalendarAdjustmentState.Applied),
+  );
   const restoredApply = !isApplied
     ? getRestoredStartDecisionApply(result)
     : null;
@@ -660,256 +708,414 @@ export function CoachDecisionDraftCard({
   const selectedOptions = (result.options ?? []).filter(
     (option) => option.isSelected,
   );
-  const proposalRows = proposal ? [...proposal.rows].sort((left, right) =>
-    Number(planProposalComparisonKind(left, proposal.mode, proposal.effectiveFrom) === "PRESERVED") -
-    Number(planProposalComparisonKind(right, proposal.mode, proposal.effectiveFrom) === "PRESERVED"),
-  ) : [];
-  const latestBlocked = latestVersion && calendarAdjustmentRecoveryKeys(latestVersion)?.length === 0;
-  const openSchedule = schedulePreview ? () => schedulePreview.open(result.decisionId) : undefined;
-  if (historical) {
+  const proposalRows = proposal
+    ? [...proposal.rows]
+        .filter(
+          (row) =>
+            !inlinePreview ||
+            planProposalComparisonKind(
+              row,
+              proposal.mode,
+              proposal.effectiveFrom,
+            ) !== "PRESERVED",
+        )
+        .sort(
+          (left, right) =>
+            Number(
+              planProposalComparisonKind(
+                left,
+                proposal.mode,
+                proposal.effectiveFrom,
+              ) === "PRESERVED",
+            ) -
+            Number(
+              planProposalComparisonKind(
+                right,
+                proposal.mode,
+                proposal.effectiveFrom,
+              ) === "PRESERVED",
+            ),
+        )
+    : [];
+  const latestBlocked =
+    latestVersion &&
+    calendarAdjustmentRecoveryKeys(latestVersion)?.length === 0;
+  const openSchedule = schedulePreview
+    ? () => schedulePreview.open(result.decisionId)
+    : undefined;
+  if (historical && !inlinePreview) {
     const proposalVersion = historicalVersion?.presentation ?? proposal;
-    if (proposalVersion) return (
-      <CoachPlanReviewCard
-        proposal={proposalVersion}
-        status={t("supersededTitle")}
-        footer={!latestBlocked && openSchedule ? (
-          <DialogClose asChild><Button size="sm" variant="secondary" onClick={openSchedule}>
-            {moveCopy("viewLatestAdjustment")}
-          </Button></DialogClose>
-        ) : undefined}
-      >
-        <CoachScheduleReview proposal={proposalVersion} />
-      </CoachPlanReviewCard>
-    );
+    if (proposalVersion)
+      return (
+        <CoachPlanReviewCard
+          proposal={proposalVersion}
+          status={t("supersededTitle")}
+          footer={
+            !latestBlocked && openSchedule ? (
+              <DialogClose asChild>
+                <Button size="sm" variant="secondary" onClick={openSchedule}>
+                  {moveCopy("viewLatestAdjustment")}
+                </Button>
+              </DialogClose>
+            ) : undefined
+          }
+        >
+          <CoachScheduleReview proposal={proposalVersion} />
+        </CoachPlanReviewCard>
+      );
   }
   const recoveryKeys = version ? calendarAdjustmentRecoveryKeys(version) : null;
-  if (version && (version.isVersioned || recoveryKeys)) {
+  if (!inlinePreview && version && (version.isVersioned || recoveryKeys)) {
     if (recoveryKeys?.length === 0)
-      return <CalendarAdjustmentUnavailableNotice adjustment={version} onViewSchedule={openSchedule} />;
+      return (
+        <CalendarAdjustmentUnavailableNotice
+          adjustment={version}
+          onViewSchedule={openSchedule}
+        />
+      );
     return (
       <CoachPlanReviewCard
         proposal={version.presentation}
         status={moveCopy(`adjustmentStates.${version.state}`)}
-        footer={(close) => <>
-          {openSchedule ? (
-            <DialogClose asChild><Button size="sm" variant="secondary" onClick={openSchedule}>
-              {workspaceCopy("openCalendar")}
-            </Button></DialogClose>
-          ) : null}
-          <CalendarAdjustmentControls adjustment={version}
-            onOpenRecovery={openSchedule ? () => { close(); openSchedule(); } : undefined}
-            disabled={confirmDisabled || schedulePreview?.isEditingAdjustment?.(version.id)} />
-        </>}
+        footer={(close) => (
+          <>
+            {openSchedule ? (
+              <DialogClose asChild>
+                <Button size="sm" variant="secondary" onClick={openSchedule}>
+                  {workspaceCopy("openCalendar")}
+                </Button>
+              </DialogClose>
+            ) : null}
+            {showConfirmControls ? (
+              <CalendarAdjustmentControls
+                adjustment={version}
+                onOpenRecovery={
+                  openSchedule
+                    ? () => {
+                        close();
+                        openSchedule();
+                      }
+                    : undefined
+                }
+                disabled={
+                  confirmDisabled ||
+                  schedulePreview?.isEditingAdjustment?.(version.id)
+                }
+              />
+            ) : null}
+          </>
+        )}
       >
         <CoachScheduleReview proposal={version.presentation} />
       </CoachPlanReviewCard>
     );
   }
 
-  const scheduleProposal = proposal?.mode === "SCHEDULE" && schedulePreview
-    ? version?.presentation ?? proposal
-    : undefined;
-  const canOpenSchedule = scheduleProposal && openSchedule && !applied && !rejected && !superseded &&
-    scheduleProposal.rows.some((row) => row.changeKind && row.changeKind !== "PRESERVED");
-  const readyVersion = scheduleProposal && !applied && !rejected && !superseded && version?.state === CalendarAdjustmentState.Ready
-    ? version : undefined;
-  const proposalStatus = applied ? t("appliedBadge") : superseded ? t("supersededTitle")
-    : rejected ? t("rejectedTitle") : approved ? t("approvedTitle") : moveCopy("adjustmentStates.READY");
+  const scheduleProposal =
+    proposal?.mode === "SCHEDULE" && schedulePreview
+      ? (version?.presentation ?? proposal)
+      : undefined;
+  const canOpenSchedule =
+    scheduleProposal &&
+    openSchedule &&
+    !applied &&
+    !rejected &&
+    !superseded &&
+    scheduleProposal.rows.some(
+      (row) => row.changeKind && row.changeKind !== "PRESERVED",
+    );
+  const readyVersion =
+    scheduleProposal &&
+    !applied &&
+    !rejected &&
+    !superseded &&
+    version?.state === CalendarAdjustmentState.Ready
+      ? version
+      : undefined;
+  const proposalStatus = applied
+    ? t("appliedBadge")
+    : superseded
+      ? t("supersededTitle")
+      : rejected
+        ? t("rejectedTitle")
+        : approved
+          ? t("approvedTitle")
+          : moveCopy("adjustmentStates.READY");
 
-  const confirmation = (
-    superseded ? (
-      <p role="status" className="text-xs text-muted-foreground">
-        {t("supersededTitle")}
-      </p>
-    ) : showConfirmControls && (onConfirm || approved || rejected) ? (
-      <Confirmation
-        approval={{
-          id: result.decisionId,
-          approved: rejected ? false : approved ? true : undefined,
-        }}
-        state={
-          rejected
-            ? "output-denied"
-            : applied
-              ? "output-available"
-              : approved
-                ? "approval-responded"
-                : "approval-requested"
-        }
-        className="w-full bg-transparent p-0 dark:bg-transparent"
-        aria-label={t("suggestionTitle")}
-      >
-        <ConfirmationRequest>
-          <p className="text-xs leading-5 text-muted-foreground">
-            {t("confirmHint")}
-          </p>
-        </ConfirmationRequest>
-        <ConfirmationAccepted>
-          <p
-            role="status"
-            className="flex items-center gap-2 text-xs leading-5 text-muted-foreground"
-          >
-            <CheckCircle2 className="size-3.5 shrink-0" />
-            {applied ? t("appliedTitle") : t("approvedHint")}
-          </p>
-        </ConfirmationAccepted>
-        <ConfirmationRejected>
-          <p
-            role="status"
-            className="flex items-center gap-2 text-xs leading-5 text-muted-foreground"
-          >
-            <CircleX className="size-3.5 shrink-0" />
-            {t("rejectedHint")}
-          </p>
-        </ConfirmationRejected>
-        {cancelFailed && (
-          <p role="alert" className="text-xs text-destructive">
-            {t("rejectFailed")}
-          </p>
-        )}
-        <ConfirmationActions>
-          {proposal ? (
-            <ConfirmationAction
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={confirmDisabled || isCancelling || schedulePreview?.isEditingAdjustment?.(result.decisionId)}
-              onClick={() => {
-                if (actionLockRef.current) return;
-                actionLockRef.current = true;
-                setIsCancelling(true);
-                setCancelFailed(false);
-                void rejectCoachDecision(
-                  result.decisionId,
-                  "user_cancelled_plan_proposal",
-                )
-                  .then(() => setIsCancelled(true))
-                  .catch(() => setCancelFailed(true))
-                  .finally(() => {
-                    actionLockRef.current = false;
-                    setIsCancelling(false);
-                  });
-              }}
-            >
-              {t("cancelButton")}
-            </ConfirmationAction>
-          ) : null}
+  const confirmation = superseded ? (
+    <p role="status" className="text-xs text-muted-foreground">
+      {t("supersededTitle")}
+    </p>
+  ) : showConfirmControls && (onConfirm || approved || rejected) ? (
+    <Confirmation
+      approval={{
+        id: result.decisionId,
+        approved: rejected ? false : approved ? true : undefined,
+      }}
+      state={
+        rejected
+          ? "output-denied"
+          : applied
+            ? "output-available"
+            : approved
+              ? "approval-responded"
+              : "approval-requested"
+      }
+      className="w-full bg-transparent p-0 dark:bg-transparent"
+      aria-label={t("suggestionTitle")}
+    >
+      <ConfirmationRequest>
+        <p className="text-xs leading-5 text-muted-foreground">
+          {t("confirmHint")}
+        </p>
+      </ConfirmationRequest>
+      <ConfirmationAccepted>
+        <p
+          role="status"
+          className="flex items-center gap-2 text-xs leading-5 text-muted-foreground"
+        >
+          <CheckCircle2 className="size-3.5 shrink-0" />
+          {applied ? t("appliedTitle") : t("approvedHint")}
+        </p>
+      </ConfirmationAccepted>
+      <ConfirmationRejected>
+        <p
+          role="status"
+          className="flex items-center gap-2 text-xs leading-5 text-muted-foreground"
+        >
+          <CircleX className="size-3.5 shrink-0" />
+          {t("rejectedHint")}
+        </p>
+      </ConfirmationRejected>
+      {cancelFailed && (
+        <p role="alert" className="text-xs text-destructive">
+          {t("rejectFailed")}
+        </p>
+      )}
+      <ConfirmationActions>
+        {proposal ? (
           <ConfirmationAction
             type="button"
             size="sm"
-            disabled={confirmDisabled || isCancelling || schedulePreview?.isEditingAdjustment?.(result.decisionId)}
+            variant="ghost"
+            disabled={
+              confirmDisabled ||
+              isCancelling ||
+              schedulePreview?.isEditingAdjustment?.(result.decisionId)
+            }
             onClick={() => {
               if (actionLockRef.current) return;
               actionLockRef.current = true;
-              onConfirm?.(result.decisionId);
+              setIsCancelling(true);
+              setCancelFailed(false);
+              void rejectCoachDecision(
+                result.decisionId,
+                "user_cancelled_plan_proposal",
+              )
+                .then(() => setIsCancelled(true))
+                .catch(() => setCancelFailed(true))
+                .finally(() => {
+                  actionLockRef.current = false;
+                  setIsCancelling(false);
+                });
             }}
           >
-            {proposal?.mode === "SCHEDULE"
-              ? t("applyScheduleButton")
-              : proposal?.mode === "START"
-                ? t("applyStartButton")
-                : proposal?.mode === "SUPERSEDE"
-                  ? t("applySupersessionButton")
-                  : proposal
-                    ? t("applyAdaptationButton")
-                    : t("confirmButton")}
+            {t("cancelButton")}
           </ConfirmationAction>
-        </ConfirmationActions>
-      </Confirmation>
-    ) : null
-  );
+        ) : null}
+        <ConfirmationAction
+          type="button"
+          size="sm"
+          disabled={
+            confirmDisabled ||
+            isCancelling ||
+            schedulePreview?.isEditingAdjustment?.(result.decisionId)
+          }
+          onClick={() => {
+            if (actionLockRef.current) return;
+            actionLockRef.current = true;
+            onConfirm?.(result.decisionId);
+          }}
+        >
+          {proposal?.mode === "SCHEDULE"
+            ? t("applyScheduleButton")
+            : proposal?.mode === "START"
+              ? t("applyStartButton")
+              : proposal?.mode === "SUPERSEDE"
+                ? t("applySupersessionButton")
+                : proposal
+                  ? t("applyAdaptationButton")
+                  : t("confirmButton")}
+        </ConfirmationAction>
+      </ConfirmationActions>
+    </Confirmation>
+  ) : null;
+  const verifiedChanges = Array.isArray(result.payload?.verifiedChanges)
+    ? result.payload.verifiedChanges.map(asRecord)
+    : [];
   const details = (
     <div className="space-y-2.5">
-      {scheduleProposal ? (
-        <CoachScheduleReview proposal={scheduleProposal} initialMove={schedulePreview?.initialMove} />
-      ) : proposal ? (
-          <>
-            {proposal.rolling ? (
-              <RollingStartSummary
-                rolling={proposal.rolling}
-                pending={!applied}
-              />
-            ) : null}
-            {(proposal.mode === "START" || proposal.mode === "SCHEDULE") &&
-            proposal.calendarDraft &&
-            proposal.startDate &&
-            proposal.calendarTimeZone ? (
-              <CoachPlanDraftCalendarPreview
-                windowOnly={Boolean(proposal.rolling)}
-                generationWindow={
-                  proposal.rolling
-                    ? {
-                        from: proposal.rolling.generatedFrom,
-                        through: proposal.rolling.generatedThrough,
-                      }
-                    : undefined
-                }
-                draft={proposal.calendarDraft}
-                startDate={
-                  proposal.calendarDraftStartDate ?? proposal.startDate
-                }
-                calendarTimeZone={proposal.calendarTimeZone}
-                scheduleConstraints={proposal.scheduleConstraints}
-              />
-            ) : null}
-            <CoachScheduleRules proposal={proposal} />
-            {proposal.relatedCalendarConflicts?.length ? (
-              <div className="flex min-w-0 flex-col gap-2 rounded-md bg-muted px-3 py-3">
-                <CoachCard.SectionTitle>
-                  {t("relatedCalendarConflicts")}
-                </CoachCard.SectionTitle>
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {t("relatedCalendarUnmanaged")}
-                </p>
-                <ul className="flex min-w-0 list-disc flex-col gap-1 pl-4 text-xs leading-5">
-                  {proposal.relatedCalendarConflicts.map(
-                    (conflict, index) => (
-                      <li
-                        key={`${conflict.workoutId}:${conflict.code}:${index}`}
-                        className="min-w-0 break-words"
-                      >
-                        <time dateTime={conflict.date}>{conflict.date}</time>
-                        {" · "}
-                        <span>{conflict.name || t("workoutName")}</span>
-                      </li>
-                    ),
-                  )}
-                </ul>
-              </div>
-            ) : null}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {(proposal.mode === "START" || proposal.mode === "SCHEDULE"
-                ? ([
-                    "total",
-                    "changed",
-                    "added",
-                    "deleted",
-                    "preserved",
-                    "protected",
-                  ] as const)
-                : (["total", "changed", "preserved", "skipped"] as const)
-              ).map((key) => (
-                <div
-                  key={key}
-                  className="rounded-md bg-background/80 px-3 py-2 dark:bg-background/45"
-                >
-                  <div className="text-mobile-caption pc:text-[11px] text-muted-foreground">
-                    {t(key)}
-                  </div>
-                  <div className="mt-0.5 text-sm font-semibold text-foreground">
-                    {proposal.counts[key]}
-                  </div>
+      {inlinePreview && !proposal
+        ? verifiedChanges.map((change, index) => {
+            const versions =
+              pendingCalendarVersions?.[asText(change.workoutId)];
+            const before = { ...asRecord(change.before), ...versions?.before };
+            const after = {
+              ...before,
+              ...asRecord(change.dto),
+              ...versions?.after,
+            };
+            return (
+              <div
+                key={asText(change.workoutId) || index}
+                className="@container"
+              >
+                <div className="grid grid-cols-1 gap-2 @min-[26rem]:grid-cols-2">
+                  {(
+                    [
+                      { side: "before", dto: before },
+                      { side: "after", dto: after },
+                    ] as const
+                  ).map(({ side, dto }) => (
+                    <section
+                      key={side}
+                      role="group"
+                      aria-label={moveCopy(side)}
+                      className="min-w-0 space-y-1"
+                    >
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {moveCopy(side)}
+                      </p>
+                      <WorkoutDraftPreview
+                        dto={dto}
+                        pending={false}
+                        compact
+                        side={side}
+                        number={index + 1}
+                        workoutId={asText(change.workoutId)}
+                      />
+                    </section>
+                  ))}
                 </div>
-              ))}
+              </div>
+            );
+          })
+        : null}
+      {inlinePreview && proposal ? (
+        <CoachPlanChangeComparison
+          rows={proposalRows.map((row) => {
+            const version =
+              pendingCalendarVersions?.[
+                row.workoutId || row.candidateKey || ""
+              ];
+            return {
+              ...row,
+              before: version?.before
+                ? formatWorkoutDuration(version.before.summary.durationSeconds)
+                : "",
+              after: version?.after
+                ? formatWorkoutDuration(version.after.summary.durationSeconds)
+                : "",
+              rationale: "",
+            };
+          })}
+          mode={proposal.mode}
+          effectiveFrom={proposal.effectiveFrom}
+        />
+      ) : scheduleProposal ? (
+        <CoachScheduleReview
+          proposal={scheduleProposal}
+          initialMove={schedulePreview?.initialMove}
+        />
+      ) : proposal ? (
+        <>
+          {proposal.rolling ? (
+            <RollingStartSummary
+              rolling={proposal.rolling}
+              pending={!applied}
+            />
+          ) : null}
+          {(proposal.mode === "START" || proposal.mode === "SCHEDULE") &&
+          proposal.calendarDraft &&
+          proposal.startDate &&
+          proposal.calendarTimeZone ? (
+            <CoachPlanDraftCalendarPreview
+              windowOnly={Boolean(proposal.rolling)}
+              generationWindow={
+                proposal.rolling
+                  ? {
+                      from: proposal.rolling.generatedFrom,
+                      through: proposal.rolling.generatedThrough,
+                    }
+                  : undefined
+              }
+              draft={proposal.calendarDraft}
+              startDate={proposal.calendarDraftStartDate ?? proposal.startDate}
+              calendarTimeZone={proposal.calendarTimeZone}
+              scheduleConstraints={proposal.scheduleConstraints}
+            />
+          ) : null}
+          <CoachScheduleRules proposal={proposal} />
+          {proposal.relatedCalendarConflicts?.length ? (
+            <div className="flex min-w-0 flex-col gap-2 rounded-md bg-muted px-3 py-3">
+              <CoachCard.SectionTitle>
+                {t("relatedCalendarConflicts")}
+              </CoachCard.SectionTitle>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {t("relatedCalendarUnmanaged")}
+              </p>
+              <ul className="flex min-w-0 list-disc flex-col gap-1 pl-4 text-xs leading-5">
+                {proposal.relatedCalendarConflicts.map((conflict, index) => (
+                  <li
+                    key={`${conflict.workoutId}:${conflict.code}:${index}`}
+                    className="min-w-0 break-words"
+                  >
+                    <time dateTime={conflict.date}>{conflict.date}</time>
+                    {" · "}
+                    <span>{conflict.name || t("workoutName")}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            {proposalRows.length ? (
-              <div className="space-y-2.5">
-                <CoachCard.SectionTitle>{t("changePreview")}</CoachCard.SectionTitle>
-                <CoachPlanChangeComparison
-                  rows={showAllProposalRows ? proposalRows : proposalRows.slice(0, 10)}
-                  mode={proposal.mode}
-                  effectiveFrom={proposal.effectiveFrom}
-                  footer={proposalRows.length > 10 ? (
+          ) : null}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(proposal.mode === "START" || proposal.mode === "SCHEDULE"
+              ? ([
+                  "total",
+                  "changed",
+                  "added",
+                  "deleted",
+                  "preserved",
+                  "protected",
+                ] as const)
+              : (["total", "changed", "preserved", "skipped"] as const)
+            ).map((key) => (
+              <div
+                key={key}
+                className="rounded-md bg-background/80 px-3 py-2 dark:bg-background/45"
+              >
+                <div className="text-mobile-caption pc:text-[11px] text-muted-foreground">
+                  {t(key)}
+                </div>
+                <div className="mt-0.5 text-sm font-semibold text-foreground">
+                  {proposal.counts[key]}
+                </div>
+              </div>
+            ))}
+          </div>
+          {proposalRows.length ? (
+            <div className="space-y-2.5">
+              <CoachCard.SectionTitle>
+                {t("changePreview")}
+              </CoachCard.SectionTitle>
+              <CoachPlanChangeComparison
+                rows={
+                  showAllProposalRows ? proposalRows : proposalRows.slice(0, 10)
+                }
+                mode={proposal.mode}
+                effectiveFrom={proposal.effectiveFrom}
+                footer={
+                  proposalRows.length > 10 ? (
                     <Button
                       type="button"
                       size="sm"
@@ -920,33 +1126,43 @@ export function CoachDecisionDraftCard({
                       {showAllProposalRows ? <ChevronUp /> : <ChevronDown />}
                       {showAllProposalRows ? t("showLess") : t("showAll")}
                     </Button>
-                  ) : null}
-                />
-              </div>
-            ) : null}
-            <CoachPlanProposalContext proposal={proposal} />
-            {proposal.warnings.map((warning) => (
-              <div
-                key={warning}
-                className="rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
-              >
-                {warning}
-              </div>
-            ))}
-          </>
-        ) : null}
+                  ) : null
+                }
+              />
+            </div>
+          ) : null}
+          <CoachPlanProposalContext proposal={proposal} />
+          {proposal.warnings.map((warning) => (
+            <div
+              key={warning}
+              className="rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+            >
+              {warning}
+            </div>
+          ))}
+        </>
+      ) : null}
       {workoutDrafts.map((draft, index) => (
         <WorkoutDraftPreview
           key={`${asText(draft.name)}:${asNumber(draft.weekIndex)}:${asNumber(draft.dayIndex)}:${index}`}
-          dto={draft}
+          dto={{
+            ...draft,
+            ...pendingCalendarWorkouts?.find(
+              (workout) =>
+                workout.id === `coach-decision:${result.decisionId}:${index}`,
+            ),
+          }}
           pending={!approved && !rejected}
+          compact={inlinePreview}
+          number={index + 1}
+          workoutId={`coach-decision:${result.decisionId}:${index}`}
         />
       ))}
-      {!proposal && previewRows.length > 0 ? (
+      {!proposal &&
+      previewRows.length > 0 &&
+      (!inlinePreview || (!verifiedChanges.length && !workoutDrafts.length)) ? (
         <div className="space-y-1.5 rounded-md bg-background/80 px-3 py-3 dark:bg-background/45">
-          <CoachCard.SectionTitle>
-            {t("changePreview")}
-          </CoachCard.SectionTitle>
+          <CoachCard.SectionTitle>{t("changePreview")}</CoachCard.SectionTitle>
           {previewRows.map((row) => (
             <CoachCard.MetaRow
               key={`${row.label}:${row.value}`}
@@ -957,11 +1173,9 @@ export function CoachDecisionDraftCard({
           ))}
         </div>
       ) : null}
-      {!proposal && selectedOptions.length > 0 ? (
+      {!inlinePreview && !proposal && selectedOptions.length > 0 ? (
         <div className="space-y-1.5 rounded-md bg-background/80 px-3 py-3 dark:bg-background/45">
-          <CoachCard.SectionTitle>
-            {t("selectedOption")}
-          </CoachCard.SectionTitle>
+          <CoachCard.SectionTitle>{t("selectedOption")}</CoachCard.SectionTitle>
           {selectedOptions.map((option) => (
             <div
               key={option.optionKey}
@@ -972,7 +1186,7 @@ export function CoachDecisionDraftCard({
           ))}
         </div>
       ) : null}
-      {result.rationale ? (
+      {!inlinePreview && result.rationale ? (
         <div className="px-1 pt-1 text-xs leading-5 text-muted-foreground">
           <CoachCard.SectionTitle className="mb-1">
             {t("whyThis")}
@@ -982,72 +1196,91 @@ export function CoachDecisionDraftCard({
       ) : null}
     </div>
   );
-  const reviewConfirmation = !scheduleProposal || !schedulePreview?.confirmInPreview ? confirmation : null;
-  const draftCard = proposal && proposal.mode !== "START" ? (
-    <CoachPlanReviewCard
-      proposal={scheduleProposal ?? proposal}
-      status={proposalStatus}
-      footer={canOpenSchedule || readyVersion || reviewConfirmation ? (
-        <>
-          {canOpenSchedule ? (
-            <DialogClose asChild><Button size="sm" variant="secondary" onClick={openSchedule}>
-              {workspaceCopy("openCalendar")}
-            </Button></DialogClose>
-          ) : null}
-          {readyVersion ? <CalendarAdjustmentControls adjustment={readyVersion}
-            disabled={confirmDisabled || schedulePreview?.isEditingAdjustment?.(readyVersion.id)} />
-            : reviewConfirmation}
-        </>
-      ) : undefined}
-    >
-      {details}
-    </CoachPlanReviewCard>
-  ) : (
-    <CoachCard
-      tone={workoutDrafts.length ? "neutral" : isHighRisk ? "warning" : "info"}
-      icon={
-        workoutDrafts.length ? (
-          <CalendarPlus className="h-4 w-4" />
-        ) : isHighRisk ? (
-          <ShieldAlert className="h-4 w-4" />
-        ) : (
-          <GitBranch className="h-4 w-4" />
-        )
-      }
-      title={summary}
-      subtitle={
-        applied || rejected || approved || superseded
-          ? undefined
-          : (proposal?.summary ??
-            (workoutDrafts.length
-              ? t("workoutDraftSubtitle")
-              : t("draftSubtitle")))
-      }
-      headerRight={
-        applied ? (
-          <span className="text-xs text-muted-foreground">
-            {t("appliedBadge")}
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">
-            {superseded
-              ? t("supersededTitle")
-              : rejected
-                ? t("rejectedTitle")
-                : approved
-                  ? t("approvedTitle")
-                  : isHighRisk
-                    ? t("reviewBadge")
-                    : t("draftBadge")}
-          </span>
-        )
-      }
-      dense={dense}
-      footer={confirmation}
-    >
-      {details}
-    </CoachCard>
-  );
+  const reviewConfirmation =
+    !scheduleProposal || !schedulePreview?.confirmInPreview
+      ? confirmation
+      : null;
+  if (inlinePreview) return details;
+  const draftCard =
+    proposal && proposal.mode !== "START" ? (
+      <CoachPlanReviewCard
+        proposal={scheduleProposal ?? proposal}
+        status={proposalStatus}
+        footer={
+          canOpenSchedule || readyVersion || reviewConfirmation ? (
+            <>
+              {canOpenSchedule ? (
+                <DialogClose asChild>
+                  <Button size="sm" variant="secondary" onClick={openSchedule}>
+                    {workspaceCopy("openCalendar")}
+                  </Button>
+                </DialogClose>
+              ) : null}
+              {readyVersion ? (
+                <CalendarAdjustmentControls
+                  adjustment={readyVersion}
+                  disabled={
+                    confirmDisabled ||
+                    schedulePreview?.isEditingAdjustment?.(readyVersion.id)
+                  }
+                />
+              ) : (
+                reviewConfirmation
+              )}
+            </>
+          ) : undefined
+        }
+      >
+        {details}
+      </CoachPlanReviewCard>
+    ) : (
+      <CoachCard
+        tone={
+          workoutDrafts.length ? "neutral" : isHighRisk ? "warning" : "info"
+        }
+        icon={
+          workoutDrafts.length ? (
+            <CalendarPlus className="h-4 w-4" />
+          ) : isHighRisk ? (
+            <ShieldAlert className="h-4 w-4" />
+          ) : (
+            <GitBranch className="h-4 w-4" />
+          )
+        }
+        title={summary}
+        subtitle={
+          applied || rejected || approved || superseded
+            ? undefined
+            : (proposal?.summary ??
+              (workoutDrafts.length
+                ? t("workoutDraftSubtitle")
+                : t("draftSubtitle")))
+        }
+        headerRight={
+          applied ? (
+            <span className="text-xs text-muted-foreground">
+              {t("appliedBadge")}
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {superseded
+                ? t("supersededTitle")
+                : rejected
+                  ? t("rejectedTitle")
+                  : approved
+                    ? t("approvedTitle")
+                    : isHighRisk
+                      ? t("reviewBadge")
+                      : t("draftBadge")}
+            </span>
+          )
+        }
+        dense={dense}
+        footer={confirmation}
+      >
+        {details}
+      </CoachCard>
+    );
   return (
     <>
       {draftCard}

@@ -43,7 +43,7 @@ vi.mock("@/hooks/use-persisted-sidebar-collapsed", () => ({
   }),
 }));
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => mocks.pathname }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 beforeEach(() => {
   mocks.desktop = false;
   mocks.pathname = "/ai-coach";

@@ -18,7 +18,7 @@ import {
 import { ArrowUp, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { CoachPendingChangesBar } from "@/components/coach-panel/CoachPendingChangesBar";
 import { cn } from "@/lib/utils";
 import { CoachContextUsage } from "./coach-context-usage";
 import { readCoachStatusSnapshot } from "./coach-composer-status";
@@ -38,8 +38,6 @@ function CoachComposerContext() {
 
 export function CoachComposer({
   variant = "footer",
-  thinkingEnabled = false,
-  onThinkingEnabledChange,
 }: {
   variant?: "footer" | "start" | "embedded";
   thinkingEnabled?: boolean;
@@ -54,7 +52,10 @@ export function CoachComposer({
   const [draft, setDraft] = useState("");
   const searchParams = useSearchParams();
   const forecastText = useTranslations("VdotForecast");
+  const isStart = variant === "start";
+  const isEmbedded = variant === "embedded";
   useEffect(() => {
+    if (isEmbedded) return;
     const metricInquiry =
       searchParams?.get("metricQuestion") === "vo2Max" ||
       searchParams?.get("vdotQuestion") === "1";
@@ -68,13 +69,13 @@ export function CoachComposer({
       "",
       `${next.pathname}${next.search}${next.hash}`,
     );
-  }, [forecastText, searchParams]);
+  }, [forecastText, isEmbedded, searchParams]);
   const pmcText = useTranslations("PmcProjection");
   const [pmcSelection, setPmcSelection] =
     useState<PmcProjectionSelection | null>(null);
   const consumedPmc = useRef(false);
   useEffect(() => {
-    if (consumedPmc.current || !searchParams) return;
+    if (isEmbedded || consumedPmc.current || !searchParams) return;
     const selection = pmcSelectionFromSearch(searchParams);
     if (!selection) return;
     consumedPmc.current = true;
@@ -94,12 +95,7 @@ export function CoachComposer({
       "",
       `${next.pathname}${next.search}${next.hash}`,
     );
-  }, [draft, pmcText, searchParams]);
-  const isStart = variant === "start";
-  const isEmbedded = variant === "embedded";
-  const modelPurposeLabel = thinkingEnabled
-    ? t("composer.deepMode")
-    : t("composer.standardMode");
+  }, [draft, isEmbedded, pmcText, searchParams]);
 
   const composerAction = isRunning ? (
     <Button
@@ -131,114 +127,94 @@ export function CoachComposer({
         isStart
           ? "mx-auto w-full max-w-3xl"
           : isEmbedded
-            ? "mx-auto w-full max-w-none px-3 pb-3 pt-2"
+            ? "mx-auto w-full max-w-none px-3 pb-3 pt-1"
             : "mx-auto w-full max-w-lg px-2 pb-safe-or-1 pt-2 sm:max-w-[920px] sm:px-3",
         !isStart && !isEmbedded && "desktop-coach-composer",
       )}
     >
-      <PromptInput
-        onSubmit={({ text }) => {
-          if (!demoReadOnly && !isRunning && text.trim()) {
-            setDraft("");
-            void actions.append(
-              pmcSelection
-                ? {
-                    role: "user",
-                    content: [
-                      { type: "text", text },
-                      {
-                        type: "data",
-                        name: "coach-user-tool-result",
-                        data: {
-                          toolUseId: "client:pmc_projection_context",
-                          content: pmcSelection,
-                        },
-                      },
-                    ],
-                  }
-                : text,
-            );
-            setPmcSelection(null);
-          }
-        }}
-        className={cn(
-          "rounded-overlay border-0 bg-neutral-100 pc:rounded-surface shadow-none dark:bg-muted/45 focus-within:ring-1 focus-within:ring-ring/30",
-          "px-3 py-2 sm:p-2",
-        )}
+      <div
+        data-coach-composer-surface
+        className="overflow-hidden rounded-overlay bg-neutral-100 pc:rounded-surface dark:bg-muted/45 focus-within:ring-1 focus-within:ring-ring/30"
       >
-        {isStart ? (
-          <div className="flex items-end gap-2 sm:block">
-            <PromptInputTextarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              disabled={demoReadOnly}
-              aria-label={t("composer.placeholder")}
-              rows={1}
-              placeholder={
-                demoReadOnly
-                  ? demoText("aiReadOnly")
-                  : t("composer.placeholder")
-              }
-              className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:min-h-[72px] sm:w-full sm:p-0 sm:text-sm"
-            />
-            <div className="flex shrink-0 items-end justify-end gap-3 sm:items-center sm:border-t sm:border-border/45 sm:pt-1 sm:justify-between">
-              <div className="hidden flex-1 text-mobile-caption pc:text-xs text-muted-foreground sm:block">
-                {t("composer.hint")}
+        <CoachPendingChangesBar enabled={!demoReadOnly} running={isRunning} />
+        <PromptInput
+          onSubmit={({ text }) => {
+            if (!demoReadOnly && !isRunning && text.trim()) {
+              setDraft("");
+              void actions.append(
+                pmcSelection
+                  ? {
+                      role: "user",
+                      content: [
+                        { type: "text", text },
+                        {
+                          type: "data",
+                          name: "coach-user-tool-result",
+                          data: {
+                            toolUseId: "client:pmc_projection_context",
+                            content: pmcSelection,
+                          },
+                        },
+                      ],
+                    }
+                  : text,
+              );
+              setPmcSelection(null);
+            }
+          }}
+          className={cn(
+            "rounded-none border-0 bg-transparent shadow-none dark:bg-transparent focus-within:ring-0",
+            "px-3 py-2 sm:p-2",
+          )}
+        >
+          {isStart ? (
+            <div className="flex items-end gap-2 sm:block">
+              <PromptInputTextarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                disabled={demoReadOnly}
+                aria-label={t("composer.placeholder")}
+                rows={1}
+                placeholder={
+                  demoReadOnly
+                    ? demoText("aiReadOnly")
+                    : t("composer.placeholder")
+                }
+                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:min-h-[72px] sm:w-full sm:p-0 sm:text-sm"
+              />
+              <div className="flex shrink-0 items-end justify-end gap-2 sm:items-center sm:border-t sm:border-border/45 sm:pt-1 sm:justify-between">
+                <div className="hidden flex-1 text-mobile-caption pc:text-xs text-muted-foreground sm:block">
+                  {t("composer.hint")}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="hidden sm:block">
+                    <CoachComposerContext />
+                  </div>
+                  {composerAction}
+                </div>
               </div>
-              <div className="hidden sm:block">
+            </div>
+          ) : (
+            <div className="flex items-end gap-2 sm:flex-col sm:gap-3">
+              <PromptInputTextarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                disabled={demoReadOnly}
+                aria-label={t("composer.placeholder")}
+                rows={1}
+                placeholder={
+                  demoReadOnly ? demoText("aiReadOnly") : t("chatPlaceholder")
+                }
+                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:max-h-[200px] sm:w-full sm:p-1 sm:text-sm"
+              />
+              <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:w-full sm:flex-row sm:justify-end">
                 <CoachComposerContext />
+                {composerAction}
               </div>
-              <label
-                className="hidden h-8 min-w-max shrink-0 items-center gap-1.5 text-mobile-caption pc:text-xs font-medium leading-none text-muted-foreground sm:flex"
-                title={t("composer.modelPurposeHint")}
-              >
-                <Switch
-                  checked={thinkingEnabled}
-                  onCheckedChange={onThinkingEnabledChange}
-                  disabled={demoReadOnly || isRunning}
-                  aria-label={modelPurposeLabel}
-                  className="shrink-0"
-                />
-                <span className="whitespace-nowrap">{modelPurposeLabel}</span>
-              </label>
-              {composerAction}
             </div>
-          </div>
-        ) : (
-          <div className="flex items-end gap-2 sm:flex-col sm:gap-3">
-            <PromptInputTextarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              disabled={demoReadOnly}
-              aria-label={t("composer.placeholder")}
-              rows={1}
-              placeholder={
-                demoReadOnly ? demoText("aiReadOnly") : t("chatPlaceholder")
-              }
-              className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:max-h-[200px] sm:w-full sm:p-1 sm:text-sm"
-            />
-            <div className="flex min-w-0 shrink-0 items-end gap-2 sm:w-full sm:flex-row sm:justify-end">
-              <CoachComposerContext />
-              <label
-                className="hidden h-8 min-w-max shrink-0 items-center gap-1.5 text-mobile-caption pc:text-xs font-medium leading-none text-muted-foreground sm:flex"
-                title={t("composer.modelPurposeHint")}
-              >
-                <Switch
-                  checked={thinkingEnabled}
-                  onCheckedChange={onThinkingEnabledChange}
-                  disabled={demoReadOnly || isRunning}
-                  aria-label={modelPurposeLabel}
-                  className="shrink-0"
-                />
-                <span className="hidden whitespace-nowrap sm:inline">
-                  {modelPurposeLabel}
-                </span>
-              </label>
-              {composerAction}
-            </div>
-          </div>
-        )}
-      </PromptInput>
+          )}
+        </PromptInput>
+      </div>
     </div>
   );
 }

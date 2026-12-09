@@ -13,6 +13,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useCalendarWeekStartsOn } from "@/lib/calendar-week-start";
 import { generateCalendarWeeks, startOfCalendarWeek } from "./utils";
 import { calendarMonthDayLabel, calendarMonthYearLabel } from "./calendar-weekday-labels";
+import { compareCalendarWorkoutStatus } from "./calendar-workout-session";
 import {
   getCompetitionEvents,
   type CompetitionEvent,
@@ -171,11 +172,14 @@ export function useCalendarSchedule(
       }
     }
 
-    for (const items of Object.values(all)) {
-      items.sort((a, b) => (a.sessionIndex ?? 1) - (b.sessionIndex ?? 1));
+    const compareWorkouts = (a: PlanWorkout, b: PlanWorkout) =>
+      compareCalendarWorkoutStatus(a, b) ||
+      (a.sessionIndex ?? 1) - (b.sessionIndex ?? 1);
+    for (const [dateKey, items] of Object.entries(all)) {
+      all[dateKey] = items.toSorted(compareWorkouts);
     }
-    for (const items of Object.values(independent)) {
-      items.sort((a, b) => (a.sessionIndex ?? 1) - (b.sessionIndex ?? 1));
+    for (const [dateKey, items] of Object.entries(independent)) {
+      independent[dateKey] = items.toSorted(compareWorkouts);
     }
 
     return {

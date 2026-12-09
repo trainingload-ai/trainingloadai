@@ -149,3 +149,43 @@ describe("MobileCalendarDayContent", () => {
     expect(screen.queryByText(/5\.0 km/)).not.toBeInTheDocument();
   });
 });
+
+it("combines the primary linked activity with its course and keeps an unrelated activity accessible", () => {
+  const select = vi.fn();
+  const linked = {
+    ...workout,
+    links: [
+      {
+        role: "PRIMARY",
+        activityId: activity.id,
+        unlinkedAt: null,
+        activity: { hashId: activity.hashId },
+      },
+    ],
+  } as PlanWorkout;
+  const swim = {
+    ...activity,
+    id: 10,
+    hashId: "swim-ten",
+    activityName: "Independent swim",
+    sportType: "SWIM",
+  } as Activity;
+  render(
+    <MobileCalendarDayContent
+      workouts={[linked]}
+      activities={[activity, swim]}
+      events={[]}
+      onActivityPress={vi.fn()}
+      onWorkoutPress={select}
+      onEventPress={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Evening Running" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Independent swim" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /Tempo Session/ }));
+  expect(select).toHaveBeenCalledWith(linked);
+  expect(screen.getByText("actual")).toBeVisible();
+  expect(screen.getByText("planned")).toBeVisible();
+});

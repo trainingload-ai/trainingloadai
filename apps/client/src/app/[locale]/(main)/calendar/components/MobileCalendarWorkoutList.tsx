@@ -1,8 +1,16 @@
 "use client";
 
+import { calendarWorkoutClassName } from "./calendar-colors";
+
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
+import type { Activity } from "@/api/activities";
+import {
+  groupCalendarDaySessions,
+  primaryWorkoutActivity,
+} from "./calendar-workout-session";
+import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import type { PlanWorkout } from "@/api/plans";
 
 import { MobilePlanWorkoutRow } from "@/components/plan/mobile-plan-workout-row";
@@ -24,6 +32,7 @@ export type CalendarCompactWorkoutActions = {
 
 export function MobileCalendarWorkoutList({
   selectedDate,
+  activities = [],
   workoutsByDate,
   marks,
   onSelect,
@@ -33,6 +42,7 @@ export function MobileCalendarWorkoutList({
 }: {
   actions?: CalendarCompactWorkoutActions;
   selectedDate: string;
+  activities?: Activity[];
   workoutsByDate: Record<string, PlanWorkout[]>;
   marks?: ReadonlyMap<string, CalendarProposalMark>;
   onSelect: (workout: PlanWorkout) => void;
@@ -42,6 +52,7 @@ export function MobileCalendarWorkoutList({
   const t = useTranslations("CalendarMove");
   const tc = useTranslations("MobileCalendarTimeline");
   const selected = workoutsByDate[selectedDate] ?? [];
+  const { sessions } = groupCalendarDaySessions(selected, activities);
   const numbers = new Set(
     selected.flatMap(({ id }) => {
       const mark = marks?.get(id);
@@ -183,17 +194,28 @@ export function MobileCalendarWorkoutList({
           </div>
         );
       })}
-      {selected
-        .filter(({ id }) => !marks?.has(id))
-        .map((workout) => (
+      {sessions
+        .filter(({ workout }) => !marks?.has(workout.id))
+        .map(({ workout, activity }) => (
           <div key={workout.id} className="grid gap-1">
             {draggable(workout, (canDrag) => (
               <MobilePlanWorkoutRow
                 workout={workout}
+                className={cn("border-0", calendarWorkoutClassName(workout))}
                 emptyTitle={tc("plannedWorkout")}
                 emptyDetail={tc("restHint")}
                 onClick={onSelect}
                 showDateBlock={false}
+                showMetrics={!primaryWorkoutActivity(workout)}
+                footerLeading={
+                  primaryWorkoutActivity(workout) ? (
+                    <CalendarWorkoutComparison
+                      workout={workout}
+                      activity={activity}
+                      compact
+                    />
+                  ) : undefined
+                }
                 headerClassName={canDrag ? "pe-6" : undefined}
               />
             ))}

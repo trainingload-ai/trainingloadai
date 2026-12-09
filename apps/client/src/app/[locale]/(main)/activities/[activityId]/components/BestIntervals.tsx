@@ -1,7 +1,5 @@
 "use client";
 
-import { sectionHeaderClassName } from "@/components/ui/section-header";
-
 import type { ActivityPeakMetric } from "@/api/activities";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -413,11 +411,7 @@ export function BestIntervals({ activityId }: { activityId: string }) {
   if (!peaks.length) return null;
   return (
     <Tabs key={activityId} defaultValue={defaultBreakdown} className="gap-0">
-      <div className={`${sectionHeaderClassName} flex-wrap px-1`}>
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("description")}</p>
-        </div>
+      <div className="flex flex-wrap items-center gap-2 pb-3">
         <TabsList aria-label={t("title")}>
           {distancePeaks.length ? (
             <TabsTrigger value="distance">{t("distanceSection")}</TabsTrigger>

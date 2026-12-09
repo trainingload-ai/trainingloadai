@@ -14,7 +14,7 @@ import {
   PauseCircle,
   ChevronRight,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { isCoachPlanGeneration } from "@shared/coach-plan-generation";
 import { CoachPlanGenerationCard } from "./coach-plan-generation-calendar";
 import {
@@ -61,7 +61,10 @@ import {
 import { CoachReadToolCard } from "./coach-read-tool-cards";
 import { CoachCardDetailsContext } from "./cards/CoachCard";
 import { CoachReasoningSummary } from "./coach-reasoning-summary";
-import { coachPlanTimelineGroups, type CoachPlanTimelineGroup } from "@shared/coach-plan-timeline";
+import {
+  coachPlanTimelineGroups,
+  type CoachPlanTimelineGroup,
+} from "@shared/coach-plan-timeline";
 
 const icons = {
   analysis: Brain,
@@ -87,18 +90,36 @@ function ActivityRow({
   results?: Map<string, CoachAssistantToolData>;
 }) {
   const t = useTranslations("AiCoachPage.timeline");
+  const format = useFormatter();
   const [open, setOpen] = useState(false);
   const skillKey = coachSkillLabelKey(activity.skillName);
   const toolKey = coachToolLabelKey(activity.toolName);
-  const label = activity.calendarEdit ? t("calendarEditing") : activity.planning
-    ? `${t(`planStages.${activity.status === "running" && activity.planning.adjusting ? "adjusting" : activity.planning.stage}`)}${activity.planning.currentWeek && activity.planning.totalWeeks ? ` · ${t("planStages.weekProgress", {current:activity.planning.currentWeek,total:activity.planning.totalWeeks})}` : ""}`
-    : activity.kind === "skill"
-      ? skillKey
-        ? `${t("kind.skill")} · ${t(`skills.${skillKey}`)}`
-        : t("kind.skill")
-      : toolKey
-        ? t(`tools.${toolKey}`)
-        : t(`kind.${activity.kind}`);
+  const baseLabel = activity.calendarEdit
+    ? t("calendarEditing")
+    : activity.planning
+      ? `${t(`planStages.${activity.status === "running" && activity.planning.adjusting ? "adjusting" : activity.planning.stage}`)}${activity.planning.currentWeek && activity.planning.totalWeeks ? ` · ${t("planStages.weekProgress", { current: activity.planning.currentWeek, total: activity.planning.totalWeeks })}` : ""}`
+      : activity.kind === "skill"
+        ? skillKey
+          ? `${t("kind.skill")} · ${t(`skills.${skillKey}`)}`
+          : t("kind.skill")
+        : toolKey
+          ? t(`tools.${toolKey}`)
+          : t(`kind.${activity.kind}`);
+  const input = result?.input as { kind?: string; date?: string } | undefined;
+  const date =
+    result?.name === "PlanDayView" &&
+    input?.kind === "plan_day_view" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(input.date ?? "")
+      ? input.date
+      : undefined;
+  const label = date
+    ? `${baseLabel} · ${format.dateTime(new Date(`${date}T00:00:00Z`), {
+        month: "numeric",
+        day: "numeric",
+        weekday: "short",
+        timeZone: "UTC",
+      })}`
+    : baseLabel;
   const failed =
     activity.status === "failed" || activity.status === "interrupted";
   const duration =
@@ -106,7 +127,8 @@ function ActivityRow({
       ? Math.max(
           0,
           Math.round(
-            ((activity.endedAt ? Date.parse(activity.endedAt) : Date.now()) - Date.parse(activity.startedAt)) /
+            ((activity.endedAt ? Date.parse(activity.endedAt) : Date.now()) -
+              Date.parse(activity.startedAt)) /
               1000,
           ),
         )
@@ -168,11 +190,24 @@ function ActivityRow({
       >
         {details?.length ? (
           <CollapsibleContent className="space-y-2 pl-4 pt-2">
-            {details.filter((item) => item.display !== "hidden").map((item) => (
-              isCoachPublicReasoningSummary(item.publicSummary)
-                ? <CoachReasoningSummary key={item.activityId} activity={item} runActive={activity.status === "running"} />
-                : <ActivityRow key={item.activityId} activity={{...item,planning:undefined}} messageId={messageId} result={results?.get(item.activityId)} />
-            ))}
+            {details
+              .filter((item) => item.display !== "hidden")
+              .map((item) =>
+                isCoachPublicReasoningSummary(item.publicSummary) ? (
+                  <CoachReasoningSummary
+                    key={item.activityId}
+                    activity={item}
+                    runActive={activity.status === "running"}
+                  />
+                ) : (
+                  <ActivityRow
+                    key={item.activityId}
+                    activity={{ ...item, planning: undefined }}
+                    messageId={messageId}
+                    result={results?.get(item.activityId)}
+                  />
+                ),
+              )}
           </CollapsibleContent>
         ) : result ? (
           <CollapsibleContent
@@ -241,10 +276,26 @@ const RunTimeline = memo(function RunTimeline({
   for (const message of group.messages) {
     const results = coachActivityResults(message);
     const messageRun = runSnapshot(message);
-    const messageStatus = messageRun?.status === "awaiting_input" && messageRun.pendingInteractionId && interactions.get(messageRun.pendingInteractionId)?.status !== "pending" ? "completed" : messageRun?.status ?? run.status;
-    const planGroups = coachPlanTimelineGroups(message.parts.flatMap((part) => part.type === "data-coach-activity" ? [part.data] : []), messageStatus);
-    const calendarEditing = message.parts.some(p=>p.type === "data-coach-activity" && p.data.calendarEdit);
-    const planned = planGroups ? new Map<string, CoachPlanTimelineGroup>(planGroups.map((item) => [item.activity.activityId, item])) : null;
+    const messageStatus =
+      messageRun?.status === "awaiting_input" &&
+      messageRun.pendingInteractionId &&
+      interactions.get(messageRun.pendingInteractionId)?.status !== "pending"
+        ? "completed"
+        : (messageRun?.status ?? run.status);
+    const planGroups = coachPlanTimelineGroups(
+      message.parts.flatMap((part) =>
+        part.type === "data-coach-activity" ? [part.data] : [],
+      ),
+      messageStatus,
+    );
+    const calendarEditing = message.parts.some(
+      (p) => p.type === "data-coach-activity" && p.data.calendarEdit,
+    );
+    const planned = planGroups
+      ? new Map<string, CoachPlanTimelineGroup>(
+          planGroups.map((item) => [item.activity.activityId, item]),
+        )
+      : null;
     let textOrdinal = 0;
     const segments = new Map(
       message.parts.flatMap((part) =>
@@ -259,13 +310,20 @@ const RunTimeline = memo(function RunTimeline({
         part.data.kind !== "question" &&
         part.data.kind !== "artifact"
       ) {
-        if (calendarEditing && (part.data.kind === "analysis" || (part.data.toolName === "plan.calendar_edit" && !part.data.calendarEdit))) continue;
+        if (
+          calendarEditing &&
+          (part.data.kind === "analysis" ||
+            (part.data.toolName === "plan.calendar_edit" &&
+              !part.data.calendarEdit))
+        )
+          continue;
         const projection = planned?.get(part.data.activityId);
         if (planned && !projection) continue;
         const activity = projection?.activity ?? part.data;
         if (activity.display === "hidden") continue;
         const node =
-          !projection && activity.kind === "analysis" &&
+          !projection &&
+          activity.kind === "analysis" &&
           isCoachPublicReasoningSummary(activity.publicSummary) ? (
             <CoachReasoningSummary
               key={part.data.activityId}
@@ -336,21 +394,35 @@ const RunTimeline = memo(function RunTimeline({
   const hasErrorCard = last.parts.some(
     (part) => part.type === "data-coach-turn-error",
   );
-  const generation = group.messages.flatMap(message => message.parts.flatMap(part =>
-    part.type === "data-coach-plan-generation" && isCoachPlanGeneration(part.data) ? [part.data] : [],
-  )).at(-1);
-  const deliveredPlan = group.messages.some(message => message.parts.some(part =>
-    part.type === "data-coach-tool" && part.data.name === "PresentCoachPlanDraft",
-  ));
+  const generation = group.messages
+    .flatMap((message) =>
+      message.parts.flatMap((part) =>
+        part.type === "data-coach-plan-generation" &&
+        isCoachPlanGeneration(part.data)
+          ? [part.data]
+          : [],
+      ),
+    )
+    .at(-1);
+  const deliveredPlan = group.messages.some((message) =>
+    message.parts.some(
+      (part) =>
+        part.type === "data-coach-tool" &&
+        part.data.name === "PresentCoachPlanDraft",
+    ),
+  );
   return (
-    <section
-      className="min-w-0 space-y-3"
-      data-run-id={run.runId}
-    >
+    <section className="min-w-0 space-y-3" data-run-id={run.runId}>
       {group.resumed ? (
         <p className="text-xs text-muted-foreground">{t("resumed")}</p>
       ) : null}
-      {generation && !deliveredPlan ? <CoachPlanGenerationCard generation={generation} status={displayStatus} runId={run.runId} /> : null}
+      {generation && !deliveredPlan ? (
+        <CoachPlanGenerationCard
+          generation={generation}
+          status={displayStatus}
+          runId={run.runId}
+        />
+      ) : null}
       <ChainOfThought
         open={open}
         onOpenChange={setUserOpen}
@@ -380,7 +452,7 @@ const RunTimeline = memo(function RunTimeline({
             {t("seconds", { count: Math.floor(duration / 1000) })}
           </span>
         </ChainOfThoughtHeader>
-        <ChainOfThoughtContent className="space-y-4 border-l border-border pl-4">
+        <ChainOfThoughtContent className="space-y-2 border-l border-border pl-4">
           {nodes}
         </ChainOfThoughtContent>
       </ChainOfThought>

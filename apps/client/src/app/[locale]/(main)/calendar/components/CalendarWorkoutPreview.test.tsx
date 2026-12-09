@@ -1,0 +1,107 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PlanWorkout } from "@/api/plans";
+import { CalendarWorkoutPreview } from "./CalendarWorkoutPreview";
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "en",
+  useTranslations: () => (key: string, values?: { count: number }) =>
+    key === "moreExercises" ? `+ ${values?.count} more exercises` : key,
+}));
+vi.mock("@/components/plan/mobile-plan-workout-row", () => ({
+  WorkoutMiniChart: () => <div data-testid="workout-chart" />,
+}));
+afterEach(cleanup);
+
+const workout = {
+  id: "run-one",
+  sportType: "RUN",
+  notes: "Keep your effort conversational.\nFinish with a relaxed cooldown.",
+  estimatedLoad: 44,
+  summary: {
+    kind: "ENDURANCE",
+    durationSeconds: 2700,
+    stepCount: 1,
+    hardSession: false,
+  },
+  structure: {
+    kind: "ENDURANCE",
+    version: 1,
+    blocks: [
+      {
+        type: "work",
+        steps: [
+          {
+            duration: 2700,
+            durationMeta: { kind: "DISTANCE", value: 8, unit: "KILOMETERS" },
+          },
+        ],
+      },
+    ],
+  },
+} as PlanWorkout;
+
+describe("calendar card density", () => {
+  it.each(["expanded", "medium", "compact"] as const)(
+    "keeps title and all metrics in %s cards",
+    (density) => {
+      render(
+        <CalendarWorkoutPreview
+          workout={workout}
+          title="Easy run"
+          density={density}
+        />,
+      );
+      expect(screen.getByText("Easy run")).toBeVisible();
+      expect(screen.getByText("45m")).toBeVisible();
+      expect(screen.getByText("8.00km")).toBeVisible();
+      expect(screen.getByText("44 TSS")).toBeVisible();
+      expect(screen.queryByText(/Keep your effort conversational/)).toBe(
+        density === "expanded"
+          ? screen.getByText(/Keep your effort conversational/)
+          : null,
+      );
+      expect(screen.queryByTestId("workout-chart")).toBe(
+        density === "compact" ? null : screen.getByTestId("workout-chart"),
+      );
+    },
+  );
+
+  it("previews at most three strength exercises and keeps the full list in the inspector", () => {
+    const strength = {
+      ...workout,
+      structure: {
+        kind: "STRENGTH",
+        version: 1,
+        exercises: [
+          { name: "Squat" },
+          { name: "Row" },
+          { name: "Lunge" },
+          { name: "Calf raise" },
+        ],
+      },
+    } as PlanWorkout;
+    const { rerender } = render(
+      <CalendarWorkoutPreview
+        workout={strength}
+        title="Strength"
+        density="expanded"
+      />,
+    );
+    expect(screen.getByText("· Squat")).toBeVisible();
+    expect(screen.getByText("· Lunge")).toBeVisible();
+    expect(screen.queryByText("· Calf raise")).not.toBeInTheDocument();
+    expect(screen.getByText("+ 1 more exercises")).toBeVisible();
+    rerender(
+      <CalendarWorkoutPreview
+        workout={strength}
+        title="Strength"
+        density="medium"
+      />,
+    );
+    expect(screen.queryByText("· Calf raise")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Keep your effort conversational/),
+    ).not.toBeInTheDocument();
+  });
+});

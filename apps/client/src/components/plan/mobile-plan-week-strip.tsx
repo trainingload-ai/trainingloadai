@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import { getPlanWorkoutDisplayKind, getPlanWorkoutStatusLabel } from "./detail/plan-detail-utils";
 import { cn } from "@/lib/utils";
+import { calendarWeekLabel } from "@/lib/calendar-week-label";
 
 export type MobilePlanWeekDay = {
   dateKey: string;
@@ -47,7 +48,7 @@ export function MobilePlanWeekStrip({ days, selectedDateKey, week, onSelectDay }
           {t("weekSchedule.title")}
         </h2>
         <span className="text-xs leading-4 text-muted-foreground">
-          {t("weekLoad.currentWeek", { week })}
+          {days[0] ? calendarWeekLabel(days[0].dateKey) : t("weekLoad.currentWeek", { week })}
         </span>
       </header>
       <div className="grid grid-cols-7 gap-1.5 rounded-surface bg-secondary p-2">

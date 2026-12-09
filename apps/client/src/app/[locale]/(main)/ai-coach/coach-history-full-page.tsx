@@ -50,6 +50,8 @@ const historyColumnClass =
 export type CoachHistoryFullPageProps = {
   /** 嵌在主聊天页：不覆盖 document.title */
   embedded?: boolean;
+  /** 嵌在自带顶栏的侧栏中时隐藏内部标题栏 */
+  hideHeader?: boolean;
   /** 左上角返回（关闭全量列表） */
   onBack?: () => void;
   /** 选中会话；调用方负责同时退出历史视图，避免产生两次相互竞争的导航 */
@@ -61,6 +63,7 @@ export type CoachHistoryFullPageProps = {
 
 export function CoachHistoryFullPage({
   embedded = false,
+  hideHeader = false,
   onBack,
   onPickSession,
   onSessionDeleted,
@@ -209,30 +212,32 @@ export function CoachHistoryFullPage({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-      <header className="shrink-0 border-b border-border/80 bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
-        <div
-          className={cn(
-            historyColumnClass,
-            "flex items-center gap-1 py-2.5 sm:py-3",
-          )}
-        >
-          {onBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="shrink-0 tablet:hidden"
-              onClick={onBack}
-              aria-label={t("backToCoach")}
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          ) : null}
-          <h1 className="min-w-0 flex-1 text-base font-semibold tracking-tight text-foreground sm:text-lg">
-            {t("fullPageTitle")}
-          </h1>
-        </div>
-      </header>
+      {hideHeader ? null : (
+        <header className="shrink-0 border-b border-border/80 bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
+          <div
+            className={cn(
+              historyColumnClass,
+              "flex items-center gap-1 py-2.5 sm:py-3",
+            )}
+          >
+            {onBack ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="shrink-0 tablet:hidden"
+                onClick={onBack}
+                aria-label={t("backToCoach")}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            ) : null}
+            <h1 className="min-w-0 flex-1 text-base font-semibold tracking-tight text-foreground sm:text-lg">
+              {t("fullPageTitle")}
+            </h1>
+          </div>
+        </header>
+      )}
 
       <div
         ref={scrollRef}
@@ -247,7 +252,7 @@ export function CoachHistoryFullPage({
               <LoaderCircle className="h-8 w-8 animate-spin" />
             </div>
           ) : sessions.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border/70 bg-muted/25 py-14 text-center text-sm text-muted-foreground">
+            <p className="py-20 text-center text-sm text-muted-foreground">
               {t("empty")}
             </p>
           ) : (

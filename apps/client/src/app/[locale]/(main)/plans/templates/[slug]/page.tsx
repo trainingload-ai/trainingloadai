@@ -20,6 +20,7 @@ import dayjs from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
+import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import {
   createPlanTemplatePreview,
   getPlanTemplate,
@@ -142,6 +143,7 @@ export default function PlanTemplateDetailPage() {
   const publicDemo = usePublicDemo();
   const zh = locale.startsWith("zh");
   const router = useRouter();
+  const coachPanel = useCoachPanel();
   const queryClient = useQueryClient();
   const featureAccess = useFeatureAccess();
   const [startDate, setStartDate] = useState(() =>
@@ -209,7 +211,7 @@ export default function PlanTemplateDetailPage() {
         queryClient.invalidateQueries({ queryKey: queryKeys.plans.list() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.plans.active() }),
       ]);
-      router.push(`/plans/${value.plan.id}`);
+      router.push("/plan");
     },
   });
 
@@ -444,6 +446,30 @@ export default function PlanTemplateDetailPage() {
                   ? detailT("creatingDraft")
                   : detailT("createDraft")}
               </Button>
+              {hasAiCoach ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2.5 w-full"
+                  disabled={publicDemo.active}
+                  title={
+                    publicDemo.active ? demoText("readOnlyAction") : undefined
+                  }
+                  onClick={() => {
+                    const presetPrompt = zh
+                      ? `请参考「${template.title}」模板（目标：${displayGoal}，起始日：${startDate}，每周训练日：${effectiveDays.join(",")}），为我的主计划生成本周与下周的新增训练课程（不要覆盖已有课程）。`
+                      : `Use the "${template.title}" template (goal: ${displayGoal}, start date: ${startDate}, preferred weekdays: ${effectiveDays.join(",")}) as a preset to add workouts for this week and next week into my primary plan without overwriting existing sessions.`;
+                    coachPanel.openWithPrompt({
+                      prompt: presetPrompt,
+                      intent: "plan_builder",
+                    });
+                  }}
+                >
+                  {zh
+                    ? "用 AI 教练基于此模板排课"
+                    : "Plan with AI Coach from this template"}
+                </Button>
+              ) : null}
               {createDraftMutation.isError ? (
                 <p className="mt-2 text-sm text-destructive">
                   {detailT("createDraftFailed")}
@@ -451,8 +477,8 @@ export default function PlanTemplateDetailPage() {
               ) : null}
               <p className="mt-3 text-xs leading-5 text-muted-foreground">
                 {zh
-                  ? "官方计划对所有账户免费；创建过程不调用 AI，也不消耗 AI token。"
-                  : "Official plans are free for every account. Creating one never calls AI or consumes AI tokens."}
+                  ? "直接导入会将完整模板课程追加到你的主计划，默认不覆盖已有安排（免费、不消耗 AI token）。"
+                  : "Direct import appends all template workouts to your primary plan without overwriting existing sessions (free, no AI tokens)."}
               </p>
             </CardContent>
           </Card>

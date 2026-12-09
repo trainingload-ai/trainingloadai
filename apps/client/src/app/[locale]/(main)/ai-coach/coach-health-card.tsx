@@ -340,11 +340,30 @@ export function CoachHealthCard({
       {!compact ? recentAction : null}
     </div>
   );
+  const compactTrailing =
+    value !== null ? (
+      <>
+        <span className="text-xs font-semibold tabular-nums text-foreground">
+          {formatValue(value)}
+        </span>
+        <span className="text-[10px] tabular-nums text-muted-foreground">
+          {scope.mode === "AVERAGE" || scope.mode === "TREND"
+            ? `${payload.knownDays}/${days}`
+            : date}
+        </span>
+      </>
+    ) : (
+      <span className="text-[11px] text-muted-foreground">
+        {t("exploration.notes.NO_DATA")}
+      </span>
+    );
+
   return compact ? (
     <CoachPreviewCard
       icon={Activity}
       title={title}
-      subtitle={subtitle}
+      subtitle={range}
+      trailingValue={compactTrailing}
       actionLabel={t("openChart")}
       onOpen={
         hasAction
@@ -356,9 +375,7 @@ export function CoachHealthCard({
           : undefined
       }
       actions={recentAction}
-    >
-      {content}
-    </CoachPreviewCard>
+    />
   ) : (
     <CoachCard
       tone="neutral"

@@ -34,6 +34,12 @@ import {
   MobileSidePageScrim,
 } from "@/components/mobile-app/components/MobilePushSidePage";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { CoachPanelProvider } from "@/components/coach-panel/CoachPanelProvider";
+import { CoachCourseChangeSync } from "@/components/coach-panel/CoachCourseChangeSync";
+import {
+  CoachSidePanel,
+  CoachSidePanelToggleButton,
+} from "@/components/coach-panel/CoachSidePanel";
 
 function MainSidebarFallback() {
   return (
@@ -78,7 +84,7 @@ function WorkspaceToolbar() {
   return (
     <nav
       aria-label={desktopT("navigation")}
-      className="hidden h-9 shrink-0 items-center gap-0.5 border-b border-border/45 px-1.5 tablet:flex"
+      className="hidden h-10 shrink-0 items-center gap-0.5 border-b border-border/45 px-2 tablet:flex"
     >
       <Button
         variant="ghost"
@@ -112,6 +118,14 @@ function WorkspaceToolbar() {
       >
         <ArrowRight aria-hidden="true" />
       </Button>
+      <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border/60" />
+      <div
+        id="workspace-toolbar-slot"
+        className="flex min-w-0 flex-1 items-center gap-1.5 px-1"
+      />
+      <div className="flex shrink-0 items-center">
+        <CoachSidePanelToggleButton />
+      </div>
     </nav>
   );
 }
@@ -137,10 +151,12 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <MobileNavigationProvider>
+    <CoachPanelProvider>
+      <MobileNavigationProvider>
       {/* 新用户 onboarding 跳转 */}
       <MainOnboardingRedirect />
       <PersonalFocusSync />
+      <CoachCourseChangeSync />
       <div
         className={cn(
           "flex flex-col overflow-x-clip bg-background",
@@ -211,18 +227,21 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
               }
             >
               {usesDesktopWorkspaceTitleBar ? <DesktopWorkspaceTitleBar /> : null}
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background tablet:mb-1.5 tablet:me-1.5 tablet:rounded-surface tablet:border tablet:border-border/45">
-                {!usesDesktopTitleBar ? <WorkspaceToolbar /> : null}
-                <MobileTopBarContent
-                  id="main-content"
-                  tabIndex={-1}
-                  className={publicDemo.active ? "overscroll-y-auto" : undefined}
-                >
-                  <MobileRouteTransition>
-                    <MainContentContainer>{children}</MainContentContainer>
-                  </MobileRouteTransition>
-                </MobileTopBarContent>
-                <MainAppFooter />
+              <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background tablet:mb-1.5 tablet:me-1.5 tablet:rounded-surface tablet:border tablet:border-border/45">
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                  {!usesDesktopTitleBar ? <WorkspaceToolbar /> : null}
+                  <MobileTopBarContent
+                    id="main-content"
+                    tabIndex={-1}
+                    className={publicDemo.active ? "overscroll-y-auto" : undefined}
+                  >
+                    <MobileRouteTransition>
+                      <MainContentContainer>{children}</MainContentContainer>
+                    </MobileRouteTransition>
+                  </MobileTopBarContent>
+                  <MainAppFooter />
+                </div>
+                <CoachSidePanel />
               </div>
             </div>
           </div>
@@ -231,5 +250,6 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </MobileNavigationProvider>
+    </CoachPanelProvider>
   );
 }

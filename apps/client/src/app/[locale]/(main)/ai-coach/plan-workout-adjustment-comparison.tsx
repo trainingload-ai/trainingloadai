@@ -4,6 +4,7 @@ import { getSportDisplayName } from "@/api/sports";
 import { cn } from "@/lib/utils";
 import type { PlanWorkoutAdjustmentDraft } from "@/lib/plan-workout-adjustment-draft";
 import { planChangeVersionStyles } from "./cards/coach-plan-change-comparison";
+import { calendarProposalStyle } from "../calendar/components/calendar-proposal-appearance";
 
 function WorkoutPane({
   title,
@@ -29,10 +30,9 @@ function WorkoutPane({
   const date = localDate && Number.isFinite(localDate.getTime())
     ? format.dateTime(localDate, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
     : position;
-  const highlight = side === "before" ? "font-semibold text-palette-sky-800 dark:text-palette-sky-300"
-    : "font-semibold text-palette-emerald-800 dark:text-palette-emerald-300";
+  const highlight = "font-semibold text-foreground";
   return (
-    <div role="group" aria-label={title} className={cn(
+    <div role="group" aria-label={title} style={calendarProposalStyle({ number: 1, side }, "card")} className={cn(
       "min-w-0 rounded-md border border-s-2 px-2.5 py-3 [overflow-wrap:anywhere]",
       planChangeVersionStyles[side],
     )}>

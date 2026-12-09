@@ -1,6 +1,5 @@
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
-import { calendarWorkingDraftKey } from "../calendar/components/use-calendar-working-draft";
-import { listCalendarWorkingDrafts } from "@/api/calendar-working-draft";
+import { calendarWorkingDraftKey, calendarWorkingDraftListQueryOptions } from "../calendar/components/use-calendar-working-draft";
 import {
   isCoachPlanGeneration,
   type CoachPlanGeneration,
@@ -270,12 +269,7 @@ export function useCoachCalendarArtifacts(planId?: string) {
         });
       }
   }, [messages, queryClient]);
-  const { data: working = [] } = useQuery({
-    queryKey: ["calendar-working-drafts"],
-    queryFn: listCalendarWorkingDrafts,
-    retry: false,
-    refetchInterval: 2000,
-  });
+  const { data: working = [] } = useQuery(calendarWorkingDraftListQueryOptions());
   return useMemo(
     () =>
       [

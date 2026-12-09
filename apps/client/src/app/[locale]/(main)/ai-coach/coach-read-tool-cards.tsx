@@ -111,10 +111,12 @@ export function CoachAssistantReadToolCards({
   );
   if (!blocks.length) return null;
   return (
-    <div className="mt-2 space-y-2">
-      {blocks.map((b) => (
-        <CoachReadToolCard key={b.id} name={b.name ?? ""} input={b.payload} />
-      ))}
+    <div className="@container mt-2">
+      <div className="grid grid-cols-1 gap-1.5 @[460px]:grid-cols-2">
+        {blocks.map((b) => (
+          <CoachReadToolCard key={b.id} name={b.name ?? ""} input={b.payload} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -127,14 +129,16 @@ export function CoachVolatileReadToolCards({
 }) {
   if (!cards.length) return null;
   return (
-    <div className="mt-2 space-y-2">
-      {cards.map((c, i) => (
-        <CoachReadToolCard
-          key={`${c.name}-${i}`}
-          name={c.name}
-          input={c.input}
-        />
-      ))}
+    <div className="@container mt-2">
+      <div className="grid grid-cols-1 gap-1.5 @[460px]:grid-cols-2">
+        {cards.map((c, i) => (
+          <CoachReadToolCard
+            key={`${c.name}-${i}`}
+            name={c.name}
+            input={c.input}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -611,7 +615,6 @@ function ActivitySummaryList({
             distanceMeters={typeof item.distanceKm === "number" ? item.distanceKm * 1000 : card?.distance}
             durationSeconds={typeof item.durationMin === "number" ? item.durationMin * 60 : card?.duration}
             load={resolveCoachActivityLoad(item) ?? card?.load}
-            note={target ? card?.note : undefined}
             loadLabel={tActivityCommon("load")}
             mapThumbnailUrl={
               card?.mapThumbnailUrl ??

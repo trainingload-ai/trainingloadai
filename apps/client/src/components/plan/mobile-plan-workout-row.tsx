@@ -1,6 +1,5 @@
 "use client";
-import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
-
+import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
 import type { WorkRestStep } from "@/api/workout";
 import {
@@ -8,7 +7,7 @@ import {
   workoutStepSchematicHeight,
 } from "@/components/workout/workout-chart-intensity";
 
-import { memo, useMemo } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import dayjs from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
 import type {
@@ -27,7 +26,10 @@ import {
   getWorkoutDate,
 } from "@/components/plan/detail/plan-detail-utils";
 import { PlanWorkoutListRow } from "@/components/plan/plan-workout-list-row";
-import { formatWorkoutDuration } from "@/lib/workout-display-utils";
+import {
+  formatWorkoutDuration,
+  getWorkoutPlannedDistanceMeters,
+} from "@/lib/workout-display-utils";
 import { cn } from "@/lib/utils";
 import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 
@@ -214,13 +216,21 @@ export const WorkoutMiniChart = memo(function WorkoutMiniChart({
   className?: string;
 }) {
   const segments = useMemo(() => {
-    if (workout?.structure.kind === "FREEFORM" || workout?.structure.kind === "STRENGTH") return [];
+    if (
+      workout?.structure.kind === "FREEFORM" ||
+      workout?.structure.kind === "STRENGTH"
+    )
+      return [];
     const structured = workout ? buildMobileWorkoutSegments(workout) : [];
     return structured.length > 0
       ? structured
       : buildFallbackWorkoutSegments(fallbackText ?? workout?.text);
   }, [fallbackText, workout]);
-  if (workout?.structure.kind === "FREEFORM" || workout?.structure.kind === "STRENGTH") return null;
+  if (
+    workout?.structure.kind === "FREEFORM" ||
+    workout?.structure.kind === "STRENGTH"
+  )
+    return null;
   const total = segments.reduce(
     (sum, segment) => sum + Math.max(1, segment.duration),
     0,
@@ -267,50 +277,8 @@ export const WorkoutMiniChart = memo(function WorkoutMiniChart({
   );
 });
 
-function finitePositive(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : 0;
-}
-
-function collectPlannedDistance(blocks: unknown[]): number {
-  let total = 0;
-  for (const rawBlock of blocks) {
-    if (!rawBlock || typeof rawBlock !== "object") continue;
-    const block = rawBlock as Record<string, unknown>;
-    const repeatCount =
-      block.type === "repeat"
-        ? Math.max(1, Math.floor(finitePositive(block.count) || 1))
-        : 1;
-    if (Array.isArray(block.children)) {
-      total += collectPlannedDistance(block.children) * repeatCount;
-    }
-    if (!Array.isArray(block.steps)) continue;
-    let blockDistance = 0;
-    for (const rawStep of block.steps) {
-      if (!rawStep || typeof rawStep !== "object") continue;
-      const step = rawStep as Record<string, unknown>;
-      const rawMeta = step.durationMeta;
-      if (!rawMeta || typeof rawMeta !== "object") continue;
-      const durationMeta = rawMeta as Record<string, unknown>;
-      if (String(durationMeta.kind ?? "").toUpperCase() !== "DISTANCE") {
-        continue;
-      }
-      const value = finitePositive(durationMeta.value);
-      const unit = String(durationMeta.unit ?? "").toUpperCase();
-      blockDistance +=
-        unit === "KILOMETERS" || unit === "KM" ? value * 1000 : value;
-    }
-    total += blockDistance * repeatCount;
-  }
-  return total;
-}
-
 function formatPlannedDistance(workout: PlanWorkout) {
-  const distanceMeters =
-    workout.structure.kind === "ENDURANCE"
-      ? collectPlannedDistance(workout.structure.blocks)
-      : 0;
+  const distanceMeters = getWorkoutPlannedDistanceMeters(workout);
   if (!distanceMeters) return "—";
   const kilometers = distanceMeters / 1000;
   return `${kilometers >= 10 ? kilometers.toFixed(0) : kilometers.toFixed(1)} km`;
@@ -318,9 +286,11 @@ function formatPlannedDistance(workout: PlanWorkout) {
 
 export function MobilePlanWorkoutRow({
   className,
+  style,
   emptyDetail,
   emptyTitle,
   headerClassName,
+  footerLeading,
   onClick,
   plan,
   showChart = true,
@@ -330,9 +300,11 @@ export function MobilePlanWorkoutRow({
   workout,
 }: {
   className?: string;
+  style?: import("react").CSSProperties;
   emptyDetail: string;
   emptyTitle: string;
   headerClassName?: string;
+  footerLeading?: ReactNode;
   onClick?: (workout: PlanWorkout) => void;
   plan?: TrainingPlanDetail;
   showChart?: boolean;
@@ -370,7 +342,9 @@ export function MobilePlanWorkoutRow({
       ? notes
       : ""
     : emptyDetail;
-  const isStrength = workout ? resolveWorkoutSportLabelKind(workout) === "strength" : false;
+  const isStrength = workout
+    ? resolveWorkoutSportLabelKind(workout) === "strength"
+    : false;
   const sportLabel = workout
     ? isStrength
       ? tSports("sports.STRENGTH_TRAINING")
@@ -407,6 +381,7 @@ export function MobilePlanWorkoutRow({
   return (
     <PlanWorkoutListRow
       className={className}
+      style={style}
       ariaLabel={
         statusLabelOverride ? `${title} · ${statusLabelOverride}` : undefined
       }
@@ -423,8 +398,13 @@ export function MobilePlanWorkoutRow({
           ? movedByLabel
           : meta || t("mobile.session")
       }
-      chart={workout && showChart ? <WorkoutMiniChart workout={workout} /> : undefined}
+      chart={
+        workout && showChart ? (
+          <WorkoutMiniChart workout={workout} />
+        ) : undefined
+      }
       metrics={metrics}
+      footerLeading={footerLeading}
     />
   );
 }

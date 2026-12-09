@@ -1,5 +1,10 @@
 "use client";
 
+import { calendarChangeLabel } from "./calendar-change-label";
+import type { CalendarProposalMark } from "./calendar-move-model";
+
+import { groupCalendarDaySessions } from "./calendar-workout-session";
+
 import { isPlanDateNotGenerated, type PlanPlanning } from "@/lib/rolling-plan";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import dayjs, { type Dayjs } from "dayjs";
@@ -24,17 +29,16 @@ import {
   MobileCalendarDayLoad,
 } from "./MobileCalendarDayLoad";
 
+import {
+  calendarActivityClassName,
+  calendarCompetitionClassName,
+  calendarWorkoutClassName,
+} from "./calendar-colors";
+
 type TimelineTag = {
   id: string;
   label: string;
-  tone:
-    | "activity"
-    | "competition"
-    | "run"
-    | "strength"
-    | "cycling"
-    | "swim"
-    | "other";
+  className: string;
 };
 
 const TIMELINE_ROW_HEIGHT = 90;
@@ -87,11 +91,13 @@ function visibleTags({
   competitions,
   workouts,
   translate,
+  proposalMarks,
 }: {
   activities: Activity[];
   competitions: CompetitionEvent[];
   workouts: PlanWorkout[];
   translate: Translate;
+  proposalMarks?: ReadonlyMap<string, CalendarProposalMark>;
 }) {
   const tags: TimelineTag[] = [];
   for (const event of competitions) {
@@ -105,7 +111,7 @@ function visibleTags({
       ]
         .filter(Boolean)
         .join(" · "),
-      tone: "competition",
+      className: calendarCompetitionClassName,
     });
   }
   for (const workout of workouts) {
@@ -117,6 +123,11 @@ function visibleTags({
     tags.push({
       id: `workout-${workout.id}`,
       label: [
+        proposalMarks?.has(workout.id)
+          ? calendarChangeLabel(proposalMarks!.get(workout.id)!, (key) =>
+              translate(`CalendarMove.${key}`),
+            )
+          : null,
         sport === "strength"
           ? translate("SportCatalog.sports.STRENGTH_TRAINING")
           : sportLabel(translate, workout.sportType),
@@ -124,7 +135,7 @@ function visibleTags({
       ]
         .filter(Boolean)
         .join(" · "),
-      tone: sport === "stretching" ? "other" : sport,
+      className: calendarWorkoutClassName(workout),
     });
   }
   for (const activity of activities) {
@@ -146,23 +157,11 @@ function visibleTags({
       ]
         .filter(Boolean)
         .join(" · "),
-      tone: "activity",
+      className: calendarActivityClassName,
     });
   }
   return tags;
 }
-
-const tagClassNames: Record<TimelineTag["tone"], string> = {
-  activity: "border-l-palette-sky-600/55 dark:border-l-palette-sky-400/55",
-  competition:
-    "border-l-palette-violet-600/55 dark:border-l-palette-violet-400/55",
-  run: "border-l-palette-emerald-600/55 dark:border-l-palette-emerald-400/55",
-  strength:
-    "border-l-palette-violet-600/55 dark:border-l-palette-violet-400/55",
-  cycling: "border-l-palette-orange-600/55 dark:border-l-palette-orange-400/55",
-  swim: "border-l-palette-cyan-600/55 dark:border-l-palette-cyan-400/55",
-  other: "border-l-palette-rose-600/55 dark:border-l-palette-rose-400/55",
-};
 
 export function MobileCalendarTimeline({
   activePlan,
@@ -175,6 +174,7 @@ export function MobileCalendarTimeline({
   workoutsByDate,
   competitionEventsByDate,
   tssByDate,
+  proposalMarks,
 }: {
   activePlan?: PlanPlanning | null;
   days: Dayjs[];
@@ -186,6 +186,7 @@ export function MobileCalendarTimeline({
   workoutsByDate: Record<string, PlanWorkout[]>;
   competitionEventsByDate: Record<string, CompetitionEvent[]>;
   tssByDate: Record<string, number>;
+  proposalMarks?: ReadonlyMap<string, CalendarProposalMark>;
 }) {
   const locale = useLocale();
   const t = useTranslations("MobileCalendarTimeline");
@@ -352,6 +353,10 @@ export function MobileCalendarTimeline({
             const key = date.format("YYYY-MM-DD");
             const activities = activitiesByDate[key] ?? [];
             const workouts = workoutsByDate[key] ?? [];
+            const { standaloneActivities } = groupCalendarDaySessions(
+              workouts,
+              activities,
+            );
             const competitions = competitionEventsByDate[key] ?? [];
             const rangeCompetitions = competitions.filter(
               (event) => event.endDate && event.endDate !== event.startDate,
@@ -363,18 +368,19 @@ export function MobileCalendarTimeline({
                 event.startDate === key,
             );
             const tags = visibleTags({
-              activities,
+              activities: standaloneActivities,
               competitions: displayedCompetitions,
               workouts,
               translate,
+              proposalMarks,
             });
             const itemCount =
-              activities.length +
+              standaloneActivities.length +
               workouts.length +
               displayedCompetitions.length;
             const hasTraining = activities.length > 0 || workouts.length > 0;
             const actualLoad = tssByDate[key] ?? 0;
-            const plannedLoad = getPlannedWorkoutLoad(workouts);
+            const plannedLoad = getPlannedWorkoutLoad(workouts.filter((workout) => proposalMarks?.get(workout.id)?.side !== "before"));
             const isToday = key === todayKey;
 
             return (
@@ -434,7 +440,7 @@ export function MobileCalendarTimeline({
                       key={`rail-${event.id}`}
                       aria-hidden="true"
                       className={cn(
-                        "absolute bottom-0 top-0 w-1.5 bg-violet-300 dark:bg-violet-800",
+                        "absolute bottom-0 top-0 w-1.5 bg-palette-fuchsia-300 dark:bg-palette-fuchsia-500/45",
                         key === event.startDate && "rounded-t-full",
                         key === event.endDate && "rounded-b-full",
                       )}
@@ -448,10 +454,7 @@ export function MobileCalendarTimeline({
                     itemCount={itemCount}
                     tags={tags.map((tag) => ({
                       ...tag,
-                      className: cn(
-                        "border-border/60 bg-muted/45 text-foreground dark:bg-muted/35",
-                        tagClassNames[tag.tone],
-                      ),
+                      className: tag.className,
                     }))}
                   >
                     {itemCount === 0 &&

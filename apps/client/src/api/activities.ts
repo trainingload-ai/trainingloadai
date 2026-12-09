@@ -1,3 +1,4 @@
+import { normalizeActivityDetail, type ActivityDetailPayload } from "@/lib/activity-detail-normalization";
 import { apiFetch } from "@/lib/api";
 import type { TrackFileInspectionResponse } from "@shared/track-file-contract";
 import type { ActivityWeatherSnapshot } from "@shared/activity-weather";
@@ -442,11 +443,11 @@ export const fetchActivities = async (
 
 // Get single activity details
 export const fetchActivity = async (id: string): Promise<Activity> => {
-  const data = await apiFetch<Activity>(`/activities/${id}`);
+  const data = await apiFetch<ActivityDetailPayload>(`/activities/${id}`);
   if (!data) {
     throw new Error("Failed to load activity");
   }
-  return data;
+  return normalizeActivityDetail(data);
 };
 
 // Get activity statistics

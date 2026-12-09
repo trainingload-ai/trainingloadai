@@ -16,7 +16,7 @@ export function calendarProposalStyle(
 ): (CSSProperties & { "--proposal-color": string }) | undefined {
   if (!mark) return undefined;
   const token = colors[(mark.number - 1) % colors.length];
-  const color = `hsl(var(${token}))`;
+  const color = `hsl(var(${mark.action === "add" ? "--violet-500" : token}))`;
   const before = mark.side === "before";
   if (element === "marker") {
     return {
@@ -25,6 +25,12 @@ export function calendarProposalStyle(
       backgroundColor: before ? "transparent" : "var(--proposal-color)",
     };
   }
+  if (mark.action === "add")
+    return {
+      "--proposal-color": color,
+      backgroundColor: "var(--muted)",
+      borderTop: "2px solid var(--proposal-color)",
+    };
   return {
     "--proposal-color": color,
     backgroundColor: `color-mix(in oklab, var(--proposal-color) ${before ? 8 : 25}%, var(--background))`,

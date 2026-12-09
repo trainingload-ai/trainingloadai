@@ -1,10 +1,8 @@
 "use client";
+
+import { groupCalendarDaySessions } from "./calendar-workout-session";
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { isPlanDateNotGenerated, type PlanPlanning } from "@/lib/rolling-plan";
-import {
-  palette as tokenPalette,
-  visualColors as tokenVisual,
-} from "@trainingloadai/design-tokens/colors";
 
 import React from "react";
 import dayjs, { type Dayjs } from "dayjs";
@@ -13,7 +11,11 @@ import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { cn } from "@/lib/utils";
-import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
+import { getPlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-utils";
+import {
+  calendarIndicatorColors,
+  calendarWorkoutIndicatorColor,
+} from "./calendar-colors";
 import {
   getPlannedWorkoutLoad,
   MobileCalendarDayLoad,
@@ -34,14 +36,6 @@ import {
   CalendarDateContextMenu,
   type CalendarCreateKind,
 } from "./calendar-context-actions";
-import { CalendarPlanRangeBands } from "./calendar-plan-range-bands";
-
-const MONTH_MARKER_COLORS = {
-  activity: tokenPalette["sky-500"],
-  competition: tokenPalette["blue-300"],
-  workout: tokenVisual.assessment.accent,
-  strength: tokenPalette["violet-500"],
-} as const;
 
 export function MobileCalendarMonthPanel({
   activePlan,
@@ -61,7 +55,6 @@ export function MobileCalendarMonthPanel({
   onSelectCompetition,
   onSelectDate,
   onSelectWorkout,
-  range,
   selectedDate,
   showMonthHeading = true,
   tssByDate,
@@ -98,7 +91,6 @@ export function MobileCalendarMonthPanel({
 }) {
   const locale = useLocale();
   const t = useTranslations("MobileCalendarTimeline");
-  const tStart = useTranslations("PlanStartConversation");
   const monthSwipeStartRef = React.useRef<{ x: number; y: number } | null>(
     null,
   );
@@ -193,21 +185,18 @@ export function MobileCalendarMonthPanel({
           </div>
 
           <MobileCalendarDateGrid>
-            <CalendarPlanRangeBands days={gridDays} range={range}
-              isDateIncluded={(date) => !(activePlan && isPlanDateNotGenerated(activePlan, date.format("YYYY-MM-DD")))}
-              className="top-2 auto-rows-[3rem] gap-px"
-              bandClassName="border-t-0 bg-success/10 bg-[repeating-linear-gradient(-45deg,transparent_0_11px,color-mix(in_srgb,var(--success)_18%,transparent)_11px_12px)] dark:bg-success/10" />
             {gridDays.map((date) => {
               const key = date.format("YYYY-MM-DD");
               const activities = activitiesByDate[key] ?? [];
               const workouts = workoutsByDate[key] ?? [];
+              const { standaloneActivities } = groupCalendarDaySessions(
+                workouts,
+                activities,
+              );
               const events = competitionEventsByDate[key] ?? [];
               const selected = key === selectedKey;
               const today = date.isSame(dayjs(), "day");
               const inMonth = date.month() === currentMonth.month();
-              const isPlanStart = Boolean(
-                range && date.isSame(range.startOfWeek, "day"),
-              );
               const dayButton = (
                 <button
                   key={key}
@@ -216,18 +205,11 @@ export function MobileCalendarMonthPanel({
                   type="button"
                   onClick={() => onSelectDate(date)}
                   aria-current={today ? "date" : undefined}
-                  aria-description={
-                    isPlanStart ? tStart("dateLabel") : undefined
-                  }
                   aria-pressed={selected}
                   style={{ WebkitTapHighlightColor: "transparent" }}
                   className={cn(
                     "relative flex h-12 min-w-0 touch-manipulation flex-col items-center justify-center rounded-compact px-0.5 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    !inMonth &&
-                      !today &&
-                      !selected &&
-                      !isPlanStart &&
-                      "opacity-30",
+                    !inMonth && !today && !selected && "opacity-30",
                   )}
                 >
                   <span
@@ -245,7 +227,7 @@ export function MobileCalendarMonthPanel({
                         data-calendar-marker="competition"
                         className="size-1.5 rounded-full"
                         style={{
-                          backgroundColor: MONTH_MARKER_COLORS.competition,
+                          backgroundColor: calendarIndicatorColors.competition,
                         }}
                       />
                     ) : null}
@@ -260,27 +242,26 @@ export function MobileCalendarMonthPanel({
                           className="size-1.5 rounded-full"
                           style={
                             calendarProposalStyle(mark, "marker") ?? {
-                              backgroundColor:
-                                resolveWorkoutSportLabelKind({ ...workout, structureKind: workout.structureKind ?? workout.structure?.kind }) === "strength"
-                                  ? MONTH_MARKER_COLORS.strength
-                                  : MONTH_MARKER_COLORS.workout,
+                              backgroundColor: calendarWorkoutIndicatorColor(
+                                getPlanWorkoutDisplayKind(workout),
+                              ),
                             }
                           }
                         />
                       );
                     })}
-                    {Array.from({ length: Math.min(activities.length, 4) }).map(
-                      (_, index) => (
-                        <span
-                          key={`activity-${index}`}
-                          data-calendar-marker="activity"
-                          className="size-1.5 rounded-full"
-                          style={{
-                            backgroundColor: MONTH_MARKER_COLORS.activity,
-                          }}
-                        />
-                      ),
-                    )}
+                    {Array.from({
+                      length: Math.min(standaloneActivities.length, 4),
+                    }).map((_, index) => (
+                      <span
+                        key={`activity-${index}`}
+                        data-calendar-marker="activity"
+                        className="size-1.5 rounded-full"
+                        style={{
+                          backgroundColor: calendarIndicatorColors.activity,
+                        }}
+                      />
+                    ))}
                   </span>
                 </button>
               );
@@ -337,6 +318,7 @@ export function MobileCalendarMonthPanel({
                   <MobileCalendarWorkoutList
                     selectedDate={selectedKey}
                     workoutsByDate={workoutsByDate}
+                    activities={selectedActivities}
                     marks={workoutChangeMarks}
                     actions={workoutActions}
                     onSelect={openWorkout}

@@ -132,7 +132,6 @@ export function CoachChartActivityFeed({
                 durationSeconds={activity.duration}
                 load={activity.load}
                 loadLabel={common("load")}
-                note={activity.note}
                 mapThumbnailUrl={activity.mapThumbnailUrl}
                 mapThumbnailDarkUrl={activity.mapThumbnailDarkUrl}
                 {...destination}

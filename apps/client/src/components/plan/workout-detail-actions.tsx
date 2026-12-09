@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { CalendarClock, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,27 +16,27 @@ import {
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 
-type Action = "postpone" | "skip" | "delete";
+type Action = "delete";
 
 /** A single, confirmed action entry point shared by desktop and mobile details. */
 export function WorkoutDetailActions({
   capabilities = {},
   pending = false,
   onEdit,
-  onPostpone,
-  onSkip,
   onMove,
   onDelete,
   confirmDelete = true,
   contextTrigger,
   onContextOpenChange,
+  extraContextItems,
   presentation = "menu",
   trailingAction,
 }: {
-  capabilities?: Partial<Record<Action, boolean>>;
+  capabilities?: Partial<Record<Action | "postpone" | "skip", boolean>>;
   pending?: boolean;
   onEdit?: () => void;
   onPostpone?: () => Promise<boolean | void>;
@@ -46,6 +46,7 @@ export function WorkoutDetailActions({
   confirmDelete?: boolean;
   contextTrigger?: ReactElement;
   onContextOpenChange?: (open: boolean) => void;
+  extraContextItems?: React.ReactNode;
   presentation?: "menu" | "capsule";
   trailingAction?: ReactNode;
 }) {
@@ -56,9 +57,9 @@ export function WorkoutDetailActions({
   const trigger = useRef<HTMLSpanElement>(null);
   const openingDialog = useRef(false);
   const busy = pending || submitting;
-  const contextActions = ["postpone", "skip", "move", "delete"] as const;
+  const contextActions = ["move", "delete"] as const;
   const actions = ["edit", ...contextActions] as const;
-  const handlers = { postpone: onPostpone, skip: onSkip, delete: onDelete };
+  const handlers = { delete: onDelete };
   const isAvailable = (key: (typeof actions)[number]) => {
     if (key === "edit") return Boolean(onEdit);
     if (key === "move") return Boolean(onMove);
@@ -69,8 +70,6 @@ export function WorkoutDetailActions({
     : actions.filter(isAvailable);
   const labels = {
     edit: tMove("editWorkout"),
-    postpone: t("actionPostpone"),
-    skip: t("actionSkip"),
     move: tMove("moveWorkout"),
     delete: t("actionDelete"),
   };
@@ -101,13 +100,8 @@ export function WorkoutDetailActions({
       {presentation === "capsule" ? (
         <div className="flex justify-center">
           <div className="inline-flex items-center gap-0.5 rounded-full bg-muted/70 px-2">
-            {(["postpone", "edit", "delete"] as const).map((key) => {
-              const Icon =
-                key === "postpone"
-                  ? CalendarClock
-                  : key === "edit"
-                    ? Pencil
-                    : Trash2;
+            {(["edit", "delete"] as const).map((key) => {
+              const Icon = key === "edit" ? Pencil : Trash2;
               return (
                 <button
                   key={key}
@@ -144,6 +138,12 @@ export function WorkoutDetailActions({
             }}
           >
             <ContextMenuGroup>{items}</ContextMenuGroup>
+            {extraContextItems ? (
+              <>
+                <ContextMenuSeparator />
+                {extraContextItems}
+              </>
+            ) : null}
           </ContextMenuContent>
         </ContextMenu>
       ) : (
@@ -162,24 +162,8 @@ export function WorkoutDetailActions({
         onOpenChange={(open) => {
           if (!open && !busy) setAction(null);
         }}
-        title={
-          action === "delete"
-            ? t("confirmDelete.title")
-            : t(
-                action === "postpone"
-                  ? "mobile.confirmPostponeTitle"
-                  : "mobile.confirmSkipTitle",
-              )
-        }
-        description={
-          action === "delete"
-            ? t("deleteWorkoutDescription")
-            : t(
-                action === "postpone"
-                  ? "mobile.confirmPostponeMessage"
-                  : "mobile.confirmSkipMessage",
-              )
-        }
+        title={t("confirmDelete.title")}
+        description={t("deleteWorkoutDescription")}
         cancelLabel={t("confirmDelete.cancel")}
         confirmLabel={busy ? t("actionPending") : action ? labels[action] : ""}
         pending={busy}

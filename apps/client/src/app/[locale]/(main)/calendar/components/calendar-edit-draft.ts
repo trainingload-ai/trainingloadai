@@ -109,7 +109,7 @@ export function projectCalendarEdits(
     }
     if (entry.kind !== "DELETE" && entry.kind !== "SKIP") {
       (projected[entry.after.scheduledDate!] ??= []).unshift(entry.after);
-      marks.set(entry.after.id, { number: comparison, side: "after", action:entry.kind==="UPDATE"&&entry.intent==="POSTPONE"?"postpone":"move" });
+      marks.set(entry.after.id, { number: comparison, side: "after", action:entry.kind==="ADD"?"add":entry.kind==="UPDATE"&&entry.intent==="POSTPONE"?"postpone":"move" });
     }
   }
   return { workoutsByDate: projected, marks };
