@@ -15,7 +15,6 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MobileHorizontalSegmentedControl } from "@/components/mobile-app/components/MobileHorizontalSegmentedControl";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import type { CoachActivityFocus } from "@shared/ai-coach-schema";
@@ -123,7 +122,6 @@ export function ActivityDetailContent({
   }, [initialSection]);
   const readOnly = Boolean(preview);
   const embedded = presentation === "embedded";
-  const isStrength = [activity?.sportType, activity?.subSportType, activity?.sportDefinitionCode].some((value) => value === "STRENGTH" || value === "STRENGTH_TRAINING");
   const selectedSection = preview?.section ?? pageSection;
   const { charts: dataChartConfig } = useActivityDataChartConfig();
 
@@ -177,8 +175,6 @@ export function ActivityDetailContent({
     : "overview";
   const sectionLabel = (section: ActivityDetailSection) =>
     section === "map" ? tSidebar("map") : t(`tabs.${section}`);
-  const changeSection = (section: ActivityDetailSection) =>
-    (preview?.onSectionChange ?? setPageSection)(section);
   const hasSection = (section: ActivityDetailSection) => section === "map"
     ? detailPolicy.showMap
     : availableTabs.some((item) => item.value === section);
@@ -235,24 +231,23 @@ export function ActivityDetailContent({
         {!embedded && detailPolicy.showMap && activeSection !== "map" ? <ActivityMap /> : null}
 
         {embedded ? (
-          <div className="flex min-w-0 flex-col gap-3">
-            {!isStrength && sections.length > 1 ? (
-            <MobileHorizontalSegmentedControl
-              value={activeSection}
-              options={sections.map(({ value }) => ({ value, label: sectionLabel(value) }))}
-              onValueChange={changeSection}
-              ariaLabel={t("title")}
-              className="min-w-0"
-              itemClassName="w-auto min-w-[68px]"
-            />
-            ) : null}
-            <section aria-label={sectionLabel(activeSection)} className="min-w-0">
-              <Suspense fallback={<div role="status">{t("loading")}</div>}>
-                {hasSection(activeSection) ? panels[activeSection] : (
-                  <p role="status" className="p-3 text-sm text-muted-foreground">{tOverview("noData")}</p>
-                )}
-              </Suspense>
-            </section>
+          <div className="flex min-w-0 flex-col gap-5">
+            {sections
+              .filter(({ value }) => hasSection(value))
+              .map(({ value }) => (
+                <section
+                  key={value}
+                  aria-label={sectionLabel(value)}
+                  className="min-w-0 space-y-3"
+                >
+                  <h3 className="text-body font-medium text-foreground">
+                    {sectionLabel(value)}
+                  </h3>
+                  <Suspense fallback={<div role="status">{t("loading")}</div>}>
+                    {panels[value]}
+                  </Suspense>
+                </section>
+              ))}
           </div>
         ) : (
           <Tabs

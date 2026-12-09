@@ -139,7 +139,7 @@ describe("activity analysis tab loading boundary", () => {
   afterEach(() => {
     queryClient.clear();
   });
-  it("uses the shared segmented selector without exposing the timeline in embedded detail", () => {
+  it("stacks all visible sections vertically without secondary tabs or timeline in embedded detail", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <ActivityDetailContent activity={{ sportType: "RUN" }} activityId="activity-1" presentation="embedded" showPlanned={false} />
@@ -148,15 +148,17 @@ describe("activity analysis tab loading boundary", () => {
     expect(screen.queryByTestId("summary")).not.toBeInTheDocument();
     expect(screen.queryByTestId("map")).not.toBeInTheDocument();
     expect(screen.queryByTestId("review")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "tabs.lap" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "tabs.heartrate" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "tabs.power" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "tabs.timeline" })).not.toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "PaceChart.title" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "tabs.power" }));
-    expect(screen.getByRole("button", { name: "tabs.power" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "tabs.lap" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "tabs.power" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "tabs.timeline" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "tabs.overview" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "tabs.lap" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "tabs.heartrate" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "tabs.power" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "tabs.pace" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "tabs.bestIntervals" })).toBeVisible();
     expect(screen.getByRole("region", { name: "tabs.power" })).toBeVisible();
-    expect(screen.queryByRole("group", { name: "PaceChart.title" })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "PaceChart.title" })).toBeVisible();
   });
 
   it("reserves one labeled skeleton for every configured chart while requests are pending", () => {

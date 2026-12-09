@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import NumberFlow from "@number-flow/react";
 import { useStore } from "@/lib/store";
 import { useActivityId } from "@/hooks/useActivityId";
+import { useGetActivity } from "@/hooks/useActivities";
 import { ChartArea } from "@/components/ChartArea";
 import { downsampleEvenly } from "@/utils/downsample";
 import {
@@ -25,6 +26,7 @@ const Stat = ({
   id,
   metric,
   swimOverview,
+  fallbackValue,
   isLoading,
   disabled = false,
 }: {
@@ -32,6 +34,7 @@ const Stat = ({
   id: string;
   metric: string;
   swimOverview?: SwimReviewResult | null;
+  fallbackValue?: number | null;
   isLoading?: boolean;
   disabled?: boolean;
 }) => {
@@ -47,11 +50,17 @@ const Stat = ({
   const lengths = swimOverview?.lengths ?? [];
 
   const summary = summarizeSwimLengths(lengths);
-  const displayValue = summary[id as keyof typeof summary];
+  const lengthValue = summary[id as keyof typeof summary];
+  const displayValue =
+    lengthValue ??
+    (typeof fallbackValue === "number" && Number.isFinite(fallbackValue) && fallbackValue > 0
+      ? fallbackValue
+      : undefined);
   const postfix =
     id === "speed" ? "min/100m" : id === "totalStrokes" ? getUnit("count") : "";
 
   const paceText = formatSwimPace(displayValue) ?? "—";
+  const hasValue = displayValue !== undefined;
 
   return (
     <button
@@ -59,21 +68,21 @@ const Stat = ({
       aria-pressed={isSelected}
       disabled={disabled}
       className={cn(
-        "h-full w-full rounded-control bg-card p-3 text-left transition-colors",
+        "h-full w-full rounded-control bg-surface p-3 text-left transition-colors",
         disabled
-          ? "cursor-not-allowed opacity-60"
+          ? "cursor-default"
           : "tap-feedback hover:bg-muted",
-        isSelected && !disabled && "bg-surface",
+        isSelected && !disabled && "bg-muted ring-1 ring-foreground/15",
       )}
       onClick={handleClick}
     >
-      <div className="mb-1 text-mobile-caption text-muted-foreground pc:text-caption">
+      <div className="mb-1 truncate text-caption font-medium text-muted-foreground">
         {title}
       </div>
-      <div className="text-title font-semibold tabular-nums">
+      <div className="flex flex-wrap items-baseline gap-x-1 text-subheading font-semibold tabular-nums text-foreground">
         {isLoading ? (
           <Skeleton className="h-6 w-16" />
-        ) : disabled ? (
+        ) : !hasValue ? (
           <span className="text-muted-foreground">—</span>
         ) : (
           <>
@@ -81,7 +90,7 @@ const Stat = ({
               <>
                 <span>{paceText}</span>
                 {postfix && (
-                  <span className="ml-1 text-sm text-muted-foreground">
+                  <span className="text-caption font-normal text-muted-foreground">
                     {postfix}
                   </span>
                 )}
@@ -89,14 +98,14 @@ const Stat = ({
             ) : (
               <>
                 <NumberFlow
-                  value={displayValue ?? 0}
+                  value={displayValue}
                   format={{
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 2,
                   }}
                 />
                 {postfix && (
-                  <span className="ml-1 text-sm text-muted-foreground">
+                  <span className="text-caption font-normal text-muted-foreground">
                     {postfix}
                   </span>
                 )}
@@ -148,50 +157,61 @@ const SwimOverview = React.memo(() => {
 
   const tDetail = useTranslations("CalendarWorkoutSession");
   const activityId = useActivityId();
+  const { data: activity } = useGetActivity(activityId || "");
 
   const { data: swimOverview, isLoading, isError, refetch } = useActivitySwimOverview(
     activityId || "",
   );
-  if (!isLoading && (!swimOverview?.lengths?.length || isError)) {
-    return (
-      <div className="space-y-2 py-3 text-sm text-muted-foreground">
-        <p>{t("noLengthData")}</p>
-        {isError ? <Button size="sm" variant="secondary" onClick={() => void refetch()}>{tDetail("retry")}</Button> : null}
-      </div>
-    );
-  }
+  const hasLengthData = Boolean(swimOverview?.lengths?.length) && !isError;
+
   return (
-    <>
-      <Card>
-        <CardContent className="p-0 md:p-0 w-full">
-          <ActivityMetricGrid desktopColumns={3}>
-            {/* 使用 swimOverview 数据的统计卡片（heartRate 暂不处理） */}
-            <Stat
-              title={t("speed")}
-              id="speed"
-              metric="speed"
-              swimOverview={swimOverview}
-              isLoading={isLoading}
-            />
-            <Stat
-              title={t("strokes")}
-              id="totalStrokes"
-              metric="totalStrokes"
-              swimOverview={swimOverview}
-              isLoading={isLoading}
-            />
-            <Stat
-              title={t("swolf")}
-              id="swolf"
-              metric="swolf"
-              swimOverview={swimOverview}
-              isLoading={isLoading}
-            />
-          </ActivityMetricGrid>
-        </CardContent>
+    <Card>
+      <CardContent className="w-full p-0 md:p-0">
+        <ActivityMetricGrid
+          desktopColumns={3}
+          className="grid-cols-2 @min-[18rem]/activity-metrics:grid-cols-3"
+        >
+          <Stat
+            title={t("speed")}
+            id="speed"
+            metric="speed"
+            swimOverview={swimOverview}
+            fallbackValue={activity?.averageSpeed}
+            isLoading={isLoading}
+            disabled={!hasLengthData}
+          />
+          <Stat
+            title={t("strokes")}
+            id="totalStrokes"
+            metric="totalStrokes"
+            swimOverview={swimOverview}
+            fallbackValue={activity?.strokes}
+            isLoading={isLoading}
+            disabled={!hasLengthData}
+          />
+          <Stat
+            title={t("swolf")}
+            id="swolf"
+            metric="swolf"
+            swimOverview={swimOverview}
+            isLoading={isLoading}
+            disabled={!hasLengthData}
+          />
+        </ActivityMetricGrid>
+      </CardContent>
+      {!isLoading && !hasLengthData ? (
+        <div className="space-y-2 px-3 pb-3 text-caption text-muted-foreground">
+          <p>{t("noLengthData")}</p>
+          {isError ? (
+            <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+              {tDetail("retry")}
+            </Button>
+          ) : null}
+        </div>
+      ) : (
         <OverviewChart swimOverview={swimOverview} />
-      </Card>
-    </>
+      )}
+    </Card>
   );
 });
 
