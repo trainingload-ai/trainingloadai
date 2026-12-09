@@ -21,6 +21,7 @@ import { GripHorizontal, Minus, Plus, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import {
   HOME_WORKBENCH_WIDGET_CATALOG,
+  normalizeHomeSectionTitle,
   type HomeSectionSpan,
   type HomeWidgetItem,
   type HomeWidgetSpan,
@@ -476,13 +477,14 @@ function SortableWorkbenchSection({
       ) : !section.lockedPreset && section.title ? (
         <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-semibold text-foreground">
-            {section.title}
+            {normalizeHomeSectionTitle(section.title)}
           </h2>
         </div>
       ) : null}
 
       {section.widgets.length > 0 ? (
         <DndContext
+          id={`home-workbench-sec-${column}-${section.id}`}
           sensors={widgetSensors}
           collisionDetection={closestCenter}
           onDragEnd={handleWidgetDragEnd}
@@ -822,6 +824,7 @@ export function HomeWorkbenchSections({
   return (
     <div className="flex flex-col gap-3">
       <DndContext
+        id={`home-workbench-col-${column}`}
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={handleDragEnd}

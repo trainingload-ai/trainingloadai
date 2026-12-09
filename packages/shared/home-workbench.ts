@@ -380,6 +380,16 @@ const VALID_WIDGET_TYPES = new Set<HomeWidgetType>([
   "strength_summary",
 ]);
 
+const LEGACY_DEEP_ANALYTICS_ZH_RE = /^深度分析\s*[（(][^()（）]+[)）]\s*$/;
+const LEGACY_DEEP_ANALYTICS_EN_RE = /^Deep Analytics\s*\([^()]+\)\s*$/i;
+
+export function normalizeHomeSectionTitle(title: string): string {
+  const trimmed = title.trim();
+  if (LEGACY_DEEP_ANALYTICS_ZH_RE.test(trimmed)) return "深度分析";
+  if (LEGACY_DEEP_ANALYTICS_EN_RE.test(trimmed)) return "Deep Analytics";
+  return title;
+}
+
 function sanitizeSections(
   sections: HomeWorkbenchSection[],
   fallback: HomeWorkbenchSection[],
@@ -389,6 +399,7 @@ function sanitizeSections(
     .filter((s) => s && typeof s.id === "string" && Array.isArray(s.widgets))
     .map((s) => ({
       ...s,
+      title: typeof s.title === "string" ? normalizeHomeSectionTitle(s.title) : "",
       span: s.span === 2 ? (2 as const) : (4 as const),
       lockedPreset: s.lockedPreset === "weekly_load" ? ("weekly_load" as const) : undefined,
       widgets: s.widgets
