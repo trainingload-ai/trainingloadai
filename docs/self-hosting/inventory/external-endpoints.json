@@ -1830,7 +1830,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 236
+          "line": 240
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -1848,7 +1848,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 235
+          "line": 239
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -3500,11 +3500,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 99
+          "line": 103
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 153
+          "line": 157
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -3577,6 +3577,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
           "line": 275
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/walking-calorie-calculator/page.tsx",
+          "line": 55
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",

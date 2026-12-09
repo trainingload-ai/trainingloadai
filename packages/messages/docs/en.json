@@ -18478,5 +18478,329 @@
         "criticalPower": "Calculate Critical Power"
       }
     }
+  },
+  "walkingCalorieCalculator": {
+    "metadata": {
+      "title": "Walking Calorie Calculator — Time, Distance, Steps & Grade",
+      "description": "Calculate calories burned walking by time, miles/km, or steps. Adjust for speed, incline, and backpack weight (rucking) with gross vs. net calorie charts.",
+      "ogAlt": "Walking calorie calculator chart showing gross and net calories by time, distance, steps, incline, and rucking load",
+      "keywords": [
+        "walking calorie calculator",
+        "calorie calculator walking",
+        "walking calorie burn calculator",
+        "calories burned walking",
+        "calories burned walking by distance",
+        "calories burned 10000 steps",
+        "rucking calorie calculator",
+        "incline walking calories"
+      ]
+    },
+    "page": {
+      "breadcrumb": {
+        "ariaLabel": "Breadcrumb",
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Walking Calorie Calculator"
+      },
+      "h1": "Walking Calorie Calculator (Time, Distance & Steps)",
+      "subtitle": "Walking calorie burn calculator using the ACSM metabolic walking equation. Calculate gross and net calories by distance, duration, or steps—with incline grade and backpack weight (rucking) adjustments.",
+      "jumpLinks": {
+        "ariaLabel": "On this page",
+        "calculator": "Calculator",
+        "chart": "Calorie chart",
+        "factors": "Speed, incline & rucking",
+        "comparison": "Walking vs. running",
+        "faq": "FAQ"
+      },
+      "reciprocalLinkLabel": "Walking Calorie Calculator — Time, Distance, Steps & Grade",
+      "chartSection": {
+        "title": "Calories Burned Walking Chart (By Distance, Speed & Body Weight)",
+        "lead": "Reference estimates for a brisk 3.2 mph (5.1 km/h) walk on flat ground (0% grade, no backpack) using the ACSM walking equation and a 0.72 m (28.3 in) average step length. Each cell shows gross (total) calories with net activity calories underneath.",
+        "tableAriaLabel": "Calories burned walking chart by distance, duration, steps, and body weight",
+        "tableCaption": "Brisk walking at 3.2 mph, 0% incline, 0 lb pack (gross / net kcal)",
+        "colActivity": "Walk target",
+        "colDetail": "Time & distance",
+        "colWeight": "{weight} lbs ({kg} kg)",
+        "cellGross": "{gross} kcal",
+        "cellNet": "{net} net",
+        "detailFormat": "{duration} · {miles} mi ({km} km)",
+        "rows": {
+          "dist_1mi": "1 mile",
+          "dist_2mi": "2 miles",
+          "dist_3mi": "3 miles",
+          "dist_5mi": "5 miles",
+          "time_30m": "30 minutes",
+          "time_60m": "60 minutes",
+          "steps_5k": "5,000 steps",
+          "steps_10k": "10,000 steps"
+        },
+        "pngHeading": "Printable walking calories burned chart (PNG)",
+        "pngAlt": "Walking calories burned chart by distance, steps, and body weight",
+        "pngCaption": "1200 × 900 px reference chart computed from the same ACSM walking model (3.2 mph, 0% grade, 0.72 m stride).",
+        "downloadPng": "Download chart PNG",
+        "printChart": "Print / Save PDF"
+      },
+      "factorsSection": {
+        "title": "How Walking Speed, Incline & Weight Affect Calorie Burn",
+        "lead": "Walking calorie burn depends on total carried mass, walking speed, vertical climb, and duration. Adding hills or a weighted backpack raises metabolic demand much faster than simply walking slightly quicker on flat ground.",
+        "cards": [
+          {
+            "title": "Walking speed & calorie loss",
+            "body": "At flat grades, net calorie cost per mile rises only modestly between 2.5 and 3.5 mph because faster walking covers the mile in fewer minutes. However, brisk walking burns significantly more calories per hour—making it more efficient when time is limited."
+          },
+          {
+            "title": "Incline multiplier (hills & treadmill grade)",
+            "body": "In the ACSM equation, the vertical grade term (1.8 × speed × grade) dominates quickly. On a 3-mile walk at 3.2 mph, moving from 0% flat to a 3% rolling grade increases gross calorie burn by 38%, and an 8% steep uphill more than doubles it (+102%)."
+          },
+          {
+            "title": "Body weight & rucking backpack load",
+            "body": "Both body mass and external pack weight move horizontally and vertically against gravity. Carrying a 20 lb ruck on a 155 lb walker raises effective carried weight from 155 to 175 lbs (+13% calories on flat ground, and +128% when paired with an 8% incline)."
+          }
+        ],
+        "formulaHeading": "ACSM walking & rucking equation",
+        "formulaCode": "VO2 = 3.5 + (0.1 × v) + (1.8 × v × grade)   |   Gross kcal = (VO2 × effective_kg / 1000) × 5.0 × min",
+        "formulaBody": "Here v is walking speed in meters per minute (mph × 26.8224), grade is incline as a decimal (e.g., 0.05 for 5%), and effective_kg equals body weight plus backpack weight. Net calories subtract the 3.5 mL/kg/min resting oxygen uptake so you see energy burned above sitting still.",
+        "comparisonHeading": "3-mile brisk walk (155 lbs, 3.2 mph): incline & rucking impact",
+        "comparisonTableAriaLabel": "Comparison of calories burned across incline grades and rucking backpack loads",
+        "colScenario": "Terrain & pack load",
+        "colGross": "Gross kcal",
+        "colNet": "Net kcal",
+        "colVsFlat": "vs. Flat (0 lb)",
+        "baselineLabel": "Baseline",
+        "deltaFormat": "+{percent}%",
+        "scenarios": {
+          "flat_no_pack": "Flat (0%) · No pack",
+          "rolling_no_pack": "Rolling hills (3%) · No pack",
+          "steep_no_pack": "Steep uphill (8%) · No pack",
+          "flat_ruck_20": "Flat (0%) · 20 lb ruck",
+          "rolling_ruck_20": "Rolling hills (3%) · 20 lb ruck",
+          "steep_ruck_20": "Steep uphill (8%) · 20 lb ruck"
+        }
+      },
+      "vsRunningSection": {
+        "title": "Walking vs. Running: Calories Burned per Mile",
+        "lead": "Walking and running cover the same distance with different biomechanics. Because running adds an airborne phase and lifts your center of mass higher on every stride, running burns about 58% more gross calories—and nearly double the net calories—per mile on level ground.",
+        "tableAriaLabel": "Walking versus running calories burned per mile by body weight",
+        "tableCaption": "Per-mile comparison on flat ground: brisk walk (3.2 mph, 18:45/mi) vs. easy run (6.0 mph, 10:00/mi)",
+        "colWeight": "Body weight",
+        "colWalkGross": "Walk gross / mi",
+        "colWalkNet": "Walk net / mi",
+        "colRunGross": "Run gross / mi",
+        "colRunNet": "Run net / mi",
+        "colRatio": "Run / Walk",
+        "ratioFormat": "{ratio}×",
+        "summary": "Walking remains far lower impact and easier to repeat daily—and adding a 5% to 8% incline or a 15–25 lb backpack closes most of the per-mile calorie gap without running impact.",
+        "paceLinkLabel": "Compare target paces in the Running Pace Calculator"
+      },
+      "faqSection": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many calories do you burn walking 10,000 steps?",
+            "answer": "Using the ACSM walking equation at a brisk 3.2 mph pace on flat ground (0.72 m step length, about 4.47 miles / 7.2 km), 10,000 steps burns roughly 276 gross calories (196 net) at 120 lbs, 345 gross (245 net) at 150 lbs, 414 gross (294 net) at 180 lbs, and 483 gross (343 net) at 210 lbs. Hills, longer steps, or carrying a backpack increase the total."
+          },
+          {
+            "question": "How many calories do you burn walking 1 mile?",
+            "answer": "On level ground at 3.2 mph, walking one mile burns roughly 62 gross calories (44 net) for a 120 lb walker, 77 gross (55 net) at 150 lbs, 92 gross (66 net) at 180 lbs, and 108 gross (77 net) at 210 lbs. Because net calorie cost scales closely with body weight and distance, heavier walkers or loaded ruckers burn proportionally more per mile."
+          },
+          {
+            "question": "Does walking faster burn significantly more calories than walking slowly?",
+            "answer": "Walking faster burns noticeably more calories per minute and per hour—for example, a 155 lb walker burns about 187 gross kcal/hour at 2.0 mph versus 255 kcal/hour at 3.2 mph and 300 kcal/hour at 4.0 mph. Over the same fixed distance on flat ground, total gross calories are closer because faster walks finish sooner, while net calories per mile rise modestly with speed."
+          },
+          {
+            "question": "How many extra calories do incline walking and rucking add?",
+            "answer": "Incline and backpack load compound quickly. On a 3-mile walk at 3.2 mph for a 155 lb adult, adding a 3% grade lifts gross burn from 239 to 331 kcal (+38%), and an 8% uphill lifts it to 483 kcal (+102%). Adding a 20 lb ruck backpack raises flat 3-mile burn to 270 kcal (+13%), and combining a 20 lb pack with an 8% incline reaches 546 kcal (+128%)."
+          },
+          {
+            "question": "What is the difference between gross and net calories burned walking?",
+            "answer": "Gross calories include both the energy cost of walking and your resting metabolic rate (3.5 mL/kg/min of oxygen) that you would burn even while sitting still. Net calories subtract that resting baseline so you see only the extra calories created by the walk—which is the better figure when estimating a daily calorie deficit."
+          }
+        ]
+      },
+      "relatedSection": {
+        "title": "Related Walking & Pace Tools",
+        "allTools": "Browse all free training tools",
+        "links": [
+          {
+            "href": "/steps-to-miles-calculator",
+            "label": "Steps to Miles Calculator — Convert steps by height & stride"
+          },
+          {
+            "href": "/blog/how-many-miles-is-10000-steps",
+            "label": "How Many Miles Is 10,000 Steps? Distance, Time & Calories"
+          },
+          {
+            "href": "/blog/how-many-miles-is-5000-steps",
+            "label": "How Many Miles Is 5,000 Steps? Full Walking Guide"
+          },
+          {
+            "href": "/blog/how-many-steps-in-a-mile",
+            "label": "How Many Steps Are in a Mile? Height & Pace Charts"
+          },
+          {
+            "href": "/running-pace-calculator",
+            "label": "Running Pace Calculator — Pace, Splits & Race Charts"
+          },
+          {
+            "href": "/treadmill-pace-calculator",
+            "label": "Treadmill Pace Calculator — mph/kph & Incline Equivalents"
+          }
+        ]
+      },
+      "schema": {
+        "featureList": [
+          "Calculate walking calories burned by distance, duration, or step count",
+          "ACSM metabolic walking equation with 0% to 15% incline grade adjustment",
+          "Rucking backpack load support from 0 to 40 lbs (0 to 18 kg)",
+          "Instant gross vs. net calories, kcal per mile/km, kcal per hour, duration, and estimated steps",
+          "Reference walking calorie table and printable 1200x900 PNG chart"
+        ]
+      },
+      "promo": {
+        "title": "Turn daily walks into lasting aerobic fitness.",
+        "lead": "Track walks, hikes, and runs alongside weekly training load and adaptive plans in Trainingload.ai.",
+        "actionTitle": "Review your activities and load trends",
+        "actionBody": "Import FIT, GPX, or smartwatch workouts to see how consistent aerobic volume builds fitness over time.",
+        "steps": [
+          {
+            "title": "Log walks and runs together",
+            "body": "Keep outdoor walks, treadmill sessions, and runs in one training calendar."
+          },
+          {
+            "title": "Monitor weekly volume",
+            "body": "Track duration, distance, and aerobic load without guessing when to step up."
+          },
+          {
+            "title": "Progress safely",
+            "body": "Build from brisk walking into structured 5K or endurance plans when ready."
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "Walk settings",
+      "reset": "Reset",
+      "modeLabel": "Calculation mode",
+      "modes": {
+        "distance": "Distance",
+        "time": "Time",
+        "steps": "Steps"
+      },
+      "weightLabel": "Body weight",
+      "weightUnitsLabel": "Body weight unit",
+      "weightUnits": {
+        "lbs": "lbs",
+        "kg": "kg"
+      },
+      "distanceLabel": "Walking distance",
+      "distanceUnitsLabel": "Distance unit",
+      "distanceUnits": {
+        "mi": "mi",
+        "km": "km"
+      },
+      "distancePresetUnitMi": "{value} mi",
+      "distancePresetUnitKm": "{value} km",
+      "durationLabel": "Walking duration",
+      "durationUnit": "min",
+      "durationPresetLabel": "{value} min",
+      "stepsLabel": "Step count",
+      "stepsPresetLabel": "{value}",
+      "strideHeading": "Step length (optional)",
+      "strideModesLabel": "Step length source",
+      "strideModes": {
+        "default": "Average (28.3 in / 0.72 m)",
+        "height": "By height",
+        "custom": "Custom"
+      },
+      "strideDefaultNote": "Uses 0.72 m (28.3 in) per step—switch to Height or Custom for a personal stride.",
+      "heightLabel": "Height",
+      "heightUnitsLabel": "Height unit",
+      "heightUnits": {
+        "imperial": "ft / in",
+        "metric": "cm"
+      },
+      "feetLabel": "Feet",
+      "inchesLabel": "Inches",
+      "cmLabel": "Centimeters",
+      "customStrideLabel": "Step length",
+      "strideUnitsLabel": "Step length unit",
+      "strideUnits": {
+        "in": "in",
+        "m": "m"
+      },
+      "effectiveStrideNote": "Active step length: {meters} m ({inches} in)",
+      "speedLabel": "Walking speed",
+      "speedUnitsLabel": "Speed unit",
+      "speedUnits": {
+        "mph": "mph",
+        "kph": "km/h"
+      },
+      "speedPresetsLabel": "Walking speed presets",
+      "speedPresets": {
+        "leisure": "Leisure",
+        "casual": "Easy",
+        "moderate": "Moderate",
+        "brisk": "Brisk",
+        "power": "Power"
+      },
+      "terrainLabel": "Terrain / Incline grade",
+      "terrainPresetsLabel": "Terrain incline presets",
+      "terrainPresets": {
+        "flat": "Flat 0%",
+        "rolling": "Rolling Hills 3%",
+        "steep": "Steep Uphill 8%"
+      },
+      "inclineLabel": "Custom incline (%)",
+      "inclineUnit": "%",
+      "packLabel": "Backpack weight (Rucking)",
+      "packHint": "Optional extra load: 0–{max} {unit}.",
+      "packPresetLabel": "{value} {unit}",
+      "resultsHeading": "Estimated calorie burn",
+      "grossLabel": "Gross calories",
+      "grossSub": "Total energy including rest",
+      "netLabel": "Net calories",
+      "netSub": "Active calories above rest",
+      "kcalUnit": "kcal",
+      "perMileLabel": "Calories / mile",
+      "perKmLabel": "Calories / km",
+      "perHourLabel": "Calories / hour",
+      "perUnitNetSub": "{net} kcal net",
+      "durationResultLabel": "Estimated duration",
+      "distanceResultLabel": "Estimated distance",
+      "stepsResultLabel": "Estimated steps",
+      "effectiveLoadLabel": "Effective load",
+      "metLabel": "Intensity (MET)",
+      "durationHoursMinutes": "{hours} hr {minutes} min",
+      "durationHoursOnly": "{hours} hr",
+      "durationMinutesOnly": "{minutes} min",
+      "durationUnderMinute": "<1 min",
+      "distanceSummaryValue": "{miles} mi ({km} km)",
+      "effectiveLoadValue": "{total} {unit}",
+      "effectiveLoadWithPack": "{body} + {pack} {unit} pack",
+      "metValue": "{met} MET",
+      "acsmNote": "ACSM walking equation: VO2 = 3.5 + 0.1v + 1.8v × grade using total carried mass ({effectiveKg} kg).",
+      "invalidPrompt": "Fix the highlighted inputs to recalculate your walking calorie burn.",
+      "copySummary": "Copy summary",
+      "copied": "Summary copied",
+      "copyError": "Could not copy to clipboard",
+      "shareLink": "Copy link",
+      "linkCopied": "Link copied",
+      "printButton": "Print",
+      "summaryClipboard": "Walking Calorie Calculator — {gross} kcal gross ({net} kcal net) | {distance} in {duration} (~{steps} steps) at {speed} {speedUnit}, {grade}% grade, {pack} {weightUnit} pack.",
+      "stepsCalloutPrompt": "Need a height- and pace-adjusted step conversion?",
+      "stepsCalloutLink": "Open Steps to Miles Calculator",
+      "errors": {
+        "weight": "Enter a body weight between {min} and {max} {unit}.",
+        "distance": "Enter a distance between {min} and {max} {unit}.",
+        "duration": "Enter a duration between {min} and {max} minutes.",
+        "steps": "Enter between {min} and {max} steps.",
+        "speed": "Enter a walking speed between {min} and {max} {unit}.",
+        "incline": "Enter an incline grade between {min}% and {max}%.",
+        "pack": "Enter a backpack weight between 0 and {max} {unit}.",
+        "heightMetric": "Enter a height between 120 and 240 cm.",
+        "heightImperial": "Enter a height between 4'0\" and 7'10\".",
+        "stride": "Enter a step length between {min} and {max} {unit}."
+      }
+    }
   }
 }

@@ -216,6 +216,17 @@ const assets = {
     preview: "steps",
     tabs: ["DISTANCE", "TIME", "CALORIES"],
   },
+  "walking-calorie-calculator": {
+    kicker: "WALKING TOOL",
+    title: ["Walking Calorie", "Calculator"],
+    description: "Burn by time, distance, steps, incline & rucking",
+    screenTitle: "ACSM gross & net calorie burn",
+    metric: "239",
+    unit: "KCAL · 3 MI",
+    detail: "170 net kcal · 3.2 mph · Incline & pack load",
+    preview: "walking-calories",
+    tabs: ["DISTANCE", "TIME", "STEPS"],
+  },
   "race-time-predictor": {
     kicker: "RUNNING TOOL",
     title: ["Race Time", "Predictor"],
@@ -436,6 +447,12 @@ function barsPreview(type) {
 }
 
 function mainVisualization(asset) {
+  if (asset.preview === "walking-calories") {
+    return `<rect x="28" y="116" width="430" height="144" rx="6" fill="#F1F5F4"/>
+      ${text("3.0 miles · 3.2 mph · 155 lbs", 48, 149, { size: 17, weight: 800 })}
+      ${text("Flat (0%): 239 kcal gross · 170 net", 48, 192, { size: 17, weight: 600 })}
+      ${text("8% + 20 lb ruck: 546 kcal (+128%)", 48, 232, { size: 17, weight: 600 })}`;
+  }
   if (asset.preview === "steps") {
     return `<rect x="28" y="116" width="430" height="144" rx="6" fill="#F1F5F4"/>
       ${text("10,000 steps · 170 cm example", 48, 149, { size: 17, weight: 800 })}

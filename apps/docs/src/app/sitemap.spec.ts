@@ -199,5 +199,16 @@ describe("sitemap", () => {
       en: "https://www.trainingload.ai/pace-charts/marathon/4-00",
       "x-default": "https://www.trainingload.ai/pace-charts/marathon/4-00",
     });
+
+    const walkingEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/walking-calorie-calculator",
+    );
+    expect(walkingEntry).toBeDefined();
+    expect(Object.keys(walkingEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
   });
 });

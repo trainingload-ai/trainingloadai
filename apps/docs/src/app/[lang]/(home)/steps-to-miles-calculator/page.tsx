@@ -65,6 +65,10 @@ const COPY = {
   relatedTitle: "Related Guides & Calculators",
   related: [
     [
+      "/walking-calorie-calculator",
+      "Walking Calorie Calculator — By Time, Distance, Steps & Grade",
+    ],
+    [
       "/blog/how-many-steps-in-a-mile",
       "How Many Steps in a Mile? Walking & Running Charts",
     ],

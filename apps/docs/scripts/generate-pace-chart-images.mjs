@@ -324,6 +324,112 @@ if (process.argv.includes("--cycling-calories")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--walking-calories")) {
+  const {
+    buildWalkingCalorieReferenceTable,
+    buildInclineRuckingComparison,
+    REFERENCE_WEIGHTS_LBS,
+    lbsToKg,
+  } = await import("../src/lib/walking-calories.ts");
+  const rows = buildWalkingCalorieReferenceTable();
+  const scenarios = buildInclineRuckingComparison();
+  const rowLabels = {
+    dist_1mi: "1 mile",
+    dist_2mi: "2 miles",
+    dist_3mi: "3 miles",
+    dist_5mi: "5 miles",
+    time_30m: "30 minutes",
+    time_60m: "60 minutes",
+    steps_5k: "5,000 steps",
+    steps_10k: "10,000 steps",
+  };
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableW = width - padX * 2;
+  const tableTop = 166;
+  const headH = 48;
+  const rowH = 58;
+  const tableH = headH + rows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const colXs = [72, 235, 625, 790, 955, 1120];
+
+  const formatDur = (min) => {
+    const r = Math.round(min);
+    if (r < 60) return `${r} min`;
+    const h = Math.floor(r / 60);
+    const m = r % 60;
+    return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+  };
+
+  const steepNoPack = scenarios.find((s) => s.id === "steep_no_pack");
+  const flatRuck = scenarios.find((s) => s.id === "flat_ruck_20");
+  const steepRuck = scenarios.find((s) => s.id === "steep_ruck_20");
+  const flatBase = scenarios.find((s) => s.id === "flat_no_pack");
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="walkTableClip"><rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="50" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1.8" fill="#71717A">ACSM WALKING CALORIE REFERENCE · 3.2 MPH (5.1 KM/H) · 0% GRADE</text>`,
+    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Calories Burned Walking Chart</text>`,
+    `<text x="${padX}" y="130" font-family="${sans}" font-size="17" font-weight="500" fill="#52525B">Gross (total) and net activity calories by distance, time, steps (0.72 m stride), and body weight</text>`,
+    `<g transform="translate(${width - padX - 204} 34) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="58" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#walkTableClip)">`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${headH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${tableTop + headH}" x2="${padX + tableW}" y2="${tableTop + headH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    `  <text x="${colXs[0]}" y="${tableTop + 30}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">WALK TARGET</text>`,
+    `  <text x="${colXs[1]}" y="${tableTop + 30}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">TIME &amp; DISTANCE</text>`,
+    ...REFERENCE_WEIGHTS_LBS.map(
+      (lbs, i) =>
+        `  <text x="${colXs[i + 2]}" y="${tableTop + 30}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">${lbs} LBS (${Math.round(lbsToKg(lbs))} KG)</text>`,
+    ),
+    ...rows.flatMap((row, idx) => {
+      const y = tableTop + headH + idx * rowH;
+      const bg = row.highlight
+        ? "#F4F4F5"
+        : idx % 2 === 1
+          ? "#FAFAFA"
+          : "#FFFFFF";
+      const detail = `${formatDur(row.durationMinutes)} · ${row.distanceMiles.toFixed(1)} mi (${row.distanceKm.toFixed(1)} km)`;
+      return [
+        `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+        ...(row.highlight
+          ? [`  <rect x="${padX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`]
+          : []),
+        `  <text x="${colXs[0]}" y="${y + 35}" text-anchor="start" font-family="${sans}" font-size="16" font-weight="${row.highlight ? "700" : "600"}" fill="#09090B">${escapeXml(rowLabels[row.id])}</text>`,
+        `  <text x="${colXs[1]}" y="${y + 35}" text-anchor="start" font-family="${sans}" font-size="14.5" font-weight="500" fill="#52525B">${escapeXml(detail)}</text>`,
+        ...row.cells.flatMap((cell, i) => [
+          `  <text x="${colXs[i + 2]}" y="${y + 27}" text-anchor="end" font-family="${mono}" font-size="16.5" font-weight="${row.highlight ? "700" : "600"}" fill="#09090B">${cell.grossKcal} kcal</text>`,
+          `  <text x="${colXs[i + 2]}" y="${y + 46}" text-anchor="end" font-family="${sans}" font-size="12.5" font-weight="500" fill="#71717A">${cell.netKcal} net</text>`,
+        ]),
+      ];
+    }),
+    `</g>`,
+    `<rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<rect x="${padX}" y="${tableTop + tableH + 24}" width="${tableW}" height="104" rx="12" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 56}" font-family="${sans}" font-size="14" font-weight="700" fill="#09090B">INCLINE &amp; RUCKING IMPACT (3.0 MILES AT 3.2 MPH · 155 LBS BODY WEIGHT)</text>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 86}" font-family="${mono}" font-size="15" font-weight="600" fill="#27272A">${escapeXml(`Flat 0%: ${flatBase.grossKcal} kcal   |   20 lb Ruck (0%): ${flatRuck.grossKcal} kcal (+${flatRuck.percentDeltaVsFlat}%)   |   8% Uphill: ${steepNoPack.grossKcal} kcal (+${steepNoPack.percentDeltaVsFlat}%)   |   8% + 20 lb: ${steepRuck.grossKcal} kcal (+${steepRuck.percentDeltaVsFlat}%)`)}</text>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 112}" font-family="${sans}" font-size="13" font-weight="500" fill="#52525B">ACSM Walking Equation: VO2 = 3.5 + 0.1v + 1.8v × grade · Gross = (VO2 × effective_kg / 1000) × 5 × min · Net subtracts resting 3.5 mL/kg/min</text>`,
+    `<text x="${padX}" y="${height - 30}" font-family="${sans}" font-size="14" font-weight="700" fill="#18181B">trainingload.ai/walking-calorie-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 30}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">Free interactive calculator with Time, Distance, Steps, Incline &amp; Rucking</text>`,
+    `</svg>`,
+  ];
+  await writePng("walking-calorie-burned-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--15k")) {
   const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
   const rows = buildRaceChartRows("15k");

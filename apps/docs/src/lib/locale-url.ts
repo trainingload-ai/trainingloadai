@@ -34,6 +34,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/steps-to-miles-calculator",
   "/treadmill-pace-calculator",
   "/treadmill-calorie-calculator",
+  "/walking-calorie-calculator",
   "/pace-charts",
   "/pace-charts/5k",
   "/pace-charts/10k",
