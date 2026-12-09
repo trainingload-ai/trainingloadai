@@ -33,6 +33,7 @@ import { StrengthPlanNumberField } from "./strength-plan-fields";
 import { SortableWorkoutList } from "./sortable-workout-list";
 import { StrengthExerciseEditor } from "./strength-exercise-editor";
 import { StrengthWorkoutExercisePicker } from "../strength-library/strength-workout-exercise-picker";
+import { StrengthExerciseSyncHint } from "@deployment/managed-ui";
 
 export { createDefaultStrengthWorkout } from "@/lib/strength-plan-editor-model";
 
@@ -186,7 +187,10 @@ export function StrengthWorkoutBuilder({
           <section data-slot="workout-builder-exercise" aria-label={name} className="pc:rounded-surface pc:bg-surface pc:p-3">
             <div className={`${sectionHeaderInsetClassName} px-1 pc:px-0`}>
               {dragHandle}
-              <h3 className="min-w-0 flex-1 text-sm font-semibold">{name}</h3>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                <h3 className="min-w-0 text-sm font-semibold">{name}</h3>
+                <StrengthExerciseSyncHint exercise={exercise} variant="row" />
+              </div>
               {equipmentKey || !showLoad ? (
                 <span className="text-xs text-muted-foreground">
                   {equipmentKey

@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { StrengthWorkoutBuilder } from "./StrengthWorkoutBuilder";
 import { StrengthPlanChoices } from "./strength-plan-fields";
+import { WorkoutEditorSyncCompatibilityNotice } from "@deployment/managed-ui";
+import { useStore } from "@/lib/store";
 
 export function StrengthCourseEditor({
   Title,
@@ -66,6 +68,7 @@ export function StrengthCourseEditor({
 }) {
   const t = useTranslations("WorkoutEditor");
   const log = useTranslations("LogStrengthActivityDialog");
+  const systemUnit = useStore((state) => state.systemUnit);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(notes.trim()));
   useEffect(() => {
@@ -107,6 +110,14 @@ export function StrengthCourseEditor({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pc:grid pc:grid-cols-[220px_minmax(0,1fr)] pc:gap-6 pc:px-6">
         <aside className="space-y-3 pb-4 pt-2 pc:sticky pc:top-0 pc:self-start pc:pb-0">
           {headerExtra}
+          <WorkoutEditorSyncCompatibilityNotice
+            sportType="STRENGTH"
+            structureKind="STRENGTH"
+            title={name}
+            notes={notes}
+            unitSystem={systemUnit}
+            strengthExercises={value.exercises}
+          />
           {editScope === "full" ? (
             <StrengthPlanChoices
               label={t("mobile.workoutType")}

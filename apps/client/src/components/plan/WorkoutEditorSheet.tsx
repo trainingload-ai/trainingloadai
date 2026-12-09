@@ -82,6 +82,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { useSidebarActionBarSpacing } from "@/hooks/use-sidebar-action-bar-spacing";
+import { WorkoutEditorSyncCompatibilityNotice } from "@deployment/managed-ui";
 
 export type PlanSportType = ApiPlanSportType;
 
@@ -236,6 +237,44 @@ export function WorkoutEditorSheet({
   const zoneResolution = React.useMemo(
     () => buildZoneResolutionContext(sportType, userProfile, userZones),
     [sportType, userProfile, userZones],
+  );
+  const syncCompatibilityBlocks = React.useMemo(() => {
+    if (structureKind !== "ENDURANCE") return null;
+    if (mode === "manual") {
+      return structureModulesToBlocks(structure, sportType, zoneResolution, {
+        systemUnit,
+      });
+    }
+    return parsedPlan;
+  }, [
+    mode,
+    parsedPlan,
+    sportType,
+    structure,
+    structureKind,
+    systemUnit,
+    zoneResolution,
+  ]);
+  const syncCompatibilityNotice = (
+    <WorkoutEditorSyncCompatibilityNotice
+      sportType={sportType}
+      structureKind={structureKind}
+      title={name}
+      notes={notes}
+      poolLength={sportType === "SWIM" ? poolLength : null}
+      poolLengthUnit={sportType === "SWIM" ? poolLengthUnit : null}
+      unitSystem={systemUnit}
+      blocks={syncCompatibilityBlocks}
+      strengthExercises={
+        structureKind === "STRENGTH" ? strengthStructure.exercises : null
+      }
+      rawDslText={
+        structureKind === "ENDURANCE" && mode === "rules" && !parsedPlan
+          ? raw
+          : null
+      }
+      compact={panelLayout}
+    />
   );
 
   const getDefinitionErrorMessage = (
@@ -716,6 +755,7 @@ export function WorkoutEditorSheet({
           )}
         >
           {headerExtra}
+          {syncCompatibilityNotice}
           <div className={cn(panelLayout && "grid grid-cols-[minmax(0,1fr)_minmax(0,2.5fr)] gap-4")}>
           <div className={cn("flex gap-3", panelLayout ? "min-w-0 flex-col" : "flex-wrap items-center")}>
             {showNameField ? (
@@ -812,6 +852,7 @@ export function WorkoutEditorSheet({
             className="min-h-0 flex-1 overflow-y-auto px-2 pb-8 pc:hidden"
           >
             <div className="space-y-5">
+            {syncCompatibilityNotice}
             {editScope === "full" ? (
               <section className="space-y-2">
                 <div className="px-1 text-caption font-medium text-muted-foreground">

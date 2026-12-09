@@ -33,6 +33,7 @@ import {
   MobileTopBarAction,
   mobileSheetCloseActionClassName,
 } from "@/components/mobile-app/components/MobileTopBar";
+import { StrengthExerciseSyncHint } from "@deployment/managed-ui";
 
 export function StrengthExerciseEditor({
   value,
@@ -109,6 +110,9 @@ export function StrengthExerciseEditor({
           })
         }
       />
+      {!preset ? (
+        <StrengthExerciseSyncHint exercise={draft} variant="editor" />
+      ) : null}
     </div>
   );
   const countField = (
