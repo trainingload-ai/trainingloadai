@@ -246,7 +246,7 @@ export function AthleteMemorySettings() {
                   name="markdown"
                   rows={18}
                   maxLength={current.maxLength}
-                  className="min-h-80 resize-y text-base"
+                  className="min-h-80 resize-y bg-card text-base hover:bg-card/90"
                   value={draft.markdown}
                   disabled={busy}
                   aria-describedby="athlete-document-help athlete-document-status"
@@ -307,7 +307,7 @@ export function AthleteMemorySettings() {
             </pre>
           </article>
         ) : (
-          <p className="py-6 text-sm leading-6 text-muted-foreground">
+          <p className="flex min-h-[120px] items-center justify-center p-4 text-center text-body leading-6 text-muted-foreground">
             {t("emptyDescription")}
           </p>
         )}

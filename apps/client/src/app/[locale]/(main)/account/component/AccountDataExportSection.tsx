@@ -237,7 +237,9 @@ export function AccountDataExportSection({
             {t("loading")}
           </div>
         ) : !latestJob ? (
-          <p className="text-sm text-muted-foreground">{t("empty")}</p>
+          <p className="flex min-h-[80px] items-center justify-center text-center text-body text-muted-foreground">
+            {t("empty")}
+          </p>
         ) : (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">

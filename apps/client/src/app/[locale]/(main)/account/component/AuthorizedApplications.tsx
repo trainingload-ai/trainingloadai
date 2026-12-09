@@ -107,9 +107,9 @@ export function AuthorizedApplications({
       <div className="flex flex-col space-y-2">
 
         {isLoading ? (
-          <div className="h-24 animate-pulse rounded-md bg-background/70" />
+          <div className="h-24 animate-pulse rounded-card bg-surface" />
         ) : authorizations.length === 0 ? (
-          <div className="rounded-md bg-background/70 px-3 py-4 text-sm text-muted-foreground">
+          <div className="flex min-h-[96px] items-center justify-center rounded-card bg-surface p-4 text-center text-body text-muted-foreground">
             {t("empty")}
           </div>
         ) : (
@@ -117,7 +117,7 @@ export function AuthorizedApplications({
             {authorizations.map((authorization) => (
               <div
                 key={authorization.clientId}
-                className="flex flex-col gap-3 rounded-md bg-background/80 p-3 sm:flex-row sm:items-center"
+                className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card sm:flex-row sm:items-center"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-muted text-foreground">

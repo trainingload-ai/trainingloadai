@@ -44,7 +44,7 @@ export const MetricTileButton = React.forwardRef<
         type={type}
         title={disabledReason}
         className={cn(
-          "relative flex w-full flex-col gap-4 rounded-md bg-background px-3 py-3 text-left transition-colors hover:bg-neutral-200 dark:hover:bg-muted",
+          "relative flex w-full flex-col gap-4 rounded-control bg-card px-3 py-3 text-left transition-colors hover:bg-muted",
           secondaryValuePlacement === "bottom-right" && "pb-5",
           className,
         )}

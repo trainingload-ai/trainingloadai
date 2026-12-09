@@ -100,7 +100,7 @@ export function StrengthExerciseEditor({
         maxLength={preset ? 200 : undefined}
         disabled={preset?.pending}
         value={draft.name}
-        className="h-11 pc:h-9"
+        className="h-11 pc:h-9 pc:bg-card pc:hover:bg-card/90"
         onChange={(event) =>
           setDraft({
             ...draft,
@@ -146,7 +146,7 @@ export function StrengthExerciseEditor({
         disabled={preset?.pending}
         value={draft.notes ?? ""}
         rows={mobile ? 2 : undefined}
-        className="min-h-16 resize-none pc:min-h-32 pc:resize-y"
+        className="min-h-16 resize-none pc:min-h-32 pc:resize-y pc:bg-card pc:hover:bg-card/90"
         onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
       />
     </div>
@@ -346,12 +346,16 @@ export function StrengthExerciseEditor({
             </div>
           </div>
         )}
-        <DialogFooter className="flex shrink-0 flex-row justify-end gap-2 bg-surface px-4 pb-safe-or-4 pt-3">
+        <DialogFooter className="flex shrink-0 flex-row justify-end gap-2 bg-popover px-4 pb-safe-or-4 pt-3 shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]">
           <Button
             type="button"
             variant="outline"
-            size={mobile ? "dialog-action" : "sm"}
-            className={mobile ? "sm:h-11 sm:min-h-11 sm:text-base" : undefined}
+            size={mobile ? "dialog-action" : "default"}
+            className={
+              mobile
+                ? "sm:h-11 sm:min-h-11 sm:text-base"
+                : "h-9 rounded-control px-4 text-body font-medium"
+            }
             disabled={preset?.pending}
             onClick={onClose}
           >
@@ -359,9 +363,11 @@ export function StrengthExerciseEditor({
           </Button>
           <Button
             type="submit"
-            size={mobile ? "dialog-action" : "sm"}
+            size={mobile ? "dialog-action" : "default"}
             className={
-              mobile ? "flex-1 sm:h-11 sm:min-h-11 sm:text-base" : undefined
+              mobile
+                ? "flex-1 sm:h-11 sm:min-h-11 sm:text-base"
+                : "h-9 rounded-control px-4 text-body font-medium"
             }
             disabled={
               Boolean(preset?.pending) || (!preset && !draft.name.trim())
