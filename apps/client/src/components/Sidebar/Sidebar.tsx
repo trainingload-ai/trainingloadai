@@ -287,28 +287,32 @@ function DesktopSidebar() {
               )}
             </div>
           ) : null}
-          <div className={cn(
-            "mt-auto shrink-0 px-2 pt-2",
-            compactLayout && "w-12",
-          )}>
-            <TopBar
-              placement="workspace"
-              collapsed={compactLayout}
-              settingsControl={
-                <nav
-                  aria-label={t("secondaryNavigationLabel")}
-                  className={compactLayout ? "w-8" : "min-w-0 flex-1"}
-                >
-                  <SidebarLink
-                    href="/settings"
-                    label={t("settings")}
-                    icon={<SettingsIcon />}
-                    active={route === "settings" || route === "account"}
-                    collapsed={collapsed}
-                  />
-                </nav>
-              }
-            />
+          <div
+            className={cn(
+              "mt-auto shrink-0 px-2 pt-2",
+              compactLayout && "w-12 px-1",
+            )}
+          >
+            <div className="rounded-control bg-muted/50 p-1">
+              <TopBar
+                placement="workspace"
+                collapsed={compactLayout}
+                settingsControl={
+                  <nav
+                    aria-label={t("secondaryNavigationLabel")}
+                    className={compactLayout ? "w-8" : "min-w-0 flex-1"}
+                  >
+                    <SidebarLink
+                      href="/settings"
+                      label={t("settings")}
+                      icon={<SettingsIcon />}
+                      active={route === "settings" || route === "account"}
+                      collapsed={collapsed}
+                    />
+                  </nav>
+                }
+              />
+            </div>
           </div>
         </TooltipProvider>
       </div>

@@ -488,3 +488,61 @@
 [data-activity-map-hero] .maplibregl-ctrl-bottom-left {
   bottom: 7rem;
 }
+
+/* Scrollability edge shadow affordance (scroll-state -> scroll() -> IO fallback). */
+.tl-scroll-shadow-bottom {
+  --tl-scroll-shadow-color: hsl(var(--black) / 0.14);
+  container-type: scroll-state;
+  container-name: tl-scroll-bottom;
+}
+
+.dark .tl-scroll-shadow-bottom {
+  --tl-scroll-shadow-color: hsl(var(--black) / 0.42);
+}
+
+.tl-scroll-shadow-bottom::after {
+  content: "";
+  display: block;
+  position: sticky;
+  inset-block-end: 0;
+  block-size: 0.75rem;
+  margin-block-start: -0.75rem;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: radial-gradient(
+    farthest-side at 50% 100%,
+    var(--tl-scroll-shadow-color),
+    transparent
+  );
+}
+
+@container tl-scroll-bottom scroll-state(scrollable: block-end) {
+  .tl-scroll-shadow-bottom::after {
+    opacity: 1;
+  }
+}
+
+@supports not (container-type: scroll-state) {
+  @supports (animation-timeline: scroll()) {
+    .tl-scroll-shadow-bottom::after {
+      animation: tl-show-scroll-shadow linear both;
+      animation-timeline: scroll();
+      animation-direction: reverse;
+      animation-range: calc(100% - 2rem) 100%;
+    }
+  }
+}
+
+@supports not ((container-type: scroll-state) or (animation-timeline: scroll())) {
+  .tl-scroll-shadow-bottom[data-scrollable-end="true"]::after {
+    opacity: 1;
+  }
+}
+
+@keyframes tl-show-scroll-shadow {
+  to {
+    opacity: 1;
+  }
+}

@@ -203,10 +203,8 @@ export function CoachSidebarHistoryList({
       </div>
       <div
         ref={historyViewport}
-        className={cn(
-          "min-h-0 flex-1 overflow-auto overscroll-y-contain scroll-pb-4 px-2",
-          hasMoreBelow && "[mask-image:linear-gradient(to_bottom,black_calc(100%_-_14px),hsl(var(--black)/0.35))]",
-        )}
+        data-scrollable-end={hasMoreBelow ? "true" : undefined}
+        className="tl-scroll-shadow-bottom min-h-0 flex-1 overflow-auto overscroll-y-contain scroll-pb-4 px-2"
       >
         {sidebarQuery.isPending ? (
           <div className="flex justify-center py-4 text-muted-foreground">
@@ -255,7 +253,13 @@ export function CoachSidebarHistoryList({
         <div ref={historyEnd} className="h-px" aria-hidden="true" />
       </div>
       {sessions.length > 0 ? (
-        <div className="shrink-0 px-2 py-1">
+        <div
+          className={cn(
+            "relative z-10 shrink-0 px-2 py-1 transition-shadow duration-150",
+            hasMoreBelow &&
+              "shadow-[0_-6px_12px_-6px_hsl(var(--black)/0.14)] dark:shadow-[0_-6px_12px_-6px_hsl(var(--black)/0.4)]",
+          )}
+        >
           <Button
             type="button"
             variant="ghost"
