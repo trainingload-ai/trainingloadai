@@ -381,6 +381,11 @@ if (process.argv.includes("--marathon-targets")) {
       file: "3-30-marathon-pace-chart-quick.png",
       title: "3:30 MARATHON",
     },
+    {
+      slug: "4-00",
+      file: "4-hour-marathon-pace-chart-quick.png",
+      title: "4-HOUR MARATHON",
+    },
   ];
 
   for (const item of targets) {
@@ -389,8 +394,9 @@ if (process.argv.includes("--marathon-targets")) {
     const buf = getMarathonTargetMetrics(cfg.bufferSeconds);
     const halfKm = MARATHON_KM / 2;
     const firstPaceKm = cfg.negativeFirstHalfSec / halfKm;
+    const negativeTotalSec = cfg.negativeTargetSeconds ?? cfg.targetSeconds;
     const secondPaceKm =
-      (cfg.targetSeconds - cfg.negativeFirstHalfSec) / halfKm;
+      (negativeTotalSec - cfg.negativeFirstHalfSec) / halfKm;
     const negAt = (km) =>
       km <= halfKm
         ? formatClock(km * firstPaceKm)

@@ -24,8 +24,14 @@ export function MarathonTargetClient({
   const [unit, setUnit] = useState<DistanceUnit>("mi");
   const [strategy, setStrategy] = useState<MarathonPacingStrategy>("even");
 
+  const negativeTotalSec =
+    config.negativeTargetSeconds ?? config.targetSeconds;
   const activeTotalSec =
-    strategy === "buffer" ? config.bufferSeconds : config.targetSeconds;
+    strategy === "buffer"
+      ? config.bufferSeconds
+      : strategy === "negative"
+        ? negativeTotalSec
+        : config.targetSeconds;
   const metrics = useMemo(
     () => getMarathonTargetMetrics(activeTotalSec),
     [activeTotalSec],
@@ -39,7 +45,7 @@ export function MarathonTargetClient({
     strategy === "even"
       ? "Even split"
       : strategy === "negative"
-        ? `Negative split (${formatClock(config.negativeFirstHalfSec)} / ${formatClock(config.targetSeconds - config.negativeFirstHalfSec)})`
+        ? `Negative split (${formatClock(config.negativeFirstHalfSec)} / ${formatClock(negativeTotalSec - config.negativeFirstHalfSec)})`
         : `Buffer preset (${formatClock(config.bufferSeconds)})`;
 
   const avgPaceLabel =
@@ -102,7 +108,8 @@ export function MarathonTargetClient({
         </h2>
         <p className={styles.sectionLead}>
           Switch between miles (1–26.22) and kilometers (1–42.20), or compare
-          even pacing against a negative split and a 30-second GPS buffer.
+          even pacing against a negative split and a{" "}
+          {formatClock(config.bufferSeconds)} GPS buffer.
         </p>
 
         <div className={styles.toolbar}>
@@ -129,7 +136,7 @@ export function MarathonTargetClient({
               },
               {
                 value: "negative",
-                label: `Negative (${formatClock(config.negativeFirstHalfSec)} / ${formatClock(config.targetSeconds - config.negativeFirstHalfSec)})`,
+                label: `Negative (${formatClock(config.negativeFirstHalfSec)} / ${formatClock(negativeTotalSec - config.negativeFirstHalfSec)})`,
               },
               {
                 value: "buffer",

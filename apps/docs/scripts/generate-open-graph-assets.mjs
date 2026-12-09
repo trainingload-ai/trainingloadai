@@ -315,6 +315,17 @@ const assets = {
     preview: "pace",
     tabs: ["EVEN", "NEG SPLIT", "BAND"],
   },
+  "4-hour-marathon-pace-chart": {
+    kicker: "MARATHON GOAL",
+    title: ["4-Hour Marathon", "Pace Chart"],
+    description: "Sub-4 exact mile & km splits, VDOT & wristband",
+    screenTitle: "Sub-4 marathon splits",
+    metric: "9:09.2",
+    unit: "/MILE",
+    detail: "5:41.3 /km · Half 2:00:00 · VDOT ~38.0",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "BAND"],
+  },
   "how-many-steps-in-a-mile": {
     kicker: "RUNNING & WALKING",
     title: ["How Many Steps", "in a Mile?"],

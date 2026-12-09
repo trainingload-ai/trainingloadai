@@ -9,7 +9,7 @@ import {
   type SplitRow,
 } from "./running-pace.ts";
 
-export type MarathonTargetSlug = "3-00" | "3-30";
+export type MarathonTargetSlug = "3-00" | "3-30" | "4-00";
 
 export type MarathonPacingStrategy = "even" | "negative" | "buffer";
 
@@ -46,8 +46,10 @@ export type MarathonTargetConfig = {
   targetSeconds: number;
   /** Buffer preset seconds (e.g. 2:59:30 or 3:29:30) to absorb GPS drift and tangents. */
   bufferSeconds: number;
-  /** Negative-split first-half elapsed seconds (second half completes targetSeconds). */
+  /** Negative-split first-half elapsed seconds (second half completes negativeTargetSeconds or targetSeconds). */
   negativeFirstHalfSec: number;
+  /** Optional total finish seconds for the negative-split preset when targeting sub-X (e.g. 3:59:59 vs 4:00:00 even split). */
+  negativeTargetSeconds?: number;
   vdotApprox: string;
   roundingNoteTitle: string;
   roundingNoteBody: string;
@@ -123,7 +125,11 @@ export function buildMarathonTargetSplits(
   strategy: MarathonPacingStrategy,
 ): MarathonTargetSplitRow[] {
   const totalSeconds =
-    strategy === "buffer" ? config.bufferSeconds : config.targetSeconds;
+    strategy === "buffer"
+      ? config.bufferSeconds
+      : strategy === "negative"
+        ? (config.negativeTargetSeconds ?? config.targetSeconds)
+        : config.targetSeconds;
   const halfKm = MARATHON_KM / 2;
   const firstHalfSec =
     strategy === "negative" ? config.negativeFirstHalfSec : totalSeconds / 2;
@@ -450,7 +456,138 @@ export const MARATHON_TARGET_CONFIGS: Record<
         },
       },
     ],
-    siblingTargets: [{ slug: "3-00", label: "← Sub-3 Marathon Pace Chart" }],
+    siblingTargets: [
+      { slug: "3-00", label: "← Sub-3 Marathon Pace Chart" },
+      { slug: "4-00", label: "4-Hour Marathon Pace Chart →" },
+    ],
+  },
+  "4-00": {
+    slug: "4-00",
+    shortLabel: "4-Hour Marathon",
+    breadcrumbLabel: "4:00 Marathon",
+    targetSeconds: 14400, // 4:00:00
+    bufferSeconds: 14346, // 3:59:06 (5:40/km safe buffer)
+    negativeFirstHalfSec: 7260, // 2:01:00 -> second half 1:58:59
+    negativeTargetSeconds: 14399, // 3:59:59 sub-4 finish
+    vdotApprox: "~38.0",
+    roundingNoteTitle: "Target 5:40/km or 9:08/mile for a safe Sub-4 cushion",
+    roundingNoteBody:
+      "A 4:00:00 marathon averages 9:09.2/mile (5:41.3/km), leaving zero margin for GPS drift, crowded start corrals, or aid stations if you want an official sub-4 (3:59:59). Holding 5:40/km finishes in 3:59:06 (54-second cushion), and holding 9:08/mile brings you home in 3:59:27 (33-second cushion).",
+    quickChartPng: "/images/charts/4-hour-marathon-pace-chart-quick.png",
+    ogImage: "/og/4-hour-marathon-pace-chart.png",
+    metadata: {
+      title: "4-Hour Marathon Pace Chart — 9:09/mi & 5:41/km Splits & Band",
+      description:
+        "To run a sub-4 hour marathon (3:59:59), average 9:09/mile or 5:41/km. Get full mile & km splits, negative split plan, VDOT training paces & printable band.",
+      keywords: [
+        "4 hour marathon pace",
+        "pace for 4 hour marathon",
+        "sub 4 hour marathon pace",
+        "what pace is a 4 hour marathon",
+        "4 hour marathon pace per mile",
+        "sub 4 hour marathon pace chart",
+      ],
+    },
+    h1: "4-Hour Marathon Pace Chart (Sub-4 Splits)",
+    subtitle:
+      "Exact mile and kilometer splits for a 4-hour and sub-4 marathon (3:59:59), including even pacing (9:09/mi · 5:41/km), a 2:01:00 / 1:58:59 negative split plan, a 5:40/km GPS buffer, VDOT ~38.0 training paces, and a printable race wristband.",
+    benchmarks: [
+      {
+        distance: "5K",
+        targetRange: "25:00 – 25:30",
+        note: "Speed reserve benchmark (~5:03/km or 8:08/mi)",
+      },
+      {
+        distance: "10K",
+        targetRange: "52:00 – 53:00",
+        note: "Aerobic threshold indicator (~5:15/km or 8:27/mi)",
+      },
+      {
+        distance: "Half Marathon",
+        targetRange: "1:52:00 – 1:55:00",
+        note: "Strongest sub-4 predictor alongside steady long runs",
+      },
+    ],
+    trainingPaces: [
+      {
+        zone: "Easy / Recovery",
+        pacePerMile: "10:15 – 11:00 /mi",
+        pacePerKm: "6:22 – 6:50 /km",
+        purpose: "Build aerobic durability and recover between key workouts",
+      },
+      {
+        zone: "Marathon Pace (MP)",
+        pacePerMile: "9:08 – 9:09 /mi",
+        pacePerKm: "5:40 – 5:41 /km",
+        purpose: "Lock in sub-4 rhythm and rehearse race-day fueling",
+      },
+      {
+        zone: "Lactate Threshold (T)",
+        pacePerMile: "8:33 – 8:45 /mi",
+        pacePerKm: "5:19 – 5:26 /km",
+        purpose: "20–30 minute tempo blocks and cruise intervals",
+      },
+      {
+        zone: "VO2max Intervals (I)",
+        pacePerMile: "7:43 – 8:00 /mi",
+        pacePerKm: "4:48 – 4:58 /km",
+        purpose: "800m–1000m repeats to lift aerobic ceiling and economy",
+      },
+    ],
+    tips: [
+      {
+        title: "Stay patient through the opening 10K",
+        body: "Aim for 9:14–9:16/mi (5:44–5:46/km) for the first 3 miles while crowds thin out. Passing halfway at 2:01:00 sets up a controlled 1:58:59 negative split without blowing up at mile 20.",
+      },
+      {
+        title: "Memorize the key even-split checkpoints",
+        body: "Even 4:00:00 splits pass 5K in 28:26, 10K in 56:53, Halfway (21.1K) in 2:00:00, 30K in 2:50:38, and 40K in 3:47:31. Use the printable Sub-4 pace band above so you do not have to calculate splits late in the race.",
+      },
+      {
+        title: "Fuel early to beat the 30K wall",
+        body: "Start taking carbohydrates around 30 minutes in and target 60 g/hour with water at aid stations. Pair your race-day gels with a tested high-carb pre-race breakfast.",
+        link: {
+          label: "Read our pre-run fueling & carb guide",
+          href: "/blog/what-to-eat-before-running",
+        },
+      },
+    ],
+    faqs: [
+      {
+        question: "What pace is a 4 hour marathon?",
+        answer:
+          "A 4:00:00 marathon requires an average pace of 9:09.2 per mile or 5:41.3 per kilometer (6.55 mph / 10.55 km/h). On even splits, you cross 5K in 28:26, 10K in 56:53, halfway in 2:00:00, 30K in 2:50:38, and 40K in 3:47:31.",
+      },
+      {
+        question: "What pace is a sub-4 hour marathon?",
+        answer:
+          "To break 4 hours (3:59:59 or faster), average under 9:09/mile or 5:41/km. Running 9:08/mile finishes in 3:59:27 (33-second cushion), while holding 5:40/km finishes in 3:59:06 (54-second cushion for GPS drift and water stops).",
+      },
+      {
+        question: "Should I run even splits or a negative split for sub-4?",
+        answer:
+          "A modest negative split—such as 2:01:00 for the first half and 1:58:59 for the second half—conserves glycogen in the first 13.1 miles and leaves room to accelerate gently once the course opens up after 30K.",
+      },
+      {
+        question: "What half marathon time and VDOT do I need for a 4-hour marathon?",
+        answer:
+          "Most sub-4 finishers run a 1:52:00 to 1:55:00 half marathon, a 52:00 to 53:00 10K, or a 25:00 to 25:30 5K (roughly VDOT 38.0), backed by consistent weekly mileage and long runs up to 18–20 miles.",
+        link: {
+          label: "Calculate exact VDOT ~38.0 training paces",
+          href: "/vdot-calculator",
+        },
+      },
+      {
+        question: "How long does it take to train for a sub-4 marathon?",
+        answer:
+          "Plan for a 16- to 18-week structured marathon build once you can comfortably run 20–25 miles (32–40 km) per week, peaking around 35–45 miles (55–72 km) per week with a 2–3 week taper.",
+        link: {
+          label: "Follow our structured Marathon Training Plan",
+          href: "/marathon-training-plan",
+        },
+      },
+    ],
+    siblingTargets: [{ slug: "3-30", label: "← 3:30 Marathon Pace Chart" }],
   },
 };
 
