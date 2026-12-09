@@ -430,11 +430,41 @@ if (process.argv.includes("--walking-calories")) {
   process.exit(0);
 }
 
-if (process.argv.includes("--running-standards-mile")) {
+if (
+  process.argv.includes("--running-standards-mile") ||
+  process.argv.includes("--running-standards-5k")
+) {
   const { buildStandardsTableRows, formatTimeMMSS, RUNNING_STANDARDS_TIERS } =
     await import("../src/lib/running-standards-data.ts");
-  const maleRows = buildStandardsTableRows("1-mile", "male");
-  const femaleRows = buildStandardsTableRows("1-mile", "female");
+  const isFiveK = process.argv.includes("--running-standards-5k");
+  const distanceId = isFiveK ? "5k" : "1-mile";
+  const chartSpec = isFiveK
+    ? {
+        fileName: "average-5k-time-by-age-chart.png",
+        kicker: "5K · 5 KILOMETERS (3.11 MILES) · RUNNING TIME STANDARDS",
+        title: "Average 5K Time by Age & Gender",
+        subtitle:
+          "Regular-runner 5K standards (MM:SS) from Beginner to Elite · Mass-participation races average 30–38 min",
+        banner:
+          "Adult 20–35 intermediate average: Men 22:41 (4:32/km) · Women 27:19 (5:28/km)   |   WMA-style age progression 15–70+",
+        maleTitle: "MALE 5K STANDARDS (MM:SS)",
+        femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
+        footerPath: "trainingload.ai/running-times/5k",
+      }
+    : {
+        fileName: "average-mile-time-by-age-chart.png",
+        kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
+        title: "Average Mile Time by Age & Gender",
+        subtitle:
+          "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
+        banner:
+          "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
+        maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
+        femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
+        footerPath: "trainingload.ai/running-times/1-mile",
+      };
+  const maleRows = buildStandardsTableRows(distanceId, "male");
+  const femaleRows = buildStandardsTableRows(distanceId, "female");
   const width = 1200;
   const height = 900;
   const padX = 44;
@@ -510,29 +540,29 @@ if (process.argv.includes("--running-standards-mile")) {
     `  <clipPath id="femaleClip"><rect x="${padX + panelW + gap}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
     `</defs>`,
     `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
-    `<text x="${padX}" y="52" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS</text>`,
-    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Average Mile Time by Age &amp; Gender</text>`,
-    `<text x="${padX}" y="128" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi</text>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">${escapeXml(chartSpec.kicker)}</text>`,
+    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">${escapeXml(chartSpec.title)}</text>`,
+    `<text x="${padX}" y="128" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">${escapeXml(chartSpec.subtitle)}</text>`,
     `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
     `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
     `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
     `</g>`,
     `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
     `<rect x="${padX}" y="148" width="${width - padX * 2}" height="32" rx="8" fill="#F4F4F5"/>`,
-    `<text x="${padX + 16}" y="169" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+</text>`,
-    renderPanel("MALE 1-MILE STANDARDS (MM:SS)", maleRows, padX, "maleClip"),
+    `<text x="${padX + 16}" y="169" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">${escapeXml(chartSpec.banner)}</text>`,
+    renderPanel(chartSpec.maleTitle, maleRows, padX, "maleClip"),
     renderPanel(
-      "FEMALE 1-MILE STANDARDS (MM:SS)",
+      chartSpec.femaleTitle,
       femaleRows,
       padX + panelW + gap,
       "femaleClip",
     ),
-    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">trainingload.ai/running-times/1-mile</text>`,
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">${escapeXml(chartSpec.footerPath)}</text>`,
     `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
     `</svg>`,
   ].join("\n");
 
-  await writePng("average-mile-time-by-age-chart.png", svg);
+  await writePng(chartSpec.fileName, svg);
   process.exit(0);
 }
 

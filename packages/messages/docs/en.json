@@ -18810,6 +18810,8 @@
       "breadcrumbTools": "Tools",
       "onThisPageAria": "On this page",
       "reciprocalMileLabel": "Average Mile Time by Age",
+      "reciprocalFiveKLabel": "Average 5K Time by Age",
+      "reciprocalFiveKDescription": "Compare your 5K time by age and gender from Beginner to Elite, plus pace, percentile, and VDOT.",
       "reciprocal10kLabel": "Average 10K Time by Age",
       "calculatorLead": "Enter your gender, age, and all-out time to see your fitness tier, pace, age-graded score, Daniels VDOT, and predicted race times.",
       "genderLabel": "Gender",
@@ -18824,6 +18826,7 @@
       "tierLabel": "Fitness tier",
       "tierProgression": "{current} → {next}",
       "nextTierGap": "{gap} away from {next} ({target})",
+      "nextTierPaceNote": " — target pace {paceKm}/km ({paceMi}/mi)",
       "eliteStatus": "At or faster than the Elite standard ({target}) for your age group.",
       "paceLabel": "Average pace",
       "pacePerKm": "{pace}/km",
@@ -19017,6 +19020,10 @@
           "title": "Related Running Tools & Guides",
           "items": [
             {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
+            },
+            {
               "href": "/vdot-calculator",
               "label": "VDOT Calculator — Convert 1-Mile Time to Training Paces"
             },
@@ -19050,6 +19057,244 @@
             "Calculate equivalent Daniels-Gilbert VDOT score from a 1-mile time",
             "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel",
             "Browse full SSR Male and Female 1-mile time tables from age 15 to 70+"
+          ]
+        }
+      },
+      "5k": {
+        "metadata": {
+          "title": "Average 5K Time by Age & Gender — What Is a Good 5K Time?",
+          "description": "How long does it take to run a 5K? Check average, good, and fast 5K times by age & gender (Beginner to Elite), plus instant percentile, pace & VDOT calculator.",
+          "ogAlt": "Average 5K running time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "average 5k time",
+            "how long does it take to run a 5k",
+            "how long to run 5k",
+            "good 5k time",
+            "fast 5k time",
+            "average 5k time by age and gender",
+            "5k running standards",
+            "average 5k time for men",
+            "average 5k time for women"
+          ]
+        },
+        "breadcrumbCurrent": "Average 5K Time",
+        "calculator": {
+          "heading": "Check your 5K time standard",
+          "timeLabel": "5K time (MM:SS or H:MM:SS)",
+          "timeHint": "Format: MM:SS or H:MM:SS (for example 25:00).",
+          "timeError": "Enter a valid MM:SS or H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "Open 5K Pace Chart",
+          "ctaTrainingPlan": "Start 5K Training Plan"
+        },
+        "hero": {
+          "h1": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",
+          "subtitle": "See how your 5K finish time compares against both regular-runner benchmarks and general recreational race averages, with live per-km and per-mile pace, age-graded score, Daniels VDOT, and 10K to marathon race predictions.",
+          "quickAnswerTitle": "Quick answer — two ways to read the average 5K time",
+          "quickAnswerItems": [
+            {
+              "label": "Regular runners (Men 20–39)",
+              "value": "22:41",
+              "detail": "4:32/km (7:18/mi) intermediate club & structured-training benchmark"
+            },
+            {
+              "label": "Regular runners (Women 20–39)",
+              "value": "27:19",
+              "detail": "5:28/km (8:48/mi) intermediate club & structured-training benchmark"
+            },
+            {
+              "label": "Recreational race average",
+              "value": "30–38 min",
+              "detail": "Mass-participation 5Ks average ~30–35 min (men) and ~35–41 min (women)"
+            }
+          ]
+        },
+        "jump": {
+          "calculator": "5K calculator",
+          "duration": "Walk vs. jog vs. race",
+          "tables": "Age & gender tables",
+          "milestones": "Good & fast milestones",
+          "nextStep": "Pace & training plan",
+          "faq": "FAQ"
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run a 5K? (Walk vs. Jog vs. Race)",
+          "intro": "A 5K is 5 kilometers (3.11 miles). How long it takes depends on whether you are walking for fitness, jogging your first community 5K, or racing after consistent weekly training.",
+          "cards": [
+            {
+              "badge": "Walk a 5K",
+              "range": "45–60 min",
+              "pace": "9:00–12:00/km · 14:30–19:20/mi",
+              "body": "Covers relaxed to brisk walking (3.1–4.1 mph). Ideal for charity 5Ks, active recovery, or building your first consistent movement habit."
+            },
+            {
+              "badge": "Jog / Recreational 5K",
+              "range": "30–40 min",
+              "pace": "6:00–8:00/km · 9:40–12:50/mi",
+              "body": "Matches conversational aerobic jogging and run-walk pacing—where most first-time finishers and mass-participation road 5K participants finish."
+            },
+            {
+              "badge": "Competitive Race 5K",
+              "range": "20–25 min",
+              "pace": "4:00–5:00/km · 6:26–8:03/mi",
+              "body": "Reflects structured 3–5 day/week running with tempo and interval work, spanning the Novice-to-Advanced bands for most adult runners."
+            }
+          ],
+          "dualBenchmarkNote": "Why do published 5K averages disagree? Timing-chip results from mass-participation charity races include walkers and first-timers (averaging 30–38 min), while running-standards databases track trained runners racing for time (22:41 men / 27:19 women)."
+        },
+        "standardsSection": {
+          "h2": "5K Time Standards by Age & Gender",
+          "intro": "Every row below is rendered directly for ages 15 through 70+ using WMA-style age progression from the prime adult (20–35) benchmark. Update your gender and age above to highlight your exact row.",
+          "maleHeading": "Male 5K Times by Age (15–70+)",
+          "maleCaption": "Male 5K running time standards (MM:SS) by age bracket from Beginner to Elite",
+          "femaleHeading": "Female 5K Times by Age (15–70+)",
+          "femaleCaption": "Female 5K running time standards (MM:SS) by age bracket from Beginner to Elite",
+          "tableFootnote": "Standards reflect regular-runner race benchmarks scaled by age factor (1.00 for ages 20–35; progressive adjustment from age 40 onward and age 15 youth baseline). Recreational first-time race finishes typically sit near or slightly above the Beginner column.",
+          "chartHeading": "Printable 5K Time Standards Chart (15–70+)",
+          "chartAlt": "Average 5K run time chart by age and gender from beginner to elite",
+          "chartCaption": "Side-by-side Male and Female 5K standards (Beginner to Elite) across ages 15–70+.",
+          "chartDownload": "Download Chart PNG"
+        },
+        "milestonesSection": {
+          "h2": "What Is Considered a Good or Fast 5K Time? (Sub-30, Sub-25, Sub-20)",
+          "intro": "For most adult recreational runners, finishing under 30 minutes is a strong first benchmark, breaking 25 minutes puts you solidly into intermediate fitness, and going sub-20 is widely considered fast. Here are the exact even-split paces required for the five biggest 5K milestones.",
+          "tableCaption": "5K milestone finish times with required min/km pace, min/mile pace, equivalent VDOT, and runner level",
+          "colMilestone": "5K Milestone",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mi)",
+          "colVdot": "VDOT",
+          "colLevel": "What It Represents",
+          "colSplits": "Splits",
+          "splitsLinkLabel": "View splits",
+          "rows": {
+            "sub30": {
+              "label": "Sub-30:00",
+              "level": "Strong beginner milestone; faster than the general mass-race average."
+            },
+            "sub25": {
+              "label": "Sub-25:00",
+              "level": "Solid fitness goal; Novice-to-Intermediate for men, Intermediate-to-Advanced for women."
+            },
+            "sub22": {
+              "label": "Sub-22:00",
+              "level": "Consistent club-level runner; beats the adult male Intermediate standard (22:41)."
+            },
+            "sub20": {
+              "label": "Sub-20:00",
+              "level": "Fast recreational benchmark; right near Advanced (19:46) for adult men and faster than Elite (20:42) for adult women."
+            },
+            "sub18": {
+              "label": "Sub-18:00",
+              "level": "High-performance regional/club standard; approaches Elite for men and surpasses Elite for women."
+            }
+          },
+          "paceChartPrompt": "Need kilometer-by-kilometer or mile-by-mile splits and a printable wristband for your goal?",
+          "paceChartLink": "Open the 5K Pace Chart"
+        },
+        "nextStepSection": {
+          "h2": "Next Step: Target Pace & 5K Training Plan",
+          "intro": "Once you know your current tier and next-level gap, turn that target into even race splits and a realistic weekly schedule instead of running every workout at race pace.",
+          "cards": [
+            {
+              "badge": "Step 1 · Race Splits",
+              "title": "Lock in your target 5K splits",
+              "body": "Check exact 1K–4K and Mile 1–3 splits for sub-30, sub-25, sub-22, or sub-20 goals and print a free race-day pace band.",
+              "href": "/pace-charts/5k",
+              "cta": "Explore the 5K Pace Chart"
+            },
+            {
+              "badge": "Step 2 · 8-Week Schedule",
+              "title": "Build toward your next 5K tier",
+              "body": "Follow a balanced 8-week schedule combining easy aerobic runs, threshold intervals, and smart recovery weeks to drop minutes safely.",
+              "href": "/5k-training-plan",
+              "cta": "Follow the 8-Week 5K Training Plan"
+            },
+            {
+              "badge": "First-Time 5K",
+              "title": "Start from walking to continuous 5K",
+              "body": "If you are aiming for your first nonstop 5K or working toward sub-35 / sub-30, use a gradual run-walk progression.",
+              "href": "/couch-to-5k-training-plan",
+              "cta": "Start the Couch to 5K Plan"
+            },
+            {
+              "badge": "Training Zones",
+              "title": "Convert your 5K into daily training paces",
+              "body": "Plug your recent 5K result into the Daniels-Gilbert model to get personalized Easy, Marathon, Threshold, Interval, and Repetition paces.",
+              "href": "/vdot-calculator",
+              "cta": "Calculate VDOT Training Paces"
+            }
+          ]
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is the average 5K time for men and women?",
+              "answer": "Among regular runners, the intermediate adult (ages 20–39) 5K standard is 22:41 for men (4:32/km) and 27:19 for women (5:28/km). Across broader mass-participation road 5Ks that include casual joggers and first-timers, average finish times are roughly 30–35 minutes for men and 35–41 minutes for women."
+            },
+            {
+              "question": "How long does it take to run or walk a 5K?",
+              "answer": "Walking a 5K typically takes 45 to 60 minutes (9:00–12:00/km). Jogging a 5K at a comfortable conversational pace takes most beginners 30 to 40 minutes, while trained runners racing a 5K generally finish in 20 to 25 minutes."
+            },
+            {
+              "question": "What is a good 5K time for a beginner?",
+              "answer": "Finishing a 5K nonstop in 30 to 35 minutes for men or 35 to 40 minutes for women is a strong beginner benchmark. Breaking 30 minutes (6:00/km or 9:39/mi) is one of the most popular first time milestones for new runners."
+            },
+            {
+              "question": "Is a 25-minute or sub-20-minute 5K considered fast?",
+              "answer": "A 25:00 5K (5:00/km or 8:03/mi, VDOT 38.3) is a solid fit benchmark—Novice-to-Intermediate for adult men and Intermediate-to-Advanced for adult women. Breaking 20:00 (4:00/km or 6:26/mi, VDOT 49.8) is genuinely fast: right at the doorstep of Advanced (19:46) for men and faster than the Elite standard (20:42) for women."
+            },
+            {
+              "question": "How much does age slow down your 5K time?",
+              "answer": "Peak 5K speed usually holds through ages 20–35 and then shifts gradually by roughly 0.5% to 1% per year after 35 due to natural changes in VO2max and muscular power. Using age-graded standards, a 55-year-old man running 25:52 achieves the same Intermediate tier as a 30-year-old man running 22:41."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related 5K Tools, Pace Charts & Training Plans",
+          "items": [
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender — 10K Standards"
+            },
+            {
+              "href": "/pace-charts/5k",
+              "label": "5K Pace Chart — Splits by Mile & Kilometer"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Free Beginner & Race Schedule"
+            },
+            {
+              "href": "/couch-to-5k-training-plan",
+              "label": "Couch to 5K Training Plan — Run-Walk Progression"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 5K Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Predict 10K, Half & Marathon from 5K"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Pace, Splits & Unit Converter"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "5K Running Time Standards Calculator",
+          "featureList": [
+            "Compare 5K finish time by age and gender from Beginner to Elite",
+            "Calculate instant per-km and per-mile pace and next-tier target pace",
+            "Compute WMA-style age-graded percentage and peer percentile",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a 5K finish time",
+            "Project 10K, half marathon, and marathon times with Riegel's formula",
+            "Browse full SSR Male and Female 5K standards tables for ages 15 to 70+"
           ]
         }
       },
@@ -19244,6 +19489,10 @@
             {
               "href": "/10k-training-plan",
               "label": "10K Training Plan — Structured Weekly Workouts"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)"
             },
             {
               "href": "/running-times/1-mile",

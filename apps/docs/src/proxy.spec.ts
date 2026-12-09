@@ -161,6 +161,22 @@ describe("locale proxy", () => {
     }
   });
 
+  it("serves /running-times/5k in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["de", "zh", "ja"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/running-times/5k", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/running-times/5k",
+      );
+    }
+  });
+
   it("serves /running-times/10k in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
     for (const locale of ["de", "zh", "ja"]) {
       const response = proxy(

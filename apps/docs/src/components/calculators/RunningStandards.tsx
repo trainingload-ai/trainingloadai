@@ -340,13 +340,25 @@ export function RunningStandards({
                     {evaluation.nextTier &&
                     evaluation.secondsToNextTier != null &&
                     evaluation.nextTierTargetSeconds != null
-                      ? tCommon("nextTierGap", {
+                      ? `${tCommon("nextTierGap", {
                           gap: formatDurationClock(evaluation.secondsToNextTier),
                           next: tCommon(`tiers.${evaluation.nextTier}`),
                           target: formatDurationClock(
                             evaluation.nextTierTargetSeconds,
                           ),
-                        })
+                        })}${
+                          evaluation.nextTierPaceSecPerKm != null &&
+                          evaluation.nextTierPaceSecPerMile != null
+                            ? tCommon("nextTierPaceNote", {
+                                paceKm: formatDurationClock(
+                                  evaluation.nextTierPaceSecPerKm,
+                                ),
+                                paceMi: formatDurationClock(
+                                  evaluation.nextTierPaceSecPerMile,
+                                ),
+                              })
+                            : ""
+                        }`
                       : tCommon("eliteStatus", {
                           target: formatDurationClock(
                             evaluation.benchmarks.elite,
@@ -465,6 +477,7 @@ export function RunningStandards({
                   href={evaluation.vdotHref}
                   className={buttonVariants({ size: "default" })}
                   data-slot="button"
+                  data-testid="cta-vdot"
                   eventName="related_tool_clicked"
                   eventProperties={{
                     tool_id: toolId,
@@ -480,6 +493,7 @@ export function RunningStandards({
                   href={evaluation.racePredictorHref}
                   className={buttonVariants({ variant: "outline", size: "default" })}
                   data-slot="button"
+                  data-testid="cta-predictor"
                   eventName="related_tool_clicked"
                   eventProperties={{
                     tool_id: toolId,
@@ -499,6 +513,7 @@ export function RunningStandards({
                       size: "default",
                     })}
                     data-slot="button"
+                    data-testid="cta-pace-chart"
                     eventName="related_tool_clicked"
                     eventProperties={{
                       tool_id: toolId,
@@ -508,6 +523,27 @@ export function RunningStandards({
                     }}
                   >
                     {tDistance("calculator.ctaPaceChart")}
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </TrackedLink>
+                ) : null}
+                {evaluation.trainingPlanHref ? (
+                  <TrackedLink
+                    href={evaluation.trainingPlanHref}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "default",
+                    })}
+                    data-slot="button"
+                    data-testid="cta-training-plan"
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      tool_id: toolId,
+                      href: evaluation.trainingPlanHref,
+                      location: "running_standards_result",
+                      label: tDistance("calculator.ctaTrainingPlan"),
+                    }}
+                  >
+                    {tDistance("calculator.ctaTrainingPlan")}
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </TrackedLink>
                 ) : null}

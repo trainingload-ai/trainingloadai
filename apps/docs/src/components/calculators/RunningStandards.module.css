@@ -642,6 +642,37 @@
   font-weight: 600;
 }
 
+.durationGrid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.durationCard {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  padding: 1.15rem 1.25rem;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--tl-radius-surface);
+}
+
+.durationRange {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.35rem, 2.3vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.durationPace {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
 .tipsGrid {
   display: grid;
   gap: 1rem;
@@ -735,6 +766,7 @@
 @media (max-width: 900px) {
   .quickAnswerGrid,
   .inputGrid,
+  .durationGrid,
   .tipsGrid {
     grid-template-columns: 1fr;
   }

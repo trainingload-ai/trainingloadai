@@ -221,6 +221,18 @@ describe("sitemap", () => {
       "x-default",
     ]);
 
+    const fiveKEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/running-times/5k",
+    );
+    expect(fiveKEntry).toBeDefined();
+    expect(Object.keys(fiveKEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/5k")),
+    ).toBe(false);
+
     const tenKEntry = entries.find(
       (entry) => entry.url === "https://www.trainingload.ai/running-times/10k",
     );

@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   AGE_FACTOR_ANCHORS,
   TABLE_AGES,
+  buildMilestonePaceRows,
+  buildPaceChartHrefForStandard,
   buildRacePredictorHrefForStandard,
   buildStandardsTableRows,
+  buildTrainingPlanHrefForStandard,
   buildVdotHrefForStandard,
   evaluateRunningStandard,
   formatDurationClock,
@@ -363,5 +366,108 @@ describe("running-standards math engine", () => {
         timeSeconds: 12000,
       }),
     ).toBeNull();
+  });
+
+  it("evaluates the default Male / Age 30 / 25:00 5K profile with pace, VDOT, Riegel predictions, and parameterized CTAs", () => {
+    const result = evaluateRunningStandard({
+      distanceId: "5k",
+      gender: "male",
+      age: 30,
+      timeSeconds: 1500,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.tier).toBe("novice");
+    expect(result!.nextTier).toBe("intermediate");
+    expect(result!.nextTierTargetSeconds).toBe(1361);
+    expect(result!.secondsToNextTier).toBe(139);
+    expect(formatDurationClock(result!.paceSecPerKm)).toBe("5:00");
+    expect(formatDurationClock(result!.paceSecPerMile)).toBe("8:03");
+    expect(formatDurationClock(result!.nextTierPaceSecPerKm!)).toBe("4:32");
+    expect(formatDurationClock(result!.nextTierPaceSecPerMile!)).toBe("7:18");
+    expect(result!.ageFactor).toBe(1);
+    expect(result!.ageGradedPercent).toBe(50.4);
+    expect(result!.vdot).toBe(38.3);
+    expect(result!.highlightedTableAge).toBe(30);
+
+    const byKey = Object.fromEntries(
+      result!.riegelPredictions.map((row) => [
+        row.key,
+        formatDurationClock(row.timeSeconds),
+      ]),
+    );
+    expect(byKey).toEqual({
+      "10k": "52:07",
+      half: "1:55:00",
+      marathon: "3:59:47",
+    });
+    expect(result!.riegelPredictions.map((row) => row.key)).not.toContain("5k");
+
+    expect(runningStandardsToolId("5k")).toBe("running_standards_5k");
+    expect(result!.vdotHref).toBe("/vdot-calculator?d=5000&t=1500&unit=km");
+    expect(result!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=5k&unit=km&m=25&s=0",
+    );
+    expect(result!.paceChartHref).toBe("/pace-charts/5k?target=1361");
+    expect(result!.trainingPlanHref).toBe(
+      "/5k-training-plan?source=running-times-5k&tier=novice&target=1361",
+    );
+    expect(buildPaceChartHrefForStandard("1-mile", 398)).toBeNull();
+    expect(buildTrainingPlanHrefForStandard("1-mile", "novice", 398)).toBeNull();
+  });
+
+  it("matches adult 20-39 baseline 5K standards for male and female and scales across ages", () => {
+    const male30 = getAgeTierBenchmarks("5k", "male", 30);
+    expect({
+      beginner: formatTimeMMSS(male30.beginner),
+      novice: formatTimeMMSS(male30.novice),
+      intermediate: formatTimeMMSS(male30.intermediate),
+      advanced: formatTimeMMSS(male30.advanced),
+      elite: formatTimeMMSS(male30.elite),
+    }).toEqual({
+      beginner: "30:38",
+      novice: "26:18",
+      intermediate: "22:41",
+      advanced: "19:46",
+      elite: "17:30",
+    });
+
+    const female30 = getAgeTierBenchmarks("5k", "female", 30);
+    expect({
+      beginner: formatTimeMMSS(female30.beginner),
+      novice: formatTimeMMSS(female30.novice),
+      intermediate: formatTimeMMSS(female30.intermediate),
+      advanced: formatTimeMMSS(female30.advanced),
+      elite: formatTimeMMSS(female30.elite),
+    }).toEqual({
+      beginner: "37:03",
+      novice: "31:48",
+      intermediate: "27:19",
+      advanced: "23:38",
+      elite: "20:42",
+    });
+
+    const male55 = getAgeTierBenchmarks("5k", "male", 55);
+    expect(formatTimeMMSS(male55.intermediate)).toBe("25:52");
+    expect(buildStandardsTableRows("5k", "male")).toHaveLength(12);
+    expect(buildStandardsTableRows("5k", "female")).toHaveLength(12);
+  });
+
+  it("computes 5K milestone pace rows accurately for Sub-30 through Sub-18", () => {
+    const rows = buildMilestonePaceRows("5k");
+    expect(
+      rows.map((row) => ({
+        id: row.id,
+        paceKm: formatDurationClock(row.paceSecPerKm),
+        paceMi: formatDurationClock(row.paceSecPerMile),
+        vdot: row.vdot,
+      })),
+    ).toEqual([
+      { id: "sub30", paceKm: "6:00", paceMi: "9:39", vdot: 30.8 },
+      { id: "sub25", paceKm: "5:00", paceMi: "8:03", vdot: 38.3 },
+      { id: "sub22", paceKm: "4:24", paceMi: "7:05", vdot: 44.5 },
+      { id: "sub20", paceKm: "4:00", paceMi: "6:26", vdot: 49.8 },
+      { id: "sub18", paceKm: "3:36", paceMi: "5:48", vdot: 56.3 },
+    ]);
   });
 });

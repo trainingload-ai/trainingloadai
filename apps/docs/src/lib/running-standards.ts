@@ -18,6 +18,7 @@ import {
   type RunningStandardsDistanceConfig,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
+  type RunningStandardsMilestone,
   type RunningStandardsPaceUnit,
   type RunningStandardsPredictorPreset,
   type RunningStandardsTier,
@@ -45,6 +46,7 @@ export {
   type RunningStandardsDistanceConfig,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
+  type RunningStandardsMilestone,
   type RunningStandardsPaceUnit,
   type RunningStandardsPredictorPreset,
   type RunningStandardsTier,
@@ -333,6 +335,48 @@ export function buildRacePredictorHrefForStandard(
   return `/race-time-predictor?mode=race&race=${config.racePredictorPreset}&unit=${config.defaultPaceUnit}${hourPart}&m=${minutes}&s=${seconds}`;
 }
 
+export function buildPaceChartHrefForStandard(
+  distanceId: RunningStandardsDistanceId,
+  targetSeconds: number,
+): string | null {
+  const config = getDistanceConfig(distanceId);
+  if (!config.paceChartHref) return null;
+  if (!config.parameterizePaceChartHref) return config.paceChartHref;
+  return `${config.paceChartHref}?target=${Math.round(targetSeconds)}`;
+}
+
+export function buildTrainingPlanHrefForStandard(
+  distanceId: RunningStandardsDistanceId,
+  tier: RunningStandardsResultTier,
+  targetSeconds: number,
+): string | null {
+  const config = getDistanceConfig(distanceId);
+  if (!config.trainingPlanHref) return null;
+  return `${config.trainingPlanHref}?source=running-times-${distanceId}&tier=${tier}&target=${Math.round(targetSeconds)}`;
+}
+
+export type MilestonePaceRow = {
+  id: string;
+  timeSeconds: number;
+  paceSecPerKm: number;
+  paceSecPerMile: number;
+  vdot: number | null;
+};
+
+export function buildMilestonePaceRows(
+  distanceId: RunningStandardsDistanceId,
+): MilestonePaceRow[] {
+  const config = getDistanceConfig(distanceId);
+  if (!config.milestones?.length) return [];
+  return config.milestones.map((milestone) => ({
+    id: milestone.id,
+    timeSeconds: milestone.timeSeconds,
+    paceSecPerKm: Math.round(milestone.timeSeconds / config.distanceKm),
+    paceSecPerMile: Math.round(milestone.timeSeconds / config.distanceMiles),
+    vdot: vdotFromRace(config.distanceMeters, milestone.timeSeconds),
+  }));
+}
+
 export type RunningStandardEvaluation = {
   distanceId: RunningStandardsDistanceId;
   gender: RunningStandardsGender;
@@ -345,6 +389,8 @@ export type RunningStandardEvaluation = {
   tier: RunningStandardsResultTier;
   nextTier: RunningStandardsTier | null;
   nextTierTargetSeconds: number | null;
+  nextTierPaceSecPerKm: number | null;
+  nextTierPaceSecPerMile: number | null;
   secondsToNextTier: number | null;
   ageGradedPercent: number;
   percentile: number;
@@ -353,6 +399,7 @@ export type RunningStandardEvaluation = {
   riegelPredictions: RiegelPredictionRow[];
   highlightedTableAge: TableAge;
   paceChartHref: string | null;
+  trainingPlanHref: string | null;
   vdotHref: string;
   racePredictorHref: string;
 };
@@ -378,6 +425,14 @@ export function evaluateRunningStandard(input: {
   const ageFactor = getAgeFactor(safeAge);
   const benchmarks = getAgeTierBenchmarks(distanceId, gender, safeAge);
   const classification = classifyTier(timeSeconds, benchmarks);
+  const nextTierPaceSecPerKm =
+    classification.nextTierTargetSeconds != null
+      ? Math.round(classification.nextTierTargetSeconds / config.distanceKm)
+      : null;
+  const nextTierPaceSecPerMile =
+    classification.nextTierTargetSeconds != null
+      ? Math.round(classification.nextTierTargetSeconds / config.distanceMiles)
+      : null;
   const ageGradedPercent = computeAgeGradedPercent(
     distanceId,
     gender,
@@ -391,6 +446,8 @@ export function evaluateRunningStandard(input: {
     config.distanceMeters,
     timeSeconds,
   );
+  const ctaTargetSeconds =
+    classification.nextTierTargetSeconds ?? Math.round(timeSeconds);
 
   return {
     distanceId,
@@ -402,13 +459,20 @@ export function evaluateRunningStandard(input: {
     ageFactor,
     benchmarks,
     ...classification,
+    nextTierPaceSecPerKm,
+    nextTierPaceSecPerMile,
     ageGradedPercent,
     percentile,
     topPercent,
     vdot,
     riegelPredictions,
     highlightedTableAge: nearestTableAge(safeAge),
-    paceChartHref: config.paceChartHref ?? null,
+    paceChartHref: buildPaceChartHrefForStandard(distanceId, ctaTargetSeconds),
+    trainingPlanHref: buildTrainingPlanHrefForStandard(
+      distanceId,
+      classification.tier,
+      ctaTargetSeconds,
+    ),
     vdotHref: buildVdotHrefForStandard(distanceId, timeSeconds),
     racePredictorHref: buildRacePredictorHrefForStandard(
       distanceId,

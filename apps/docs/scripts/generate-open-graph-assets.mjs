@@ -205,6 +205,17 @@ const assets = {
     preview: "pace",
     tabs: ["STANDARDS", "VDOT", "5K PRED"],
   },
+  "running-times-5k": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average 5K Time", "By Age & Gender"],
+    description: "Good & fast 5K standards, pace & VDOT",
+    screenTitle: "5K standards · Beginner to Elite",
+    metric: "22:41",
+    unit: "AVG 5K",
+    detail: "Men 22:41 · Women 27:19 · Ages 15–70+",
+    preview: "pace",
+    tabs: ["STANDARDS", "PACE", "VDOT"],
+  },
   "running-times-10k": {
     kicker: "RUNNING STANDARDS",
     title: ["Average 10K Time", "By Age & Gender"],
