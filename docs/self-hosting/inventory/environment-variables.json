@@ -6339,7 +6339,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1081
+          "line": 1098
         }
       ]
     },

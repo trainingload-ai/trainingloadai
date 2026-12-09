@@ -47,7 +47,7 @@ import {
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
 import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
 import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, GoneException } from '@nestjs/common';
 
 @Controller('plans')
 @UseGuards(OAuthHybridAuthGuard)
@@ -367,10 +367,12 @@ export class PlanController {
 
   @Post()
   async createPlan(
-    @CurrentUserId() userId: string,
-    @Body() dto?: CreatePlanDto,
+    @CurrentUserId() _userId: string,
+    @Body() _dto?: CreatePlanDto,
   ) {
-    return this.planService.createPlan(userId, dto!);
+    throw new GoneException(
+      'Single primary plan mode is active; creating additional draft plans is retired.',
+    );
   }
 
   @Post(':planId/workouts')
@@ -410,80 +412,79 @@ export class PlanController {
 
   @Post(':planId/official-start')
   async startOfficialDraft(
-    @Param('planId') planId: string,
-    @CurrentUserId() userId: string,
-    @Body() dto: StartOfficialPlanDraftDto,
+    @Param('planId') _planId: string,
+    @CurrentUserId() _userId: string,
+    @Body() _dto: StartOfficialPlanDraftDto,
   ) {
-    return this.starts.startOfficialDraft(
-      userId,
-      planId,
-      dto.startDate,
-      dto.revision,
+    throw new GoneException(
+      'Single primary plan mode is active; draft plan activation is retired.',
     );
   }
 
   @Patch(':planId/official-start')
   async saveOfficialStartDate(
-    @Param('planId') planId: string,
-    @CurrentUserId() userId: string,
-    @Body() dto: StartOfficialPlanDraftDto,
+    @Param('planId') _planId: string,
+    @CurrentUserId() _userId: string,
+    @Body() _dto: StartOfficialPlanDraftDto,
   ) {
-    return this.starts.saveOfficialStartDate(
-      userId,
-      planId,
-      dto.startDate,
-      dto.revision,
+    throw new GoneException(
+      'Single primary plan mode is active; draft plan scheduling is retired.',
     );
   }
 
   @Post(':planId/start-conversation')
   async startConversation(
-    @Param('planId') planId: string,
-    @CurrentUserId() userId: string,
-    @Body() dto?: ActivatePlanDto,
+    @Param('planId') _planId: string,
+    @CurrentUserId() _userId: string,
+    @Body() _dto?: ActivatePlanDto,
   ) {
-    return this.starts.conversation(userId, planId, dto?.startDate);
+    throw new GoneException(
+      'Single primary plan mode is active; draft start conversations are retired.',
+    );
   }
 
   @Post(':planId/activate')
   async activatePlan(
-    @Param('planId') planId: string,
-    @CurrentUserId() userId: string,
-    @Body() dto?: ActivatePlanDto,
+    @Param('planId') _planId: string,
+    @CurrentUserId() _userId: string,
+    @Body() _dto?: ActivatePlanDto,
   ) {
-    return this.planService.activatePlan(userId, planId, dto?.startDate);
+    throw new GoneException(
+      'Single primary plan mode is active; multi-plan activation is retired.',
+    );
   }
 
   @Post(':planId/pause')
   async pausePlan(
-    @Param('planId') planId: string,
-    @CurrentUserId() userId: string,
-    @Body() dto?: PauseOrCancelPlanDto,
+    @Param('planId') _planId: string,
+    @CurrentUserId() _userId: string,
+    @Body() _dto?: PauseOrCancelPlanDto,
   ) {
-    return this.planService.pausePlan(userId, planId, dto?.reason);
+    throw new GoneException(
+      'Single primary plan mode is active; pausing plans is retired.',
+    );
   }
 
   @Post(':planId/complete')
   async completePlan(
-    @Param('planId') planId: string,
-    @CurrentUserId() userId: string,
-    @Body() dto?: CompletePlanDto,
+    @Param('planId') _planId: string,
+    @CurrentUserId() _userId: string,
+    @Body() _dto?: CompletePlanDto,
   ) {
-    return this.planService.completePlan(
-      userId,
-      planId,
-      dto?.completedAt,
-      dto?.reason,
+    throw new GoneException(
+      'Single primary plan mode is active; completing plans is retired.',
     );
   }
 
   @Post(':planId/cancel')
   async cancelPlan(
-    @Param('planId') planId: string,
-    @CurrentUserId() userId: string,
-    @Body() dto?: PauseOrCancelPlanDto,
+    @Param('planId') _planId: string,
+    @CurrentUserId() _userId: string,
+    @Body() _dto?: PauseOrCancelPlanDto,
   ) {
-    return this.planService.cancelPlan(userId, planId, dto?.reason);
+    throw new GoneException(
+      'Single primary plan mode is active; cancelling plans is retired.',
+    );
   }
 
   @Delete(':planId')

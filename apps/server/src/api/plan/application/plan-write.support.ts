@@ -10,6 +10,7 @@ import {
 } from '@/prisma/prisma-transaction-errors';
 import {
   ConflictException,
+  GoneException,
   Injectable,
   Logger,
   NotFoundException,
@@ -740,47 +741,24 @@ export class PlanWriteSupport {
     );
   }
 
-  private normalizeIndependentDraftWorkout(
-    workout: CreateScheduledWorkoutDto,
-    today: string,
-  ) {
-    if (!isCalendarDate(workout.scheduledDate) || workout.scheduledDate < today)
-      throw new UnprocessableEntityException(
-        'Choose a current or future workout date',
-      );
-    this.assertWorkoutDefinitionPresent(workout);
-    const definition = this.resolveWorkoutDefinitionInput(workout);
-    const sportType = normalizeSportFamily(
-      workout.sportType,
-      workout.sportDefinitionCode,
-      definition.kind,
-    );
-    return {
-      scheduledDate: workout.scheduledDate,
-      sportType,
-      sportDefinitionCode: normalizeSportDefinitionCode(
-        sportType,
-        workout.sportDefinitionCode,
-      ),
-      name: workout.name ?? null,
-      notes: workout.notes ?? null,
-      text: definition.text,
-      definition: {
-        kind: definition.kind,
-        version: 1 as const,
-        source: 'STRUCTURE' as const,
-        structure: definition.structure,
-      },
-    };
-  }
-
   private independentWorkoutDraftView(
     draft: IndependentWorkoutDraft,
     today: string,
   ) {
-    const workout = draft.workout as unknown as ReturnType<
-      PlanWriteSupport['normalizeIndependentDraftWorkout']
-    >;
+    const workout = draft.workout as unknown as {
+      scheduledDate: string;
+      sportType: SportType;
+      sportDefinitionCode: string | null;
+      name: string | null;
+      notes: string | null;
+      text: string;
+      definition: {
+        kind: WorkoutStructure['kind'];
+        version: 1;
+        source: 'STRUCTURE';
+        structure: WorkoutStructure;
+      };
+    };
     const state = draft.workoutId
       ? 'APPLIED'
       : draft.discardedAt
@@ -797,40 +775,6 @@ export class PlanWriteSupport {
       state,
       calendarWorkout: { ...calendarWorkoutPreview(`independent-draft:${draft.id}`, workout, definition, null, draft.revision), calendarTodayYmd: today },
     };
-  }
-
-  async createIndependentWorkoutDraft(
-    userId: string,
-    sid: string,
-    originMessageId: string,
-    workout: CreateScheduledWorkoutDto,
-  ) {
-    return this.prisma.$transaction(async (tx) => {
-      await acquireHashtextAdvisoryXactLock(tx, userId);
-      const origin = await tx.aiCoachMessage.findFirst({
-        where: { userId, sessionId: sid, id: originMessageId, role: 'USER' },
-        select: { id: true },
-      });
-      if (!origin)
-        throw new NotFoundException('Conversation message not found');
-      const today = await this.independentWorkoutToday(userId, tx);
-      const prior = await tx.independentWorkoutDraft.findUnique({
-        where: { userId_sid_originMessageId: { userId, sid, originMessageId } },
-      });
-      if (prior) return this.independentWorkoutDraftView(prior, today);
-      const draft = await tx.independentWorkoutDraft.create({
-        data: {
-          userId,
-          sid,
-          originMessageId,
-          workout: this.normalizeIndependentDraftWorkout(
-            workout,
-            today,
-          ) as Prisma.InputJsonValue,
-        },
-      });
-      return this.independentWorkoutDraftView(draft, today);
-    });
   }
 
   async getIndependentWorkoutDraft(userId: string, id: string) {
@@ -854,15 +798,24 @@ export class PlanWriteSupport {
       .filter((draft) => draft.state === 'READY');
   }
 
+  /**
+   * Independent workout drafts are retired under single primary plan mode.
+   * Only DISCARD remains allowed so historical DB rows can be dismissed safely.
+   */
   async transitionIndependentWorkoutDraft(
     userId: string,
     id: string,
     input: TransitionIndependentWorkoutDraftDto,
-    validateCalendarContext?: (
+    _validateCalendarContext?: (
       draft: ReturnType<PlanWriteSupport['independentWorkoutDraftView']>,
       tx: import('../persistence/plan-db').PlanDb,
     ) => Promise<void>,
   ) {
+    if (input.action !== 'DISCARD') {
+      throw new GoneException(
+        'Independent workout drafts are retired; use the primary plan calendar working draft.',
+      );
+    }
     const result = await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
       const draft = await tx.independentWorkoutDraft.findFirst({
@@ -873,56 +826,25 @@ export class PlanWriteSupport {
       const view = this.independentWorkoutDraftView(draft, today);
       if (
         draft.revision === input.expectedRevision + 1 &&
-        ((input.action === 'CONFIRM' && view.state === 'APPLIED') ||
-          (input.action === 'DISCARD' && view.state === 'DISCARDED'))
+        view.state === 'DISCARDED'
       ) {
-        return { view, createdId: null };
+        return { view };
       }
       if (draft.revision !== input.expectedRevision)
         throw new ConflictException('Draft version changed');
-      if (
-        view.state !== 'READY' &&
-        !(view.state === 'EXPIRED' && input.action === 'DISCARD')
-      )
+      if (view.state !== 'READY' && view.state !== 'EXPIRED')
         throw new ConflictException('Draft is no longer available');
-      const data: Prisma.IndependentWorkoutDraftUpdateInput = {
-        revision: { increment: 1 },
-      };
-      let createdId: string | null = null;
-      if (input.action === 'SAVE') {
-        if (!input.workout)
-          throw new UnprocessableEntityException(
-            'Enter a workout to save the draft',
-          );
-        data.workout = this.normalizeIndependentDraftWorkout(
-          input.workout,
-          today,
-        ) as Prisma.InputJsonValue;
-      } else if (input.action === 'CONFIRM') {
-        await validateCalendarContext?.(view, tx);
-        const { workout } = await this.createIndependentWorkoutInTransaction(
-          userId,
-          view.workout,
-          tx,
-        );
-        if (!workout) throw new Error('Confirmed workout was not persisted');
-        data.workoutId = createdId = workout.id;
-      } else {
-        data.discardedAt = new Date();
-      }
       const updated = await tx.independentWorkoutDraft.update({
         where: { id },
-        data,
+        data: {
+          revision: { increment: 1 },
+          discardedAt: new Date(),
+        },
       });
       return {
         view: this.independentWorkoutDraftView(updated, today),
-        createdId,
       };
     });
-    if (result.createdId)
-      await this.emitWorkoutsChanged(userId, 'independent_create', [
-        result.createdId,
-      ]);
     return result.view;
   }
 
@@ -1172,15 +1094,10 @@ export class PlanWriteSupport {
     const result = await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
       const plan = await this.assertPlanOwnership(userId, planId, tx);
-      if (
-        plan.status !== 'ACTIVE' &&
-        plan.status !== 'PAUSED' &&
-        plan.status !== 'SCHEDULED'
-      ) {
+      if (plan.status !== 'ACTIVE' && plan.status !== 'PAUSED') {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
-          message:
-            'Workout can only be added to active, paused, or scheduled plans',
+          message: 'Workout can only be added to active or paused plans',
         });
       }
       if (!plan.startDate) {

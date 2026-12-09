@@ -142,14 +142,6 @@ export class PlanService {
     return this.workoutCommands.createIndependentWorkout(...args);
   }
 
-  createIndependentWorkoutDraft(
-    ...args: Parameters<
-      PlanWorkoutCommandService['createIndependentWorkoutDraft']
-    >
-  ) {
-    return this.workoutCommands.createIndependentWorkoutDraft(...args);
-  }
-
   getIndependentWorkoutDraft(
     ...args: Parameters<PlanWorkoutCommandService['getIndependentWorkoutDraft']>
   ) {

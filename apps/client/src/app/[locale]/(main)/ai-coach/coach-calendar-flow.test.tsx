@@ -21,19 +21,16 @@ import {
 import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
 import { summarizeCalendarWeek } from "../calendar/components/calendar-week-summary";
 import { CoachPendingChangesBar } from "@/components/coach-panel/CoachPendingChangesBar";
-import { CoachCourseReviewContext } from "./coach-course-review-context";
 
 const api = vi.hoisted(() => ({
   read: vi.fn(),
   list: vi.fn(),
   write: vi.fn(),
   invalidate: vi.fn(),
-  review: vi.fn(),
-  confirm: vi.fn(),
-  reject: vi.fn(),
-  independent: vi.fn(),
-  transitionIndependent: vi.fn(),
-  reanalyze: vi.fn(),
+  proposals: vi.fn(),
+  confirmProposals: vi.fn(),
+  discardProposals: vi.fn(),
+  withdrawProposal: vi.fn(),
 }));
 vi.mock("@/api/calendar-working-draft", () => ({
   getCalendarWorkingDraft: api.read,
@@ -43,27 +40,14 @@ vi.mock("@/api/calendar-working-draft", () => ({
 }));
 vi.mock("@/api/ai-coach", () => ({
   COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY: ["coach-pending-entity-proposals"],
-  fetchPendingCourseChanges: async () => (await api.review()).decisions,
-  fetchPendingEntityProposals: vi.fn().mockResolvedValue([]),
-  confirmPendingEntityProposals: vi.fn().mockResolvedValue({ appliedIds: [], failed: [] }),
-  discardPendingEntityProposals: vi.fn().mockResolvedValue({ discardedCount: 0 }),
-  withdrawPendingEntityProposal: vi.fn().mockResolvedValue({ withdrawn: true }),
-  confirmAndApplyCoachDecision: api.confirm,
-  rejectCoachDecision: api.reject,
-}));
-vi.mock("./cards/CoachDecisionCard", () => ({
-  CoachDecisionDraftCard: ({ result }: any) => <div>{result.decisionType}</div>,
-}));
-vi.mock("@/api/plans", () => ({
-  listIndependentWorkoutDrafts: api.independent,
-  fetchIndependentWorkoutDraft: api.transitionIndependent,
-  confirmCalendarAdjustment: vi.fn(),
-}));
-vi.mock("./coach-independent-workout-draft", () => ({
-  DraftWorkoutPreview: ({ workout }: any) => <p>{workout.name}</p>,
+  fetchPendingEntityProposals: api.proposals,
+  confirmPendingEntityProposals: api.confirmProposals,
+  discardPendingEntityProposals: api.discardProposals,
+  withdrawPendingEntityProposal: api.withdrawProposal,
 }));
 vi.mock("@/lib/query-invalidation", () => ({
   invalidateAfterPlanMutation: api.invalidate,
+  invalidateActivityDerivedCaches: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("./coach-assistant-cards", () => ({
   CoachV2AssistantCards: () => null,
@@ -110,8 +94,10 @@ beforeEach(() => {
   api.list.mockImplementation(async () => [
     { id: draft.id, planId: draft.planId },
   ]);
-  api.review.mockResolvedValue({ decisions: [] });
-  api.independent.mockResolvedValue([]);
+  api.proposals.mockResolvedValue([]);
+  api.confirmProposals.mockResolvedValue({ appliedIds: [], failed: [] });
+  api.discardProposals.mockResolvedValue({ discardedCount: 0 });
+  api.withdrawProposal.mockResolvedValue({ withdrawn: true });
   api.write.mockImplementation(async () => ({
     ...draft,
     stage: "APPLIED",
@@ -159,11 +145,7 @@ function mount() {
           <CoachMessageProvider id="answer">
             <COACH_MESSAGE_COMPONENTS.AssistantMessage />
           </CoachMessageProvider>
-          <CoachCourseReviewContext.Provider
-            value={{ reanalyze: api.reanalyze }}
-          >
-            <CoachPendingChangesBar />
-          </CoachCourseReviewContext.Provider>
+          <CoachPendingChangesBar />
         </CoachChatProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -426,121 +408,132 @@ describe("calendar changes delivered in the conversation", () => {
         undefined,
       ),
     );
-    expect(api.confirm).not.toHaveBeenCalled();
+    expect(api.confirmProposals).not.toHaveBeenCalled();
   });
 
-  it("includes single and batch course additions and updates in the same retained container", async () => {
-    api.review.mockResolvedValue({
-      decisions: [
-        {
-          id: "add",
-          decisionType: "PLAN_WORKOUT_ADD",
-          payload: {},
-          branchId: "branch",
-          riskTier: "LOW",
-        },
-        {
-          id: "batch",
-          decisionType: "PLAN_WORKOUT_BATCH_UPDATE",
-          payload: { changes: [{}, {}], presentation: { rows: [] } },
-          branchId: "branch",
-          riskTier: "LOW",
-        },
-      ],
-    });
-    mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "待确认变更 (4)" }),
-    );
-    expect(screen.getByText("PLAN_WORKOUT_ADD")).toBeVisible();
-    expect(screen.getByText("PLAN_WORKOUT_BATCH_UPDATE")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "确认变更" }));
-    await waitFor(() => expect(api.confirm).toHaveBeenCalledTimes(2));
-  });
-  it("restores pending course proposals even when the new conversation has no calendar draft", async () => {
-    api.list.mockResolvedValue([]);
-    api.review.mockResolvedValue({
-      decisions: [
-        {
-          id: "add",
-          decisionType: "PLAN_WORKOUT_ADD",
-          payload: {},
-          branchId: "branch",
-          riskTier: "LOW",
-        },
-      ],
-    });
-    mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "待确认变更 (1)" }),
-    );
-    expect(screen.getByText("PLAN_WORKOUT_ADD")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "确认变更" }));
-    await waitFor(() =>
-      expect(api.confirm).toHaveBeenCalledWith("add", undefined),
-    );
-    expect(api.write).not.toHaveBeenCalled();
-  });
-  it("retains stale proposals and requires reassessment before confirming them", async () => {
-    api.list.mockResolvedValue([]);
-    api.review.mockResolvedValue({
-      decisions: [
-        {
-          id: "stale",
-          planId: "plan",
-          decisionType: "PLAN_WORKOUT_ADD",
-          payload: {},
-          needsRebase: true,
-        },
-      ],
-    });
-    mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "待确认变更 (1)" }),
-    );
-    expect(screen.getByRole("button", { name: "确认变更" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "重新评估" }));
-    await waitFor(() =>
-      expect(api.reanalyze).toHaveBeenCalledWith(
-        expect.objectContaining({ id: "stale" }),
-      ),
-    );
-    expect(api.confirm).not.toHaveBeenCalled();
-    expect(api.reject).not.toHaveBeenCalled();
-  });
-  it("includes independently generated courses in the same confirmation batch without empty boxes", async () => {
-    api.independent.mockResolvedValue([
+  it("groups schedule working drafts and pending entity proposals in the same confirmation batch", async () => {
+    api.proposals.mockResolvedValue([
       {
-        id: "standalone",
-        revision: 3,
-        state: "READY",
-        workout: {
-          name: "独立有氧课",
-          scheduledDate: "2026-12-10",
-          sportType: "RUN",
+        id: "prop-marker-1",
+        category: "dayMarkers",
+        decisionType: "ENTITY_DAY_MARKER_UPDATE",
+        state: "PROPOSED",
+        summary: "标记 2026-12-10 为受伤",
+        payload: {
+          kind: "day_marker_update",
+          dates: ["2026-12-10"],
+          markerType: "INJURED",
+          note: "左膝不适",
         },
+        createdAt: "2026-12-09T10:00:00.000Z",
       },
     ]);
+    api.confirmProposals.mockResolvedValue({
+      appliedIds: ["prop-marker-1"],
+      failed: [],
+    });
     mount();
     fireEvent.click(
       await screen.findByRole("button", { name: "待确认变更 (2)" }),
     );
-    expect(screen.getByText("独立有氧课")).toBeVisible();
-    expect(screen.queryByText("调整说明")).toBeNull();
+    expect(screen.getByText("课表变更 (1)")).toBeVisible();
+    expect(screen.getByText("日历状态 (1)")).toBeVisible();
+    expect(screen.queryByText("—")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "确认变更" }));
+    await waitFor(() =>
+      expect(api.write).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "draft", revision: 5 }),
+        "confirm",
+        undefined,
+        undefined,
+        undefined,
+      ),
+    );
+    await waitFor(() =>
+      expect(api.confirmProposals).toHaveBeenCalledWith(["prop-marker-1"]),
+    );
+  });
+
+  it("restores pending entity proposals even when there is no calendar working draft", async () => {
+    api.list.mockResolvedValue([]);
+    api.proposals.mockResolvedValue([
+      {
+        id: "prop-ftp-1",
+        category: "metrics",
+        decisionType: "ENTITY_FITNESS_METRIC_MUTATION",
+        state: "PROPOSED",
+        summary: "更新骑行 FTP 至 260W",
+        payload: {
+          kind: "fitness_metric_mutation",
+          action: "UPSERT",
+          metricType: "FTP",
+          sportType: "CYCLING",
+          effectiveDate: "2026-12-09",
+          value: 260,
+          previousValue: 240,
+          unit: "W",
+        },
+        createdAt: "2026-12-09T10:00:00.000Z",
+      },
+    ]);
+    api.confirmProposals.mockResolvedValue({
+      appliedIds: ["prop-ftp-1"],
+      failed: [],
+    });
+    mount();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "待确认变更 (1)" }),
+    );
+    expect(screen.getByText(/FTP/)).toBeVisible();
+    expect(screen.getByText(/240.*260/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "确认变更" }));
+    await waitFor(() =>
+      expect(api.confirmProposals).toHaveBeenCalledWith(["prop-ftp-1"]),
+    );
+    expect(api.write).not.toHaveBeenCalled();
+  });
+
+  it("navigates to calendar date when clicking a compact schedule ADD row", async () => {
+    const addKey = "c84c14f5-1098-49bf-afeb-15db12c175b3";
+    draft = {
+      ...draft,
+      edits: [
+        {
+          kind: "ADD",
+          candidateKey: addKey,
+          targetDate: "2026-12-10",
+          workout: {
+            sportType: "RUN",
+            name: "有氧轻松跑",
+            definition: {
+              kind: "ENDURANCE",
+              version: 1,
+              source: "TEXT",
+              text: "work 45m",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        [addKey]: {
+          ...course,
+          id: addKey,
+          name: "有氧轻松跑",
+          scheduledDate: "2026-12-10",
+        },
+      },
+    } as CalendarWorkingDraft;
+    mount();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "待确认变更 (1)" }),
+    );
     expect(screen.queryByText("—")).toBeNull();
     window.history.replaceState(null, "", "/zh/calendar");
     fireEvent.click(
-      screen.getByRole("link", { name: /新增.*独立有氧课.*2026-12-10/ }),
+      screen.getByRole("link", { name: /新增.*有氧轻松跑.*2026-12-10/ }),
     );
     expect(coachWorkspaceBridge.getState().focusDate).toBe("2026-12-10");
-    fireEvent.click(screen.getByRole("button", { name: "确认变更" }));
-    await waitFor(() =>
-      expect(api.transitionIndependent).toHaveBeenCalledWith("standalone", {
-        action: "CONFIRM",
-        expectedRevision: 3,
-        conflictAcknowledgement: undefined,
-      }),
-    );
   });
 
   it("projects a new independent course once without an original placeholder or publishing it", () => {

@@ -17,7 +17,7 @@
 ### 2.1 锚定位置与唯一确认契约
 - **垂直锚定位置**：统一挂载在对话流下方、输入框正上方（`CoachComposer` 内输入区域顶部，类似 Cursor/IDE diff bar），侧栏与 `/ai-coach` 保持一致。
 - **UI 唯一确认入口**：所有需提交前确认的变更（课表、日历状态标记、核心体能指标、赛事、显式 Memory 更新、活动删除）均只能通过点击确认框的「确认变更」按钮提交，不提供纯文本确认提交路径。
-- **数据源收敛**：逐步收敛为单一标准待确认变更模型，淘汰 `IndependentWorkoutDraft` 与历史 `CoachDecision` 的多源拼装。
+- **数据源收敛**：`CoachPendingChangesBar.tsx` 已彻底收敛为仅消费 **`PlanCalendarDraft`（课表变更）+ `CoachPendingEntityProposal`（非日历实体提案，`CoachPendingProposalItems.tsx`）** 两大标准数据源，已移除 `IndependentWorkoutDraft` 与历史 `CoachDecision` 的写路径拼装（历史消息只读展示分别保留于 `coach-independent-workout-draft.tsx` 与 `cards/CoachDecisionCard.tsx`）。
 
 ### 2.2 单一状态头（消除文案重复与按钮死锁）
 折叠/展开控制条**只保留唯一一行状态摘要 + 操作按钮**，严禁在展开列表底部再次渲染 `草稿中已有 N 项变更` 造成上下重复：
@@ -62,19 +62,19 @@
 
 ## 3. 非日历卡片与实体变更的双容器路由 / 抽屉契约
 
-`CoachSidePanelRuntime`（侧栏）与 `CoachReadViewProvider`（`/ai-coach`）必须对以下全部非日历卡片提供对称 Context 实现：
+`CoachSidePanelRuntime`（`apps/client/src/components/coach-panel/CoachSidePanelRuntime.tsx`，提供 `resolveSidePanelEntityHref` / `resolveSidePanelChartHref` / `resolveSidePanelLocalHref` 及对称 Context Providers）与 `CoachReadViewProvider` / `useCoachReadTabs`（`apps/client/src/app/[locale]/(main)/ai-coach/coach-read-workspace.tsx`）对以下全部非日历卡片与实体提案行提供对称实现（共享 `CoachActivityPreviewContext`、`CoachChartPreviewContext`、`CoachLocalPreviewContext`）：
 
 | 卡片 / 变更类别 | 相关组件 | 侧栏（Side Panel）点击行为（页面跳转） | `/ai-coach` 点击行为（侧面详情抽屉） |
 | --- | --- | --- | --- |
-| **活动详情卡 / 活动删除行** | `ActivitySummaryCard`、`ActivityRecentCard`、`ActivityDayViewCard`、`CoachDetailLink(activity_detail)` | 跳转 `/activities/${encodeURIComponent(view.hashId)}`（保留 `section` 参数；不得读取不存在的 `activityId` 兜底回 `/`）。 | `CoachPreviewPanel` 打开 `CoachActivityPreview` 标签页。 |
+| **活动详情卡 / 活动删除行** | `ActivitySummaryCard`、`ActivityRecentCard`、`ActivityDayViewCard`、`CoachDetailLink(activity_detail)`、`ActivityDeleteProposalDrawer` | 跳转 `/activities/${encodeURIComponent(view.hashId)}`（非 `overview` 时保留 `?section=...`；不得读取不存在的 `activityId` 兜底回 `/`）。 | `CoachPreviewPanel` 打开 `CoachActivityPreview` 或 `ActivityDeleteProposalDrawer` 标签页。 |
 | **训练分析与图表卡** | `TrainingVisualizationCard`、`TrainingExplorationCard`、`PmcRangeCard` | 跳转对应分析页（PMC → `/metrics/pmc`，配速 → `/metrics/pace`，功率 → `/metrics/power`，心率 → `/metrics/hr`，综合 → `/analysis`）。 | `CoachPreviewPanel` 打开 `CoachChartPreview` / `LocalPreview` 大图面板。 |
-| **健康数据卡** | `CoachHealthCard` | 跳转 `/health?date=YYYY-MM-DD`。 | `CoachPreviewPanel` 打开健康趋势与基线对比抽屉。 |
-| **体能区间与核心指标** | `ProfileZonesCard`、`ProfileZoneRangesCard`、`FitnessAssessmentCard`、确认框「体能指标」行 | 跳转 `/dashboard/fitness-metric`（或 `/settings`）。 | `CoachPreviewPanel` 打开历史曲线与区间预览抽屉。 |
-| **日历状态标记** | 确认框「日历状态」行 | 跳转/定位 `/calendar` 对应日期并高亮。 | 弹出对应日期审查视图或右侧打开日期上下文抽屉。 |
-| **赛事列表与变更** | `CompetitionEventsCard`、确认框「赛事」行 | 跳转 `/competitions`（定位对应赛事）。 | `CoachPreviewPanel` 打开赛事详情与备赛影响抽屉。 |
-| **Athlete Memory** | 确认框「Memory」行、`CoachMemoryDiffCard` | 跳转 `/account/athlete-memory`。 | `CoachPreviewPanel` 打开 `athlete.md` 实时预览与 Diff 抽屉。 |
-| **二级轻量回执卡** | `MutationAppliedCard`（体重 / 备注 / RPE / 异步 Memory 沉淀） | 展示已应用摘要 + 一键撤销；点击实体链接跳转对应页。 | 展示已应用摘要 + 一键撤销；点击详情在右侧打开对应实体抽屉。 |
-| **仪表盘与主计划概览** | `CoachDetailLink(athlete_overview)` | `athlete_overview` 跳 `/dashboard`；主计划概览统一跳 `/calendar`（或 `/plan`）。 | `CoachPreviewPanel` 打开 `AthleteOverview` 标签页。 |
+| **健康数据卡** | `CoachHealthCard` | 跳转 `/health` 或 `/health?date=YYYY-MM-DD`。 | `CoachPreviewPanel` 打开健康趋势与基线对比抽屉。 |
+| **体能区间与核心指标** | `ProfileZonesCard`、`ProfileZoneRangesCard`、`FitnessAssessmentCard`、`FitnessMetricProposalDrawer`（确认框「体能指标」行） | 跳转 `/dashboard/fitness-metric`。 | `CoachPreviewPanel` 打开 `FitnessMetricProposalDrawer` / 区间预览抽屉。 |
+| **日历状态标记** | `DayMarkerProposalDrawer`（确认框「日历状态」行） | 通过 `coachWorkspaceBridge.setFocusDate(target.date)` 跳转/定位 `/calendar` 对应日期并高亮。 | `CoachPreviewPanel` 打开 `DayMarkerProposalDrawer` 日期上下文抽屉。 |
+| **赛事列表与变更** | `CompetitionEventsCard`、`CompetitionProposalDrawer`（确认框「赛事」行） | 跳转 `/competitions`。 | `CoachPreviewPanel` 打开 `CompetitionProposalDrawer` 赛事详情抽屉。 |
+| **Athlete Memory** | `AthleteMemoryProposalDrawer`（确认框「Memory」行，位于 `CoachPendingProposalItems.tsx`） | 跳转 `/account/athlete-memory`。 | `CoachPreviewPanel` 打开 `AthleteMemoryProposalDrawer` 展示 `athlete.md` Diff 预览。 |
+| **二级轻量回执卡** | `MutationAppliedCard`（体重 / 备注 / RPE / 异步 Memory 沉淀） | 展示已应用摘要 + 一键撤销；实体链接跳转对应页。 | 展示已应用摘要 + 一键撤销；点击详情在右侧打开对应实体抽屉。 |
+| **仪表盘与主计划概览** | `CoachDetailLink(athlete_overview)` / `CoachDetailLink(plan_detail)` | `athlete_overview` 跳 `/dashboard`；`plan_detail` 跳 `/plan`；日历课表跳 `/calendar`。 | `CoachPreviewPanel` 打开 `AthleteOverview` 或 `MobilePlanDetailSheet` 标签页。 |
 
 ## 4. 前置表单退场与官方模板纯轻量导入边界
 

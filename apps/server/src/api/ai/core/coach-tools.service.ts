@@ -280,6 +280,23 @@ export class CoachToolsService {
     return ctx.users ?? this.userQuery;
   }
 
+  async competitionEventPreview(
+    ctx: AiToolContext,
+    eventId: string,
+  ): Promise<{ title: string; startDate: string } | null> {
+    const userId = ctx.session?.user?.id;
+    if (!userId || !eventId) return null;
+    try {
+      const event = await this.competitionEventService.getById(userId, eventId);
+      return {
+        title: event.title,
+        startDate: event.startDate,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   async competitionEventsList(
     ctx: AiToolContext,
     input: {

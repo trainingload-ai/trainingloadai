@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { PlanDb } from './plan-db';
+import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
 
 export const sourceInclude = {
   supersededBy: { select: { id: true, status: true, startDate: true } },
@@ -24,6 +25,8 @@ export type Source = Prisma.PlanGetPayload<{ include: typeof sourceInclude }>;
 
 @Injectable()
 export class PlanStartRepository {
+  constructor(private readonly competitionQuery: CompetitionQueryService) {}
+
   async calendarDateContext(userId: string, from: Date, to: Date, tx: PlanDb) {
     const [markers, competitions] = await Promise.all([
       tx.calendarDayMarker.findMany({
@@ -37,27 +40,7 @@ export class PlanStartRepository {
           updatedAt: true,
         },
       }),
-      tx.competitionEvent.findMany({
-        where: {
-          userId,
-          deletedAt: null,
-          status: { not: 'CANCELLED' },
-          startDate: { lte: to },
-          OR: [
-            { endDate: { gte: from } },
-            { endDate: null, startDate: { gte: from } },
-          ],
-        },
-        orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
-        select: {
-          id: true,
-          title: true,
-          startDate: true,
-          endDate: true,
-          importance: true,
-          version: true,
-        },
-      }),
+      this.competitionQuery.findCalendarDateContextEvents(userId, from, to, tx),
     ]);
     return { markers, competitions };
   }

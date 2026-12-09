@@ -38,8 +38,7 @@ describe('Public Demo account reads', () => {
   });
 
   it.each([
-    [AthleteMemoryController, 'list'],
-    [AthleteMemoryController, 'export'],
+    [AthleteMemoryController, 'document'],
     [AthleteMemoryController, 'preference'],
   ])('allows the AI history capability for %p.%s', (controller, handler) => {
     expect(capability(controller, handler)).toBe(
@@ -50,9 +49,8 @@ describe('Public Demo account reads', () => {
   it.each([
     [UsersController, 'updateUserSetting'],
     [UsersController, 'revokeOAuthAuthorization'],
+    [AthleteMemoryController, 'save'],
     [AthleteMemoryController, 'setPreference'],
-    [AthleteMemoryController, 'correct'],
-    [AthleteMemoryController, 'remove'],
   ])('keeps the mutation %p.%s denied by default', (controller, handler) => {
     expect(capability(controller, handler)).toBeUndefined();
   });

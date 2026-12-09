@@ -16,6 +16,7 @@ import {
   PlanWorkoutCommentAuthorRole,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { OAuthHybridAuthGuard } from '@/oauth/oauth-hybrid-auth.guard';
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
@@ -38,7 +39,10 @@ function formatDateOnly(d: Date): string {
 @Controller('plans')
 @UseGuards(OAuthHybridAuthGuard)
 export class CalendarMarkersController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly planWorkouts: PlanWorkoutRepository,
+  ) {}
 
   @Get('calendar/day-markers')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
@@ -157,7 +161,7 @@ export class CalendarMarkersController {
     @CurrentUserId() userId: string,
     @Param('workoutId') workoutId: string,
   ) {
-    const workout = await this.prisma.planWorkout.findFirst({
+    const workout = await this.planWorkouts.findFirst({
       where: { id: workoutId, userId },
       select: { id: true },
     });
@@ -199,7 +203,7 @@ export class CalendarMarkersController {
       throw new BadRequestException('Comment content too long');
     }
 
-    const workout = await this.prisma.planWorkout.findFirst({
+    const workout = await this.planWorkouts.findFirst({
       where: { id: workoutId, userId },
       select: { id: true },
     });

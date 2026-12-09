@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, ChevronUp, Loader2 } from "lucide-react";
 import {
   useIsMutating,
@@ -47,14 +47,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
-  confirmAndApplyCoachDecision,
   confirmPendingEntityProposals,
   discardPendingEntityProposals,
-  fetchPendingCourseChanges,
   fetchPendingEntityProposals,
-  rejectCoachDecision,
   withdrawPendingEntityProposal,
-  type PendingCoachDecision,
 } from "@/api/ai-coach";
 import type {
   CoachPendingEntityProposal,
@@ -62,12 +58,6 @@ import type {
 } from "@shared/coach-pending-proposal";
 import { CALENDAR_MARKER_QUERY_KEY } from "@/api/calendar-markers";
 import { CoachPendingProposalList } from "./CoachPendingProposalItems";
-import { CoachDecisionDraftCard } from "@/app/[locale]/(main)/ai-coach/cards/CoachDecisionCard";
-import {
-  courseDecisionChangeCount,
-  isCourseChangeDecision,
-  pendingAdditionComparisonRows,
-} from "./coach-course-changes";
 import { queryKeys } from "@/lib/query-keys";
 import {
   invalidateActivityDerivedCaches,
@@ -75,19 +65,10 @@ import {
 } from "@/lib/query-invalidation";
 import { toast } from "sonner";
 import { ApiFetchError } from "@/lib/api";
-import {
-  confirmCalendarAdjustment,
-  fetchIndependentWorkoutDraft,
-  type IndependentWorkoutDraft,
-} from "@/api/plans";
-import { useIndependentCalendarDrafts } from "@/app/[locale]/(main)/calendar/components/use-independent-calendar-drafts";
-import { CoachCourseReviewContext } from "@/app/[locale]/(main)/ai-coach/coach-course-review-context";
 import styles from "./CoachPendingChangesBar.module.css";
 
 type ChangeSelection = {
   drafts: CalendarWorkingDraft[];
-  decisions: PendingCoachDecision[];
-  independent: IndependentWorkoutDraft[];
   proposals: CoachPendingEntityProposal[];
 };
 type ConflictReview = {
@@ -96,9 +77,9 @@ type ConflictReview = {
 };
 
 /**
- * Extensible category registry for the unified confirmation bar.
- * P0 renders the schedule group; P1 plugs dayMarkers, metrics, competitions,
- * memory, and activities into the same ordered list.
+ * Ordered category registry for the unified confirmation bar.
+ * Consumes solely PlanCalendarDraft (schedule) and CoachPendingEntityProposal
+ * (dayMarkers, metrics, competitions, memory, activities).
  */
 export type PendingChangeCategoryId =
   | "schedule"
@@ -149,17 +130,6 @@ export function CoachPendingChangesBar({
       : [],
   );
   const {
-    data: pendingDecisions = [],
-    isError: decisionsError,
-    refetch: retryDecisions,
-  } = useQuery({
-    queryKey: ["coach-pending-course-changes"],
-    queryFn: fetchPendingCourseChanges,
-    enabled,
-    retry: false,
-    staleTime: 30_000,
-  });
-  const {
     data: pendingProposals = [],
     isError: proposalsError,
     refetch: retryProposals,
@@ -171,12 +141,6 @@ export function CoachPendingChangesBar({
     staleTime: 30_000,
   });
   const queryClient = useQueryClient();
-  const courseReview = useContext(CoachCourseReviewContext);
-  const {
-    data: independent = [],
-    isError: independentError,
-    refetch: retryIndependent,
-  } = useIndependentCalendarDrafts(enabled);
   const t = useTranslations("CalendarMove.workingDraft");
   const schedule = useTranslations("CalendarSchedule.types");
   const [expanded, setExpanded] = useState(false);
@@ -186,21 +150,10 @@ export function CoachPendingChangesBar({
   const calendarPending = useIsMutating({
     mutationKey: ["calendar-working-command"],
   });
-  const decisions =
-    pendingDecisions.filter(
-      (decision) =>
-        isCourseChangeDecision(decision.decisionType) &&
-        !working.some(
-          (draft) => decision.payload.calendarAdjustmentId === draft.id,
-        ),
-    ) ?? [];
-  const scheduleCount =
-    working.reduce((sum, draft) => sum + draft.edits.length, 0) +
-    independent.length +
-    decisions.reduce(
-      (sum, decision) => sum + courseDecisionChangeCount(decision),
-      0,
-    );
+  const scheduleCount = working.reduce(
+    (sum, draft) => sum + draft.edits.length,
+    0,
+  );
   const proposalsByCategory: Record<
     PendingProposalCategory,
     CoachPendingEntityProposal[]
@@ -217,8 +170,6 @@ export function CoachPendingChangesBar({
   const count = scheduleCount + pendingProposals.length;
   const loadFailed =
     draftsError ||
-    decisionsError ||
-    independentError ||
     proposalsError ||
     draftQueries.some((query) => query.isError);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -242,16 +193,7 @@ export function CoachPendingChangesBar({
   const invalidatePendingQueries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({
-        queryKey: queryKeys.ai.pendingDecisions(),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["coach-pending-course-changes"],
-      }),
-      queryClient.invalidateQueries({
         queryKey: COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["independent-workout-drafts"],
       }),
       queryClient.invalidateQueries({
         queryKey: ["calendar-working-drafts"],
@@ -348,41 +290,6 @@ export function CoachPendingChangesBar({
               planId: draft.planId,
             });
         }
-        for (const decision of selection.decisions) {
-          if (action === "discard")
-            await rejectCoachDecision(
-              decision.id,
-              "user_cancelled_course_changes",
-            );
-          else if (
-            decision.decisionType === "PLAN_SCHEDULE" &&
-            typeof decision.payload.calendarAdjustmentId === "string" &&
-            typeof decision.payload.previewId === "string"
-          )
-            await confirmCalendarAdjustment(
-              decision.planId,
-              decision.payload.calendarAdjustmentId,
-              decision.payload.previewId,
-              decision.calendarContext?.confirmationToken,
-            );
-          else
-            await confirmAndApplyCoachDecision(
-              decision.id,
-              decision.calendarContext?.confirmationToken,
-            );
-          completedChanges += courseDecisionChangeCount(decision);
-        }
-        for (const draft of selection.independent) {
-          await fetchIndependentWorkoutDraft(draft.id, {
-            action: action === "confirm" ? "CONFIRM" : "DISCARD",
-            expectedRevision: draft.revision,
-            conflictAcknowledgement: draft.calendarContext?.confirmationToken,
-          });
-          completedChanges += 1;
-          void queryClient.invalidateQueries({
-            queryKey: ["independent-workout-draft", draft.id],
-          });
-        }
         if (selection.proposals.length > 0) {
           const proposalIds = selection.proposals.map((item) => item.id);
           if (action === "discard") {
@@ -403,11 +310,6 @@ export function CoachPendingChangesBar({
             }
           }
         }
-        if (
-          action === "confirm" &&
-          (selection.decisions.length || selection.independent.length)
-        )
-          await invalidateAfterPlanMutation(queryClient);
       } catch (error) {
         throw Object.assign(
           error instanceof Error ? error : new Error(String(error)),
@@ -438,42 +340,31 @@ export function CoachPendingChangesBar({
     mutationFn: async (
       target:
         | { kind: "working"; draft: CalendarWorkingDraft; itemId: string }
-        | { kind: "independent"; draft: IndependentWorkoutDraft }
         | { kind: "proposal"; proposalId: string },
     ) => {
       if (target.kind === "proposal") {
         await withdrawPendingEntityProposal(target.proposalId);
         return;
       }
-      if (target.kind === "working") {
-        await queryClient.cancelQueries({
-          queryKey: calendarWorkingDraftKey(target.draft.planId),
-        });
-        let next = await writeCalendarWorkingDraft(
-          target.draft,
-          "undo",
-          undefined,
-          [target.itemId],
-        );
-        if (next.edits.length > 0 && next.stage === "EDITING") {
-          next = await writeCalendarWorkingDraft(next, "review");
-        }
-        queryClient.setQueryData(
-          calendarWorkingDraftKey(target.draft.planId),
-          next.edits.length === 0 ||
-            ["APPLIED", "DISCARDED"].includes(next.stage)
-            ? null
-            : next,
-        );
-        return;
+      await queryClient.cancelQueries({
+        queryKey: calendarWorkingDraftKey(target.draft.planId),
+      });
+      let next = await writeCalendarWorkingDraft(
+        target.draft,
+        "undo",
+        undefined,
+        [target.itemId],
+      );
+      if (next.edits.length > 0 && next.stage === "EDITING") {
+        next = await writeCalendarWorkingDraft(next, "review");
       }
-      await fetchIndependentWorkoutDraft(target.draft.id, {
-        action: "DISCARD",
-        expectedRevision: target.draft.revision,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["independent-workout-draft", target.draft.id],
-      });
+      queryClient.setQueryData(
+        calendarWorkingDraftKey(target.draft.planId),
+        next.edits.length === 0 ||
+          ["APPLIED", "DISCARDED"].includes(next.stage)
+          ? null
+          : next,
+      );
     },
     onError: (error) => {
       toast.error(
@@ -485,16 +376,7 @@ export function CoachPendingChangesBar({
     onSettled: invalidatePendingQueries,
   });
 
-  const reanalysis = useMutation({
-    mutationFn: async (decision: PendingCoachDecision) => {
-      if (!courseReview) throw new Error("Course review is unavailable");
-      await courseReview.reanalyze(decision);
-    },
-    onError: () => toast.error(t("failed")),
-  });
-
-  const pending =
-    command.isPending || withdraw.isPending || reanalysis.isPending;
+  const pending = command.isPending || withdraw.isPending;
   const checking = working.some(
     (draft) =>
       ["ARRANGING", "CHECKING", "EDITING"].includes(draft.stage) ||
@@ -517,8 +399,6 @@ export function CoachPendingChangesBar({
           onClick={() =>
             void Promise.all([
               retryDrafts(),
-              retryDecisions(),
-              retryIndependent(),
               retryProposals(),
               ...draftQueries.map((query) => query.refetch()),
             ])
@@ -532,33 +412,19 @@ export function CoachPendingChangesBar({
 
   const selection: ChangeSelection = {
     drafts: working,
-    decisions,
-    independent,
     proposals: pendingProposals,
   };
 
-  const contexts = [
-    ...working.map((draft) => draft.calendarContext),
-    ...decisions.map((decision) => decision.calendarContext),
-    ...independent.map((draft) => draft.calendarContext),
-  ];
   const allConflicts = [
     ...new Map(
-      contexts
-        .flatMap((context) => context?.conflicts ?? [])
+      working
+        .flatMap((draft) => draft.calendarContext?.conflicts ?? [])
         .map((conflict) => [
           `${conflict.date}:${conflict.kind}:${conflict.title ?? ""}`,
           conflict,
         ]),
     ).values(),
   ];
-
-  const independentByKey = new Map(
-    independent.map((item) => [
-      item.calendarWorkout?.id ?? `independent-draft:${item.id}`,
-      item,
-    ]),
-  );
 
   const blockingIssues = working.flatMap((draft) =>
     (draft.issues ?? []).map((issue, idx) => ({
@@ -585,21 +451,6 @@ export function CoachPendingChangesBar({
           ))}
         </div>
       ) : null}
-      {independent.length > 0 ? (
-        <CoachPlanChangeComparison
-          rows={pendingAdditionComparisonRows(independent)}
-          mode="SCHEDULE"
-          layout="compact"
-          conflictsByDate={groupConflictsByDate(
-            independent.flatMap((d) => d.calendarContext?.conflicts ?? []),
-          )}
-          withdrawDisabled={pending || running}
-          onWithdrawItem={(itemId) => {
-            const target = independentByKey.get(itemId);
-            if (target) withdraw.mutate({ kind: "independent", draft: target });
-          }}
-        />
-      ) : null}
       {working.map((draft) => (
         <CoachPlanChangeComparison
           key={draft.id}
@@ -614,36 +465,6 @@ export function CoachPendingChangesBar({
             withdraw.mutate({ kind: "working", draft, itemId })
           }
         />
-      ))}
-      {decisions.map((decision) => (
-        <div key={decision.id} className="space-y-2">
-          <CoachDecisionDraftCard
-            key={decision.id}
-            result={{
-              ...decision,
-              kind: "coach_decision_draft",
-              decisionId: decision.id,
-              state: "PROPOSED",
-            }}
-            showConfirmControls={false}
-            inlinePreview
-            pendingCalendarWorkouts={decision.calendarWorkouts}
-            pendingCalendarVersions={decision.calendarCourseVersions}
-          />
-          {decision.needsRebase ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>{t("needsReassessment")}</span>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy || running || !courseReview}
-                onClick={() => reanalysis.mutate(decision)}
-              >
-                {t("reassess")}
-              </Button>
-            </div>
-          ) : null}
-        </div>
       ))}
     </div>
   );
@@ -795,7 +616,6 @@ export function CoachPendingChangesBar({
                 busy ||
                 blocked ||
                 running ||
-                decisions.some((decision) => decision.needsRebase) ||
                 working.some((draft) => !canConfirmCalendarWorkingDraft(draft))
               }
               onClick={() => {

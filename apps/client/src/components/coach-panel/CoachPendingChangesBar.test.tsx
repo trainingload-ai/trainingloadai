@@ -21,7 +21,6 @@ vi.mock("@/api/ai-coach", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/ai-coach")>();
   return {
     ...actual,
-    fetchPendingCourseChanges: vi.fn().mockResolvedValue([]),
     fetchPendingEntityProposals: () => mocks.fetchPendingEntityProposals(),
     confirmPendingEntityProposals: (ids?: string[]) =>
       mocks.confirmPendingEntityProposals(ids),
@@ -37,14 +36,6 @@ vi.mock("@/api/calendar-working-draft", () => ({
   getCalendarWorkingDraft: vi.fn().mockResolvedValue(null),
   beginCalendarWorkingDraft: vi.fn(),
   writeCalendarWorkingDraft: vi.fn(),
-}));
-
-vi.mock("@/app/[locale]/(main)/calendar/components/use-independent-calendar-drafts", () => ({
-  useIndependentCalendarDrafts: () => ({
-    data: [],
-    isError: false,
-    refetch: vi.fn(),
-  }),
 }));
 
 vi.mock("sonner", () => ({

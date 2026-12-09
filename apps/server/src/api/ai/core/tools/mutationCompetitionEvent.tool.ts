@@ -150,18 +150,15 @@ export const competitionProposeMutationTool: AiToolDef<
     let previousTitle: string | null = null;
     let previousStartDate: string | null = null;
 
-    if (input.eventId && ctx.prisma?.competitionEvent?.findFirst) {
+    if (input.eventId && ctx.coachTools?.competitionEventPreview) {
       try {
-        const existing = await ctx.prisma.competitionEvent.findFirst({
-          where: { id: input.eventId, userId },
-          select: { title: true, startDate: true },
-        });
+        const existing = await ctx.coachTools.competitionEventPreview(
+          ctx,
+          input.eventId,
+        );
         if (existing) {
           previousTitle = existing.title;
-          previousStartDate =
-            existing.startDate instanceof Date
-              ? existing.startDate.toISOString().slice(0, 10)
-              : String(existing.startDate ?? '').slice(0, 10) || null;
+          previousStartDate = String(existing.startDate ?? '').slice(0, 10) || null;
         }
       } catch {
         // Non-fatal preview lookup

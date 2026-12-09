@@ -10,6 +10,38 @@ import { CompetitionRepository } from '../persistence/competition.repository';
 export class CompetitionQueryService {
   constructor(private readonly competitions: CompetitionRepository) {}
 
+  findCalendarDateContextEvents(
+    userId: string,
+    from: Date,
+    to: Date,
+    tx?: PrismaTx,
+  ) {
+    return this.competitions.findEvents(
+      {
+        where: {
+          userId,
+          deletedAt: null,
+          status: { not: CompetitionStatus.CANCELLED },
+          startDate: { lte: to },
+          OR: [
+            { endDate: { gte: from } },
+            { endDate: null, startDate: { gte: from } },
+          ],
+        },
+        orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          title: true,
+          startDate: true,
+          endDate: true,
+          importance: true,
+          version: true,
+        },
+      },
+      tx,
+    );
+  }
+
   findPlanProposalFacts(
     userId: string,
     since: Date,

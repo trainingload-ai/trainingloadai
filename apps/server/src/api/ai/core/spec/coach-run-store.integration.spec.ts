@@ -113,9 +113,17 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
   async function mutationSetup(userId = 'athlete') {
     const request = { ...startArgs(), userId };
     const handle = (await store.begin(request)).handle!;
-    const plan = await prisma.plan.create({
-      data: { userId: handle.userId, title: 'Athlete draft', status: 'DRAFT', periodWeeks: 2 },
-    });
+    const plan =
+      (await prisma.plan.findFirst({ where: { userId: handle.userId } })) ??
+      (await prisma.plan.create({
+        data: {
+          userId: handle.userId,
+          title: 'Athlete draft',
+          status: 'DRAFT',
+          planningMode: 'FIXED',
+          periodWeeks: 2,
+        },
+      }));
     const events = new EventEmitter2();
     const changed = jest.fn();
     events.on(PLAN_DRAFT_CHANGED_EVENT, changed);
@@ -251,7 +259,9 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
 
     const next = await mutationSetup();
     expect(next.handle.sessionId).toBe(first.handle.sessionId);
-    await expect(next.tool().execute!(next.input, call)).resolves.toMatchObject({ ok: true });
+    await expect(
+      next.tool().execute!({ ...next.input, dayIndex: 3 }, call),
+    ).resolves.toMatchObject({ ok: true });
 
     const other = await mutationSetup('intruder');
     expect(other.handle.sessionId).toBe(first.handle.sessionId);

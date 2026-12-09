@@ -6,6 +6,8 @@ import { PrismaClient } from '@prisma/client';
 import { planStartFixture } from './plan-start.fixture';
 import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
 import { PlanStartRepository } from '../persistence/plan-start.repository';
+import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
+import { CompetitionRepository } from '@/api/competition/persistence/competition.repository';
 import { WorkoutDefinitionService } from '@/api/workout/workout-definition.service';
 import { WorkoutService } from '@/api/workout/workout.service';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
@@ -44,7 +46,9 @@ describe('durable calendar workspace / PostgreSQL', () => {
     // The fixture exposes its actual registry; use the same production codecs for draft snapshots.
     drafts = new PlanCalendarDraftService(
       prisma as never,
-      new PlanStartRepository(),
+      new PlanStartRepository(
+        new CompetitionQueryService(new CompetitionRepository(prisma as never)),
+      ),
       f.starts,
       new WorkoutService({} as never),
       new WorkoutDefinitionService(codec),
@@ -102,9 +106,31 @@ describe('durable calendar workspace / PostgreSQL', () => {
     const message = await prisma.aiCoachMessage.create({ data: {
       userId: 'user', sessionId: 'retained-chat', role: 'USER', content: 'Create a mobility draft', sequence: 1,
     } });
-    const retained = await f.service.createIndependentWorkoutDraft('user', 'retained-chat', message.id, {
-      scheduledDate: '2099-11-25', sportType: 'OTHER', name: 'Mobility 15 minutes',
-      definition: { kind: 'FREEFORM', version: 1, source: 'STRUCTURE', structure: { kind: 'FREEFORM', version: 1, text: 'Gentle mobility', durationSeconds: 900 } },
+    const retained = await prisma.independentWorkoutDraft.create({
+      data: {
+        userId: 'user',
+        sid: 'retained-chat',
+        originMessageId: message.id,
+        workout: {
+          scheduledDate: '2099-11-25',
+          sportType: 'OTHER',
+          sportDefinitionCode: null,
+          name: 'Mobility 15 minutes',
+          notes: null,
+          text: 'Gentle mobility',
+          definition: {
+            kind: 'FREEFORM',
+            version: 1,
+            source: 'STRUCTURE',
+            structure: {
+              kind: 'FREEFORM',
+              version: 1,
+              text: 'Gentle mobility',
+              durationSeconds: 900,
+            },
+          },
+        },
+      },
     });
     const published = await prisma.planWorkout.count({ where: { userId: 'user' } });
     const initial = await drafts.current('user', planId);
@@ -312,17 +338,33 @@ describe('durable calendar workspace / PostgreSQL', () => {
         sequence: 1,
       },
     });
-    const created = await f.service.createIndependentWorkoutDraft(
-      'user',
-      'old-chat',
-      message.id,
-      {
-        scheduledDate: '2099-11-25',
-        sportType: 'RUN',
-        name: 'New run',
-        text: 'work 20m',
+    const resolvedRun = new WorkoutDefinitionService(f.codecs).resolve({
+      kind: 'ENDURANCE',
+      version: 1,
+      source: 'TEXT',
+      text: 'work 20m',
+    });
+    const created = await prisma.independentWorkoutDraft.create({
+      data: {
+        userId: 'user',
+        sid: 'old-chat',
+        originMessageId: message.id,
+        workout: {
+          scheduledDate: '2099-11-25',
+          sportType: 'RUN',
+          sportDefinitionCode: null,
+          name: 'New run',
+          notes: null,
+          text: resolvedRun.text,
+          definition: {
+            kind: resolvedRun.kind,
+            version: 1,
+            source: 'STRUCTURE',
+            structure: resolvedRun.structure,
+          },
+        },
       },
-    );
+    });
     await prisma.calendarDayMarker.create({
       data: { userId: 'user', date: new Date('2099-11-25'), type: 'VACATION' },
     });
@@ -355,6 +397,33 @@ describe('durable calendar workspace / PostgreSQL', () => {
     expect(await prisma.planWorkout.findFirst({ where: { planId, name: 'New run' }, select: { planId: true } })).toEqual({ planId });
     expect((await f.service.getIndependentWorkoutDraft('user', created.id)).workoutId).toBeNull();
     expect(await controller.listIndependentWorkoutDrafts('user')).toEqual([]);
+    await expect(
+      f.service.transitionIndependentWorkoutDraft('user', created.id, {
+        action: 'CONFIRM',
+        expectedRevision: 0,
+      }),
+    ).rejects.toMatchObject({ status: 410 });
+    await expect(
+      f.service.transitionIndependentWorkoutDraft('user', created.id, {
+        action: 'SAVE',
+        expectedRevision: 0,
+      }),
+    ).rejects.toMatchObject({ status: 410 });
+    await expect(controller.createPlan('user', {} as never)).rejects.toMatchObject({
+      status: 410,
+    });
+    await expect(controller.activatePlan(planId, 'user')).rejects.toMatchObject({
+      status: 410,
+    });
+    await expect(controller.pausePlan(planId, 'user')).rejects.toMatchObject({
+      status: 410,
+    });
+    await expect(controller.completePlan(planId, 'user')).rejects.toMatchObject({
+      status: 410,
+    });
+    await expect(controller.cancelPlan(planId, 'user')).rejects.toMatchObject({
+      status: 410,
+    });
   });
   it('keeps executable historical update and schedule-addition snapshots with their real dates', () => {
     const definitions = new WorkoutDefinitionService(f.codecs);

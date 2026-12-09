@@ -159,7 +159,7 @@ describe('AiService continuation ownership', () => {
     expect(
       (await f.run('今天调整跑步计划', { intent: 'plan-followup' })).activeSkill
         ?.name,
-    ).toBe('plan-followup');
+    ).toBe('schedule-management');
   });
 
   it.each([{ intent: 'plan-builder' }, {}])('re-reads changed facts before publishing a plan question with entry %j', async (entry) => {

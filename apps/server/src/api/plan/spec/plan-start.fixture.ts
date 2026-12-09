@@ -97,6 +97,9 @@ export function planStartFixture(prisma: PrismaClient) {
       workouts,
     ),
   );
+  const competitionQuery = new CompetitionQueryService(
+    new CompetitionRepository(prisma as never),
+  );
   const starts = new PlanStartService(
     prisma as never,
     service,
@@ -104,13 +107,13 @@ export function planStartFixture(prisma: PrismaClient) {
     definitions,
     codec,
     persistence,
-    new PlanStartRepository(),
+    new PlanStartRepository(competitionQuery),
     loads,
     calendarValidation,
     new ActivityReadService(prisma as never),
     new HealthDataRepository(prisma as never),
     new UserQueryService(new UserIdentityRepository(prisma as never)),
-    new CompetitionQueryService(new CompetitionRepository(prisma as never)),
+    competitionQuery,
     new UserAnalysisConfigService(
       prisma as never,
       new UserQueryService(new UserIdentityRepository(prisma as never)),

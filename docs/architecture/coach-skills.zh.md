@@ -34,9 +34,9 @@ flowchart TB
 
 ### 各层职责与反膨胀原则
 - **L0（`core/coach.prompt.ts`）**：只放全局不变量、语气、证据与安全边界、分级确认原则、UI 唯一确认铁律及技能路由目录；不堆砌单域 payload 细则。
-- **L1（`tool-loop-agent.runtime.ts` + `coach-pending-changes-context.ts`）**：每轮开始前由服务端读取并注入一次实时事实快照。**严禁重复注入 `athlete.md`**（消除 `COACH_FACT_CONTEXT_BEGIN` 与 `ATHLETE_MEMORY_DATA_BEGIN` 双份拷贝）。
+- **L1（`core/tool-loop-agent.runtime.ts` + `core/coach-course-change-context.ts`）**：每轮开始前由服务端读取并注入一次实时事实快照（`readCurrentCourseChanges` 聚合 `sharedDraft` 与 `pendingEntityProposals`）。**严禁重复注入 `athlete.md`**（消除 `COACH_FACT_CONTEXT_BEGIN` 与 `ATHLETE_MEMORY_DATA_BEGIN` 双份拷贝）。
 - **L2（`core/skills/*.skill.ts`）**：同一时刻最多激活一个技能；技能名与切换过程对运动员不可见。简单定义直接答，单次查询直接调工具，多步骤判断/规划/调课先 `skill.activate` 并在同一轮继续完成。
-- **L3（`core/prompt-contracts/*.contract.ts`）**：跨技能共享的写操作与领域合同，单一事实源，按激活技能按需注入。
+- **L3（`core/prompt-contracts/*.contract.ts`）**：跨技能共享的写操作与领域合同（含 `schedule-mutation.contract.ts`、`entity-mutation.contract.ts`、`plan-review-judgment.contract.ts`、`plan-session-work-roles.contract.ts`、`workout-generation.contract.ts`、`coach-voice.contract.ts`、`training-evidence.contract.ts`、`metric-interpretation.contract.ts`、`activity-coach.contract.ts`、`review-digest.contract.ts`），单一事实源，按激活技能按需注入。
 - **L4（`core/tools/*.tool.ts`）**：工具入参贴合模型直觉，`summarizeForModel` 必须回传人类可读且可唯一定位的字段（`itemId`、`name`、`sportType`、`originalDate`、`targetDate`、`durationMinutes`、`conflicts`），硬性不变式由服务端校验而非仅靠 Prompt 约束。
 
 ## 3. 精简后的 Skills 目录与能力边界
@@ -46,7 +46,7 @@ flowchart TB
 | Skill 名称 | 定位与职责 | 历史别名兼容 | 关键边界 |
 | --- | --- | --- | --- |
 | `plan-builder` | 为唯一主计划规划与生成新课程（默认本周余下 + 下个自然周空档 `ADD`）。 | `training-plan-builder`, `build-plan`, `plan-generator` | 优先读取 `athlete.md`、`plan.schedule_view`（含 Day Markers）与现有基线；默认 Append-Only，不建第二计划，不弹前置问卷。 |
-| `schedule-management` | 对主计划下任意单节或批量课程执行移动、修改处方、删除、顺延、草稿改期与撤回。 | `plan-followup`, `workout-management`, `workout-scheduling`, `workout-editor` | **合并原 `plan-followup` 与 `workout-management`**，消除单一主计划下的单课/整计划路由撕裂。 |
+| `schedule-management` | 对主计划下任意单节或批量课程执行移动、修改处方、删除、顺延、草稿改期与撤回。 | `plan-followup`, `plan_followup`, `followup-plan`, `training-plan-followup`, `workout-management`, `workout-scheduling`, `workout-editor` | **合并原 `plan-followup` 与 `workout-management`**，消除单一主计划下的单课/整计划路由撕裂。 |
 | `plan-week-review` | 结合主计划执行情况、实际负荷与恢复状态复盘自然周，并给出下周是否调整的判断与草稿提案。 | `weekly-plan-review`, `plan-weekly-review` | 始终围绕唯一主计划复盘，移除多计划对象区分假设与 `SKIP` 状态。 |
 | `fitness-assessment` | 基于有界训练证据估算新的体能阈值并走确认卡片采用/追踪。 | — | 与统一指标确认体验对齐。 |
 | `metric-explainer` | 解释指标定义、个人数值含义与方法学差异（可委派只读解释 Agent）。 | — | 仅负责解释，不再独占指标写工具权限。 |
@@ -60,8 +60,8 @@ flowchart TB
 - `athlete-state`、`activity-review`、`period-review`、`plan-review-adjustment`、`workout-generator` 仅由服务端后台任务按固定工具白名单调用，普通聊天不可激活，换技能不可扩大后台只读权限。
 
 ### 3.3 已废弃并退场的旧技能与合同
-- 彻底退场：`plan-week-planner`、`plan-start`、`plan-day-review`、`plan-cycle-review`、`rolling-plan`（`RollingPlanRuntimeModule` 已移除）；
-- 废弃合同与旧代码：`plan-draft.contract.ts`、`plan-week-planner.contract.ts`、`calendar-draft-confirmation.ts`、`agents/plan-builder-agent.ts` 包装层。
+- 彻底退场技能：`plan-week-planner`、`plan-start`、`plan-day-review`、`plan-cycle-review`、`rolling-plan`（`RollingPlanRuntimeModule` 已移除）；
+- 废弃并删除的文件：`plan-draft.contract.ts`、`plan-week-planner.contract.ts`、`workout-operation.contract.ts`（并入 `schedule-mutation.contract.ts`）、`calendar-draft-confirmation.ts`、`agents/plan-builder-agent.ts`、`agents/plan-week-planner.ts`、`tools/mutationPlanLifecycle.tool.ts`、`tools/mutationPlanWorkoutPostpone.tool.ts`、`tools/mutationPlanWorkoutUpdate.tool.ts`。
 
 ## 4. 对话驱动变更协议与工具矩阵
 
@@ -77,7 +77,8 @@ flowchart TB
 
 ### 4.2 分级确认与 UI 唯一确认闭环
 1. **一级：提交前显式 UI 确认（统一聚合进紧贴操作区的分组确认框）**
-   - 覆盖范围：课表增删改移、核心体能阈值（FTP/LTHR/CP/CS/TP/VO2max 等）、赛事增删改、删除活动、Day Markers 打标/修改/清除、用户显式指示的 Memory 更新。
+   - 覆盖范围：课表增删改移（`PlanCalendarDraft`）、核心体能阈值（FTP/LTHR/CP/CS/TP/VO2max 等）、赛事增删改、删除活动、Day Markers 打标/修改/清除、用户显式指示的 Memory 更新（均通过 `CoachPendingProposalService` 持久化）。
+   - **存储与接口机制**：`CoachPendingProposalService`（`apps/server/src/api/ai/coach-pending-proposal.service.ts`）与共享契约 `packages/shared/coach-pending-proposal.ts` 复用既有 Prisma 表（`CoachBranch` 中 `openReason = 'entity_proposals'` + `CoachDecision` 的 `ENTITY_*` 提案类型，`state = 'PROPOSED'`），无需新增数据库表或迁移，Public Self-host 与 Managed Cloud 完全同构；经 `CoachBranchingController` 暴露 `GET /ai/coach/pending-proposals`、`POST /ai/coach/pending-proposals/confirm`、`POST /ai/coach/pending-proposals/discard`、`DELETE /ai/coach/pending-proposals/:proposalId`。
    - **彻底废除对话文本确认**：`plan.calendar_edit` 不再提供模型可调用的 `CONFIRM` 动作，删除 `calendar-draft-confirmation.ts` 正则确认逻辑。
    - AI 严禁替用户提交确认，也严禁要求用户回复特定确认暗语；当用户打字表示“好的确认吧”时，AI 温和引导点击下方确认框的「确认变更」按钮。
    - 存在休息日/受伤/生病/休假/赛事冲突时，AI 如实解释冲突事实并保留草稿，冲突确认统一由确认框点击「确认变更」后弹出的冲突 `<AlertDialog>` 完成。
@@ -87,28 +88,34 @@ flowchart TB
 
 ### 4.3 目标工具语义矩阵
 
-| 能力域 | 工具名 | 类型 | 确认级别 | 关键约束 |
-| --- | --- | --- | --- | --- |
-| 主计划与课表（读） | `plan.active` | 只读 | 无 | 返回唯一主计划元信息与概览。 |
-| | `plan.schedule_view` / `plan.day_view` | 只读 | 无 | 返回 `PUBLISHED` + `PENDING_*` 投影课表 + `dayMarkers` + `competitions`。 |
-| 主计划与课表（写） | `plan.calendar_edit` | 草稿提案 | 一级 UI 确认 | 支持 `ADD`/`MOVE`/`UPDATE`/`DELETE`/`CANCEL_DRAFT_ITEM`，无 `CONFIRM` 动作；自动校验进 `READY`/`NEEDS_ATTENTION`。 |
-| 日历状态与赛事 | `calendar.day_markers.list` | 只读 | 无 | 按区间读取 `REST`/`SICK`/`INJURED`/`VACATION`/`NOTE`。 |
-| | `calendar.day_markers.propose_update` | 提案 | 一级 UI 确认 | 进入确认框「日历状态」分组；严禁静默清除用户标记。 |
-| | `competition.events.list` / `competition.impact.resolve` | 只读 | 无 | 读取赛事与备赛影响。 |
-| | `competition.propose_mutation` | 提案 | 一级 UI 确认 | 废除 `userConfirmed: boolean`，进入确认框「赛事」分组。 |
-| 用户指标与体能 | `metric.current` / `metric.history` / `metric.compare` / `profile.*` | 只读 | 无 | 全局可读。 |
-| | `fitness.methods` / `evidence` / `calculate` / `apply` | 估算+确认 | 一级 UI 确认 | 保持计算→确认→采用闭环。 |
-| | `metric.propose_mutation` | 提案 | 一级 UI 确认 | 全局可达（不限于 `metric-explainer`），支持核心阈值增/改/删，进入确认框「体能指标」分组。 |
-| | `mutation_user_body_weight` | 轻量直写 | 二级回执+撤销 | 全局可达；单位必须出自用户当前原话。 |
-| Athlete Memory | *(L1 单份注入)* | 只读 | 无 | 单轮仅注入一次。 |
-| | `memory.propose_update` | 提案 | 一级 UI 确认 | 显式记忆更新 Diff 提案，进入确认框「Memory」分组。 |
-| 活动与分析 | `activity.day_view` / `search` / `byHashId` / `series` / `present_training_visualization` / `present_coach_health` | 只读 | 无 | 只读证据与可视化卡片。 |
-| | `activity.propose_delete` | 提案 | 一级 UI 确认 | 进入确认框「活动」分组，杜绝无确认硬删除。 |
-| | `mutation_activity_description` / `session_rpe` / `plan_link` / `plan_unlink` | 轻量直写 | 二级回执+撤销 | 经 `CoachActionService` 写审计与撤销快照。 |
+| 能力域 | 工具名 | 源码文件 | 类型 | 确认级别 | 关键约束 |
+| --- | --- | --- | --- | --- | --- |
+| 主计划与课表（读） | `plan.active` | `planActive.tool.ts` | 只读 | 无 | 返回唯一主计划元信息与概览。 |
+| | `plan.schedule_view` / `plan.day_view` | `planScheduleView.tool.ts` / `planDayView.tool.ts` | 只读 | 无 | 返回 `PUBLISHED` + `PENDING_*` 投影课表 + `dayMarkers` + `competitions`。 |
+| 主计划与课表（写） | `plan.calendar_edit` | `planCalendarEdit.tool.ts` | 草稿提案 | 一级 UI 确认 | 支持 `ADD`/`MOVE`/`UPDATE`/`DELETE`/`CANCEL_DRAFT_ITEM`，无 `CONFIRM` 动作；自动校验进 `READY`/`NEEDS_ATTENTION`。 |
+| 日历状态与赛事 | `calendar.day_markers.list` | `calendarDayMarkersList.tool.ts` | 只读 | 无 | 按区间读取 `REST`/`SICK`/`INJURED`/`VACATION`/`NOTE`。 |
+| | `calendar.day_markers.propose_update` | `calendarDayMarkersProposeUpdate.tool.ts` | 提案 | 一级 UI 确认 | 进入确认框「日历状态」分组；严禁静默清除用户标记。 |
+| | `competition.events.list` / `competition.impact.resolve` | `competitionEventsList.tool.ts` / `competitionImpactResolve.tool.ts` | 只读 | 无 | 读取赛事与备赛影响。 |
+| | `competition.propose_mutation` | `mutationCompetitionEvent.tool.ts` | 提案 | 一级 UI 确认 | 废除 `userConfirmed: boolean`，进入确认框「赛事」分组。 |
+| 用户指标与体能 | `metric.current` / `metric.history` / `metric.compare` / `profile.*` | `metric*.tool.ts` / `profileCurrent.tool.ts` / `zone*Profile.tool.ts` | 只读 | 无 | 全局可读。 |
+| | `fitness.methods` / `evidence` / `calculate` / `apply` / `track` | `fitnessAssessment.tools.ts` | 估算+确认 | 一级 UI 确认 | 保持计算→确认→采用闭环。 |
+| | `metric.propose_mutation` | `mutationUserFitnessMetric.tool.ts` | 提案 | 一级 UI 确认 | 全局可达（`CORE_ALWAYS_ON_TOOL_NAMES`），支持核心阈值增/改/删，进入确认框「体能指标」分组。 |
+| | `mutation_user_body_weight` | `mutationUserBodyWeight.tool.ts` | 轻量直写 | 二级回执+撤销 | 全局可达；单位必须出自用户当前原话。 |
+| Athlete Memory | *(L1 单份注入)* | `tool-loop-agent.runtime.ts` | 只读 | 无 | 单轮仅注入一次。 |
+| | `memory.propose_update` | `memoryProposeUpdate.tool.ts` | 提案 | 一级 UI 确认 | 显式记忆更新 Diff 提案，进入确认框「Memory」分组。 |
+| 活动与分析 | `activity.day_view` / `search` / `byHashId` / `series` / `present_training_visualization` / `present_coach_health` | `activity*.tool.ts` / `present*.tool.ts` | 只读 | 无 | 只读证据与可视化卡片。 |
+| | `activity.propose_delete` | `mutationDeleteActivity.tool.ts` | 提案 | 一级 UI 确认 | 进入确认框「活动」分组，杜绝无确认硬删除。 |
+| | `mutation_activity_description` / `session_rpe` / `plan_link` / `plan_unlink` | `mutationActivity*.tool.ts` | 轻量直写 | 二级回执+撤销 | 经 `CoachActionService` 写审计与撤销快照。 |
 
 ## 5. 端到端 Eval 验收基准（12 项必过场景）
 
-所有针对 Coach Prompt 与变更工具的改动，须在服务端集成测试及模型回放中通过以下 12 项核心场景：
+所有针对 Coach Prompt 与变更工具的改动，须在自动化回归门禁中通过以下 12 项核心场景：
+
+- **测试源码路径**：`apps/server/src/api/ai/core/tools/spec/single-plan-eval-e01-e12.spec.ts`（配套 P0 回归：`single-plan-p0.spec.ts`，统一提案持久化：`apps/server/src/api/ai/coach-pending-proposal.service.spec.ts`）
+- **运行入口命令**：
+  ```bash
+  pnpm --dir apps/server exec jest --config jest.core.config.cjs --no-watchman single-plan-eval-e01-e12.spec.ts
+  ```
 
 | Case ID | 场景 | 核心通过断言 | 严禁出现的失败模式 |
 | --- | --- | --- | --- |
