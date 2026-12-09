@@ -29,7 +29,7 @@ import { usePaceDistanceCurve } from "@/api/use-pace";
 import { useHeartRateDurationCurve } from "@/api/use-heart-rate";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
-import { getMetricColor } from "@/lib/chart-data-utils";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import {
   ChartSkeleton,
   SmoothChartFrame,
@@ -469,6 +469,7 @@ function PowerCurveWidget({
   const [range, setRange] = useState<AnalyticsRange>("90d");
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
+  const { getMetricColor } = useChartPalette();
   const strokeColor = getMetricColor("power");
 
   const row = data?.[0] as Record<string, unknown> | undefined;
@@ -586,6 +587,7 @@ function MaxPowerHistoryWidget({
   const [range, setRange] = useState<AnalyticsRange>("90d");
   const time = useMemo(() => buildTimeForRange(range), [range]);
   const { data, isLoading } = usePowerMmpHistory(time, sportType, "week", "5m");
+  const { getMetricColor } = useChartPalette();
   const barColor = getMetricColor("power");
 
   const rawChartData = useMemo(() => {
@@ -840,34 +842,21 @@ function PowerProfileWidget({
                     </div>
                   </div>
                   <div className="relative z-[1] pr-2">
-                    <div className="relative h-[22px] w-full overflow-hidden rounded-xs">
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-0 opacity-10 dark:opacity-[0.16]"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      {safePercent > 0 ? (
-                        <div
-                          aria-label={`${item.duration} ${barText}`}
-                          className="absolute inset-y-0 left-0 overflow-hidden rounded-xs transition-[width] duration-300"
-                          role="img"
-                          style={{ width: `${safePercent}%` }}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-0 opacity-25"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-0 opacity-40"
+                    <div className="flex items-center gap-2">
+                      <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-track">
+                        {safePercent > 0 ? (
+                          <div
+                            aria-label={`${item.duration} ${barText}`}
+                            className="h-full rounded-full transition-[width] duration-300"
+                            role="img"
                             style={{
-                              backgroundImage: `repeating-linear-gradient(118deg, transparent 0, transparent 9px, ${item.color} 9px, ${item.color} 11px)`,
+                              width: `${safePercent}%`,
+                              backgroundColor: item.color,
                             }}
                           />
-                        </div>
-                      ) : null}
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-2 text-caption font-semibold tabular-nums text-muted-foreground">
+                        ) : null}
+                      </div>
+                      <div className="w-16 shrink-0 text-right text-caption font-semibold tabular-nums text-muted-foreground">
                         {barText}
                       </div>
                     </div>
@@ -898,6 +887,7 @@ function PaceCurveWidget({
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const resolvedSport: SportType = sportType === "all" ? "RUN" : sportType;
   const { data, isLoading } = usePaceDistanceCurve(timeRanges, resolvedSport);
+  const { getMetricColor } = useChartPalette();
   const strokeColor = getMetricColor("speed");
 
   const row = data?.[0] as Record<string, unknown> | undefined;
@@ -1051,6 +1041,7 @@ function HeartRateCurveWidget({
   const [range, setRange] = useState<AnalyticsRange>("90d");
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const { data, isLoading } = useHeartRateDurationCurve(timeRanges, sportType);
+  const { getMetricColor } = useChartPalette();
   const strokeColor = getMetricColor("heartRate");
 
   const row = data?.[0] as Record<string, unknown> | undefined;

@@ -6,10 +6,7 @@ import { useTranslations } from "next-intl";
 import { useChartSummaryRows } from "@/api/charts";
 import { useStore } from "@/lib/store";
 import ChartContainer from "@/components/ChartContainer";
-import {
-  getMetricColor,
-  getMetricComparisonColor,
-} from "@/lib/chart-data-utils";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import {
   MetricHistoryChartByKey,
   RangeDays,
@@ -80,6 +77,7 @@ export function SummaryMetricChart({
       sportType: selectedSportType,
     });
 
+  const { getMetricColor, getMetricComparisonColor } = useChartPalette();
   const isLoading = currentLoading || previousLoading;
   const rangeControl = (
     <MetricHistoryRangeTabs

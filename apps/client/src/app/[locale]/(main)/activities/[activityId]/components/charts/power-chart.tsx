@@ -24,8 +24,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   aggregateMetricData,
   calculateYAxisRange,
-  getMetricColor,
 } from "@/lib/chart-data-utils";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import { formatTimeToElapsed } from "@/utils/downsample";
 import { useStore } from "@/lib/store";
 import { formatSecondsToTime } from "@/utils/timeFormatter";
@@ -60,6 +60,7 @@ const OverviewPowerChart: React.FC<OverviewPowerChartProps> = ({
     useElementSize<HTMLDivElement>();
   const chartWrapperRef = React.useRef<HTMLDivElement>(null);
   const cssVar = useCssVarResolver();
+  const { getMetricColor } = useChartPalette();
   const { selectedInterval, setHoveredDistanceM } = useActivityAnalysisLink();
   const selectedRange = isCalculatedPower
     ? null
@@ -152,6 +153,7 @@ const OverviewPowerChart: React.FC<OverviewPowerChartProps> = ({
       powerZoneData?.zones,
       chartXaxis,
       isCalculatedPower,
+      getMetricColor,
       chartData,
       setHoveredDistanceM,
       t,
@@ -228,6 +230,7 @@ const OverviewPowerChart: React.FC<OverviewPowerChartProps> = ({
     chartAreaSize.height,
     chartXaxis,
     systemUnit,
+    getMetricColor,
     tooltipPlugin,
     chartData,
     isCalculatedPower,

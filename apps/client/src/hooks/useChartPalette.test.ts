@@ -1,0 +1,55 @@
+import { chartColorsByScheme } from "@trainingloadai/design-tokens/charts";
+import { renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import {
+  resolveChartColorScheme,
+  useChartPalette,
+} from "./useChartPalette";
+
+const mockUseTheme = vi.fn();
+
+vi.mock("next-themes", () => ({
+  useTheme: () => mockUseTheme(),
+}));
+
+describe("useChartPalette", () => {
+  it("resolves light scheme colors from chartColorsByScheme", () => {
+    mockUseTheme.mockReturnValue({ resolvedTheme: "light" });
+
+    const { result } = renderHook(() => useChartPalette());
+
+    expect(result.current.scheme).toBe("light");
+    expect(result.current.colors).toEqual(chartColorsByScheme.light);
+    expect(result.current.getMetricColor("ctl")).toBe(
+      chartColorsByScheme.light.fitness,
+    );
+    expect(result.current.getMetricColor("atl")).toBe(
+      chartColorsByScheme.light.fatigue,
+    );
+    expect(result.current.getMetricColor("tsb")).toBe(
+      chartColorsByScheme.light.form,
+    );
+  });
+
+  it("switches to dark scheme colors when resolvedTheme is dark", () => {
+    mockUseTheme.mockReturnValue({ resolvedTheme: "dark" });
+
+    const { result } = renderHook(() => useChartPalette());
+
+    expect(result.current.scheme).toBe("dark");
+    expect(result.current.colors).toEqual(chartColorsByScheme.dark);
+    expect(result.current.getMetricColor("ctl")).toBe(
+      chartColorsByScheme.dark.fitness,
+    );
+    expect(result.current.getMetricColor("power")).toBe(
+      chartColorsByScheme.dark.danger,
+    );
+    expect(result.current.getMetricColor("weekPressure")).toBe(
+      chartColorsByScheme.dark.actual,
+    );
+  });
+
+  it("falls back cleanly when resolvedTheme is undefined", () => {
+    expect(resolveChartColorScheme(undefined)).toBe("light");
+  });
+});

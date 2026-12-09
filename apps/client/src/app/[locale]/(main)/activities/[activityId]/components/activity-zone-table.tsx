@@ -97,33 +97,22 @@ export function ActivityZoneTable({
                       {row.range}
                     </div> : null}
                     <div className="relative z-[1] pr-4">
-                      <div className="relative h-[22px] w-full overflow-hidden rounded-xs">
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-0 opacity-10 dark:opacity-[0.16]"
-                          style={{ backgroundColor: row.color }}
-                        />
-                        {safePercent !== null ? <div
-                          aria-label={`${row.label} ${safePercent.toFixed(1)}%`}
-                          className="absolute inset-y-0 left-0 overflow-hidden rounded-xs transition-[width] duration-300"
-                          role="img"
-                          style={{ width: `${safePercent}%` }}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-0 opacity-25"
-                            style={{ backgroundColor: row.color }}
-                          />
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-0 opacity-40"
-                            style={{
-                              backgroundImage: `repeating-linear-gradient(118deg, transparent 0, transparent 9px, ${row.color} 9px, ${row.color} 11px)`,
-                            }}
-                          />
-                        </div> : null}
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-3 text-caption font-semibold tabular-nums text-foreground/80">
-                          {safePercent === null ? "–" : `${safePercent.toFixed(1)}%`}
+                      <div className="flex items-center gap-3">
+                        <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-track">
+                          {safePercent !== null ? (
+                            <div
+                              aria-label={`${row.label} ${safePercent.toFixed(1)}%`}
+                              className="h-full rounded-full transition-[width] duration-300"
+                              role="img"
+                              style={{
+                                width: `${safePercent}%`,
+                                backgroundColor: row.color,
+                              }}
+                            />
+                          ) : null}
+                        </div>
+                        <div className="w-12 shrink-0 text-right text-caption font-semibold tabular-nums text-foreground/80">
+                          {safePercent === null ? "—" : `${safePercent.toFixed(1)}%`}
                         </div>
                       </div>
                     </div>

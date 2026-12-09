@@ -29,8 +29,8 @@ import { useStore } from "@/lib/store";
 import {
   aggregateMetricData,
   calculateYAxisRange,
-  getMetricColor,
 } from "@/lib/chart-data-utils";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import ChartToolContainer from "./chart-tool-container";
 import ChartExpandDialog from "./chart-expand-dialog";
 import {
@@ -68,6 +68,7 @@ const OverviewHeartRateChart: React.FC<OverviewHeartRateChartProps> = ({
   const chartWrapperRef = useRef<HTMLDivElement>(null);
 
   const cssVar = useCssVarResolver();
+  const { getMetricColor } = useChartPalette();
   const { selectedInterval, setHoveredDistanceM } = useActivityAnalysisLink();
   const selectedRange = selectedIntervalRange(
     selectedInterval,
@@ -162,6 +163,7 @@ const OverviewHeartRateChart: React.FC<OverviewHeartRateChartProps> = ({
       chartXaxis,
       unit,
       heartRateZoneData?.zones,
+      getMetricColor,
       t,
       chartData,
       setHoveredDistanceM,
@@ -233,6 +235,7 @@ const OverviewHeartRateChart: React.FC<OverviewHeartRateChartProps> = ({
   }, [
     chartAreaSize,
     cssVar,
+    getMetricColor,
     t,
     tooltipPlugin,
     chartXaxis,

@@ -1,5 +1,52 @@
-import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
+import { chartColorsByScheme } from "@trainingloadai/design-tokens/charts";
+import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import uPlot from "uplot";
+
+export type ChartColorScheme = keyof typeof chartColorsByScheme;
+export type ChartPalette = (typeof chartColorsByScheme)[ChartColorScheme];
+
+export type SemanticDeltaTone = "positive" | "warning" | "danger" | "neutral";
+
+export const getSemanticDeltaTone = (
+  delta: number | null | undefined,
+  options?: {
+    /** When true (default), positive delta is good. Set false for pace/HR where lower is faster/better. */
+    higherIsBetter?: boolean;
+    /** Absolute delta below this threshold is treated as neutral. */
+    neutralTolerance?: number;
+    /** Optional upper-bound warning/danger thresholds (e.g. weekly overload). */
+    dangerDelta?: number;
+  },
+): SemanticDeltaTone => {
+  if (delta == null || !Number.isFinite(delta)) return "neutral";
+  const tolerance = options?.neutralTolerance ?? 0.001;
+  if (Math.abs(delta) <= tolerance) return "neutral";
+
+  if (options?.dangerDelta != null && delta >= options.dangerDelta) {
+    return "danger";
+  }
+
+  const higherIsBetter = options?.higherIsBetter ?? true;
+  const isFavorable = higherIsBetter ? delta > 0 : delta < 0;
+  return isFavorable ? "positive" : "warning";
+};
+
+export const getSemanticDeltaTextClass = (tone: SemanticDeltaTone): string => {
+  switch (tone) {
+    case "positive":
+      return "text-success";
+    case "warning":
+      return "text-warning";
+    case "danger":
+      return "text-destructive";
+    default:
+      return "text-muted-foreground";
+  }
+};
+
+export const getChartSeriesColors = (
+  scheme: ChartColorScheme = "light",
+): ChartPalette => chartColorsByScheme[scheme];
 
 /**
  * Calculate dynamic interval based on total duration and target count.
@@ -215,34 +262,233 @@ type MetricColorRule = {
   comparisonColor: string;
 };
 
-const METRIC_COLOR_RULES: Record<MetricColorGroup, MetricColorRule> = {
-  volume: { color: tokenPalette["blue-600"], comparisonColor: tokenPalette["blue-300"] },
-  duration: { color: tokenPalette["teal-700"], comparisonColor: tokenPalette["teal-200"] },
-  locomotion: { color: tokenPalette["amber-600"], comparisonColor: tokenPalette["amber-300"] },
-  power: { color: tokenPalette["red-600"], comparisonColor: tokenPalette["red-300"] },
-  cardio: { color: tokenPalette["rose-600"], comparisonColor: tokenPalette["rose-300"] },
-  terrain: { color: tokenPalette["stone-600"], comparisonColor: tokenPalette["stone-300"] },
-  energy: { color: tokenPalette["orange-600"], comparisonColor: tokenPalette["orange-300"] },
-  load: { color: tokenPalette["violet-600"], comparisonColor: tokenPalette["violet-300"] },
-  fitness: { color: tokenPalette["sky-600"], comparisonColor: tokenPalette["sky-300"] },
-  recovery: { color: tokenPalette["slate-500"], comparisonColor: tokenPalette["slate-300"] },
-  efficiency: { color: tokenPalette["emerald-600"], comparisonColor: tokenPalette["emerald-300"] },
-  consistency: { color: tokenPalette["orange-700"], comparisonColor: tokenPalette["orange-200"] },
-  mechanics: { color: tokenPalette["cyan-600"], comparisonColor: tokenPalette["cyan-300"] },
-  environment: { color: tokenPalette["yellow-600"], comparisonColor: tokenPalette["amber-200"] },
-  neutral: { color: tokenPalette["slate-500"], comparisonColor: tokenPalette["slate-300"] },
+const METRIC_COLOR_RULES_BY_SCHEME: Record<
+  ChartColorScheme,
+  Record<MetricColorGroup, MetricColorRule>
+> = {
+  light: {
+    volume: {
+      color: tokenPalette["blue-600"],
+      comparisonColor: tokenPalette["blue-300"],
+    },
+    duration: {
+      color: tokenPalette["teal-700"],
+      comparisonColor: tokenPalette["teal-200"],
+    },
+    locomotion: {
+      color: chartColorsByScheme.light.warning,
+      comparisonColor: tokenPalette["amber-300"],
+    },
+    power: {
+      color: chartColorsByScheme.light.danger,
+      comparisonColor: tokenPalette["red-300"],
+    },
+    cardio: {
+      color: tokenPalette["rose-600"],
+      comparisonColor: tokenPalette["rose-300"],
+    },
+    terrain: {
+      color: tokenPalette["stone-600"],
+      comparisonColor: tokenPalette["stone-300"],
+    },
+    energy: {
+      color: tokenPalette["orange-600"],
+      comparisonColor: tokenPalette["orange-300"],
+    },
+    load: {
+      color: chartColorsByScheme.light.actual,
+      comparisonColor: tokenPalette["violet-300"],
+    },
+    fitness: {
+      color: chartColorsByScheme.light.fitness,
+      comparisonColor: tokenPalette["sky-300"],
+    },
+    recovery: {
+      color: chartColorsByScheme.light.form,
+      comparisonColor: tokenPalette["amber-200"],
+    },
+    efficiency: {
+      color: chartColorsByScheme.light.recovery,
+      comparisonColor: tokenPalette["emerald-300"],
+    },
+    consistency: {
+      color: chartColorsByScheme.light.warning,
+      comparisonColor: tokenPalette["orange-200"],
+    },
+    mechanics: {
+      color: tokenPalette["cyan-600"],
+      comparisonColor: tokenPalette["cyan-300"],
+    },
+    environment: {
+      color: tokenPalette["yellow-600"],
+      comparisonColor: tokenPalette["amber-200"],
+    },
+    neutral: {
+      color: tokenPalette["slate-500"],
+      comparisonColor: tokenPalette["slate-300"],
+    },
+  },
+  dark: {
+    volume: {
+      color: tokenPalette["blue-400"],
+      comparisonColor: tokenPalette["blue-700"],
+    },
+    duration: {
+      color: tokenPalette["teal-400"],
+      comparisonColor: tokenPalette["teal-700"],
+    },
+    locomotion: {
+      color: chartColorsByScheme.dark.warning,
+      comparisonColor: tokenPalette["amber-700"],
+    },
+    power: {
+      color: chartColorsByScheme.dark.danger,
+      comparisonColor: tokenPalette["red-700"],
+    },
+    cardio: {
+      color: tokenPalette["rose-400"],
+      comparisonColor: tokenPalette["rose-700"],
+    },
+    terrain: {
+      color: tokenPalette["stone-400"],
+      comparisonColor: tokenPalette["stone-600"],
+    },
+    energy: {
+      color: tokenPalette["orange-400"],
+      comparisonColor: tokenPalette["orange-700"],
+    },
+    load: {
+      color: chartColorsByScheme.dark.actual,
+      comparisonColor: tokenPalette["violet-700"],
+    },
+    fitness: {
+      color: chartColorsByScheme.dark.fitness,
+      comparisonColor: tokenPalette["sky-700"],
+    },
+    recovery: {
+      color: chartColorsByScheme.dark.form,
+      comparisonColor: tokenPalette["amber-700"],
+    },
+    efficiency: {
+      color: chartColorsByScheme.dark.recovery,
+      comparisonColor: tokenPalette["emerald-700"],
+    },
+    consistency: {
+      color: chartColorsByScheme.dark.warning,
+      comparisonColor: tokenPalette["orange-700"],
+    },
+    mechanics: {
+      color: tokenPalette["cyan-400"],
+      comparisonColor: tokenPalette["cyan-700"],
+    },
+    environment: {
+      color: tokenPalette["yellow-400"],
+      comparisonColor: tokenPalette["amber-700"],
+    },
+    neutral: {
+      color: tokenPalette["slate-400"],
+      comparisonColor: tokenPalette["slate-600"],
+    },
+  },
 };
 
-// 跑步动态各曲线需要一眼可区分，同时保持整套图表的低饱和度。
-const METRIC_COLOR_OVERRIDES: Record<string, MetricColorRule> = {
-  cadence: { color: tokenPalette["cyan-600"], comparisonColor: tokenPalette["cyan-300"] },
-  stepLength: { color: tokenPalette["blue-600"], comparisonColor: tokenPalette["blue-300"] },
-  strideLength: { color: tokenPalette["blue-600"], comparisonColor: tokenPalette["blue-300"] },
-  verticalOscillation: { color: tokenPalette["violet-600"], comparisonColor: tokenPalette["violet-300"] },
-  verticalRatio: { color: tokenPalette["pink-600"], comparisonColor: tokenPalette["pink-300"] },
-  stanceTime: { color: tokenPalette["orange-600"], comparisonColor: tokenPalette["orange-300"] },
-  flightTime: { color: tokenPalette["emerald-600"], comparisonColor: tokenPalette["emerald-300"] },
-  flightRatio: { color: tokenPalette["lime-600"], comparisonColor: tokenPalette["lime-300"] },
+// Keep running dynamics curves distinct while preserving scheme-appropriate contrast.
+const METRIC_COLOR_OVERRIDES_BY_SCHEME: Record<
+  ChartColorScheme,
+  Record<string, MetricColorRule>
+> = {
+  light: {
+    atl: {
+      color: chartColorsByScheme.light.fatigue,
+      comparisonColor: tokenPalette["violet-300"],
+    },
+    ctl: {
+      color: chartColorsByScheme.light.fitness,
+      comparisonColor: tokenPalette["sky-300"],
+    },
+    tsb: {
+      color: chartColorsByScheme.light.form,
+      comparisonColor: tokenPalette["amber-200"],
+    },
+    cadence: {
+      color: tokenPalette["cyan-600"],
+      comparisonColor: tokenPalette["cyan-300"],
+    },
+    stepLength: {
+      color: tokenPalette["blue-600"],
+      comparisonColor: tokenPalette["blue-300"],
+    },
+    strideLength: {
+      color: tokenPalette["blue-600"],
+      comparisonColor: tokenPalette["blue-300"],
+    },
+    verticalOscillation: {
+      color: tokenPalette["violet-600"],
+      comparisonColor: tokenPalette["violet-300"],
+    },
+    verticalRatio: {
+      color: tokenPalette["pink-600"],
+      comparisonColor: tokenPalette["pink-300"],
+    },
+    stanceTime: {
+      color: tokenPalette["orange-600"],
+      comparisonColor: tokenPalette["orange-300"],
+    },
+    flightTime: {
+      color: tokenPalette["emerald-600"],
+      comparisonColor: tokenPalette["emerald-300"],
+    },
+    flightRatio: {
+      color: tokenPalette["lime-600"],
+      comparisonColor: tokenPalette["lime-300"],
+    },
+  },
+  dark: {
+    atl: {
+      color: chartColorsByScheme.dark.fatigue,
+      comparisonColor: tokenPalette["violet-700"],
+    },
+    ctl: {
+      color: chartColorsByScheme.dark.fitness,
+      comparisonColor: tokenPalette["sky-700"],
+    },
+    tsb: {
+      color: chartColorsByScheme.dark.form,
+      comparisonColor: tokenPalette["amber-700"],
+    },
+    cadence: {
+      color: tokenPalette["cyan-400"],
+      comparisonColor: tokenPalette["cyan-700"],
+    },
+    stepLength: {
+      color: tokenPalette["blue-400"],
+      comparisonColor: tokenPalette["blue-700"],
+    },
+    strideLength: {
+      color: tokenPalette["blue-400"],
+      comparisonColor: tokenPalette["blue-700"],
+    },
+    verticalOscillation: {
+      color: tokenPalette["violet-400"],
+      comparisonColor: tokenPalette["violet-700"],
+    },
+    verticalRatio: {
+      color: tokenPalette["pink-400"],
+      comparisonColor: tokenPalette["pink-700"],
+    },
+    stanceTime: {
+      color: tokenPalette["orange-400"],
+      comparisonColor: tokenPalette["orange-700"],
+    },
+    flightTime: {
+      color: tokenPalette["emerald-400"],
+      comparisonColor: tokenPalette["emerald-700"],
+    },
+    flightRatio: {
+      color: tokenPalette["lime-400"],
+      comparisonColor: tokenPalette["lime-700"],
+    },
+  },
 };
 
 const METRIC_COLOR_GROUPS: Record<string, MetricColorGroup> = {
@@ -306,25 +552,35 @@ export const getMetricColorGroup = (metric: string): MetricColorGroup => {
   return METRIC_COLOR_GROUPS[metric] || "neutral";
 };
 
-export const getMetricColorRule = (metric: string): MetricColorRule => {
+export const getMetricColorRule = (
+  metric: string,
+  scheme: ChartColorScheme = "light",
+): MetricColorRule => {
   return (
-    METRIC_COLOR_OVERRIDES[metric] ??
-    METRIC_COLOR_RULES[getMetricColorGroup(metric)]
+    METRIC_COLOR_OVERRIDES_BY_SCHEME[scheme][metric] ??
+    METRIC_COLOR_RULES_BY_SCHEME[scheme][getMetricColorGroup(metric)]
   );
 };
 
 /**
- * Get color for a specific metric based on a shared semantic color rule.
+ * Get color for a specific metric based on a shared scheme-aware semantic rule.
  *
  * @param metric Metric name (e.g., 'speed', 'heartRate', 'power')
+ * @param scheme Color scheme ('light' | 'dark')
  * @returns Hex color string
  */
-export const getMetricColor = (metric: string): string => {
-  return getMetricColorRule(metric).color;
+export const getMetricColor = (
+  metric: string,
+  scheme: ChartColorScheme = "light",
+): string => {
+  return getMetricColorRule(metric, scheme).color;
 };
 
-export const getMetricComparisonColor = (metric: string): string => {
-  return getMetricColorRule(metric).comparisonColor;
+export const getMetricComparisonColor = (
+  metric: string,
+  scheme: ChartColorScheme = "light",
+): string => {
+  return getMetricColorRule(metric, scheme).comparisonColor;
 };
 
 /**

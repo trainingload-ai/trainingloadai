@@ -12,6 +12,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn, formatBySettings } from "@/lib/utils";
+import {
+  getSemanticDeltaTextClass,
+  getSemanticDeltaTone,
+} from "@/lib/chart-data-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
 import { useStore } from "@/lib/store";
@@ -213,12 +217,24 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
     const unitDistance = systemUnit === "imperial" ? 1609.344 : 1000;
     const difference = unitDistance / lapSpeed - unitDistance / summary.avgSpeed;
     const totalSeconds = Math.round(Math.abs(difference));
-    if (totalSeconds === 0) return "0:00";
+    if (totalSeconds === 0) {
+      return <span className="text-muted-foreground">0:00</span>;
+    }
     const mins = Math.floor(totalSeconds / 60);
     const secs = totalSeconds % 60;
-    return `${difference > 0 ? "+" : "-"}${mins}:${secs
+    const label = `${difference > 0 ? "+" : "-"}${mins}:${secs
       .toString()
       .padStart(2, "0")}`;
+    // Lower pace seconds per km/mi is faster (favorable).
+    const tone = getSemanticDeltaTone(difference, {
+      higherIsBetter: false,
+      neutralTolerance: 0.5,
+    });
+    return (
+      <span className={cn("font-medium", getSemanticDeltaTextClass(tone))}>
+        {label}
+      </span>
+    );
   };
 
   const rawColumns: LapColumn[] = [

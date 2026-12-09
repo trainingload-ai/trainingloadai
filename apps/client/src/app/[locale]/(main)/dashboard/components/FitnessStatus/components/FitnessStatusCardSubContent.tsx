@@ -2,6 +2,10 @@
 
 import React from "react";
 import { clamp, cn } from "@/lib/utils";
+import {
+  getSemanticDeltaTextClass,
+  getSemanticDeltaTone,
+} from "@/lib/chart-data-utils";
 import type { WeeklySummaryKey } from "@/api/charts";
 import type { FitnessStatusData } from "@/api/usePMC";
 import type { FitnessStatCard } from "./SortableFitnessStatCard";
@@ -108,11 +112,18 @@ export function FitnessStatusCardSubContent({
     const diff = (cur ?? 0) - (prev ?? 0);
     const pct =
       prev && prev > 0 ? (diff / prev) * 100 : cur && cur > 0 ? 100 : 0;
-    const pctTextClass =
-      diff >= 0
-        ? "text-[hsl(var(--emerald-500))]"
-        : "text-[hsl(var(--red-500))]";
-    const pctLabel = `${diff >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+    const deltaTone =
+      key === "weekHeartRate"
+        ? "neutral"
+        : getSemanticDeltaTone(pct, {
+            higherIsBetter: true,
+            neutralTolerance: 0.5,
+          });
+    const pctTextClass = getSemanticDeltaTextClass(deltaTone);
+    const pctLabel =
+      Math.abs(pct) < 0.05
+        ? "0.0%"
+        : `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`;
     return (
       <div className="flex items-center justify-between w-full text-caption text-muted-foreground tabular-nums">
         <span className="truncate">

@@ -27,9 +27,9 @@ import { useStore } from "@/lib/store";
 import {
   aggregateMetricData,
   calculatePercentilePaceYRange,
-  getMetricColor,
   resolvePaceAreaFillBaseline,
 } from "@/lib/chart-data-utils";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import { calculateSmoothedPace } from "@/lib/chartUtils";
 import ChartToolContainer from "./chart-tool-container";
 import ChartExpandDialog from "./chart-expand-dialog";
@@ -63,6 +63,7 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
   const chartWrapperRef = useRef<HTMLDivElement>(null);
 
   const cssVar = useCssVarResolver();
+  const { getMetricColor } = useChartPalette();
   const { selectedInterval, setHoveredDistanceM } = useActivityAnalysisLink();
   const selectedRange = selectedIntervalRange(
     selectedInterval,
@@ -180,6 +181,7 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
       chartXaxis,
       isImperial,
       paceUnit,
+      getMetricColor,
       t,
       chartData,
       setHoveredDistanceM,
@@ -246,6 +248,7 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
   }, [
     chartAreaSize,
     cssVar,
+    getMetricColor,
     tooltipPlugin,
     chartXaxis,
     systemUnit,
