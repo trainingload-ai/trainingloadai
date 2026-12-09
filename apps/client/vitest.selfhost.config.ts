@@ -133,6 +133,7 @@ export default defineConfig({
       "src/components/plan/mobile-plan-load-model.test.ts",
       "src/components/plan/detail/plan-detail-utils.test.ts",
       "src/components/plan/plan-start-conversation-dialog.test.tsx",
+      "src/components/plan/plan-template-library-dialog.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-runtime-entry.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-decision-confirmation.test.tsx",
       "src/lib/coach-plan-start.test.ts",
