@@ -1,5 +1,6 @@
 import React from "react";
 import PowerStat from "../../power/components/power-stat";
+import { EMPTY_METRIC_VALUE } from "@/lib/metric-display";
 
 export interface PaceStatProps {
   title: string;
@@ -27,7 +28,7 @@ const PaceStat: React.FC<PaceStatProps> = ({
   return (
     <PowerStat
       title={title}
-      value={value ?? "--"}
+      value={value ?? EMPTY_METRIC_VALUE}
       unit={unit}
       color={color}
       extraRight={extraRight}

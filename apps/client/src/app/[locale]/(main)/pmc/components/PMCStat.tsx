@@ -4,6 +4,10 @@ import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 import React, { useMemo } from "react";
 import { calcClampedPercent, clamp, cn } from "@/lib/utils";
+import {
+  EMPTY_METRIC_VALUE,
+  formatMetricValue,
+} from "@/lib/metric-display";
 import { useStore } from "@/lib/store";
 import type { PMCData } from "@/api/usePMC";
 import { HelpCircle } from "lucide-react";
@@ -43,20 +47,13 @@ const PMCStat: React.FC<PMCStatProps> = ({
     const todayData = data && data.length > 0 ? data[data.length - 1] : null;
 
     if (!todayData) {
-      return { value: "--", unit: "" };
+      return { value: EMPTY_METRIC_VALUE, unit: "" };
     }
 
     const rawValue = todayData[type];
-
-    // Check if the value is valid
-    if (!isFinite(rawValue) || isNaN(rawValue)) {
-      return { value: "--", unit: "" };
-    }
-
-    // Format value with 2 decimal places
-    const formattedValue = rawValue.toFixed(2);
-
-    return { value: formattedValue, unit: "" };
+    const metricKey =
+      type === "fitness" ? "ctl" : type === "fatigue" ? "atl" : "tsb";
+    return { value: formatMetricValue(metricKey, rawValue), unit: "" };
   }, [data, type]);
 
   const acmp = useMemo(() => {
@@ -234,7 +231,7 @@ const PMCStat: React.FC<PMCStatProps> = ({
                 isLoading && "opacity-30",
               )}
             >
-              {value || "--"}
+              {value || EMPTY_METRIC_VALUE}
             </span>
             {unit && (
               <span
@@ -261,7 +258,7 @@ const PMCStat: React.FC<PMCStatProps> = ({
                     className={cn("text-mobile-caption pc:text-xs font-medium")}
                     style={{ color: getAcmpSwatchColor(acmp) }}
                   >
-                    {acmp != null ? acmp.toFixed(2) : "--"}
+                    {formatMetricValue("acRatio", acmp)}
                   </span>
                   <span className="text-mobile-caption pc:text-xs">ACMP</span>
                 </Button>

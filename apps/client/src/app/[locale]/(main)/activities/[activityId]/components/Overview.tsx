@@ -10,13 +10,18 @@ import { getActivityDetailPolicy } from "@/lib/activity-detail-policy";
 import { ActivitySummaryMetrics, type SummaryMetric } from "./activity-summary-metrics";
 import { useSportCatalog } from "@/api/sports";
 import { getOtherActivitySummaryCapabilities } from "@/lib/activity-presentation";
+import {
+  EMPTY_METRIC_VALUE,
+  getMetricDisplayUnit,
+} from "@/lib/metric-display";
 
 function valueOrDash(
   value: number | null | undefined,
   metric: string,
   unitSystem: "metric" | "imperial",
 ) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+  if (typeof value !== "number" || !Number.isFinite(value))
+    return EMPTY_METRIC_VALUE;
   return formatValue(value, metric, unitSystem);
 }
 
@@ -93,6 +98,10 @@ const Overview = React.memo(function Overview() {
         {
           label: t("V2ActivitiesPage.common.load"),
           value: valueOrDash(activity.load, "count", systemUnit),
+          unit:
+            typeof activity.load === "number" && Number.isFinite(activity.load)
+              ? getMetricDisplayUnit("load")
+              : undefined,
         },
       ]
     : [

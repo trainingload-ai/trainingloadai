@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import CardLoader from "@/components/ui/CardLoader";
 import { formatter } from "@/lib/utils";
+import { EMPTY_METRIC_VALUE } from "@/lib/metric-display";
 
 export type ActivityZoneTableRow = {
   id: string;
@@ -112,16 +113,20 @@ export function ActivityZoneTable({
                           ) : null}
                         </div>
                         <div className="w-12 shrink-0 text-right text-caption font-semibold tabular-nums text-foreground/80">
-                          {safePercent === null ? "—" : `${safePercent.toFixed(1)}%`}
+                          {safePercent === null
+                            ? EMPTY_METRIC_VALUE
+                            : `${safePercent.toFixed(1)}%`}
                         </div>
                       </div>
                     </div>
                     <div className="relative z-[1] text-right tabular-nums text-foreground/80">
-                      {row.duration === null ? "–" : formatter("elTimeS", row.duration)}
+                      {row.duration === null
+                        ? EMPTY_METRIC_VALUE
+                        : formatter("elTimeS", row.duration)}
                     </div>
                     {showAverage ? (
                       <div className="relative z-[1] text-right tabular-nums text-foreground/80">
-                        {row.average ?? "–"}
+                        {row.average ?? EMPTY_METRIC_VALUE}
                       </div>
                     ) : null}
                   </div>

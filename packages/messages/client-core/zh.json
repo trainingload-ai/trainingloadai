@@ -3311,7 +3311,7 @@
         }
       },
       "atl": {
-        "title": "疲劳（ATL）",
+        "title": "疲劳 ATL",
         "description": "疲劳度",
         "details": "短期训练负荷（Fatigue），反映过去 7 天的平均训练压力。",
         "guide": {
@@ -3325,7 +3325,7 @@
         }
       },
       "ctl": {
-        "title": "体能（CTL）",
+        "title": "体能 CTL",
         "description": "体能",
         "details": "长期训练负荷（Fitness），反映过去 42 天的平均训练压力。",
         "guide": {
@@ -3339,7 +3339,7 @@
         }
       },
       "tsb": {
-        "title": "状态（TSB）",
+        "title": "状态 TSB",
         "description": "状态",
         "details": "训练压力平衡（Form），状态 = 体能 - 疲劳。指示身体的新鲜度或疲劳度。",
         "status": {
@@ -3361,7 +3361,7 @@
         }
       },
       "acRatio": {
-        "title": "A:C 比率",
+        "title": "急慢性负荷比 ACWR",
         "description": "最佳",
         "details": "短期与长期负荷比率。衡量训练负荷激增的风险。最佳范围：0.8 - 1.3。",
         "status": {
@@ -3381,7 +3381,7 @@
         }
       },
       "monotony": {
-        "title": "单调性",
+        "title": "训练单调性",
         "description": "低风险",
         "details": "归一化训练单调指数（范围 0–1）= 近 7 日平均负荷 / (负荷标准差 + 平均负荷)。低单调指数（< 0.6）表示训练有张有弛，高单调指数（> 0.8）会增加过度训练风险。",
         "status": {
@@ -3400,7 +3400,7 @@
         }
       },
       "intensity": {
-        "title": "训练压力",
+        "title": "综合压力 Strain",
         "description": "Training Strain",
         "details": "训练压力 (Training Strain) = 近 7 日总训练负荷 × 归一化单调指数 / 0.5。反映高负荷且缺乏变化对身体造成的综合压力。",
         "status": {

@@ -33,6 +33,10 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import {
+  formatMetricValue,
+  getMetricDisplayName,
+} from "@/lib/metric-display";
+import {
   computePmcLoadBarAxisMax,
   computeTsbPanelDomain,
   resolveTsbBarColor,
@@ -316,29 +320,27 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
   );
 
   const latest = chartData[chartData.length - 1];
+  const localeKey = zh ? "zh" : "en";
   const summaryItems: SummaryItem[] | undefined = latest
     ? [
         {
-          label: zh ? "体能 CTL" : "CTL",
-          value: latest.ctl.toFixed(1),
+          label: getMetricDisplayName("ctl", localeKey),
+          value: formatMetricValue("ctl", latest.ctl),
           dotColor: colors.fitness,
         },
         {
-          label: zh ? "疲劳 ATL" : "ATL",
-          value: latest.atl.toFixed(1),
+          label: getMetricDisplayName("atl", localeKey),
+          value: formatMetricValue("atl", latest.atl),
           dotColor: colors.fatigue,
         },
         {
-          label: zh ? "状态 TSB" : "TSB",
-          value:
-            latest.tsb > 0
-              ? `+${latest.tsb.toFixed(1)}`
-              : latest.tsb.toFixed(1),
+          label: getMetricDisplayName("tsb", localeKey),
+          value: formatMetricValue("tsb", latest.tsb),
           dotColor: colors.form,
         },
         {
           label: zh ? "日负荷" : "Daily TSS",
-          value: `${latest.tss} TSS`,
+          value: `${formatMetricValue("tss", latest.tss)} TSS`,
           dotColor: colors.actual,
         },
       ]
@@ -359,26 +361,23 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
         header={point.fullDate}
         rows={[
           {
-            label: zh ? "体能 CTL" : "CTL",
-            value: point.ctl.toFixed(1),
+            label: getMetricDisplayName("ctl", localeKey),
+            value: formatMetricValue("ctl", point.ctl),
             color: colors.fitness,
           },
           {
-            label: zh ? "疲劳 ATL" : "ATL",
-            value: point.atl.toFixed(1),
+            label: getMetricDisplayName("atl", localeKey),
+            value: formatMetricValue("atl", point.atl),
             color: colors.fatigue,
           },
           {
-            label: zh ? "状态 TSB" : "TSB",
-            value:
-              point.tsb > 0
-                ? `+${point.tsb.toFixed(1)}`
-                : point.tsb.toFixed(1),
+            label: getMetricDisplayName("tsb", localeKey),
+            value: formatMetricValue("tsb", point.tsb),
             color: colors.form,
           },
           {
             label: zh ? "当日负荷" : "Daily load",
-            value: `${point.tss} TSS`,
+            value: `${formatMetricValue("tss", point.tss)} TSS`,
             color: colors.actual,
           },
         ]}

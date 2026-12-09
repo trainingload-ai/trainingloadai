@@ -30,7 +30,7 @@ describe("activity lap column groups", () => {
 
   it("converts FIT step length from millimeters to meters", () => {
     expect(formatStrideLength(958.3)).toBe("0.96 m");
-    expect(formatStrideLength(undefined)).toBe("-");
+    expect(formatStrideLength(undefined)).toBe("—");
   });
 
   it("formats running lap GAP and summary GAP as pace instead of km/h", () => {

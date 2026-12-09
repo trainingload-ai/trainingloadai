@@ -16,6 +16,11 @@ import type { WeeklySummaryKey } from "@/api/charts";
 import type { FitnessStatusData } from "@/api/usePMC";
 import type { FitnessStatusMetricKey } from "@/hooks/useFitnessStatusConfig";
 import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
+import {
+  EMPTY_METRIC_VALUE,
+  formatMetricValue,
+  type UnifiedMetricKey,
+} from "@/lib/metric-display";
 import type { MetricKey } from "./metric-history-chart-types";
 import type { FitnessStatCard } from "./components/SortableFitnessStatCard";
 import {
@@ -299,9 +304,23 @@ function formatPaceSecPerKm(
   value: number | undefined,
   systemUnit: "metric" | "imperial",
 ) {
-  if (value == null || !Number.isFinite(value) || value <= 0) return "-";
+  if (value == null || !Number.isFinite(value) || value <= 0)
+    return EMPTY_METRIC_VALUE;
   return formatValue(value, "paceSeconds", systemUnit);
 }
+
+const FITNESS_UNIFIED_KEY: Partial<
+  Record<Exclude<FitnessStatusMetricKey, WeeklySummaryKey>, UnifiedMetricKey>
+> = {
+  vo2Max: "vo2Max",
+  atl: "atl",
+  ctl: "ctl",
+  tsb: "tsb",
+  acRatio: "acRatio",
+  monotony: "monotony",
+  intensity: "intensity",
+  restDays: "restDays",
+};
 
 function buildPaceZoneDetails(
   t: TranslateFn,
@@ -334,15 +353,21 @@ export function buildFitnessStatusStats(args: {
 }): FitnessStatCard[] {
   // UI 渲染所需的标题、单位、图标、点击行为都在模型层组装，组件保持纯展示。
   const baseStats = BASE_METRIC_CONFIGS.map((config) => {
+    const unifiedKey = FITNESS_UNIFIED_KEY[config.key];
     const value =
       config.key === "paceZones"
         ? formatPaceSecPerKm(
             args.fitnessData?.thresholdPaceSecPerKm,
             args.systemUnit,
           )
-        : args.fitnessData?.[config.key] != null
-          ? String(args.fitnessData[config.key])
-          : "-";
+        : unifiedKey
+          ? formatMetricValue(
+              unifiedKey,
+              args.fitnessData?.[config.key] as number | undefined,
+            )
+          : args.fitnessData?.[config.key] != null
+            ? String(args.fitnessData[config.key])
+            : EMPTY_METRIC_VALUE;
     const title = args.t(`${config.key}.title`);
     const unit =
       config.key === "restDays"

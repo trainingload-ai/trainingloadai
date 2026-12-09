@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn, formatBySettings } from "@/lib/utils";
+import { EMPTY_METRIC_VALUE } from "@/lib/metric-display";
 import {
   getSemanticDeltaTextClass,
   getSemanticDeltaTone,
@@ -130,12 +131,12 @@ const positive = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value > 0;
 
 export const formatStrideLength = (value: number | undefined) =>
-  positive(value) ? `${round((value ?? 0) / 1000, 2)} m` : "-";
+  positive(value) ? `${round((value ?? 0) / 1000, 2)} m` : EMPTY_METRIC_VALUE;
 
 type FormattableMetric = NonNullable<Parameters<typeof formatBySettings>[1]>;
 
 const metricCell = (value: number | undefined, metric: FormattableMetric) =>
-  positive(value) ? formatBySettings(value ?? 0, metric) : "-";
+  positive(value) ? formatBySettings(value ?? 0, metric) : EMPTY_METRIC_VALUE;
 
 export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
   const t = useTranslations("ActivityLaps");
@@ -213,7 +214,7 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
     laps.some((lap) => positive(lap[key]));
   const paceDifference = (lap: ActivityLap) => {
     const lapSpeed = lap.avgSpeed || 0;
-    if (!lapSpeed || !summary.avgSpeed) return "-";
+    if (!lapSpeed || !summary.avgSpeed) return EMPTY_METRIC_VALUE;
     const unitDistance = systemUnit === "imperial" ? 1609.344 : 1000;
     const difference = unitDistance / lapSpeed - unitDistance / summary.avgSpeed;
     const totalSeconds = Math.round(Math.abs(difference));
@@ -267,7 +268,7 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
       label: t("columns.cumulativeTime"),
       muted: true,
       renderLap: (lap) => formatBySettings(lap.cumulativeTime, "duration"),
-      renderSummary: () => "-",
+      renderSummary: () => EMPTY_METRIC_VALUE,
     },
     ...(has("avgSpeed")
       ? [
@@ -286,7 +287,7 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
                   label: t("columns.difference"),
                   muted: true,
                   renderLap: (lap: DerivedLap) => paceDifference(lap),
-                  renderSummary: () => "-",
+                  renderSummary: () => EMPTY_METRIC_VALUE,
                 },
               ]
             : []),

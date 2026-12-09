@@ -8,7 +8,6 @@ import CardLoader from "@/components/ui/CardLoader";
 import { useFormatterBySettings } from "@/hooks/useFormatterBySettings";
 import PowerStat from "./components/power-stat";
 import { useActivityPowerBase, useActivityPowerZones } from "@/api/use-power";
-import { round } from "lodash";
 import { getPowerZoneColorByZone } from "@/utils/util";
 import PowerPointChartWrapper from "./components/power-point-chart-wrapper";
 import PowerDurationCurve from "./components/power-duration-curve";
@@ -26,6 +25,11 @@ import { PowerHeartRateRatioInfo } from "./components/info/PowerHeartRateRatioIn
 import { useActivityConfig } from "@/hooks/useActivityConfig";
 import { ActivityMetricGrid } from "../activity-metric-grid";
 import { ActivityZoneTable } from "../activity-zone-table";
+import {
+  EMPTY_METRIC_VALUE,
+  formatMetricValue,
+  getMetricDisplayUnit,
+} from "@/lib/metric-display";
 // import AerobicEfficiencyChartWrapper from "./aerobic-efficiency-chart-wrapper";
 // import RunEffectivenessChartWrapper from "./run-effectiveness-chart-wrapper";
 // import EfficiencyIndexChartWrapper from "./efficiency-index-chart-wrapper";
@@ -47,12 +51,14 @@ const ActivityPowerPage = React.memo(() => {
   const zones = powerZoneStats?.zones || [];
   const powerUnit = getUnit("power");
   const zoneRows = zones.map((zone, index) => {
-    const min = typeof zone.min === "number" ? Math.round(zone.min) : "–";
-    const max = typeof zone.max === "number" ? Math.round(zone.max) : "–";
+    const min =
+      typeof zone.min === "number" ? Math.round(zone.min) : EMPTY_METRIC_VALUE;
+    const max =
+      typeof zone.max === "number" ? Math.round(zone.max) : EMPTY_METRIC_VALUE;
     const average =
       typeof zone.avg === "number"
         ? `${formatValue(zone.avg, "power")} ${powerUnit}`
-        : "–";
+        : EMPTY_METRIC_VALUE;
 
     return {
       id: `${zone.name || "zone"}-${index}`,
@@ -75,23 +81,35 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.avgPower && (
               <PowerStat
                 title={t("basicStats.avgPower")}
-                value={formatValue(powerBasic?.avg || "--", "power")}
-                unit={getUnit("power")}
+                value={
+                  powerBasic?.avg != null
+                    ? formatValue(powerBasic.avg, "power")
+                    : EMPTY_METRIC_VALUE
+                }
+                unit={powerBasic?.avg != null ? getUnit("power") : ""}
               />
             )}
             {config.power.maxPower && (
               <PowerStat
                 title={t("basicStats.maxPower")}
-                value={formatValue(powerBasic?.max || "--", "power")}
-                unit={getUnit("power")}
+                value={
+                  powerBasic?.max != null
+                    ? formatValue(powerBasic.max, "power")
+                    : EMPTY_METRIC_VALUE
+                }
+                unit={powerBasic?.max != null ? getUnit("power") : ""}
               />
             )}
             {/* NP */}
             {config.power.normalizedPower && (
               <PowerStat
                 title={t("basicStats.normalizedPower")}
-                value={formatValue(powerBasic?.coggan?.NP ?? "--", "power")}
-                unit={getUnit("power")}
+                value={
+                  powerBasic?.coggan?.NP != null
+                    ? formatValue(powerBasic.coggan.NP, "power")
+                    : EMPTY_METRIC_VALUE
+                }
+                unit={powerBasic?.coggan?.NP != null ? getUnit("power") : ""}
                 extraRight={<NormalizedPowerInfo />}
                 extraRightPlain
               />
@@ -100,8 +118,12 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.xPower && (
               <PowerStat
                 title="xPower"
-                value={formatValue(powerBasic?.skiba?.xPower ?? "--", "power")}
-                unit={getUnit("power")}
+                value={
+                  powerBasic?.skiba?.xPower != null
+                    ? formatValue(powerBasic.skiba.xPower, "power")
+                    : EMPTY_METRIC_VALUE
+                }
+                unit={powerBasic?.skiba?.xPower != null ? getUnit("power") : ""}
                 extraRight={<XPowerInfo />}
                 extraRightPlain
               />
@@ -110,12 +132,12 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.trainingStressScore && (
               <PowerStat
                 title={t("basicStats.trainingStressScore")}
-                value={
-                  typeof powerBasic?.coggan?.TSS === "number"
-                    ? round(powerBasic.coggan.TSS, 2)
-                    : "--"
+                value={formatMetricValue("tss", powerBasic?.coggan?.TSS)}
+                unit={
+                  powerBasic?.coggan?.TSS != null
+                    ? getMetricDisplayUnit("tss")
+                    : ""
                 }
-                unit=""
                 extraRight={<TSSInfo />}
                 extraRightPlain
               />
@@ -124,11 +146,7 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.etss && (
               <PowerStat
                 title="BikeScore"
-                value={
-                  typeof powerBasic?.skiba?.ETSS === "number"
-                    ? round(powerBasic.skiba.ETSS, 2)
-                    : "--"
-                }
+                value={formatMetricValue("tss", powerBasic?.skiba?.ETSS)}
                 unit=""
                 extraRight={<BikeScoreInfo />}
                 extraRightPlain
@@ -138,11 +156,7 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.intensityFactor && (
               <PowerStat
                 title={t("basicStats.intensityFactor")}
-                value={
-                  typeof powerBasic?.coggan?.IF === "number"
-                    ? round(powerBasic.coggan.IF, 2)
-                    : "--"
-                }
+                value={formatMetricValue("ratio", powerBasic?.coggan?.IF)}
                 unit=""
                 extraRight={<IntensityFactorInfo />}
                 extraRightPlain
@@ -152,11 +166,7 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.relativeIntensity && (
               <PowerStat
                 title={t("basicStats.relativeIntensity")}
-                value={
-                  typeof powerBasic?.skiba?.RI === "number"
-                    ? round(powerBasic.skiba.RI, 2)
-                    : "--"
-                }
+                value={formatMetricValue("ratio", powerBasic?.skiba?.RI)}
                 unit=""
                 extraRight={<RelativeIntensityInfo />}
                 extraRightPlain
@@ -166,11 +176,7 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.variabilityIndex && (
               <PowerStat
                 title={t("basicStats.variabilityIndex")}
-                value={
-                  typeof powerBasic?.coggan?.VI === "number"
-                    ? round(powerBasic.coggan.VI, 2)
-                    : "--"
-                }
+                value={formatMetricValue("ratio", powerBasic?.coggan?.VI)}
                 unit=""
                 extraRight={<VariabilityIndexInfo />}
                 extraRightPlain
@@ -180,11 +186,7 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.variabilityIndexSkiba && (
               <PowerStat
                 title={`${t("basicStats.variabilityIndex")} (Skiba)`}
-                value={
-                  typeof powerBasic?.skiba?.VI === "number"
-                    ? round(powerBasic.skiba.VI, 2)
-                    : "--"
-                }
+                value={formatMetricValue("ratio", powerBasic?.skiba?.VI)}
                 unit=""
                 extraRight={<VariabilityIndexInfo />}
                 extraRightPlain
@@ -194,8 +196,8 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.powerWeightRatio && (
               <PowerStat
                 title={t("basicStats.powerWeightRatio")}
-                value={powerBasic?.WKG ? round(powerBasic?.WKG, 2) : "--"}
-                unit=""
+                value={formatMetricValue("wkg", powerBasic?.WKG)}
+                unit={powerBasic?.WKG != null ? getMetricDisplayUnit("wkg") : ""}
                 extraRight={<PowerWeightRatioInfo />}
                 extraRightPlain
               />
@@ -206,13 +208,17 @@ const ActivityPowerPage = React.memo(() => {
                 title="FTP"
                 value={
                   <>
-                    {powerBasic?.ftp || "-"}
-                    <span className="text-mobile-caption pc:text-xs md:text-sm text-muted-foreground ml-1">
-                      {powerBasic?.eftp || "-"}
-                    </span>
+                    {powerBasic?.ftp != null
+                      ? formatMetricValue("power", powerBasic.ftp)
+                      : EMPTY_METRIC_VALUE}
+                    {powerBasic?.eftp != null ? (
+                      <span className="ml-2 text-mobile-caption text-muted-foreground pc:text-caption">
+                        eFTP {formatMetricValue("power", powerBasic.eftp)}
+                      </span>
+                    ) : null}
                   </>
                 }
-                unit={getUnit("power")}
+                unit={powerBasic?.ftp != null ? getUnit("power") : ""}
                 extraRight={<PowerInfo />}
                 extraRightPlain
               />
@@ -222,13 +228,17 @@ const ActivityPowerPage = React.memo(() => {
                 title="CP"
                 value={
                   <>
-                    {powerBasic?.cp || "-"}
-                    <span className="text-mobile-caption pc:text-xs md:text-sm text-muted-foreground ml-1">
-                      {powerBasic?.ecp || "-"}
-                    </span>
+                    {powerBasic?.cp != null
+                      ? formatMetricValue("power", powerBasic.cp)
+                      : EMPTY_METRIC_VALUE}
+                    {powerBasic?.ecp != null ? (
+                      <span className="ml-2 text-mobile-caption text-muted-foreground pc:text-caption">
+                        eCP {formatMetricValue("power", powerBasic.ecp)}
+                      </span>
+                    ) : null}
                   </>
                 }
-                unit={getUnit("power")}
+                unit={powerBasic?.cp != null ? getUnit("power") : ""}
                 extraRight={<PowerInfo />}
                 extraRightPlain
               />
@@ -236,9 +246,7 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.efficiencyFactor && (
               <PowerStat
                 title={t("basicStats.efficiencyFactor")}
-                value={
-                  powerBasic?.coggan?.EF ? round(powerBasic.coggan.EF, 2) : "--"
-                }
+                value={formatMetricValue("ratio", powerBasic?.coggan?.EF)}
                 unit=""
                 extraRight={<EfficiencyFactorInfo />}
                 extraRightPlain
@@ -247,9 +255,7 @@ const ActivityPowerPage = React.memo(() => {
             {config.power.powerHeartRateRatio && (
               <PowerStat
                 title={t("basicStats.powerHeartRateRatio")}
-                value={
-                  powerBasic?.aePower ? round(powerBasic.aePower, 2) : "--"
-                }
+                value={formatMetricValue("ratio", powerBasic?.aePower)}
                 unit=""
                 extraRight={<PowerHeartRateRatioInfo />}
                 extraRightPlain

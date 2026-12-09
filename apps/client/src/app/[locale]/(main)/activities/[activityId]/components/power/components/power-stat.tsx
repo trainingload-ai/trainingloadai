@@ -1,4 +1,5 @@
 import React from "react";
+import { EMPTY_METRIC_VALUE } from "@/lib/metric-display";
 
 interface PowerStatProps {
   title: string;
@@ -61,7 +62,9 @@ const PowerStat: React.FC<PowerStatProps> = ({
         <div className="flex min-w-0 items-center justify-between gap-1 text-subheading font-medium tabular-nums md:gap-2 md:text-title">
           <div className="flex min-w-0 items-baseline gap-1">
             <span className="min-w-0 truncate font-medium text-foreground">
-              {value || "--"}
+              {value === null || value === undefined || value === ""
+                ? EMPTY_METRIC_VALUE
+                : value}
             </span>
             {unit && (
               <span className="shrink-0 text-mobile-caption pc:text-caption text-muted-foreground">

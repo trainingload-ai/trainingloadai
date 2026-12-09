@@ -32,6 +32,7 @@ import {
   type WeeklySummaryKey,
 } from "@/api/charts";
 import { formatValue } from "@/hooks/useFormatterBySettings";
+import { EMPTY_METRIC_VALUE } from "@/lib/metric-display";
 import type { FitnessStatusMetricKey } from "@/hooks/useFitnessStatusConfig";
 import {
   FitnessStatusCardHeaderBadge,
@@ -146,7 +147,7 @@ export default function FitnessStateMiniCards({
 
   const formatWeeklyValue = React.useCallback(
     (key: WeeklySummaryKey, v: number | undefined) => {
-      if (v == null || !Number.isFinite(v)) return "-";
+      if (v == null || !Number.isFinite(v)) return EMPTY_METRIC_VALUE;
       if (key === "weekPressure") return String(Math.round(v));
       const metricType = getWeeklyMetricType(key);
       return formatValue(v, metricType, systemUnit);
@@ -536,7 +537,7 @@ export default function FitnessStateMiniCards({
               {tv2("restingHeartRate")}
             </span>
             <span className="font-semibold tabular-nums text-foreground">
-              {restingHeartRate ?? "--"}{" "}
+              {restingHeartRate ?? EMPTY_METRIC_VALUE}{" "}
               <span className="text-mobile-caption pc:text-xs text-muted-foreground">
                 bpm
               </span>
@@ -545,7 +546,7 @@ export default function FitnessStateMiniCards({
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">{tv2("maxHeartRate")}</span>
             <span className="font-semibold tabular-nums text-foreground">
-              {maxHeartRate ?? "--"}{" "}
+              {maxHeartRate ?? EMPTY_METRIC_VALUE}{" "}
               <span className="text-mobile-caption pc:text-xs text-muted-foreground">
                 bpm
               </span>

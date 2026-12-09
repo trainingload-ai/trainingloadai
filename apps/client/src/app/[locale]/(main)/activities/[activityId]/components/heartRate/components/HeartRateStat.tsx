@@ -1,5 +1,6 @@
 import React from "react";
 import PowerStat from "../../power/components/power-stat";
+import { EMPTY_METRIC_VALUE } from "@/lib/metric-display";
 
 // 心率统计组件属性
 export interface HeartRateStatProps {
@@ -28,7 +29,7 @@ const HeartRateStat: React.FC<HeartRateStatProps> = ({
   return (
     <PowerStat
       title={title}
-      value={value ?? "--"}
+      value={value ?? EMPTY_METRIC_VALUE}
       unit={unit}
       color={color}
       extraRight={extraRight}
