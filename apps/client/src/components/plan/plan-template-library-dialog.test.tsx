@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlanTemplateCard, PlanTemplateDetail } from "@/api/plan-templates";
@@ -16,9 +17,31 @@ const getPlanTemplateMock = vi.fn();
 const createPlanTemplatePreviewMock = vi.fn();
 const instantiatePlanTemplateMock = vi.fn();
 
+const MOCK_TRANSLATIONS: Record<string, Record<string, string>> = {
+  CalendarWorkoutSession: {
+    overview: "概览",
+    workout: "课表",
+    activity: "活动",
+    comments: "评论",
+    comparison: "训练对照",
+    actual: "实际",
+    planned: "计划",
+    duration: "时长",
+    distance: "距离",
+    load: "负荷",
+  },
+  SharedUI: {
+    close: "关闭",
+  },
+  CalendarExperience: {
+    workoutDetails: "训练详情",
+  },
+};
+
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
-  useTranslations: () => (key: string) => key,
+  useTranslations: (ns?: string) => (key: string) =>
+    (ns && MOCK_TRANSLATIONS[ns]?.[key]) || key,
 }));
 
 vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
@@ -107,7 +130,8 @@ function makeTemplateDetail(
               summary: "保持轻松对话强度",
             },
             name: workoutName,
-            notes: "先轻松热身 5 分钟，以 RPE 3-4 的对话强度完成主体跑走交替，最后放松 5 分钟。",
+            notes:
+              "先轻松热身 5 分钟，以 RPE 3-4 的对话强度完成主体跑走交替，最后放松 5 分钟。",
             definition: {
               kind: "ENDURANCE",
               version: 1,
@@ -177,7 +201,7 @@ describe("formatTemplateWeekTitle", () => {
 });
 
 describe("PlanTemplateLibraryDialog", () => {
-  it("opens workout detail in place, deduplicates week title, and styles sticky popover footer", async () => {
+  it("renders a single compact 3-column config row with multi-select weekday popover and duration select", async () => {
     const detail8w = makeTemplateDetail(
       "8w",
       8,
@@ -189,14 +213,80 @@ describe("PlanTemplateLibraryDialog", () => {
 
     renderDialog();
 
-    const templateBtn = await screen.findByText(SAMPLE_CARD.title);
-    fireEvent.click(templateBtn);
-
-    // Deduplicated week heading
+    fireEvent.click(await screen.findByText(SAMPLE_CARD.title));
     expect(await screen.findByText("第 1 周 · 基础")).toBeInTheDocument();
-    expect(
-      screen.queryByText("第 1 周 · 第 1 周：基础"),
-    ).not.toBeInTheDocument();
+
+    // Compact 3-column row
+    const configBar = document.querySelector("[data-template-config-bar]");
+    expect(configBar).toHaveClass("grid-cols-1", "tablet:grid-cols-3", "gap-3");
+
+    const startDateInput = screen.getByLabelText("开始日期");
+    expect(startDateInput).toHaveClass("h-9", "bg-card");
+
+    const weekdaysTrigger = document.querySelector(
+      "[data-template-weekdays-trigger]",
+    ) as HTMLElement;
+    expect(weekdaysTrigger).toHaveClass("h-9", "bg-card");
+    expect(weekdaysTrigger).toHaveTextContent("周二、周四、周日");
+    const countBadge = document.querySelector(
+      "[data-template-weekdays-count]",
+    ) as HTMLElement;
+    expect(countBadge).toHaveTextContent("3/3");
+    expect(countBadge).toHaveClass("text-muted-foreground");
+
+    const durationTrigger = document.querySelector(
+      "[data-template-duration-trigger]",
+    ) as HTMLElement;
+    expect(durationTrigger).toHaveClass("h-9", "bg-card");
+    expect(durationTrigger).toHaveTextContent("8 周");
+
+    // Open weekdays multi-select popover -> toggling checkbox updates count without closing popover
+    fireEvent.click(weekdaysTrigger);
+    const weekdaysPopover = (await waitFor(() => {
+      const el = document.querySelector("[data-template-weekdays-popover]");
+      expect(el).toBeInTheDocument();
+      return el;
+    })) as HTMLElement;
+
+    const tueCheckbox = within(weekdaysPopover).getByRole("checkbox", {
+      name: "周二",
+    });
+    expect(tueCheckbox).toHaveAttribute("data-state", "checked");
+    fireEvent.click(tueCheckbox);
+
+    expect(weekdaysPopover).toBeInTheDocument();
+    expect(weekdaysTrigger).toHaveTextContent("周四、周日");
+    expect(countBadge).toHaveTextContent("2/3");
+    expect(countBadge).toHaveClass("text-destructive");
+
+    const importBtn = screen.getByRole("button", { name: "直接导入到我的计划" });
+    expect(importBtn).toBeDisabled();
+
+    // Re-select Monday -> back to 3/3 valid
+    const monCheckbox = within(weekdaysPopover).getByRole("checkbox", {
+      name: "周一",
+    });
+    fireEvent.click(monCheckbox);
+    expect(weekdaysTrigger).toHaveTextContent("周一、周四、周日");
+    expect(countBadge).toHaveTextContent("3/3");
+    expect(countBadge).toHaveClass("text-muted-foreground");
+    expect(importBtn).toBeEnabled();
+  });
+
+  it("opens a calendar-style detail popover on card click without replacing the template schedule", async () => {
+    const detail8w = makeTemplateDetail(
+      "8w",
+      8,
+      "第 1 周：基础",
+      "对话强度轻松跑 · 30 分钟",
+    );
+    listPlanTemplatesMock.mockResolvedValue({ templates: [SAMPLE_CARD] });
+    getPlanTemplateMock.mockResolvedValue({ template: detail8w });
+
+    renderDialog();
+
+    fireEvent.click(await screen.findByText(SAMPLE_CARD.title));
+    expect(await screen.findByText("第 1 周 · 基础")).toBeInTheDocument();
 
     // Workspace layout + bg-popover sticky footer + 36px buttons
     const dialogContent = document.querySelector('[data-slot="dialog-content"]');
@@ -204,37 +294,62 @@ describe("PlanTemplateLibraryDialog", () => {
     const footer = document.querySelector("[data-template-dialog-footer]");
     expect(footer).toHaveClass("bg-popover", "px-6");
     expect(footer).not.toHaveClass("bg-surface");
-    const aiBtn = screen.getByRole("button", {
-      name: "交由 Trainingload AI 定制",
-    });
-    const importBtn = screen.getByRole("button", {
-      name: "直接导入到我的计划",
-    });
-    expect(aiBtn).toHaveClass("h-9");
-    expect(importBtn).toHaveClass("h-9");
 
-    // Click workout card -> in-place workout detail view
+    // Click workout card -> opens anchored popover alongside schedule (does NOT switch whole dialog)
     const workoutCard = screen.getByRole("button", {
       name: /对话强度轻松跑 · 30 分钟/,
     });
     fireEvent.click(workoutCard);
 
-    expect(
-      await screen.findByRole("button", { name: "返回模板" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("30m")).toBeInTheDocument();
-    expect(screen.getByText("RPE 3-4")).toBeInTheDocument();
-    expect(screen.getByText("能完整说出一整句话")).toBeInTheDocument();
-    expect(screen.getByText("训练目标与说明")).toBeInTheDocument();
-    expect(screen.getByText("课表结构分段")).toBeInTheDocument();
-    expect(screen.getByTestId("mock-workout-renderer")).toBeInTheDocument();
+    const popover = (await waitFor(() => {
+      const el = document.querySelector("[data-template-workout-popover]");
+      expect(el).toBeInTheDocument();
+      return el;
+    })) as HTMLElement;
+    expect(popover).toHaveClass(
+      "bg-popover",
+      "shadow-popover",
+      "rounded-overlay",
+      "w-[380px]",
+      "z-[60]",
+    );
 
-    // Back button returns to weekly preview
-    fireEvent.click(screen.getByRole("button", { name: "返回模板" }));
-    expect(await screen.findByText("第 1 周 · 基础")).toBeInTheDocument();
+    // Weekly schedule stays mounted in the dialog (no full-dialog secondary page)
+    expect(screen.getByText("第 1 周 · 基础")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "返回模板" }),
+    ).not.toBeInTheDocument();
+
+    // Only Overview & Workout tabs (no Activity / Comments / edit / delete)
+    const tabs = within(popover).getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["概览", "课表"]);
+    expect(within(popover).queryByText("活动")).not.toBeInTheDocument();
+    expect(within(popover).queryByText("评论")).not.toBeInTheDocument();
+
+    // Overview tab shows metrics comparison + RPE + description
+    expect(within(popover).getByText("30m")).toBeInTheDocument();
+    expect(within(popover).getByText("RPE 3-4")).toBeInTheDocument();
+    expect(within(popover).getByText("训练目标与说明")).toBeInTheDocument();
+
+    // Switch to Workout tab -> shows WorkoutRenderer
+    fireEvent.mouseDown(tabs[1]);
+    fireEvent.click(tabs[1]);
+    expect(
+      await within(popover).findByTestId("mock-workout-renderer"),
+    ).toBeInTheDocument();
+
+    // Close button dismisses popover while keeping weekly schedule open
+    const closeBtn = within(popover).getByRole("button", { name: "关闭" });
+    fireEvent.click(closeBtn);
+    await waitFor(() => {
+      expect(
+        document.querySelector("[data-template-workout-popover]"),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("第 1 周 · 基础")).toBeInTheDocument();
   });
 
-  it("keeps previous preview mounted without skeleton flash while switching cycle duration", async () => {
+  it("keeps previous preview mounted without skeleton flash while switching cycle duration via Select", async () => {
     const detail8w = makeTemplateDetail(
       "8w",
       8,
@@ -270,8 +385,13 @@ describe("PlanTemplateLibraryDialog", () => {
       await screen.findByText("对话强度轻松跑 · 30 分钟"),
     ).toBeInTheDocument();
 
-    // Switch to 10 weeks — while pending, 8w content remains visible (no skeleton replacement)
-    fireEvent.click(screen.getByRole("button", { name: "10 周" }));
+    // Open duration Select and pick 10 周 — while pending, 8w content remains visible (no skeleton replacement)
+    const durationTrigger = document.querySelector(
+      "[data-template-duration-trigger]",
+    ) as HTMLElement;
+    fireEvent.click(durationTrigger);
+    const option10w = await screen.findByRole("option", { name: "10 周" });
+    fireEvent.click(option10w);
 
     await waitFor(() => {
       expect(

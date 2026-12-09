@@ -13,9 +13,9 @@ import {
   ArrowRight,
   Calendar,
   Check,
+  ChevronDown,
   ChevronRight,
   Clock,
-  Footprints,
   LoaderCircle,
 } from "lucide-react";
 import { useLocale } from "next-intl";
@@ -29,27 +29,39 @@ import {
   type PlanTemplateDetail,
   type RunPlanTemplateGoal,
 } from "@/api/plan-templates";
-import { CalendarWorkoutComparison } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutComparison";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
-import { workoutDefinitionStepLines } from "@shared/plan-templates/workout-step-display";
 import { previewMetricsFromStructure } from "@shared/plan-share";
 import {
   buildTemplatePreviewPlanWorkout,
   formatTemplateWeekTitle,
   projectTemplateWorkoutDate,
-  type PlanTemplateWorkout,
 } from "./plan-template-dialog-model";
+import { TemplateWorkoutInspector } from "./template-workout-inspector";
 
 const GOAL_TABS: ReadonlyArray<{
   goal: RunPlanTemplateGoal;
@@ -63,20 +75,14 @@ const GOAL_TABS: ReadonlyArray<{
 ];
 
 const WEEKDAYS = [
-  { day: 1, zh: "一", en: "Mon" },
-  { day: 2, zh: "二", en: "Tue" },
-  { day: 3, zh: "三", en: "Wed" },
-  { day: 4, zh: "四", en: "Thu" },
-  { day: 5, zh: "五", en: "Fri" },
-  { day: 6, zh: "六", en: "Sat" },
-  { day: 7, zh: "日", en: "Sun" },
+  { day: 1, zh: "周一", en: "Mon" },
+  { day: 2, zh: "周二", en: "Tue" },
+  { day: 3, zh: "周三", en: "Wed" },
+  { day: 4, zh: "周四", en: "Thu" },
+  { day: 5, zh: "周五", en: "Fri" },
+  { day: 6, zh: "周六", en: "Sat" },
+  { day: 7, zh: "周日", en: "Sun" },
 ] as const;
-
-type SelectedTemplateWorkout = {
-  weekIndex: number;
-  weekTitle: string;
-  workout: PlanTemplateWorkout;
-};
 
 function defaultWeekdaysForCount(count: number): number[] {
   if (count <= 3) return [2, 4, 7];
@@ -106,33 +112,16 @@ function formatProjectedShortDate(
   }).format(parsed.toDate());
 }
 
-function formatProjectedFullDate(
-  ymd: string | null,
-  locale: string,
-): string | null {
-  if (!ymd) return null;
-  const parsed = dayjs(ymd);
-  if (!parsed.isValid()) return null;
-  return new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  }).format(parsed.toDate());
-}
-
 function TemplatePreviewSkeleton() {
   return (
     <div data-template-skeleton className="space-y-4" aria-busy="true">
-      <div className="grid gap-4 rounded-card bg-surface p-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <div className="h-4 w-20 animate-pulse rounded-control bg-muted" />
-          <div className="h-9 w-full animate-pulse rounded-control bg-muted" />
-        </div>
-        <div className="space-y-2">
-          <div className="h-4 w-24 animate-pulse rounded-control bg-muted" />
-          <div className="h-9 w-full animate-pulse rounded-control bg-muted" />
-        </div>
+      <div className="grid grid-cols-1 gap-3 rounded-card bg-surface p-4 tablet:grid-cols-3">
+        {[1, 2, 3].map((idx) => (
+          <div key={idx} className="space-y-2">
+            <div className="h-4 w-20 animate-pulse rounded-control bg-muted" />
+            <div className="h-9 w-full animate-pulse rounded-control bg-card" />
+          </div>
+        ))}
       </div>
       {[1, 2].map((idx) => (
         <div key={idx} className="space-y-3 rounded-card bg-surface p-4">
@@ -176,6 +165,7 @@ export function PlanTemplateLibraryDialog({
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const coachPanel = useCoachPanel();
 
@@ -187,13 +177,12 @@ export function PlanTemplateLibraryDialog({
   const [variantId, setVariantId] = useState<string | undefined>(undefined);
   const [startDate, setStartDate] = useState<string>(() => nextMondayYmd());
   const [selectedDays, setSelectedDays] = useState<number[]>([2, 4, 7]);
+  const [weekdaysOpen, setWeekdaysOpen] = useState(false);
   const [retainedTemplate, setRetainedTemplate] =
     useState<PlanTemplateDetail | null>(null);
-  const [selectedWorkout, setSelectedWorkout] =
-    useState<SelectedTemplateWorkout | null>(null);
+  const [activeWorkoutKey, setActiveWorkoutKey] = useState<string | null>(null);
 
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
-  const templateScrollTopRef = useRef<number>(0);
   const [scrollEdge, setScrollEdge] = useState({ top: false, bottom: false });
 
   const syncScrollEdge = useCallback((el: HTMLElement | null) => {
@@ -215,9 +204,9 @@ export function PlanTemplateLibraryDialog({
       setSelectedSlug(null);
       setSelectedCard(null);
       setVariantId(undefined);
-      setSelectedWorkout(null);
+      setWeekdaysOpen(false);
+      setActiveWorkoutKey(null);
       setRetainedTemplate(null);
-      templateScrollTopRef.current = 0;
     }
   }, [open]);
 
@@ -282,7 +271,6 @@ export function PlanTemplateLibraryDialog({
   }, [
     open,
     selectedSlug,
-    selectedWorkout,
     template?.variantId,
     template?.weeks.length,
     listQuery.data?.templates.length,
@@ -335,7 +323,6 @@ export function PlanTemplateLibraryDialog({
   const toggleWeekday = (day: number) => {
     setSelectedDays((prev) => {
       if (prev.includes(day)) {
-        if (prev.length <= 1) return prev;
         return prev.filter((d) => d !== day);
       }
       if (prev.length >= requiredDays) {
@@ -349,43 +336,18 @@ export function PlanTemplateLibraryDialog({
     setSelectedSlug(item.slug);
     setSelectedCard(item);
     setVariantId(undefined);
-    setSelectedWorkout(null);
+    setWeekdaysOpen(false);
+    setActiveWorkoutKey(null);
     setSelectedDays(defaultWeekdaysForCount(item.trainingDaysPerWeek));
-    templateScrollTopRef.current = 0;
     if (bodyScrollRef.current) bodyScrollRef.current.scrollTop = 0;
   };
 
-  const handleOpenWorkout = (
-    weekIndex: number,
-    weekTitle: string,
-    workout: PlanTemplateWorkout,
-  ) => {
-    templateScrollTopRef.current = bodyScrollRef.current?.scrollTop ?? 0;
-    setSelectedWorkout({ weekIndex, weekTitle, workout });
-    requestAnimationFrame(() => {
-      if (bodyScrollRef.current) {
-        bodyScrollRef.current.scrollTop = 0;
-        syncScrollEdge(bodyScrollRef.current);
-      }
-    });
-  };
-
-  const handleBackToTemplate = () => {
-    setSelectedWorkout(null);
-    requestAnimationFrame(() => {
-      if (bodyScrollRef.current) {
-        bodyScrollRef.current.scrollTop = templateScrollTopRef.current;
-        syncScrollEdge(bodyScrollRef.current);
-      }
-    });
-  };
-
   const handleBackToList = () => {
-    setSelectedWorkout(null);
+    setWeekdaysOpen(false);
+    setActiveWorkoutKey(null);
     setSelectedSlug(null);
     setSelectedCard(null);
     setVariantId(undefined);
-    templateScrollTopRef.current = 0;
     if (bodyScrollRef.current) bodyScrollRef.current.scrollTop = 0;
   };
 
@@ -401,6 +363,13 @@ export function PlanTemplateLibraryDialog({
 
   const templates = listQuery.data?.templates ?? [];
   const daysValid = selectedDays.length === requiredDays;
+  const selectedWeekdayLabels = useMemo(
+    () =>
+      WEEKDAYS.filter((wd) => selectedDays.includes(wd.day)).map((wd) =>
+        zh ? wd.zh : wd.en,
+      ),
+    [selectedDays, zh],
+  );
 
   const activeTemplateTitle =
     (template?.slug === selectedSlug ? template?.title : selectedCard?.title) ??
@@ -421,614 +390,635 @@ export function PlanTemplateLibraryDialog({
       : (selectedCard?.periodWeeks ?? template.periodWeeks);
   }, [selectedCard?.periodWeeks, selectedSlug, template, variantId]);
 
-  const activeWorkoutDetail = useMemo(() => {
-    if (!selectedWorkout || !template) return null;
-    const projectedDate = projectTemplateWorkoutDate(
-      startDate,
-      selectedWorkout.weekIndex,
-      selectedWorkout.workout.slotIndex,
-      selectedDays,
-    );
-    const planWorkout = buildTemplatePreviewPlanWorkout(
-      template,
-      selectedWorkout.weekIndex,
-      selectedWorkout.workout,
-      projectedDate,
-    );
-    const stepLines = workoutDefinitionStepLines(
-      selectedWorkout.workout.definition,
-      locale,
-    );
-    const hasEnduranceStructure =
-      selectedWorkout.workout.definition.source === "STRUCTURE" &&
-      selectedWorkout.workout.definition.structure.kind === "ENDURANCE";
-    return {
-      projectedDate,
-      planWorkout,
-      stepLines,
-      hasEnduranceStructure,
-    };
-  }, [locale, selectedDays, selectedWorkout, startDate, template]);
+  const activeMobileWorkout = useMemo(() => {
+    if (!isMobile || !activeWorkoutKey || !template) return null;
+    for (const week of template.weeks) {
+      for (const wo of week.workouts) {
+        if (`${week.weekIndex}:${wo.semanticId}` === activeWorkoutKey) {
+          const projectedDate = projectTemplateWorkoutDate(
+            startDate,
+            week.weekIndex,
+            wo.slotIndex,
+            selectedDays,
+          );
+          return {
+            workout: wo,
+            projectedDate,
+            planWorkout: buildTemplatePreviewPlanWorkout(
+              template,
+              week.weekIndex,
+              wo,
+              projectedDate,
+            ),
+          };
+        }
+      }
+    }
+    return null;
+  }, [activeWorkoutKey, isMobile, selectedDays, startDate, template]);
+
+  const hasMultipleVariants = (template?.availableVariants.length ?? 0) > 1;
+  const activeVariantId = variantId ?? template?.variantId ?? "";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        desktopLayout="workspace"
-        showFallbackTitle={false}
-        className="@container/template-dialog flex max-h-[85vh] w-full max-w-3xl pc:max-w-3xl flex-col gap-0 overflow-hidden p-0 pc:p-0"
-      >
-        {/* Sticky Header */}
-        <div
-          data-template-dialog-header
-          className={cn(
-            "relative z-10 shrink-0 bg-popover px-6 pt-5 pb-4 transition-shadow duration-150",
-            scrollEdge.top &&
-              "shadow-[0_4px_12px_-4px_hsl(var(--black)/0.12)] dark:shadow-[0_4px_12px_-4px_hsl(var(--black)/0.4)]",
-          )}
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          desktopLayout="workspace"
+          showFallbackTitle={false}
+          className="@container/template-dialog flex max-h-[85vh] w-full max-w-3xl pc:max-w-3xl flex-col gap-0 overflow-hidden p-0 pc:p-0"
         >
-          {selectedWorkout && activeWorkoutDetail ? (
-            <div className="space-y-3 pr-10">
-              <button
-                type="button"
-                onClick={handleBackToTemplate}
-                className="inline-flex items-center gap-1 rounded-control text-caption font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                <span>{zh ? "返回模板" : "Back to template"}</span>
-              </button>
-              <div className="flex items-start gap-3">
-                <div className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand">
-                  <Footprints className="size-4" aria-hidden="true" />
-                </div>
+          {/* Sticky Header */}
+          <div
+            data-template-dialog-header
+            className={cn(
+              "relative z-10 shrink-0 bg-popover px-6 pt-5 pb-4 transition-shadow duration-150",
+              scrollEdge.top &&
+                "shadow-[0_4px_12px_-4px_hsl(var(--black)/0.12)] dark:shadow-[0_4px_12px_-4px_hsl(var(--black)/0.4)]",
+            )}
+          >
+            {selectedSlug ? (
+              <div className="flex items-center gap-2 pr-10">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-compact"
+                  aria-label={zh ? "返回模板列表" : "Back to templates"}
+                  onClick={handleBackToList}
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                </Button>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <DialogTitle className="text-subheading font-semibold tracking-tight text-foreground">
-                      {selectedWorkout.workout.name}
-                    </DialogTitle>
-                    {selectedWorkout.workout.quality ? (
-                      <span className="shrink-0 rounded-badge bg-warning-soft px-2 py-0 text-caption font-medium text-warning">
-                        {zh ? "重点课" : "Key"}
-                      </span>
-                    ) : null}
-                  </div>
+                  <DialogTitle className="truncate text-title font-semibold text-foreground">
+                    {activeTemplateTitle}
+                  </DialogTitle>
                   <DialogDescription className="mt-1 text-caption text-muted-foreground">
-                    {formatTemplateWeekTitle(
-                      selectedWorkout.weekIndex,
-                      selectedWorkout.weekTitle,
-                      zh,
-                    )}
-                    {formatProjectedFullDate(
-                      activeWorkoutDetail.projectedDate,
-                      locale,
-                    )
-                      ? ` · ${formatProjectedFullDate(
-                          activeWorkoutDetail.projectedDate,
-                          locale,
-                        )}`
+                    {activeVariantWeeks
+                      ? zh
+                        ? `${activeVariantWeeks} 周 · 每周 ${requiredDays} 练 · 追加导入不会覆盖已有课次`
+                        : `${activeVariantWeeks} weeks · ${requiredDays} days/week · Appends without overwriting existing workouts`
                       : ""}
                   </DialogDescription>
                 </div>
               </div>
-            </div>
-          ) : selectedSlug ? (
-            <div className="flex items-center gap-2 pr-10">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-compact"
-                aria-label={zh ? "返回模板列表" : "Back to templates"}
-                onClick={handleBackToList}
-              >
-                <ArrowLeft className="size-4" aria-hidden="true" />
-              </Button>
-              <div className="min-w-0 flex-1">
-                <DialogTitle className="truncate text-title font-semibold text-foreground">
-                  {activeTemplateTitle}
+            ) : (
+              <div className="pr-10">
+                <DialogTitle className="text-title font-semibold text-foreground">
+                  {zh ? "训练计划模板库" : "Plan Templates"}
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-caption text-muted-foreground">
-                  {activeVariantWeeks
-                    ? zh
-                      ? `${activeVariantWeeks} 周 · 每周 ${requiredDays} 练 · 追加导入不会覆盖已有课次`
-                      : `${activeVariantWeeks} weeks · ${requiredDays} days/week · Appends without overwriting existing workouts`
-                    : ""}
+                  {zh
+                    ? "在弹窗内完成浏览、预览周课表并一键追加导入到你的唯一主计划。"
+                    : "Browse, preview weekly schedules, and append directly to your primary plan."}
                 </DialogDescription>
               </div>
-            </div>
-          ) : (
-            <div className="pr-10">
-              <DialogTitle className="text-title font-semibold text-foreground">
-                {zh ? "训练计划模板库" : "Plan Templates"}
-              </DialogTitle>
-              <DialogDescription className="mt-1 text-caption text-muted-foreground">
-                {zh
-                  ? "在弹窗内完成浏览、预览周课表并一键追加导入到你的唯一主计划。"
-                  : "Browse, preview weekly schedules, and append directly to your primary plan."}
-              </DialogDescription>
-            </div>
-          )}
+            )}
 
-          {!selectedSlug ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {GOAL_TABS.map((tab) => {
-                const active = goal === tab.goal;
-                return (
-                  <button
-                    key={tab.goal}
-                    type="button"
-                    onClick={() => setGoal(tab.goal)}
-                    className={cn(
-                      "h-9 rounded-control px-3 text-caption font-medium transition-colors",
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-surface text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    {zh ? tab.zh : tab.en}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Scrollable Body */}
-        <div
-          ref={bodyScrollRef}
-          onScroll={(event) => syncScrollEdge(event.currentTarget)}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-6 py-4 [scrollbar-gutter:stable]"
-        >
-          {!selectedSlug ? (
-            listQuery.isLoading && templates.length === 0 ? (
-              <TemplateListSkeleton />
-            ) : templates.length === 0 ? (
-              <div className="py-16 text-center text-caption text-muted-foreground">
-                {zh
-                  ? "该距离下暂无可用模板"
-                  : "No templates available for this distance"}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div
-                  aria-hidden={!isListUpdating}
-                  className={cn(
-                    "h-1 w-full overflow-hidden rounded-full bg-muted transition-opacity duration-150",
-                    isListUpdating ? "opacity-100" : "opacity-0",
-                  )}
-                >
-                  <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
-                </div>
-                <div
-                  className={cn(
-                    "space-y-3 transition-opacity duration-150",
-                    isListUpdating && "opacity-70",
-                  )}
-                >
-                  {templates.map((item) => (
+            {!selectedSlug ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {GOAL_TABS.map((tab) => {
+                  const active = goal === tab.goal;
+                  return (
                     <button
-                      key={item.slug}
+                      key={tab.goal}
                       type="button"
-                      onClick={() => handleOpenTemplate(item)}
-                      className="group flex w-full items-start justify-between gap-4 rounded-card bg-surface p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-body font-semibold text-foreground">
-                            {item.title}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
-                            <Clock className="size-3" aria-hidden="true" />
-                            {zh ? `${item.periodWeeks} 周` : `${item.periodWeeks}w`}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
-                            <Calendar className="size-3" aria-hidden="true" />
-                            {zh
-                              ? `每周 ${item.trainingDaysPerWeek} 练`
-                              : `${item.trainingDaysPerWeek}d/wk`}
-                          </span>
-                        </div>
-                        <p className="text-caption leading-5 text-muted-foreground">
-                          {item.description}
-                        </p>
-                        {item.eligibility ? (
-                          <p className="text-caption text-muted-foreground">
-                            {zh ? "适合：" : "Best for: "}
-                            {item.eligibility}
-                          </p>
-                        ) : null}
-                      </div>
-                      <ArrowRight
-                        className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )
-          ) : !template && detailQuery.isLoading ? (
-            <TemplatePreviewSkeleton />
-          ) : !template ? (
-            <div className="py-16 text-center text-caption text-muted-foreground">
-              {zh ? "未能加载该模板，请稍后重试" : "Failed to load template"}
-            </div>
-          ) : selectedWorkout && activeWorkoutDetail ? (
-            <div data-template-workout-detail className="space-y-4">
-              {/* Overview comparison (reuses CalendarWorkoutComparison & CalendarWorkoutInspector styling) */}
-              <div className="rounded-control bg-surface p-3">
-                <CalendarWorkoutComparison
-                  workout={activeWorkoutDetail.planWorkout}
-                />
-              </div>
-
-              {/* Intensity guidance metrics */}
-              {selectedWorkout.workout.intensityGuidance ? (
-                <div className="grid grid-cols-1 gap-2 rounded-control bg-surface p-3 @min-[32rem]/template-dialog:grid-cols-2">
-                  <div className="space-y-1">
-                    <div className="text-caption font-medium text-muted-foreground">
-                      {zh ? "建议体感强度 (RPE)" : "Target Effort (RPE)"}
-                    </div>
-                    <div className="text-body font-medium tabular-nums text-foreground">
-                      {selectedWorkout.workout.intensityGuidance.rpe.display}
-                    </div>
-                  </div>
-                  {selectedWorkout.workout.intensityGuidance.pace?.display ? (
-                    <div className="space-y-1">
-                      <div className="text-caption font-medium text-muted-foreground">
-                        {zh ? "参考配速区间" : "Reference Pace"}
-                      </div>
-                      <div className="text-body font-medium tabular-nums text-foreground">
-                        {selectedWorkout.workout.intensityGuidance.pace.display}
-                        {selectedWorkout.workout.intensityGuidance.pace.zoneLabel
-                          ? ` · ${selectedWorkout.workout.intensityGuidance.pace.zoneLabel}`
-                          : ""}
-                      </div>
-                    </div>
-                  ) : null}
-                  {selectedWorkout.workout.intensityGuidance.talkTest ? (
-                    <div className="space-y-1 @min-[32rem]/template-dialog:col-span-2">
-                      <div className="text-caption font-medium text-muted-foreground">
-                        {zh ? "说话测试参考" : "Talk Test"}
-                      </div>
-                      <div className="text-body leading-5 text-foreground/90">
-                        {selectedWorkout.workout.intensityGuidance.talkTest}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {/* Training goal & description */}
-              {selectedWorkout.workout.notes ||
-              selectedWorkout.workout.intensityGuidance?.summary ? (
-                <div className="space-y-2">
-                  <div className="text-caption font-medium text-muted-foreground">
-                    {zh ? "训练目标与说明" : "Description"}
-                  </div>
-                  <div className="whitespace-pre-wrap rounded-control bg-surface p-3 text-body leading-relaxed text-foreground/90">
-                    {selectedWorkout.workout.notes ||
-                      selectedWorkout.workout.intensityGuidance?.summary}
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Structured workout chart & step breakdown */}
-              {activeWorkoutDetail.hasEnduranceStructure ||
-              activeWorkoutDetail.stepLines.length > 0 ||
-              selectedWorkout.workout.definition.source === "TEXT" ? (
-                <div className="space-y-2">
-                  <div className="text-caption font-medium text-muted-foreground">
-                    {zh ? "课表结构分段" : "Workout Structure"}
-                  </div>
-                  {activeWorkoutDetail.hasEnduranceStructure ? (
-                    <div className="rounded-control bg-surface p-3">
-                      <WorkoutRenderer
-                        workout={activeWorkoutDetail.planWorkout}
-                        density="DETAIL"
-                        chartHeight={132}
-                        chartCompact
-                      />
-                    </div>
-                  ) : null}
-                  {activeWorkoutDetail.stepLines.length > 0 ? (
-                    <ol className="space-y-2 rounded-control bg-surface p-3">
-                      {activeWorkoutDetail.stepLines.map((line, index) => (
-                        <li
-                          key={`${line}-${index}`}
-                          className="flex items-start gap-2 text-body leading-5 text-foreground"
-                        >
-                          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold tabular-nums text-muted-foreground">
-                            {index + 1}
-                          </span>
-                          <span className="min-w-0 flex-1">{line}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : selectedWorkout.workout.definition.source === "TEXT" ? (
-                    <WorkoutRenderer
-                      workout={activeWorkoutDetail.planWorkout}
-                      density="DETAIL"
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Configuration bar */}
-              <div className="grid gap-4 rounded-card bg-surface p-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="block text-caption font-medium text-foreground">
-                    {zh ? "开始日期" : "Start date"}
-                  </label>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="h-9 w-full rounded-control bg-input-surface px-3 text-body tabular-nums text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-caption">
-                    <span className="font-medium text-foreground">
-                      {zh ? "每周训练日" : "Training days"}
-                    </span>
-                    <span
+                      onClick={() => setGoal(tab.goal)}
                       className={cn(
-                        "tabular-nums text-caption",
-                        daysValid ? "text-muted-foreground" : "text-destructive",
+                        "h-9 rounded-control px-3 text-caption font-medium transition-colors",
+                        active
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface text-muted-foreground hover:bg-muted hover:text-foreground",
                       )}
                     >
-                      {selectedDays.length}/{requiredDays}
-                    </span>
+                      {zh ? tab.zh : tab.en}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Scrollable Body */}
+          <div
+            ref={bodyScrollRef}
+            onScroll={(event) => syncScrollEdge(event.currentTarget)}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-6 py-4 [scrollbar-gutter:stable]"
+          >
+            {!selectedSlug ? (
+              listQuery.isLoading && templates.length === 0 ? (
+                <TemplateListSkeleton />
+              ) : templates.length === 0 ? (
+                <div className="py-16 text-center text-caption text-muted-foreground">
+                  {zh
+                    ? "该距离下暂无可用模板"
+                    : "No templates available for this distance"}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div
+                    aria-hidden={!isListUpdating}
+                    className={cn(
+                      "h-1 w-full overflow-hidden rounded-full bg-muted transition-opacity duration-150",
+                      isListUpdating ? "opacity-100" : "opacity-0",
+                    )}
+                  >
+                    <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
                   </div>
-                  <div className="grid grid-cols-7 gap-1">
-                    {WEEKDAYS.map((wd) => {
-                      const active = selectedDays.includes(wd.day);
-                      return (
+                  <div
+                    className={cn(
+                      "space-y-3 transition-opacity duration-150",
+                      isListUpdating && "opacity-70",
+                    )}
+                  >
+                    {templates.map((item) => (
+                      <button
+                        key={item.slug}
+                        type="button"
+                        onClick={() => handleOpenTemplate(item)}
+                        className="group flex w-full items-start justify-between gap-4 rounded-card bg-surface p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-body font-semibold text-foreground">
+                              {item.title}
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
+                              <Clock className="size-3" aria-hidden="true" />
+                              {zh
+                                ? `${item.periodWeeks} 周`
+                                : `${item.periodWeeks}w`}
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
+                              <Calendar className="size-3" aria-hidden="true" />
+                              {zh
+                                ? `每周 ${item.trainingDaysPerWeek} 练`
+                                : `${item.trainingDaysPerWeek}d/wk`}
+                            </span>
+                          </div>
+                          <p className="text-caption leading-5 text-muted-foreground">
+                            {item.description}
+                          </p>
+                          {item.eligibility ? (
+                            <p className="text-caption text-muted-foreground">
+                              {zh ? "适合：" : "Best for: "}
+                              {item.eligibility}
+                            </p>
+                          ) : null}
+                        </div>
+                        <ArrowRight
+                          className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            ) : !template && detailQuery.isLoading ? (
+              <TemplatePreviewSkeleton />
+            ) : !template ? (
+              <div className="py-16 text-center text-caption text-muted-foreground">
+                {zh ? "未能加载该模板，请稍后重试" : "Failed to load template"}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Compact single-row configuration bar */}
+                <div
+                  data-template-config-bar=""
+                  className={cn(
+                    "grid grid-cols-1 gap-3 rounded-card bg-surface p-4",
+                    hasMultipleVariants
+                      ? "tablet:grid-cols-3"
+                      : "tablet:grid-cols-2",
+                  )}
+                >
+                  {/* Start Date */}
+                  <div className="min-w-0 space-y-2">
+                    <label
+                      htmlFor="template-start-date"
+                      className="block text-caption font-medium text-muted-foreground"
+                    >
+                      {zh ? "开始日期" : "Start date"}
+                    </label>
+                    <input
+                      id="template-start-date"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="h-9 w-full rounded-control bg-card px-3 text-body tabular-nums text-foreground transition-colors hover:bg-muted/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </div>
+
+                  {/* Training Days Multi-Select Popover */}
+                  <div className="min-w-0 space-y-2">
+                    <span className="block text-caption font-medium text-muted-foreground">
+                      {zh ? "每周训练日" : "Training days"}
+                    </span>
+                    <Popover
+                      open={weekdaysOpen}
+                      onOpenChange={setWeekdaysOpen}
+                    >
+                      <PopoverTrigger asChild>
                         <button
-                          key={wd.day}
                           type="button"
-                          onClick={() => toggleWeekday(wd.day)}
-                          className={cn(
-                            "flex h-9 items-center justify-center rounded-control text-caption font-medium transition-colors",
-                            active
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-                          )}
+                          role="combobox"
+                          aria-expanded={weekdaysOpen}
+                          aria-label={zh ? "每周训练日" : "Training days"}
+                          data-template-weekdays-trigger=""
+                          className="flex h-9 w-full min-w-0 items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-control bg-card px-3 py-2 text-body text-foreground transition-[background-color,box-shadow] duration-150 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          {zh ? wd.zh : wd.en}
+                          <span
+                            className={cn(
+                              "min-w-0 flex-1 truncate text-left",
+                              selectedWeekdayLabels.length === 0 &&
+                                "text-muted-foreground",
+                            )}
+                          >
+                            {selectedWeekdayLabels.length > 0
+                              ? selectedWeekdayLabels.join(zh ? "、" : ", ")
+                              : zh
+                                ? "选择训练日"
+                                : "Select days"}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            <span
+                              data-template-weekdays-count=""
+                              className={cn(
+                                "text-caption font-medium tabular-nums",
+                                daysValid
+                                  ? "text-muted-foreground"
+                                  : "text-destructive",
+                              )}
+                            >
+                              {selectedDays.length}/{requiredDays}
+                            </span>
+                            <ChevronDown
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-muted-foreground opacity-50"
+                            />
+                          </span>
                         </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="start"
+                        sideOffset={4}
+                        data-template-weekdays-popover=""
+                        className="z-[60] w-(--radix-popover-trigger-width) min-w-[200px] p-1"
+                      >
+                        <div className="flex flex-col gap-1">
+                          {WEEKDAYS.map((wd) => {
+                            const active = selectedDays.includes(wd.day);
+                            const label = zh ? wd.zh : wd.en;
+                            return (
+                              <label
+                                key={wd.day}
+                                className={cn(
+                                  "flex cursor-pointer select-none items-center gap-2 rounded-control px-2 py-2 text-body transition-colors hover:bg-surface",
+                                  active
+                                    ? "font-medium text-foreground"
+                                    : "text-muted-foreground",
+                                )}
+                              >
+                                <Checkbox
+                                  checked={active}
+                                  onCheckedChange={() => toggleWeekday(wd.day)}
+                                  aria-label={label}
+                                />
+                                <span>{label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  {/* Cycle Duration Select */}
+                  {hasMultipleVariants ? (
+                    <div className="min-w-0 space-y-2">
+                      <span className="block text-caption font-medium text-muted-foreground">
+                        {zh ? "周期长度" : "Cycle duration"}
+                      </span>
+                      <Select
+                        value={activeVariantId}
+                        onValueChange={(next) => {
+                          setActiveWorkoutKey(null);
+                          setVariantId(next);
+                        }}
+                      >
+                        <SelectTrigger
+                          size="default"
+                          aria-label={zh ? "周期长度" : "Cycle duration"}
+                          data-template-duration-trigger=""
+                          className="h-9 w-full bg-card tabular-nums hover:bg-muted/60"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[60]">
+                          {template.availableVariants.map((v) => (
+                            <SelectItem
+                              key={v.id}
+                              value={v.id}
+                              className="tabular-nums"
+                            >
+                              {zh
+                                ? `${v.periodWeeks} 周`
+                                : `${v.periodWeeks} weeks`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Weekly schedule preview */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-caption font-semibold text-muted-foreground">
+                      {zh
+                        ? `完整周课表预览（共 ${template.weeks.length} 周）`
+                        : `Full Weekly Preview (${template.weeks.length} weeks)`}
+                    </h3>
+                    {isTemplateUpdating ? (
+                      <span
+                        role="status"
+                        className="inline-flex items-center gap-1 text-caption text-muted-foreground"
+                      >
+                        <LoaderCircle
+                          className="size-3 animate-spin"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {zh ? "正在更新预览..." : "Updating preview..."}
+                        </span>
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {/* Thin non-shifting progress track during variant/template switches */}
+                  <div
+                    data-template-updating={
+                      isTemplateUpdating ? "true" : "false"
+                    }
+                    aria-hidden={!isTemplateUpdating}
+                    className={cn(
+                      "h-1 w-full overflow-hidden rounded-full bg-muted transition-opacity duration-150",
+                      isTemplateUpdating ? "opacity-100" : "opacity-0",
+                    )}
+                  >
+                    <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
+                  </div>
+
+                  <div
+                    data-template-weeks-container
+                    className={cn(
+                      "space-y-3 transition-opacity duration-150",
+                      isTemplateUpdating && "opacity-70",
+                    )}
+                  >
+                    {template.weeks.map((week) => {
+                      const weekHeading = formatTemplateWeekTitle(
+                        week.weekIndex,
+                        week.title,
+                        zh,
+                      );
+                      return (
+                        <div
+                          key={week.weekIndex}
+                          className="rounded-card bg-surface p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-body font-semibold text-foreground">
+                              {weekHeading}
+                            </span>
+                            <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
+                              {zh
+                                ? `${week.workouts.length} 节训练`
+                                : `${week.workouts.length} sessions`}
+                            </span>
+                          </div>
+                          <div className="mt-3 grid grid-cols-1 gap-2 @min-[38rem]/template-dialog:grid-cols-2">
+                            {week.workouts.map((wo) => {
+                              const workoutKey = `${week.weekIndex}:${wo.semanticId}`;
+                              const isCardOpen =
+                                activeWorkoutKey === workoutKey;
+                              const structure =
+                                wo.definition.source === "STRUCTURE"
+                                  ? wo.definition.structure
+                                  : undefined;
+                              const metrics =
+                                previewMetricsFromStructure(structure);
+                              const projectedDate = projectTemplateWorkoutDate(
+                                startDate,
+                                week.weekIndex,
+                                wo.slotIndex,
+                                selectedDays,
+                              );
+                              const dateChip = formatProjectedShortDate(
+                                projectedDate,
+                                locale,
+                              );
+                              const durationChip = metrics.durationSeconds
+                                ? formatWorkoutDuration(metrics.durationSeconds)
+                                : null;
+
+                              const cardButton = (
+                                <button
+                                  type="button"
+                                  aria-expanded={isCardOpen}
+                                  onClick={
+                                    isMobile
+                                      ? () => setActiveWorkoutKey(workoutKey)
+                                      : undefined
+                                  }
+                                  className={cn(
+                                    "group flex w-full items-start justify-between gap-2 rounded-control bg-card p-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                    isCardOpen && "bg-muted ring-2 ring-ring",
+                                  )}
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="line-clamp-2 text-body font-medium leading-5 text-foreground">
+                                        {wo.name}
+                                      </span>
+                                      {wo.quality ? (
+                                        <span className="shrink-0 rounded-badge bg-warning-soft px-2 py-0 text-caption font-medium text-warning">
+                                          {zh ? "重点课" : "Key"}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                    {dateChip || durationChip ? (
+                                      <div className="mt-1 flex flex-wrap items-center gap-2 text-caption tabular-nums text-muted-foreground">
+                                        {dateChip ? (
+                                          <span>{dateChip}</span>
+                                        ) : null}
+                                        {dateChip && durationChip ? (
+                                          <span aria-hidden="true">·</span>
+                                        ) : null}
+                                        {durationChip ? (
+                                          <span>{durationChip}</span>
+                                        ) : null}
+                                      </div>
+                                    ) : null}
+                                    {wo.notes ? (
+                                      <p className="mt-1 line-clamp-2 text-caption leading-5 text-muted-foreground">
+                                        {wo.notes}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                  <ChevronRight
+                                    className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              );
+
+                              if (isMobile) {
+                                return (
+                                  <div key={wo.semanticId}>{cardButton}</div>
+                                );
+                              }
+
+                              return (
+                                <Popover
+                                  key={wo.semanticId}
+                                  open={isCardOpen}
+                                  onOpenChange={(next) =>
+                                    setActiveWorkoutKey(
+                                      next ? workoutKey : null,
+                                    )
+                                  }
+                                >
+                                  <PopoverTrigger asChild>
+                                    {cardButton}
+                                  </PopoverTrigger>
+                                  {isCardOpen ? (
+                                    <PopoverContent
+                                      animated={false}
+                                      side="right"
+                                      align="start"
+                                      sideOffset={8}
+                                      collisionPadding={16}
+                                      sticky="always"
+                                      data-template-workout-popover=""
+                                      onClick={(event) =>
+                                        event.stopPropagation()
+                                      }
+                                      className="z-[60] flex max-h-[min(72dvh,560px,var(--radix-popover-content-available-height))] w-[380px] max-w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-overlay bg-popover p-0 text-popover-foreground shadow-popover"
+                                    >
+                                      <TemplateWorkoutInspector
+                                        planWorkout={buildTemplatePreviewPlanWorkout(
+                                          template,
+                                          week.weekIndex,
+                                          wo,
+                                          projectedDate,
+                                        )}
+                                        workout={wo}
+                                        projectedDate={projectedDate}
+                                        onClose={() =>
+                                          setActiveWorkoutKey(null)
+                                        }
+                                      />
+                                    </PopoverContent>
+                                  ) : null}
+                                </Popover>
+                              );
+                            })}
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
                 </div>
-
-                {template.availableVariants.length > 1 ? (
-                  <div className="space-y-2 sm:col-span-2">
-                    <span className="block text-caption font-medium text-foreground">
-                      {zh ? "周期长度" : "Cycle duration"}
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {template.availableVariants.map((v) => {
-                        const active =
-                          (variantId ?? template.variantId) === v.id;
-                        return (
-                          <button
-                            key={v.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedWorkout(null);
-                              setVariantId(v.id);
-                            }}
-                            className={cn(
-                              "h-9 rounded-control px-3 text-caption font-medium tabular-nums transition-colors",
-                              active
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-                            )}
-                          >
-                            {zh ? `${v.periodWeeks} 周` : `${v.periodWeeks} weeks`}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
               </div>
-
-              {/* Weekly schedule preview */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-caption font-semibold text-muted-foreground">
-                    {zh
-                      ? `完整周课表预览（共 ${template.weeks.length} 周）`
-                      : `Full Weekly Preview (${template.weeks.length} weeks)`}
-                  </h3>
-                  {isTemplateUpdating ? (
-                    <span
-                      role="status"
-                      className="inline-flex items-center gap-1 text-caption text-muted-foreground"
-                    >
-                      <LoaderCircle
-                        className="size-3 animate-spin"
-                        aria-hidden="true"
-                      />
-                      <span>{zh ? "正在更新预览..." : "Updating preview..."}</span>
-                    </span>
-                  ) : null}
-                </div>
-
-                {/* Thin non-shifting progress track during variant/template switches */}
-                <div
-                  data-template-updating={isTemplateUpdating ? "true" : "false"}
-                  aria-hidden={!isTemplateUpdating}
-                  className={cn(
-                    "h-1 w-full overflow-hidden rounded-full bg-muted transition-opacity duration-150",
-                    isTemplateUpdating ? "opacity-100" : "opacity-0",
-                  )}
-                >
-                  <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
-                </div>
-
-                <div
-                  data-template-weeks-container
-                  className={cn(
-                    "space-y-3 transition-opacity duration-150",
-                    isTemplateUpdating && "opacity-70",
-                  )}
-                >
-                  {template.weeks.map((week) => {
-                    const weekHeading = formatTemplateWeekTitle(
-                      week.weekIndex,
-                      week.title,
-                      zh,
-                    );
-                    return (
-                      <div
-                        key={week.weekIndex}
-                        className="rounded-card bg-surface p-4"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-body font-semibold text-foreground">
-                            {weekHeading}
-                          </span>
-                          <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
-                            {zh
-                              ? `${week.workouts.length} 节训练`
-                              : `${week.workouts.length} sessions`}
-                          </span>
-                        </div>
-                        <div className="mt-3 grid grid-cols-1 gap-2 @min-[38rem]/template-dialog:grid-cols-2">
-                          {week.workouts.map((wo) => {
-                            const structure =
-                              wo.definition.source === "STRUCTURE"
-                                ? wo.definition.structure
-                                : undefined;
-                            const metrics =
-                              previewMetricsFromStructure(structure);
-                            const projectedDate = projectTemplateWorkoutDate(
-                              startDate,
-                              week.weekIndex,
-                              wo.slotIndex,
-                              selectedDays,
-                            );
-                            const dateChip = formatProjectedShortDate(
-                              projectedDate,
-                              locale,
-                            );
-                            const durationChip = metrics.durationSeconds
-                              ? formatWorkoutDuration(metrics.durationSeconds)
-                              : null;
-
-                            return (
-                              <button
-                                key={wo.semanticId}
-                                type="button"
-                                onClick={() =>
-                                  handleOpenWorkout(
-                                    week.weekIndex,
-                                    week.title,
-                                    wo,
-                                  )
-                                }
-                                className="group flex w-full items-start justify-between gap-2 rounded-control bg-card p-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="line-clamp-2 text-body font-medium leading-5 text-foreground">
-                                      {wo.name}
-                                    </span>
-                                    {wo.quality ? (
-                                      <span className="shrink-0 rounded-badge bg-warning-soft px-2 py-0 text-caption font-medium text-warning">
-                                        {zh ? "重点课" : "Key"}
-                                      </span>
-                                    ) : null}
-                                  </div>
-                                  {dateChip || durationChip ? (
-                                    <div className="mt-1 flex flex-wrap items-center gap-2 text-caption tabular-nums text-muted-foreground">
-                                      {dateChip ? <span>{dateChip}</span> : null}
-                                      {dateChip && durationChip ? (
-                                        <span aria-hidden="true">·</span>
-                                      ) : null}
-                                      {durationChip ? (
-                                        <span>{durationChip}</span>
-                                      ) : null}
-                                    </div>
-                                  ) : null}
-                                  {wo.notes ? (
-                                    <p className="mt-1 line-clamp-2 text-caption leading-5 text-muted-foreground">
-                                      {wo.notes}
-                                    </p>
-                                  ) : null}
-                                </div>
-                                <ChevronRight
-                                  className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
-                                  aria-hidden="true"
-                                />
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Sticky Footer (Step 2 & Step 3) */}
-        {selectedSlug && template ? (
-          <div
-            data-template-dialog-footer
-            className={cn(
-              "relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 bg-popover px-6 py-4 transition-shadow duration-150",
-              scrollEdge.bottom &&
-                "shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.14)] dark:shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.42)]",
             )}
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              size="default"
-              className="h-9 px-4 text-body font-medium dark:hover:bg-surface-pressed"
-              onClick={handleCustomizeWithAi}
-            >
-              {zh ? "交由 Trainingload AI 定制" : "Customize with Trainingload AI"}
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              size="default"
-              disabled={
-                !daysValid ||
-                importMutation.isPending ||
-                isTemplateUpdating ||
-                template.slug !== selectedSlug
-              }
-              className="h-9 gap-2 px-4 text-body font-medium"
-              onClick={() => importMutation.mutate()}
-            >
-              {importMutation.isPending ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Check className="size-4" aria-hidden="true" />
-              )}
-              <span>
-                {importMutation.isPending
-                  ? zh
-                    ? "正在导入..."
-                    : "Importing..."
-                  : zh
-                    ? "直接导入到我的计划"
-                    : "Import to My Plan"}
-              </span>
-            </Button>
           </div>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+
+          {/* Sticky Footer */}
+          {selectedSlug && template ? (
+            <div
+              data-template-dialog-footer
+              className={cn(
+                "relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 bg-popover px-6 py-4 transition-shadow duration-150",
+                scrollEdge.bottom &&
+                  "shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.14)] dark:shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.42)]",
+              )}
+            >
+              <Button
+                type="button"
+                variant="secondary"
+                size="default"
+                className="h-9 px-4 text-body font-medium dark:hover:bg-surface-pressed"
+                onClick={handleCustomizeWithAi}
+              >
+                {zh
+                  ? "交由 Trainingload AI 定制"
+                  : "Customize with Trainingload AI"}
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="default"
+                disabled={
+                  !daysValid ||
+                  importMutation.isPending ||
+                  isTemplateUpdating ||
+                  template.slug !== selectedSlug
+                }
+                className="h-9 gap-2 px-4 text-body font-medium"
+                onClick={() => importMutation.mutate()}
+              >
+                {importMutation.isPending ? (
+                  <LoaderCircle
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Check className="size-4" aria-hidden="true" />
+                )}
+                <span>
+                  {importMutation.isPending
+                    ? zh
+                      ? "正在导入..."
+                      : "Importing..."
+                    : zh
+                      ? "直接导入到我的计划"
+                      : "Import to My Plan"}
+                </span>
+              </Button>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      {/* Mobile bottom sheet for workout inspection */}
+      {isMobile ? (
+        <Sheet
+          open={Boolean(activeMobileWorkout)}
+          onOpenChange={(next) => {
+            if (!next) setActiveWorkoutKey(null);
+          }}
+        >
+          <SheetContent
+            side="bottom"
+            className="z-[60] flex max-h-[82dvh] flex-col overflow-hidden rounded-t-overlay bg-popover p-0 text-popover-foreground shadow-popover"
+          >
+            <SheetTitle className="sr-only">
+              {activeMobileWorkout?.workout.name ?? ""}
+            </SheetTitle>
+            {activeMobileWorkout ? (
+              <TemplateWorkoutInspector
+                planWorkout={activeMobileWorkout.planWorkout}
+                workout={activeMobileWorkout.workout}
+                projectedDate={activeMobileWorkout.projectedDate}
+                onClose={() => setActiveWorkoutKey(null)}
+                showCloseButton={false}
+              />
+            ) : null}
+          </SheetContent>
+        </Sheet>
+      ) : null}
+    </>
   );
 }
