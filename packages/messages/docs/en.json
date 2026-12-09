@@ -4057,8 +4057,8 @@
   },
   "estimateCp": {
     "metadata": {
-      "title": "FTP Calculator — Free 20-Min, Ramp Test, W/kg & Zones",
-      "description": "Estimate cycling FTP from a 20-minute, ramp, 2×8 or 60-minute test—or a GPX, FIT or TCX ride. See FTP watts, W/kg and Coggan power zones. Free, no sign-up.",
+      "title": "FTP Calculator — Calculate Cycling FTP, eFTP & Power Zones",
+      "description": "Calculate your cycling FTP from a 20-minute test, ramp test, 8-minute test, or eFTP PR effort. Get instant Coggan 7 power zones, W/kg score & training targets.",
       "keywords": [
         "ftp calculator",
         "cycling ftp calculator",
@@ -4068,19 +4068,23 @@
         "ftp zones",
         "functional threshold power calculator",
         "ftp w/kg calculator",
-        "ftp chart"
+        "ftp chart",
+        "calculate ftp",
+        "how to calculate ftp",
+        "what is eftp",
+        "eftp calculator"
       ],
       "openGraph": {
-        "title": "FTP Calculator — Free 20-Min, Ramp Test, W/kg & Zones",
-        "description": "Estimate cycling FTP from a 20-minute, ramp, 2×8 or 60-minute test—or a GPX, FIT or TCX ride. See FTP watts, W/kg and Coggan power zones. Free, no sign-up."
+        "title": "FTP Calculator — Calculate Cycling FTP, eFTP & Power Zones",
+        "description": "Calculate your cycling FTP from a 20-minute test, ramp test, 8-minute test, or eFTP PR effort. Get instant Coggan 7 power zones, W/kg score & training targets."
       }
     },
     "jsonLd": {
       "name": "FTP Calculator",
       "applicationCategory": "HealthApplication",
       "priceCurrency": "USD",
-      "description": "Estimate cycling FTP from a 20-minute, ramp, 2×8 or 60-minute test—or a GPX, FIT or TCX ride. See FTP watts, W/kg and Coggan power zones. Free, no sign-up.",
-      "featureList": "Typed field-test FTP, optional ride file, W/kg, Coggan zones, shareable result",
+      "description": "Calculate your cycling FTP from a 20-minute test, ramp test, 8-minute test, or eFTP PR effort. Get instant Coggan 7 power zones, W/kg score & training targets.",
+      "featureList": "Typed field-test FTP, eFTP best-effort & 2-point CP estimator, optional ride file, W/kg, Coggan 7 power zones, shareable result",
       "breadcrumb": {
         "home": "Home",
         "tools": "Tools"
@@ -4129,11 +4133,19 @@
         {
           "question": "What are the limitations?",
           "answer": "The factors correct for duration. They do not fix pacing, a drifting power meter, or one unusual day. Starting the 20 minutes too hard and fading makes the average low. A large anaerobic contribution can leave a 20-minute or ramp estimate high. Ramp tests do that often, because the last minute is a short maximal step: 0.75 × that minute can still sit above the power you can hold for an hour.\n\nOne test is a starting point. Repeat the same protocol before you change zones. If you want a model fit across several durations, use the Critical Power calculator. This page's result stays FTP. On the file path, the best window in that one file is what gets used, so a spike harder than the test you meant can raise the estimate."
+        },
+        {
+          "question": "How do you calculate FTP without a 20-minute test?",
+          "answer": "You have four practical alternatives to a 20-minute test: a Ramp Test (best 1-minute power × 0.75), a 2×8-minute test (average of both 8-minute intervals × 0.90), a 60-minute maximal effort (1.00 × hour average or Normalized Power), or an eFTP estimate from any recent 3–60 minute personal-best effort.\n\nUse the eFTP (Best Effort) tab above to calculate an estimate from a single hard climb or race segment, or switch to its 2-point Critical Power mode using one short and one longer maximal effort."
+        },
+        {
+          "question": "What is the difference between FTP and eFTP?",
+          "answer": "Tested FTP comes from a dedicated field protocol—such as 95% of a paced 20-minute effort or 75% of a ramp test—completed on a specific day. eFTP (Estimated Functional Threshold Power) continuously models your threshold from maximal efforts across everyday rides using a power-duration model such as the Morton 3-Parameter Critical Power model (CP, W′, and Pmax).\n\neFTP removes the need for frequent formal tests, though very short efforts (around 3 minutes) can overestimate sustainable threshold for sprinters and high-anaerobic riders."
         }
       ]
     },
     "page": {
-      "title": "FTP Calculator",
+      "title": "FTP Calculator: Calculate Cycling FTP, eFTP & 7 Power Zones",
       "subtitle": "Calculate cycling Functional Threshold Power (FTP) from a 20-minute, ramp, 2×8, or 60-minute test—or upload a ride with power data.",
       "proof": [
         "No sign-up required",
@@ -4278,6 +4290,14 @@
         {
           "question": "What are the limitations?",
           "answer": "These are estimates, not direct physiological measurements. Power-meter accuracy, pacing, fatigue, and the effort recorded all matter. Existing training data can still be useful; a low-effort activity may describe that session better than your maximum capacity. Interpret changes alongside your training history."
+        },
+        {
+          "question": "How do you calculate FTP without a 20-minute test?",
+          "answer": "You have four practical alternatives to a 20-minute test: a Ramp Test (best 1-minute power × 0.75), a 2×8-minute test (average of both 8-minute intervals × 0.90), a 60-minute maximal effort (1.00 × hour average or Normalized Power), or an eFTP estimate from any recent 3–60 minute personal-best effort.\n\nUse the eFTP (Best Effort) tab above to calculate an estimate from a single hard climb or race segment, or switch to its 2-point Critical Power mode using one short and one longer maximal effort."
+        },
+        {
+          "question": "What is the difference between FTP and eFTP?",
+          "answer": "Tested FTP comes from a dedicated field protocol—such as 95% of a paced 20-minute effort or 75% of a ramp test—completed on a specific day. eFTP (Estimated Functional Threshold Power) continuously models your threshold from maximal efforts across everyday rides using a power-duration model such as the Morton 3-Parameter Critical Power model (CP, W′, and Pmax).\n\neFTP removes the need for frequent formal tests, though very short efforts (around 3 minutes) can overestimate sustainable threshold for sprinters and high-anaerobic riders."
         }
       ],
       "ui": {
@@ -4289,13 +4309,14 @@
           "protocols": "Test methods",
           "levels": "W/kg guide",
           "categories": "FTP chart",
-          "faq": "FAQ"
+          "faq": "FAQ",
+          "eftp": "What is eFTP?"
         },
         "related": "Related tools"
       },
       "sections": {
         "protocols": {
-          "title": "FTP testing protocols",
+          "title": "How to Calculate FTP: All 5 Testing Formulas Compared",
           "description": "Choose the cycling FTP test you completed and enter its average power, or upload a ride with recorded power data.",
           "caption": "FTP test methods and conversion factors",
           "headers": {
@@ -4313,28 +4334,34 @@
           },
           "rows": [
             {
-              "protocol": "20-minute test",
-              "multiplier": "×0.95",
-              "bestFor": "You have a steady 20-minute effort.",
-              "risk": "The 0.95 factor is approximate. Pacing, fatigue, and anaerobic contribution can affect the result."
+              "protocol": "20-Minute Test",
+              "multiplier": "FTP = 0.95 × 20-min Avg Power",
+              "bestFor": "Standard field benchmark completed after a 5-minute all-out blowout warmup to clear anaerobic reserves.",
+              "risk": "Skipping the 5-minute blowout or pacing too hard early lets anaerobic capacity inflate the 20-minute average."
             },
             {
-              "protocol": "Ramp test",
-              "multiplier": "×0.75",
-              "bestFor": "You completed a progressive ramp test.",
-              "risk": "Use the input defined by your test protocol. Short-duration power can overstate sustainable power."
+              "protocol": "Ramp Test (MAP)",
+              "multiplier": "FTP = 0.75 × Best 1-min Power",
+              "bestFor": "Low-pacing-stress indoor protocol where power increases each minute until exhaustion.",
+              "risk": "Actual ratio ranges from 0.72 to 0.77; punchy, high-anaerobic riders often overestimate sustainable threshold."
             },
             {
-              "protocol": "2 × 8-minute test",
-              "multiplier": "×0.90",
-              "bestFor": "You recorded two 8-minute efforts.",
-              "risk": "Both efforts contribute to the result. Using only the stronger one changes this calculation."
+              "protocol": "2 × 8-Minute Test",
+              "multiplier": "FTP = 0.90 × Avg of both 8-min intervals",
+              "bestFor": "Two hard 8-minute blocks with 10 minutes easy recovery when pacing a single 20-minute effort feels tough.",
+              "risk": "Both intervals count equally; using only the stronger first effort skews your FTP estimate high."
             },
             {
-              "protocol": "60-minute test",
-              "multiplier": "= FTP",
-              "bestFor": "You have a continuous hour of riding.",
-              "risk": "Conditions, fatigue, and pacing still matter. An easy hour reflects that ride rather than your maximum capacity."
+              "protocol": "60-Minute Time Trial",
+              "multiplier": "FTP = 1.00 × 60-min Normalized/Avg Power",
+              "bestFor": "Direct hour benchmark from a flat 40 km time trial, long steady climb, or sustained race effort.",
+              "risk": "Physically and mentally taxing; poor pacing, heat, or an unpaced ride can understate true capacity."
+            },
+            {
+              "protocol": "eFTP (Estimated FTP)",
+              "multiplier": "Morton 3P CP model (3–30 min max efforts)",
+              "bestFor": "Tracking threshold continuously from everyday 3–30 min maximal efforts without scheduling a formal test.",
+              "risk": "Setting minimum duration too short (e.g., 3 min) can overestimate FTP for sprinters with large anaerobic reserves."
             }
           ],
           "details": [
@@ -4475,6 +4502,17 @@
           "wattNote": "The 65, 70, and 75 kg columns show rounded wattages calculated from the male ranges.",
           "citation": "Source: Garmin FTP Ratings, credited to Hunter Allen and Andrew Coggan, Training and Racing with a Power Meter (2010).",
           "sourceLink": "View source"
+        },
+        "eftp": {
+          "title": "What Is eFTP? (And How It Differs From Tested FTP)",
+          "paragraphs": [
+            "eFTP stands for Estimated Functional Threshold Power—a continuous estimate of your sustainable cycling threshold derived automatically from maximal efforts in everyday rides, climbs, and races rather than a single scheduled test. Popularized by analytics platforms such as Intervals.icu, eFTP fits your recent power-duration curve with the Morton 3-Parameter Critical Power model, separating aerobic Critical Power (CP), anaerobic work capacity (W′), and peak neuromuscular power (Pmax).",
+            "The biggest advantage over a formal 20-minute or ramp test is convenience: you can track fitness gains week by week without dedicating a fresh session to an exhausting all-out test. However, eFTP is only as accurate as the maximal efforts feeding your power curve. Setting the minimum effort duration too short—such as 3 minutes—frequently overestimates sustainable threshold for sprinters and high-anaerobic riders whose large W′ lifts short-duration watts well above one-hour capacity. Anchor your eFTP with at least an 8- to 20-minute maximal effort, or cross-check it with a two-point Critical Power fit, before updating your training zones. To follow power curves and training load automatically alongside your plan, see how Trainingload.ai compares with Intervals.icu or explore our CP, FTP, and LTHR estimator."
+          ],
+          "links": {
+            "intervalsGuide": "Compare Trainingload.ai vs Intervals.icu",
+            "estimatorFeature": "Explore the CP, FTP & LTHR estimator"
+          }
         }
       },
       "links": {
@@ -4601,6 +4639,41 @@
         "title": "Put your FTP to work on your next ride.",
         "body": "Sync your rides, track changes in fitness, and train at an intensity that fits you.",
         "button": "Start planning my training"
+      },
+      "boardTitle": "FTP Calculator",
+      "eftp": {
+        "tab": "eFTP (Best Effort)",
+        "lead": "Estimate FTP from a single 3–60 min personal-best effort or two maximal efforts—no formal 20-minute test needed.",
+        "modeLabel": "eFTP estimation mode",
+        "modes": {
+          "single": "Single best effort",
+          "twoPoint": "2-point CP estimate"
+        },
+        "durationLabel": "Effort duration (3–60 min)",
+        "powerLabel": "Average power (W)",
+        "minutesSuffix": "min",
+        "shortDurationLabel": "Short effort duration",
+        "shortPowerLabel": "Short effort power (W)",
+        "longDurationLabel": "Long effort duration",
+        "longPowerLabel": "Long effort power (W)",
+        "cardLabel": "Estimated eFTP",
+        "empty": "Enter a valid effort duration and power to estimate eFTP.",
+        "estimateDisclaimer": "Simplified power-duration estimate (3–60 min), not a laboratory lactate test.",
+        "singleEstimateNote": "Estimate using ×{multiplier} duration factor ({duration} min effort). Not a laboratory lactate test.",
+        "singleFormulaSummary": "{power} W × {multiplier} · {duration} min best effort (estimate)",
+        "twoPointFormulaNote": "Linear Critical Power estimate: CP = (P₂ × t₂ − P₁ × t₁) / (t₂ − t₁). Requires a longer second effort at lower power.",
+        "twoPointEstimateNote": "2-point CP estimate: {cp} W · Anaerobic capacity W′ = {wPrimeKj} kJ.",
+        "twoPointFormulaSummary": "2-point CP estimate · W′ {wPrimeKj} kJ",
+        "cpCta": "Open full Critical Power & W′ Calculator",
+        "errors": {
+          "invalidDuration": "Enter an effort duration from 3 to 60 minutes.",
+          "invalidCpDuration": "Enter effort durations from 1 to 180 minutes.",
+          "invalid_duration": "Enter effort durations from 1 to 180 minutes.",
+          "invalid_power": "Enter effort powers from 1 to 2000 W.",
+          "duration_order": "Long effort duration must be greater than short effort duration.",
+          "power_order": "Short effort power must be higher than long effort power.",
+          "non_positive_cp": "These efforts yield a non-positive Critical Power. Use a longer second effort or check both wattages."
+        }
       }
     }
   },

@@ -6,7 +6,10 @@ import {
   bodyMassToKilograms,
   buildFtpFieldSearch,
   cogganZones,
+  eftpDurationMultiplier,
   estimateFieldFtp,
+  estimateSingleEffortEftp,
+  estimateTwoPointCriticalPower,
   formatCanonicalMass,
   formatDisplayMass,
   ftpWattsPerKg,
@@ -175,5 +178,93 @@ describe("cogganZones", () => {
   it("returns null without a positive FTP", () => {
     expect(cogganZones(0)).toBeNull();
     expect(cogganZones(Number.NaN)).toBeNull();
+  });
+});
+
+describe("estimateSingleEffortEftp", () => {
+  it("computes expected multipliers at 5m, 12m, 20m, 40m, and clamps 60m to 1.00", () => {
+    expect(eftpDurationMultiplier(5)).toBeCloseTo(0.8736, 3);
+    expect(eftpDurationMultiplier(12)).toBeCloseTo(0.9247, 3);
+    expect(eftpDurationMultiplier(20)).toBeCloseTo(0.956, 3);
+    expect(eftpDurationMultiplier(40)).toBe(1);
+    expect(eftpDurationMultiplier(60)).toBe(1);
+  });
+
+  it("estimates rounded eFTP from power and duration", () => {
+    expect(estimateSingleEffortEftp(300, 5)?.eftp).toBe(262);
+    expect(estimateSingleEffortEftp(275, 12)?.eftp).toBe(254);
+    expect(estimateSingleEffortEftp(250, 20)?.eftp).toBe(239);
+    expect(estimateSingleEffortEftp(240, 40)?.eftp).toBe(240);
+    expect(estimateSingleEffortEftp(240, 60)?.eftp).toBe(240);
+  });
+
+  it("rejects out-of-range durations and powers", () => {
+    expect(eftpDurationMultiplier(2.9)).toBeNull();
+    expect(eftpDurationMultiplier(61)).toBeNull();
+    expect(eftpDurationMultiplier(Number.NaN)).toBeNull();
+    expect(estimateSingleEffortEftp(0, 12)).toBeNull();
+    expect(estimateSingleEffortEftp(-50, 12)).toBeNull();
+    expect(estimateSingleEffortEftp(2001, 12)).toBeNull();
+    expect(estimateSingleEffortEftp(275, 2)).toBeNull();
+    expect(estimateSingleEffortEftp(275, 65)).toBeNull();
+  });
+});
+
+describe("estimateTwoPointCriticalPower", () => {
+  it("computes CP and W' from two valid maximal efforts", () => {
+    const result = estimateTwoPointCriticalPower(3, 360, 12, 275);
+    expect(result).toEqual({
+      ok: true,
+      cp: 247,
+      wPrimeJ: 20400,
+      wPrimeKj: 20.4,
+    });
+  });
+
+  it("enforces physiological guardrails on duration order, power order, and non-positive CP", () => {
+    expect(estimateTwoPointCriticalPower(12, 300, 12, 260)).toEqual({
+      ok: false,
+      error: "duration_order",
+    });
+    expect(estimateTwoPointCriticalPower(15, 300, 10, 260)).toEqual({
+      ok: false,
+      error: "duration_order",
+    });
+    expect(estimateTwoPointCriticalPower(3, 270, 12, 270)).toEqual({
+      ok: false,
+      error: "power_order",
+    });
+    expect(estimateTwoPointCriticalPower(3, 250, 12, 280)).toEqual({
+      ok: false,
+      error: "power_order",
+    });
+    // Steep drop yields negative CP: (250*5 - 500*3) / 2 = -125 W
+    expect(estimateTwoPointCriticalPower(3, 500, 5, 250)).toEqual({
+      ok: false,
+      error: "non_positive_cp",
+    });
+  });
+
+  it("rejects invalid or non-finite inputs", () => {
+    expect(estimateTwoPointCriticalPower(0, 360, 12, 275)).toEqual({
+      ok: false,
+      error: "invalid_duration",
+    });
+    expect(estimateTwoPointCriticalPower(3, 360, 200, 275)).toEqual({
+      ok: false,
+      error: "invalid_duration",
+    });
+    expect(estimateTwoPointCriticalPower(3, 0, 12, 275)).toEqual({
+      ok: false,
+      error: "invalid_power",
+    });
+    expect(estimateTwoPointCriticalPower(3, 2500, 12, 275)).toEqual({
+      ok: false,
+      error: "invalid_power",
+    });
+    expect(estimateTwoPointCriticalPower(Number.NaN, 360, 12, 275)).toEqual({
+      ok: false,
+      error: "invalid_duration",
+    });
   });
 });

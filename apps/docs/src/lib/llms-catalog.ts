@@ -368,10 +368,10 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Open Garmin FIT files entirely in the browser to inspect file identity, activity summaries, CRC integrity, developer fields, and decoded FIT messages. Files are never uploaded; JSON and per-message CSV exports are generated locally.",
   },
   {
-    title: "FTP Calculator",
+    title: "FTP Calculator: Calculate Cycling FTP, eFTP & 7 Power Zones",
     path: "/ftp-calculator",
     description:
-      "Free FTP calculator: estimate cycling FTP from a 20-minute, ramp, 2×8, or 60-minute field test, or an optional GPX, FIT, or TCX ride. Includes W/kg and Coggan zones.",
+      "Calculate cycling FTP from a 20-minute, ramp, 2×8, or 60-minute test, an eFTP best-effort PR or 2-point Critical Power estimate, or an optional GPX, FIT, or TCX ride. Includes W/kg and Coggan 7 power zones.",
   },
   {
     title: "CSS Calculator",

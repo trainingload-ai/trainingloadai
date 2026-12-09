@@ -20,6 +20,7 @@ import {
 import { Loader2, Printer, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { buildToolAppUrl } from "@shared/product-analytics";
+import { TrackedLink } from "@/components/TrackedLink";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import { Button } from "@/components/ui/button";
 import { useCommittedFields } from "@/lib/use-committed-fields";
@@ -42,7 +43,19 @@ import {
   bodyMassToKilograms,
   buildFtpFieldSearch,
   cogganZones,
+  EFTP_CP_DURATION_MAX_MINUTES,
+  EFTP_CP_DURATION_MIN_MINUTES,
+  EFTP_DEFAULT_DURATION_MINUTES,
+  EFTP_DEFAULT_LONG_MINUTES,
+  EFTP_DEFAULT_LONG_POWER_W,
+  EFTP_DEFAULT_POWER_W,
+  EFTP_DEFAULT_SHORT_MINUTES,
+  EFTP_DEFAULT_SHORT_POWER_W,
+  EFTP_DURATION_MAX_MINUTES,
+  EFTP_DURATION_MIN_MINUTES,
   estimateFieldFtp,
+  estimateSingleEffortEftp,
+  estimateTwoPointCriticalPower,
   formatCanonicalMass,
   formatDisplayMass,
   FTP_FIELD_PROTOCOLS,
@@ -301,14 +314,18 @@ function CyclingWkgLine({
 
 function FtpShareCard({
   ftp,
+  metricLabel,
   protocolLabel,
+  emptyLabel,
   weightKg,
   showWeightHint,
   zoneModel,
   onZoneModelChange,
 }: {
   ftp: number | null;
+  metricLabel?: string;
   protocolLabel: string;
+  emptyLabel?: string;
   weightKg: number | null;
   showWeightHint: boolean;
   zoneModel: PowerZoneModel;
@@ -388,7 +405,7 @@ function FtpShareCard({
           <div className={styles.posterMain}>
             <div className={styles.posterPower}>
               <p className={styles.posterEyebrow}>
-                {t("fieldResult.ftpLabel")}
+                {metricLabel ?? t("fieldResult.ftpLabel")}
               </p>
               <p
                 className={styles.posterWatts}
@@ -430,7 +447,9 @@ function FtpShareCard({
             </div>
           </div>
           {ftp == null ? (
-            <p className={styles.formulaEcho}>{t("fieldResult.empty")}</p>
+            <p className={styles.formulaEcho}>
+              {emptyLabel ?? t("fieldResult.empty")}
+            </p>
           ) : null}
           {zones ? (
             <div className={styles.posterZones}>
@@ -512,6 +531,7 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
   const [zoneModel, setZoneModel] = useState<PowerZoneModel>("COGGAN");
   const t = useTranslations("estimateCp.page");
   const locale = useLocale();
+  const prefix = localePrefix(locale);
 
   const [protocol, setProtocol] = useState<FtpFieldProtocol>("20MIN");
   const [powerText, setPowerText] = useState("");
@@ -519,6 +539,26 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
   const [weightKgText, setWeightKgText] = useState("");
   const [units, setUnits] = useState<FtpUnitSystem>("metric");
   const [fieldReady, setFieldReady] = useState(false);
+
+  const [eftpMode, setEftpMode] = useState<"single" | "twoPoint">("single");
+  const [eftpDurationText, setEftpDurationText] = useState(
+    String(EFTP_DEFAULT_DURATION_MINUTES),
+  );
+  const [eftpPowerText, setEftpPowerText] = useState(
+    String(EFTP_DEFAULT_POWER_W),
+  );
+  const [cpShortMinText, setCpShortMinText] = useState(
+    String(EFTP_DEFAULT_SHORT_MINUTES),
+  );
+  const [cpShortPowerText, setCpShortPowerText] = useState(
+    String(EFTP_DEFAULT_SHORT_POWER_W),
+  );
+  const [cpLongMinText, setCpLongMinText] = useState(
+    String(EFTP_DEFAULT_LONG_MINUTES),
+  );
+  const [cpLongPowerText, setCpLongPowerText] = useState(
+    String(EFTP_DEFAULT_LONG_POWER_W),
+  );
 
   // Browser Back from power zones remounts this page. The typed values live in
   // the current history entry so they return with the URL. Read them after SSR
@@ -561,7 +601,7 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
   const [testType, setTestType] = useState<EstimateCpTestType>("thirty_min");
   const [fileWeightText, setFileWeightText] = useState("");
   const [fileWeightKgText, setFileWeightKgText] = useState("");
-  const [inputTab, setInputTab] = useState<"field" | "file">("field");
+  const [inputTab, setInputTab] = useState<"field" | "eftp" | "file">("field");
 
   const [file, setFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -635,7 +675,159 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
     return estimateFieldFtp(testPower, protocol);
   }, [protocol, testPower]);
 
-  useInstantToolAnalytics("ftp_calculator", "estimate_field_ftp", ftp != null);
+  const eftpDuration = useMemo(
+    () => parsePositiveNumber(eftpDurationText),
+    [eftpDurationText],
+  );
+  const eftpPower = useMemo(
+    () => parsePositiveNumber(eftpPowerText),
+    [eftpPowerText],
+  );
+  const eftpDurationInvalid =
+    eftpDurationText.trim() !== "" &&
+    (eftpDuration == null ||
+      eftpDuration < EFTP_DURATION_MIN_MINUTES ||
+      eftpDuration > EFTP_DURATION_MAX_MINUTES);
+  const eftpPowerInvalid =
+    eftpPowerText.trim() !== "" &&
+    (eftpPower == null || eftpPower > FTP_TEST_POWER_MAX_W);
+  const singleEftp = useMemo(() => {
+    if (eftpDuration == null || eftpPower == null) return null;
+    return estimateSingleEffortEftp(eftpPower, eftpDuration);
+  }, [eftpDuration, eftpPower]);
+
+  const cpShortMin = useMemo(
+    () => parsePositiveNumber(cpShortMinText),
+    [cpShortMinText],
+  );
+  const cpShortPower = useMemo(
+    () => parsePositiveNumber(cpShortPowerText),
+    [cpShortPowerText],
+  );
+  const cpLongMin = useMemo(
+    () => parsePositiveNumber(cpLongMinText),
+    [cpLongMinText],
+  );
+  const cpLongPower = useMemo(
+    () => parsePositiveNumber(cpLongPowerText),
+    [cpLongPowerText],
+  );
+  const twoPointCp = useMemo(() => {
+    if (
+      cpShortMin == null ||
+      cpShortPower == null ||
+      cpLongMin == null ||
+      cpLongPower == null
+    ) {
+      return null;
+    }
+    return estimateTwoPointCriticalPower(
+      cpShortMin,
+      cpShortPower,
+      cpLongMin,
+      cpLongPower,
+    );
+  }, [cpLongMin, cpLongPower, cpShortMin, cpShortPower]);
+
+  const cpShortMinInvalid =
+    cpShortMinText.trim() !== "" &&
+    (cpShortMin == null ||
+      cpShortMin < EFTP_CP_DURATION_MIN_MINUTES ||
+      cpShortMin > EFTP_CP_DURATION_MAX_MINUTES);
+  const cpLongMinInvalid =
+    cpLongMinText.trim() !== "" &&
+    (cpLongMin == null ||
+      cpLongMin < EFTP_CP_DURATION_MIN_MINUTES ||
+      cpLongMin > EFTP_CP_DURATION_MAX_MINUTES);
+  const cpShortPowerInvalid =
+    cpShortPowerText.trim() !== "" &&
+    (cpShortPower == null || cpShortPower > FTP_TEST_POWER_MAX_W);
+  const cpLongPowerInvalid =
+    cpLongPowerText.trim() !== "" &&
+    (cpLongPower == null || cpLongPower > FTP_TEST_POWER_MAX_W);
+
+  const showEftpDurationError =
+    eftpDurationInvalid && fields.isCommitted("eftpDuration", eftpDurationText);
+  const eftpDurationError = showEftpDurationError
+    ? t("eftp.errors.invalidDuration")
+    : "";
+  const showEftpPowerError =
+    eftpPowerInvalid && fields.isCommitted("eftpPower", eftpPowerText);
+  const eftpPowerError = showEftpPowerError ? t("manual.invalidPower") : "";
+
+  const cpValidationError = useMemo(() => {
+    if (eftpMode !== "twoPoint") return "";
+    if (
+      (cpShortMinInvalid && fields.isCommitted("cpShortMin", cpShortMinText)) ||
+      (cpLongMinInvalid && fields.isCommitted("cpLongMin", cpLongMinText))
+    ) {
+      return t("eftp.errors.invalidCpDuration");
+    }
+    if (
+      (cpShortPowerInvalid &&
+        fields.isCommitted("cpShortPower", cpShortPowerText)) ||
+      (cpLongPowerInvalid && fields.isCommitted("cpLongPower", cpLongPowerText))
+    ) {
+      return t("manual.invalidPower");
+    }
+    if (twoPointCp && !twoPointCp.ok) {
+      return t(`eftp.errors.${twoPointCp.error}`);
+    }
+    return "";
+  }, [
+    cpLongMinInvalid,
+    cpLongMinText,
+    cpLongPowerInvalid,
+    cpLongPowerText,
+    cpShortMinInvalid,
+    cpShortMinText,
+    cpShortPowerInvalid,
+    cpShortPowerText,
+    eftpMode,
+    fields,
+    t,
+    twoPointCp,
+  ]);
+
+  const eftpWatts =
+    eftpMode === "single"
+      ? (singleEftp?.eftp ?? null)
+      : twoPointCp?.ok
+        ? twoPointCp.cp
+        : null;
+  const activeFtp = inputTab === "eftp" ? eftpWatts : ftp;
+  const activeProtocolLabel =
+    inputTab === "eftp"
+      ? eftpMode === "single"
+        ? singleEftp && eftpPower != null && eftpDuration != null
+          ? t("eftp.singleFormulaSummary", {
+              power: Math.round(eftpPower),
+              multiplier: singleEftp.multiplier.toFixed(3),
+              duration: eftpDuration,
+            })
+          : t("eftp.modes.single")
+        : twoPointCp?.ok
+          ? t("eftp.twoPointFormulaSummary", {
+              cp: twoPointCp.cp,
+              wPrimeKj: formatNumber(twoPointCp.wPrimeKj, 1),
+            })
+          : t("eftp.modes.twoPoint")
+      : t(`manual.protocols.${protocol}`);
+
+  useEffect(() => {
+    if (!fieldReady) return;
+    window.dispatchEvent(
+      new CustomEvent("ftp-field-updated", {
+        detail: { ftp: activeFtp, weightKg: bodyWeightKg },
+      }),
+    );
+  }, [activeFtp, bodyWeightKg, fieldReady]);
+
+  useInstantToolAnalytics(
+    "ftp_calculator",
+    "estimate_field_ftp",
+    activeFtp != null,
+  );
 
   const fileWeightKg = useMemo(() => {
     const n = Number(fileWeightKgText);
@@ -803,7 +995,7 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
         {hero}
         <section id="calculator" className={styles.board}>
         <div className={styles.boardHead}>
-          <h2 className={styles.boardLabel}>{t("title")}</h2>
+          <h2 className={styles.boardLabel}>{t("boardTitle")}</h2>
           <ToolChoiceGroup
             value={units}
             onValueChange={selectUnits}
@@ -821,7 +1013,9 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
         <Tabs
           value={inputTab}
           onValueChange={(value) => {
-            if (value === "field" || value === "file") setInputTab(value);
+            if (value === "field" || value === "eftp" || value === "file") {
+              setInputTab(value);
+            }
           }}
         >
         <ToolTabsList
@@ -829,11 +1023,16 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
           label={t("manual.tablist")}
           options={[
             { value: "field", label: t("manual.title") },
+            { value: "eftp", label: t("eftp.tab") },
             { value: "file", label: t("fileOption.tab") },
           ]}
         />
         <p className={styles.boardLead}>
-          {inputTab === "field" ? t("manual.lead") : t("fileOption.lead")}
+          {inputTab === "field"
+            ? t("manual.lead")
+            : inputTab === "eftp"
+              ? t("eftp.lead")
+              : t("fileOption.lead")}
         </p>
         <TabsContent value="field" className={styles.formStack}>
         <ol className={styles.stepList}>
@@ -912,6 +1111,279 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
             </p>
           ) : null}
           <FieldErrorAnnouncement message={[powerError, weightError].filter(Boolean).join(" ")} />
+        </TabsContent>
+
+        <TabsContent value="eftp" className={styles.formStack}>
+          <ToolChoiceGroup
+            value={eftpMode}
+            onValueChange={setEftpMode}
+            label={t("eftp.modeLabel")}
+            presentation="segmented"
+            fullWidth
+            options={[
+              { value: "single", id: "eftp-mode-single", label: t("eftp.modes.single") },
+              { value: "twoPoint", id: "eftp-mode-two-point", label: t("eftp.modes.twoPoint") },
+            ]}
+          />
+
+          {eftpMode === "single" ? (
+            <>
+              <div className={styles.numberGrid}>
+                <div className={styles.field}>
+                  <Label htmlFor="eftp-duration">{t("eftp.durationLabel")}</Label>
+                  <UnitInput
+                    id="eftp-duration"
+                    suffix={t("eftp.minutesSuffix")}
+                    inputMode="decimal"
+                    value={eftpDurationText}
+                    placeholder={String(EFTP_DEFAULT_DURATION_MINUTES)}
+                    onChange={(event) => setEftpDurationText(event.target.value)}
+                    aria-invalid={showEftpDurationError}
+                    aria-describedby={
+                      showEftpDurationError ? "eftp-duration-error" : undefined
+                    }
+                    onBlur={() => fields.commit("eftpDuration", eftpDurationText)}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <Label htmlFor="eftp-power">{t("eftp.powerLabel")}</Label>
+                  <UnitInput
+                    id="eftp-power"
+                    suffix="W"
+                    inputMode="decimal"
+                    value={eftpPowerText}
+                    placeholder={String(EFTP_DEFAULT_POWER_W)}
+                    onChange={(event) => setEftpPowerText(event.target.value)}
+                    aria-invalid={showEftpPowerError}
+                    aria-describedby={
+                      showEftpPowerError ? "eftp-power-error" : undefined
+                    }
+                    onBlur={() => fields.commit("eftpPower", eftpPowerText)}
+                  />
+                </div>
+              </div>
+              <div className={styles.field}>
+                <Label htmlFor="eftp-weight">
+                  {units === "imperial"
+                    ? t("manual.weightLabelLb")
+                    : t("manual.weightLabel")}{" "}
+                  <span className={styles.fieldOptional}>
+                    {t("manual.weightOptional")}
+                  </span>
+                </Label>
+                <UnitInput
+                  id="eftp-weight"
+                  suffix={units === "imperial" ? "lb" : "kg"}
+                  inputMode="decimal"
+                  value={weightText}
+                  placeholder={
+                    units === "imperial"
+                      ? t("manual.weightPlaceholderLb")
+                      : t("manual.weightPlaceholder")
+                  }
+                  onChange={(event) => onWeightInput(event.target.value)}
+                  aria-invalid={showWeightError}
+                  aria-describedby={
+                    showWeightError ? "eftp-weight-error" : undefined
+                  }
+                  onBlur={() => fields.commit("weight", weightText)}
+                />
+              </div>
+              {showEftpDurationError ? (
+                <p id="eftp-duration-error" className={styles.alert}>
+                  {eftpDurationError}
+                </p>
+              ) : null}
+              {showEftpPowerError ? (
+                <p id="eftp-power-error" className={styles.alert}>
+                  {eftpPowerError}
+                </p>
+              ) : null}
+              {showWeightError ? (
+                <p id="eftp-weight-error" className={styles.alert}>
+                  {weightError}
+                </p>
+              ) : null}
+              <p className={styles.eftpNote}>
+                {singleEftp && eftpDuration != null
+                  ? t("eftp.singleEstimateNote", {
+                      multiplier: singleEftp.multiplier.toFixed(3),
+                      duration: eftpDuration,
+                    })
+                  : t("eftp.estimateDisclaimer")}
+              </p>
+              <FieldErrorAnnouncement
+                message={[eftpDurationError, eftpPowerError, weightError]
+                  .filter(Boolean)
+                  .join(" ")}
+              />
+            </>
+          ) : (
+            <>
+              <div className={styles.numberGrid}>
+                <div className={styles.field}>
+                  <Label htmlFor="eftp-short-duration">
+                    {t("eftp.shortDurationLabel")}
+                  </Label>
+                  <UnitInput
+                    id="eftp-short-duration"
+                    suffix={t("eftp.minutesSuffix")}
+                    inputMode="decimal"
+                    value={cpShortMinText}
+                    placeholder={String(EFTP_DEFAULT_SHORT_MINUTES)}
+                    onChange={(event) => setCpShortMinText(event.target.value)}
+                    aria-invalid={
+                      cpShortMinInvalid ||
+                      twoPointCp?.ok === false &&
+                        twoPointCp.error === "duration_order"
+                    }
+                    aria-describedby={
+                      cpValidationError ? "eftp-cp-error" : undefined
+                    }
+                    onBlur={() => fields.commit("cpShortMin", cpShortMinText)}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <Label htmlFor="eftp-short-power">
+                    {t("eftp.shortPowerLabel")}
+                  </Label>
+                  <UnitInput
+                    id="eftp-short-power"
+                    suffix="W"
+                    inputMode="decimal"
+                    value={cpShortPowerText}
+                    placeholder={String(EFTP_DEFAULT_SHORT_POWER_W)}
+                    onChange={(event) => setCpShortPowerText(event.target.value)}
+                    aria-invalid={
+                      cpShortPowerInvalid ||
+                      (twoPointCp?.ok === false &&
+                        (twoPointCp.error === "power_order" ||
+                          twoPointCp.error === "non_positive_cp"))
+                    }
+                    aria-describedby={
+                      cpValidationError ? "eftp-cp-error" : undefined
+                    }
+                    onBlur={() =>
+                      fields.commit("cpShortPower", cpShortPowerText)
+                    }
+                  />
+                </div>
+              </div>
+              <div className={styles.numberGrid}>
+                <div className={styles.field}>
+                  <Label htmlFor="eftp-long-duration">
+                    {t("eftp.longDurationLabel")}
+                  </Label>
+                  <UnitInput
+                    id="eftp-long-duration"
+                    suffix={t("eftp.minutesSuffix")}
+                    inputMode="decimal"
+                    value={cpLongMinText}
+                    placeholder={String(EFTP_DEFAULT_LONG_MINUTES)}
+                    onChange={(event) => setCpLongMinText(event.target.value)}
+                    aria-invalid={
+                      cpLongMinInvalid ||
+                      (twoPointCp?.ok === false &&
+                        twoPointCp.error === "duration_order")
+                    }
+                    aria-describedby={
+                      cpValidationError ? "eftp-cp-error" : undefined
+                    }
+                    onBlur={() => fields.commit("cpLongMin", cpLongMinText)}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <Label htmlFor="eftp-long-power">
+                    {t("eftp.longPowerLabel")}
+                  </Label>
+                  <UnitInput
+                    id="eftp-long-power"
+                    suffix="W"
+                    inputMode="decimal"
+                    value={cpLongPowerText}
+                    placeholder={String(EFTP_DEFAULT_LONG_POWER_W)}
+                    onChange={(event) => setCpLongPowerText(event.target.value)}
+                    aria-invalid={
+                      cpLongPowerInvalid ||
+                      (twoPointCp?.ok === false &&
+                        (twoPointCp.error === "power_order" ||
+                          twoPointCp.error === "non_positive_cp"))
+                    }
+                    aria-describedby={
+                      cpValidationError ? "eftp-cp-error" : undefined
+                    }
+                    onBlur={() => fields.commit("cpLongPower", cpLongPowerText)}
+                  />
+                </div>
+              </div>
+              <div className={styles.field}>
+                <Label htmlFor="eftp-cp-weight">
+                  {units === "imperial"
+                    ? t("manual.weightLabelLb")
+                    : t("manual.weightLabel")}{" "}
+                  <span className={styles.fieldOptional}>
+                    {t("manual.weightOptional")}
+                  </span>
+                </Label>
+                <UnitInput
+                  id="eftp-cp-weight"
+                  suffix={units === "imperial" ? "lb" : "kg"}
+                  inputMode="decimal"
+                  value={weightText}
+                  placeholder={
+                    units === "imperial"
+                      ? t("manual.weightPlaceholderLb")
+                      : t("manual.weightPlaceholder")
+                  }
+                  onChange={(event) => onWeightInput(event.target.value)}
+                  aria-invalid={showWeightError}
+                  aria-describedby={
+                    showWeightError ? "eftp-cp-weight-error" : undefined
+                  }
+                  onBlur={() => fields.commit("weight", weightText)}
+                />
+              </div>
+              {cpValidationError ? (
+                <p id="eftp-cp-error" className={styles.alert}>
+                  {cpValidationError}
+                </p>
+              ) : null}
+              {showWeightError ? (
+                <p id="eftp-cp-weight-error" className={styles.alert}>
+                  {weightError}
+                </p>
+              ) : null}
+              {twoPointCp?.ok ? (
+                <p className={styles.eftpNote}>
+                  {t("eftp.twoPointEstimateNote", {
+                    cp: twoPointCp.cp,
+                    wPrimeKj: formatNumber(twoPointCp.wPrimeKj, 1),
+                  })}
+                </p>
+              ) : (
+                <p className={styles.eftpNote}>{t("eftp.twoPointFormulaNote")}</p>
+              )}
+              <FieldErrorAnnouncement
+                message={[cpValidationError, weightError]
+                  .filter(Boolean)
+                  .join(" ")}
+              />
+            </>
+          )}
+
+          <div className={styles.eftpCtaRow}>
+            <TrackedLink
+              href={`${prefix}/critical-power-calculator`}
+              eventName="related_tool_clicked"
+              eventProperties={{
+                href: `${prefix}/critical-power-calculator`,
+                location: "ftp_calculator_eftp_tab",
+              }}
+              className={styles.eftpCpLink}
+            >
+              {t("eftp.cpCta")} <span aria-hidden="true">→</span>
+            </TrackedLink>
+          </div>
         </TabsContent>
 
         <TabsContent value="file" className={styles.filePanel}>
@@ -1073,10 +1545,12 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
       <FtpShareCard
         zoneModel={zoneModel}
         onZoneModelChange={setZoneModel}
-        ftp={ftp}
-        protocolLabel={t(`manual.protocols.${protocol}`)}
+        ftp={activeFtp}
+        metricLabel={inputTab === "eftp" ? t("eftp.cardLabel") : undefined}
+        protocolLabel={activeProtocolLabel}
+        emptyLabel={inputTab === "eftp" ? t("eftp.empty") : undefined}
         weightKg={bodyWeightKg}
-        showWeightHint={ftp != null && !weightText.trim()}
+        showWeightHint={activeFtp != null && !weightText.trim()}
       />
     </>
   );

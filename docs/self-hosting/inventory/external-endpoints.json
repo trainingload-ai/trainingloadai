@@ -3922,7 +3922,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 692
+          "line": 739
         }
       ],
       "capability": "web-asset-or-tooling",

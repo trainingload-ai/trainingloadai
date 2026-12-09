@@ -25,7 +25,7 @@ const messages = {
 } as const;
 
 const LOCKED_DESCRIPTION =
-  "Estimate cycling FTP from a 20-minute, ramp, 2×8 or 60-minute test—or a GPX, FIT or TCX ride. See FTP watts, W/kg and Coggan power zones. Free, no sign-up.";
+  "Calculate your cycling FTP from a 20-minute test, ramp test, 8-minute test, or eFTP PR effort. Get instant Coggan 7 power zones, W/kg score & training targets.";
 
 describe("FTP calculator messages", () => {
   it("provides title, FAQ, protocols, and categories for every indexed locale", () => {
@@ -34,13 +34,19 @@ describe("FTP calculator messages", () => {
       expect(copy.metadata.title.length).toBeGreaterThan(10);
       expect(copy.metadata.description.length).toBeGreaterThan(40);
       expect(copy.metadata.keywords.length).toBeGreaterThan(2);
-      expect(copy.page.faq.length).toBeGreaterThanOrEqual(11);
+      expect(copy.page.faq.length).toBeGreaterThanOrEqual(13);
       for (const item of copy.page.faq) {
         expect(item.question.trim()).not.toBe("");
         expect(item.answer.trim()).not.toBe("");
         expect(item.answer).not.toMatch(/tens of thousands/i);
       }
-      expect(copy.page.sections.protocols.rows).toHaveLength(4);
+      expect(copy.page.sections.protocols.rows).toHaveLength(5);
+      expect(copy.page.sections.eftp.title.trim()).not.toBe("");
+      expect(copy.page.sections.eftp.paragraphs.length).toBeGreaterThanOrEqual(2);
+      expect(copy.page.sections.eftp.links.intervalsGuide.trim()).not.toBe("");
+      expect(copy.page.sections.eftp.links.estimatorFeature.trim()).not.toBe("");
+      expect(copy.page.eftp.tab.trim()).not.toBe("");
+      expect(copy.page.eftp.cpCta.trim()).not.toBe("");
       expect(copy.page.sections.protocols.details).toHaveLength(4);
       expect(copy.page.sections.levels.rows).toHaveLength(4);
       expect(copy.page.sections.levels.source).toContain("Trainingload.ai");
@@ -98,9 +104,11 @@ describe("FTP calculator messages", () => {
 
   it("locks the English title, H1, and meta description", () => {
     expect(en.estimateCp.metadata.title).toBe(
-      "FTP Calculator — Free 20-Min, Ramp Test, W/kg & Zones",
+      "FTP Calculator — Calculate Cycling FTP, eFTP & Power Zones",
     );
-    expect(en.estimateCp.page.title).toBe("FTP Calculator");
+    expect(en.estimateCp.page.title).toBe(
+      "FTP Calculator: Calculate Cycling FTP, eFTP & 7 Power Zones",
+    );
     expect(en.estimateCp.page.title).not.toMatch(/^Free\b/);
     expect(en.estimateCp.page.title).not.toMatch(/^Cycling\b/);
     expect(en.estimateCp.metadata.description).toBe(LOCKED_DESCRIPTION);
@@ -115,6 +123,8 @@ describe("FTP calculator messages", () => {
     expect(en.estimateCp.metadata.keywords).toEqual(
       expect.arrayContaining([
         "ftp calculator",
+        "calculate ftp",
+        "what is eftp",
         "20 minute ftp test",
         "ramp ftp test",
       ]),
@@ -129,6 +139,8 @@ describe("FTP calculator messages", () => {
     expect(questions).toMatch(/What is a good FTP\?/);
     expect(questions).toMatch(/good power-to-weight/i);
     expect(questions).toMatch(/How do FTP power zones work\?/);
+    expect(questions).toMatch(/without a 20-minute test/i);
+    expect(questions).toMatch(/difference between FTP and eFTP/i);
     expect(
       en.estimateCp.page.faq.map((item) => item.answer).join("\n"),
     ).toMatch(/76–90%/);
@@ -139,9 +151,21 @@ describe("FTP calculator messages", () => {
     expect(questions).toMatch(/running power in this cycling FTP calculator/i);
     expect(questions).toMatch(/indoor test/i);
     expect(questions).toMatch(/limitations/i);
+    expect(en.estimateCp.page.sections.protocols.title).toBe(
+      "How to Calculate FTP: All 5 Testing Formulas Compared",
+    );
     expect(
-      en.estimateCp.page.sections.protocols.rows.map((row) => row.multiplier),
-    ).toEqual(["×0.95", "×0.75", "×0.90", "= FTP"]);
+      en.estimateCp.page.sections.protocols.rows.map((row) => row.protocol),
+    ).toEqual([
+      "20-Minute Test",
+      "Ramp Test (MAP)",
+      "2 × 8-Minute Test",
+      "60-Minute Time Trial",
+      "eFTP (Estimated FTP)",
+    ]);
+    expect(en.estimateCp.page.sections.eftp.title).toBe(
+      "What Is eFTP? (And How It Differs From Tested FTP)",
+    );
     expect(
       en.estimateCp.page.sections.protocols.details.map((detail) => detail.id),
     ).toEqual(["20MIN", "RAMP", "2X8", "60MIN"]);
@@ -180,5 +204,26 @@ describe("FTP calculator messages", () => {
       (lang) => messages[lang].estimateCp.metadata.title,
     );
     expect(new Set(titles).size).toBe(SEO_INDEXED_LANGUAGES.length);
+  });
+
+  it("provides localized eFTP tab, 5-formula table, What Is eFTP section, and PAA FAQs in all 10 locales", () => {
+    for (const copy of Object.values(messages)) {
+      const page = copy.estimateCp.page;
+      expect(page.boardTitle.trim()).not.toBe("");
+      expect(page.ui.jump.eftp.trim()).not.toBe("");
+      expect(page.sections.protocols.rows).toHaveLength(5);
+      expect(page.sections.eftp.title.trim()).not.toBe("");
+      expect(page.sections.eftp.paragraphs.length).toBeGreaterThanOrEqual(2);
+      expect(page.sections.eftp.links.intervalsGuide.trim()).not.toBe("");
+      expect(page.sections.eftp.links.estimatorFeature.trim()).not.toBe("");
+      expect(page.eftp.tab.trim()).not.toBe("");
+      expect(page.eftp.modes.single.trim()).not.toBe("");
+      expect(page.eftp.modes.twoPoint.trim()).not.toBe("");
+      expect(page.eftp.cpCta.trim()).not.toBe("");
+      expect(page.eftp.errors.duration_order.trim()).not.toBe("");
+      expect(page.eftp.errors.power_order.trim()).not.toBe("");
+      expect(page.eftp.errors.non_positive_cp.trim()).not.toBe("");
+      expect(page.faq.length).toBeGreaterThanOrEqual(13);
+    }
   });
 });
