@@ -386,8 +386,8 @@ it("shows localized deletion details and pending device sync for START", () => {
   const before = within(row.getByRole("group", { name: "调整前" }));
   expect(before.getByText("删除")).toBeInTheDocument();
   expect(before.getByText("30m @easy")).toBeInTheDocument();
-  const after = within(row.getByRole("group", { name: "调整后" }));
-  expect(after.getByText("—")).toBeInTheDocument();
+  expect(row.queryByRole("group", { name: "调整后" })).toBeNull();
+  expect(row.queryByText("—")).toBeNull();
   expect(
     screen.getByText("开始后更新日历，并等待设备同步。"),
   ).toBeInTheDocument();
@@ -752,7 +752,8 @@ it("keeps retained schedule additions compact and preserves their candidate iden
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
-  expect(screen.getAllByRole("link", { name: /Recovery/ })).toHaveLength(2);
+  expect(screen.getAllByRole("link", { name: /Recovery/ })).toHaveLength(1);
+  expect(screen.queryByText("—")).toBeNull();
   expect(screen.getByText("15m")).toBeVisible();
   expect(
     screen.queryByText(

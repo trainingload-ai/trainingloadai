@@ -166,26 +166,26 @@ function mount() {
 }
 
 describe("calendar changes delivered in the conversation", () => {
-  it("renders a persisted move without prose or a legacy tool result and confirms the displayed revision", async () => {
+  it("renders a persisted move in compact single-column layout and confirms the displayed revision", async () => {
     mount();
     const toggle = await screen.findByRole("button", {
-      name: "您有 1 项变更，请确认",
+      name: "待确认变更 (1)",
     });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("group", { name: "调整前" })).toBeNull();
+    expect(screen.queryByText("有氧轻松跑 45 分钟")).toBeNull();
     fireEvent.click(toggle);
-    const before = await screen.findByRole("group", { name: "调整前" });
-    const after = screen.getByRole("group", { name: "调整后" });
-    expect(before.querySelector("time")).toHaveAttribute(
-      "datetime",
-      "2026-12-09",
-    );
-    expect(after.querySelector("time")).toHaveAttribute(
-      "datetime",
-      "2026-12-10",
-    );
-    expect(before).toHaveTextContent("有氧轻松跑 45 分钟");
-    expect(after).toHaveTextContent("45m");
+    const moveRow = await screen.findByText("改期");
+    const listItem = moveRow.closest("li")!;
+    expect(listItem).toHaveAttribute("data-compact-change-variant", "MOVE");
+    const times = listItem.querySelectorAll("time");
+    expect(times).toHaveLength(2);
+    expect(times[0]).toHaveAttribute("datetime", "2026-12-09");
+    expect(times[1]).toHaveAttribute("datetime", "2026-12-10");
+    expect(listItem).toHaveTextContent("有氧轻松跑 45 分钟");
+    expect(listItem).toHaveTextContent("45m");
+    // No duplicate status copy or empty placeholder boxes
+    expect(screen.queryByText("—")).toBeNull();
+    expect(screen.queryByText(/草稿中已有/)).toBeNull();
     expect(api.write).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "确认变更" }));
     await waitFor(() =>
@@ -200,7 +200,163 @@ describe("calendar changes delivered in the conversation", () => {
     await waitFor(() => expect(api.invalidate).toHaveBeenCalled());
   });
 
-  it("keeps unassessed changes visible without allowing premature confirmation", async () => {
+  it("renders all 4 compact states (ADD, DELETE, MOVE, UPDATE) without empty boxes and supports single-item withdraw", async () => {
+    const addKey = "a84c14f5-1098-49bf-afeb-15db12c175b3";
+    draft = {
+      ...draft,
+      edits: [
+        {
+          kind: "ADD",
+          candidateKey: addKey,
+          targetDate: "2026-12-12",
+          workout: {
+            sportType: "STRETCHING",
+            name: "足底恢复活动",
+            definition: {
+              kind: "ENDURANCE",
+              version: 1,
+              source: "TEXT",
+              text: "work 15m",
+            },
+          },
+        },
+        {
+          kind: "DELETE",
+          workoutId: "del-run",
+          expectedRevision: 2,
+        },
+        {
+          kind: "UPDATE",
+          intent: "MOVE",
+          workoutId: "run",
+          targetDate: "2026-12-10",
+          expectedRevision: 4,
+        },
+        {
+          kind: "UPDATE",
+          workoutId: "upd-run",
+          targetDate: "2026-12-11",
+          expectedRevision: 3,
+          workout: {
+            sportType: "RUN",
+            name: "有氧轻松跑",
+            definition: {
+              kind: "ENDURANCE",
+              version: 1,
+              source: "TEXT",
+              text: "work 40m",
+            },
+          },
+        },
+      ],
+      workouts: {
+        run: course,
+        "del-run": {
+          ...course,
+          id: "del-run",
+          name: "节奏跑 45 分钟",
+          scheduledDate: "2026-12-10",
+        },
+        "upd-run": {
+          ...course,
+          id: "upd-run",
+          name: "有氧轻松跑",
+          scheduledDate: "2026-12-11",
+          summary: { kind: "ENDURANCE", durationSeconds: 3600 },
+        },
+      },
+      afterWorkouts: {
+        [addKey]: {
+          ...course,
+          id: addKey,
+          name: "足底恢复活动",
+          sportType: "STRETCHING",
+          scheduledDate: "2026-12-12",
+          summary: { kind: "ENDURANCE", durationSeconds: 900 },
+        },
+        "upd-run": {
+          ...course,
+          id: "upd-run",
+          name: "有氧轻松跑",
+          scheduledDate: "2026-12-11",
+          summary: { kind: "ENDURANCE", durationSeconds: 2400 },
+        },
+      },
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [{ date: "2026-12-12", kind: "REST" }],
+        confirmationToken: "b".repeat(64),
+      },
+    } as CalendarWorkingDraft;
+
+    api.write
+      .mockResolvedValueOnce({
+        ...draft,
+        revision: 6,
+        stage: "EDITING",
+        edits: draft.edits.slice(1),
+      })
+      .mockResolvedValueOnce({
+        ...draft,
+        revision: 7,
+        stage: "READY",
+        edits: draft.edits.slice(1),
+      });
+
+    mount();
+    const toggle = await screen.findByRole("button", {
+      name: /待确认变更 \(4\).*含 1 项冲突/,
+    });
+    fireEvent.click(toggle);
+
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    expect(items[0]).toHaveAttribute("data-compact-change-variant", "ADD");
+    expect(items[0]).toHaveTextContent("新增");
+    expect(items[0]).toHaveTextContent("足底恢复活动");
+    expect(items[0]).toHaveTextContent("15m");
+    expect(items[0]).toHaveTextContent("标记为休息日");
+
+    expect(items[1]).toHaveAttribute("data-compact-change-variant", "DELETE");
+    expect(items[1]).toHaveTextContent("删除");
+    expect(items[1].querySelector(".line-through")).toHaveTextContent(
+      "节奏跑 45 分钟",
+    );
+
+    expect(items[2]).toHaveAttribute("data-compact-change-variant", "MOVE");
+    expect(items[2]).toHaveTextContent("改期");
+
+    expect(items[3]).toHaveAttribute("data-compact-change-variant", "UPDATE");
+    expect(items[3]).toHaveTextContent("调整");
+    expect(items[3]).toHaveTextContent("1h → 40m");
+
+    // Zero empty "—" boxes anywhere
+    expect(screen.queryByText("—")).toBeNull();
+
+    // Single-item withdraw calls undo then auto-review for remaining edits
+    fireEvent.click(
+      screen.getByRole("button", { name: "撤销这项变更 · 足底恢复活动" }),
+    );
+    await waitFor(() =>
+      expect(api.write).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ id: "draft", revision: 5 }),
+        "undo",
+        undefined,
+        [addKey],
+      ),
+    );
+    await waitFor(() =>
+      expect(api.write).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ id: "draft", revision: 6 }),
+        "review",
+      ),
+    );
+  });
+
+  it("keeps unassessed changes visible with checking state without allowing premature confirmation", async () => {
     draft.review = {
       adjustmentId: "adjustment",
       versionId: "version",
@@ -210,11 +366,22 @@ describe("calendar changes delivered in the conversation", () => {
     };
     mount();
     fireEvent.click(
-      await screen.findByRole("button", { name: "您有 1 项变更，请确认" }),
+      await screen.findByRole("button", { name: "正在核对变更 (1)..." }),
     );
-    await screen.findByRole("group", { name: "调整后" });
+    await screen.findByText("有氧轻松跑 45 分钟");
     expect(screen.getByRole("button", { name: "确认变更" })).toBeDisabled();
     expect(api.write).not.toHaveBeenCalled();
+  });
+
+  it("shows blocked state and issues when draft stage is NEEDS_ATTENTION", async () => {
+    draft.stage = "NEEDS_ATTENTION";
+    draft.issues = [{ code: "DAILY_TIME_BUDGET", date: "2026-12-10" }];
+    mount();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "变更需调整" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("2026-12-10");
+    expect(screen.getByRole("button", { name: "确认变更" })).toBeDisabled();
   });
 
   it("requires a second confirmation for real calendar conflicts", async () => {
@@ -244,7 +411,7 @@ describe("calendar changes delivered in the conversation", () => {
 
   it("cancels retained changes without applying them", async () => {
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: "取消" }));
+    fireEvent.click(await screen.findByRole("button", { name: "放弃" }));
     await waitFor(() =>
       expect(api.write).toHaveBeenCalledWith(
         expect.objectContaining({ id: "draft" }),
@@ -278,7 +445,7 @@ describe("calendar changes delivered in the conversation", () => {
     });
     mount();
     fireEvent.click(
-      await screen.findByRole("button", { name: "您有 4 项变更，请确认" }),
+      await screen.findByRole("button", { name: "待确认变更 (4)" }),
     );
     expect(screen.getByText("PLAN_WORKOUT_ADD")).toBeVisible();
     expect(screen.getByText("PLAN_WORKOUT_BATCH_UPDATE")).toBeVisible();
@@ -300,7 +467,7 @@ describe("calendar changes delivered in the conversation", () => {
     });
     mount();
     fireEvent.click(
-      await screen.findByRole("button", { name: "您有 1 项变更，请确认" }),
+      await screen.findByRole("button", { name: "待确认变更 (1)" }),
     );
     expect(screen.getByText("PLAN_WORKOUT_ADD")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "确认变更" }));
@@ -324,7 +491,7 @@ describe("calendar changes delivered in the conversation", () => {
     });
     mount();
     fireEvent.click(
-      await screen.findByRole("button", { name: "您有 1 项变更，请确认" }),
+      await screen.findByRole("button", { name: "待确认变更 (1)" }),
     );
     expect(screen.getByRole("button", { name: "确认变更" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "重新评估" }));
@@ -336,7 +503,7 @@ describe("calendar changes delivered in the conversation", () => {
     expect(api.confirm).not.toHaveBeenCalled();
     expect(api.reject).not.toHaveBeenCalled();
   });
-  it("includes independently generated courses in the same confirmation batch", async () => {
+  it("includes independently generated courses in the same confirmation batch without empty boxes", async () => {
     api.independent.mockResolvedValue([
       {
         id: "standalone",
@@ -351,15 +518,14 @@ describe("calendar changes delivered in the conversation", () => {
     ]);
     mount();
     fireEvent.click(
-      await screen.findByRole("button", { name: "您有 2 项变更，请确认" }),
+      await screen.findByRole("button", { name: "待确认变更 (2)" }),
     );
-    expect(screen.getAllByText("独立有氧课")[0]).toBeVisible();
+    expect(screen.getByText("独立有氧课")).toBeVisible();
     expect(screen.queryByText("调整说明")).toBeNull();
-    expect(screen.getAllByRole("group", { name: "调整前" })).toHaveLength(2);
-    expect(screen.getAllByRole("group", { name: "调整后" })).toHaveLength(2);
+    expect(screen.queryByText("—")).toBeNull();
     window.history.replaceState(null, "", "/zh/calendar");
     fireEvent.click(
-      screen.getByRole("link", { name: /调整后.*独立有氧课.*2026-12-10/ }),
+      screen.getByRole("link", { name: /新增.*独立有氧课.*2026-12-10/ }),
     );
     expect(coachWorkspaceBridge.getState().focusDate).toBe("2026-12-10");
     fireEvent.click(screen.getByRole("button", { name: "确认变更" }));

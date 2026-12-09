@@ -13,9 +13,35 @@ import {
   CoachPlanGenerationPreviewContext,
   CoachSchedulePreviewContext,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import type {
+  CoachActivityView,
+  CoachEntityView,
+} from "@shared/ai-coach-schema";
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
+
+export function resolveSidePanelEntityHref(
+  view: CoachActivityView | CoachEntityView,
+): string {
+  if (
+    view.kind === "activity_detail" &&
+    typeof view.hashId === "string" &&
+    view.hashId.trim()
+  ) {
+    const base = `/activities/${encodeURIComponent(view.hashId)}`;
+    return view.section && view.section !== "overview"
+      ? `${base}?section=${encodeURIComponent(view.section)}`
+      : base;
+  }
+  if (view.kind === "plan_detail") {
+    return "/plan";
+  }
+  if (view.kind === "athlete_overview") {
+    return "/dashboard";
+  }
+  return "/";
+}
 
 export default function CoachSidePanelRuntime({
   sid,
@@ -71,16 +97,8 @@ export default function CoachSidePanelRuntime({
   );
 
   const openEntityPage = useCallback(
-    (view: { kind?: string; activityId?: number; planId?: string }) => {
-      if ("activityId" in view && typeof view.activityId === "number") {
-        router.push(`/activities/${view.activityId}`);
-        return;
-      }
-      if (view.kind === "plan_detail") {
-        router.push("/plan");
-        return;
-      }
-      router.push("/");
+    (view: CoachActivityView | CoachEntityView) => {
+      router.push(resolveSidePanelEntityHref(view));
     },
     [router],
   );
@@ -102,17 +120,7 @@ export default function CoachSidePanelRuntime({
       <CoachSchedulePreviewContext.Provider value={schedulePreviewValue}>
         <CoachPlanDraftPreviewContext.Provider value={openCalendarPage}>
           <CoachPlanGenerationPreviewContext.Provider value={openPlanPage}>
-            <CoachActivityPreviewContext.Provider
-              value={(view) =>
-                openEntityPage(
-                  view as {
-                    kind?: string;
-                    activityId?: number;
-                    planId?: string;
-                  },
-                )
-              }
-            >
+            <CoachActivityPreviewContext.Provider value={openEntityPage}>
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <CoachRuntimeProvider
                   key={sid}

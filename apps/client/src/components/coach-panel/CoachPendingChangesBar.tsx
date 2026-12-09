@@ -1,7 +1,7 @@
 "use client";
 
-import { useContext, useEffect, useRef, useState } from "react";
-import { ChevronUp, Loader2 } from "lucide-react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { AlertCircle, ChevronUp, Loader2 } from "lucide-react";
 import {
   useIsMutating,
   useMutation,
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/collapsible";
 import {
   CoachPlanChangeComparison,
-  CoachPlanChangeComparisonHeader,
+  type CalendarDateConflict,
 } from "@/app/[locale]/(main)/ai-coach/cards/coach-plan-change-comparison";
 import {
   calendarWorkingDraftKey,
@@ -80,6 +80,36 @@ type ConflictReview = {
   selection: ChangeSelection;
 };
 
+/**
+ * Extensible category registry for the unified confirmation bar.
+ * P0 renders the schedule group; P1 plugs dayMarkers, metrics, competitions,
+ * memory, and activities into the same ordered list.
+ */
+export type PendingChangeCategoryId =
+  | "schedule"
+  | "dayMarkers"
+  | "metrics"
+  | "competitions"
+  | "memory"
+  | "activities";
+
+type PendingChangeCategoryGroup = {
+  id: PendingChangeCategoryId;
+  label: string;
+  count: number;
+  content: ReactNode;
+};
+
+function groupConflictsByDate(
+  conflicts: CalendarDateConflict[],
+): Record<string, CalendarDateConflict[]> {
+  const byDate: Record<string, CalendarDateConflict[]> = {};
+  for (const conflict of conflicts) {
+    (byDate[conflict.date] ??= []).push(conflict);
+  }
+  return byDate;
+}
+
 export function CoachPendingChangesBar({
   enabled = true,
   running = false,
@@ -122,7 +152,6 @@ export function CoachPendingChangesBar({
     refetch: retryIndependent,
   } = useIndependentCalendarDrafts(enabled);
   const t = useTranslations("CalendarMove.workingDraft");
-  const move = useTranslations("CalendarMove");
   const schedule = useTranslations("CalendarSchedule.types");
   const [expanded, setExpanded] = useState(false);
   const [conflictReview, setConflictReview] = useState<ConflictReview | null>(
@@ -139,13 +168,14 @@ export function CoachPendingChangesBar({
           (draft) => decision.payload.calendarAdjustmentId === draft.id,
         ),
     ) ?? [];
-  const count =
+  const scheduleCount =
     working.reduce((sum, draft) => sum + draft.edits.length, 0) +
     independent.length +
     decisions.reduce(
       (sum, decision) => sum + courseDecisionChangeCount(decision),
       0,
     );
+  const count = scheduleCount;
   const loadFailed =
     draftsError ||
     decisionsError ||
@@ -168,6 +198,26 @@ export function CoachPendingChangesBar({
       observer.observe(viewport.firstElementChild);
     return () => observer.disconnect();
   }, [expanded, count, loadFailed]);
+
+  const invalidatePendingQueries = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.ai.pendingDecisions(),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["coach-pending-course-changes"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["independent-workout-drafts"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["calendar-working-drafts"],
+      }),
+      queryClient.invalidateQueries({ queryKey: ["calendar-working-draft"] }),
+      queryClient.invalidateQueries({ queryKey: ["ai-coach", "messages"] }),
+    ]);
+  };
+
   const command = useMutation({
     mutationKey: ["coach-pending-course-changes"],
     scope: { id: "coach-pending-course-changes" },
@@ -262,25 +312,57 @@ export function CoachPendingChangesBar({
             : t("failed"),
       );
     },
-    onSettled: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.ai.pendingDecisions(),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["coach-pending-course-changes"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["independent-workout-drafts"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["calendar-working-drafts"],
-        }),
-        queryClient.invalidateQueries({ queryKey: ["calendar-working-draft"] }),
-        queryClient.invalidateQueries({ queryKey: ["ai-coach", "messages"] }),
-      ]);
-    },
+    onSettled: invalidatePendingQueries,
   });
+
+  const withdraw = useMutation({
+    mutationKey: ["coach-pending-course-changes", "withdraw"],
+    scope: { id: "coach-pending-course-changes" },
+    mutationFn: async (
+      target:
+        | { kind: "working"; draft: CalendarWorkingDraft; itemId: string }
+        | { kind: "independent"; draft: IndependentWorkoutDraft },
+    ) => {
+      if (target.kind === "working") {
+        await queryClient.cancelQueries({
+          queryKey: calendarWorkingDraftKey(target.draft.planId),
+        });
+        let next = await writeCalendarWorkingDraft(
+          target.draft,
+          "undo",
+          undefined,
+          [target.itemId],
+        );
+        if (next.edits.length > 0 && next.stage === "EDITING") {
+          next = await writeCalendarWorkingDraft(next, "review");
+        }
+        queryClient.setQueryData(
+          calendarWorkingDraftKey(target.draft.planId),
+          next.edits.length === 0 ||
+            ["APPLIED", "DISCARDED"].includes(next.stage)
+            ? null
+            : next,
+        );
+        return;
+      }
+      await fetchIndependentWorkoutDraft(target.draft.id, {
+        action: "DISCARD",
+        expectedRevision: target.draft.revision,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["independent-workout-draft", target.draft.id],
+      });
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof ApiFetchError && error.status === 409
+          ? t("changed")
+          : t("failed"),
+      );
+    },
+    onSettled: invalidatePendingQueries,
+  });
+
   const reanalysis = useMutation({
     mutationFn: async (decision: PendingCoachDecision) => {
       if (!courseReview) throw new Error("Course review is unavailable");
@@ -288,11 +370,17 @@ export function CoachPendingChangesBar({
     },
     onError: () => toast.error(t("failed")),
   });
-  const pending = command.isPending || reanalysis.isPending;
-  const busy =
-    pending ||
-    calendarPending > 0 ||
-    working.some((draft) => ["ARRANGING", "CHECKING"].includes(draft.stage));
+
+  const pending =
+    command.isPending || withdraw.isPending || reanalysis.isPending;
+  const checking = working.some(
+    (draft) =>
+      ["ARRANGING", "CHECKING", "EDITING"].includes(draft.stage) ||
+      (draft.stage === "READY" && !canConfirmCalendarWorkingDraft(draft)),
+  );
+  const blocked = working.some((draft) => draft.stage === "NEEDS_ATTENTION");
+  const busy = pending || calendarPending > 0 || checking;
+
   if (!enabled) return null;
   if (loadFailed)
     return (
@@ -318,23 +406,137 @@ export function CoachPendingChangesBar({
       </div>
     );
   if (!count) return null;
+
   const selection: ChangeSelection = {
     drafts: working,
     decisions,
     independent,
   };
-  const hasComparison =
-    independent.length > 0 ||
-    working.length > 0 ||
-    decisions.some(({ payload }) => {
-      const rows = (payload.presentation as { rows?: unknown } | undefined)
-        ?.rows;
-      return (
-        (Array.isArray(rows) && rows.length > 0) ||
-        (Array.isArray(payload.verifiedChanges) &&
-          payload.verifiedChanges.length > 0)
-      );
-    });
+
+  const contexts = [
+    ...working.map((draft) => draft.calendarContext),
+    ...decisions.map((decision) => decision.calendarContext),
+    ...independent.map((draft) => draft.calendarContext),
+  ];
+  const allConflicts = [
+    ...new Map(
+      contexts
+        .flatMap((context) => context?.conflicts ?? [])
+        .map((conflict) => [
+          `${conflict.date}:${conflict.kind}:${conflict.title ?? ""}`,
+          conflict,
+        ]),
+    ).values(),
+  ];
+
+  const independentByKey = new Map(
+    independent.map((item) => [
+      item.calendarWorkout?.id ?? `independent-draft:${item.id}`,
+      item,
+    ]),
+  );
+
+  const blockingIssues = working.flatMap((draft) =>
+    (draft.issues ?? []).map((issue, idx) => ({
+      key: `${draft.id}:${idx}`,
+      date: issue.date,
+      code: issue.code,
+    })),
+  );
+
+  const scheduleContent = (
+    <div className="space-y-1.5">
+      {blockingIssues.length > 0 ? (
+        <div
+          role="alert"
+          className="space-y-1 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-2 text-xs text-destructive"
+        >
+          {blockingIssues.map((issue) => (
+            <p key={issue.key}>
+              {issue.date ? `${issue.date} · ` : ""}
+              {t.has(`issues.${issue.code}`)
+                ? t(`issues.${issue.code}`)
+                : t("issueFallback")}
+            </p>
+          ))}
+        </div>
+      ) : null}
+      {independent.length > 0 ? (
+        <CoachPlanChangeComparison
+          rows={pendingAdditionComparisonRows(independent)}
+          mode="SCHEDULE"
+          layout="compact"
+          conflictsByDate={groupConflictsByDate(
+            independent.flatMap((d) => d.calendarContext?.conflicts ?? []),
+          )}
+          withdrawDisabled={pending || running}
+          onWithdrawItem={(itemId) => {
+            const target = independentByKey.get(itemId);
+            if (target) withdraw.mutate({ kind: "independent", draft: target });
+          }}
+        />
+      ) : null}
+      {working.map((draft) => (
+        <CoachPlanChangeComparison
+          key={draft.id}
+          rows={calendarWorkingChangeRows(draft)}
+          mode="SCHEDULE"
+          layout="compact"
+          conflictsByDate={groupConflictsByDate(
+            draft.calendarContext?.conflicts ?? [],
+          )}
+          withdrawDisabled={pending || running}
+          onWithdrawItem={(itemId) =>
+            withdraw.mutate({ kind: "working", draft, itemId })
+          }
+        />
+      ))}
+      {decisions.map((decision) => (
+        <div key={decision.id} className="space-y-2">
+          <CoachDecisionDraftCard
+            key={decision.id}
+            result={{
+              ...decision,
+              kind: "coach_decision_draft",
+              decisionId: decision.id,
+              state: "PROPOSED",
+            }}
+            showConfirmControls={false}
+            inlinePreview
+            pendingCalendarWorkouts={decision.calendarWorkouts}
+            pendingCalendarVersions={decision.calendarCourseVersions}
+          />
+          {decision.needsRebase ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>{t("needsReassessment")}</span>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy || running || !courseReview}
+                onClick={() => reanalysis.mutate(decision)}
+              >
+                {t("reassess")}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+
+  const groups: PendingChangeCategoryGroup[] = [
+    ...(scheduleCount > 0
+      ? [
+          {
+            id: "schedule" as const,
+            label: t("groupSchedule"),
+            count: scheduleCount,
+            content: scheduleContent,
+          },
+        ]
+      : []),
+  ];
+  const showGroupHeaders = groups.length > 1;
 
   return (
     <>
@@ -344,84 +546,26 @@ export function CoachPendingChangesBar({
         data-calendar-pending-changes
         className="overflow-hidden border-b border-border/50"
       >
-        <CollapsibleContent className="@container flex max-h-[45dvh] flex-col">
-          {hasComparison ? (
-            <CoachPlanChangeComparisonHeader className="shrink-0 px-2.5 pb-1.5 pt-2.5" />
-          ) : null}
+        <CollapsibleContent className="flex max-h-[45dvh] flex-col">
           <div
             ref={scrollRef}
             data-coach-change-scroll
             className={styles.scroll}
           >
-            <div className="[&_[data-plan-change-header]]:hidden">
-              <CoachPlanChangeComparison rows={pendingAdditionComparisonRows(independent)} mode="SCHEDULE" />
-              {working.map((draft) => (
-                <CoachPlanChangeComparison
-                  key={draft.id}
-                  rows={calendarWorkingChangeRows(draft)}
-                  mode="SCHEDULE"
-                />
-              ))}
-              {decisions.map((decision) => (
-                <div key={decision.id} className="space-y-2">
-                  <CoachDecisionDraftCard
-                    key={decision.id}
-                    result={{
-                      ...decision,
-                      kind: "coach_decision_draft",
-                      decisionId: decision.id,
-                      state: "PROPOSED",
-                    }}
-                    showConfirmControls={false}
-                    inlinePreview
-                    pendingCalendarWorkouts={decision.calendarWorkouts}
-                    pendingCalendarVersions={decision.calendarCourseVersions}
-                  />
-                  {decision.needsRebase ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span>{t("needsReassessment")}</span>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={busy || running || !courseReview}
-                        onClick={() => reanalysis.mutate(decision)}
-                      >
-                        {t("reassess")}
-                      </Button>
-                    </div>
+            <div className="space-y-3">
+              {groups.map((group) => (
+                <section
+                  key={group.id}
+                  data-pending-group={group.id}
+                  className="space-y-1.5"
+                >
+                  {showGroupHeaders ? (
+                    <h3 className="px-0.5 text-[11px] font-semibold text-muted-foreground">
+                      {group.label} ({group.count})
+                    </h3>
                   ) : null}
-                </div>
-              ))}
-              {working.map((draft) => (
-                <div key={draft.id}>
-                  {draft.stage !== "READY" ? (
-                    <p
-                      role="status"
-                      className="mt-2 text-xs text-muted-foreground"
-                    >
-                      {t(`stages.${draft.stage}`, {
-                        count: draft.edits.length,
-                        completed: draft.progress.completed,
-                        total: draft.progress.total,
-                      })}
-                    </p>
-                  ) : null}
-                  {draft.issues?.length ? (
-                    <div
-                      role="alert"
-                      className="mt-2 space-y-1 text-xs text-destructive"
-                    >
-                      {draft.issues.map((issue, index) => (
-                        <p key={index}>
-                          {issue.date ? `${issue.date} · ` : ""}
-                          {t.has(`issues.${issue.code}`)
-                            ? t(`issues.${issue.code}`)
-                            : t("issueFallback")}
-                        </p>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
+                  {group.content}
+                </section>
               ))}
             </div>
           </div>
@@ -431,13 +575,47 @@ export function CoachPendingChangesBar({
             <Button
               variant="ghost"
               size="sm"
-              className="min-w-0 gap-1 px-1 text-xs"
+              className="min-w-0 gap-1.5 px-1.5 text-xs"
             >
-              <ChevronUp
-                aria-hidden
-                className={cn("size-3.5 shrink-0", expanded && "rotate-180")}
-              />
-              <span className="truncate">{t("pendingSummary", { count })}</span>
+              {blocked ? (
+                <AlertCircle
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 text-destructive"
+                />
+              ) : checking ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 animate-spin text-muted-foreground"
+                />
+              ) : (
+                <ChevronUp
+                  aria-hidden="true"
+                  className={cn(
+                    "size-3.5 shrink-0 transition-transform",
+                    expanded && "rotate-180",
+                  )}
+                />
+              )}
+              <span
+                className={cn("truncate", blocked && "text-destructive")}
+              >
+                {blocked
+                  ? t("summaryBlocked")
+                  : checking
+                    ? t("summaryChecking", { count })
+                    : t("summaryReady", { count })}
+              </span>
+              {!blocked && !checking && allConflicts.length > 0 ? (
+                <span className="inline-flex shrink-0 items-center gap-1 text-palette-amber-700 dark:text-palette-amber-400">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-palette-amber-500"
+                  />
+                  <span>
+                    {t("summaryConflictCount", { count: allConflicts.length })}
+                  </span>
+                </span>
+              ) : null}
             </Button>
           </CollapsibleTrigger>
           <div className="flex shrink-0 items-center gap-1">
@@ -448,43 +626,36 @@ export function CoachPendingChangesBar({
               disabled={pending || running}
               onClick={() => command.mutate({ action: "discard", selection })}
             >
-              {move("cancel")}
+              {t("discardShort")}
             </Button>
             <Button
               size="sm"
               className="px-2"
               disabled={
                 busy ||
+                blocked ||
                 running ||
                 decisions.some((decision) => decision.needsRebase) ||
                 working.some((draft) => !canConfirmCalendarWorkingDraft(draft))
               }
               onClick={() => {
-                const contexts = [
-                  ...working.map((draft) => draft.calendarContext),
-                  ...decisions.map((decision) => decision.calendarContext),
-                  ...independent.map((draft) => draft.calendarContext),
-                ];
-                const conflicts = [
-                  ...new Map(
-                    contexts
-                      .flatMap((context) => context?.conflicts ?? [])
-                      .map((conflict) => [
-                        `${conflict.date}:${conflict.kind}:${conflict.title ?? ""}`,
-                        conflict,
-                      ]),
-                  ).values(),
-                ];
-                if (conflicts.length)
+                if (allConflicts.length)
                   setConflictReview({
                     selection,
-                    context: { markers: [], competitions: [], conflicts },
+                    context: {
+                      markers: [],
+                      competitions: [],
+                      conflicts: allConflicts,
+                    },
                   });
                 else command.mutate({ action: "confirm", selection });
               }}
             >
-              {pending ? (
-                <Loader2 aria-hidden className="size-3.5 animate-spin" />
+              {command.isPending ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin"
+                />
               ) : null}
               {t("confirmChanges")}
             </Button>

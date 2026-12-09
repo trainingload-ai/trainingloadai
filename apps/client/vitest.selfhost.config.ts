@@ -68,6 +68,7 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     include: [
       "src/components/coach-panel/CoachCourseChangeTarget.test.tsx",
+      "src/components/coach-panel/CoachSidePanelRuntime.test.tsx",
       "src/app/[locale]/(main)/calendar/components/calendar-create-workout-sheet.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-course-change-refresh.test.ts",
       "src/app/[locale]/(main)/ai-coach/coach-course-change-sync.test.ts",

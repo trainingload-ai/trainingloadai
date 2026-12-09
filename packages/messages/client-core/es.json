@@ -7265,7 +7265,23 @@
       "needsReassessment": "El calendario ha cambiado. Reevalúa este cambio antes de confirmarlo.",
       "reassess": "Reevaluar",
       "reassessPrompt": "Reevalúa este cambio con el calendario actualizado. Conserva todo el alcance de la solicitud original y consulta las marcas y competiciones de las fechas afectadas. Prepara un nuevo borrador para mi confirmación sin aplicarlo.",
-      "pendingAdd": "Por añadir"
+      "pendingAdd": "Por añadir",
+      "badgeAdd": "Añadir",
+      "badgeDelete": "Eliminar",
+      "badgeMove": "Mover",
+      "badgeUpdate": "Ajustar",
+      "summaryReady": "Cambios pendientes ({count})",
+      "summaryConflictCount": "{count} conflictos",
+      "summaryChecking": "Verificando cambios ({count})...",
+      "summaryBlocked": "Requiere ajustes",
+      "discardShort": "Descartar",
+      "groupSchedule": "Cambios de calendario",
+      "groupDayMarkers": "Estado del calendario",
+      "groupMetrics": "Métricas físicas",
+      "groupCompetitions": "Competiciones",
+      "groupMemory": "Memory",
+      "groupActivities": "Actividades",
+      "inlineConflict": "{date} marcado como {kind}"
     }
   },
   "RollingPlan": {

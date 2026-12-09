@@ -7265,7 +7265,23 @@
       "needsReassessment": "O calendário mudou. Reavalie esta alteração antes de confirmar.",
       "reassess": "Reavaliar",
       "reassessPrompt": "Reavalie esta alteração com base no calendário atualizado. Preserve todo o escopo da solicitação original e consulte os marcadores e as competições das datas afetadas. Prepare um novo rascunho para minha confirmação sem aplicá-lo.",
-      "pendingAdd": "A adicionar"
+      "pendingAdd": "A adicionar",
+      "badgeAdd": "Adicionar",
+      "badgeDelete": "Excluir",
+      "badgeMove": "Mover",
+      "badgeUpdate": "Ajustar",
+      "summaryReady": "Alterações pendentes ({count})",
+      "summaryConflictCount": "{count} conflitos",
+      "summaryChecking": "Verificando alterações ({count})...",
+      "summaryBlocked": "Alterações precisam de ajuste",
+      "discardShort": "Descartar",
+      "groupSchedule": "Alterações na agenda",
+      "groupDayMarkers": "Status do calendário",
+      "groupMetrics": "Métricas físicas",
+      "groupCompetitions": "Competições",
+      "groupMemory": "Memory",
+      "groupActivities": "Atividades",
+      "inlineConflict": "{date} marcado como {kind}"
     }
   },
   "RollingPlan": {

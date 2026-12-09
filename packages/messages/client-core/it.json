@@ -7265,7 +7265,23 @@
       "needsReassessment": "Il calendario è cambiato. Rivaluta questa modifica prima di confermarla.",
       "reassess": "Rivaluta",
       "reassessPrompt": "Rivaluta questa modifica in base al calendario aggiornato. Mantieni l’intero ambito della richiesta originale e consulta le annotazioni e le gare delle date interessate. Prepara una nuova bozza da confermare senza applicarla.",
-      "pendingAdd": "Da aggiungere"
+      "pendingAdd": "Da aggiungere",
+      "badgeAdd": "Aggiungi",
+      "badgeDelete": "Elimina",
+      "badgeMove": "Sposta",
+      "badgeUpdate": "Modifica",
+      "summaryReady": "Modifiche in sospeso ({count})",
+      "summaryConflictCount": "{count} conflitti",
+      "summaryChecking": "Verifica modifiche ({count})...",
+      "summaryBlocked": "Modifiche da rivedere",
+      "discardShort": "Scarta",
+      "groupSchedule": "Modifiche calendario",
+      "groupDayMarkers": "Stati calendario",
+      "groupMetrics": "Metriche fitness",
+      "groupCompetitions": "Gare",
+      "groupMemory": "Memory",
+      "groupActivities": "Attività",
+      "inlineConflict": "{date} segnato come {kind}"
     }
   },
   "RollingPlan": {

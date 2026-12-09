@@ -7264,7 +7264,23 @@
       "needsReassessment": "일정이 변경되었습니다. 확인 전에 이 변경을 재검토하세요.",
       "reassess": "재검토",
       "reassessPrompt": "최신 일정에 따라 이 변경을 재검토해 주세요. 원래 요청의 전체 범위를 유지하고 관련 날짜의 캘린더 표시와 대회를 확인하세요. 적용하지 말고 확인할 새 초안을 준비해 주세요.",
-      "pendingAdd": "추가 예정"
+      "pendingAdd": "추가 예정",
+      "badgeAdd": "추가",
+      "badgeDelete": "삭제",
+      "badgeMove": "일정 변경",
+      "badgeUpdate": "조정",
+      "summaryReady": "확인 대기 변경 ({count})",
+      "summaryConflictCount": "충돌 {count}건",
+      "summaryChecking": "변경 사항 확인 중 ({count})...",
+      "summaryBlocked": "변경 조정 필요",
+      "discardShort": "취소",
+      "groupSchedule": "일정 변경",
+      "groupDayMarkers": "캘린더 상태",
+      "groupMetrics": "피트니스 지표",
+      "groupCompetitions": "대회",
+      "groupMemory": "Memory",
+      "groupActivities": "활동",
+      "inlineConflict": "{date} {kind}로 표시됨"
     }
   },
   "RollingPlan": {

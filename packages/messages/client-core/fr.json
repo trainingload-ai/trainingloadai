@@ -7265,7 +7265,23 @@
       "needsReassessment": "Le calendrier a changé. Réévaluez cette modification avant de confirmer.",
       "reassess": "Réévaluer",
       "reassessPrompt": "Réévalue cette modification à partir du calendrier actuel. Conserve toute la portée de la demande initiale et consulte les repères et compétitions des dates concernées. Prépare un nouveau brouillon à confirmer sans l’appliquer.",
-      "pendingAdd": "À ajouter"
+      "pendingAdd": "À ajouter",
+      "badgeAdd": "Ajouter",
+      "badgeDelete": "Supprimer",
+      "badgeMove": "Déplacer",
+      "badgeUpdate": "Modifier",
+      "summaryReady": "Modifications en attente ({count})",
+      "summaryConflictCount": "{count} conflits",
+      "summaryChecking": "Vérification ({count})...",
+      "summaryBlocked": "Ajustements requis",
+      "discardShort": "Abandonner",
+      "groupSchedule": "Séances du calendrier",
+      "groupDayMarkers": "Statuts du calendrier",
+      "groupMetrics": "Seuils de forme",
+      "groupCompetitions": "Compétitions",
+      "groupMemory": "Memory",
+      "groupActivities": "Activités",
+      "inlineConflict": "{date} marqué comme {kind}"
     }
   },
   "RollingPlan": {

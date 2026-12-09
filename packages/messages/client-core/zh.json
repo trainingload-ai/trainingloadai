@@ -7889,7 +7889,23 @@
       "needsReassessment": "课表已更新，请重新评估此项变更。",
       "reassess": "重新评估",
       "reassessPrompt": "请根据最新课表重新评估这项课程变更，保留原请求的完整范围，读取相关日期的日历标记和赛事。生成新的变更草稿供我确认，先不要应用。",
-      "pendingAdd": "待新增"
+      "pendingAdd": "待新增",
+      "badgeAdd": "新增",
+      "badgeDelete": "删除",
+      "badgeMove": "改期",
+      "badgeUpdate": "调整",
+      "summaryReady": "待确认变更 ({count})",
+      "summaryConflictCount": "含 {count} 项冲突",
+      "summaryChecking": "正在核对变更 ({count})...",
+      "summaryBlocked": "变更需调整",
+      "discardShort": "放弃",
+      "groupSchedule": "课表变更",
+      "groupDayMarkers": "日历状态",
+      "groupMetrics": "体能指标",
+      "groupCompetitions": "赛事",
+      "groupMemory": "Memory",
+      "groupActivities": "活动",
+      "inlineConflict": "{date} 标记为{kind}"
     }
   },
   "RollingPlan": {

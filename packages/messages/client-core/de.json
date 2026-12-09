@@ -7265,7 +7265,23 @@
       "needsReassessment": "Der Trainingsplan wurde aktualisiert. Bitte diese Änderung neu bewerten.",
       "reassess": "Neu bewerten",
       "reassessPrompt": "Bewerte diese Änderung anhand des aktuellen Trainingsplans neu. Behalte den gesamten Umfang der ursprünglichen Anfrage bei und prüfe die Kalendermarkierungen und Wettkämpfe der betroffenen Tage. Erstelle einen neuen Entwurf zur Bestätigung, ohne ihn anzuwenden.",
-      "pendingAdd": "Wird hinzugefügt"
+      "pendingAdd": "Wird hinzugefügt",
+      "badgeAdd": "Neu",
+      "badgeDelete": "Löschen",
+      "badgeMove": "Verschieben",
+      "badgeUpdate": "Anpassen",
+      "summaryReady": "Ausstehende Änderungen ({count})",
+      "summaryConflictCount": "{count} Konflikte",
+      "summaryChecking": "Änderungen werden geprüft ({count})...",
+      "summaryBlocked": "Änderungen prüfen",
+      "discardShort": "Verwerfen",
+      "groupSchedule": "Trainingsplan",
+      "groupDayMarkers": "Kalenderstatus",
+      "groupMetrics": "Fitnesswerte",
+      "groupCompetitions": "Wettkämpfe",
+      "groupMemory": "Memory",
+      "groupActivities": "Aktivitäten",
+      "inlineConflict": "{date} markiert als {kind}"
     }
   },
   "RollingPlan": {

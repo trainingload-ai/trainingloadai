@@ -7264,7 +7264,23 @@
       "needsReassessment": "予定が更新されました。この変更を再評価してください。",
       "reassess": "再評価",
       "reassessPrompt": "最新の予定に基づいてこの変更を再評価してください。元の依頼の範囲をすべて維持し、関連する日付のカレンダーマーカーと大会を確認してください。適用せず、確認用の新しい下書きを作成してください。",
-      "pendingAdd": "追加予定"
+      "pendingAdd": "追加予定",
+      "badgeAdd": "追加",
+      "badgeDelete": "削除",
+      "badgeMove": "日程変更",
+      "badgeUpdate": "調整",
+      "summaryReady": "確認待ちの変更 ({count})",
+      "summaryConflictCount": "競合 {count} 件",
+      "summaryChecking": "変更を確認中 ({count})...",
+      "summaryBlocked": "変更の修正が必要",
+      "discardShort": "破棄",
+      "groupSchedule": "スケジュール変更",
+      "groupDayMarkers": "カレンダー状態",
+      "groupMetrics": "フィットネス指標",
+      "groupCompetitions": "レース・大会",
+      "groupMemory": "Memory",
+      "groupActivities": "アクティビティ",
+      "inlineConflict": "{date} は{kind}に設定されています"
     }
   },
   "RollingPlan": {

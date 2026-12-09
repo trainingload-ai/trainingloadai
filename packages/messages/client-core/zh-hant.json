@@ -7362,7 +7362,23 @@
       "needsReassessment": "課表已更新，請重新評估此項變更。",
       "reassess": "重新評估",
       "reassessPrompt": "請根據最新課表重新評估這項課程變更，保留原請求的完整範圍，讀取相關日期的日曆標記和賽事。產生新的變更草稿供我確認，先不要套用。",
-      "pendingAdd": "待新增"
+      "pendingAdd": "待新增",
+      "badgeAdd": "新增",
+      "badgeDelete": "刪除",
+      "badgeMove": "改期",
+      "badgeUpdate": "調整",
+      "summaryReady": "待確認變更 ({count})",
+      "summaryConflictCount": "含 {count} 項衝突",
+      "summaryChecking": "正在核對變更 ({count})...",
+      "summaryBlocked": "變更需調整",
+      "discardShort": "放棄",
+      "groupSchedule": "課表變更",
+      "groupDayMarkers": "行事曆狀態",
+      "groupMetrics": "體能指標",
+      "groupCompetitions": "賽事",
+      "groupMemory": "Memory",
+      "groupActivities": "活動",
+      "inlineConflict": "{date} 標記為{kind}"
     }
   },
   "RollingPlan": {

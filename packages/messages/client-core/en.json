@@ -7890,7 +7890,23 @@
       "needsReassessment": "The schedule has changed. Reassess this change before confirming.",
       "reassess": "Reassess",
       "reassessPrompt": "Reassess this course change against the latest schedule. Preserve the full scope of the original request and read the relevant calendar markers and competitions. Prepare a new draft for my confirmation without applying it.",
-      "pendingAdd": "To add"
+      "pendingAdd": "To add",
+      "badgeAdd": "Add",
+      "badgeDelete": "Delete",
+      "badgeMove": "Move",
+      "badgeUpdate": "Update",
+      "summaryReady": "Pending changes ({count})",
+      "summaryConflictCount": "{count} conflicts",
+      "summaryChecking": "Checking changes ({count})...",
+      "summaryBlocked": "Changes need attention",
+      "discardShort": "Discard",
+      "groupSchedule": "Schedule changes",
+      "groupDayMarkers": "Calendar markers",
+      "groupMetrics": "Fitness metrics",
+      "groupCompetitions": "Competitions",
+      "groupMemory": "Memory",
+      "groupActivities": "Activities",
+      "inlineConflict": "{date} marked as {kind}"
     }
   },
   "RollingPlan": {
