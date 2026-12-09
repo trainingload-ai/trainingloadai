@@ -439,17 +439,16 @@ export class IntervalsIcuService {
     }
   }
 
-  /** 固定申请完整 WRITE scopes（含 CALENDAR），避免后续功能再重授权。 */
+  /** Request minimal scopes: read-only for inbound data, write only for outbound planned workouts. */
   private oauthScopes(_dto: StartIntervalsIcuOAuthDto) {
-    // OAuth 绑定一次后会覆盖 API Key 绑定，所以这里按平台集成需要申请完整权限。
-    // 计划课 UI 先禁用不代表 OAuth 不申请 CALENDAR；否则后续打开功能会要求用户重新授权。
-    // Intervals.icu 的 WRITE scope 隐含 READ，不能同时传同一类的 READ 和 WRITE。
-    // FITNESS 不是 Intervals.icu 当前支持的 OAuth scope。
+    // Completed activities, wellness, and athlete profile are strictly inbound-only.
+    // Only CALENDAR:WRITE is requested so Trainingload.ai can push planned workouts.
+    // FITNESS is not a supported Intervals.icu OAuth scope.
     return [
-      'ACTIVITY:WRITE',
+      'ACTIVITY:READ',
       'CALENDAR:WRITE',
-      'WELLNESS:WRITE',
-      'SETTINGS:WRITE',
+      'WELLNESS:READ',
+      'SETTINGS:READ',
     ];
   }
 
@@ -680,8 +679,8 @@ export class IntervalsIcuService {
       false;
     const syncWellness =
       dto.syncWellness ?? existingConnection?.syncWellness ?? false;
-    const exportWellness =
-      dto.exportWellness ?? existingConnection?.exportWellness ?? false;
+    // Wellness is strictly inbound-only (no outbound wellness relay).
+    const exportWellness = false;
     // Completed activities are strictly inbound-only (no outbound activity relay).
     const exportActivities = false;
     const syncSportSettings =
@@ -843,8 +842,8 @@ export class IntervalsIcuService {
       dto.exportPlannedWorkouts ??
       existingPlanSync.exportPlannedWorkouts ??
       false;
-    const exportWellness =
-      dto.exportWellness ?? existingConnection?.exportWellness ?? false;
+    // Wellness is strictly inbound-only (no outbound wellness relay).
+    const exportWellness = false;
     const syncSportSettings =
       dto.syncSportSettings ?? existingConnection?.syncSportSettings ?? false;
     const exportSportSettings = false;
@@ -1049,6 +1048,7 @@ export class IntervalsIcuService {
         ...legacySettingsPatch(dto as Record<string, unknown>),
         exportActivitiesAutomatically: false,
         importPlannedWorkouts: false,
+        exportWellness: false,
       },
     });
 
@@ -1611,9 +1611,9 @@ export class IntervalsIcuService {
       syncWellness: connection.syncWellness,
       exportActivities: false,
       exportPlannedWorkouts: Boolean(planSync.exportPlannedWorkouts),
-      exportWellness: connection.exportWellness,
+      exportWellness: false,
       syncSportSettings: connection.syncSportSettings,
-      exportSportSettings: connection.exportSportSettings ?? false,
+      exportSportSettings: false,
       plannedWorkoutSync: {
         lastStartedAt: planSync.lastStartedAt ?? null,
         lastCompletedAt: planSync.lastCompletedAt ?? null,

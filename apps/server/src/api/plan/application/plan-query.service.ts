@@ -790,7 +790,7 @@ export class PlanQueryService {
           where: {
             ...(workoutIdSet ? { id: { in: workoutIdSet } } : {}),
             scheduledDate: { gte: args.today },
-            status: { in: ['PLANNED', 'IN_PROGRESS', 'MOVED'] },
+            status: { in: ['PLANNED', 'IN_PROGRESS'] },
           },
           include: {
             steps: {

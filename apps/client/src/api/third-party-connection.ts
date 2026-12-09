@@ -6,6 +6,7 @@ import type {
   ThirdPartySettingsPatch,
 } from "@shared/third-party-integration";
 import {
+  constrainThirdPartySettings,
   defaultThirdPartySettings,
 } from "@shared/third-party-integration";
 import { THIRD_PARTY_CAPABILITIES } from "@deployment/provider-catalog";
@@ -44,43 +45,39 @@ export function thirdPartySettingsFromStatus(
   provider: ThirdPartyProviderId,
   status: ThirdPartyConnectionEnvelope,
 ): ThirdPartySettings {
-  const defaults = defaultThirdPartySettings(
-    thirdPartyCapabilitiesFromStatus(provider, status),
+  const capabilities = thirdPartyCapabilitiesFromStatus(provider, status);
+  const defaults = defaultThirdPartySettings(capabilities);
+  return constrainThirdPartySettings(
+    {
+      importActivitiesAutomatically:
+        status.settings?.importActivitiesAutomatically ??
+        status.syncScheduledActivities ??
+        defaults.importActivitiesAutomatically,
+      exportActivitiesAutomatically: false,
+      importPlannedWorkouts: false,
+      exportPlannedWorkouts:
+        status.settings?.exportPlannedWorkouts ??
+        status.exportPlannedWorkouts ??
+        defaults.exportPlannedWorkouts,
+      importWellness:
+        status.settings?.importWellness ??
+        status.syncWellness ??
+        defaults.importWellness,
+      exportWellness:
+        status.settings?.exportWellness ??
+        status.exportWellness ??
+        defaults.exportWellness,
+      importAthleteProfile:
+        status.settings?.importAthleteProfile ??
+        status.syncSportSettings ??
+        defaults.importAthleteProfile,
+      exportAthleteProfile:
+        status.settings?.exportAthleteProfile ??
+        status.exportSportSettings ??
+        defaults.exportAthleteProfile,
+    },
+    capabilities,
   );
-  return {
-    importActivitiesAutomatically:
-      status.settings?.importActivitiesAutomatically ??
-      status.syncScheduledActivities ??
-      defaults.importActivitiesAutomatically,
-    exportActivitiesAutomatically:
-      status.settings?.exportActivitiesAutomatically ??
-      status.exportActivities ??
-      defaults.exportActivitiesAutomatically,
-    importPlannedWorkouts:
-      status.settings?.importPlannedWorkouts ??
-      status.syncPlannedWorkouts ??
-      defaults.importPlannedWorkouts,
-    exportPlannedWorkouts:
-      status.settings?.exportPlannedWorkouts ??
-      status.exportPlannedWorkouts ??
-      defaults.exportPlannedWorkouts,
-    importWellness:
-      status.settings?.importWellness ??
-      status.syncWellness ??
-      defaults.importWellness,
-    exportWellness:
-      status.settings?.exportWellness ??
-      status.exportWellness ??
-      defaults.exportWellness,
-    importAthleteProfile:
-      status.settings?.importAthleteProfile ??
-      status.syncSportSettings ??
-      defaults.importAthleteProfile,
-    exportAthleteProfile:
-      status.settings?.exportAthleteProfile ??
-      status.exportSportSettings ??
-      defaults.exportAthleteProfile,
-  };
 }
 
 export function thirdPartyCapabilitiesFromStatus(

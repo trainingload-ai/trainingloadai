@@ -16,7 +16,7 @@ export const THIRD_PARTY_CAPABILITIES: Record<string, ThirdPartyCapabilities> = 
   },
   coros: {
     completedActivities: thirdPartyDirections('AUTOMATIC', 'UNSUPPORTED'),
-    plannedWorkouts: thirdPartyDirections('MANUAL', 'MANUAL'),
+    plannedWorkouts: thirdPartyDirections('UNSUPPORTED', 'MANUAL'),
     wellness: thirdPartyDirections('MANUAL', 'UNSUPPORTED'),
     athleteProfile: thirdPartyDirections('MANUAL', 'UNSUPPORTED'),
   },

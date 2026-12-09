@@ -177,7 +177,7 @@ describe('IntervalsIcuService', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('starts OAuth authorization with full integration scopes and one-time state', async () => {
+  it('starts OAuth authorization with minimal unidirectional scopes and one-time state', async () => {
     const { oauthStates, service } = createService();
 
     const result = await service.startOAuth('user-1', {
@@ -196,10 +196,10 @@ describe('IntervalsIcuService', () => {
     );
     expect(url.searchParams.get('scope')).toBe(
       [
-        'ACTIVITY:WRITE',
+        'ACTIVITY:READ',
         'CALENDAR:WRITE',
-        'WELLNESS:WRITE',
-        'SETTINGS:WRITE',
+        'WELLNESS:READ',
+        'SETTINGS:READ',
       ].join(','),
     );
     expect(url.searchParams.get('state')).toBe('state-1');
@@ -213,10 +213,10 @@ describe('IntervalsIcuService', () => {
       }),
     );
     expect(result.scopes).toEqual([
-      'ACTIVITY:WRITE',
+      'ACTIVITY:READ',
       'CALENDAR:WRITE',
-      'WELLNESS:WRITE',
-      'SETTINGS:WRITE',
+      'WELLNESS:READ',
+      'SETTINGS:READ',
     ]);
   });
 
