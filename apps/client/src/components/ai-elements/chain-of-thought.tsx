@@ -134,27 +134,27 @@ export const ChainOfThoughtStep = memo(
   }: ChainOfThoughtStepProps) => (
     <div
       className={cn(
-        "flex gap-2 text-sm",
+        "flex items-start gap-2 text-body leading-6",
         stepStatusStyles[status],
         "fade-in-0 slide-in-from-top-2 animate-in",
         className,
       )}
       {...props}
     >
-      <div className="relative mt-1">
+      <div className="relative flex h-6 w-4 shrink-0 items-center justify-center">
         <Icon
           aria-hidden
           className={cn(
-            "size-4",
+            "size-3.5",
             status === "active" && "animate-spin motion-reduce:animate-none",
           )}
         />
-        <div className="absolute top-7 bottom-0 left-1/2 -mx-px w-px bg-track" />
+        <div className="absolute top-6 bottom-0 left-1/2 -mx-px w-px bg-track" />
       </div>
-      <div className="flex-1 space-y-2 overflow-hidden">
+      <div className="min-w-0 flex-1 space-y-1 overflow-hidden">
         <div>{label}</div>
         {description && (
-          <div className="text-muted-foreground text-xs">{description}</div>
+          <div className="text-muted-foreground text-caption">{description}</div>
         )}
         {children}
       </div>

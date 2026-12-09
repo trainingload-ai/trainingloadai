@@ -133,24 +133,47 @@ function ActivityRow({
           ),
         )
       : null;
+  const expandable = Boolean(result || details?.length);
   const rowLabel = (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span>{label}</span>
-      <span className="text-xs">{t(`activity.${activity.status}`)}</span>
-      {duration !== null ? (
-        <span className="text-xs tabular-nums">
-          {t("seconds", { count: duration })}
-        </span>
-      ) : null}
-      {result || details?.length ? (
-        <ChevronRight
-          aria-hidden
+    <span className="grid min-h-6 w-full grid-cols-[minmax(0,1fr)_3.25rem_2.75rem] items-center gap-x-2 leading-6">
+      <span className="flex min-w-0 items-center gap-1">
+        <span
           className={cn(
-            "size-3 shrink-0 transition-transform",
-            open && "rotate-90",
+            "truncate text-body leading-6",
+            failed
+              ? "font-medium text-destructive"
+              : activity.status === "running"
+                ? "font-medium text-foreground"
+                : "font-normal text-foreground/85",
           )}
-        />
-      ) : null}
+        >
+          {label}
+        </span>
+        {expandable ? (
+          <ChevronRight
+            aria-hidden
+            className={cn(
+              "size-3 shrink-0 text-muted-foreground transition-transform",
+              open && "rotate-90",
+            )}
+          />
+        ) : null}
+      </span>
+      <span
+        className={cn(
+          "truncate text-right text-caption font-normal leading-6",
+          failed
+            ? "text-destructive"
+            : activity.status === "running"
+              ? "text-foreground"
+              : "text-muted-foreground",
+        )}
+      >
+        {t(`activity.${activity.status}`)}
+      </span>
+      <span className="truncate text-right text-caption font-normal leading-6 tabular-nums text-muted-foreground">
+        {duration !== null ? t("seconds", { count: duration }) : ""}
+      </span>
     </span>
   );
   return (
@@ -179,8 +202,8 @@ function ActivityRow({
           activity.summary === "late_outcome" ? t("lateOutcome") : undefined
         }
         label={
-          result || details?.length ? (
-            <CollapsibleTrigger className="min-h-6 rounded-sm text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          expandable ? (
+            <CollapsibleTrigger className="flex min-h-6 w-full items-center rounded-xs text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {rowLabel}
             </CollapsibleTrigger>
           ) : (
@@ -189,7 +212,7 @@ function ActivityRow({
         }
       >
         {details?.length ? (
-          <CollapsibleContent className="space-y-2 pl-4 pt-2">
+          <CollapsibleContent className="space-y-1 pl-2 pt-1">
             {details
               .filter((item) => item.display !== "hidden")
               .map((item) =>
@@ -452,7 +475,7 @@ const RunTimeline = memo(function RunTimeline({
             {t("seconds", { count: Math.floor(duration / 1000) })}
           </span>
         </ChainOfThoughtHeader>
-        <ChainOfThoughtContent className="space-y-2 pl-4">
+        <ChainOfThoughtContent className="mt-1 space-y-1">
           {nodes}
         </ChainOfThoughtContent>
       </ChainOfThought>
