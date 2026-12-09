@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { ShieldCheck } from "lucide-react";
+import type messages from "../../../../../../../packages/messages/docs/en.json";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
-import {
-  FIT_TO_CSV_FAQS,
-  FIT_TO_CSV_FIELD_REFERENCE,
-  FIT_TO_CSV_PYTHON_SNIPPET,
-  FIT_TO_CSV_RELATED_LINKS,
-  FIT_TO_CSV_SEO,
-} from "@/lib/fit-to-csv-content";
 import {
   absoluteAlternatesForPath,
   robotsForPublicPath,
@@ -29,6 +24,10 @@ import {
 import { FitToCsvClient } from "./client";
 import styles from "./fit-to-csv.module.css";
 
+const FIT_TO_CSV_PATH = "/fit-to-csv";
+
+type FitToCsvPageMessages = typeof messages.fitToCsv.page;
+
 function getSiteUrl() {
   return (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
@@ -41,25 +40,29 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
+  const t = await getTranslations({
+    locale: "en",
+    namespace: "fitToCsv",
+  });
   const siteUrl = getSiteUrl();
-  const pageUrl = `${siteUrl}${FIT_TO_CSV_SEO.path}`;
+  const pageUrl = `${siteUrl}${FIT_TO_CSV_PATH}`;
   const ogImageUrl = `${siteUrl}/og/converter.png`;
   const seo = optimizeSeoText({
     locale: "en",
     context: "converter",
-    title: FIT_TO_CSV_SEO.title,
-    description: FIT_TO_CSV_SEO.description,
+    title: t("metadata.title"),
+    description: t("metadata.description"),
   });
 
   return {
     title: seo.title,
     description: seo.description,
-    keywords: [...FIT_TO_CSV_SEO.keywords],
+    keywords: t.raw("metadata.keywords") as string[],
     category: "technology",
-    robots: robotsForPublicPath(lang, FIT_TO_CSV_SEO.path),
+    robots: robotsForPublicPath(lang, FIT_TO_CSV_PATH),
     alternates: {
       canonical: pageUrl,
-      languages: absoluteAlternatesForPath(siteUrl, FIT_TO_CSV_SEO.path),
+      languages: absoluteAlternatesForPath(siteUrl, FIT_TO_CSV_PATH),
     },
     openGraph: {
       type: "website",
@@ -73,7 +76,7 @@ export async function generateMetadata({
           url: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: "FIT to CSV Converter — Browser-based Garmin FIT to CSV spreadsheet tool",
+          alt: t("metadata.ogImageAlt"),
         },
       ],
     },
@@ -87,16 +90,22 @@ export async function generateMetadata({
 }
 
 export default async function FitToCsvPage() {
+  const t = await getTranslations({
+    locale: "en",
+    namespace: "fitToCsv",
+  });
+  const page = t.raw("page") as FitToCsvPageMessages;
+  const jsonLdFeatures = t.raw("jsonLd.features") as string[];
   const siteUrl = getSiteUrl();
-  const pageUrl = `${siteUrl}${FIT_TO_CSV_SEO.path}`;
+  const pageUrl = `${siteUrl}${FIT_TO_CSV_PATH}`;
   const appId = schemaId(pageUrl, "application");
 
   const structuredData = schemaGraph([
     webPageSchema({
       id: schemaId(pageUrl, "webpage"),
       url: pageUrl,
-      name: FIT_TO_CSV_SEO.h1,
-      description: FIT_TO_CSV_SEO.description,
+      name: t("jsonLd.name"),
+      description: t("jsonLd.description"),
       lang: "en",
       mainEntityId: appId,
     }),
@@ -104,19 +113,13 @@ export default async function FitToCsvPage() {
       ...webApplicationSchema({
         id: appId,
         url: pageUrl,
-        name: FIT_TO_CSV_SEO.h1,
-        description: FIT_TO_CSV_SEO.description,
-        applicationCategory: "UtilitiesApplication",
-        featureList: [
-          "100% browser-based Garmin, Wahoo, Coros, and Zwift .FIT to CSV conversion with zero upload",
-          "Export Records (second-by-second), Laps, and Session summary CSV tables",
-          "Preview the first 20 rows and toggle columns, speed/pace units, and metric/imperial outputs",
-          "RFC 4180 CSV escaping with UTF-8 BOM for clean Microsoft Excel and pandas imports",
-          "Built-in sample FIT activity for instant testing without uploading a file",
-        ],
+        name: t("jsonLd.name"),
+        description: t("jsonLd.description"),
+        applicationCategory: t("jsonLd.category"),
+        featureList: jsonLdFeatures,
       }),
       "@type": "SoftwareApplication",
-      browserRequirements: "A modern web browser with JavaScript enabled",
+      browserRequirements: t("jsonLd.browserRequirements"),
       inLanguage: "en",
       isBasedOn: [
         "https://github.com/garmin/fit-javascript-sdk",
@@ -125,14 +128,14 @@ export default async function FitToCsvPage() {
     },
     faqPageSchema({
       id: schemaId(pageUrl, "faq"),
-      mainEntity: normalizeSchemaFaqItems(FIT_TO_CSV_FAQS),
+      mainEntity: normalizeSchemaFaqItems(page.faq),
     }),
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: "Home", item: `${siteUrl}/` },
-        { name: "Tools", item: `${siteUrl}/tools` },
-        { name: FIT_TO_CSV_SEO.h1, item: pageUrl },
+        { name: page.breadcrumb.home, item: `${siteUrl}/` },
+        { name: page.breadcrumb.tools, item: `${siteUrl}/tools` },
+        { name: page.title, item: pageUrl },
       ],
     }),
   ]);
@@ -143,21 +146,24 @@ export default async function FitToCsvPage() {
       <div className={styles.shell}>
         <div className={styles.stack}>
           <header className={styles.header}>
-            <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-              <Link href="/">Home</Link>
+            <nav
+              aria-label={page.breadcrumb.aria}
+              className={styles.breadcrumb}
+            >
+              <Link href="/">{page.breadcrumb.home}</Link>
               <span aria-hidden="true">/</span>
-              <Link href="/tools">Tools</Link>
+              <Link href="/tools">{page.breadcrumb.tools}</Link>
               <span aria-hidden="true">/</span>
-              <span aria-current="page">{FIT_TO_CSV_SEO.h1}</span>
+              <span aria-current="page">{page.title}</span>
             </nav>
-            <h1 className={styles.heroTitle}>{FIT_TO_CSV_SEO.h1}</h1>
-            <p className={styles.heroSubtitle}>{FIT_TO_CSV_SEO.subtitle}</p>
+            <h1 className={styles.heroTitle}>{page.title}</h1>
+            <p className={styles.heroSubtitle}>{page.subtitle}</p>
             <div className={styles.privacyBar}>
               <ShieldCheck
                 aria-hidden="true"
                 className={`size-4 ${styles.privacyIcon}`}
               />
-              <span>{FIT_TO_CSV_SEO.privacyBadge}</span>
+              <span>{page.privacyBadge}</span>
             </div>
           </header>
 
@@ -165,32 +171,32 @@ export default async function FitToCsvPage() {
 
           <section id="exported-fields" className={styles.section}>
             <h2 className={styles.sectionTitle}>
-              What Data Is Exported From a Garmin .FIT File?
+              {page.exportedFields.title}
             </h2>
-            <p className={styles.sectionLead}>
-              Binary <code>.FIT</code> activity files from Garmin, Wahoo, Coros,
-              and Zwift store telemetry across separate message tables. This
-              converter decodes high-resolution enhanced fields, converts
-              32-bit GPS semicircles into decimal degrees, and exports clean
-              tabular columns ready for spreadsheets and data notebooks.
-            </p>
+            <p className={styles.sectionLead}>{page.exportedFields.lead}</p>
             <div className={styles.refTableWrap}>
               <table className={styles.refTable}>
                 <thead>
                   <tr>
-                    <th scope="col">CSV Field</th>
-                    <th scope="col">FIT Source</th>
-                    <th scope="col">Export Unit</th>
-                    <th scope="col">Notes</th>
+                    <th scope="col">{page.exportedFields.columns.field}</th>
+                    <th scope="col">{page.exportedFields.columns.fitSource}</th>
+                    <th scope="col">{page.exportedFields.columns.unit}</th>
+                    <th scope="col">{page.exportedFields.columns.notes}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {FIT_TO_CSV_FIELD_REFERENCE.map((item) => (
+                  {page.exportedFields.items.map((item) => (
                     <tr key={item.field}>
                       <th scope="row">{item.field}</th>
-                      <td data-label="FIT Source">{item.fitMessage}</td>
-                      <td data-label="Export Unit">{item.unit}</td>
-                      <td data-label="Notes">{item.notes}</td>
+                      <td data-label={page.exportedFields.columns.fitSource}>
+                        {item.fitMessage}
+                      </td>
+                      <td data-label={page.exportedFields.columns.unit}>
+                        {item.unit}
+                      </td>
+                      <td data-label={page.exportedFields.columns.notes}>
+                        {item.notes}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -199,63 +205,32 @@ export default async function FitToCsvPage() {
           </section>
 
           <section id="how-to-convert" className={styles.section}>
-            <h2 className={styles.sectionTitle}>
-              How to Convert FIT to CSV for Excel, Google Sheets, or Python
-            </h2>
-            <p className={styles.sectionLead}>
-              Choose the table granularity and units that fit your downstream
-              workflow—from quick Excel lap splits to multi-file pandas
-              analysis in Python.
-            </p>
+            <h2 className={styles.sectionTitle}>{page.howTo.title}</h2>
+            <p className={styles.sectionLead}>{page.howTo.lead}</p>
             <div className={styles.workflowGrid}>
-              <article className={styles.workflowCard}>
-                <h3>1. Open directly in Microsoft Excel</h3>
-                <p>
-                  Every CSV download includes a UTF-8 BOM prefix (
-                  <code>\uFEFF</code>) and RFC 4180 quoting. Double-click the
-                  downloaded <code>.csv</code> file in Excel on Windows or macOS
-                  to open timestamps, heart rate, power, and pace columns
-                  without running the text import wizard.
-                </p>
-              </article>
-              <article className={styles.workflowCard}>
-                <h3>2. Import into Google Sheets</h3>
-                <p>
-                  In Google Sheets, use{" "}
-                  <strong>File → Import → Upload</strong> and keep automatic
-                  separator detection. Select <code>min/km</code> or{" "}
-                  <code>min/mi</code> if you want human-readable pace splits, or{" "}
-                  <code>km/h</code> / <code>m/s</code> for numeric charts and
-                  formulas.
-                </p>
-              </article>
-              <article className={styles.workflowCard}>
-                <h3>3. Analyze in Python (pandas)</h3>
-                <p>
-                  Keep speed in <code>m/s</code> and distance in metric units
-                  for clean numeric columns, or load multiple <code>.fit</code>{" "}
-                  files at once and click{" "}
-                  <strong>Download Combined CSV</strong> to get a single
-                  DataFrame tagged by <code>source_file</code>.
-                </p>
-              </article>
+              {page.howTo.cards.map((card) => (
+                <article key={card.title} className={styles.workflowCard}>
+                  <h3>{card.title}</h3>
+                  <p>{card.body}</p>
+                </article>
+              ))}
             </div>
 
             <div className={styles.codeBlockWrap}>
               <div className={styles.codeHeader}>
-                <span>Python — pandas.read_csv() quick start</span>
-                <span>UTF-8 CSV</span>
+                <span>{page.howTo.pythonHeader}</span>
+                <span>{page.howTo.pythonBadge}</span>
               </div>
               <pre className={styles.codePre}>
-                <code>{FIT_TO_CSV_PYTHON_SNIPPET}</code>
+                <code>{page.howTo.pythonSnippet}</code>
               </pre>
             </div>
           </section>
 
           <section id="faq" className={styles.section}>
-            <h2 className={styles.sectionTitle}>Frequently Asked Questions</h2>
+            <h2 className={styles.sectionTitle}>{page.faqTitle}</h2>
             <div className={styles.faqList}>
-              {FIT_TO_CSV_FAQS.map((item) => (
+              {page.faq.map((item) => (
                 <ToolFaqItem
                   key={item.question}
                   question={
@@ -271,11 +246,9 @@ export default async function FitToCsvPage() {
           </section>
 
           <section id="related-tools" className={styles.section}>
-            <h2 className={styles.sectionTitle}>
-              Related FIT &amp; Activity File Tools
-            </h2>
+            <h2 className={styles.sectionTitle}>{page.relatedTitle}</h2>
             <div className={styles.relatedGrid}>
-              {FIT_TO_CSV_RELATED_LINKS.map((link) => (
+              {page.related.map((link) => (
                 <TrackedLink
                   key={link.href}
                   href={link.href}

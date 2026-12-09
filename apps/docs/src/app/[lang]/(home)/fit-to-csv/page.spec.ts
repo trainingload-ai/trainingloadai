@@ -1,21 +1,40 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
-import {
-  FIT_TO_CSV_FAQS,
-  FIT_TO_CSV_FIELD_REFERENCE,
-  FIT_TO_CSV_RELATED_LINKS,
-  FIT_TO_CSV_SEO,
-} from "@/lib/fit-to-csv-content";
+import { describe, expect, it, vi } from "vitest";
+import en from "@trainingloadai/messages/docs/en.json";
 import { llmFreeToolPages } from "@/lib/llms-catalog";
 import { ENGLISH_ONLY_INDEXED_PATHS } from "@/lib/locale-url";
 import { SEO_METADATA_LIMITS, seoDisplayUnits } from "@/lib/seo-metadata";
+
+function lookup(root: unknown, keyPath: string): unknown {
+  return keyPath.split(".").reduce<unknown>((current, segment) => {
+    if (current && typeof current === "object" && segment in current) {
+      return (current as Record<string, unknown>)[segment];
+    }
+    return undefined;
+  }, root);
+}
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: async ({ namespace }: { locale: string; namespace: string }) => {
+    const scope = lookup(en, namespace);
+    const t = ((key: string) => String(lookup(scope, key))) as ((
+      key: string,
+    ) => string) & { raw: (key: string) => unknown };
+    t.raw = (key: string) => lookup(scope, key);
+    return t;
+  },
+}));
+
 import { generateMetadata } from "./page";
 
-const homeDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const homeDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
 
-describe("/fit-to-csv page SEO, schema, and link contracts", () => {
+describe("/fit-to-csv page SEO, messages, schema, and link contracts", () => {
   const pageSource = readFileSync(
     new URL("./page.tsx", import.meta.url),
     "utf8",
@@ -24,12 +43,19 @@ describe("/fit-to-csv page SEO, schema, and link contracts", () => {
     new URL("./client.tsx", import.meta.url),
     "utf8",
   );
+  const layoutSource = readFileSync(
+    new URL("./layout.tsx", import.meta.url),
+    "utf8",
+  );
 
-  it("satisfies English-only indexing policy and SEO title/description length limits", async () => {
+  it("keeps all TDK, H1, field reference, and FAQ copy in packages/messages/docs/en.json with valid SEO lengths", async () => {
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/fit-to-csv");
+    expect(layoutSource).toContain('"fitToCsv"');
+    expect(pageSource).toContain('namespace: "fitToCsv"');
+    expect(clientSource).toContain('useTranslations("fitToCsv")');
 
-    const titleUnits = seoDisplayUnits(FIT_TO_CSV_SEO.title);
-    const descUnits = seoDisplayUnits(FIT_TO_CSV_SEO.description);
+    const titleUnits = seoDisplayUnits(en.fitToCsv.metadata.title);
+    const descUnits = seoDisplayUnits(en.fitToCsv.metadata.description);
     expect(titleUnits).toBeGreaterThanOrEqual(SEO_METADATA_LIMITS.title.min);
     expect(titleUnits).toBeLessThanOrEqual(SEO_METADATA_LIMITS.title.max);
     expect(descUnits).toBeGreaterThanOrEqual(
@@ -40,8 +66,8 @@ describe("/fit-to-csv page SEO, schema, and link contracts", () => {
     const enMeta = await generateMetadata({
       params: Promise.resolve({ lang: "en" }),
     });
-    expect(enMeta.title).toBe(FIT_TO_CSV_SEO.title);
-    expect(enMeta.description).toBe(FIT_TO_CSV_SEO.description);
+    expect(enMeta.title).toBe(en.fitToCsv.metadata.title);
+    expect(enMeta.description).toBe(en.fitToCsv.metadata.description);
     expect(enMeta.alternates?.canonical).toBe(
       "https://www.trainingload.ai/fit-to-csv",
     );
@@ -77,16 +103,22 @@ describe("/fit-to-csv page SEO, schema, and link contracts", () => {
     expect(pageSource).toContain("<JsonLd");
     expect(pageSource).toContain('"@type": "SoftwareApplication"');
     expect(pageSource).toContain("faqPageSchema");
-    expect(pageSource).toContain("normalizeSchemaFaqItems(FIT_TO_CSV_FAQS)");
+    expect(pageSource).toContain("normalizeSchemaFaqItems(page.faq)");
     expect(pageSource).toContain("breadcrumbSchema");
-    expect(pageSource).toContain("What Data Is Exported From a Garmin .FIT File?");
-    expect(pageSource).toContain(
+
+    expect(en.fitToCsv.page.title).toBe("FIT to CSV Converter");
+    expect(en.fitToCsv.page.exportedFields.title).toBe(
+      "What Data Is Exported From a Garmin .FIT File?",
+    );
+    expect(en.fitToCsv.page.howTo.title).toBe(
       "How to Convert FIT to CSV for Excel, Google Sheets, or Python",
     );
-    expect(pageSource).toContain("Frequently Asked Questions");
+    expect(en.fitToCsv.page.faqTitle).toBe("Frequently Asked Questions");
+    expect(en.fitToCsv.page.faq).toHaveLength(5);
 
-    expect(FIT_TO_CSV_FAQS).toHaveLength(5);
-    const fieldNames = FIT_TO_CSV_FIELD_REFERENCE.map((item) => item.field);
+    const fieldNames = en.fitToCsv.page.exportedFields.items.map(
+      (item) => item.field,
+    );
     for (const required of [
       "timestamp",
       "heart_rate",
@@ -108,7 +140,7 @@ describe("/fit-to-csv page SEO, schema, and link contracts", () => {
     );
 
     const internalTargets = new Set<string>([
-      ...FIT_TO_CSV_RELATED_LINKS.map((link) => link.href),
+      ...en.fitToCsv.page.related.map((link) => link.href),
       "/fit-file-viewer",
       "/free-ai-workout-review",
       "/tools",

@@ -9,6 +9,7 @@ import {
   formatSpeedValue,
   parseFitBufferToCsvData,
   populatedColumnKeys,
+  populatedColumnKeysForFiles,
   semicirclesToDegrees,
   serializeCombinedFilesToCsv,
   serializeDatasetToCsv,
@@ -145,6 +146,35 @@ describe("fit-to-csv library", () => {
     );
     expect(lines[1]).toMatch(/^run-a\.fit,1,/);
     expect(lines[4]).toMatch(/^run-b\.fit,1,/);
+  });
+
+  it("computes the union of populated columns across multiple FIT files", async () => {
+    const buffer = await buildSampleFitFileBuffer();
+    const parsed = await parseFitBufferToCsvData("with-power.fit", buffer);
+    const withoutPowerOrTemp = {
+      ...parsed,
+      id: "no-power-temp",
+      fileName: "no-power-temp.fit",
+      records: parsed.records.map((row) => ({
+        ...row,
+        power: null,
+        temperatureC: null,
+      })),
+    };
+
+    expect(populatedColumnKeys(withoutPowerOrTemp, "records")).not.toContain(
+      "power",
+    );
+    expect(populatedColumnKeys(withoutPowerOrTemp, "records")).not.toContain(
+      "temperature",
+    );
+
+    const union = populatedColumnKeysForFiles(
+      [withoutPowerOrTemp, parsed],
+      "records",
+    );
+    expect(union).toContain("power");
+    expect(union).toContain("temperature");
   });
 
   it("rejects empty, oversized, and non-FIT binary files gracefully", async () => {

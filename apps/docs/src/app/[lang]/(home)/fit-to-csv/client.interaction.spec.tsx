@@ -2,8 +2,73 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "@trainingloadai/messages/docs/en.json";
+import {
+  Encoder,
+  Profile,
+  type FileIdMesg,
+  type LapMesg,
+  type RecordMesg,
+  type SessionMesg,
+} from "@garmin/fitsdk";
 import { FitToCsvClient } from "./client";
+
+function buildCustomFitFile(
+  fileName: string,
+  options: { includePower?: boolean; includeTemperature?: boolean; includeLaps?: boolean },
+) {
+  const encoder = new Encoder();
+  const startedAt = new Date("2026-11-20T08:00:00.000Z");
+  const fileIdMesg: FileIdMesg = {
+    manufacturer: "garmin",
+    product: 1,
+    timeCreated: startedAt,
+    type: "activity",
+  };
+  encoder.onMesg(Profile.MesgNum.FILE_ID, fileIdMesg);
+  const recordMesg: RecordMesg = {
+    timestamp: startedAt,
+    heartRate: 150,
+    distance: 0,
+    enhancedSpeed: 4.0,
+    ...(options.includePower ? { power: 280 } : {}),
+    ...(options.includeTemperature ? { temperature: 16 } : {}),
+  };
+  encoder.onMesg(Profile.MesgNum.RECORD, recordMesg);
+  if (options.includeLaps) {
+    const lapMesg: LapMesg = {
+      startTime: startedAt,
+      timestamp: new Date(startedAt.getTime() + 60_000),
+      totalElapsedTime: 60,
+      totalTimerTime: 60,
+      totalDistance: 240,
+    };
+    encoder.onMesg(Profile.MesgNum.LAP, lapMesg);
+  }
+  const sessionMesg: SessionMesg = {
+    startTime: startedAt,
+    timestamp: new Date(startedAt.getTime() + 60_000),
+    sport: "running",
+    totalElapsedTime: 60,
+    totalTimerTime: 60,
+    totalDistance: 240,
+  };
+  encoder.onMesg(Profile.MesgNum.SESSION, sessionMesg);
+  const bytes = encoder.close();
+  const buffer = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
+  const file = new File([buffer], fileName, {
+    type: "application/octet-stream",
+  });
+  Object.defineProperty(file, "arrayBuffer", {
+    value: async () => buffer,
+  });
+  return file;
+}
 
 let root: Root;
 let container: HTMLDivElement;
@@ -26,7 +91,11 @@ describe("FitToCsvClient interactions", () => {
 
   async function renderClient() {
     await act(async () => {
-      root.render(<FitToCsvClient />);
+      root.render(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <FitToCsvClient />
+        </NextIntlClientProvider>,
+      );
     });
   }
 
@@ -151,5 +220,58 @@ describe("FitToCsvClient interactions", () => {
     const alert = container.querySelector('[role="alert"]');
     expect(alert).not.toBeNull();
     expect(alert?.textContent).toContain("Not a valid .FIT binary file");
+  });
+
+  it("unions populated columns across a multi-file batch and disables Download Combined when total rows are 0", async () => {
+    await renderClient();
+
+    const fileWithoutPower = buildCustomFitFile("file-1.fit", {
+      includePower: false,
+      includeTemperature: false,
+      includeLaps: false,
+    });
+    const fileWithPower = buildCustomFitFile("file-2.fit", {
+      includePower: true,
+      includeTemperature: true,
+      includeLaps: false,
+    });
+
+    const input = container.querySelector<HTMLInputElement>(
+      'input[type="file"]',
+    )!;
+    Object.defineProperty(input, "files", {
+      value: [fileWithoutPower, fileWithPower],
+      configurable: true,
+    });
+
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await waitForText("Decoded 2 FIT files locally");
+
+    // Columns populated in file #2 (power, temperature) are auto-selected even though file #1 is active and lacks them
+    const headers = Array.from(container.querySelectorAll("thead th")).map(
+      (th) => th.textContent?.trim(),
+    );
+    expect(headers).toContain("power");
+    expect(headers).toContain("temperature");
+
+    // Records has 2 total rows across the batch -> Download Combined is enabled
+    const combinedRecordsBtn = findButton("Download Combined (2 files)");
+    expect(combinedRecordsBtn?.disabled).toBe(false);
+
+    // Switch to Laps tab where both files have 0 laps -> both Download buttons must be disabled
+    const lapsTab = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ).find((tab) => tab.textContent?.includes("Laps CSV"));
+    expect(lapsTab).toBeDefined();
+    await act(async () => {
+      lapsTab!.click();
+    });
+
+    const downloadLapsBtn = findButton("Download Laps CSV");
+    const combinedLapsBtn = findButton("Download Combined (2 files)");
+    expect(downloadLapsBtn?.disabled).toBe(true);
+    expect(combinedLapsBtn?.disabled).toBe(true);
   });
 });

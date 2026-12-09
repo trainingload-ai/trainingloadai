@@ -612,7 +612,7 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
               ? [
                   {
                     href: "/fit-to-csv",
-                    label: "FIT to CSV Converter",
+                    label: copy.related.fitToCsv,
                   },
                 ]
               : []),

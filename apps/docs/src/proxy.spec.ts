@@ -14,6 +14,20 @@ const proxyMatcher = new RegExp(`^${PROXY_MATCHER}$`);
 const event = {} as NextFetchEvent;
 
 describe("locale proxy", () => {
+  it("serves English-only /fit-to-csv without redirecting when a non-English locale cookie is set", () => {
+    const response = proxy(
+      new NextRequest("https://www.trainingload.ai/fit-to-csv", {
+        headers: { cookie: "NEXT_LOCALE=zh" },
+      }),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/fit-to-csv",
+    );
+  });
+
   it("serves the English pace conversion chart despite a saved language preference", () => {
     const response = proxy(
       new NextRequest(

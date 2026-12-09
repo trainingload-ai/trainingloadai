@@ -8,6 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { useTranslations } from "next-intl";
 import {
   ArrowRight,
   CircleAlert,
@@ -29,6 +30,7 @@ import {
   columnsForDataset,
   parseFitBufferToCsvData,
   populatedColumnKeys,
+  populatedColumnKeysForFiles,
   serializeCombinedFilesToCsv,
   serializeDatasetToCsv,
   type FitCsvDatasetId,
@@ -37,49 +39,27 @@ import {
   type FitCsvSpeedUnit,
   type ParsedFitCsvFile,
 } from "@/lib/fit-to-csv";
-import { FIT_TO_CSV_SEO } from "@/lib/fit-to-csv-content";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
 import styles from "./fit-to-csv.module.css";
 
 const TOOL_ID = "activity_file_converter_fit-to-csv" as const;
 
-const DATASETS: ReadonlyArray<{ id: FitCsvDatasetId; label: string }> = [
-  { id: "records", label: "Records" },
-  { id: "laps", label: "Laps" },
-  { id: "session", label: "Session" },
+const DATASET_IDS: readonly FitCsvDatasetId[] = ["records", "laps", "session"];
+const SPEED_UNIT_IDS: readonly FitCsvSpeedUnit[] = [
+  "mps",
+  "kmh",
+  "min_km",
+  "min_mi",
 ];
-
-const SPEED_UNITS: ReadonlyArray<{ id: FitCsvSpeedUnit; label: string }> = [
-  { id: "mps", label: "m/s" },
-  { id: "kmh", label: "km/h" },
-  { id: "min_km", label: "min/km" },
-  { id: "min_mi", label: "min/mi" },
+const DISTANCE_UNIT_IDS: readonly FitCsvDistanceUnit[] = [
+  "metric",
+  "imperial",
 ];
-
-const DISTANCE_UNITS: ReadonlyArray<{ id: FitCsvDistanceUnit; label: string }> =
-  [
-    { id: "metric", label: "Metric (m / km)" },
-    { id: "imperial", label: "Imperial (mi / ft)" },
-  ];
 
 function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function formatErrorMessage(fileName: string, err: unknown) {
-  const code = err instanceof Error ? err.message : String(err);
-  if (code === "EMPTY_FILE") {
-    return `${fileName}: File is empty. Choose a valid Garmin, Wahoo, or Zwift .fit activity file.`;
-  }
-  if (code === "FILE_TOO_LARGE") {
-    return `${fileName}: File exceeds the ${Math.round(MAX_FIT_CSV_FILE_BYTES / 1024 / 1024)} MB browser limit.`;
-  }
-  if (code === "INVALID_FIT") {
-    return `${fileName}: Not a valid .FIT binary file. Check that you selected an uncompressed .fit file (not .zip, .gpx, or .tcx).`;
-  }
-  return `${fileName}: Could not decode this .FIT file. The file may be truncated or corrupted.`;
 }
 
 function triggerCsvDownload(content: string, fileName: string) {
@@ -95,6 +75,7 @@ function triggerCsvDownload(content: string, fileName: string) {
 }
 
 export function FitToCsvClient() {
+  const t = useTranslations("fitToCsv");
   const idPrefix = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const tabRefs = useRef<Record<FitCsvDatasetId, HTMLButtonElement | null>>({
@@ -117,6 +98,26 @@ export function FitToCsvClient() {
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  const formatErrorMessage = useCallback(
+    (fileName: string, err: unknown) => {
+      const code = err instanceof Error ? err.message : String(err);
+      if (code === "EMPTY_FILE") {
+        return t("client.errors.emptyFile", { fileName });
+      }
+      if (code === "FILE_TOO_LARGE") {
+        return t("client.errors.fileTooLarge", {
+          fileName,
+          maxMb: Math.round(MAX_FIT_CSV_FILE_BYTES / 1024 / 1024),
+        });
+      }
+      if (code === "INVALID_FIT") {
+        return t("client.errors.invalidFit", { fileName });
+      }
+      return t("client.errors.decodeFailed", { fileName });
+    },
+    [t],
+  );
+
   const activeFile = useMemo(
     () => files.find((item) => item.id === activeFileId) ?? files[0] ?? null,
     [activeFileId, files],
@@ -127,9 +128,9 @@ export function FitToCsvClient() {
   const activeSelectedColumns = useMemo(() => {
     const explicit = selectedColumnsByDataset[dataset];
     if (explicit) return explicit;
-    if (activeFile) return populatedColumnKeys(activeFile, dataset);
+    if (files.length > 0) return populatedColumnKeysForFiles(files, dataset);
     return allColumns.map((col) => col.key);
-  }, [activeFile, allColumns, dataset, selectedColumnsByDataset]);
+  }, [allColumns, dataset, files, selectedColumnsByDataset]);
 
   const exportOptions = useMemo<FitCsvExportOptions>(
     () => ({
@@ -151,68 +152,76 @@ export function FitToCsvClient() {
     );
   }, [activeFile, dataset, exportOptions]);
 
-  const processFiles = useCallback(async (rawFiles: File[]) => {
-    if (rawFiles.length === 0) return;
-    const startedAt = performance.now();
-    setIsParsing(true);
-    setError(null);
-    setStatusMessage(null);
-    trackToolEvent("tool_started", TOOL_ID, {
-      input_origin: "user",
-      source_format: "fit",
-      output_format: "csv",
-    });
-
-    const parsedBatch: ParsedFitCsvFile[] = [];
-    const errors: string[] = [];
-
-    for (const file of rawFiles) {
-      try {
-        if (file.size > MAX_FIT_CSV_FILE_BYTES) {
-          throw new Error("FILE_TOO_LARGE");
-        }
-        const buffer = await file.arrayBuffer();
-        const parsed = await parseFitBufferToCsvData(file.name, buffer);
-        parsedBatch.push(parsed);
-      } catch (err) {
-        errors.push(formatErrorMessage(file.name, err));
-      }
-    }
-
-    if (parsedBatch.length > 0) {
-      setFiles((prev) => {
-        const nonSample = prev.filter((item) => !item.isSample);
-        return [...nonSample, ...parsedBatch];
-      });
-      const firstNew = parsedBatch[0];
-      setActiveFileId(firstNew.id);
-      setSelectedColumnsByDataset({
-        records: populatedColumnKeys(firstNew, "records"),
-        laps: populatedColumnKeys(firstNew, "laps"),
-        session: populatedColumnKeys(firstNew, "session"),
-      });
-      setStatusMessage(
-        parsedBatch.length === 1
-          ? `Decoded ${firstNew.fileName} locally (${firstNew.records.length.toLocaleString()} records, ${firstNew.laps.length} laps).`
-          : `Decoded ${parsedBatch.length} FIT files locally. Ready to preview and export.`,
-      );
-      trackToolEvent("tool_completed", TOOL_ID, {
+  const processFiles = useCallback(
+    async (rawFiles: File[]) => {
+      if (rawFiles.length === 0) return;
+      const startedAt = performance.now();
+      setIsParsing(true);
+      setError(null);
+      setStatusMessage(null);
+      trackToolEvent("tool_started", TOOL_ID, {
         input_origin: "user",
         source_format: "fit",
         output_format: "csv",
-        duration_ms: elapsedMilliseconds(startedAt),
       });
-    }
 
-    if (errors.length > 0) {
-      setError(errors.join(" "));
-      trackToolEvent("tool_failed", TOOL_ID, {
-        error_code: "parse_failed",
-        source_format: "fit",
-      });
-    }
-    setIsParsing(false);
-  }, []);
+      const parsedBatch: ParsedFitCsvFile[] = [];
+      const errors: string[] = [];
+
+      for (const file of rawFiles) {
+        try {
+          if (file.size > MAX_FIT_CSV_FILE_BYTES) {
+            throw new Error("FILE_TOO_LARGE");
+          }
+          const buffer = await file.arrayBuffer();
+          const parsed = await parseFitBufferToCsvData(file.name, buffer);
+          parsedBatch.push(parsed);
+        } catch (err) {
+          errors.push(formatErrorMessage(file.name, err));
+        }
+      }
+
+      if (parsedBatch.length > 0) {
+        const nonSample = files.filter((item) => !item.isSample);
+        const nextFiles = [...nonSample, ...parsedBatch];
+        setFiles(nextFiles);
+        const firstNew = parsedBatch[0];
+        setActiveFileId(firstNew.id);
+        setSelectedColumnsByDataset({
+          records: populatedColumnKeysForFiles(nextFiles, "records"),
+          laps: populatedColumnKeysForFiles(nextFiles, "laps"),
+          session: populatedColumnKeysForFiles(nextFiles, "session"),
+        });
+        setStatusMessage(
+          parsedBatch.length === 1
+            ? t("client.status.decodedSingle", {
+                fileName: firstNew.fileName,
+                records: firstNew.records.length.toLocaleString(),
+                laps: firstNew.laps.length,
+              })
+            : t("client.status.decodedBatch", {
+                count: parsedBatch.length,
+              }),
+        );
+        trackToolEvent("tool_completed", TOOL_ID, {
+          input_origin: "user",
+          source_format: "fit",
+          output_format: "csv",
+          duration_ms: elapsedMilliseconds(startedAt),
+        });
+      }
+
+      if (errors.length > 0) {
+        setError(errors.join(" "));
+        trackToolEvent("tool_failed", TOOL_ID, {
+          error_code: "parse_failed",
+          source_format: "fit",
+        });
+      }
+      setIsParsing(false);
+    },
+    [files, formatErrorMessage, t],
+  );
 
   const handleTrySample = useCallback(async () => {
     const startedAt = performance.now();
@@ -241,7 +250,10 @@ export function FitToCsvClient() {
         session: populatedColumnKeys(parsed, "session"),
       });
       setStatusMessage(
-        `Loaded sample Garmin activity (${parsed.records.length} records, ${parsed.laps.length} laps, 1 session).`,
+        t("client.status.loadedSample", {
+          records: parsed.records.length,
+          laps: parsed.laps.length,
+        }),
       );
       trackToolEvent("tool_completed", TOOL_ID, {
         input_origin: "example",
@@ -254,7 +266,7 @@ export function FitToCsvClient() {
     } finally {
       setIsParsing(false);
     }
-  }, []);
+  }, [formatErrorMessage, t]);
 
   const handleRemoveFile = useCallback(
     (id: string) => {
@@ -300,33 +312,50 @@ export function FitToCsvClient() {
   }, [allColumns, dataset]);
 
   const handleSelectPopulatedColumns = useCallback(() => {
-    if (!activeFile) return;
+    if (files.length === 0) return;
     setSelectedColumnsByDataset((prev) => ({
       ...prev,
-      [dataset]: populatedColumnKeys(activeFile, dataset),
+      [dataset]: populatedColumnKeysForFiles(files, dataset),
     }));
-  }, [activeFile, dataset]);
+  }, [dataset, files]);
 
   const handleTabKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
       let nextIndex: number | null = null;
       if (event.key === "ArrowRight") {
-        nextIndex = (currentIndex + 1) % DATASETS.length;
+        nextIndex = (currentIndex + 1) % DATASET_IDS.length;
       } else if (event.key === "ArrowLeft") {
-        nextIndex = (currentIndex - 1 + DATASETS.length) % DATASETS.length;
+        nextIndex = (currentIndex - 1 + DATASET_IDS.length) % DATASET_IDS.length;
       } else if (event.key === "Home") {
         nextIndex = 0;
       } else if (event.key === "End") {
-        nextIndex = DATASETS.length - 1;
+        nextIndex = DATASET_IDS.length - 1;
       }
       if (nextIndex !== null) {
         event.preventDefault();
-        const nextDataset = DATASETS[nextIndex].id;
+        const nextDataset = DATASET_IDS[nextIndex];
         setDataset(nextDataset);
         tabRefs.current[nextDataset]?.focus();
       }
     },
     [],
+  );
+
+  const datasetCounts: Record<FitCsvDatasetId, number> = activeFile
+    ? {
+        records: activeFile.records.length,
+        laps: activeFile.laps.length,
+        session: activeFile.sessions.length,
+      }
+    : { records: 0, laps: 0, session: 0 };
+
+  const combinedDatasetCounts = useMemo<Record<FitCsvDatasetId, number>>(
+    () => ({
+      records: files.reduce((sum, item) => sum + item.records.length, 0),
+      laps: files.reduce((sum, item) => sum + item.laps.length, 0),
+      session: files.reduce((sum, item) => sum + item.sessions.length, 0),
+    }),
+    [files],
   );
 
   const handleDownloadCurrent = useCallback(() => {
@@ -338,16 +367,25 @@ export function FitToCsvClient() {
     );
     triggerCsvDownload(content, fileName);
     setStatusMessage(
-      `Downloaded ${fileName} (${rowCount.toLocaleString()} rows, UTF-8 BOM for Excel).`,
+      t("client.status.downloadedSingle", {
+        fileName,
+        rows: rowCount.toLocaleString(),
+      }),
     );
     trackToolEvent("tool_exported", TOOL_ID, {
       export_format: `csv_${dataset}`,
       input_origin: activeFile.isSample ? "example" : "user",
     });
-  }, [activeFile, activeSelectedColumns.length, dataset, exportOptions]);
+  }, [activeFile, activeSelectedColumns.length, dataset, exportOptions, t]);
 
   const handleDownloadCombined = useCallback(() => {
-    if (files.length < 2 || activeSelectedColumns.length === 0) return;
+    if (
+      files.length < 2 ||
+      activeSelectedColumns.length === 0 ||
+      combinedDatasetCounts[dataset] === 0
+    ) {
+      return;
+    }
     const { fileName, content, rowCount } = serializeCombinedFilesToCsv(
       files,
       dataset,
@@ -355,29 +393,34 @@ export function FitToCsvClient() {
     );
     triggerCsvDownload(content, fileName);
     setStatusMessage(
-      `Downloaded ${fileName} (${rowCount.toLocaleString()} combined rows across ${files.length} files).`,
+      t("client.status.downloadedCombined", {
+        fileName,
+        rows: rowCount.toLocaleString(),
+        count: files.length,
+      }),
     );
     trackToolEvent("tool_exported", TOOL_ID, {
       export_format: `csv_combined_${dataset}`,
       input_origin: "user",
     });
-  }, [activeSelectedColumns.length, dataset, exportOptions, files]);
+  }, [
+    activeSelectedColumns.length,
+    combinedDatasetCounts,
+    dataset,
+    exportOptions,
+    files,
+    t,
+  ]);
 
-  const datasetCounts: Record<FitCsvDatasetId, number> = activeFile
-    ? {
-        records: activeFile.records.length,
-        laps: activeFile.laps.length,
-        session: activeFile.sessions.length,
-      }
-    : { records: 0, laps: 0, session: 0 };
-
-  const activeDatasetLabel =
-    DATASETS.find((item) => item.id === dataset)?.label ?? "Records";
+  const activeDatasetLabel = t(`client.datasets.${dataset}`);
   const tableCaptionId = `${idPrefix}-preview-caption`;
   const activeTabId = `${idPrefix}-tab-${dataset}`;
 
   return (
-    <section aria-label="FIT to CSV Converter Tool" className={styles.workbench}>
+    <section
+      aria-label={t("client.sectionAria")}
+      className={styles.workbench}
+    >
       <div className={styles.uploadShell}>
         <input
           ref={fileInputRef}
@@ -385,7 +428,7 @@ export function FitToCsvClient() {
           accept=".fit,application/octet-stream"
           multiple
           className="hidden"
-          aria-label="Choose one or more .fit files"
+          aria-label={t("client.fileInputAria")}
           onChange={(event) => {
             const list = event.target.files ? Array.from(event.target.files) : [];
             event.target.value = "";
@@ -421,12 +464,10 @@ export function FitToCsvClient() {
           </span>
           <span className={styles.dropzoneTitle}>
             {isParsing
-              ? "Decoding .FIT file locally..."
-              : "Drop Garmin, Wahoo, Coros, or Zwift .FIT files here — or click to browse"}
+              ? t("client.dropzone.decoding")
+              : t("client.dropzone.prompt")}
           </span>
-          <span className={styles.dropzoneHint}>
-            Select one or multiple .fit files (up to 50 MB each). Instant client-side conversion to Records, Laps, and Session CSV with UTF-8 BOM for Excel.
-          </span>
+          <span className={styles.dropzoneHint}>{t("client.dropzone.hint")}</span>
         </button>
 
         <div className={styles.uploadActions}>
@@ -438,7 +479,7 @@ export function FitToCsvClient() {
               disabled={isParsing}
             >
               <FileSpreadsheet aria-hidden="true" className="size-4" />
-              Choose .FIT File(s)
+              {t("client.actions.chooseFiles")}
             </button>
             <button
               type="button"
@@ -447,7 +488,7 @@ export function FitToCsvClient() {
               disabled={isParsing}
             >
               <FlaskConical aria-hidden="true" className="size-4" />
-              Try Sample FIT File
+              {t("client.actions.trySample")}
             </button>
             {files.length > 0 ? (
               <button
@@ -457,13 +498,13 @@ export function FitToCsvClient() {
                 disabled={isParsing}
               >
                 <Trash2 aria-hidden="true" className="size-4" />
-                Clear
+                {t("client.actions.clear")}
               </button>
             ) : null}
           </div>
 
           <p className={styles.statusText} role="status" aria-live="polite">
-            {statusMessage ?? FIT_TO_CSV_SEO.privacyBadge}
+            {statusMessage ?? t("page.privacyBadge")}
           </p>
         </div>
 
@@ -478,7 +519,7 @@ export function FitToCsvClient() {
         ) : null}
 
         {files.length > 0 ? (
-          <div className={styles.fileBar} aria-label="Loaded FIT files">
+          <div className={styles.fileBar} aria-label={t("client.files.aria")}>
             {files.map((item) => {
               const isSelected = activeFile?.id === item.id;
               return (
@@ -493,12 +534,17 @@ export function FitToCsvClient() {
                     aria-pressed={isSelected}
                     onClick={() => setActiveFileId(item.id)}
                   >
-                    {item.fileName} ({item.records.length.toLocaleString()} rows)
+                    {t("client.files.chipLabel", {
+                      fileName: item.fileName,
+                      rows: item.records.length.toLocaleString(),
+                    })}
                   </button>
                   <button
                     type="button"
                     className={styles.fileChipRemove}
-                    aria-label={`Remove ${item.fileName}`}
+                    aria-label={t("client.files.removeAria", {
+                      fileName: item.fileName,
+                    })}
                     onClick={() => handleRemoveFile(item.id)}
                   >
                     <X aria-hidden="true" className="size-3.5" />
@@ -512,35 +558,47 @@ export function FitToCsvClient() {
 
       {activeFile ? (
         <>
-          <div className={styles.summaryGrid} aria-label="Decoded FIT summary">
+          <div className={styles.summaryGrid} aria-label={t("client.summary.aria")}>
             <div className={styles.statCard}>
-              <span className={styles.statLabel}>Sport</span>
+              <span className={styles.statLabel}>
+                {t("client.summary.sport")}
+              </span>
               <span className={styles.statValue}>
-                {activeFile.sport ?? "Unknown"}
+                {activeFile.sport ?? t("client.summary.sportUnknown")}
               </span>
             </div>
             <div className={styles.statCard}>
-              <span className={styles.statLabel}>Records</span>
+              <span className={styles.statLabel}>
+                {t("client.summary.records")}
+              </span>
               <span className={styles.statValue}>
                 {activeFile.records.length.toLocaleString()}
               </span>
             </div>
             <div className={styles.statCard}>
-              <span className={styles.statLabel}>Laps</span>
+              <span className={styles.statLabel}>
+                {t("client.summary.laps")}
+              </span>
               <span className={styles.statValue}>
                 {activeFile.laps.length.toLocaleString()}
               </span>
             </div>
             <div className={styles.statCard}>
-              <span className={styles.statLabel}>File Size</span>
+              <span className={styles.statLabel}>
+                {t("client.summary.fileSize")}
+              </span>
               <span className={styles.statValue}>
                 {formatFileSize(activeFile.fileSize)}
               </span>
             </div>
             <div className={styles.statCard}>
-              <span className={styles.statLabel}>CRC Check</span>
+              <span className={styles.statLabel}>
+                {t("client.summary.crc")}
+              </span>
               <span className={styles.statValue}>
-                {activeFile.integrityPassed ? "Valid" : "Warning"}
+                {activeFile.integrityPassed
+                  ? t("client.summary.crcValid")
+                  : t("client.summary.crcWarning")}
               </span>
             </div>
           </div>
@@ -549,29 +607,33 @@ export function FitToCsvClient() {
             <div className={styles.panelTopBar}>
               <div
                 role="tablist"
-                aria-label="Choose FIT table to preview and export"
+                aria-label={t("client.datasets.tablistAria")}
                 className={styles.tablist}
               >
-                {DATASETS.map((item, index) => {
-                  const selected = dataset === item.id;
+                {DATASET_IDS.map((datasetId, index) => {
+                  const selected = dataset === datasetId;
                   return (
                     <button
-                      key={item.id}
+                      key={datasetId}
                       ref={(node) => {
-                        tabRefs.current[item.id] = node;
+                        tabRefs.current[datasetId] = node;
                       }}
-                      id={`${idPrefix}-tab-${item.id}`}
+                      id={`${idPrefix}-tab-${datasetId}`}
                       type="button"
                       role="tab"
                       aria-selected={selected}
                       tabIndex={selected ? 0 : -1}
                       className={styles.tabButton}
-                      onClick={() => setDataset(item.id)}
+                      onClick={() => setDataset(datasetId)}
                       onKeyDown={(event) => handleTabKeyDown(event, index)}
                     >
-                      <span>{item.label} CSV</span>
+                      <span>
+                        {t("client.datasets.tabLabel", {
+                          dataset: t(`client.datasets.${datasetId}`),
+                        })}
+                      </span>
                       <span className={styles.tabCount}>
-                        {datasetCounts[item.id].toLocaleString()}
+                        {datasetCounts[datasetId].toLocaleString()}
                       </span>
                     </button>
                   );
@@ -589,17 +651,24 @@ export function FitToCsvClient() {
                   }
                 >
                   <Download aria-hidden="true" className="size-4" />
-                  Download {activeDatasetLabel} CSV
+                  {t("client.actions.downloadCurrent", {
+                    dataset: activeDatasetLabel,
+                  })}
                 </button>
                 {files.length > 1 ? (
                   <button
                     type="button"
                     className={styles.btn}
                     onClick={handleDownloadCombined}
-                    disabled={activeSelectedColumns.length === 0}
+                    disabled={
+                      activeSelectedColumns.length === 0 ||
+                      combinedDatasetCounts[dataset] === 0
+                    }
                   >
                     <Download aria-hidden="true" className="size-4" />
-                    Download Combined ({files.length} files)
+                    {t("client.actions.downloadCombined", {
+                      count: files.length,
+                    })}
                   </button>
                 ) : null}
               </div>
@@ -607,21 +676,23 @@ export function FitToCsvClient() {
 
             <div className={styles.controlsRow}>
               <div className={styles.controlGroup}>
-                <span className={styles.controlLabel}>Speed / Pace Unit</span>
+                <span className={styles.controlLabel}>
+                  {t("client.units.speedLabel")}
+                </span>
                 <div
                   className={styles.segmented}
                   role="group"
-                  aria-label="Speed or pace unit"
+                  aria-label={t("client.units.speedAria")}
                 >
-                  {SPEED_UNITS.map((unit) => (
+                  {SPEED_UNIT_IDS.map((unitId) => (
                     <button
-                      key={unit.id}
+                      key={unitId}
                       type="button"
                       className={styles.segmentBtn}
-                      aria-pressed={speedUnit === unit.id}
-                      onClick={() => setSpeedUnit(unit.id)}
+                      aria-pressed={speedUnit === unitId}
+                      onClick={() => setSpeedUnit(unitId)}
                     >
-                      {unit.label}
+                      {t(`client.units.${unitId}`)}
                     </button>
                   ))}
                 </div>
@@ -629,22 +700,22 @@ export function FitToCsvClient() {
 
               <div className={styles.controlGroup}>
                 <span className={styles.controlLabel}>
-                  Distance &amp; Elevation
+                  {t("client.units.distanceLabel")}
                 </span>
                 <div
                   className={styles.segmented}
                   role="group"
-                  aria-label="Distance and elevation unit system"
+                  aria-label={t("client.units.distanceAria")}
                 >
-                  {DISTANCE_UNITS.map((unit) => (
+                  {DISTANCE_UNIT_IDS.map((unitId) => (
                     <button
-                      key={unit.id}
+                      key={unitId}
                       type="button"
                       className={styles.segmentBtn}
-                      aria-pressed={distanceUnit === unit.id}
-                      onClick={() => setDistanceUnit(unit.id)}
+                      aria-pressed={distanceUnit === unitId}
+                      onClick={() => setDistanceUnit(unitId)}
                     >
-                      {unit.label}
+                      {t(`client.units.${unitId}`)}
                     </button>
                   ))}
                 </div>
@@ -654,8 +725,10 @@ export function FitToCsvClient() {
             <div className={styles.columnPicker}>
               <div className={styles.columnPickerHead}>
                 <span className={styles.controlLabel}>
-                  Exported Columns ({activeSelectedColumns.length} /{" "}
-                  {allColumns.length})
+                  {t("client.columns.heading", {
+                    selected: activeSelectedColumns.length,
+                    total: allColumns.length,
+                  })}
                 </span>
                 <div className={styles.uploadActionGroup}>
                   <button
@@ -663,14 +736,14 @@ export function FitToCsvClient() {
                     className={`${styles.btn} ${styles.btnSm}`}
                     onClick={handleSelectPopulatedColumns}
                   >
-                    Populated only
+                    {t("client.actions.populatedOnly")}
                   </button>
                   <button
                     type="button"
                     className={`${styles.btn} ${styles.btnSm}`}
                     onClick={handleSelectAllColumns}
                   >
-                    Select all
+                    {t("client.actions.selectAll")}
                   </button>
                 </div>
               </div>
@@ -698,7 +771,7 @@ export function FitToCsvClient() {
 
               {activeSelectedColumns.length === 0 ? (
                 <p className={styles.alertBox} role="alert">
-                  Select at least one column to preview and export CSV.
+                  {t("client.columns.noneSelected")}
                 </p>
               ) : null}
             </div>
@@ -715,11 +788,12 @@ export function FitToCsvClient() {
                 >
                   <table className={styles.dataTable}>
                     <caption id={tableCaptionId} className={styles.tableCaption}>
-                      Showing first {previewTable.rows.length} of{" "}
-                      {previewTable.totalRows.toLocaleString()}{" "}
-                      {activeDatasetLabel.toLowerCase()} rows from{" "}
-                      <strong>{activeFile.fileName}</strong> (UTF-8 BOM CSV
-                      ready for Excel &amp; Python).
+                      {t("client.table.caption", {
+                        shown: previewTable.rows.length,
+                        total: previewTable.totalRows.toLocaleString(),
+                        dataset: activeDatasetLabel.toLowerCase(),
+                        fileName: activeFile.fileName,
+                      })}
                     </caption>
                     <thead>
                       <tr>
@@ -751,8 +825,10 @@ export function FitToCsvClient() {
                 </div>
               ) : (
                 <div className={styles.emptyTable}>
-                  No {activeDatasetLabel.toLowerCase()} rows found in{" "}
-                  {activeFile.fileName} (or no columns selected).
+                  {t("client.table.empty", {
+                    dataset: activeDatasetLabel.toLowerCase(),
+                    fileName: activeFile.fileName,
+                  })}
                 </div>
               )}
             </div>
@@ -761,11 +837,10 @@ export function FitToCsvClient() {
           <div className={styles.postParseCta}>
             <div className={styles.postParseCopy}>
               <p className={styles.postParseTitle}>
-                Want charts &amp; training load instead of raw CSV?
+                {t("client.postParseCta.title")}
               </p>
               <p className={styles.postParseDesc}>
-                Inspect interactive heart-rate, power, elevation, and 3D route
-                charts or run an instant AI workout review on your .FIT file.
+                {t("client.postParseCta.description")}
               </p>
             </div>
             <div className={styles.uploadActionGroup}>
@@ -775,11 +850,11 @@ export function FitToCsvClient() {
                 eventName="related_tool_clicked"
                 eventProperties={{
                   href: "/fit-file-viewer",
-                  label: "Open in FIT File Viewer",
+                  label: t("client.postParseCta.viewerLabel"),
                   location: "fit_to_csv_post_parse",
                 }}
               >
-                Open in FIT File Viewer
+                {t("client.postParseCta.viewerLabel")}
                 <ArrowRight aria-hidden="true" className="size-4" />
               </TrackedLink>
               <TrackedLink
@@ -788,11 +863,11 @@ export function FitToCsvClient() {
                 eventName="related_tool_clicked"
                 eventProperties={{
                   href: "/free-ai-workout-review",
-                  label: "Free AI Workout Review",
+                  label: t("client.postParseCta.reviewLabel"),
                   location: "fit_to_csv_post_parse",
                 }}
               >
-                Free AI Workout Review
+                {t("client.postParseCta.reviewLabel")}
                 <ArrowRight aria-hidden="true" className="size-4" />
               </TrackedLink>
             </div>
@@ -805,9 +880,9 @@ export function FitToCsvClient() {
             className={`size-4 ${styles.privacyIcon}`}
           />
           <span>
-            No file handy? Click <strong>Try Sample FIT File</strong> above to
-            inspect a 30-row Garmin activity preview and test Excel-ready CSV
-            export.
+            {t("client.emptyHint.before")}
+            <strong>{t("client.emptyHint.strong")}</strong>
+            {t("client.emptyHint.after")}
           </span>
         </div>
       )}

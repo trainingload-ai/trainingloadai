@@ -74,12 +74,13 @@ export function ConverterRelatedTools({
           {
             href: "/fit-to-csv",
             toolKey: "fitToCsv",
-            title: "FIT to CSV Converter",
-            description:
-              "Convert Garmin, Wahoo, or Zwift .FIT files to Excel-ready Records, Laps, and Session CSV spreadsheets locally in your browser.",
+            title: tTools("fitToCsv.title"),
+            description: tTools("fitToCsv.description"),
             icon: FileSpreadsheet,
-            signal: currentDirection ? ui.relatedOtherTitle : "FIT → CSV",
-            output: { label: outputLabel, value: "CSV" },
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tTools("fitToCsv.signal"),
+            output: { label: outputLabel, value: tTools("fitToCsv.output") },
           } satisfies ToolCatalogCardProps,
         ]
       : []),

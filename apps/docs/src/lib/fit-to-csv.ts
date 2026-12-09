@@ -729,30 +729,35 @@ export function populatedColumnKeys(
   file: ParsedFitCsvFile,
   dataset: FitCsvDatasetId,
 ): string[] {
+  return populatedColumnKeysForFiles([file], dataset);
+}
+
+export function populatedColumnKeysForFiles(
+  files: readonly ParsedFitCsvFile[],
+  dataset: FitCsvDatasetId,
+): string[] {
   const defs = columnsForDataset(dataset);
   const sampleOpts: FitCsvExportOptions = {
     speedUnit: "mps",
     distanceUnit: "metric",
   };
-  if (dataset === "records") {
-    const present = defs
-      .filter((col) =>
-        file.records.some((row) => recordCell(row, col.key, sampleOpts) !== null),
-      )
-      .map((col) => col.key);
-    return present.length > 0 ? present : defs.map((col) => col.key);
-  }
-  if (dataset === "laps") {
-    const present = defs
-      .filter((col) =>
-        file.laps.some((row) => lapCell(row, col.key, sampleOpts) !== null),
-      )
-      .map((col) => col.key);
-    return present.length > 0 ? present : defs.map((col) => col.key);
-  }
   const present = defs
     .filter((col) =>
-      file.sessions.some((row) => sessionCell(row, col.key, sampleOpts) !== null),
+      files.some((file) => {
+        if (dataset === "records") {
+          return file.records.some(
+            (row) => recordCell(row, col.key, sampleOpts) !== null,
+          );
+        }
+        if (dataset === "laps") {
+          return file.laps.some(
+            (row) => lapCell(row, col.key, sampleOpts) !== null,
+          );
+        }
+        return file.sessions.some(
+          (row) => sessionCell(row, col.key, sampleOpts) !== null,
+        );
+      }),
     )
     .map((col) => col.key);
   return present.length > 0 ? present : defs.map((col) => col.key);
