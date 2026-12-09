@@ -1,10 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { isValidElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import { TrackedLink } from "@/components/TrackedLink";
 import { llmFreeToolPages } from "@/lib/llms-catalog";
 import {
   ENGLISH_ONLY_INDEXED_PATHS,
+  isEnglishOnlyIndexedPath,
   robotsForPublicPath,
   seoIndexedLanguagesForPath,
 } from "@/lib/locale-url";
@@ -15,6 +18,33 @@ import {
   TREADMILL_CALORIE_PATH,
   TREADMILL_CALORIE_RELATED_HREFS,
 } from "@/lib/treadmill-calorie";
+import TreadmillPaceCalculatorPage from "../treadmill-pace-calculator/page";
+
+function collectTrackedLinkHrefs(
+  node: ReactNode,
+  out: Array<{ href: string; trackedHref?: unknown }> = [],
+) {
+  if (Array.isArray(node)) {
+    for (const child of node) collectTrackedLinkHrefs(child, out);
+    return out;
+  }
+  if (!isValidElement(node)) return out;
+  const props = node.props as {
+    href?: unknown;
+    eventProperties?: { href?: unknown };
+    children?: ReactNode;
+  };
+  if (node.type === TrackedLink && typeof props.href === "string") {
+    out.push({
+      href: props.href,
+      trackedHref: props.eventProperties?.href,
+    });
+  }
+  if (props.children !== undefined) {
+    collectTrackedLinkHrefs(props.children, out);
+  }
+  return out;
+}
 
 const docsRoot = path.resolve(import.meta.dirname, "../../../../..");
 
@@ -102,5 +132,32 @@ describe("/treadmill-calorie-calculator SEO, i18n, and link contracts", () => {
     expect(clientSource).toContain(
       'useTranslations("treadmillCalorieCalculator.client")',
     );
+  });
+
+  it("links /zh/treadmill-pace-calculator to unprefixed /treadmill-calorie-calculator (and other English-only paths)", async () => {
+    const zhTree = await TreadmillPaceCalculatorPage({
+      params: Promise.resolve({ lang: "zh" }),
+    });
+    const zhLinks = collectTrackedLinkHrefs(zhTree);
+    const zhHrefs = zhLinks.map((link) => link.href);
+
+    expect(zhHrefs).toContain(TREADMILL_CALORIE_PATH);
+    expect(zhHrefs).not.toContain(`/zh${TREADMILL_CALORIE_PATH}`);
+
+    const calorieLink = zhLinks.find(
+      (link) => link.href === TREADMILL_CALORIE_PATH,
+    );
+    expect(calorieLink?.trackedHref).toBe(TREADMILL_CALORIE_PATH);
+
+    for (const link of zhLinks) {
+      if (link.href.startsWith("/zh/")) {
+        const stripped = link.href.slice("/zh".length);
+        expect(isEnglishOnlyIndexedPath(stripped)).toBe(false);
+      }
+    }
+
+    // Localized calculators still keep the /zh prefix
+    expect(zhHrefs).toContain("/zh/running-pace-calculator");
+    expect(zhHrefs).toContain("/zh/vdot-calculator");
   });
 });

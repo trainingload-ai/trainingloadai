@@ -16,11 +16,13 @@ import {
   MAX_SPEED_KPH,
   MAX_SPEED_MPH,
   MAX_WEIGHT_KG,
+  MAX_WEIGHT_LBS,
   MIN_DURATION_MIN,
   MIN_INCLINE_PCT,
   MIN_SPEED_KPH,
   MIN_SPEED_MPH,
   MIN_WEIGHT_KG,
+  MIN_WEIGHT_LBS,
   TREADMILL_CALORIE_PRESETS,
   buildTreadmillCalorieSearch,
   calculateTreadmillCalories,
@@ -290,16 +292,10 @@ export function TreadmillCalorieClient() {
     }
   };
 
-  const weightMin =
-    weightUnit === "kg"
-      ? MIN_WEIGHT_KG
-      : Math.floor(kgToWeight(MIN_WEIGHT_KG, "lbs"));
-  const weightMax =
-    weightUnit === "kg"
-      ? MAX_WEIGHT_KG
-      : Math.ceil(kgToWeight(MAX_WEIGHT_KG, "lbs"));
-  const speedMin = speedUnit === "mph" ? MIN_SPEED_MPH : Number(MIN_SPEED_KPH.toFixed(1));
-  const speedMax = speedUnit === "mph" ? MAX_SPEED_MPH : Number(MAX_SPEED_KPH.toFixed(1));
+  const weightMin = weightUnit === "kg" ? MIN_WEIGHT_KG : MIN_WEIGHT_LBS;
+  const weightMax = weightUnit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LBS;
+  const speedMin = speedUnit === "mph" ? MIN_SPEED_MPH : MIN_SPEED_KPH;
+  const speedMax = speedUnit === "mph" ? MAX_SPEED_MPH : MAX_SPEED_KPH;
 
   return (
     <div className={styles.workbench}>

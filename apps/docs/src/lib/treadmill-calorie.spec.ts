@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   AUTO_RUN_THRESHOLD_MPH,
   KG_PER_LB,
+  MAX_SPEED_KPH,
+  MAX_SPEED_MPH,
+  MAX_WEIGHT_KG,
+  MAX_WEIGHT_LBS,
+  MIN_SPEED_KPH,
+  MIN_SPEED_MPH,
+  MIN_WEIGHT_KG,
+  MIN_WEIGHT_LBS,
   TREADMILL_CALORIE_CHART_INCLINES,
   TREADMILL_CALORIE_PRESETS,
   buildTreadmillCalorieChartRows,
@@ -159,6 +167,102 @@ describe("ACSM treadmill calorie engine", () => {
         speedUnit: "mph",
         inclinePct: 12,
         durationMin: 0,
+        gaitMode: "auto",
+      }),
+    ).toBeNull();
+  });
+
+  it("accepts every advertised metric and imperial boundary value and rejects values outside them", () => {
+    expect(MIN_WEIGHT_LBS).toBe(67);
+    expect(MAX_WEIGHT_LBS).toBe(551);
+    expect(MIN_SPEED_KPH).toBe(0.9);
+    expect(MAX_SPEED_KPH).toBe(24.9);
+
+    for (const [weight, unit] of [
+      [MIN_WEIGHT_KG, "kg"],
+      [MAX_WEIGHT_KG, "kg"],
+      [MIN_WEIGHT_LBS, "lbs"],
+      [MAX_WEIGHT_LBS, "lbs"],
+    ] as const) {
+      const weightKg = weightToKg(weight, unit);
+      expect(
+        calculateTreadmillCalories({
+          weightKg,
+          speed: 3,
+          speedUnit: "mph",
+          inclinePct: 12,
+          durationMin: 30,
+          gaitMode: "auto",
+        }),
+      ).not.toBeNull();
+
+      const parsed = parseTreadmillCalorieQuery(
+        new URLSearchParams({ w: String(weight), wu: unit }),
+      );
+      expect(kgToWeight(parsed.weightKg, unit)).toBeCloseTo(weight, 4);
+    }
+
+    for (const [speed, unit] of [
+      [MIN_SPEED_MPH, "mph"],
+      [MAX_SPEED_MPH, "mph"],
+      [MIN_SPEED_KPH, "kph"],
+      [MAX_SPEED_KPH, "kph"],
+    ] as const) {
+      expect(
+        calculateTreadmillCalories({
+          weightKg: 70,
+          speed,
+          speedUnit: unit,
+          inclinePct: 0,
+          durationMin: 30,
+          gaitMode: "auto",
+        }),
+      ).not.toBeNull();
+
+      const parsed = parseTreadmillCalorieQuery(
+        new URLSearchParams({ s: String(speed), su: unit }),
+      );
+      expect(mphToSpeed(parsed.speedMph, unit)).toBeCloseTo(speed, 4);
+    }
+
+    // Just outside advertised imperial/metric bounds should fail cleanly
+    expect(
+      calculateTreadmillCalories({
+        weightKg: weightToKg(66, "lbs"),
+        speed: 3,
+        speedUnit: "mph",
+        inclinePct: 0,
+        durationMin: 30,
+        gaitMode: "auto",
+      }),
+    ).toBeNull();
+    expect(
+      calculateTreadmillCalories({
+        weightKg: weightToKg(552, "lbs"),
+        speed: 3,
+        speedUnit: "mph",
+        inclinePct: 0,
+        durationMin: 30,
+        gaitMode: "auto",
+      }),
+    ).toBeNull();
+    expect(
+      calculateTreadmillCalories({
+        weightKg: 70,
+        speed: 0.8,
+        speedUnit: "kph",
+        inclinePct: 0,
+        durationMin: 30,
+        gaitMode: "auto",
+      }),
+    ).toBeNull();
+    expect(
+      calculateTreadmillCalories({
+        weightKg: 70,
+        speed: 25.0,
+        speedUnit: "kph",
+        inclinePct: 0,
+        durationMin: 30,
         gaitMode: "auto",
       }),
     ).toBeNull();

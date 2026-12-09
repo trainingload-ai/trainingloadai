@@ -217,4 +217,95 @@ describe("TreadmillCalorieClient interactions", () => {
     expect(window.location.search).toContain("min=40");
     expect(window.location.search).toContain("wu=lbs");
   });
+
+  it("accepts exact advertised min and max bounds in both metric and imperial modes without erroring", async () => {
+    await renderClient();
+
+    const weightInput = () =>
+      container.querySelector<HTMLInputElement>("#treadmill-weight-input")!;
+    const speedInput = () =>
+      container.querySelector<HTMLInputElement>("#treadmill-speed-input")!;
+    const grossText = () =>
+      container.querySelector('[data-testid="gross-calories-value"]')
+        ?.textContent;
+
+    // Metric weight bounds (kg): 30 to 250
+    expect(weightInput().min).toBe("30");
+    expect(weightInput().max).toBe("250");
+    for (const bound of ["30", "250"]) {
+      await typeInto("treadmill-weight-input", bound);
+      await blurInput("treadmill-weight-input");
+      expect(container.querySelector("#treadmill-weight-error")).toBeNull();
+      expect(weightInput().getAttribute("aria-invalid")).toBe("false");
+      expect(grossText()).toMatch(/\d+ kcal$/);
+    }
+
+    // Imperial weight bounds (lbs): 67 to 551
+    await choose("Weight unit", "lbs");
+    expect(weightInput().min).toBe("67");
+    expect(weightInput().max).toBe("551");
+    expect(en.treadmillCalorieCalculator.client.errors.weight).toContain(
+      "67 to 551 lbs",
+    );
+    for (const bound of ["67", "551"]) {
+      await typeInto("treadmill-weight-input", bound);
+      await blurInput("treadmill-weight-input");
+      expect(container.querySelector("#treadmill-weight-error")).toBeNull();
+      expect(weightInput().getAttribute("aria-invalid")).toBe("false");
+      expect(grossText()).toMatch(/\d+ kcal$/);
+    }
+
+    // Outside imperial weight bounds (66 / 552) should report validation error
+    await typeInto("treadmill-weight-input", "66");
+    await blurInput("treadmill-weight-input");
+    expect(container.querySelector("#treadmill-weight-error")?.textContent).toBe(
+      en.treadmillCalorieCalculator.client.errors.weight,
+    );
+    await typeInto("treadmill-weight-input", "552");
+    await blurInput("treadmill-weight-input");
+    expect(container.querySelector("#treadmill-weight-error")?.textContent).toBe(
+      en.treadmillCalorieCalculator.client.errors.weight,
+    );
+    // Restore valid weight before testing speed bounds
+    await typeInto("treadmill-weight-input", "155");
+    await blurInput("treadmill-weight-input");
+
+    // Imperial speed bounds (mph): 0.5 to 15.5
+    expect(speedInput().min).toBe("0.5");
+    expect(speedInput().max).toBe("15.5");
+    for (const bound of ["0.5", "15.5"]) {
+      await typeInto("treadmill-speed-input", bound);
+      await blurInput("treadmill-speed-input");
+      expect(container.querySelector("#treadmill-speed-error")).toBeNull();
+      expect(speedInput().getAttribute("aria-invalid")).toBe("false");
+      expect(grossText()).toMatch(/\d+ kcal$/);
+    }
+
+    // Metric speed bounds (km/h): 0.9 to 24.9
+    await choose("Speed unit", "km/h");
+    expect(speedInput().min).toBe("0.9");
+    expect(speedInput().max).toBe("24.9");
+    expect(en.treadmillCalorieCalculator.client.errors.speed).toContain(
+      "0.9 to 24.9 km/h",
+    );
+    for (const bound of ["0.9", "24.9"]) {
+      await typeInto("treadmill-speed-input", bound);
+      await blurInput("treadmill-speed-input");
+      expect(container.querySelector("#treadmill-speed-error")).toBeNull();
+      expect(speedInput().getAttribute("aria-invalid")).toBe("false");
+      expect(grossText()).toMatch(/\d+ kcal$/);
+    }
+
+    // Outside metric speed bounds (0.8 / 25.0) should report validation error
+    await typeInto("treadmill-speed-input", "0.8");
+    await blurInput("treadmill-speed-input");
+    expect(container.querySelector("#treadmill-speed-error")?.textContent).toBe(
+      en.treadmillCalorieCalculator.client.errors.speed,
+    );
+    await typeInto("treadmill-speed-input", "25.0");
+    await blurInput("treadmill-speed-input");
+    expect(container.querySelector("#treadmill-speed-error")?.textContent).toBe(
+      en.treadmillCalorieCalculator.client.errors.speed,
+    );
+  });
 });

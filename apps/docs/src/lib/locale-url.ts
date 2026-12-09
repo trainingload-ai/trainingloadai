@@ -48,9 +48,12 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);
 
+export function isEnglishOnlyIndexedPath(path: string): boolean {
+  return englishOnlyIndexedPaths.has(normalizeSitePath(path));
+}
+
 export function seoIndexedLanguagesForPath(path: string): readonly string[] {
-  const normalized = normalizeSitePath(path);
-  if (englishOnlyIndexedPaths.has(normalized)) {
+  if (isEnglishOnlyIndexedPath(path)) {
     return [i18n.defaultLanguage];
   }
   return SEO_INDEXED_LANGUAGES;

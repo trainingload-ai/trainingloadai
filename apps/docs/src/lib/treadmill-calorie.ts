@@ -24,10 +24,12 @@ export const AUTO_RUN_THRESHOLD_KPH = AUTO_RUN_THRESHOLD_MPH * KM_PER_MILE;
 
 export const MIN_WEIGHT_KG = 30;
 export const MAX_WEIGHT_KG = 250;
+export const MIN_WEIGHT_LBS = Math.ceil(MIN_WEIGHT_KG * LBS_PER_KG);
+export const MAX_WEIGHT_LBS = Math.floor(MAX_WEIGHT_KG * LBS_PER_KG);
 export const MIN_SPEED_MPH = 0.5;
 export const MAX_SPEED_MPH = 15.5;
-export const MIN_SPEED_KPH = MIN_SPEED_MPH * KM_PER_MILE;
-export const MAX_SPEED_KPH = MAX_SPEED_MPH * KM_PER_MILE;
+export const MIN_SPEED_KPH = Math.ceil(MIN_SPEED_MPH * KM_PER_MILE * 10) / 10;
+export const MAX_SPEED_KPH = Math.floor(MAX_SPEED_MPH * KM_PER_MILE * 10) / 10;
 export const MIN_INCLINE_PCT = 0;
 export const MAX_INCLINE_PCT = 30;
 export const MIN_DURATION_MIN = 1;

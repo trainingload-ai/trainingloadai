@@ -18039,8 +18039,8 @@
         "gaitManualRunHint": "Manual override: ACSM Running equation active."
       },
       "errors": {
-        "weight": "Enter a body weight between 30 and 250 kg (66 to 551 lbs).",
-        "speed": "Enter a treadmill speed between 0.5 and 15.5 mph (0.8 to 24.9 km/h).",
+        "weight": "Enter a body weight between 30 and 250 kg (67 to 551 lbs).",
+        "speed": "Enter a treadmill speed between 0.5 and 15.5 mph (0.9 to 24.9 km/h).",
         "incline": "Enter an incline grade between 0% and 30%.",
         "duration": "Enter a workout duration between 1 and 600 minutes."
       },
