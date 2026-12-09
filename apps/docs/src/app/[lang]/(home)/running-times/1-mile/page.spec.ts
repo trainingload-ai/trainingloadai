@@ -69,7 +69,6 @@ describe("/running-times/1-mile page & SEO contract", () => {
     // Ensure deferred non-existent sibling routes are never linked
     for (const deferred of [
       "/running-times/5k",
-      "/running-times/10k",
       "/running-times/half-marathon",
       "/running-times/marathon",
     ]) {

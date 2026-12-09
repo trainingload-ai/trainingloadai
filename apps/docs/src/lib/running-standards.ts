@@ -10,6 +10,7 @@ import {
   TABLE_AGES,
   buildStandardsTableRows,
   clampAge,
+  formatDurationClock,
   formatTimeMMSS,
   getAgeFactor,
   getAgeTierBenchmarks,
@@ -17,6 +18,8 @@ import {
   type RunningStandardsDistanceConfig,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
+  type RunningStandardsPaceUnit,
+  type RunningStandardsPredictorPreset,
   type RunningStandardsTier,
   type StandardsTableRow,
   type TableAge,
@@ -34,6 +37,7 @@ export {
   TABLE_AGES,
   buildStandardsTableRows,
   clampAge,
+  formatDurationClock,
   formatTimeMMSS,
   getAgeFactor,
   getAgeTierBenchmarks,
@@ -41,6 +45,8 @@ export {
   type RunningStandardsDistanceConfig,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
+  type RunningStandardsPaceUnit,
+  type RunningStandardsPredictorPreset,
   type RunningStandardsTier,
   type StandardsTableRow,
   type TableAge,
@@ -137,17 +143,6 @@ export function isTimeInRange(
   );
 }
 
-export function formatDurationClock(totalSeconds: number): string {
-  const safe = Math.max(0, Math.round(totalSeconds));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const seconds = safe % 60;
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-  }
-  return `${minutes}:${String(seconds).padStart(2, "0")}`;
-}
-
 export function predictRiegelSeconds(
   sourceMeters: number,
   sourceSeconds: number,
@@ -178,6 +173,7 @@ export function predictRiegelRaceTimes(
   sourceSeconds: number,
 ): RiegelPredictionRow[] {
   return RIEGEL_TARGETS.flatMap((target) => {
+    if (Math.abs(target.distanceMeters - sourceMeters) < 1) return [];
     const predicted = predictRiegelSeconds(
       sourceMeters,
       sourceSeconds,
@@ -312,7 +308,7 @@ export function buildVdotHrefForStandard(
   timeSeconds: number,
 ): string {
   const config = getDistanceConfig(distanceId);
-  return `/vdot-calculator?d=${config.distanceMeters}&t=${Math.round(timeSeconds)}&unit=mi`;
+  return `/vdot-calculator?d=${config.distanceMeters}&t=${Math.round(timeSeconds)}&unit=${config.defaultPaceUnit}`;
 }
 
 export function runningStandardsToolId(
@@ -331,7 +327,10 @@ export function buildRacePredictorHrefForStandard(
   const minutes = Math.floor((rounded % 3600) / 60);
   const seconds = rounded % 60;
   const hourPart = hours > 0 ? `&h=${hours}` : "";
-  return `/race-time-predictor?mode=race&race=custom&unit=mi&d=${config.distanceMiles}${hourPart}&m=${minutes}&s=${seconds}`;
+  if (config.racePredictorPreset === "custom") {
+    return `/race-time-predictor?mode=race&race=custom&unit=${config.defaultPaceUnit}&d=${config.distanceMiles}${hourPart}&m=${minutes}&s=${seconds}`;
+  }
+  return `/race-time-predictor?mode=race&race=${config.racePredictorPreset}&unit=${config.defaultPaceUnit}${hourPart}&m=${minutes}&s=${seconds}`;
 }
 
 export type RunningStandardEvaluation = {
@@ -339,6 +338,8 @@ export type RunningStandardEvaluation = {
   gender: RunningStandardsGender;
   age: number;
   timeSeconds: number;
+  paceSecPerKm: number;
+  paceSecPerMile: number;
   ageFactor: number;
   benchmarks: TierBenchmarksSeconds;
   tier: RunningStandardsResultTier;
@@ -351,6 +352,7 @@ export type RunningStandardEvaluation = {
   vdot: number | null;
   riegelPredictions: RiegelPredictionRow[];
   highlightedTableAge: TableAge;
+  paceChartHref: string | null;
   vdotHref: string;
   racePredictorHref: string;
 };
@@ -395,6 +397,8 @@ export function evaluateRunningStandard(input: {
     gender,
     age: safeAge,
     timeSeconds,
+    paceSecPerKm: timeSeconds / config.distanceKm,
+    paceSecPerMile: timeSeconds / config.distanceMiles,
     ageFactor,
     benchmarks,
     ...classification,
@@ -404,6 +408,7 @@ export function evaluateRunningStandard(input: {
     vdot,
     riegelPredictions,
     highlightedTableAge: nearestTableAge(safeAge),
+    paceChartHref: config.paceChartHref ?? null,
     vdotHref: buildVdotHrefForStandard(distanceId, timeSeconds),
     racePredictorHref: buildRacePredictorHrefForStandard(
       distanceId,

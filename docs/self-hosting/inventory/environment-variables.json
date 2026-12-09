@@ -3912,11 +3912,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 51
+          "line": 52
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 108
+          "line": 109
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
@@ -4000,6 +4000,10 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
+          "line": 37
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
           "line": 37
         },
         {

@@ -227,4 +227,114 @@ describe("<RunningStandards />", () => {
       expect(html).toBe(`<span>${expected}</span>`);
     }
   });
+
+  it("renders default 10K Male / 30 / 50:00 profile, pace, 3 Riegel targets, HH:MM:SS tables, and 10K CTAs", () => {
+    const html = renderToStaticMarkup(
+      wrap(<RunningStandards distanceId="10k" />),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(
+      doc.querySelector('[data-testid="tier-summary"]')?.textContent,
+    ).toBe("Novice → Intermediate");
+    expect(
+      doc.querySelector('[data-testid="next-tier-gap"]')?.textContent,
+    ).toContain("1:32 away from Intermediate (48:28)");
+    expect(
+      doc.querySelector('[data-testid="average-pace"]')?.textContent,
+    ).toBe("5:00/km");
+    expect(
+      doc.querySelector('[data-testid="average-pace-secondary"]')?.textContent,
+    ).toBe("8:03/mi");
+    expect(
+      doc.querySelector('[data-testid="vdot-score"]')?.textContent,
+    ).toBe("40.0");
+
+    const predictionLabels = [
+      ...doc.querySelectorAll('[data-testid="riegel-predictions"] dt'),
+    ].map((el) => el.textContent);
+    expect(predictionLabels).toEqual(["5K", "Half Marathon", "Marathon"]);
+
+    const predictionsText =
+      doc.querySelector('[data-testid="riegel-predictions"]')?.textContent ??
+      "";
+    expect(predictionsText).toContain("23:59");
+    expect(predictionsText).toContain("1:50:19");
+    expect(predictionsText).toContain("3:50:01");
+
+    const ctaHrefs = [...doc.querySelectorAll("#result a")].map((el) =>
+      el.getAttribute("href"),
+    );
+    expect(ctaHrefs).toEqual([
+      "/vdot-calculator?d=10000&t=3000&unit=km",
+      "/race-time-predictor?mode=race&race=10k&unit=km&m=50&s=0",
+      "/pace-charts/10k",
+    ]);
+
+    const maleTableText =
+      doc.querySelector('table[data-gender-table="male"]')?.textContent ?? "";
+    const femaleTableText =
+      doc.querySelector('table[data-gender-table="female"]')?.textContent ?? "";
+    expect(maleTableText).toContain("1:05:16");
+    expect(maleTableText).toContain("48:28");
+    expect(maleTableText).toContain("37:00");
+    expect(femaleTableText).toContain("1:15:40");
+    expect(femaleTableText).toContain("1:05:06");
+    expect(femaleTableText).toContain("56:14");
+    expect(femaleTableText).toContain("1:42:54");
+
+    const chartImg = doc.querySelector("img");
+    expect(
+      decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
+    ).toContain("/images/charts/average-10k-time-by-age-chart.png");
+    expect(chartImg?.getAttribute("alt")).toBe(
+      "Average 10K running time chart by age and gender from beginner to elite",
+    );
+    expect(chartImg?.getAttribute("loading")).toBe("lazy");
+    expect(chartImg?.getAttribute("fetchpriority")).toBeNull();
+  });
+
+  it("handles interactive HH:MM:SS input for 10K standards", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root.render(wrap(<RunningStandards distanceId="10k" />));
+      });
+
+      const timeInput = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-time"]',
+      )!;
+      expect(timeInput.value).toBe("50:00");
+
+      await act(async () => {
+        setInputValue(timeInput, "1:05:16");
+      });
+
+      expect(
+        container.querySelector('[data-testid="tier-summary"]')?.textContent,
+      ).toBe("Beginner → Novice");
+      expect(
+        container.querySelector('[data-testid="average-pace"]')?.textContent,
+      ).toBe("6:32/km");
+      expect(
+        container.querySelector('[data-testid="average-pace-secondary"]')
+          ?.textContent,
+      ).toBe("10:30/mi");
+
+      const predictorLink = [...container.querySelectorAll("#result a")].find(
+        (el) => el.getAttribute("href")?.startsWith("/race-time-predictor"),
+      );
+      expect(predictorLink?.getAttribute("href")).toBe(
+        "/race-time-predictor?mode=race&race=10k&unit=km&h=1&m=5&s=16",
+      );
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
 });

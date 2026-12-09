@@ -416,6 +416,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
   },
   {
+    title: "Average 10K Time by Age & Gender (Good 10K Run Standards)",
+    path: "/running-times/10k",
+    description:
+      "Learn how long a 10K is in miles (6.21 miles / 10,000 meters) and check 10K running time standards by age (15–70+) and gender across Beginner to Elite levels, with average pace, age-graded score, equivalent Daniels VDOT, Sub-60 to Sub-40 benchmarks, and Riegel 5K/half/marathon predictions.",
+  },
+  {
     title: "Running Pace Calculator",
     path: "/running-pace-calculator",
     description:

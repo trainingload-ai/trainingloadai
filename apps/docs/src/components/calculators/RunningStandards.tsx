@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -60,8 +67,10 @@ function riegelLabelKey(
 
 export function RunningStandards({
   distanceId,
+  betweenCalculatorAndTables,
 }: {
   distanceId: RunningStandardsDistanceId;
+  betweenCalculatorAndTables?: ReactNode;
 }) {
   const tCommon = useTranslations("runningStandards.common");
   const tDistance = useTranslations(`runningStandards.distances.${distanceId}`);
@@ -350,6 +359,36 @@ export function RunningStandards({
               <div className={styles.metricsRow}>
                 <div className={styles.metricBox}>
                   <span className={styles.metricLabel}>
+                    {tCommon("paceLabel")}
+                  </span>
+                  <span
+                    className={styles.metricValue}
+                    data-testid="average-pace"
+                  >
+                    {config.defaultPaceUnit === "km"
+                      ? tCommon("pacePerKm", {
+                          pace: formatDurationClock(evaluation.paceSecPerKm),
+                        })
+                      : tCommon("pacePerMi", {
+                          pace: formatDurationClock(evaluation.paceSecPerMile),
+                        })}
+                  </span>
+                  <span
+                    className={styles.metricMeta}
+                    data-testid="average-pace-secondary"
+                  >
+                    {config.defaultPaceUnit === "km"
+                      ? tCommon("pacePerMi", {
+                          pace: formatDurationClock(evaluation.paceSecPerMile),
+                        })
+                      : tCommon("pacePerKm", {
+                          pace: formatDurationClock(evaluation.paceSecPerKm),
+                        })}
+                  </span>
+                </div>
+
+                <div className={styles.metricBox}>
+                  <span className={styles.metricLabel}>
                     {tCommon("ageGradedLabel")}
                   </span>
                   <span
@@ -452,6 +491,26 @@ export function RunningStandards({
                   {tCommon("ctaPredictor")}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </TrackedLink>
+                {evaluation.paceChartHref ? (
+                  <TrackedLink
+                    href={evaluation.paceChartHref}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "default",
+                    })}
+                    data-slot="button"
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      tool_id: toolId,
+                      href: evaluation.paceChartHref,
+                      location: "running_standards_result",
+                      label: tDistance("calculator.ctaPaceChart"),
+                    }}
+                  >
+                    {tDistance("calculator.ctaPaceChart")}
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </TrackedLink>
+                ) : null}
               </div>
             </>
           ) : (
@@ -459,6 +518,8 @@ export function RunningStandards({
           )}
         </div>
       </section>
+
+      {betweenCalculatorAndTables}
 
       <section id="standards-tables" className={styles.section}>
         <h2 className={styles.sectionTitle}>

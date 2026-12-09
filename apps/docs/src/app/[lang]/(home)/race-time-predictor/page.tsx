@@ -169,7 +169,15 @@ export default async function RaceTimePredictorPage({
     }),
   ]);
 
-  const relatedLinks = [
+  const tRunningStandards =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        })
+      : null;
+
+  const relatedLinks: Array<readonly [string, string]> = [
     [`${prefix}/vdot-calculator`, tCommon("vdotCalculatorAction")],
     [
       `${prefix}/running-pace-calculator`,
@@ -178,7 +186,12 @@ export default async function RaceTimePredictorPage({
     [`${prefix}/10k-training-plan`, tPage("links.tenK")],
     [`${prefix}/half-marathon-training-plan`, tPage("links.half")],
     [`${prefix}/marathon-training-plan`, tPage("links.marathon")],
-  ] as const;
+    ...(tRunningStandards
+      ? ([
+          ["/running-times/10k", tRunningStandards("reciprocal10kLabel")],
+        ] as const)
+      : []),
+  ];
 
   return (
     <div className={styles.page}>
