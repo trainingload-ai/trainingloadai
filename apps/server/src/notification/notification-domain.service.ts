@@ -201,17 +201,6 @@ export class NotificationDomainService {
       cancelledAt: null,
       AND: [
         {
-          OR: [
-            { dedupeKey: null },
-            {
-              NOT: {
-                kind: 'REVIEW_DIGEST',
-                dedupeKey: { startsWith: 'rolling:', endsWith: ':blocked' },
-              },
-            },
-          ],
-        },
-        {
           NOT: {
             kind: 'REVIEW_DIGEST',
             digest: {
@@ -268,11 +257,7 @@ export class NotificationDomainService {
       }),
     ]);
     return {
-      items: items.map(({ dedupeKey, ...item }) =>
-        item.kind === 'REVIEW_DIGEST' && dedupeKey?.startsWith('rolling:')
-          ? { ...item, kind: 'ROLLING_PLAN_UPDATE' as const }
-          : item,
-      ),
+      items: items.map(({ dedupeKey: _dedupeKey, ...item }) => item),
       total,
       unreadCount,
       offset,

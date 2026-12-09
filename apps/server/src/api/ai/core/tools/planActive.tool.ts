@@ -24,7 +24,7 @@ export const planActiveTool: AiToolDef<Input, PlanSnapshotToolOutput> =
     name: 'plan.active',
     aliases: ['active_plan', 'current_plan'],
     description:
-      'Current **ACTIVE** plan only (latest activated). Today/tomorrow/current-week snapshot. **Do not use when the user or seed names a specific plan id** — use plan.by_id instead.',
+      'The athlete’s single permanently active training plan. Returns today/tomorrow/current-week snapshot (and optionally all workouts). Automatically initializes the primary plan if it does not exist yet.',
     cost: 'low',
     searchHint: 'active plan today tomorrow week workouts',
     isEnabled: async (ctx) => hasSignedInUser(ctx),
@@ -80,12 +80,22 @@ export const planActiveTool: AiToolDef<Input, PlanSnapshotToolOutput> =
         : today.startOf('day');
       const tomorrow = anchor.add(1, 'day');
 
-      const plan = await ctx.planQuery.findCoachPlanSnapshot({
+      let plan = await ctx.planQuery.findCoachPlanSnapshot({
         asOf: anchor.format('YYYY-MM-DD'),
         userId: userId!,
         status: 'ACTIVE',
         orderBy: { activatedAt: 'desc' },
       });
+
+      if (!plan && ctx.planService?.getOrCreatePrimaryPlan) {
+        await ctx.planService.getOrCreatePrimaryPlan(userId!);
+        plan = await ctx.planQuery.findCoachPlanSnapshot({
+          asOf: anchor.format('YYYY-MM-DD'),
+          userId: userId!,
+          status: 'ACTIVE',
+          orderBy: { activatedAt: 'desc' },
+        });
+      }
 
       if (!plan) {
         return emptyPlanSnapshotOutput(anchor, tomorrow);

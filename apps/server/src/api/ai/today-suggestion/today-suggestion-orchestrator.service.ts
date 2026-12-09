@@ -376,49 +376,22 @@ export class TodaySuggestionOrchestratorService {
         }
         draft = run.draft;
         lease.failure = undefined;
-        if (draft.preferredIntent === 'CREATE_TODAY_WORKOUT') {
-          const workoutController = new AbortController();
-          const workoutTimeout = setTimeout(
-            () => workoutController.abort('timeout'),
-            60_000,
-          );
-          try {
-            const generated = await this.workoutGenerator.generate({
-              projection,
-              draft,
-              signal: workoutController.signal,
-              allowWithoutConsent: args.allowWithoutConsent,
-            });
-            if (
-              draft.trainingBasis?.kind === 'ADDITIONAL' &&
-              !isTodaySuggestionWorkout(generated.workout)
-            )
-              throw new Error(
-                'TODAY_SUGGESTION_OUTPUT_REJECTED_ADDITIONAL_WORKOUT',
-              );
-            draft = { ...draft, generatedWorkout: generated.workout };
-            workoutRunId = generated.runId;
-          } catch (error) {
-            if (draft.trainingBasis?.kind === 'ADDITIONAL')
-              throw Object.assign(
-                new Error(
-                  'TODAY_SUGGESTION_OUTPUT_REJECTED_ADDITIONAL_WORKOUT',
-                ),
-                { cause: error },
-              );
-            this.logger.warn(
-              `[AI][today-suggestion-workout] unavailable userId=${args.userId} date=${projection.date} reason=${this.errorMessage(error)}`,
-            );
-            draft = {
-              ...draft,
-              preferredIntent: null,
-              secondaryIntents: draft.secondaryIntents.filter(
-                (intent) => intent !== 'CREATE_TODAY_WORKOUT',
-              ),
-            };
-          } finally {
-            clearTimeout(workoutTimeout);
-          }
+        // Today suggestion is strictly status analysis & guidance; never auto-generate standalone workouts.
+        if (
+          draft.preferredIntent === 'CREATE_TODAY_WORKOUT' ||
+          draft.secondaryIntents.includes('CREATE_TODAY_WORKOUT')
+        ) {
+          draft = {
+            ...draft,
+            preferredIntent:
+              draft.preferredIntent === 'CREATE_TODAY_WORKOUT'
+                ? 'ASK_COACH'
+                : draft.preferredIntent,
+            secondaryIntents: draft.secondaryIntents.filter(
+              (intent) => intent !== 'CREATE_TODAY_WORKOUT',
+            ),
+            generatedWorkout: undefined,
+          };
         }
         provider = run.provider;
         model = run.model;

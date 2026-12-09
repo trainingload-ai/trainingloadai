@@ -123,6 +123,7 @@ export function previewToolInputForLog(
   maxChars: number,
 ): string {
   return providerToolName === 'ask_user_question' ||
+    providerToolName === 'plan_pending_addition_undo' ||
     isAuditedPlanTool(providerToolName)
     ? '[omitted]'
     : safeJsonPreview(input, maxChars);
@@ -463,7 +464,7 @@ async function executeCoachTool(args: {
   if (permission.ok === false) {
     if (shouldLogToolDebug()) {
       logger.warn(
-        `[AI][教练][tool-debug] permission_failed name=${providerToolName} code=${permission.code ?? 'none'} message=${permission.message} argsPreview=${safeJsonPreview(input, 1600)}`,
+        `[AI][教练][tool-debug] permission_failed name=${providerToolName} code=${permission.code ?? 'none'} message=${permission.message} argsPreview=${previewToolInputForLog(providerToolName, input, 1600)}`,
       );
     }
     logger.warn(
@@ -558,7 +559,7 @@ async function executeCoachTool(args: {
     const msg = err instanceof Error ? err.message : String(err);
     if (shouldLogToolDebug()) {
       logger.warn(
-        `[AI][教练][tool-debug] execute_failed name=${providerToolName} message=${msg} argsPreview=${safeJsonPreview(input, 1600)}`,
+        `[AI][教练][tool-debug] execute_failed name=${providerToolName} message=${msg} argsPreview=${previewToolInputForLog(providerToolName, input, 1600)}`,
       );
     }
     logger.warn(`[AI][教练][工具] 失败 name=${providerToolName} ${msg}`);

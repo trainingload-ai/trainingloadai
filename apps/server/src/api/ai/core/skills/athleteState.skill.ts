@@ -18,7 +18,6 @@ export const ATHLETE_STATE_TOOLS = [
   'metric.current',
   'metric.history',
   'profile.current',
-  'memory.search',
   'plan.active',
   'plan.execution_context',
   'competition.impact.resolve',
@@ -35,7 +34,7 @@ export const athleteStateSkill: CoachSkillDef = {
   suggestedTools: [...ATHLETE_STATE_TOOLS],
   prompt: [
     'Maintain an evidence-backed current athlete state in this conversation. Prior turns give continuity, not proof that old facts remain current. Do not modify plans or produce a plan-adjustment outcome.',
-    'Evidence acquisition: Inspect training.data_coverage before concluding; coverage establishes availability, not tolerance or recovery. For a known state, read actual relevant facts beyond coverage/configuration—use health.summary for selected daily recovery facts (not a computed baseline) and read plan, competition, metrics or memory in this same loop when material. Stop reading once extra facts would not materially change the judgment.',
+    'Evidence acquisition: Inspect training.data_coverage before concluding; coverage establishes availability, not tolerance or recovery. For a known state, read actual relevant facts beyond coverage/configuration—use health.summary for selected daily recovery facts (not a computed baseline) and read plan, competition, metrics in this same loop; the current athlete.md is already supplied when material. Stop reading once extra facts would not materially change the judgment.',
     'Evidence rigor: Never diagnose disease or injury. Never use one metric alone to claim overtraining, nor claim strain or recovery failure from modeled load alone. Keep recorded facts, modeled load and coaching judgment distinct (preserve date, sport, source, comparability and uncertainty; webhook timestamp is not observation time; estimated FTP is not formal FTP; rMSSD and SDNN differ). Resolve conflicts by freshness, adoption and comparability—repeated summaries of one session are not independent corroboration; if no current adopted version is clear, use UNKNOWN rather than choosing by repetition or severity.',
     'Optional data & passive default: Sleep, HRV and resting HR are optional enrichment; their absence alone is neither abnormal nor grounds for UNKNOWN, reduced training, device requests or questions. Default to completing the assessment with explicit limitations (or UNKNOWN / WAITING_FOR_SYNC when appropriate; WAITING_FOR_SYNC requires evidence of an actual outstanding sync). Uncertainty is not severity—never elevate state because clarification is unavailable or declined.',
     'Questions (rare): Call ask_user_question only when a concrete current concern cannot be responsibly assessed without a specific athlete fact that would materially change the judgment and tools/limitations cannot resolve it. Ask at most one focused question (end the turn without submitting a final assessment until answered); reuse an existing unanswered question on the same concern, and never repeat a declined question.',

@@ -4,13 +4,15 @@ import type { AiToolContext } from './tool.types';
 type DeliveryStep = {
   toolResults?: Array<{ toolName?: string; output?: unknown }>;
 };
-const draftKinds: Record<string, string> = {
+const deliveryKinds: Record<string, string> = {
   present_coach_plan_draft: 'coach_plan_draft',
   present_plan_workout_adjustment_draft: 'plan_workout_adjustment_draft',
   coach_decision_draft: 'coach_decision_draft',
+  coach_decision_apply: 'coach_decision_apply',
+  plan_pending_addition_undo: 'pending_course_addition_undone',
 };
 
-export function isCoachDraftDelivery(result: {
+export function requiresCoachExplanation(result: {
   toolName?: string;
   output?: unknown;
 }): boolean {
@@ -20,19 +22,40 @@ export function isCoachDraftDelivery(result: {
     const draft = result.output as {
       stage?: string;
       requestedAction?: string;
+      error?: unknown;
     } | null;
     return (
-      draft?.requestedAction !== 'READ' &&
-      ['READY', 'NEEDS_ATTENTION', 'APPLIED'].includes(draft?.stage ?? '')
+      !draft?.error && draft?.requestedAction !== 'READ' &&
+      (draft?.requestedAction === 'UNDO' ||
+        ['EDITING', 'ARRANGING', 'CHECKING', 'READY', 'NEEDS_ATTENTION', 'APPLIED'].includes(draft?.stage ?? ''))
     );
   }
-  const kind = draftKinds[result.toolName ?? ''];
+  // Historical draft deliveries still need an athlete-facing explanation.
+  if (result.toolName === 'present_independent_workout_draft') {
+    const output = result.output as { draftId?: unknown; error?: unknown } | null;
+    return typeof output?.draftId === 'string' && Boolean(output.draftId) && !output.error;
+  }
+  const kind = deliveryKinds[result.toolName ?? ''];
   const output = result.output as { kind?: unknown; error?: unknown } | null;
   return Boolean(kind && output?.kind === kind && !output.error);
 }
 
+function isUnfinishedCalendarResult(result: { toolName?: string; output?: unknown }): boolean {
+  const output = result.output as { stage?: string; requestedAction?: string } | null;
+  return ['plan_calendar_edit', 'plan.calendar_edit'].includes(result.toolName ?? '') &&
+    output?.requestedAction !== 'UNDO' &&
+    ['EDITING', 'ARRANGING', 'CHECKING'].includes(output?.stage ?? '');
+}
+
 export function needsCoachDeliverySummary(steps: DeliveryStep[]): boolean {
-  return steps.at(-1)?.toolResults?.some(isCoachDraftDelivery) ?? false;
+  return steps.at(-1)?.toolResults?.some((result) =>
+    requiresCoachExplanation(result) && !isUnfinishedCalendarResult(result)) ?? false;
+}
+
+/** Continue editing normally; reserve a truthful progress reply at the budget limit. */
+export function needsCalendarProgressReply(steps: DeliveryStep[]): boolean {
+  return steps.at(-1)?.toolResults?.some((result) =>
+    requiresCoachExplanation(result) && isUnfinishedCalendarResult(result)) ?? false;
 }
 
 export function needsPlanConflictReply(steps: DeliveryStep[]): boolean {
@@ -79,6 +102,7 @@ export function coachStepBudgetReached(
     !(
       steps.length === maxSteps &&
       (needsCoachDeliverySummary(steps) ||
+        needsCalendarProgressReply(steps) ||
         needsPlanConflictReply(steps) ||
         needsPlanGenerationFailureReply(steps))
     )
@@ -107,9 +131,15 @@ export function describeDeliveredCalendarDraft(
   ctx: Pick<AiToolContext, 'i18n' | 'lang'>,
   draft: import('@shared/plan-calendar-draft').CalendarWorkingDraft,
 ): string {
-  if (!['READY', 'NEEDS_ATTENTION', 'APPLIED'].includes(draft.stage)) return '';
+  const undone = (draft as { requestedAction?: string }).requestedAction === 'UNDO';
+  const inProgress = ['EDITING', 'ARRANGING', 'CHECKING'].includes(draft.stage);
+  if (!undone && !inProgress && !['READY', 'NEEDS_ATTENTION', 'APPLIED'].includes(draft.stage)) return '';
   return ctx.i18n.t(
-    draft.stage === 'APPLIED'
+    undone
+      ? 'common.coachRuntime.calendarEditUndoFallback'
+      : inProgress
+        ? 'common.coachRuntime.calendarEditInProgressFallback'
+        : draft.stage === 'APPLIED'
       ? 'common.coachRuntime.calendarEditAppliedFallback'
       : draft.stage === 'READY'
         ? 'common.coachRuntime.calendarEditReadyFallback'
@@ -118,11 +148,25 @@ export function describeDeliveredCalendarDraft(
   );
 }
 
+export function describeDeliveredPendingAdditionUndo(
+  ctx: Pick<AiToolContext, 'i18n' | 'lang'>,
+  output: unknown,
+): string {
+  const result = output as { kind?: string; state?: string } | null;
+  return result?.kind === 'pending_course_addition_undone' && result.state === 'DISCARDED'
+    ? ctx.i18n.t('common.coachRuntime.pendingCourseAdditionUndoneFallback', { lang: ctx.lang })
+    : '';
+}
+
 export const COACH_DELIVERY_SUMMARY_INSTRUCTION = `
-Final delivery phase: the draft has already been rendered to the user. Do not call any tools, create another artifact, or save/apply anything.
-Write a concise coaching explanation in the user's language after the card. Ground it exclusively in the confirmed brief, evidence already returned, and the actual successful tool output (including description, schedule and qualityReport).
+Final delivery phase: the successful course change or proposal is already available to the user in the calendar or confirmation surface. Do not call any tools, create another artifact, or save/apply anything.
+Always write a concise coaching explanation in the user's language after the tool result, even when the confirmation card is rendered separately from the conversation. Ground it exclusively in the confirmed brief, evidence already returned, and the actual successful tool output (including description, schedule and qualityReport).
+For course additions, deletions, edits or moves (single or batch), briefly say what actually changed, why it answers the latest request, the material effect on training/recovery/calendar constraints, and what remains to confirm. A tool log or card alone is not a reply. Do not repeat full prescriptions or expose internal reasoning.
 Explain why this specific structure fits the athlete's goal and current context, the key frequency/intensity/progression/recovery choices actually present, and any material uncertainty or quality warning. Do not invent evidence, medical claims, guaranteed outcomes, or design choices absent from the draft. Do not restate the whole calendar or expose internal reasoning/tool diagnostics.
-For a calendar working draft, say that changes are retained in the draft and the published schedule is unchanged until the athlete confirms in conversation or with the calendar button. For an APPLIED calendar result, state that the changes are already applied; do not describe it as pending or ask for another click. If its stage is NEEDS_ATTENTION, explain the specific issues and affected weeks/courses; do not call it ready or waiting for confirmation. For other plan proposals, clearly say it is a draft/proposal, not saved, activated or applied. For a READY calendar draft, ask the athlete to confirm in this conversation or with the calendar button; for APPLIED, acknowledge completion without another action. For other proposals, end with the matching Save/Apply control or what the athlete can revise. Use a few short paragraphs or bullets, not a generic 'done' acknowledgement. A plan card's description does not replace this final response.
+For an EDITING, ARRANGING or CHECKING result, explain that progress is retained but assessment is incomplete. Never say it is ready or applied, and do not request confirmation yet.
+For a pending_course_addition_undone result, say that the selected never-published addition was cancelled. Do not call it a deletion from the published schedule, a ready proposal or a future reschedule.
+For an UNDO result, explain that only selected pending changes were removed; the published schedule is unchanged, and remaining edits are still pending. Never call an empty/discarded draft ready for confirmation.
+For a calendar working draft, say that changes are retained in the draft and the published schedule is unchanged until the athlete confirms in conversation or with the confirmation control. For an APPLIED calendar result, state that the changes are already applied; do not describe it as pending or ask for another click. If its stage is NEEDS_ATTENTION, explain the specific issues and affected dates/courses; do not call it ready or waiting for confirmation. For a decision application result, explain the actual receipt or conflict; never describe a successful application as pending or ask for approval again. For other proposals, clearly distinguish the proposed change from application. For READY ask for confirmation; for APPLIED acknowledge completion without another action. Pending course details belong in the calendar inspector, not in long prose or duplicate charts. Use a few short paragraphs or bullets, not a generic 'done' acknowledgement. A card's description does not replace this final response.
 `;
 
 export const COACH_PLAN_CONFLICT_REPLY_INSTRUCTION = `

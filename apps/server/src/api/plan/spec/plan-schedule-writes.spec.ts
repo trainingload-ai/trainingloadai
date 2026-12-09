@@ -157,6 +157,83 @@ function setup(
 }
 
 describe('plan calendar write boundaries', () => {
+  it('includes actual activity loads when reading historical planned and independent sessions', async () => {
+    const s = setup('ACTIVE', false);
+    const linkedWorkout = {
+      ...s.rows()[0],
+      status: 'DONE',
+      scheduledDate: new Date('2026-10-12T00:00:00Z'),
+      links: [{
+        id: 'primary',
+        activityId: 42,
+        role: 'PRIMARY',
+        unlinkedAt: null,
+        activity: { hashId: 'activity-42', activityName: 'Strength session' },
+      }],
+    };
+    const independent = {
+      ...linkedWorkout,
+      id: 'independent',
+      planId: null,
+      plan: null,
+      links: [{ ...linkedWorkout.links[0], activityId: 43 }],
+    };
+    const requests: number[][] = [];
+    Object.assign(s.service, {
+      workouts: {
+        findMany: async ({ where }: any) => where.planId === null
+          ? [independent]
+          : [{ ...linkedWorkout, plan: s.plan() }],
+      },
+      loadReadout: {
+        batchGetActualLoad: async (ids: number[]) => {
+          requests.push(ids);
+          return new Map([
+            [42, { actualLoad: 68, actualLoadSource: 'SESSION_RPE' }],
+            [43, { actualLoad: 34, actualLoadSource: 'SESSION_RPE' }],
+          ]);
+        },
+      },
+    });
+    const result = await s.service.listScheduledWorkouts('u', '2026-10-12', '2026-10-18');
+    expect(result.inPlan[0].links[0]).toMatchObject({
+      actualLoad: 68, actualLoadSource: 'SESSION_RPE',
+    });
+    expect(result.independent[0].links[0]).toMatchObject({
+      actualLoad: 34, actualLoadSource: 'SESSION_RPE',
+    });
+    expect(requests).toEqual([[42, 43]]);
+  });
+
+  it.each([undefined, 1])(
+    'moves a workout into an occupied day using an available session (preferred %s)',
+    async (sessionIndex) => {
+      const s = setup('ACTIVE', false);
+      s.rows().push({
+        ...s.rows()[0],
+        id: 'target',
+        dayOffset: 6,
+        scheduledDate: new Date('2099-11-28T00:00:00Z'),
+      });
+      const result = await s.service.updateWorkout('u', 'p', 'a', {
+        ...dto(7),
+        sessionIndex,
+      });
+      expect(result.workout).toMatchObject({ dayOffset: 6, sessionIndex: 2 });
+      expect(s.rows().find((row) => row.id === 'target')).toMatchObject({
+        dayOffset: 6,
+        sessionIndex: 1,
+      });
+    },
+  );
+
+  it('preserves the session when editing without changing the workout date', async () => {
+    const s = setup('ACTIVE', false);
+    s.rows()[0].sessionIndex = 2;
+    const result = await s.service.updateWorkout('u', 'p', 'a', dto(4));
+    expect(result.workout.sessionIndex).toBe(2);
+  });
+
   it('requires a fresh coach preview for legacy direct DRAFT activation', async () => {
     const s = setup('DRAFT', false, null);
     await expect(

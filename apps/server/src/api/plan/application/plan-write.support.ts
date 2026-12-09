@@ -1,3 +1,4 @@
+import { calendarWorkoutPreview } from './calendar-workout-preview';
 import { planScheduleInvalid } from './plan-schedule-error';
 import { createHash } from 'node:crypto';
 import { generationCoverage } from '@shared/rolling-plan';
@@ -445,37 +446,6 @@ export class PlanWriteSupport {
   }): Prisma.PlanInclude {
     // 计划详情默认加载顶层步骤、子步骤和未解绑活动链接，顺序保持可直接渲染。
     return {
-      automationPolicies: {
-        where: { revokedAt: null },
-        orderBy: { revision: 'desc' },
-        take: 1,
-      },
-      monthStrategies: {
-        where: {
-          appliedAt: { not: null },
-          supersededAt: null,
-          ...(window
-            ? {
-                monthStart: { lte: window.through },
-                monthEnd: { gte: window.from },
-              }
-            : {}),
-        },
-        orderBy: { monthStart: 'asc' },
-      },
-      weekGenerations: {
-        where: {
-          appliedAt: { not: null },
-          supersededAt: null,
-          ...(window
-            ? {
-                generatedFrom: { lte: window.through },
-                generatedThrough: { gte: window.from },
-              }
-            : {}),
-        },
-        orderBy: { weekStart: 'asc' },
-      },
       workouts: {
         ...(window
           ? {
@@ -632,14 +602,20 @@ export class PlanWriteSupport {
       const plan = row.plan;
       if (!date || !plan) return false;
       if (plan.status === 'SCHEDULED') {
-        if ((plan as { activationBlockedAt?: Date | null }).activationBlockedAt) {
+        if (
+          (plan as { activationBlockedAt?: Date | null }).activationBlockedAt
+        ) {
           return false;
         }
         const starts = plan.startDate?.toISOString().slice(0, 10);
         return Boolean(starts && date >= starts);
       }
       const successor = plan.supersededBy as
-        | { status?: string; startDate?: Date | null; activationBlockedAt?: Date | null }
+        | {
+            status?: string;
+            startDate?: Date | null;
+            activationBlockedAt?: Date | null;
+          }
         | null
         | undefined;
       const cutoff =
@@ -656,6 +632,9 @@ export class PlanWriteSupport {
         ? this.workoutTargetResolver.resolveWorkouts(userId, independentRows)
         : independentRows,
     ]);
+    await this.attachActualLoadToWorkouts({
+      workouts: [...resolvedInPlanRows, ...resolvedIndependentRows],
+    });
 
     return {
       inPlan: resolvedInPlanRows.map((row) => {
@@ -809,12 +788,14 @@ export class PlanWriteSupport {
         : workout.scheduledDate < today
           ? 'EXPIRED'
           : 'READY';
+    const definition = this.workoutDefinitionService.resolve(workout.definition);
     return {
       id: draft.id,
       revision: draft.revision,
       workoutId: draft.workoutId,
       workout,
       state,
+      calendarWorkout: { ...calendarWorkoutPreview(`independent-draft:${draft.id}`, workout, definition, null, draft.revision), calendarTodayYmd: today },
     };
   }
 
@@ -862,11 +843,25 @@ export class PlanWriteSupport {
       await this.independentWorkoutToday(userId),
     );
   }
+  async listIndependentWorkoutDrafts(userId: string) {
+    const today = await this.independentWorkoutToday(userId);
+    const drafts = await this.prisma.independentWorkoutDraft.findMany({
+      where: { userId, workoutId: null, discardedAt: null },
+      orderBy: { id: 'asc' },
+    });
+    return drafts
+      .map((draft) => this.independentWorkoutDraftView(draft, today))
+      .filter((draft) => draft.state === 'READY');
+  }
 
   async transitionIndependentWorkoutDraft(
     userId: string,
     id: string,
     input: TransitionIndependentWorkoutDraftDto,
+    validateCalendarContext?: (
+      draft: ReturnType<PlanWriteSupport['independentWorkoutDraftView']>,
+      tx: import('../persistence/plan-db').PlanDb,
+    ) => Promise<void>,
   ) {
     const result = await this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
@@ -904,6 +899,7 @@ export class PlanWriteSupport {
           today,
         ) as Prisma.InputJsonValue;
       } else if (input.action === 'CONFIRM') {
+        await validateCalendarContext?.(view, tx);
         const { workout } = await this.createIndependentWorkoutInTransaction(
           userId,
           view.workout,
@@ -930,7 +926,7 @@ export class PlanWriteSupport {
     return result.view;
   }
 
-  /** Capability-owned transactional entry used by audited Coach actions. */
+  /** Historical creation endpoints now append to the same current plan. */
   async createIndependentWorkoutInTransaction(
     userId: string,
     dto: CreateScheduledWorkoutDto,
@@ -942,11 +938,11 @@ export class PlanWriteSupport {
     this.assertWorkoutDefinitionPresent(dto);
     const definition = this.resolveWorkoutDefinitionInput(dto);
     const scheduledDate = scheduledDateFromCalendar(dto.scheduledDate);
-    const sessionIndex = await this.nextIndependentSessionIndex(
-      tx,
-      userId,
-      scheduledDate,
-    );
+    const primary = await this.ensurePrimaryPlanRow(userId, tx);
+    const plan = await this.assertPlanOwnership(userId, primary.id, tx);
+    await this.assertNewWorkoutMutable(userId, plan, scheduledDate, tx);
+    const dayOffset = this.dayOffsetFromScheduledDate(primary.startDate!, scheduledDate);
+    const sessionIndex = await this.nextPlanSessionIndex(tx, primary.id, dayOffset);
     const sportType = normalizeSportFamily(
       dto.sportType,
       dto.sportDefinitionCode,
@@ -968,8 +964,8 @@ export class PlanWriteSupport {
       {
         data: {
           userId,
-          planId: null,
-          dayOffset: 0,
+          planId: primary.id,
+          dayOffset,
           sessionIndex,
           scheduledDate,
           sportType,
@@ -1125,7 +1121,13 @@ export class PlanWriteSupport {
       const workout = await this.workouts.findUnique(
         {
           where: { id: workoutId },
-          select: { id: true, userId: true, planId: true, status: true },
+          select: {
+            id: true,
+            userId: true,
+            planId: true,
+            status: true,
+            scheduledDate: true,
+          },
         },
         tx,
       );
@@ -1142,6 +1144,14 @@ export class PlanWriteSupport {
         });
       }
       await this.assertWorkoutHasNoActivityLink(workoutId, tx);
+      this.workoutMutability.assertMutable(
+        await this.workoutMutabilityInput(
+          userId,
+          { ...workout, links: [], plan: { status: 'ACTIVE' } },
+          tx,
+        ),
+        'DELETE',
+      );
       await this.markExternalMappings(tx, [workoutId], 'LOCAL_DELETED');
       await this.workouts.delete({ where: { id: workoutId } }, tx);
     });
@@ -1196,9 +1206,6 @@ export class PlanWriteSupport {
           data: {
             userId,
             planId,
-            automationProtected:
-              plan.planningMode === 'ROLLING' &&
-              meta?.action !== 'automation_apply_plan_schedule',
             dayOffset,
             sessionIndex,
             scheduledDate,
@@ -1337,10 +1344,6 @@ export class PlanWriteSupport {
           where: { id: workoutId },
           data: {
             planId,
-            ...(plan.planningMode === 'ROLLING' &&
-            meta?.action !== 'automation_apply_plan_schedule'
-              ? { automationProtected: true }
-              : {}),
             dayOffset,
             sessionIndex,
             revision: { increment: 1 },
@@ -2523,17 +2526,6 @@ export class PlanWriteSupport {
   async listPlans(userId: string) {
     const plans = await this.plans.findMany({
       where: { userId },
-      include: {
-        weekGenerations: {
-          where: {
-            appliedAt: { not: null },
-            supersededAt: null,
-            generatedFrom: { lte: this.addDays(new Date(), 84) },
-            generatedThrough: { gte: this.addDays(new Date(), -28) },
-          },
-          orderBy: { weekStart: 'asc' },
-        },
-      },
       orderBy: [{ status: 'asc' }, { updatedAt: 'desc' }],
     });
 
@@ -2609,11 +2601,7 @@ export class PlanWriteSupport {
         generationCoverage: generationCoverage(
           normalizePlanDate(this.addDays(new Date(), -28)),
           normalizePlanDate(this.addDays(new Date(), 84)),
-          plan.weekGenerations.map((g) => ({
-            from: normalizePlanDate(g.generatedFrom)!,
-            through: normalizePlanDate(g.generatedThrough)!,
-            weekStart: normalizePlanDate(g.weekStart)!,
-          })),
+          [],
         ),
         ...(plan.planningMode === 'ROLLING' && plan.status !== 'DRAFT'
           ? {
@@ -2646,12 +2634,228 @@ export class PlanWriteSupport {
     };
   }
 
+  private async ensurePrimaryPlanRow(userId: string, tx?: Tx) {
+    const run = async (db: Tx) => {
+      const existing = await this.plans.findFirst({ where: { userId } }, db);
+      if (existing) {
+        if (!existing.startDate || existing.status !== 'ACTIVE') {
+          const anchor =
+            existing.startDate ??
+            new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+          const updated = await this.plans.update(
+            {
+              where: { id: existing.id },
+              data: {
+                status: 'ACTIVE',
+                planningMode: 'ROLLING',
+                periodWeeks: null,
+                endDate: null,
+                startDate: anchor,
+                activatedAt: existing.activatedAt ?? new Date(),
+              },
+            },
+            db,
+          );
+          await this.coachContext.ensureContext({
+            tx: db,
+            userId,
+            planId: updated.id,
+            status: 'ACTIVE',
+            startDate: anchor,
+            endDate: null,
+          });
+          return updated;
+        }
+        return existing;
+      }
+
+      await acquireHashtextAdvisoryXactLock(db, userId);
+      const rechecked = await this.plans.findFirst({ where: { userId } }, db);
+      if (rechecked) return rechecked;
+
+      const today = new Date(
+        new Date().toISOString().slice(0, 10) + 'T00:00:00Z',
+      );
+      const created = await this.plans.create(
+        {
+          data: {
+            userId,
+            title: 'Training Plan',
+            sourceType: 'AI',
+            status: 'ACTIVE',
+            planningMode: 'ROLLING',
+            periodWeeks: null,
+            startDate: today,
+            endDate: null,
+            activatedAt: new Date(),
+          },
+        },
+        db,
+      );
+      await this.coachContext.ensureContext({
+        tx: db,
+        userId,
+        planId: created.id,
+        status: 'ACTIVE',
+        startDate: today,
+        endDate: null,
+      });
+      return created;
+    };
+
+    if (tx) return run(tx);
+    return this.prisma.$transaction(run, { timeout: 60_000 });
+  }
+
+  async getOrCreatePrimaryPlan(userId: string, options?: { tx?: Tx }) {
+    const row = await this.ensurePrimaryPlanRow(userId, options?.tx);
+    return this.getPlanDetail(userId, row.id, options?.tx);
+  }
+
   async getActivePlan(userId: string) {
-    const plan = await this.plans.findFirst({
-      where: { userId, status: 'ACTIVE' },
-      orderBy: { activatedAt: 'desc' },
-    });
-    return plan ? this.getPlanDetail(userId, plan.id) : { plan: null };
+    return this.getOrCreatePrimaryPlan(userId);
+  }
+
+  async appendWorkoutsToPrimaryPlan(
+    userId: string,
+    input: {
+      startDate?: string | Date | null;
+      workouts: Array<
+        PersistedWorkoutInput & { scheduledDate?: string | Date | null }
+      >;
+      source: 'template' | 'vdot_import' | 'ai' | 'manual';
+      title?: string | null;
+      goal?: string | null;
+      meta?: CoachEventMeta;
+    },
+    options?: { tx?: Tx },
+  ) {
+    const run = async (tx: Tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      const primary = await this.ensurePrimaryPlanRow(userId, tx);
+      const anchorDate =
+        primary.startDate ??
+        new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+      const importBaseDate =
+        (typeof input.startDate === 'string'
+          ? this.parseDate(input.startDate)
+          : input.startDate) ??
+        new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+
+      const overlappedSet = new Set<string>();
+      const createdIds: string[] = [];
+      const existingOccupiedByOffset = new Map<number, boolean>();
+
+      for (const workout of input.workouts) {
+        const explicitDate =
+          typeof workout.scheduledDate === 'string'
+            ? this.parseDate(workout.scheduledDate)
+            : workout.scheduledDate;
+        const targetDate =
+          explicitDate ??
+          this.addDays(
+            importBaseDate,
+            this.toDayOffset(workout.weekIndex, workout.dayIndex),
+          );
+        const dayOffset = Math.round(
+          (targetDate.getTime() - anchorDate.getTime()) / 86_400_000,
+        );
+
+        if (!existingOccupiedByOffset.has(dayOffset)) {
+          const existingCount = await this.workouts.count(
+            {
+              where: {
+                planId: primary.id,
+                dayOffset,
+                status: 'PLANNED',
+              },
+            },
+            tx,
+          );
+          existingOccupiedByOffset.set(dayOffset, existingCount > 0);
+        }
+        if (existingOccupiedByOffset.get(dayOffset)) {
+          overlappedSet.add(targetDate.toISOString().slice(0, 10));
+        }
+
+        const sessionIndex = await this.nextSessionIndexOnDay(
+          tx,
+          primary.id,
+          dayOffset,
+        );
+        const definition = this.resolveWorkoutDefinitionInput(workout);
+        const created = await this.workouts.create(
+          {
+            data: {
+              ...this.buildWorkoutWriteData(workout, definition),
+              userId,
+              planId: primary.id,
+              dayOffset,
+              sessionIndex,
+              scheduledDate: targetDate,
+              status: 'PLANNED',
+            },
+          },
+          tx,
+        );
+        await this.replaceWorkoutDefinition(
+          tx,
+          created.id,
+          definition,
+          workout.plannedSessionRpe,
+        );
+        try {
+          await this.planLoadEstimator.applyForWorkout(created.id, { tx });
+        } catch (error) {
+          this.logger.warn(
+            `[appendWorkoutsToPrimaryPlan] estimate load failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+        createdIds.push(created.id);
+      }
+
+      if (createdIds.length > 0) {
+        await this.coachContext.appendEvent({
+          tx,
+          userId,
+          planId: primary.id,
+          type: 'ADAPTATION_APPLIED',
+          source: input.meta?.source ?? 'manual',
+          decisionId: input.meta?.decisionId ?? null,
+          branchId: input.meta?.branchId ?? null,
+          commitId: input.meta?.commitId ?? null,
+          payload: {
+            action: input.meta?.action ?? `plan_append_${input.source}`,
+            source: input.source,
+            title: input.title ?? null,
+            goal: input.goal ?? null,
+            addedCount: createdIds.length,
+            overlappedDates: [...overlappedSet].sort(),
+          },
+        });
+      }
+
+      const detail = await this.getPlanDetail(userId, primary.id, tx);
+      return {
+        plan: detail.plan,
+        addedCount: createdIds.length,
+        workoutIds: createdIds,
+        overlappedDates: [...overlappedSet].sort(),
+      };
+    };
+
+    const result = options?.tx
+      ? await run(options.tx)
+      : await this.prisma.$transaction(run, { timeout: 60_000 });
+    if (!options?.tx && result.workoutIds.length > 0) {
+      await this.emitWorkoutsChanged(
+        userId,
+        `plan_append_${input.source}`,
+        result.workoutIds,
+        result.plan.id,
+      );
+    }
+    return result;
   }
 
   private rollingReadWindow(plan: {
@@ -2659,7 +2863,8 @@ export class PlanWriteSupport {
     status: string;
     startDate?: Date | null;
   }) {
-    if (plan.planningMode !== 'ROLLING' || plan.status === 'DRAFT') return undefined;
+    if (plan.planningMode !== 'ROLLING' || plan.status === 'DRAFT')
+      return undefined;
     const today = new Date(
       new Date().toISOString().slice(0, 10) + 'T00:00:00Z',
     );
@@ -2675,7 +2880,23 @@ export class PlanWriteSupport {
     const scalar = await this.plans.findUnique({ where: { id: planId } }, db);
     if (!scalar || scalar.userId !== userId)
       throw new UnprocessableEntityException('Plan not found');
-    const window = this.rollingReadWindow(scalar);
+    let window = this.rollingReadWindow(scalar);
+    if (window) {
+      const latestWorkout = await this.workouts.findFirst(
+        {
+          where: { planId, scheduledDate: { not: null } },
+          orderBy: { scheduledDate: 'desc' },
+          select: { scheduledDate: true },
+        },
+        db,
+      );
+      if (
+        latestWorkout?.scheduledDate &&
+        latestWorkout.scheduledDate > window.through
+      ) {
+        window = { ...window, through: latestWorkout.scheduledDate };
+      }
+    }
     const plan = await this.plans.findUnique(
       {
         where: { id: planId },
@@ -2827,8 +3048,7 @@ export class PlanWriteSupport {
         validationRange,
       };
       const report = assessPlanSchedule(input);
-      if (!report.valid)
-        throw planScheduleInvalid(report.issues);
+      if (!report.valid) throw planScheduleInvalid(report.issues);
       await this.calendarValidation.assertCandidate(input, tx);
     } else
       await this.calendarValidation.assertStored(plan.userId, changedIds, tx);
@@ -2883,9 +3103,10 @@ export class PlanWriteSupport {
             );
       if (dto.generationMetadata?.planAssessment != null && !planAssessment)
         throw new UnprocessableEntityException('Invalid plan assessment');
-      const draftWeeks = dto.planningMode === 'ROLLING'
-        ? Math.max(1, ...dto.workouts.map(({ weekIndex }) => weekIndex))
-        : dto.periodWeeks;
+      const draftWeeks =
+        dto.planningMode === 'ROLLING'
+          ? Math.max(1, ...dto.workouts.map(({ weekIndex }) => weekIndex))
+          : dto.periodWeeks;
       if (scheduleConstraints && qualityContract?.startDate) {
         const projection = projectPlanCalendar({
           periodWeeks: draftWeeks,
@@ -2946,9 +3167,6 @@ export class PlanWriteSupport {
               planningMode: dto.planningMode ?? 'FIXED',
               periodWeeks:
                 dto.planningMode === 'ROLLING' ? null : dto.periodWeeks,
-              derivedFromShareId: options?.lineage?.derivedFromShareId,
-              derivedFromLineageId: options?.lineage?.derivedFromLineageId,
-              rootLineageId: options?.lineage?.rootLineageId,
             },
           },
           tx,
@@ -3056,45 +3274,6 @@ export class PlanWriteSupport {
         throw new UnprocessableEntityException(
           'Continuous plans have no fixed period',
         );
-      if (
-        existing.planningMode === 'ROLLING' &&
-        (dto.scheduleConstraints !== undefined || dto.goal !== undefined) &&
-        meta?.action !== 'automation_apply_plan_schedule'
-      )
-        await this.plans.fenceAutomationJobs(
-          planId,
-          'SETTINGS_CHANGED',
-          false,
-          tx,
-        );
-      if (
-        existing.planningMode === 'ROLLING' &&
-        (dto.scheduleConstraints !== undefined || dto.goal !== undefined) &&
-        meta?.action !== 'automation_apply_plan_schedule'
-      ) {
-        const policy = await tx.planAutomationPolicy.findFirst({
-          where: { planId, revokedAt: null },
-        });
-        if (policy) {
-          await tx.planAutomationPolicy.update({
-            where: { id: policy.id },
-            data: { revokedAt: new Date() },
-          });
-          await tx.planAutomationPolicy.create({
-            data: {
-              planId,
-              userId,
-              revision: policy.revision + 1,
-              settings: {
-                ...(policy.settings as object),
-                ...(dto.goal !== undefined ? { goal: dto.goal?.trim() } : {}),
-              },
-              confirmedDecisionId: policy.confirmedDecisionId,
-              effectiveFrom: policy.effectiveFrom,
-            },
-          });
-        }
-      }
       const nextPeriodWeeks = dto.periodWeeks ?? existing.periodWeeks;
       const nextStartDate = existing.startDate ?? null;
       if (
@@ -3259,10 +3438,6 @@ export class PlanWriteSupport {
                 where: { id: workout.id },
                 data: {
                   ...data,
-                  ...(existing.planningMode === 'ROLLING' &&
-                  meta?.action !== 'automation_apply_plan_schedule'
-                    ? { automationProtected: true }
-                    : {}),
                   revision: { increment: 1 },
                 },
               },
@@ -3297,10 +3472,6 @@ export class PlanWriteSupport {
                 userId,
                 planId,
                 ...data,
-                automationProtected:
-                  existing.planningMode === 'ROLLING' &&
-                  existing.status !== 'DRAFT' &&
-                  meta?.action !== 'automation_apply_plan_schedule',
               },
             },
             tx,
@@ -3540,7 +3711,8 @@ export class PlanWriteSupport {
         plan.status === 'PAUSED' ? plan.startDate : this.parseDate(startDate);
       if (plan.status === 'DRAFT' && !start) {
         const calendarTimeZone =
-          this.parseStoredScheduleConstraints(plan.generationMetadata)?.calendarTimeZone ??
+          this.parseStoredScheduleConstraints(plan.generationMetadata)
+            ?.calendarTimeZone ??
           (await this.userService.getPreferredTimezone(userId, tx)) ??
           'UTC';
         const today = activityCalendarYmdInZone(new Date(), calendarTimeZone);
@@ -3708,8 +3880,6 @@ export class PlanWriteSupport {
         });
       }
 
-      if (plan.planningMode === 'ROLLING')
-        await this.plans.fenceAutomationJobs(planId, 'PAUSED', false, tx);
       const updated = await this.plans.update(
         {
           where: { id: planId },
@@ -3777,8 +3947,6 @@ export class PlanWriteSupport {
       }
 
       const completed = this.parseDate(completedAt) ?? new Date();
-      if (plan.planningMode === 'ROLLING')
-        await this.plans.fenceAutomationJobs(planId, 'COMPLETED', true, tx);
       const updated = await this.plans.update(
         {
           where: { id: planId },
@@ -3788,7 +3956,9 @@ export class PlanWriteSupport {
             endDate:
               plan.planningMode === 'ROLLING'
                 ? null
-                : options?.preserveEndDate ? plan.endDate : completed,
+                : options?.preserveEndDate
+                  ? plan.endDate
+                  : completed,
             currentWeekIndex: null,
             currentDayIndex: null,
           },
@@ -3848,14 +4018,19 @@ export class PlanWriteSupport {
       }
 
       const cancelled = new Date();
-      const successor = plan.supersededBy?.status === 'SCHEDULED'
-        ? await this.plans.findFirst(
-            {
-              where: { userId, supersedesPlanId: planId, status: 'SCHEDULED' },
-            },
-            tx,
-          )
-        : null;
+      const successor =
+        plan.supersededBy?.status === 'SCHEDULED'
+          ? await this.plans.findFirst(
+              {
+                where: {
+                  userId,
+                  supersedesPlanId: planId,
+                  status: 'SCHEDULED',
+                },
+              },
+              tx,
+            )
+          : null;
 
       const cancelOne = async (
         target: Pick<
@@ -3864,8 +4039,6 @@ export class PlanWriteSupport {
         >,
         preserveSupersession = false,
       ) => {
-        if (target.planningMode === 'ROLLING')
-          await this.plans.fenceAutomationJobs(target.id, 'CANCELLED', true, tx);
         const updated = await this.plans.update(
           {
             where: { id: target.id },
@@ -4156,9 +4329,6 @@ export class PlanWriteSupport {
             userId,
             planId,
             ...this.buildWorkoutWriteData(dto, definition, plan.startDate),
-            automationProtected:
-              plan.planningMode === 'ROLLING' &&
-              meta?.action !== 'automation_apply_plan_schedule',
           },
         },
         tx,
@@ -4315,7 +4485,6 @@ export class PlanWriteSupport {
             args.source.plan.startDate ?? null,
           ),
           status: 'PLANNED',
-          automationProtected: args.source.plan.planningMode === 'ROLLING',
           movedFromWorkoutId: args.source.id,
           movedBy,
         },
@@ -4465,10 +4634,20 @@ export class PlanWriteSupport {
         });
         await this.markExternalMappings(tx, [workoutId], 'LOCAL_DELETED');
       } else {
+        const sessionIndex = movedSchedule
+          ? await this.nextSessionIndexOnDay(
+              tx,
+              planId,
+              nextDayOffset,
+              dto.sessionIndex,
+            )
+          : (dto.sessionIndex ??
+            (workout.sessionIndex > 0 ? workout.sessionIndex : 1));
         const data = this.buildWorkoutWriteData(
           {
             ...dto,
             id: workoutId,
+            sessionIndex,
           },
           definition,
           workout.plan.startDate ?? null,
@@ -4479,10 +4658,6 @@ export class PlanWriteSupport {
             where: { id: workoutId },
             data: {
               ...data,
-              ...(workout.plan.planningMode === 'ROLLING' &&
-              meta?.action !== 'automation_apply_plan_schedule'
-                ? { automationProtected: true }
-                : {}),
               revision: { increment: 1 },
             },
           },

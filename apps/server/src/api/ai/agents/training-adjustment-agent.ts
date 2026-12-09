@@ -1,3 +1,4 @@
+import type { AiToolContext } from '../core/tool.types';
 import { randomUUID } from 'node:crypto';
 import { ConflictException } from '@nestjs/common';
 import type { PlanCalendarCoachSession } from '@shared/plan-proposal';
@@ -63,6 +64,8 @@ export async function* confirmTrainingAdjustment(args: {
   proposedBefore: Date;
   signal: AbortSignal;
   onActivity?: CoachTurnInput['onActivity'];
+  i18n: AiToolContext['i18n'];
+  lang: string;
 }): AsyncGenerator<CoachQueryYield, void, undefined> {
   const { branching, userId, sid, branchId, decisionId, assistantMessageId } =
     args;
@@ -108,5 +111,18 @@ export async function* confirmTrainingAdjustment(args: {
       ],
     },
   };
-  yield { type: 'result', subtype: 'success', is_error: false, result: '' };
+  const explanation = args.i18n.t(
+    receipt.result === 'APPLIED'
+      ? 'common.coachRuntime.calendarConfirmationApplied'
+      : 'common.coachRuntime.calendarConfirmationNotApplied',
+    { lang: args.lang },
+  );
+  yield {
+    type: 'stream_event',
+    event: {
+      type: 'text_delta', text: explanation,
+      modelStepId: `confirmation:${id}`, placement: 'answer',
+    },
+  };
+  yield { type: 'result', subtype: 'success', is_error: false, result: explanation };
 }

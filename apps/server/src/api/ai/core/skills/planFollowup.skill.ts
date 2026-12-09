@@ -4,13 +4,14 @@ import type { CoachSkillDef } from '../skill.types';
 export const planFollowupSkill: CoachSkillDef = {
   name: 'plan-followup',
   aliases: ['plan_followup', 'followup-plan', 'training-plan-followup'],
-  description: 'Continue work on the specific saved plan the athlete opened.',
+  description:
+    'Review, adjust, move, or add sessions on the athlete’s single permanently active training plan.',
   whenToUse:
-    'Opened-plan progress, remaining sessions or next steps, including DRAFT plans; keep that object when another plan is active.',
+    'Adjusting workouts, resolving overlapped template sessions, rescheduling dates, or checking upcoming schedule on the athlete’s single continuous plan.',
   suggestedTools: [
     'plan.calendar_edit',
-    'plan.by_id',
     'plan.active',
+    'plan.by_id',
     'time.current',
     'training.baseline',
     'profile.current',
@@ -21,15 +22,13 @@ export const planFollowupSkill: CoachSkillDef = {
     'activity.search',
     'workout.intensity_strategy',
     'integration.status',
-    'plan.proposal_preview',
-    'coach_decision_draft',
-    'coach_decision_apply',
   ],
   prompt: [
-    `Treat the plan opened by the athlete as the primary object. Retrieve that exact plan via plan.by_id (using planId from context when present; plan.active may point to another plan). Use includeAllWorkouts when whole-plan or remaining-schedule context is needed. If plan.by_id returns nothing, say it could not be loaded and suggest checking the app—never quote an ID. Draft plans may have no startDate and empty today/tomorrow buckets while allWorkouts lists all sessions.`,
-    `- Starting a saved DRAFT belongs to plan-start (START preview / PLAN_START confirmation on that same plan; never generic lifecycle activation or a successor).`,
-    `- Read additional baseline, profile, metric, readiness or activity facts only when they can materially change the judgment or proposal. For prescription changes across one or more sessions, group equivalent families and use plan.proposal_preview under the Workout operation decision guide—never turn athlete pace/HR/power/RPE wording straight into a write without coaching judgment.`,
-    `Delegate day/week implications to plan-day-review/plan-week-review and whole-plan feasibility to plan-cycle-review while carrying the opened plan and settled constraints. Finish with a direct answer, a complete preview, a committed receipt, one necessary question or the loading limitation.`,
+    `Every athlete has one single permanently active training plan. Retrieve it via plan.active (or plan.by_id when a specific date range / full workout inventory is needed). Use includeAllWorkouts when the athlete asks about or wants to adjust an entire imported multi-week schedule.`,
+    `- Default adjustment window: focus changes on today through the end of next ISO week (this week + next week). This is a default, not a date restriction: respect any explicit future date or longer range, including an entire imported schedule, using the same plan.calendar_edit workflow.`,
+    `- Never overwrite or delete existing workouts unless the athlete explicitly asks to change, replace, or remove them. When adding new sessions, append without disturbing unrelated sessions.`,
+    `- Read additional baseline, profile, metric, readiness or activity facts only when they can materially change the judgment or proposal. For prescription changes across one or more sessions, use the same shared calendar draft under the Workout operation decision guide.`,
+    `Finish with a direct answer, a calendar preview plus coaching explanation, a committed receipt plus explanation, or one necessary question.`,
     '',
     PLAN_CALENDAR_EDIT_CONTRACT,
   ].join('\n'),

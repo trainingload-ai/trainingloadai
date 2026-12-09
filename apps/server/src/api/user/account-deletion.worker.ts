@@ -22,7 +22,6 @@ import {
   ACCOUNT_PROVIDER_CLEANUP,
   type AccountProviderCleanup,
 } from './account-provider-lifecycle.port';
-import { PlanAccountDeletionService } from '@/api/plan/application/plan-account-deletion.service';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import { getAccountDeletionNotifier } from './account-deletion-notifier.port';
 import {
@@ -60,7 +59,6 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(ACCOUNT_PROVIDER_CLEANUP)
     private readonly providerCleanup: AccountProviderCleanup,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
-    private readonly planDeletion: PlanAccountDeletionService,
     private readonly users: UserQueryService,
     private readonly capabilities: RuntimeCapabilityService,
     @Inject(ACCOUNT_DELETION_LOCAL_DATA)
@@ -281,12 +279,6 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
   private async purgeDatabase(job: StoredJob) {
     if (job.userId) {
       await this.prisma.$transaction(async (tx) => {
-        const revokedAt = new Date();
-        await this.planDeletion.revokeOwnedUnlistedShares(
-          tx,
-          job.userId!,
-          revokedAt,
-        );
         await this.deploymentLocalData.beforeUserDeletion({
           tx,
           userId: job.userId!,

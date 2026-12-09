@@ -24,6 +24,43 @@ export type Source = Prisma.PlanGetPayload<{ include: typeof sourceInclude }>;
 
 @Injectable()
 export class PlanStartRepository {
+  async calendarDateContext(userId: string, from: Date, to: Date, tx: PlanDb) {
+    const [markers, competitions] = await Promise.all([
+      tx.calendarDayMarker.findMany({
+        where: { userId, date: { gte: from, lte: to } },
+        orderBy: { date: 'asc' },
+        select: {
+          id: true,
+          date: true,
+          type: true,
+          note: true,
+          updatedAt: true,
+        },
+      }),
+      tx.competitionEvent.findMany({
+        where: {
+          userId,
+          deletedAt: null,
+          status: { not: 'CANCELLED' },
+          startDate: { lte: to },
+          OR: [
+            { endDate: { gte: from } },
+            { endDate: null, startDate: { gte: from } },
+          ],
+        },
+        orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          title: true,
+          startDate: true,
+          endDate: true,
+          importance: true,
+          version: true,
+        },
+      }),
+    ]);
+    return { markers, competitions };
+  }
   async source(
     planId: string,
     tx: PlanDb,
@@ -89,7 +126,12 @@ export class PlanStartRepository {
     return tx.planWorkout.count(args);
   }
 
-  async lastSessionIndex(tx: PlanDb, planId: string, userId: string, dayOffset: number) {
+  async lastSessionIndex(
+    tx: PlanDb,
+    planId: string,
+    userId: string,
+    dayOffset: number,
+  ) {
     const { _max } = await tx.planWorkout.aggregate({
       where: { planId, userId, dayOffset },
       _max: { sessionIndex: true },

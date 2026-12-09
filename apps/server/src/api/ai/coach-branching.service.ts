@@ -1,5 +1,9 @@
+import { pendingCalendarCoursePreviews } from './pending-calendar-course-previews';
 import { I18nContext } from 'nestjs-i18n';
+import { PlanCalendarDraftService } from '../plan/application/plan-calendar-draft.service';
+import { requiresCourseDateCheck } from '../plan/application/calendar-proposal-dates';
 import { publicRuntimeText } from '@/utils/public-runtime-copy';
+import { WorkoutDefinitionService } from '@/api/workout/workout-definition.service';
 import {
   isPrismaSerializableConflict,
   MAX_SERIALIZABLE_ATTEMPTS,
@@ -7,7 +11,7 @@ import {
 } from '@/prisma/prisma-transaction-errors';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { PlanLinkMatcherService } from '../plan/application/plan-link-matcher.service';
-import { Injectable, Optional } from '@nestjs/common';
+import { ConflictException, Injectable, Optional } from '@nestjs/common';
 import {
   CoachApplyResult,
   CoachDecisionRiskTier,
@@ -155,6 +159,8 @@ export class CoachBranchingService {
     @Optional()
     private readonly assessmentCases?: CoachAssessmentCaseQueryService,
     @Optional() private readonly workoutMatcher?: PlanLinkMatcherService,
+    @Optional() private readonly calendarDrafts?: PlanCalendarDraftService,
+    @Optional() private readonly workoutDefinitions?: WorkoutDefinitionService,
   ) {}
 
   private fail(message: string): never {
@@ -175,7 +181,9 @@ export class CoachBranchingService {
       tx,
     );
     if (!context || context.userId !== userId) {
-      this.fail(publicRuntimeText(I18nContext.current()?.lang, 'coachContextMissing'));
+      this.fail(
+        publicRuntimeText(I18nContext.current()?.lang, 'coachContextMissing'),
+      );
     }
     return context;
   }
@@ -818,6 +826,32 @@ export class CoachBranchingService {
         },
       });
 
+      if (branch.openReason === 'decision_rebase') {
+        const source = await tx.coachBranchMessage.findFirst({
+          where: {
+            branchId: branch.id,
+            role: 'system',
+            content: { path: ['kind'], equals: 'decision_rebase' },
+          },
+          orderBy: { msgSeq: 'asc' },
+          select: { content: true },
+        });
+        const sourceId = toSafeString(
+          asRecord(source?.content)?.sourceDecisionId,
+        );
+        if (sourceId)
+          await tx.coachDecision.updateMany({
+            where: {
+              id: sourceId,
+              contextId: branch.contextId,
+              state: { in: ['DRAFT', 'PROPOSED', 'APPROVED'] },
+            },
+            data: {
+              state: CoachDecisionState.SUPERSEDED,
+              supersededByDecisionId: decision.id,
+            },
+          });
+      }
       if (Array.isArray(args.options) && args.options.length > 0) {
         await tx.coachDecisionOption.createMany({
           data: args.options
@@ -1029,7 +1063,8 @@ export class CoachBranchingService {
             baseEventSeq: context.headEventSeq,
             baseCommitId: latestCommit?.id || null,
             openedBy: args.userId,
-            openReason: toSafeString(args.openReason) || 'conversation_adjustment',
+            openReason:
+              toSafeString(args.openReason) || 'conversation_adjustment',
           },
         });
         if (args.sourceNode != null) {
@@ -1105,7 +1140,9 @@ export class CoachBranchingService {
       select: { message: true },
     });
     const matched = assistantMessages.some((row) => {
-      const content = asRecord(getStoredCoachLegacyMessage(row.message))?.content;
+      const content = asRecord(
+        getStoredCoachLegacyMessage(row.message),
+      )?.content;
       if (!Array.isArray(content)) return false;
       return content.some((block) => {
         const entry = asRecord(block);
@@ -1217,7 +1254,12 @@ export class CoachBranchingService {
           preview.sourcePlanId !== decision.context.planId ||
           preview.discardedAt
         ) {
-          this.fail(publicRuntimeText(I18nContext.current()?.lang, 'coachPreviewMissing'));
+          this.fail(
+            publicRuntimeText(
+              I18nContext.current()?.lang,
+              'coachPreviewMissing',
+            ),
+          );
         }
         if (preview.appliedAt) {
           const current = await tx.coachDecision.findUniqueOrThrow({
@@ -1230,7 +1272,10 @@ export class CoachBranchingService {
         if (preview.expiresAt.getTime() <= Date.now()) {
           throw new BusinessException({
             code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_EXPIRED,
-            message: publicRuntimeText(I18nContext.current()?.lang, 'coachPreviewExpired'),
+            message: publicRuntimeText(
+              I18nContext.current()?.lang,
+              'coachPreviewExpired',
+            ),
           });
         }
       }
@@ -1472,7 +1517,9 @@ export class CoachBranchingService {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         const uniqueConflict =
-          message.includes('t_coach_apply_attempt_decision_id_attempt_no_key') ||
+          message.includes(
+            't_coach_apply_attempt_decision_id_attempt_no_key',
+          ) ||
           message.includes('Unique constraint failed') ||
           (error as { code?: unknown })?.code === 'P2002';
         if (!uniqueConflict || attempt + 1 >= maxAttempts) throw error;
@@ -1712,6 +1759,7 @@ export class CoachBranchingService {
     userId: string;
     decisionId: string;
     expectedBaseEventSeq?: number;
+    conflictAcknowledgement?: string;
   }) {
     return this.applyDecisionAttempt(args);
   }
@@ -1721,6 +1769,7 @@ export class CoachBranchingService {
       userId: string;
       decisionId: string;
       expectedBaseEventSeq?: number;
+      conflictAcknowledgement?: string;
     },
     retryAttempt = 0,
   ) {
@@ -1861,6 +1910,32 @@ export class CoachBranchingService {
           // atomically before performing any domain write so concurrent applies,
           // rejects, or supersedes cannot double-apply or split state.
           await acquireHashtextAdvisoryXactLock(tx, args.userId);
+          if (
+            requiresCourseDateCheck(decision.decisionType) &&
+            this.calendarDrafts
+          ) {
+            const legacySchedule = decision.decisionType === 'PLAN_SCHEDULE';
+            const context = await this.calendarDrafts.proposalContext(
+              args.userId,
+              decision.context.planId,
+              legacySchedule
+                ? String(payload.previewId ?? decision.id)
+                : decision.id,
+              legacySchedule ? { presentation: payload.presentation } : payload,
+              tx,
+              isPlanProposal,
+            );
+            if (
+              context.conflicts.length &&
+              args.conflictAcknowledgement !== context.confirmationToken
+            )
+              throw new ConflictException({
+                code: 'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED',
+                message:
+                  'Explain the dated calendar conflicts and obtain separate approval before applying.',
+                calendarContext: context,
+              });
+          }
           const claimed = await tx.coachDecision.updateMany({
             where: { id: decision.id, state: CoachDecisionState.APPROVED },
             data: { state: CoachDecisionState.APPLIED },
@@ -2343,11 +2418,34 @@ export class CoachBranchingService {
   }
 
   /** List actionable decisions, including approved decisions that can still be retried. */
-  async listPendingDecisions(args: { userId: string }) {
+  async listPendingDecisions(args: {
+    userId: string;
+    allCourseChanges?: boolean;
+  }) {
     const [decisions, latestReview, inquiry, workoutMatching] =
       await Promise.all([
         this.prisma.coachDecision.findMany({
           where: {
+            ...(args.allCourseChanges
+              ? {
+                  AND: [
+                    {
+                      OR: [
+                        { decisionType: { startsWith: 'PLAN_WORKOUT_' } },
+                        {
+                          decisionType: {
+                            in: [
+                              'PLAN_ADAPTATION',
+                              'PLAN_SCHEDULE',
+                              'PLAN_SUPERSESSION',
+                            ],
+                          },
+                        },
+                      ],
+                    },
+                  ],
+                }
+              : {}),
             state: {
               in: [CoachDecisionState.PROPOSED, CoachDecisionState.APPROVED],
             },
@@ -2372,7 +2470,9 @@ export class CoachBranchingService {
           },
           include: {
             options: { orderBy: { createdAt: 'asc' } },
-            branch: { select: { id: true, openReason: true } },
+            branch: {
+              select: { id: true, openReason: true, baseEventSeq: true },
+            },
             planProposalPreview: {
               select: {
                 id: true,
@@ -2385,12 +2485,13 @@ export class CoachBranchingService {
                 id: true,
                 planId: true,
                 status: true,
-                plan: { select: { id: true, title: true } },
+                headEventSeq: true,
+                plan: { select: { id: true, title: true, startDate: true } },
               },
             },
           },
           orderBy: { createdAt: 'desc' },
-          take: 20,
+          ...(args.allCourseChanges ? {} : { take: 20 }),
         }),
         this.prisma.coachEvent.findFirst({
           where: {
@@ -2468,10 +2569,57 @@ export class CoachBranchingService {
           payload: decision.payload,
         }),
     );
-    const ranked = rankPendingCoachDecisions(listable).slice(0, 8);
+    const ranked = args.allCourseChanges
+      ? listable
+      : rankPendingCoachDecisions(listable).slice(0, 8);
 
     return {
-      decisions: ranked.map(presentPendingCoachDecision),
+      decisions: await Promise.all(
+        ranked.map(async (decision) => {
+          const previews = args.allCourseChanges
+            ? pendingCalendarCoursePreviews(decision, this.workoutDefinitions)
+            : undefined;
+          return {
+            ...presentPendingCoachDecision(decision),
+            ...(previews
+              ? {
+                  calendarWorkouts: previews.additions,
+                  calendarCourseVersions: previews.versions,
+                }
+              : {}),
+            needsRebase:
+              (decision.baseEventSeq ?? decision.branch.baseEventSeq) !==
+              decision.context.headEventSeq,
+            ...(this.calendarDrafts &&
+            requiresCourseDateCheck(decision.decisionType)
+              ? {
+                  calendarContext: await this.calendarDrafts.proposalContext(
+                    args.userId,
+                    decision.context.planId,
+                    decision.decisionType === 'PLAN_SCHEDULE'
+                      ? String(
+                          asRecord(decision.payload)?.previewId ?? decision.id,
+                        )
+                      : decision.id,
+                    decision.decisionType === 'PLAN_SCHEDULE'
+                      ? {
+                          presentation: asRecord(decision.payload)
+                            ?.presentation,
+                        }
+                      : (asRecord(decision.payload) ?? {}),
+                    this.prisma,
+                    [
+                      'PLAN_ADAPTATION',
+                      'PLAN_START',
+                      'PLAN_SCHEDULE',
+                      'PLAN_SUPERSESSION',
+                    ].includes(decision.decisionType),
+                  ),
+                }
+              : {}),
+          };
+        }),
+      ),
       guidance: presentReviewGuidance(latestReview),
       inquiry,
       workoutMatching,

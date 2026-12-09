@@ -30,6 +30,12 @@ import { CalendarEditDto } from '../dto/apply-calendar-edits.dto';
 class DraftRevisionDto {
   @IsInt() @Min(1) revision!: number;
 }
+class DraftConfirmDto extends DraftRevisionDto {
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-f0-9]{64}$/)
+  conflictAcknowledgement?: string;
+}
 class WorkingCalendarEditDto extends OmitType(CalendarEditDto, [
   'kind',
   'targetDate',
@@ -122,9 +128,15 @@ export class PlanCalendarDraftController {
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('id') id: string,
-    @Body() input: DraftRevisionDto,
+    @Body() input: DraftConfirmDto,
   ) {
-    return this.drafts.confirm(userId, planId, id, input.revision);
+    return this.drafts.confirm(
+      userId,
+      planId,
+      id,
+      input.revision,
+      input.conflictAcknowledgement,
+    );
   }
   @Delete(':id') discard(
     @CurrentUserId() userId: string,

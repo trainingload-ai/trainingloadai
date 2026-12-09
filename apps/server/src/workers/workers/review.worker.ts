@@ -9,7 +9,6 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ReviewDigestService } from '@/review/review-digest.service';
-import { CoachDailyReviewRuntimeService } from '@/review/coach-daily-review-runtime.service';
 import { CoachPeriodReviewRuntimeService } from '@/review/coach-period-review-runtime.service';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { I18nService } from 'nestjs-i18n';
@@ -53,7 +52,6 @@ export class ReviewWorkerService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly digestService: ReviewDigestService,
-    private readonly dailyReviewRuntime: CoachDailyReviewRuntimeService,
     private readonly periodReviewRuntime: CoachPeriodReviewRuntimeService,
     private readonly configService: ConfigService,
     private readonly notificationDomain: NotificationDomainService,
@@ -226,23 +224,6 @@ export class ReviewWorkerService implements OnModuleInit, OnModuleDestroy {
           timezone,
         })
         : null;
-      if (job.type === 'DAILY') {
-        try {
-          // Digest 写完后再想计划执行。失败只 warn，digest 仍标记 DONE。
-          await this.dailyReviewRuntime.runForDailyJob({
-            userId: job.userId,
-            digestId,
-            periodStart: job.periodStart,
-            periodEnd: job.periodEnd,
-          });
-        } catch (error) {
-          if (isReviewModelDeferredError(error)) throw error;
-          const msg = error instanceof Error ? error.message : String(error);
-          this.logger.warn(
-            `[复盘][日执行思考] 失败但不阻断 digest jobId=${job.id}: ${msg}`,
-          );
-        }
-      }
       if (job.type === 'WEEKLY' || job.type === 'MONTHLY') {
         try {
           // 周/月同构：窗口执行思考，必要时推迟下一练。

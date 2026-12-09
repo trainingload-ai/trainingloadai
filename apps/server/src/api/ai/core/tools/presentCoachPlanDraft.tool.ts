@@ -926,18 +926,7 @@ export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Inpu
             'Cannot verify a competition time/volume constraint using distance or open-duration sessions. Provide timed prescriptions in the protected window.',
             'COMPETITION_VOLUME_UNKNOWN',
           );
-        const maxSessionMinutes = Number(
-          constraint.parameters?.maxSessionMinutes ?? 0,
-        );
-        if (
-          maxSessionMinutes > 0 &&
-          inRange.some((item) => item.durationMinutes > maxSessionMinutes)
-        ) {
-          return aiToolError(
-            `Plan violates REDUCE_VOLUME for competition "${event.title}": a session exceeds ${maxSessionMinutes} minutes.`,
-            'COMPETITION_VOLUME_CONFLICT',
-          );
-        }
+        // Single-session duration caps are intentionally not hard-blocked for dynamic weekly scheduling.
         const rangeDays = Math.max(
           1,
           ymdDiff(constraint.endDate, constraint.startDate) + 1,

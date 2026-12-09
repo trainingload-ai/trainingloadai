@@ -13,23 +13,36 @@ export class PlanWorkoutCommandService {
     return this.write.listScheduledWorkouts(userId, start, end);
   }
 
-  createIndependentWorkout(...args: Parameters<PlanWriteSupport['createIndependentWorkout']>) {
+  createIndependentWorkout(
+    ...args: Parameters<PlanWriteSupport['createIndependentWorkout']>
+  ) {
     return this.write.createIndependentWorkout(...args);
   }
 
-  createIndependentWorkoutDraft(...args: Parameters<PlanWriteSupport['createIndependentWorkoutDraft']>) {
+  createIndependentWorkoutDraft(
+    ...args: Parameters<PlanWriteSupport['createIndependentWorkoutDraft']>
+  ) {
     return this.write.createIndependentWorkoutDraft(...args);
   }
 
-  getIndependentWorkoutDraft(...args: Parameters<PlanWriteSupport['getIndependentWorkoutDraft']>) {
+  getIndependentWorkoutDraft(
+    ...args: Parameters<PlanWriteSupport['getIndependentWorkoutDraft']>
+  ) {
     return this.write.getIndependentWorkoutDraft(...args);
   }
+  listIndependentWorkoutDrafts(userId: string) {
+    return this.write.listIndependentWorkoutDrafts(userId);
+  }
 
-  transitionIndependentWorkoutDraft(...args: Parameters<PlanWriteSupport['transitionIndependentWorkoutDraft']>) {
+  transitionIndependentWorkoutDraft(
+    ...args: Parameters<PlanWriteSupport['transitionIndependentWorkoutDraft']>
+  ) {
     return this.write.transitionIndependentWorkoutDraft(...args);
   }
 
-  updateIndependentWorkout(...args: Parameters<PlanWriteSupport['updateIndependentWorkout']>) {
+  updateIndependentWorkout(
+    ...args: Parameters<PlanWriteSupport['updateIndependentWorkout']>
+  ) {
     return this.write.updateIndependentWorkout(...args);
   }
 

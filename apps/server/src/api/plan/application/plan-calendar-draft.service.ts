@@ -25,14 +25,20 @@ import {
   parseScheduleConstraints,
   createScheduleRuleResolver,
   transitionScheduleMetadata,
+  addCalendarDays,
 } from '@shared/plan-calendar';
 import type {
   CalendarDraftOperation,
   CalendarWorkingDraft,
   CalendarWorkingEdit,
+  CalendarDateContext,
 } from '@shared/plan-calendar-draft';
 import type { PlanCalendarEdit } from '@shared/plan-proposal';
 import { readPlanScheduleIssues } from './plan-schedule-error';
+import { calendarProposalDates } from './calendar-proposal-dates';
+import { calendarWorkoutPreview } from './calendar-workout-preview';
+import type { WorkoutDefinitionInput } from '@shared/workout-structure';
+import type { CreateScheduledWorkoutDto } from '../dto/create-scheduled-workout.dto';
 
 const json = (value: unknown) =>
   JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -84,14 +90,126 @@ export class PlanCalendarDraftService {
       updatedAt: row.updatedAt.toISOString(),
     };
   }
-  async list(userId: string) {
-    const rows = await this.prisma.planCalendarDraft.findMany({
-      where: { userId, current: true },
-      orderBy: { updatedAt: 'desc' },
-      take: 20,
+  /** Transfer retained unpublished additions into the one current working draft atomically. */
+  private async adoptRetainedAdditions(userId: string, tx: PlanDb, planId?: string) {
+    const retained = await tx.independentWorkoutDraft.findMany({
+      where: { userId, workoutId: null, discardedAt: null }, orderBy: { id: 'asc' },
     });
-    return rows.map((row) => {
-      const d = this.view(row);
+    if (!retained.length) return;
+    const plan = await this.storage.findPlan(tx, {
+      where: { userId, ...(planId ? { id: planId } : {}) },
+      select: { id: true, title: true, startDate: true },
+    });
+    if (!plan?.startDate) return;
+    const time = await this.starts.workingDraftTimeContext(userId, plan.id, tx);
+    const available = retained.filter((row) => {
+      const workout = row.workout as unknown as CreateScheduledWorkoutDto;
+      return typeof workout.scheduledDate === 'string' && workout.scheduledDate >= time.date;
+    });
+    if (!available.length) return;
+    let row = await tx.planCalendarDraft.findFirst({ where: { userId, planId: plan.id, current: true } });
+    if (row && ['ARRANGING', 'CHECKING'].includes(this.view(row).stage)) return;
+    if (!row) row = await tx.planCalendarDraft.create({ data: {
+      userId, planId: plan.id,
+      data: json({ title: plan.title, stage: 'EDITING', edits: [], workouts: {}, progress: { completed: 0, total: 0 } }),
+    } });
+    const draft = this.view(row);
+    for (const retained of available) {
+      const workout = retained.workout as unknown as Omit<CreateScheduledWorkoutDto, 'definition'> & { definition: WorkoutDefinitionInput };
+      const definition = this.workoutDefinitionService.resolve(workout.definition);
+      const candidateKey = randomUUID();
+      draft.edits.push({ kind: 'ADD', candidateKey, targetDate: workout.scheduledDate,
+        workout: { sportType: workout.sportType, sportDefinitionCode: workout.sportDefinitionCode,
+          name: workout.name, notes: workout.notes,
+          definition: { kind: definition.kind, version: 1, source: 'STRUCTURE', structure: definition.structure },
+        },
+      });
+      (draft.afterWorkouts ??= {})[candidateKey] = calendarWorkoutPreview(candidateKey, workout, definition, plan.id, 0);
+      const changed = await tx.independentWorkoutDraft.updateMany({
+        where: { id: retained.id, userId, revision: retained.revision, workoutId: null, discardedAt: null },
+        data: { discardedAt: new Date(), revision: { increment: 1 } },
+      });
+      if (changed.count !== 1) throw new ConflictException('Pending addition changed; reload its current version');
+    }
+    await this.invalidateReview(draft, tx);
+    draft.stage = 'EDITING';
+    draft.issues = undefined;
+    draft.calendarContext = undefined;
+    draft.progress = { completed: draft.edits.length, total: draft.edits.length };
+    await this.save(draft, tx);
+  }
+  private reconcile(userId: string, planId?: string) {
+    return this.transaction(userId, async (tx) => {
+      await this.adoptRetainedAdditions(userId, tx, planId);
+      const rows = await tx.planCalendarDraft.findMany({
+        where: { userId, ...(planId ? { planId } : {}), current: true },
+        orderBy: { updatedAt: 'desc' },
+      });
+      const result: CalendarWorkingDraft[] = [];
+      for (const row of rows) {
+        let draft = this.view(row);
+        const timeContext = await this.starts.workingDraftTimeContext(
+          userId,
+          row.planId,
+          tx,
+        );
+        const pending = [
+          ...draft.edits,
+          ...(draft.operation?.edits.slice(draft.operation.completed) ?? []),
+        ];
+        const expired = new Set<string>();
+        for (const edit of pending) {
+          const key = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+          const source = (
+            draft.workouts[key] as { scheduledDate?: string } | undefined
+          )?.scheduledDate?.slice(0, 10);
+          const target =
+            edit.kind === 'ADD' || edit.kind === 'UPDATE'
+              ? edit.targetDate
+              : undefined;
+          if (
+            (source && source < timeContext.date) ||
+            (target && target < timeContext.date)
+          )
+            expired.add(key);
+        }
+        if (expired.size) {
+          await this.invalidateReview(draft, tx);
+          draft.edits = mergeCalendarDraftEdits(
+            draft.edits,
+            draft.operation?.edits.slice(draft.operation.completed) ?? [],
+          ).filter(
+            (edit) =>
+              !expired.has(
+                edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId,
+              ),
+          );
+          for (const key of expired) {
+            delete draft.workouts[key];
+            delete draft.afterWorkouts?.[key];
+          }
+          draft.operation = undefined;
+          draft.stage = 'EDITING';
+          draft.issues = undefined;
+          draft.calendarContext = undefined;
+          draft.progress = {
+            completed: draft.edits.length,
+            total: draft.edits.length,
+          };
+          draft.rollover = {
+            date: timeContext.date,
+            removedChanges: expired.size,
+            previousRevision: draft.revision,
+          };
+          draft = await this.save(draft, tx);
+        }
+        result.push({ ...draft, timeContext });
+      }
+      return result;
+    });
+  }
+  async list(userId: string) {
+    return (await this.reconcile(userId)).map((d) => {
       return {
         id: d.id,
         planId: d.planId,
@@ -99,15 +217,13 @@ export class PlanCalendarDraftService {
         stage: d.stage,
         revision: d.revision,
         updatedAt: d.updatedAt,
+        timeContext: d.timeContext,
       };
     });
   }
   async current(userId: string, planId: string) {
-    const row = await this.prisma.planCalendarDraft.findFirst({
-      where: { userId, planId, current: true },
-    });
-    if (!row) return null;
-    const draft = this.view(row);
+    const [draft] = await this.reconcile(userId, planId);
+    if (!draft) return null;
     if (draft.review?.coaching) {
       draft.review.coachAssessmentComplete = await this.coachingCompleted(
         userId,
@@ -115,7 +231,126 @@ export class PlanCalendarDraftService {
         this.prisma,
       );
     }
+    draft.calendarContext = await this.contextForDraft(
+      userId,
+      draft,
+      this.prisma,
+    );
     return draft;
+  }
+
+  async dateContext(
+    userId: string,
+    dates: string[],
+    tx: PlanDb = this.prisma,
+  ): Promise<CalendarDateContext> {
+    const sorted = [...new Set(dates)].sort();
+    if (!sorted.length) return { markers: [], competitions: [], conflicts: [] };
+    const context = await this.storage.calendarDateContext(
+      userId,
+      new Date(`${addCalendarDays(sorted[0], -7)}T00:00:00Z`),
+      new Date(`${addCalendarDays(sorted.at(-1)!, 7)}T00:00:00Z`),
+      tx,
+    );
+    const markers = context.markers.map((marker) => ({
+      ...marker,
+      date: marker.date.toISOString().slice(0, 10),
+      updatedAt: marker.updatedAt.toISOString(),
+    }));
+    const competitions = context.competitions.map((event) => ({
+      ...event,
+      startDate: event.startDate.toISOString().slice(0, 10),
+      endDate: (event.endDate ?? event.startDate).toISOString().slice(0, 10),
+    }));
+    const conflicts: CalendarDateContext['conflicts'] = [];
+    for (const date of sorted) {
+      for (const marker of markers) {
+        if (
+          marker.date === date &&
+          ['REST', 'SICK', 'INJURED', 'VACATION'].includes(marker.type)
+        )
+          conflicts.push({
+            date,
+            kind: marker.type as CalendarDateContext['conflicts'][number]['kind'],
+            ...(marker.note ? { title: marker.note } : {}),
+          });
+      }
+      for (const event of competitions)
+        if (event.startDate <= date && event.endDate >= date)
+          conflicts.push({ date, kind: 'COMPETITION', title: event.title });
+    }
+    return { markers, competitions, conflicts };
+  }
+
+  private async contextForDraft(
+    userId: string,
+    draft: CalendarWorkingDraft,
+    tx: PlanDb,
+  ) {
+    const dates = draft.edits.flatMap((edit) =>
+      edit.kind === 'ADD' || edit.kind === 'UPDATE' ? [edit.targetDate] : [],
+    );
+    const context = await this.dateContext(userId, dates, tx);
+    return {
+      ...context,
+      ...(context.conflicts.length
+        ? {
+            confirmationToken: fingerprint({
+              id: draft.id,
+              revision: draft.revision,
+              context,
+            }),
+          }
+        : {}),
+    };
+  }
+
+  async proposalContext(
+    userId: string,
+    planId: string,
+    referenceId: string,
+    payload: Record<string, unknown>,
+    tx: PlanDb = this.prisma,
+    canonicalProposal = false,
+  ) {
+    const plan = await this.storage.source(planId, tx);
+    if (!plan || plan.userId !== userId)
+      throw new NotFoundException('Plan not found');
+    const context = await this.dateContext(
+      userId,
+      calendarProposalDates(payload, plan, canonicalProposal),
+      tx,
+    );
+    const { startConfirmation: _confirmation, ...content } = payload;
+    return {
+      ...context,
+      ...(context.conflicts.length
+        ? {
+            confirmationToken: fingerprint({
+              referenceId,
+              payload: content,
+              context,
+            }),
+          }
+        : {}),
+    };
+  }
+  async independentDraftContext(
+    userId: string,
+    draft: { id: string; revision: number; workout: { scheduledDate: string } },
+    tx: PlanDb = this.prisma,
+  ) {
+    const context = await this.dateContext(
+      userId,
+      [draft.workout.scheduledDate],
+      tx,
+    );
+    return {
+      ...context,
+      ...(context.conflicts.length
+        ? { confirmationToken: fingerprint({ draft, context }) }
+        : {}),
+    };
   }
   private async coachingCompleted(
     userId: string,
@@ -165,6 +400,8 @@ export class PlanCalendarDraftService {
     );
   }
   async begin(userId: string, planId: string) {
+    const [current] = await this.reconcile(userId, planId);
+    if (current) return current;
     return this.transaction(userId, async (tx) => {
       const prior = await tx.planCalendarDraft.findFirst({
         where: { userId, planId, current: true },
@@ -218,6 +455,7 @@ export class PlanCalendarDraftService {
     revision: number,
     edits: CalendarWorkingEdit[],
   ) {
+    await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (draft.stage === 'ARRANGING')
@@ -321,6 +559,7 @@ export class PlanCalendarDraftService {
     progress?: (draft: CalendarWorkingDraft) => Promise<void>,
     signal?: AbortSignal,
   ) {
+    await this.reconcile(userId, planId);
     const hash = fingerprint(operation);
     let draft = await this.transaction(userId, async (tx) => {
       const current = await this.require(userId, planId, id, revision, tx);
@@ -473,6 +712,7 @@ export class PlanCalendarDraftService {
     signal?: AbortSignal,
     coaching?: { runId: string; attemptId: string },
   ) {
+    await this.reconcile(userId, planId);
     const draft = await this.transaction(userId, (tx) =>
       this.require(userId, planId, id, revision, tx),
     );
@@ -505,7 +745,14 @@ export class PlanCalendarDraftService {
         );
         const op = current.operation!;
         const next = op.edits.slice(op.completed, op.completed + 4);
+        const previousAdditions = current.edits.filter((edit) => edit.kind === 'ADD');
         current.edits = mergeCalendarDraftEdits(current.edits, next);
+        for (const before of previousAdditions) {
+          const after = current.edits.find((edit) => edit.kind === 'ADD' && edit.candidateKey === before.candidateKey);
+          if (!after) delete current.afterWorkouts?.[before.candidateKey];
+          else if (after.kind === 'ADD' && current.afterWorkouts?.[before.candidateKey])
+            (current.afterWorkouts[before.candidateKey] as { scheduledDate: string }).scheduledDate = after.targetDate;
+        }
         op.completed += next.length;
         current.progress.completed = op.completed;
         if (op.completed === op.edits.length) {
@@ -529,6 +776,7 @@ export class PlanCalendarDraftService {
     revision: number,
     coaching?: { runId: string; attemptId: string },
   ) {
+    await this.reconcile(userId, planId);
     // The visible checking state is committed before validation starts.
     const checking = await this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
@@ -575,6 +823,11 @@ export class PlanCalendarDraftService {
             : {}),
         };
         draft.checkingCoach = undefined;
+        draft.calendarContext = await this.contextForDraft(
+          userId,
+          { ...draft, revision: draft.revision + 1 },
+          tx,
+        );
         return this.save(draft, tx);
       });
     } catch (error) {
@@ -636,6 +889,7 @@ export class PlanCalendarDraftService {
     revision: number,
     workoutIds: string[],
   ) {
+    await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (['ARRANGING', 'CHECKING'].includes(draft.stage))
@@ -661,6 +915,7 @@ export class PlanCalendarDraftService {
     });
   }
   async discard(userId: string, planId: string, id: string, revision: number) {
+    await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       await this.invalidateReview(draft, tx);
@@ -668,7 +923,15 @@ export class PlanCalendarDraftService {
       return this.save(draft, tx, true);
     });
   }
-  async confirm(userId: string, planId: string, id: string, revision: number) {
+  async confirm(
+    userId: string,
+    planId: string,
+    id: string,
+    revision: number,
+    conflictAcknowledgement?: string,
+  ) {
+    // Persist date rollover before a stale command can reject its own transaction.
+    await this.reconcile(userId, planId);
     const draft = await this.transaction(userId, async (tx) => {
       const old = await tx.planCalendarDraft.findFirst({
         where: { id, userId, planId },
@@ -677,6 +940,17 @@ export class PlanCalendarDraftService {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (draft.stage !== 'READY' || draft.review?.revision !== revision)
         throw new ConflictException('Review this draft before confirming');
+      const context = await this.contextForDraft(userId, draft, tx);
+      if (
+        context.conflicts.length &&
+        conflictAcknowledgement !== context.confirmationToken
+      )
+        throw new ConflictException({
+          code: 'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED',
+          message:
+            'The proposed dates overlap current rest, health, vacation or competition records. Explain the exact conflicts and obtain separate explicit approval before applying.',
+          calendarContext: context,
+        });
       if (
         draft.review.coaching &&
         !(await this.coachingCompleted(userId, draft.review.coaching, tx))

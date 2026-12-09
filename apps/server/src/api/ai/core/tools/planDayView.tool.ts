@@ -11,6 +11,7 @@ import {
   type PlanWorkoutSummary,
 } from './plan-snapshot.shared';
 import { PLAN_REVIEW_SKILLS } from '../tool-skill-scopes';
+import type { CalendarDateContext } from '@shared/plan-calendar-draft';
 
 type Input = {
   /** 视图锚点日期 YYYY-MM-DD（默认今日） */
@@ -35,6 +36,7 @@ export type PlanDayViewToolOutput = {
   /** 所选日期落在计划起止范围之外 */
   outsidePlanRange: boolean;
   workouts: PlanWorkoutSummary[];
+  calendarContext?: CalendarDateContext;
 };
 
 export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
@@ -46,7 +48,7 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
     cost: 'low',
     searchHint:
       'plan day tomorrow schedule workouts calendar single day active plan',
-    applicableSkills: [...PLAN_REVIEW_SKILLS, 'workout-management'],
+    applicableSkills: [...PLAN_REVIEW_SKILLS, 'workout-management', 'plan-builder'],
     isEnabled: async (ctx) => hasSignedInUser(ctx),
     maxResultChars: 14_000,
     parameters: {
@@ -73,6 +75,7 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
       dayIndex: output.dayIndex,
       outsidePlanRange: output.outsidePlanRange,
       workouts: output.workouts,
+      calendarContext: output.calendarContext,
     }),
     execute: async (ctx, input) => {
       const userId = ctx.session?.user?.id;
@@ -134,6 +137,9 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
         dayOffset: idx.dayOffset,
         outsidePlanRange: idx.dayOffset == null,
         workouts: dayWorkouts,
+        calendarContext: await ctx.calendarDrafts?.dateContext(userId!, [
+          dateStr,
+        ]),
       };
     },
   });

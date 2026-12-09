@@ -56,11 +56,6 @@ export class ReviewCronService implements OnModuleInit, OnModuleDestroy {
     try {
       this.jobs = [
         CronJob.from({
-          cronTime: process.env.REVIEW_CRON_DAILY_CRON || '0 * * * *',
-          onTick: () => void this.tickDaily(),
-          start: true,
-        }),
-        CronJob.from({
           cronTime: process.env.REVIEW_CRON_WEEKLY_CRON || '0 * * * *',
           onTick: () => void this.tickWeekly(),
           start: true,
@@ -288,16 +283,6 @@ export class ReviewCronService implements OnModuleInit, OnModuleDestroy {
 
   private errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-  }
-
-  /** 日复盘：每天到点触发（小时级扫描） */
-  async tickDaily(): Promise<void> {
-    this.logger.debug('[复盘][cron] tickDaily');
-    await this.enqueueByType({
-      type: 'DAILY',
-      extraDueWhereSql: '',
-      logLabel: '日复盘',
-    });
   }
 
   /** 周复盘：仅在用户本地周一到点触发（ISO 周一=1） */

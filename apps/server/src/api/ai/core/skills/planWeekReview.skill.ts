@@ -15,7 +15,6 @@ export const planWeekReviewSkill: CoachSkillDef = {
   suggestedTools: [
     'plan.calendar_edit',
     'plan.by_id',
-    'plan.proposal_preview',
     'workout.intensity_strategy',
     'profile.zones',
     'integration.status',
@@ -27,8 +26,6 @@ export const planWeekReviewSkill: CoachSkillDef = {
     'activity.search',
     'activity.byHashId',
     'activity.series',
-    'coach_decision_draft',
-    'present_plan_workout_adjustment_draft',
   ],
   prompt: [
     PLAN_REVIEW_TARGET_CONTEXT_PROMPT,

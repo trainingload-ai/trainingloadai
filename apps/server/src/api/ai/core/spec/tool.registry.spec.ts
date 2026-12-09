@@ -68,7 +68,6 @@ describe('coach tool scoping', () => {
   const tools = [
     tool('skill.activate'),
     tool('ask_user_question'),
-    tool('memory.search'),
     tool('web.search'),
     tool('web.fetch'),
     tool('coach_decision_draft'),
@@ -103,7 +102,6 @@ describe('coach tool scoping', () => {
     expect(scoped).toEqual([
       'skill.activate',
       'ask_user_question',
-      'memory.search',
       'web.search',
       'web.fetch',
       'coach_decision_draft',
@@ -123,7 +121,6 @@ describe('coach tool scoping', () => {
     ).map((item) => item.name);
 
     expect(scoped).toContain('mutation_plan_workout_update');
-    expect(scoped).toContain('memory.search');
     expect(scoped).toContain('web.search');
     expect(scoped).toContain('web.fetch');
     expect(scoped).not.toContain('present_coach_plan_draft');

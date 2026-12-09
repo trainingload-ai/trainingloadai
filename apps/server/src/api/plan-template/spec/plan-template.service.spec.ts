@@ -31,6 +31,13 @@ function createService(overrides?: { baseline?: Record<string, unknown> }) {
         _options: unknown,
       ): Promise<unknown> => undefined,
     ),
+    appendWorkoutsToPrimaryPlan: jest.fn(
+      async (
+        _userId: unknown,
+        _input: unknown,
+        _options: unknown,
+      ): Promise<unknown> => undefined,
+    ),
     getPlanDetail: jest.fn(
       async (
         _userId: unknown,
@@ -514,17 +521,20 @@ describe('PlanTemplateService', () => {
     prisma.$transaction.mockImplementation(async (callback: unknown) =>
       (callback as (value: unknown) => Promise<unknown>)(tx),
     );
-    plans.createPlan.mockResolvedValue({
-      plan: { id: 'plan-1', status: 'DRAFT' },
+    plans.appendWorkoutsToPrimaryPlan.mockResolvedValue({
+      plan: { id: 'plan-1', status: 'ACTIVE' },
+      addedCount: 0,
+      workoutIds: [],
+      overlappedDates: [],
     });
 
     await expect(
       service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
     ).resolves.toMatchObject({
-      plan: { id: 'plan-1', status: 'DRAFT' },
+      plan: { id: 'plan-1', status: 'ACTIVE' },
       reused: false,
     });
-    expect(plans.createPlan).toHaveBeenCalledTimes(1);
+    expect(plans.appendWorkoutsToPrimaryPlan).toHaveBeenCalledTimes(1);
     expect(tx.planTemplatePreview.update).toHaveBeenCalledWith({
       where: { id: 'preview-1' },
       data: { createdPlanId: 'plan-1' },
@@ -535,7 +545,7 @@ describe('PlanTemplateService', () => {
       createdPlanId: 'plan-1',
     });
     plans.getPlanDetail.mockResolvedValue({
-      plan: { id: 'plan-1', status: 'DRAFT' },
+      plan: { id: 'plan-1', status: 'ACTIVE' },
     });
     await expect(
       service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
@@ -543,7 +553,7 @@ describe('PlanTemplateService', () => {
       plan: { id: 'plan-1' },
       reused: true,
     });
-    expect(plans.createPlan).toHaveBeenCalledTimes(1);
+    expect(plans.appendWorkoutsToPrimaryPlan).toHaveBeenCalledTimes(1);
   });
 
   it('rejects expired, cross-user and stale previews without creating a plan', async () => {

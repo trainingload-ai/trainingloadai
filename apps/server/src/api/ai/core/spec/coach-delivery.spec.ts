@@ -6,7 +6,7 @@ import {
 import {
   coachStepBudgetReached,
   needsCoachDeliverySummary,
-  isCoachDraftDelivery,
+  requiresCoachExplanation,
   describeDeliveredCalendarDraft,
 } from '../coach-delivery';
 import {
@@ -17,9 +17,9 @@ import { planByIdTool } from '../tools/planById.tool';
 
 describe('evidence projection and final delivery', () => {
   it('keeps tools available after reading an assessed draft so chat confirmation can continue', () => {
-    expect(isCoachDraftDelivery({toolName:'plan.calendar_edit',output:{stage:'READY',requestedAction:'READ'}})).toBe(false);
-    expect(isCoachDraftDelivery({toolName:'plan.calendar_edit',output:{stage:'READY'}})).toBe(true);
-    expect(isCoachDraftDelivery({toolName:'plan.calendar_edit',output:{stage:'APPLIED'}})).toBe(true);
+    expect(requiresCoachExplanation({toolName:'plan.calendar_edit',output:{stage:'READY',requestedAction:'READ'}})).toBe(false);
+    expect(requiresCoachExplanation({toolName:'plan.calendar_edit',output:{stage:'READY'}})).toBe(true);
+    expect(requiresCoachExplanation({toolName:'plan.calendar_edit',output:{stage:'APPLIED'}})).toBe(true);
   });
 
   const range = { startDate: '2026-10-01', endDate: '2026-12-31' };

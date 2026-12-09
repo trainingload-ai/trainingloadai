@@ -60,8 +60,8 @@ describe('Athlete State Skill result persistence', () => {
       { recentActivities: ['normal'] },
     );
     f.turn.recordRead(
-      'memory.search',
-      { query: 'recovery' },
+      'health.summary',
+      { date: '2026-12-09' },
       { claim: 'private athlete feedback' },
     );
     f.turn.recordRead(
@@ -83,7 +83,7 @@ describe('Athlete State Skill result persistence', () => {
     expect(evidence.snapshot.reads.map((read: any) => read.tool)).toEqual([
       'training.data_coverage',
       'training.readiness',
-      'memory.search',
+      'health.summary',
       'plan.execution_context',
     ]);
     expect(JSON.stringify(evidence)).not.toContain('private athlete feedback');

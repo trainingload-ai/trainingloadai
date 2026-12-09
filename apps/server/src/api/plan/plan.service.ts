@@ -27,6 +27,23 @@ export class PlanService {
     return this.lifecycle.getActivePlan(userId);
   }
 
+  getOrCreatePrimaryPlan(
+    userId: string,
+    options?: Parameters<PlanLifecycleService['getOrCreatePrimaryPlan']>[1],
+  ) {
+    return this.lifecycle.getOrCreatePrimaryPlan(userId, options);
+  }
+
+  appendWorkoutsToPrimaryPlan(
+    userId: string,
+    input: Parameters<PlanLifecycleService['appendWorkoutsToPrimaryPlan']>[1],
+    options?: Parameters<
+      PlanLifecycleService['appendWorkoutsToPrimaryPlan']
+    >[2],
+  ) {
+    return this.lifecycle.appendWorkoutsToPrimaryPlan(userId, input, options);
+  }
+
   getPlanDetail(
     userId: string,
     planId: string,
@@ -119,23 +136,40 @@ export class PlanService {
     return this.workoutCommands.listScheduledWorkouts(userId, start, end);
   }
 
-  createIndependentWorkout(...args: Parameters<PlanWorkoutCommandService['createIndependentWorkout']>) {
+  createIndependentWorkout(
+    ...args: Parameters<PlanWorkoutCommandService['createIndependentWorkout']>
+  ) {
     return this.workoutCommands.createIndependentWorkout(...args);
   }
 
-  createIndependentWorkoutDraft(...args: Parameters<PlanWorkoutCommandService['createIndependentWorkoutDraft']>) {
+  createIndependentWorkoutDraft(
+    ...args: Parameters<
+      PlanWorkoutCommandService['createIndependentWorkoutDraft']
+    >
+  ) {
     return this.workoutCommands.createIndependentWorkoutDraft(...args);
   }
 
-  getIndependentWorkoutDraft(...args: Parameters<PlanWorkoutCommandService['getIndependentWorkoutDraft']>) {
+  getIndependentWorkoutDraft(
+    ...args: Parameters<PlanWorkoutCommandService['getIndependentWorkoutDraft']>
+  ) {
     return this.workoutCommands.getIndependentWorkoutDraft(...args);
   }
+  listIndependentWorkoutDrafts(userId: string) {
+    return this.workoutCommands.listIndependentWorkoutDrafts(userId);
+  }
 
-  transitionIndependentWorkoutDraft(...args: Parameters<PlanWorkoutCommandService['transitionIndependentWorkoutDraft']>) {
+  transitionIndependentWorkoutDraft(
+    ...args: Parameters<
+      PlanWorkoutCommandService['transitionIndependentWorkoutDraft']
+    >
+  ) {
     return this.workoutCommands.transitionIndependentWorkoutDraft(...args);
   }
 
-  updateIndependentWorkout(...args: Parameters<PlanWorkoutCommandService['updateIndependentWorkout']>) {
+  updateIndependentWorkout(
+    ...args: Parameters<PlanWorkoutCommandService['updateIndependentWorkout']>
+  ) {
     return this.workoutCommands.updateIndependentWorkout(...args);
   }
 

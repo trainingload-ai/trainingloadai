@@ -284,5 +284,23 @@ export class ChartsController {
     });
   }
 
+  @Get('strength-summary')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
+  async getStrengthSummary(
+    @CurrentUserId() userId: string,
+    @Query('days') daysParam?: string,
+    @I18n() i18n?: I18nContext,
+  ) {
+    if (!userId) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.USER_NOT_FOUND,
+        message: i18n?.t('common.error.current_user_not_logged_in'),
+      });
+    }
+    const parsed = Number(daysParam);
+    const days = parsed === 14 || parsed === 30 ? parsed : 7;
+    return await this.chartsService.getStrengthSummary(userId, days);
+  }
+
   // 已移除聚合接口，应按需在前端单卡片请求
 }

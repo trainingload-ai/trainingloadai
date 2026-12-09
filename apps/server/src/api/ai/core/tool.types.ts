@@ -30,7 +30,6 @@ import type { WorkoutDefinitionService } from '@/api/workout/workout-definition.
 import type { PlanLoadEstimatorService } from '@/api/plan/plan-load-estimator.service';
 import type { PlanRepairTarget } from '@shared/plan-quality';
 import type { AiUsageKind } from '@prisma/client';
-import type { AthleteMemoryQueryService } from '@/athlete-memory/application/athlete-memory-query.service';
 import type { WebEvidenceGateway } from './web-evidence.gateway';
 import type { TrainingDataCoverageQueryService } from './training-data-coverage-query.service';
 import {
@@ -210,7 +209,6 @@ export type AiToolContext = {
    */
   pmc: PMCService;
   /** Athlete Memory 只读能力；HealthData 等结构化事实仍由各自模块拥有。 */
-  athleteMemory?: AthleteMemoryQueryService;
   /**
    * 活动只读端口（禁止 tool / action 直读 Activity 表）
    */

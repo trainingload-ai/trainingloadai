@@ -15,6 +15,21 @@ export class PlanLifecycleService {
     return this.write.getActivePlan(userId);
   }
 
+  getOrCreatePrimaryPlan(
+    userId: string,
+    options?: Parameters<PlanWriteSupport['getOrCreatePrimaryPlan']>[1],
+  ) {
+    return this.write.getOrCreatePrimaryPlan(userId, options);
+  }
+
+  appendWorkoutsToPrimaryPlan(
+    userId: string,
+    input: Parameters<PlanWriteSupport['appendWorkoutsToPrimaryPlan']>[1],
+    options?: Parameters<PlanWriteSupport['appendWorkoutsToPrimaryPlan']>[2],
+  ) {
+    return this.write.appendWorkoutsToPrimaryPlan(userId, input, options);
+  }
+
   getPlanDetail(
     userId: string,
     planId: string,

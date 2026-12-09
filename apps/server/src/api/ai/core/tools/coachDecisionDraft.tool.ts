@@ -68,7 +68,7 @@ export const coachDecisionDraftTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'coach_decision_draft',
   aliases: ['decision.draft', 'coach.decision_draft'],
   description:
-    'Create one proposed decision for user review; never applies it. Use PLAN_WORKOUT_SCHEDULE with {planId, changes:[{workoutId,dto}], additions:[{dto}]} for one local proposal that combines existing-workout edits and additions atomically. PLAN_WORKOUT_BATCH_UPDATE uses {planId, scope:{weekFrom,weekTo}, changes:[{workoutId,dto}]} and covers every pending workout in that agreed inclusive scope (up to 200), including unchanged entries.',
+    'Create a plan-level proposed decision for user review; never applies it. Local course additions, deletions, updates and moves, single or batch, use plan.calendar_edit in the athlete’s single current plan instead. Legacy PLAN_WORKOUT decisions are not a separate workflow.',
   searchHint: 'branch decision draft squash proposal plan adjustment',
   cost: 'low',
   kind: 'draft',
@@ -81,7 +81,9 @@ export const coachDecisionDraftTool: AiToolDef<Input, Output> = buildAiTool({
     properties: {
       decisionType: {
         type: 'string',
-        enum: [...SUPPORTED_DECISION_TYPES],
+        enum: [...SUPPORTED_DECISION_TYPES].filter(
+          (type) => !type.startsWith('PLAN_WORKOUT_'),
+        ),
         description:
           'The eventual apply operation type. Must match one of the supported decision types.',
       },
@@ -93,7 +95,7 @@ export const coachDecisionDraftTool: AiToolDef<Input, Output> = buildAiTool({
       payload: {
         type: 'object',
         description:
-          'Structured payload for apply. Example PLAN_WORKOUT_UPDATE: { planId, workoutId, dto:{ weekIndex, dayIndex, sessionIndex, sportType, text, notes, name, reason } }.',
+          'Use the exact plan-level decisionPayload returned by plan.proposal_preview. Local course payloads belong to plan.calendar_edit.',
       },
       rationale: {
         type: 'string',
@@ -133,6 +135,11 @@ export const coachDecisionDraftTool: AiToolDef<Input, Output> = buildAiTool({
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   validateInput: (ctx, input) => {
     const decisionType = String(input?.decisionType ?? '').trim();
+    if (decisionType.startsWith('PLAN_WORKOUT_'))
+      return aiToolError(
+        'Use plan.calendar_edit for all course changes in the single current plan',
+        'INVALID_INPUT',
+      );
     if (ctx.calendarScheduleOnly && decisionType !== 'PLAN_SCHEDULE')
       return aiToolError(
         'Calendar moves require a PLAN_SCHEDULE decision',

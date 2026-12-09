@@ -1,5 +1,3 @@
-import { ConfigurePlanAutomationDto } from '../dto/configure-plan-automation.dto';
-import { RollingPlanAutomationService } from '../application/rolling-plan-automation.service';
 import { PlanQueryService } from '../application/plan-query.service';
 import { PlanStartService } from '../application/plan-start.service';
 import {
@@ -25,7 +23,10 @@ import { PlanService } from '../plan.service';
 import { PlanSummaryService } from '../application/plan-summary.service';
 import { CreatePlanDto } from '../dto/create-plan.dto';
 import { UpdatePlanDto } from '../dto/update-plan.dto';
-import { ActivatePlanDto, StartOfficialPlanDraftDto } from '../dto/activate-plan.dto';
+import {
+  ActivatePlanDto,
+  StartOfficialPlanDraftDto,
+} from '../dto/activate-plan.dto';
 import { PauseOrCancelPlanDto } from '../dto/pause-or-cancel-plan.dto';
 import { CompletePlanDto } from '../dto/complete-plan.dto';
 import { LinkPlanWorkoutActivityDto } from '../dto/link-plan-workout-activity.dto';
@@ -38,9 +39,15 @@ import {
   UpdateIndependentWorkoutDto,
 } from '../dto/create-scheduled-workout.dto';
 import { PreviewCalendarMoveDto } from '../dto/preview-calendar-move.dto';
-import { ReviseCalendarAdjustmentDto, SaveCalendarAdjustmentDto, RebaseCalendarAdjustmentDto } from '../dto/apply-calendar-edits.dto';
+import {
+  ReviseCalendarAdjustmentDto,
+  SaveCalendarAdjustmentDto,
+  RebaseCalendarAdjustmentDto,
+} from '../dto/apply-calendar-edits.dto';
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
 import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
+import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
+import { ConflictException } from '@nestjs/common';
 
 @Controller('plans')
 @UseGuards(OAuthHybridAuthGuard)
@@ -52,7 +59,7 @@ export class PlanController {
     private readonly planSummary: PlanSummaryService,
     private readonly starts: PlanStartService,
     private readonly queries: PlanQueryService,
-    private readonly automation: RollingPlanAutomationService,
+    private readonly calendarDrafts: PlanCalendarDraftService,
   ) {}
 
   @Post(':planId/workouts/:workoutId/calendar-move')
@@ -66,46 +73,84 @@ export class PlanController {
   }
 
   @Get(':planId/calendar-adjustments')
-  listCalendarAdjustments(@CurrentUserId() userId: string, @Param('planId') planId: string) {
+  listCalendarAdjustments(
+    @CurrentUserId() userId: string,
+    @Param('planId') planId: string,
+  ) {
     return this.starts.listCalendarAdjustments(userId, planId);
   }
 
   @Get(':planId/calendar-adjustments/:id')
   getCalendarAdjustment(
-    @CurrentUserId() userId: string, @Param('planId') planId: string,
-    @Param('id') id: string, @Query('versionId') versionId?: string,
+    @CurrentUserId() userId: string,
+    @Param('planId') planId: string,
+    @Param('id') id: string,
+    @Query('versionId') versionId?: string,
   ) {
     return this.starts.getCalendarAdjustment(userId, planId, id, versionId);
   }
 
   @Put(':planId/calendar-adjustments/:id')
   saveCalendarAdjustment(
-    @CurrentUserId() userId: string, @Param('planId') planId: string,
-    @Param('id') id: string, @Body() input: SaveCalendarAdjustmentDto,
+    @CurrentUserId() userId: string,
+    @Param('planId') planId: string,
+    @Param('id') id: string,
+    @Body() input: SaveCalendarAdjustmentDto,
   ) {
     return this.starts.saveCalendarAdjustment(userId, planId, id, input);
   }
 
   @Post(':planId/calendar-adjustments/:id/rebase')
   rebaseCalendarAdjustment(
-    @CurrentUserId() userId: string, @Param('planId') planId: string,
-    @Param('id') id: string, @Body() input: RebaseCalendarAdjustmentDto,
+    @CurrentUserId() userId: string,
+    @Param('planId') planId: string,
+    @Param('id') id: string,
+    @Body() input: RebaseCalendarAdjustmentDto,
   ) {
     return this.starts.rebaseCalendarAdjustment(userId, planId, id, input);
   }
 
   @Post(':planId/calendar-adjustments/:id/versions/:versionId/confirm')
   confirmCalendarAdjustment(
-    @CurrentUserId() userId: string, @Param('planId') planId: string,
-    @Param('id') id: string, @Param('versionId') versionId: string,
+    @CurrentUserId() userId: string,
+    @Param('planId') planId: string,
+    @Param('id') id: string,
+    @Param('versionId') versionId: string,
+    @Body() input?: { conflictAcknowledgement?: string },
   ) {
-    return this.starts.confirmCalendarAdjustment(userId, planId, id, versionId);
+    return this.starts.confirmCalendarAdjustment(
+      userId,
+      planId,
+      id,
+      versionId,
+      undefined,
+      async (presentation, tx) => {
+        const context = await this.calendarDrafts.proposalContext(
+          userId,
+          planId,
+          versionId,
+          { presentation },
+          tx,
+          true,
+        );
+        if (
+          context.conflicts.length &&
+          input?.conflictAcknowledgement !== context.confirmationToken
+        )
+          throw new ConflictException({
+            code: 'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED',
+            calendarContext: context,
+          });
+      },
+    );
   }
 
   @Delete(':planId/calendar-adjustments/:id/versions/:versionId')
   discardCalendarAdjustment(
-    @CurrentUserId() userId: string, @Param('planId') planId: string,
-    @Param('id') id: string, @Param('versionId') versionId: string,
+    @CurrentUserId() userId: string,
+    @Param('planId') planId: string,
+    @Param('id') id: string,
+    @Param('versionId') versionId: string,
   ) {
     return this.starts.discardCalendarAdjustment(userId, planId, id, versionId);
   }
@@ -136,7 +181,12 @@ export class PlanController {
     @Body('confirmationId', new ParseUUIDPipe({ version: '4', optional: true }))
     confirmationId?: string,
   ) {
-    return this.starts.confirmCalendarMove(userId, planId, previewId, confirmationId);
+    return this.starts.confirmCalendarMove(
+      userId,
+      planId,
+      previewId,
+      confirmationId,
+    );
   }
 
   @Put(':planId/calendar-moves/:previewId')
@@ -146,7 +196,12 @@ export class PlanController {
     @Param('previewId') previewId: string,
     @Body() input: ReviseCalendarAdjustmentDto,
   ) {
-    return this.starts.reviseCalendarAdjustment(userId, planId, previewId, input);
+    return this.starts.reviseCalendarAdjustment(
+      userId,
+      planId,
+      previewId,
+      input,
+    );
   }
 
   @Post(':planId/calendar-moves/:previewId/coach')
@@ -154,29 +209,14 @@ export class PlanController {
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('previewId') previewId: string,
-    @Body('background', new ParseBoolPipe({ optional: true })) background?: boolean,
+    @Body('background', new ParseBoolPipe({ optional: true }))
+    background?: boolean,
   ) {
-    return this.starts.openCalendarMoveCoach(userId, planId, previewId, background);
-  }
-
-  @Get(':planId/automation')
-  async automationStatus(
-    @CurrentUserId() userId: string,
-    @Param('planId') planId: string,
-  ) {
-    return this.automation.status(userId, planId);
-  }
-  @Put(':planId/automation')
-  async configureAutomation(
-    @CurrentUserId() userId: string,
-    @Param('planId') planId: string,
-    @Body() input: ConfigurePlanAutomationDto,
-  ) {
-    return this.automation.configure(
+    return this.starts.openCalendarMoveCoach(
       userId,
       planId,
-      input.enabled,
-      input.settings,
+      previewId,
+      background,
     );
   }
 
@@ -203,8 +243,25 @@ export class PlanController {
   }
 
   @Get('workouts/independent-drafts/:id')
-  getIndependentWorkoutDraft(@CurrentUserId() userId: string, @Param('id') id: string) {
+  getIndependentWorkoutDraft(
+    @CurrentUserId() userId: string,
+    @Param('id') id: string,
+  ) {
     return this.planService.getIndependentWorkoutDraft(userId, id);
+  }
+  @Get('workouts/independent-drafts')
+  async listIndependentWorkoutDrafts(@CurrentUserId() userId: string) {
+    await this.calendarDrafts.list(userId);
+    const drafts = await this.planService.listIndependentWorkoutDrafts(userId);
+    return Promise.all(
+      drafts.map(async (draft) => ({
+        ...draft,
+        calendarContext: await this.calendarDrafts.independentDraftContext(
+          userId,
+          draft,
+        ),
+      })),
+    );
   }
 
   @Put('workouts/independent-drafts/:id')
@@ -213,7 +270,26 @@ export class PlanController {
     @Param('id') id: string,
     @Body() input: TransitionIndependentWorkoutDraftDto,
   ) {
-    return this.planService.transitionIndependentWorkoutDraft(userId, id, input);
+    return this.planService.transitionIndependentWorkoutDraft(
+      userId,
+      id,
+      input,
+      async (draft, tx) => {
+        const context = await this.calendarDrafts.independentDraftContext(
+          userId,
+          draft,
+          tx,
+        );
+        if (
+          context.conflicts.length &&
+          input.conflictAcknowledgement !== context.confirmationToken
+        )
+          throw new ConflictException({
+            code: 'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED',
+            calendarContext: context,
+          });
+      },
+    );
   }
 
   @Post('workouts/independent')
@@ -325,7 +401,10 @@ export class PlanController {
   }
 
   @Get(':planId/official-start')
-  async officialDraft(@Param('planId') planId: string, @CurrentUserId() userId: string) {
+  async officialDraft(
+    @Param('planId') planId: string,
+    @CurrentUserId() userId: string,
+  ) {
     return this.starts.officialDraft(userId, planId);
   }
 
@@ -335,7 +414,12 @@ export class PlanController {
     @CurrentUserId() userId: string,
     @Body() dto: StartOfficialPlanDraftDto,
   ) {
-    return this.starts.startOfficialDraft(userId, planId, dto.startDate, dto.revision);
+    return this.starts.startOfficialDraft(
+      userId,
+      planId,
+      dto.startDate,
+      dto.revision,
+    );
   }
 
   @Patch(':planId/official-start')
@@ -344,7 +428,12 @@ export class PlanController {
     @CurrentUserId() userId: string,
     @Body() dto: StartOfficialPlanDraftDto,
   ) {
-    return this.starts.saveOfficialStartDate(userId, planId, dto.startDate, dto.revision);
+    return this.starts.saveOfficialStartDate(
+      userId,
+      planId,
+      dto.startDate,
+      dto.revision,
+    );
   }
 
   @Post(':planId/start-conversation')

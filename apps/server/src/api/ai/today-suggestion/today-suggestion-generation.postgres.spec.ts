@@ -12,7 +12,8 @@ import { HealthDataIngestService } from '@/health-data/health-data-ingest.servic
 import { HealthDataRepository } from '@/health-data/persistence/health-data.repository';
 import { SleepClassificationService } from '@/health-data/sleep/sleep-classification.service';
 import { HealthDataQueryService } from '@/health-data/health-data-query.service';
-import { PrismaAthleteMemoryStore } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory.store';
+import { PrismaAthleteMemoryDocumentStore } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
+import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import { AmbientMemoryContextService } from '@/athlete-memory/application/ambient-memory-context.service';
 import { AthleteMemoryQueryService } from '@/athlete-memory/application/athlete-memory-query.service';
 import { CoachFactContextService } from '../core/coach-fact-context.service';
@@ -587,110 +588,24 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     );
   });
 
-  it('does not lose an old unresolved injury behind newer episodic memories', async () => {
+  it('reads all current document constraints and invalidates after an edit', async () => {
     const input = await scope();
-    const now = new Date();
-    const common: any = {
-      userId: input.userId,
-      category: 'context',
-      claim: 'fixture',
-      status: 'ACTIVE',
-      epistemicStatus: 'USER_ASSERTED',
-      confidence: 1,
-      timezone: 'UTC',
-      timePrecision: 'DAY',
-      decayProfile: 'EPISODIC',
-      relevanceAnchorAt: now,
-    };
-    await db.athleteMemoryFact.createMany({
-      data: Array.from({ length: 205 }, () => ({ ...common, kind: 'EVENT' })),
-    });
-    const injury = await db.athleteMemoryFact.create({
-      data: {
-        ...common,
-        kind: 'CONSTRAINT',
-        category: 'pain',
-        claim: '脚踝恢复前不能跑步',
-        decayProfile: 'UNTIL_RESOLVED',
-        relevanceAnchorAt: new Date(now.getTime() - 10 * 86_400_000),
-      },
-    });
-    const store = new PrismaAthleteMemoryStore(db as never, {} as never);
+    const markdown = '# Athlete memory\n\n' + Array.from({ length: 30 }, (_, i) => `- Preference ${i}`).join('\n') + '\n- 脚踝恢复前不能跑步';
+    await db.athleteMemoryDocument.create({ data: { userId: input.userId, markdown } });
     const prefs: any = { isEnabled: async () => true };
-    const ambient = new AmbientMemoryContextService(store, prefs);
-    const snapshot = await ambient.build({
-      userId: input.userId,
-      asOf: now,
-      timezone: 'UTC',
-    });
-    expect(snapshot.items.map((item) => item.id)).toContain(injury.id);
-  });
-  it('invalidates hidden revisions and returns a limited result when current constraints exceed the context budget', async () => {
-    const input = await scope();
-    const now = new Date();
-    const common: any = {
-      userId: input.userId,
-      category: 'preferences',
-      claim: 'fixture',
-      status: 'ACTIVE',
-      epistemicStatus: 'USER_ASSERTED',
-      confidence: 1,
-      timezone: 'UTC',
-      timePrecision: 'DAY',
-      decayProfile: 'STABLE',
-      relevanceAnchorAt: now,
-    };
-    await db.athleteMemoryFact.createMany({
-      data: Array.from({ length: 201 }, () => ({
-        ...common,
-        kind: 'PREFERENCE',
-      })),
-    });
-    const injury = await db.athleteMemoryFact.create({
-      data: {
-        ...common,
-        kind: 'CONSTRAINT',
-        category: 'pain',
-        claim: '脚踝恢复前不能跑步',
-        decayProfile: 'UNTIL_RESOLVED',
-        relevanceAnchorAt: new Date(now.getTime() - 10 * 86_400_000),
-      },
-    });
-    const store = new PrismaAthleteMemoryStore(db as never, {} as never);
-    const prefs: any = { isEnabled: async () => true };
-    const memory = new AthleteMemoryQueryService(
-      store,
-      new AmbientMemoryContextService(store, prefs),
-      prefs,
-    );
+    const documents = new AthleteMemoryDocumentService(new PrismaAthleteMemoryDocumentStore(db as never, prefs, { requestUpdate: async () => {} } as never));
+    const memory = new AthleteMemoryQueryService(new AmbientMemoryContextService(documents, prefs), documents);
     const facts = new CoachFactContextService(
-      {
-        getCoachingFacts: async () => ({ observations: [], sleepSessions: [] }),
-      } as never,
-      memory,
-      { isGranted: async () => true } as never,
-      { users: () => db.t_user } as never,
+      { getCoachingFacts: async () => ({ observations: [], sleepSessions: [] }) } as never,
+      memory, { isGranted: async () => true } as never, { users: () => db.t_user } as never,
     );
-    const before = await facts.build({
-      ...input,
-      timezone: 'UTC',
-      allowAi: true,
-    });
-    expect(before.status).toBe('LIMITED');
-    expect(before.memory?.omittedSafetyConstraints).toBe(true);
-    await db.athleteMemoryFact.update({
-      where: { id: injury.id },
-      data: { claim: '医生确认恢复', version: { increment: 1 } },
-    });
-    const after = await facts.build({
-      ...input,
-      timezone: 'UTC',
-      allowAi: true,
-    });
+    const before = await facts.build({ ...input, timezone: 'UTC', allowAi: true });
+    expect(before.memory?.markdown).toBe(markdown);
+    expect(before.memory?.truncated).toBe(false);
+    await documents.save({ userId: input.userId, expectedVersion: 1, markdown: '# Athlete memory\n\n- 用户确认脚踝已恢复' });
+    const after = await facts.build({ ...input, timezone: 'UTC', allowAi: true });
     expect(after.revision).not.toBe(before.revision);
-    expect(after.memory?.items.map((item) => item.id)).toEqual(
-      before.memory?.items.map((item) => item.id),
-    );
+    expect(after.memory?.markdown).toContain('已恢复');
   });
 
   it('merges concurrent claims across instances, locales and dates for one user', async () => {

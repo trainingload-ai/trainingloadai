@@ -568,10 +568,6 @@ export class PlanExecutionContextService {
         periodWeeks: true,
         planningMode: true,
         generatedThrough: true,
-        weekGenerations: {
-          where: { appliedAt: { not: null }, supersededAt: null },
-          select: { generatedFrom: true, generatedThrough: true },
-        },
         updatedAt: true,
       },
     });

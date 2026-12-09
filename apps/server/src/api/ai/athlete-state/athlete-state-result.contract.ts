@@ -156,5 +156,4 @@ export const ATHLETE_STATE_FACT_TOOLS = new Set([
   'health.summary',
   'metric.current',
   'metric.history',
-  'memory.search',
 ]);

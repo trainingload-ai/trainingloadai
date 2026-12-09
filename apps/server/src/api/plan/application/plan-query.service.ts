@@ -66,17 +66,7 @@ export class PlanQueryService {
     const plan = await this.plans.findFirst({ where: { id: planId, userId } });
     if (!plan || plan.planningMode !== 'ROLLING')
       throw new UnprocessableEntityException('A continuous plan is required');
-    const [generations, workouts, strategies] = await Promise.all([
-      this.prisma.rollingWeekGeneration.findMany({
-        where: {
-          planId,
-          appliedAt: { not: null },
-          supersededAt: null,
-          generatedFrom: { lte: new Date(through) },
-          generatedThrough: { gte: new Date(from) },
-        },
-        orderBy: { weekStart: 'asc' },
-      }),
+    const [workouts] = await Promise.all([
       this.workouts.findMany({
         where: {
           planId,
@@ -100,17 +90,19 @@ export class PlanQueryService {
           links: { where: { unlinkedAt: null }, select: { activityId: true } },
         },
       }),
-      this.prisma.rollingMonthStrategy.findMany({
-        where: {
-          planId,
-          appliedAt: { not: null },
-          supersededAt: null,
-          monthStart: { lte: new Date(through) },
-          monthEnd: { gte: new Date(from) },
-        },
-        orderBy: { monthStart: 'asc' },
-      }),
     ]);
+    const generations: Array<{
+      generatedFrom: Date;
+      generatedThrough: Date;
+      weekStart: Date;
+    }> = [];
+    const strategies: Array<{
+      monthStart: Date;
+      monthEnd: Date;
+      effectiveFrom: Date;
+      revision: number;
+      strategy: unknown;
+    }> = [];
     const ymd = (d: Date) => d.toISOString().slice(0, 10);
     const observed = this.activityRead
       ? await this.activityRead.findMany({
@@ -733,41 +725,6 @@ export class PlanQueryService {
     return this.plans.findMany({
       where: { userId, createdAt: { lte: cutoff } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      include: {
-        automationPolicies: {
-          where: { createdAt: { lte: cutoff } },
-          select: {
-            revision: true,
-            settings: true,
-            effectiveFrom: true,
-            revokedAt: true,
-          },
-        },
-        monthStrategies: {
-          where: { createdAt: { lte: cutoff } },
-          select: {
-            monthStart: true,
-            monthEnd: true,
-            effectiveFrom: true,
-            revision: true,
-            strategy: true,
-            appliedAt: true,
-            supersededAt: true,
-          },
-        },
-        weekGenerations: {
-          where: { createdAt: { lte: cutoff } },
-          select: {
-            weekStart: true,
-            weekEnd: true,
-            generatedFrom: true,
-            generatedThrough: true,
-            revision: true,
-            appliedAt: true,
-            supersededAt: true,
-          },
-        },
-      },
     });
   }
 
@@ -1299,15 +1256,6 @@ export class PlanQueryService {
       include: {
         workouts: workoutsInclude,
         coachSummary: args.includeCoachSummary ?? false,
-        weekGenerations: {
-          where: {
-            appliedAt: { not: null },
-            supersededAt: null,
-            generatedFrom: { lte: new Date(through) },
-            generatedThrough: { gte: new Date(from) },
-          },
-          orderBy: { weekStart: 'asc' },
-        },
       },
     });
     if (!plan) return null;
@@ -1316,15 +1264,7 @@ export class PlanQueryService {
       ...(bounded
         ? {
             workoutWindow: { from, through, bounded: true },
-            generationCoverage: generationCoverage(
-              from,
-              through,
-              plan.weekGenerations.map((g) => ({
-                from: g.generatedFrom.toISOString().slice(0, 10),
-                through: g.generatedThrough.toISOString().slice(0, 10),
-                weekStart: g.weekStart.toISOString().slice(0, 10),
-              })),
-            ),
+            generationCoverage: generationCoverage(from, through, []),
           }
         : {}),
     };

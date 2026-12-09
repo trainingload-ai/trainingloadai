@@ -4,6 +4,7 @@ import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { CoachBranchingService } from './coach-branching.service';
 import { CoachAssessmentCaseService } from './athlete-state/coach-assessment-case.service';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
+import { SkipThrottle } from '@nestjs/throttler';
 
 type OpenBranchBody = {
   planId?: string;
@@ -63,6 +64,7 @@ type RejectDecisionBody = {
 
 type ApplyDecisionBody = {
   expectedBaseEventSeq?: number;
+  conflictAcknowledgement?: string;
 };
 
 type RebaseDecisionBody = {
@@ -218,6 +220,7 @@ export class CoachBranchingController {
     const result = await this.branching.applyDecision({
       userId,
       decisionId,
+      conflictAcknowledgement: body?.conflictAcknowledgement,
       expectedBaseEventSeq:
         typeof body?.expectedBaseEventSeq === 'number'
           ? body.expectedBaseEventSeq
@@ -287,7 +290,16 @@ export class CoachBranchingController {
   }
 
   @Get('pending-decisions')
+  @SkipThrottle({ default: true, ai: true })
   async listPendingDecisions(@CurrentUserId() userId: string) {
     return this.branching.listPendingDecisions({ userId });
+  }
+  @Get('pending-course-changes')
+  @SkipThrottle({ default: true, ai: true })
+  async listPendingCourseChanges(@CurrentUserId() userId: string) {
+    return this.branching.listPendingDecisions({
+      userId,
+      allCourseChanges: true,
+    });
   }
 }

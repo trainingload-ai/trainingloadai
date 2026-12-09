@@ -168,9 +168,9 @@ import {
 } from './core/coach-workout-change';
 import { CoachMemoryExtractionEnqueuer } from './memory/coach-memory-extraction-enqueuer.service';
 import { AthleteMemoryQueryService } from '@/athlete-memory/application/athlete-memory-query.service';
-import { ApplyMemoryOperationsService } from '@/athlete-memory/application/apply-memory-operations.service';
+import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import type { AmbientMemoryContext } from '@/athlete-memory/application/ambient-memory-context.service';
-import { MEMORY_POLICY_VERSION } from '@/athlete-memory/domain/memory-operation';
+import { MEMORY_POLICY_VERSION } from '@/athlete-memory/domain/memory-document';
 import { readPublicDemoText } from '@/public-demo/public-demo-localized-text';
 import {
   WEB_EVIDENCE_GATEWAY,
@@ -401,7 +401,7 @@ export class AiService {
     @Optional()
     private readonly athleteMemory?: AthleteMemoryQueryService,
     @Optional()
-    private readonly memoryCommands?: ApplyMemoryOperationsService,
+    private readonly memoryCommands?: AthleteMemoryDocumentService,
     @Optional() private readonly athleteStateAgent?: AthleteStateAgentService,
     @Optional() private readonly healthData?: HealthDataQueryService,
     @Optional() private readonly factContext?: CoachFactContextService,
@@ -1252,6 +1252,8 @@ export class AiService {
         proposedBefore: currentTurnStartedAt,
         signal,
         onActivity: params.onActivity,
+        i18n: this.i18n,
+        lang,
       });
     }
     if (params.activeSkillName === ATHLETE_STATE_SKILL)
@@ -1631,7 +1633,6 @@ export class AiService {
       workoutDefinitions: this.workoutDefinitions,
       planLoadEstimator: this.planLoadEstimator,
       pmc: this.pmcService,
-      athleteMemory: this.athleteMemory,
       session,
       sid: safeSid,
       branchId: params.branchId ?? null,
@@ -1800,9 +1801,9 @@ export class AiService {
             ? []
             : [
                 `Use the Workout operation decision guide to choose evidence and form one coherent proposal for the athlete's agreed scope.`,
-                `Decision payloads: PLAN_WORKOUT_UPDATE changes one existing workout; PLAN_WORKOUT_ADD adds without related edits; PLAN_WORKOUT_SCHEDULE atomically combines local changes [{ workoutId, dto }] and additions [{ dto }]; PLAN_WORKOUT_BATCH_UPDATE is reserved for an agreed inclusive multi-week rewrite and covers every pending workout in its scope.`,
-                `PLAN_START, PLAN_SCHEDULE, PLAN_ADAPTATION and PLAN_SUPERSESSION are server-owned proposal decisions. First call plan.proposal_preview, then pass its returned decisionPayload unchanged to coach_decision_draft. Never put editable workout content into those decision payloads.`,
-                'Create the structured decision with coach_decision_draft. Apply an existing proposal with coach_decision_apply only when the current user input confirms that exact proposal.',
+                `Every course read, addition, deletion or update (single or batch) belongs to the athlete's single current plan. Read plan.active, then use plan.calendar_edit and its current shared draft/revision for local changes. Never offer an inside/outside-plan choice, independent draft, or legacy PLAN_WORKOUT decision.`,
+                `Historical server-owned proposals can be confirmed only when the athlete explicitly approves that existing proposal and its exact current version. Do not create separate plan-start, successor-plan or course decision workflows; all new single or batch course edits use the current shared calendar draft.`,
+                'Only an existing historical proposal can be applied with coach_decision_apply when the current user input confirms that exact proposal. For all new single or batch course changes, REVIEW the shared plan.calendar_edit draft, explain it, then CONFIRM only on explicit later-turn approval.',
                 `If apply reports a conflict or skipped proposal, no change was committed. Reassess against current state before presenting a replacement.`,
               ]),
           `Keep decision, branch, context, commit, and event identifiers inside tool arguments.`,
@@ -2724,11 +2725,10 @@ export class AiService {
         where: { userId, sessionId: safeSid, role: AiCoachMessageRole.USER },
         select: { id: true },
       });
-      await this.memoryCommands?.retractEvidence(
+      await this.memoryCommands?.retractSources(
         {
           userId,
           sourceMessageIds: sourceMessages.map((message) => message.id),
-          policyVersion: `${MEMORY_POLICY_VERSION}:session-delete`,
         },
         tx,
       );
@@ -3112,11 +3112,10 @@ export class AiService {
         },
         select: { id: true },
       });
-      await this.memoryCommands?.retractEvidence(
+      await this.memoryCommands?.retractSources(
         {
           userId,
           sourceMessageIds: affectedSources.map((message) => message.id),
-          policyVersion: `${MEMORY_POLICY_VERSION}:message-edit`,
         },
         tx,
       );

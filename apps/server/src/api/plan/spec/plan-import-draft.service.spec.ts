@@ -47,7 +47,7 @@ describe('PlanImportDraftService', () => {
     findUnique: jest.Mock;
     updateMany: jest.Mock;
   };
-  let planService: { createPlan: jest.Mock };
+  let planService: { appendWorkoutsToPrimaryPlan: jest.Mock };
   let service: PlanImportDraftService;
 
   beforeEach(() => {
@@ -93,8 +93,11 @@ describe('PlanImportDraftService', () => {
       ),
     };
     planService = {
-      createPlan: jest.fn(async () => ({
-        plan: { id: 'plan-1', status: 'DRAFT', sourceType: 'GENERATED' },
+      appendWorkoutsToPrimaryPlan: jest.fn(async () => ({
+        plan: { id: 'plan-1', status: 'ACTIVE', sourceType: 'AI' },
+        addedCount: 12,
+        workoutIds: ['w-1'],
+        overlappedDates: [],
       })),
     };
     service = new PlanImportDraftService(
@@ -129,17 +132,13 @@ describe('PlanImportDraftService', () => {
 
     expect(result.plan).toMatchObject({
       id: 'plan-1',
-      status: 'DRAFT',
-      sourceType: 'GENERATED',
+      status: 'ACTIVE',
     });
-    expect(planService.createPlan).toHaveBeenCalledWith(
+    expect(planService.appendWorkoutsToPrimaryPlan).toHaveBeenCalledWith(
       'user-1',
       expect.objectContaining({
-        sourceType: 'GENERATED',
-        generationMetadata: expect.objectContaining({
-          methodologyVersion: 'vdot-plan-v1',
-          vdot: 45,
-        }),
+        source: 'vdot_import',
+        startDate: '2026-08-03',
       }),
     );
     await expect(

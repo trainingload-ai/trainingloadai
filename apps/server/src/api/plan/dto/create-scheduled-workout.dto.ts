@@ -58,6 +58,9 @@ export class UpdateIndependentWorkoutDto extends CreateScheduledWorkoutDto {
 }
 
 export class TransitionIndependentWorkoutDraftDto {
+  @IsOptional()
+  @IsString()
+  conflictAcknowledgement?: string;
   @IsIn(['SAVE', 'CONFIRM', 'DISCARD'])
   action!: 'SAVE' | 'CONFIRM' | 'DISCARD';
 

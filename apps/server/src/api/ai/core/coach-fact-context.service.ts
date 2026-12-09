@@ -84,7 +84,7 @@ export class CoachFactContextService {
             unavailable: memory.snapshot.unavailable ?? false,
             revision:
               memory.snapshot.semanticRevision ??
-              stableJson(memory.snapshot.items),
+              stableJson(memory.snapshot.markdown),
             extraction: memory.extraction.map((job) => ({
               id: job.id,
               status: job.status === 'DEAD' ? 'UNAVAILABLE' : 'PENDING',

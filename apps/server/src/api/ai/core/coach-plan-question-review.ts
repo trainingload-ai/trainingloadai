@@ -27,7 +27,7 @@ function planQuestionEvidence(facts: CoachFacts) {
     calendar: [facts.date, facts.timezone],
     health: facts.health,
     training: 'training' in facts ? facts.training : null,
-    memory: facts.memory?.semanticRevision ?? facts.memory?.items,
+    memory: facts.memory?.semanticRevision ?? facts.memory?.markdown,
     coverage: [
       facts.status,
       facts.limitations.filter(

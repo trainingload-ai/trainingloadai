@@ -15,6 +15,39 @@ import { skillActivateTool } from '../tools/skillActivate.tool';
 
 // These checks exercise the production definitions, not simplified substitute tools.
 describe('coach skill capability composition', () => {
+  it('keeps removed workflows out of every generated conversational prompt', () => {
+    for (const skill of [null, ...listCoachSkillsForPrompt().map(({ name }) => getCoachSkillByName(name))]) {
+      const prompt = buildCoachSystemPrompt('zh', skill);
+      for (const removed of ['plan-day-review', 'plan-cycle-review', 'plan-start', 'SUPERSEDE', 'Saving and starting are separate']) {
+        expect(prompt).not.toContain(removed);
+      }
+      expect(prompt).toContain('Tool records and confirmation cards do not replace this explanation');
+    }
+  });
+
+  it('retains task-bound capabilities when resuming an existing historical schedule', async () => {
+    const tools = await getCoachTools({
+      ctx: {
+        session: { user: { id: 'athlete' } }, calendarDrafts: {},
+        planScheduling: { originalStartDate: '2026-12-14' },
+      } as never,
+      activeSkill: getCoachSkillByName('plan-builder'),
+      candidateToolNames: ['plan.build_schedule', 'plan.suitability_assess', 'present_coach_plan_draft'],
+    });
+    expect(tools.map(({ name }) => name)).toEqual(expect.arrayContaining([
+      'plan.build_schedule', 'plan.suitability_assess', 'present_coach_plan_draft',
+    ]));
+  });
+
+  it('offers shared calendar writes instead of the historical planner in current-plan chat', async () => {
+    const tools = await getCoachTools({
+      ctx: { session: { user: { id: 'athlete' } }, calendarDrafts: {}, coachBranching: {} } as never,
+      activeSkill: getCoachSkillByName('plan-builder'),
+      candidateToolNames: ['plan.calendar_edit', 'plan.proposal_preview', 'plan.suitability_assess', 'plan.stage_phase', 'plan.build_schedule', 'present_coach_plan_draft', 'coach_decision_draft'],
+    });
+    expect(tools.map(({ name }) => name)).toEqual(['plan.calendar_edit']);
+  });
+
   // Internal planning tools are task-bound closures, verified through the planner's real runtime tests.
   it.each(getCoachSkills().filter((skill) => skill.name !== 'plan-week-planner').map((skill) => [skill.name]))(
     'keeps every suggested capability reachable after activating %s',
@@ -53,7 +86,6 @@ describe('coach skill capability composition', () => {
       'activity-review',
       'period-review',
       'plan-review-adjustment',
-      'rolling-plan',
     ]) {
       expect(getCoachSkillByName(name)).not.toBeNull();
       expect(catalog.some((entry) => entry.name === name)).toBe(false);
@@ -68,16 +100,16 @@ describe('coach skill capability composition', () => {
   });
 
   it('keeps switching discoverable in chat but omits it from fixed server tasks', () => {
-    const skill = getCoachSkillByName('plan-day-review');
+    const skill = getCoachSkillByName('plan-followup');
     const chat = buildCoachSystemPrompt('en', skill);
     expect(chat).toContain('# Available skills');
     // The active skill has its own section; the switch list names the others.
     for (const entry of listCoachSkillsForPrompt()) {
       const listed = chat.includes(`\n- ${entry.name}: ${entry.description}`);
-      expect(listed).toBe(entry.name !== 'plan-day-review');
+      expect(listed).toBe(entry.name !== 'plan-followup');
     }
-    expect(chat).toContain('the active skill is plan-day-review');
-    expect(chat).toContain('# Active skill: plan-day-review');
+    expect(chat).toContain('the active skill is plan-followup');
+    expect(chat).toContain('# Active skill: plan-followup');
     const background = buildCoachSystemPrompt('en', skill, null, {
       serverOwnedTask: true,
     });
@@ -96,7 +128,7 @@ describe('coach skill capability composition', () => {
     expect(generic).toContain(
       'activate that skill first, then continue the same request in this turn',
     );
-    const rule = 'always starts with skill.activate plan-builder';
+    const rule = 'Generating upcoming courses always starts with skill.activate plan-builder';
     expect(generic).toContain(rule);
     expect(
       buildCoachSystemPrompt('en', getCoachSkillByName('week-review')),
@@ -144,15 +176,13 @@ describe('coach skill capability composition', () => {
   it('keeps calendar edit rules as one headed section after the skill guidance', () => {
     for (const name of [
       'plan-followup',
-      'plan-day-review',
       'plan-week-review',
-      'plan-cycle-review',
       'workout-management',
     ]) {
       const prompt = buildCoachSystemPrompt('en', getCoachSkillByName(name));
       const active = prompt.indexOf(`# Active skill: ${name}`);
       const calendar = prompt.indexOf(
-        '\n## Calendar date changes, deletions and skips\n',
+        '\n## Courses in the single current plan\n',
       );
       const operations = prompt.indexOf(
         '\n# Workout operation decision guide\n',

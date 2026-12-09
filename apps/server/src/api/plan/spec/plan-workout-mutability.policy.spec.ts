@@ -108,4 +108,20 @@ describe('workoutImmutabilityReason', () => {
       }),
     ).toBeNull();
   });
+  it('protects historical deletion together with the prescription and schedule', () => {
+    const policy = new PlanWorkoutMutabilityPolicy();
+    const missed = { ...mutableBase, scheduledDateYmd: '2026-09-30' };
+    expect(policy.reason(missed, 'DELETE')).toBe('HISTORY');
+    expect(policy.reason(missed, 'PRESCRIPTION')).toBe('HISTORY');
+    expect(policy.reason(missed, 'SCHEDULE')).toBe('HISTORY');
+    expect(
+      policy.reason({ ...missed, activeActivityLinkCount: 1 }, 'DELETE'),
+    ).toBe('ACTIVITY_LINKED');
+    expect(policy.reason({ ...missed, workoutStatus: 'DONE' }, 'DELETE')).toBe(
+      'WORKOUT_STATUS',
+    );
+    expect(policy.reason({ ...missed, scheduledDateYmd: null }, 'DELETE')).toBe(
+      'HISTORY',
+    );
+  });
 });

@@ -15,8 +15,8 @@ export const WORKOUT_DSL_CONTRACT_LINES = [
 
 /** Anchor rules that apply however the intensity evidence was obtained. */
 export const WORKOUT_INTENSITY_ANCHOR_RULE_LINES = [
-  `- Anchor priority: (1) matching executable zones from tool results (\`pace z2\`, \`power z4\`, \`hr z2\`) — dynamic and export-safe, never replaced with fixed numbers merely because numbers were requested unless justified by race pace, field test, or fixed treadmill protocol; (2) conservative fixed targets derived from concrete tool-backed thresholds/bests (state in \`notes\` that they are estimates); (3) duration-only DSL with clear RPE/talk-test cues in \`notes\`.`,
-  `- Never invent zone availability, zone count, labels, or indices, and never write bare free-text "Z2" in DSL. Without executable zones or bests, keep DSL duration-only, do not imply the app enforces personal Z2/Z4, and note that personalization improves after syncing activities or setting zones in the app (在 App 中设置区间后才会个人化).`,
+  `- Anchor priority for RUN & CYCLING & SWIM: ALWAYS prioritize concrete pace (or speed/power for cycling, pace/100m for swim) over RPE — even if the athlete's pace is slow! (1) Fixed pace/speed range derived from tool-backed thresholds, recent bests, or conservative estimates (e.g. \`pace 5:20-5:40\`, \`pace 6:50-7:15\`, \`pace 1:55-2:05 100m\`), or matching executable pace/power zones (\`pace z2\`, \`power z3\`); (2) HR zone/range only when pace/speed cannot be estimated at all; (3) NEVER prioritize RPE as the primary endurance prescription target (keep RPE only as optional secondary coaching notes).`,
+  `- Never invent zone availability, zone count, labels, or indices, and never write bare free-text "Z2" in DSL. When zones are unconfigured, prescribe conservative concrete fixed pace targets (and note in \`notes\` that they are estimated from recent data and will refine as more activities sync).`,
 ];
 
 /** Full contract for agents that look up intensity evidence themselves. */

@@ -1594,4 +1594,166 @@ export class ChartsService {
 
     return mappings[normalized] ?? $Enums.SportType.UNKNOWN;
   }
+
+  async getStrengthSummary(userId: string, days: 7 | 14 | 30 = 7) {
+    const now = new Date();
+    const currentEnd = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999),
+    );
+    const currentStart = new Date(currentEnd.getTime() - (days - 1) * 86_400_000);
+    currentStart.setUTCHours(0, 0, 0, 0);
+    const previousEnd = new Date(currentStart.getTime() - 1);
+    const previousStart = new Date(currentStart.getTime() - days * 86_400_000);
+
+    const rows = await this.prisma.activity.findMany({
+      where: {
+        userId,
+        mergedIntoActivityId: null,
+        startTime: { gte: previousStart, lte: currentEnd },
+        OR: [
+          { sportDefinitionCode: 'STRENGTH_TRAINING' },
+          { strengthExercises: { some: {} } },
+        ],
+      },
+      select: {
+        id: true,
+        startTime: true,
+        timerTime: true,
+        elapsedTime: true,
+        strengthExercises: {
+          select: {
+            sets: {
+              select: {
+                setType: true,
+                completedReps: true,
+                loadValue: true,
+                loadUnit: true,
+                actualRpe: true,
+                actualRir: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { startTime: 'asc' },
+    });
+
+    type Bucket = {
+      sessions: number;
+      totalSets: number;
+      warmupSets: number;
+      workingSets: number;
+      failureSets: number;
+      totalReps: number;
+      totalVolumeKg: number;
+      durationSeconds: number;
+    };
+    const emptyBucket = (): Bucket => ({
+      sessions: 0,
+      totalSets: 0,
+      warmupSets: 0,
+      workingSets: 0,
+      failureSets: 0,
+      totalReps: 0,
+      totalVolumeKg: 0,
+      durationSeconds: 0,
+    });
+    const current = emptyBucket();
+    const previous = emptyBucket();
+    const dailyMap = new Map<string, Bucket>();
+    for (let i = 0; i < days; i += 1) {
+      const d = new Date(currentStart.getTime() + i * 86_400_000);
+      dailyMap.set(d.toISOString().slice(0, 10), emptyBucket());
+    }
+
+    for (const row of rows) {
+      const ts = row.startTime?.getTime();
+      if (!ts) continue;
+      const inCurrent = ts >= currentStart.getTime();
+      const target = inCurrent ? current : previous;
+      const dayKey = inCurrent ? row.startTime!.toISOString().slice(0, 10) : null;
+      const dayBucket = dayKey ? dailyMap.get(dayKey) : undefined;
+
+      const duration = Math.round(
+        Number(row.timerTime ?? row.elapsedTime ?? 0) || 0,
+      );
+      let setsCount = 0;
+      let warmupCount = 0;
+      let workingCount = 0;
+      let failureCount = 0;
+      let repsCount = 0;
+      let volumeKg = 0;
+
+      for (const exercise of row.strengthExercises) {
+        for (const set of exercise.sets) {
+          setsCount += 1;
+          const isWarmup = set.setType === 'WARMUP';
+          const isFailure =
+            !isWarmup &&
+            ((set.actualRpe != null && set.actualRpe >= 9.5) ||
+              (set.actualRir != null && set.actualRir <= 0.5));
+          if (isWarmup) {
+            warmupCount += 1;
+          } else if (isFailure) {
+            failureCount += 1;
+          } else {
+            workingCount += 1;
+          }
+          const reps = Number(set.completedReps ?? 0) || 0;
+          repsCount += reps;
+          const rawWeight = Number(set.loadValue ?? 0) || 0;
+          if (rawWeight > 0 && reps > 0) {
+            const weightKg =
+              set.loadUnit === 'LB' ? rawWeight * 0.45359237 : rawWeight;
+            volumeKg += weightKg * reps;
+          }
+        }
+      }
+
+      target.sessions += 1;
+      target.totalSets += setsCount;
+      target.warmupSets += warmupCount;
+      target.workingSets += workingCount;
+      target.failureSets += failureCount;
+      target.totalReps += repsCount;
+      target.totalVolumeKg += volumeKg;
+      target.durationSeconds += duration;
+
+      if (dayBucket) {
+        dayBucket.sessions += 1;
+        dayBucket.totalSets += setsCount;
+        dayBucket.warmupSets += warmupCount;
+        dayBucket.workingSets += workingCount;
+        dayBucket.failureSets += failureCount;
+        dayBucket.totalReps += repsCount;
+        dayBucket.totalVolumeKg += volumeKg;
+        dayBucket.durationSeconds += duration;
+      }
+    }
+
+    const roundBucket = (b: Bucket): Bucket => ({
+      sessions: b.sessions,
+      totalSets: b.totalSets,
+      warmupSets: b.warmupSets,
+      workingSets: b.workingSets,
+      failureSets: b.failureSets,
+      totalReps: b.totalReps,
+      totalVolumeKg: Math.round(b.totalVolumeKg),
+      durationSeconds: b.durationSeconds,
+    });
+
+    return {
+      days,
+      range: {
+        from: currentStart.toISOString().slice(0, 10),
+        to: currentEnd.toISOString().slice(0, 10),
+      },
+      current: roundBucket(current),
+      previous: roundBucket(previous),
+      daily: [...dailyMap.entries()].map(([date, bucket]) => ({
+        date,
+        ...roundBucket(bucket),
+      })),
+    };
+  }
 }

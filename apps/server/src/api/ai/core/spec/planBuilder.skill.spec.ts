@@ -37,7 +37,7 @@ describe('plan-builder prompt architecture', () => {
     expect(weekly).toContain('repeat until <condition>');
     expect(weekly).toContain('keyWorkMeters');
     expect(active).not.toContain('repeat until <condition>');
-    expect(active).toContain('plan.build_schedule');
+    expect(active).toContain('plan.calendar_edit');
   });
 
   it('publishes the endurance and strength grammar once for templates and inline workouts', () => {
@@ -50,46 +50,33 @@ describe('plan-builder prompt architecture', () => {
     expect(schema).toContain('"workouts"');
   });
 
-  it('makes assessment, clarification and both planning modes available', () => {
-    expect(planBuilderSkill.suggestedTools).toEqual(
-      expect.arrayContaining([
-        'ask_user_question',
-        'training.plan_context',
-        'plan.suitability_assess',
-        'present_coach_plan_draft',
-      ]),
-    );
-    const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill);
-    for (const status of ['NEEDS_INPUT', 'NEEDS_ADJUSTMENT', 'READY']) {
-      expect(active).toContain(status);
-    }
-    expect(active).toMatch(/continuous plan.*one starter week/i);
-    expect(active).toMatch(/fixed plan.*phases.*every week/i);
-  });
-
-  it('delegates both long and short schedules through a narrow planning capability', () => {
-    const generic = buildCoachSystemPrompt('zh');
-    const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill);
-    expect(generic).not.toContain('# Plan draft payload contract');
-    expect(generic).not.toContain('work 25m hr <150bpm');
-    expect(active).not.toContain('# Plan draft payload contract');
-    expect(active).not.toContain('work 25m hr <150bpm');
-    expect(active).toContain('present_coach_plan_draft');
-    expect(active).toContain(
-      'including for a one-week or continuous starter plan',
-    );
-    expect(planBuilderSkill.suggestedTools).not.toContain('plan.stage_phase');
-  });
-
-  it('orders the workflow by stage and tells the Coach how to resume a failed build', () => {
+  it('generates all courses into the one shared draft and preserves existing work', () => {
+    expect(planBuilderSkill.suggestedTools).toEqual(expect.arrayContaining([
+      'ask_user_question', 'training.plan_context', 'plan.active', 'plan.calendar_edit', 'plan.day_view',
+    ]));
     const prompt = planBuilderSkill.prompt;
-    const stages = ['1. Intake', '2. Assess', '3. Build', '4. Present'].map(
-      (stage) => prompt.indexOf(stage),
-    );
-    expect(stages.every((index) => index >= 0)).toBe(true);
-    expect([...stages].sort((a, b) => a - b)).toEqual(stages);
-    expect(prompt).toMatch(/same assessmentId \(omit startDate/);
-    expect(prompt).toContain('needsReassessment');
+    expect(prompt).toContain('same shared calendar draft');
+    expect(prompt).toContain('Preserve unrelated existing courses and pending changes');
+    expect(prompt).toContain('READ');
+    expect(prompt).toContain('REVIEW');
+    expect(prompt).toContain('explicit confirmation');
+    expect(prompt).not.toContain('plan.proposal_preview');
+    expect(prompt).not.toContain('present_coach_plan_draft');
+  });
+
+  it('treats the default generation horizon as a default and honors explicit future dates', () => {
+    const prompt = planBuilderSkill.prompt;
+    expect(prompt).toContain('not a hard date restriction');
+    expect(prompt).toContain('expanding the calendar edit scope');
+    expect(prompt).toContain('immutable past/completed/linked workouts');
+    expect(prompt).toContain('calendarContext');
+  });
+
+  it('requires coaching prose while keeping confirmation cards compact', () => {
+    const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill);
+    expect(active).toContain('coaching explanation');
+    expect(active).toContain('full prescriptions are available in the calendar inspector');
+    expect(active).not.toContain('Saving and starting are separate');
   });
 
   it('leaves field semantics to the tool schemas and limits to shared constants', () => {

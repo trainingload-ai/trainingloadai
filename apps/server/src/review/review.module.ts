@@ -5,9 +5,7 @@ import { UsersModule } from '@/api/user/user.module';
 import { NotificationDomainModule } from '@/notification/notification-domain.module';
 import { ReviewCronService } from './review-cron.service';
 import { ReviewDigestService } from './review-digest.service';
-import { CoachDailyReviewRuntimeService } from './coach-daily-review-runtime.service';
 import { CoachPeriodReviewRuntimeService } from './coach-period-review-runtime.service';
-import { CoachCycleReviewRuntimeService } from './coach-cycle-review-runtime.service';
 import { PlanModule } from '@/api/plan/plan.module';
 import { AiModule } from '@/api/ai/ai.module';
 import { LoadReadoutModule } from '@/api/activity/load-readout.module';
@@ -65,9 +63,7 @@ import { HealthDataModule } from '@/health-data/health-data.module';
     ReviewDigestRepository,
     ReviewDigestContextService,
     ReviewDigestService,
-    CoachDailyReviewRuntimeService,
     CoachPeriodReviewRuntimeService,
-    CoachCycleReviewRuntimeService,
     CoachReviewContextService,
     CoachReviewAdjustmentService,
     ReviewModelCallGuard,
@@ -76,9 +72,7 @@ import { HealthDataModule } from '@/health-data/health-data.module';
   ],
   exports: [
     ReviewDigestService,
-    CoachDailyReviewRuntimeService,
     CoachPeriodReviewRuntimeService,
-    CoachCycleReviewRuntimeService,
     // 进程内单例：worker 与各复盘模型调用共享同一个“连续失败”计数。
     ReviewModelCallGuard,
   ],

@@ -383,17 +383,9 @@
       "types": "./src/app.module.ts",
       "default": "./src/app.module.ts"
     },
-    "./athlete-memory/application/apply-memory-operations.service": {
-      "types": "./src/athlete-memory/application/apply-memory-operations.service.ts",
-      "default": "./src/athlete-memory/application/apply-memory-operations.service.ts"
-    },
     "./athlete-memory/application/athlete-memory-preference.service": {
       "types": "./src/athlete-memory/application/athlete-memory-preference.service.ts",
       "default": "./src/athlete-memory/application/athlete-memory-preference.service.ts"
-    },
-    "./athlete-memory/domain/memory-operation": {
-      "types": "./src/athlete-memory/domain/memory-operation.ts",
-      "default": "./src/athlete-memory/domain/memory-operation.ts"
     },
     "./athlete-state/athlete-state.events": {
       "types": "./src/athlete-state/athlete-state.events.ts",
@@ -970,6 +962,14 @@
     "./rolling-plan/rolling-plan-runtime.module": {
       "types": "./src/rolling-plan/rolling-plan-runtime.module.ts",
       "default": "./src/rolling-plan/rolling-plan-runtime.module.ts"
+    },
+    "./athlete-memory/application/athlete-memory-document.service": {
+      "types": "./src/athlete-memory/application/athlete-memory-document.service.ts",
+      "default": "./src/athlete-memory/application/athlete-memory-document.service.ts"
+    },
+    "./athlete-memory/domain/memory-document": {
+      "types": "./src/athlete-memory/domain/memory-document.ts",
+      "default": "./src/athlete-memory/domain/memory-document.ts"
     }
   }
 }

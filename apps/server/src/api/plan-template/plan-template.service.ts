@@ -490,17 +490,28 @@ export class PlanTemplateService {
       }
 
       const payload = row.payload as unknown as PlanTemplatePlanDraft;
-      const created = await this.plans.createPlan(
+      const normalizedInput = row.normalizedInput as { startDate?: string };
+      const appended = await this.plans.appendWorkoutsToPrimaryPlan(
         userId,
-        payload as unknown as CreatePlanDto,
+        {
+          startDate: normalizedInput?.startDate,
+          workouts: payload.workouts as unknown as CreatePlanDto['workouts'],
+          source: 'template',
+          title: payload.title,
+          goal: payload.goal,
+          meta: {
+            source: 'manual',
+            action: 'plan_template_import',
+          },
+        },
         { tx },
       );
-      const planId = created.plan.id;
+      const planId = appended.plan.id;
       await this.previews.update({
         where: { id: row.id },
         data: { createdPlanId: planId },
       }, tx);
-      return { ...created, reused: false };
+      return { ...appended, reused: false };
     });
   }
 

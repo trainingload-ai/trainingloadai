@@ -43,11 +43,9 @@ import { askUserQuestionTool } from './tools/askUserQuestion.tool';
 import { presentCoachPlanDraftTool } from './tools/presentCoachPlanDraft.tool';
 import { planStagePhaseTool } from './tools/planStagePhase.tool';
 import { planBuildScheduleTool } from './tools/planBuildSchedule.tool';
-import { presentIndependentWorkoutDraftTool } from './tools/presentIndependentWorkoutDraft.tool';
 import { planActiveTool } from './tools/planActive.tool';
 import { planByIdTool } from './tools/planById.tool';
 import { planRecentTool } from './tools/planRecent.tool';
-import { presentPlanWorkoutAdjustmentDraftTool } from './tools/presentPlanWorkoutAdjustmentDraft.tool';
 import { planDayViewTool } from './tools/planDayView.tool';
 import { planExecutionContextTool } from './tools/planExecutionContext.tool';
 import { activityDayViewTool } from './tools/activityDayView.tool';
@@ -71,7 +69,6 @@ import { presentTrainingVisualizationTool } from './tools/presentTrainingVisuali
 import { presentCoachHealthTool } from './tools/presentCoachHealth.tool';
 import { planProposalPreviewTool } from './tools/planProposalPreview.tool';
 import { planSuitabilityAssessTool } from './tools/planSuitabilityAssess.tool';
-import { memorySearchTool } from './tools/memorySearch.tool';
 import { webSearchTool } from './tools/webSearch.tool';
 import { webFetchTool } from './tools/webFetch.tool';
 
@@ -105,7 +102,6 @@ const CORE_ALWAYS_ON_TOOL_NAMES = [
   'skill_activate',
   'ask_user_question',
   'fitness.methods',
-  'memory.search',
   'web.search',
   'web.fetch',
   'coach_task_submit_result',
@@ -114,7 +110,6 @@ const CORE_ALWAYS_ON_TOOL_NAMES = [
 const BRANCH_ALWAYS_ON_TOOL_NAMES = [
   'coach_decision_draft',
   'coach_decision_apply',
-  'present_independent_workout_draft',
   'review.explain',
 ];
 
@@ -162,9 +157,7 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   presentCoachPlanDraftTool,
   planStagePhaseTool,
   planBuildScheduleTool,
-  presentIndependentWorkoutDraftTool,
   planSuitabilityAssessTool,
-  presentPlanWorkoutAdjustmentDraftTool,
   coachDecisionDraftTool,
   coachDecisionApplyTool,
   planProposalPreviewTool,
@@ -207,7 +200,6 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   profileCurrentTool,
   integrationStatusTool,
   trainingDataCoverageTool,
-  memorySearchTool,
   webSearchTool,
   webFetchTool,
   activityDescriptionMutationTool,
@@ -217,8 +209,8 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   activityDeleteMutationTool,
   userFitnessMetricMutationTool,
   userBodyWeightMutationTool,
-  // Plan and plan-workout mutations must flow through CoachDecision / PlanProposalPreview
-  // confirmation rather than direct unconfirmed mutation_plan_* tools.
+  // Course writes use the confirmed shared calendar draft. Historical proposal
+  // decisions remain available for replay and bound server tasks.
 ];
 
 export async function getCoachTools(args: {
@@ -233,12 +225,23 @@ export async function getCoachTools(args: {
    */
   candidateToolNames?: readonly string[];
 }): Promise<AiToolDef[]> {
+  // Keep historical planner capabilities for bound tasks, never as a second
+  // course-writing workflow beside the current shared calendar draft.
+  const currentPlanChat = Boolean(args.ctx.calendarDrafts) &&
+    !args.ctx.calendarScheduleOnly && !args.ctx.planQuestionReview &&
+    !args.ctx.planScheduling?.originalStartDate && !args.ctx.planSuitability?.latest &&
+    !args.ctx.backgroundTask && !args.ctx.planWeekTask;
+  const historicalPlanTools = new Set([
+    'plan.proposal_preview', 'plan.suitability_assess', 'plan.stage_phase',
+    'plan.build_schedule', 'present_coach_plan_draft', 'coach_decision_draft',
+  ]);
   const enabled: AiToolDef[] = [];
   const candidates = args.candidateToolNames
     ? new Set(args.candidateToolNames)
     : null;
   for (const tool of COACH_TOOL_DEFINITIONS) {
     if (candidates && !candidates.has(tool.name)) continue;
+    if (currentPlanChat && historicalPlanTools.has(tool.name)) continue;
     if (args.ctx.branchId && tool.kind === 'mutation') continue;
     if (await isAiToolEnabled(tool, args.ctx)) enabled.push(tool);
   }

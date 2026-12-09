@@ -33,9 +33,7 @@ const CARD_HEALTH_GUIDANCE = [
 
 const CARD_NAVIGATION_SKILLS = new Set([
   'plan-followup',
-  'plan-day-review',
   'plan-week-review',
-  'plan-cycle-review',
   'week-review',
   'performance-review',
   'training-analytics',
@@ -53,7 +51,6 @@ const CARD_HEALTH_SKILLS = new Set([
   'readiness-check',
   'training-analytics',
   'week-review',
-  'plan-day-review',
   'plan-week-review',
 ]);
 
@@ -77,7 +74,7 @@ function buildCardPresentationGuidance(
 }
 
 const SKILLS_ARE_INTERNAL = `Skills are internal working context: the athlete sees only the coaching, never skill names or the switch.`;
-const NEW_PLAN_ENTRY_RULE = `Creating a new training plan always starts with skill.activate plan-builder, which owns clarification, suitability and drafting; a feasibility-only question uses plan-cycle-review.`;
+const NEW_PLAN_ENTRY_RULE = `Generating upcoming courses always starts with skill.activate plan-builder and adds to the single current plan; reviewing its feasibility or changing existing courses uses plan-followup. Never create or start a second plan.`;
 
 /**
  * Routing rules sit next to the catalog they refer to. The runtime keeps one
@@ -170,10 +167,8 @@ function buildSkillContracts(
     [
       'workout-management',
       'plan-followup',
-      'plan-day-review',
-      'plan-week-review',
-      'plan-cycle-review',
-    ].includes(skill.name)
+          'plan-week-review',
+        ].includes(skill.name)
   ) {
     lines.push(``, ...WORKOUT_OPERATION_PROMPT_CONTRACT_LINES);
   }
@@ -268,6 +263,7 @@ export function buildCoachSystemPrompt(
     ...(!options?.serverOwnedTask
       ? [
           `- Place text, cards and charts in explanatory order without repeating the card's full contents.`,
+          `- After course additions, deletions, edits or moves (single or batch), explain the actual change, rationale, material impact and pending/applied status in prose. Tool records and confirmation cards do not replace this explanation.`,
           ...buildCardPresentationGuidance(activeSkill, false),
         ]
       : []),

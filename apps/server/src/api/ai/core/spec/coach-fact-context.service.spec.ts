@@ -7,15 +7,17 @@ function fixture() {
   let enabled = true;
   let consent = true;
   let extraction: any[] = [];
-  const store: any = {
-    findFacts: jest.fn(async () => facts),
-    contextInputStatus: jest.fn(async () => extraction),
+  const documents: any = {
+    read: jest.fn(async () => ({
+      markdown: facts.map((fact) => fact.claim).join('\n'),
+      version: 1,
+    })),
+    pending: jest.fn(async () => extraction),
   };
   const preferences: any = { isEnabled: async () => enabled };
   const memory = new AthleteMemoryQueryService(
-    store,
-    new AmbientMemoryContextService(store, preferences),
-    preferences,
+    new AmbientMemoryContextService(documents, preferences),
+    documents,
   );
   const reported: any = {
     observations: [
@@ -54,7 +56,7 @@ function fixture() {
     });
   return {
     read,
-    store,
+    store: documents,
     health,
     reported,
     training,
@@ -116,7 +118,7 @@ describe('Shared current coaching facts', () => {
     fact.claim = '医生确认已经恢复';
     expect((await f.read()).revision).not.toBe(injured.revision);
     f.setFacts([]);
-    expect((await f.read()).memory?.items).toEqual([]);
+    expect((await f.read()).memory?.markdown).toBe('');
   });
   it('invalidates on memory preference and refuses stale memory after the switch is disabled', async () => {
     const f = fixture();
@@ -131,7 +133,7 @@ describe('Shared current coaching facts', () => {
     f.setConsent(false);
     expect((await f.read()).status).toBe('DISABLED');
     expect(f.health.getCoachingFacts).not.toHaveBeenCalled();
-    expect(f.store.findFacts).not.toHaveBeenCalled();
+    expect(f.store.read).not.toHaveBeenCalled();
   });
   it('distinguishes unavailable reads from an empty history', async () => {
     const f = fixture();
@@ -187,15 +189,9 @@ describe('Shared current coaching facts', () => {
       );
       f.setFacts(facts);
       const result = await f.read();
-      if (count === 1) {
-        expect(
-          result.memory?.items.some((item) => item.id === 'constraint-0'),
-        ).toBe(true);
-        expect(result.status).toBe('AVAILABLE');
-      } else {
-        expect(result.status).toBe('LIMITED');
-        expect(result.memory?.omittedSafetyConstraints).toBe(true);
-      }
+      expect(result.memory?.markdown).toContain('Bike unavailable');
+      expect(result.status).toBe('AVAILABLE');
+      expect(result.memory?.truncated).toBe(false);
     },
   );
 });
@@ -232,5 +228,5 @@ it('does not let preferences hide a current user-reported sleep constraint', asy
     },
   ]);
   const result = await f.read();
-  expect(result.memory?.items.some((item) => item.id === 'sleep')).toBe(true);
+  expect(result.memory?.markdown.includes('昨晚只睡了三小时')).toBe(true);
 });

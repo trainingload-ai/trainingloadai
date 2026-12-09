@@ -15,7 +15,6 @@ import { OAuthAuthorizationsService } from './oauth-authorizations.service';
 import { ImportingJobModule } from '@/importing/importing-job.module';
 import { UserQueryModule } from './user-query.module';
 import { CalendarCleanupModule } from '@/api/calendar/calendar-cleanup.module';
-import { PlanAccountDeletionModule } from '@/api/plan/plan-account-deletion.module';
 import { HealthFileQueryModule } from '@/health-data/health-file-query.module';
 import { ExternalProviderIntegrationModule } from '@/integrations/external-provider/external-provider-integration.module';
 import { UserAnalysisConfigModule } from './user-analysis-config.module';
@@ -31,7 +30,6 @@ import { RoutesDataModule } from '../../routes/routes-data.module';
     UserQueryModule,
     StrengthExerciseLibraryModule,
     CalendarCleanupModule,
-    PlanAccountDeletionModule,
     HealthFileQueryModule,
     ExternalProviderIntegrationModule,
     RoutesDataModule,
