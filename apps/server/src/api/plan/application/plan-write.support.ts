@@ -733,7 +733,32 @@ export class PlanWriteSupport {
     return { workout: result.workout };
   }
 
-  async getIndependentWorkoutDraft(_userId: string, _id: string): Promise<never> {
+  async getIndependentWorkoutDraft(
+    _userId: string,
+    _id: string,
+  ): Promise<{
+    id: string;
+    revision: number;
+    workoutId: string | null;
+    workout: {
+      scheduledDate: string;
+      sportType: SportType;
+      sportDefinitionCode: string | null;
+      name: string | null;
+      notes: string | null;
+      text: string;
+      definition: {
+        kind: WorkoutStructure['kind'];
+        version: 1;
+        source: 'STRUCTURE';
+        structure: WorkoutStructure;
+      };
+    };
+    state: 'READY' | 'APPLIED' | 'DISCARDED' | 'EXPIRED';
+    calendarWorkout: ReturnType<typeof calendarWorkoutPreview> & {
+      calendarTodayYmd: string;
+    };
+  }> {
     throw new NotFoundException('Draft not found');
   }
 
@@ -779,7 +804,29 @@ export class PlanWriteSupport {
       },
       tx: import('../persistence/plan-db').PlanDb,
     ) => Promise<void>,
-  ): Promise<never> {
+  ): Promise<{
+    id: string;
+    revision: number;
+    workoutId: string | null;
+    workout: {
+      scheduledDate: string;
+      sportType: SportType;
+      sportDefinitionCode: string | null;
+      name: string | null;
+      notes: string | null;
+      text: string;
+      definition: {
+        kind: WorkoutStructure['kind'];
+        version: 1;
+        source: 'STRUCTURE';
+        structure: WorkoutStructure;
+      };
+    };
+    state: 'READY' | 'APPLIED' | 'DISCARDED' | 'EXPIRED';
+    calendarWorkout: ReturnType<typeof calendarWorkoutPreview> & {
+      calendarTodayYmd: string;
+    };
+  }> {
     throw new GoneException(
       'Independent workout drafts are retired; use the primary plan calendar working draft.',
     );
