@@ -50,10 +50,10 @@ export function StrengthLibraryPicker({
     <Button
       type="button"
       variant="secondary"
-      size={desktop ? "xl" : "dialog-action"}
+      size={desktop ? "default" : "dialog-action"}
       className={
         desktop
-          ? "w-full shrink-0 justify-start"
+          ? "h-9 w-full shrink-0 justify-start px-3"
           : "w-full shrink-0 justify-start sm:h-11 sm:min-h-11 sm:text-base"
       }
       onClick={() => onCustom(query.trim())}
@@ -71,7 +71,7 @@ export function StrengthLibraryPicker({
             <FieldLabel htmlFor={searchId} className="sr-only">
               {t("searchCatalog")}
             </FieldLabel>
-            <InputGroup className="h-11 shrink-0 pc:h-9">
+            <InputGroup className="h-11 shrink-0 pc:h-9 pc:bg-card! pc:hover:bg-card!">
               <InputGroupInput
                 id={searchId}
                 type="search"
@@ -108,23 +108,25 @@ export function StrengthLibraryPicker({
           />
         </search>
       </div>
-      <div className="flex min-w-0 flex-col gap-3 pc:min-h-0 pc:overflow-y-auto pc:overscroll-contain pc:p-4">
+      <div className="flex min-w-0 flex-col gap-3 pc:min-h-0 pc:overflow-y-auto pc:overscroll-contain pc:bg-popover pc:p-4">
         <ul
           aria-label={t("chooseTitle")}
-          className="shrink-0 space-y-1 rounded-surface bg-surface p-1"
+          className="shrink-0 space-y-1 rounded-surface bg-surface p-1 pc:rounded-none pc:bg-transparent pc:p-0"
         >
           {filtered.map((entry) => (
             <li key={entry.id}>
               <Button
                 type="button"
                 variant="ghost"
-                className="h-auto min-h-12 w-full justify-between gap-3 px-3 py-2 text-start"
+                className="h-auto min-h-12 w-full justify-between gap-3 rounded-control px-3 py-2 text-start hover:bg-surface pc:min-h-0 pc:py-2 pc:hover:bg-surface"
                 aria-label={entry.label}
                 onClick={() => onSelect(entry.exercise)}
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1 whitespace-normal">
-                  <span>{entry.label}</span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    {entry.label}
+                  </span>
+                  <span className="text-xs font-normal text-muted-foreground">
                     {entry.personal ? `${t("personalPreset")} · ` : ""}
                     {!entry.personal && entry.builtin
                       ? t("sets", { count: entry.builtin.defaultSets })
@@ -138,7 +140,10 @@ export function StrengthLibraryPicker({
                         : t("nameOnly")}
                   </span>
                 </span>
-                <ChevronRight aria-hidden="true" />
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
               </Button>
             </li>
           ))}

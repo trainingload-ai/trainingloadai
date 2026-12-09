@@ -96,7 +96,13 @@ export function StrengthLibraryFilterControls({
                 })
               }
             >
-              <SelectTrigger id={`${id}-body`} className="min-h-12 pc:min-h-0">
+              <SelectTrigger
+                id={`${id}-body`}
+                className={cn(
+                  "min-h-12 pc:min-h-0",
+                  desktopLayout === "sidebar" && "pc:bg-card! pc:hover:bg-card!",
+                )}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -133,7 +139,10 @@ export function StrengthLibraryFilterControls({
             >
               <SelectTrigger
                 id={`${id}-equipment`}
-                className="min-h-12 pc:min-h-0"
+                className={cn(
+                  "min-h-12 pc:min-h-0",
+                  desktopLayout === "sidebar" && "pc:bg-card! pc:hover:bg-card!",
+                )}
               >
                 <SelectValue />
               </SelectTrigger>

@@ -29,11 +29,13 @@ export function StrengthSetTypeBadge({
   onChange,
   labels,
   disabled = false,
+  size = "sm",
 }: {
   setType: StrengthSetType;
   workIndex: number;
   onChange: (next: StrengthSetType) => void;
   disabled?: boolean;
+  size?: "sm" | "default";
   labels: {
     chooseType: string;
     work: string;
@@ -122,12 +124,14 @@ export function StrengthSetTypeBadge({
             onChange(nextSetType(setType));
           }}
           className={cn(
-            "inline-flex h-11 w-full select-none items-center justify-center rounded-control text-xs font-semibold tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:h-8",
+            "inline-flex h-11 w-full select-none items-center justify-center rounded-control text-xs font-semibold tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
+            size === "default" ? "pc:h-9" : "pc:h-8",
           )}
         >
           <span
             className={cn(
-              "inline-flex h-9 w-full items-center justify-center whitespace-nowrap rounded-control px-1 transition-colors pc:h-8",
+              "inline-flex h-9 w-full items-center justify-center whitespace-nowrap rounded-control px-1 transition-colors",
+              size === "default" ? "pc:h-9" : "pc:h-8",
               badgeStyle,
             )}
           >
