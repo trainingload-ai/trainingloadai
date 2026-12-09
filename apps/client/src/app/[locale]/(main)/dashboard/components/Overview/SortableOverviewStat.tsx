@@ -36,7 +36,7 @@ export function SortableOverviewStat({
       <div className="absolute top-1 right-1 z-20 flex items-center gap-1">
         <button
           type="button"
-          className="flex items-center justify-center rounded-md border border-destructive/40 bg-destructive/10 p-1 backdrop-blur-sm hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center justify-center rounded-control bg-destructive-soft p-1 shadow-popover hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={(event) => {
             event.stopPropagation();
             onRemove();
@@ -49,7 +49,7 @@ export function SortableOverviewStat({
         </button>
         <button
           type="button"
-          className="flex cursor-grab items-center justify-center rounded-md border border-border/60 bg-background/90 p-1 backdrop-blur-sm hover:bg-neutral-200 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-muted"
+          className="flex cursor-grab items-center justify-center rounded-control bg-popover p-1 shadow-popover hover:bg-muted active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           {...attributes}
           {...listeners}
           onClick={(event) => event.stopPropagation()}

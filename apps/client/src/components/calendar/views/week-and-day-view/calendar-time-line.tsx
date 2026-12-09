@@ -22,10 +22,10 @@ export function CalendarTimeline() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 z-50 border-t border-primary"
+      className="pointer-events-none absolute inset-x-0 z-50 h-[2px] bg-brand"
       style={{ top: `${getCurrentTimePosition()}%` }}
     >
-      <div className="absolute -left-1.5 -top-1.5 size-3 rounded-full bg-primary"></div>
+      <div className="absolute -left-1 -top-1 size-3 rounded-full bg-primary"></div>
 
       <div className="absolute -left-18 flex w-16 -translate-y-1/2 justify-end bg-background pr-1 text-mobile-caption pc:text-xs font-medium text-primary">
         {formatCurrentTime()}

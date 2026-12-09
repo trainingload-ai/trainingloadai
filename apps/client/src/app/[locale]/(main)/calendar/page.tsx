@@ -461,7 +461,7 @@ export default function PMCPage() {
       >
         <span
           aria-hidden="true"
-          className="grid size-[22px] place-items-center rounded-xs border-[1.5px] border-current text-[11px] font-semibold tabular-nums leading-none"
+          className="grid size-6 place-items-center rounded-control bg-muted text-caption font-semibold tabular-nums leading-none"
         >
           {dayjs().date()}
         </span>

@@ -137,7 +137,7 @@ export function CalendarWorkingDraftStatus({
         <Skeleton className="h-16 rounded-xl" />
       ) : null}
       <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
-        <AlertDialogContent className="border-0">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("discardTitle")}</AlertDialogTitle>
             <AlertDialogDescription>

@@ -67,9 +67,9 @@ export function CalendarMoveWeekComparison({
         return (
           <section
             key={weekStart}
-            className="min-w-0 overflow-hidden rounded-md border"
+            className="min-w-0 overflow-hidden rounded-card bg-card shadow-card"
           >
-            <h3 className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 bg-muted/65 px-2.5 py-1.5 text-sm font-semibold">
+            <h3 className="flex flex-wrap items-baseline gap-x-2 gap-y-1 bg-surface px-3 py-2 text-body font-semibold">
               {title}
               <span className="text-xs font-normal text-muted-foreground">
                 {dateRange}
@@ -103,7 +103,7 @@ export function CalendarMoveWeekComparison({
                     metric.after === null ? null : Math.round(metric.after);
                   return (
                     <TableRow key={metric.label}>
-                      <TableHead scope="row" className="h-7 px-2.5">
+                      <TableHead scope="row" className="h-8 px-3">
                         {metric.label}
                       </TableHead>
                       <TableCell className="py-1 text-right text-muted-foreground">

@@ -132,7 +132,7 @@ export function CalendarWorkoutPreview({
   const pendingBanner = pendingAction ? (
     <div
       className={cn(
-        "-mx-1.5 -mt-1.5 mb-1 flex items-center gap-1 rounded-t-[inherit] px-2 py-0.5 text-[10px] font-medium",
+        "-mx-2 -mt-2 mb-1 flex items-center gap-1 rounded-t-[inherit] px-2 py-1 text-caption font-medium",
         pendingAction === "remove"
           ? "bg-palette-rose-500/90 text-white"
           : pendingAction === "add"
@@ -158,16 +158,16 @@ export function CalendarWorkoutPreview({
   ) : null;
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-1.5">
+    <div className="flex w-full min-w-0 flex-col gap-2">
       {pendingBanner}
       {caption ? (
-        <span className={cn("truncate text-[10px]", captionTone === "destructive" ? "font-semibold text-palette-rose-700 dark:text-palette-rose-400" : "text-muted-foreground")}>
+        <span className={cn("truncate text-caption", captionTone === "destructive" ? "font-semibold text-destructive" : "text-muted-foreground")}>
           {caption}
         </span>
       ) : null}
 
       {/* Header: Sport icon (swaps to drag handle on hover when draggable) + Title + Comment badge */}
-      <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
         <span
           className={cn(
             "relative inline-flex size-5 shrink-0 items-center justify-center rounded",
@@ -189,7 +189,7 @@ export function CalendarWorkoutPreview({
         <span
           data-calendar-workout-title
           className={cn(
-            "min-w-0 flex-1 text-[11px] font-semibold leading-snug text-foreground",
+            "min-w-0 flex-1 text-caption font-semibold leading-snug text-foreground",
             density === "compact" ? "truncate" : "break-words",
             isRemoved && "line-through opacity-70",
           )}
@@ -198,7 +198,7 @@ export function CalendarWorkoutPreview({
           {title}
         </span>
         {commentCount > 0 ? (
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-muted-foreground">
+          <span className="inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground">
             <MessageSquare className="size-2.5" />
             {commentCount}
           </span>
@@ -206,28 +206,28 @@ export function CalendarWorkoutPreview({
       </div>
 
       {description && density === "expanded" ? (
-        <p className="line-clamp-5 whitespace-pre-line break-words text-[10px] leading-relaxed text-foreground/80">
+        <p className="line-clamp-5 whitespace-pre-line break-words text-caption leading-relaxed text-foreground/80">
           {description}
         </p>
       ) : null}
 
       {/* Endurance structured intensity bar chart */}
       {hasEnduranceChart && density !== "compact" ? (
-        <div className="overflow-hidden rounded bg-foreground/[0.04] px-1.5 pt-1.5 pb-0.5 dark:bg-black/25">
+        <div className="overflow-hidden rounded bg-surface px-2 pt-2 pb-1">
           <WorkoutMiniChart workout={workout} className="h-8 w-full" />
         </div>
       ) : null}
 
       {/* Strength exercises preview */}
       {isStrength && strengthExercises.length > 0 && density === "expanded" ? (
-        <div className="space-y-0.5 rounded bg-foreground/[0.03] px-1.5 py-1 text-[10px] text-muted-foreground dark:bg-black/20">
+        <div className="space-y-1 rounded bg-surface px-2 py-1 text-caption text-muted-foreground">
           {strengthExercises.slice(0, 3).map((ex, idx) => (
             <div key={idx} className="truncate text-foreground/80">
               · {ex.name}
             </div>
           ))}
           {strengthExercises.length > 3 ? (
-            <div className="pt-0.5 font-medium text-foreground/80">
+            <div className="pt-1 font-medium text-foreground/80">
               {tStrength("moreExercises", {
                 count: strengthExercises.length - 3,
               })}
@@ -244,7 +244,7 @@ export function CalendarWorkoutPreview({
           compact
         />
       ) : durationLabel || distanceLabel || loadLabel ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] tabular-nums text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption tabular-nums text-muted-foreground">
           {durationLabel ? (
             <span className="font-medium text-foreground/85">
               {durationLabel}

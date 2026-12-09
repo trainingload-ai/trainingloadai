@@ -59,7 +59,7 @@ const FITNESS_STATUS_BAR_COLORS: BarColors = {
 };
 
 const FITNESS_STATUS_BAR_CONTAINER_CLASSNAME =
-  "relative h-4 rounded-micro w-full overflow-hidden bg-muted dark:bg-white/[0.08] ring-1 ring-inset ring-border/40 dark:ring-white/12";
+  "relative h-4 rounded-micro w-full overflow-hidden bg-muted dark:bg-white/[0.08]";
 
 export function FitnessStatusCardSubContent({
   stat,
@@ -114,7 +114,7 @@ export function FitnessStatusCardSubContent({
         : "text-[hsl(var(--red-500))]";
     const pctLabel = `${diff >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
     return (
-      <div className="flex items-center justify-between w-full text-mobile-unit pc:text-[10px] text-muted-foreground tabular-nums">
+      <div className="flex items-center justify-between w-full text-caption text-muted-foreground tabular-nums">
         <span className="truncate">
           {t("previousWeekLabel")} {formatWeeklyValue(key, prev)}
         </span>
@@ -234,19 +234,19 @@ export function FitnessStatusCardSubContent({
             }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m1}%` }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m2}%` }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m3}%` }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m4}%` }}
           />
           <div
@@ -281,7 +281,7 @@ export function FitnessStatusCardSubContent({
             className={`absolute left-0 top-0 h-4 ${colors.fill} rounded-micro`}
             style={{ width: `${percent}%` }}
           />
-          <span className="absolute right-1 top-1/2 -translate-y-1/2 text-mobile-unit pc:text-[10px] text-background dark:text-foreground">
+          <span className="absolute right-1 top-1/2 -translate-y-1/2 text-caption text-background dark:text-foreground">
             {percent}%
           </span>
         </div>
@@ -350,23 +350,23 @@ export function FitnessStatusCardSubContent({
             }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m1}%` }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m2}%` }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m3}%` }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m4}%` }}
           />
           <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
+            className="absolute top-0 h-4 w-px bg-track"
             style={{ left: `${m5}%` }}
           />
           <div
@@ -407,8 +407,8 @@ export function FitnessStatusCardSubContent({
             className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.danger.track}`}
             style={{ left: "75%", width: "25%" }}
           />
-          <div className="absolute left-[40%] top-0 h-4 w-px bg-border dark:bg-white/15" />
-          <div className="absolute left-[65%] top-0 h-4 w-px bg-border dark:bg-white/15" />
+          <div className="absolute left-[40%] top-0 h-4 w-px bg-track" />
+          <div className="absolute left-[65%] top-0 h-4 w-px bg-track" />
           <div
             className={`absolute left-0 top-0 h-4 ${colors.fill} rounded-micro`}
             style={{ width: `${acRatioFillPercent}%` }}

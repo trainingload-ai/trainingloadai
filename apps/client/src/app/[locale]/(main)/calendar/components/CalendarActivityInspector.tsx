@@ -84,7 +84,7 @@ export function CalendarActivityInspector({
       </div>
 
       {/* Bottom Sticky Action Bar */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/40 px-3 py-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
         <Button
           type="button"
           variant="ghost"
@@ -92,7 +92,7 @@ export function CalendarActivityInspector({
           ref={deleteTrigger}
           disabled={deleting || !activityId}
           onClick={() => changeDeleteOpen(true)}
-          className="h-7 gap-1 px-2 text-[11px] text-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+          className="h-8 gap-1 px-2 text-caption text-destructive hover:bg-destructive-soft hover:text-destructive"
         >
           {deleting ? (
             <Loader2 className="size-3 animate-spin" />
@@ -102,12 +102,12 @@ export function CalendarActivityInspector({
           <span>{zh ? "删除" : "Delete"}</span>
         </Button>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             size="sm"
             onClick={handleAskCoach}
-            className="h-7 gap-1 px-2.5 text-[11px]"
+            className="h-8 gap-1 px-3 text-caption"
           >
             <Sparkles className="size-3" />
             <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>

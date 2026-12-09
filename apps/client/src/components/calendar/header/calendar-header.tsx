@@ -37,7 +37,7 @@ export function CalendarHeader() {
   const { view, setView, events } = useCalendar();
 
   return (
-    <div className="flex flex-col gap-4 border-b p-4 md:flex-row md:items-center md:justify-between">
+    <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
       <motion.div
         className="flex items-center gap-3"
         variants={slideFromLeft}
@@ -50,7 +50,7 @@ export function CalendarHeader() {
       </motion.div>
 
       <motion.div
-        className="flex flex-col gap-4 md:flex-row md:items-center md:gap-1.5"
+        className="flex flex-col gap-4 md:flex-row md:items-center md:gap-2"
         variants={slideFromRight}
         initial="initial"
         animate="animate"
@@ -121,7 +121,7 @@ export function CalendarHeader() {
           </ButtonGroup>
         </div>
 
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-1.5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-2">
           <UserSelect />
 
           <AddEditEventDialog>

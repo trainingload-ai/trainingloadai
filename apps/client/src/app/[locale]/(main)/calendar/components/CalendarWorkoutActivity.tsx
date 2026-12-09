@@ -182,7 +182,7 @@ export function CalendarWorkoutActivity({
             </>
           ) : (
             <div className="space-y-4 py-3">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <h3 className="text-sm font-semibold">{t("noActivity")}</h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {t(isStrength ? "strengthEmptyHint" : "emptyHint")}

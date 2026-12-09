@@ -177,7 +177,7 @@ export function MobileCalendarMonthPanel({
             {weekdays.map((date) => (
               <div
                 key={date.format("d")}
-                className="pb-2 text-center text-mobile-unit pc:text-[10px] font-semibold uppercase text-muted-foreground"
+                className="pb-2 text-center text-caption font-semibold uppercase text-muted-foreground"
               >
                 {weekdayFormatter.format(date.toDate())}
               </div>
@@ -208,7 +208,7 @@ export function MobileCalendarMonthPanel({
                   aria-pressed={selected}
                   style={{ WebkitTapHighlightColor: "transparent" }}
                   className={cn(
-                    "relative flex h-12 min-w-0 touch-manipulation flex-col items-center justify-center rounded-compact px-0.5 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "relative flex h-12 min-w-0 touch-manipulation flex-col items-center justify-center rounded-control px-1 text-body font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     !inMonth && !today && !selected && "opacity-30",
                   )}
                 >
@@ -216,12 +216,12 @@ export function MobileCalendarMonthPanel({
                     className={cn(
                       "grid size-7 place-items-center rounded-full",
                       selected && "bg-palette-sky-500 text-palette-white",
-                      today && !selected && "border border-ring text-ring",
+                      today && !selected && "bg-brand-soft text-brand-text",
                     )}
                   >
                     {date.date()}
                   </span>
-                  <span className="mt-1.5 flex h-2.5 w-9 flex-wrap content-center items-center justify-center gap-0.5">
+                  <span className="mt-2 flex h-2.5 w-9 flex-wrap content-center items-center justify-center gap-1">
                     {events.length > 0 ? (
                       <span
                         data-calendar-marker="competition"
@@ -289,13 +289,13 @@ export function MobileCalendarMonthPanel({
           </MobileCalendarDateGrid>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col border-t border-border/70">
+        <div className="flex min-h-0 flex-1 flex-col">
           <div className={`${sectionHeaderClassName} shrink-0`}>
             <div className="min-w-0 flex-1">
               <div className="truncate text-mobile-caption pc:text-xs font-medium text-muted-foreground">
                 {selectedDateLine}
               </div>
-              <h2 className="mt-0.5 text-sm font-semibold text-foreground">
+              <h2 className="mt-1 text-body font-semibold text-foreground">
                 {hasSelectedContent ? t("dayContent") : t("noSchedule")}
               </h2>
             </div>

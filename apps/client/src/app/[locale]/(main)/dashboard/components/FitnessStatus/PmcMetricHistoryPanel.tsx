@@ -163,7 +163,7 @@ export function PmcMetricHistoryPanel({
         )
       ) : null}
       {description || links?.length ? (
-        <div className="flex flex-col gap-3 border-t border-border/50 pt-4 text-xs leading-relaxed text-muted-foreground">
+        <div className="flex flex-col gap-3 pt-4 text-caption leading-relaxed text-muted-foreground">
           {description ? (
             <p className="whitespace-pre-line">{description}</p>
           ) : null}
@@ -173,7 +173,7 @@ export function PmcMetricHistoryPanel({
               href={link.href}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 self-start text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+              className="inline-flex items-center gap-1 self-start text-foreground underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-foreground"
             >
               {link.label}
               <ArrowUpRight className="h-3 w-3" aria-hidden />

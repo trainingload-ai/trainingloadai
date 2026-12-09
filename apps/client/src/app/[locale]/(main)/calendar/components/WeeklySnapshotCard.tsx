@@ -58,7 +58,7 @@ export function WeeklySnapshotCard({
   ];
 
   return (
-    <Card className={cn("border-border/70", className)}>
+    <Card className={cn(className)}>
       <CardHeader className="space-y-1 pb-3">
         <div className="text-mobile-caption pc:text-xs uppercase tracking-[0.18em] text-muted-foreground">
           {t("weeklySnapshot")}
@@ -71,9 +71,9 @@ export function WeeklySnapshotCard({
         {summaryItems.map((item) => (
           <div
             key={item.key}
-            className="rounded-md border border-border/60 bg-neutral-100 dark:bg-muted/45 px-3 py-2"
+            className="rounded-control bg-surface px-3 py-2"
           >
-            <div className="text-mobile-caption pc:text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="text-caption uppercase tracking-[0.14em] text-muted-foreground">
               {item.label}
             </div>
             <div className="mt-1 text-base font-semibold text-foreground">

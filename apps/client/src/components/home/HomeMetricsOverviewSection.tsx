@@ -363,7 +363,7 @@ export function HomeMetricsOverviewSection() {
           </span>
         </div>
         {isEditing ? (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Button
               type="button"
               size="sm"
@@ -435,7 +435,7 @@ export function HomeMetricsOverviewSection() {
                   </SortableHomeOverviewCard>
                 ))}
                 {visibleEntries.length === 0 ? (
-                  <div className="col-span-1 rounded-xl border border-dashed border-border/70 px-4 py-10 text-center text-sm text-muted-foreground sm:col-span-2">
+                  <div className="col-span-1 rounded-card bg-surface px-4 py-10 text-center text-body text-muted-foreground sm:col-span-2">
                     {copy.empty}
                   </div>
                 ) : null}
@@ -458,7 +458,7 @@ export function HomeMetricsOverviewSection() {
             ))}
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-border/70 px-4 py-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-card bg-surface px-4 py-8 text-center text-body text-muted-foreground">
             {copy.empty}
           </div>
         )}
@@ -479,7 +479,7 @@ export function HomeMetricsOverviewSection() {
                 <AdaptiveDialogTitle>{copy.addTitle}</AdaptiveDialogTitle>
                 <AdaptiveDialogDescription>{copy.addDescription}</AdaptiveDialogDescription>
               </AdaptiveDialogHeader>
-              <div className="pt-0.5 text-sm text-muted-foreground">
+              <div className="pt-1 text-body text-muted-foreground">
                 {draftLayout.length}/{metricOptions.length}
               </div>
             </div>

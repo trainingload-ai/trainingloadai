@@ -50,10 +50,10 @@ const DayCell: React.FC<DayCellProps> = ({
   const getTssClasses = (tss: number) => {
     if (tss === 0) return "hidden";
     if (tss < 50)
-      return "bg-[hsl(var(--purple-50))] border-[hsl(var(--purple-100))] text-[hsl(var(--purple-600))] dark:bg-[hsl(var(--purple-900))]/20 dark:border-[hsl(var(--purple-800))]/50 dark:text-[hsl(var(--purple-400))]";
+      return "bg-muted text-muted-foreground";
     if (tss < 100)
-      return "bg-[hsl(var(--purple-200))] border-[hsl(var(--purple-300))] text-[hsl(var(--purple-800))] dark:bg-[hsl(var(--purple-800))]/60 dark:border-[hsl(var(--purple-700))] dark:text-[hsl(var(--purple-200))]";
-    return "bg-[hsl(var(--purple-500))] border-[hsl(var(--purple-600))] text-white dark:bg-[hsl(var(--purple-600))] dark:border-[hsl(var(--purple-500))] dark:text-white";
+      return "bg-muted text-foreground";
+    return "bg-load-soft text-load";
   };
 
   return (
@@ -68,27 +68,27 @@ const DayCell: React.FC<DayCellProps> = ({
         }
       }}
       className={cn(
-        "relative flex h-full min-h-[108px] flex-col gap-1 rounded-md p-1.5 transition-colors md:p-2",
-        isSelected && "bg-primary/5 ring-1 ring-primary/40",
-        !isCurrentMonth &&
-          "opacity-60 bg-neutral-100/80 dark:bg-neutral-900/50",
-        isToday && "border-2 border-primary/50",
+        "relative flex h-full min-h-[108px] flex-col gap-1 p-2 transition-colors",
+        isCurrentMonth ? "bg-card hover:bg-muted/60" : "bg-surface text-muted-foreground",
+        isSelected && "bg-nav-active",
+        isToday && "bg-brand-soft/40",
         className,
       )}
     >
       <div className="flex items-center justify-between shrink-0 gap-2">
         {isToday ? (
-          <div className="rounded-xs bg-primary px-1.5 py-0.5 text-mobile-unit pc:text-[10px] text-primary-foreground">
-            {date.format("DD")}
+          <div className="inline-flex items-center gap-1 text-caption font-semibold text-foreground">
+            <span>{date.format("DD")}</span>
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
           </div>
         ) : (
-          <span className="text-mobile-caption pc:text-xs text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             {date.format("DD")}
           </span>
         )}
         {tss > 0 ? (
           <div
-            className={`text-mobile-unit pc:text-[10px] min-w-7 text-center px-1.5 py-0.5 rounded-xs border ${getTssClasses(tss)} font-extrabold`}
+            className={`text-caption min-w-7 text-center px-2 py-1 rounded-badge tabular-nums ${getTssClasses(tss)} font-semibold`}
           >
             {Math.round(tss)}
           </div>
@@ -100,7 +100,7 @@ const DayCell: React.FC<DayCellProps> = ({
             <div
               key={planWorkout.id}
               className={cn(
-                "min-h-5 p-1 w-full rounded-xs text-mobile-caption pc:text-[11px] font-medium",
+                "min-h-5 p-1 w-full rounded-control text-caption font-medium",
                 getCalendarSportSurfaceClass(planWorkout.sportType),
               )}
               title={`${t("planTitle")}｜${planWorkout.notes || planWorkout.text || ""}`}
@@ -113,7 +113,7 @@ const DayCell: React.FC<DayCellProps> = ({
             </div>
           ))}
           {planWorkouts.length > planBars.length ? (
-            <div className="text-mobile-unit pc:text-[10px] text-muted-foreground/80">
+            <div className="text-caption text-muted-foreground">
               +{planWorkouts.length - planBars.length} {t("moreTraining")}
             </div>
           ) : null}
@@ -147,7 +147,7 @@ const DayCell: React.FC<DayCellProps> = ({
                 rel="noopener noreferrer"
                 onClick={(event) => event.stopPropagation()}
                 className={cn(
-                  "min-h-5 p-1 w-full rounded-xs text-mobile-caption pc:text-[11px] cursor-pointer",
+                  "min-h-5 p-1 w-full rounded-control text-caption cursor-pointer",
                   getCalendarSportSurfaceClass(act.sportType),
                 )}
                 title={title}

@@ -43,7 +43,7 @@ export function DateNavigator({ view, events }: IProps) {
     setSelectedDate(navigateDate(selectedDate, view, "next"));
 
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-1">
       <div className="flex items-center gap-2">
         <motion.span
           className="text-lg font-semibold"

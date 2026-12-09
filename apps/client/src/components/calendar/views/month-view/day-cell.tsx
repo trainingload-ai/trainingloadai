@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { isSunday, isToday, startOfDay } from "date-fns";
+import { isToday, startOfDay } from "date-fns";
 import { motion } from "framer-motion";
 
 import { EventBullet } from "@/components/calendar/views/month-view/event-bullet";
@@ -58,8 +58,8 @@ export function DayCell({ cell, events, eventPositions }: IProps) {
   const cellContent = (
     <motion.div
       className={cn(
-        "flex flex-col gap-1 border-l border-t md:min-h-[180px]",
-        isSunday(date) && "border-l-0"
+        "flex flex-col gap-1 md:min-h-[180px]",
+        currentMonth ? "bg-card" : "bg-surface",
       )}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -122,7 +122,7 @@ export function DayCell({ cell, events, eventPositions }: IProps) {
         {!isMobile && cellEvents.length > MAX_VISIBLE_EVENTS && (
           <motion.div
             className={cn(
-              "h-4.5 px-1.5 my-2 text-end text-mobile-caption pc:text-xs font-semibold text-muted-foreground",
+              "h-4.5 px-2 my-2 text-end text-caption font-semibold text-muted-foreground",
               !currentMonth && "opacity-50"
             )}
             initial={{ opacity: 0, y: 5 }}

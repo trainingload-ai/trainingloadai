@@ -44,7 +44,7 @@ export function CalendarWorkoutComparison({
     <table
       className={
         compact
-          ? "w-full table-fixed text-left text-[10px] leading-relaxed tabular-nums"
+          ? "w-full table-fixed text-left text-caption leading-relaxed tabular-nums"
           : "w-full text-left text-xs tabular-nums"
       }
     >
@@ -53,13 +53,13 @@ export function CalendarWorkoutComparison({
         <tr
           className={
             compact
-              ? "text-[10px] text-muted-foreground"
-              : "text-[11px] text-muted-foreground"
+              ? "text-caption text-muted-foreground"
+              : "text-caption text-muted-foreground"
           }
         >
           <th
             scope="col"
-            className={compact ? "w-7 pb-0.5 font-medium" : "pb-2 font-medium"}
+            className={compact ? "w-7 pb-1 font-medium" : "pb-2 font-medium"}
           >
             {compact ? (
               <span className="sr-only">{t("comparison")}</span>
@@ -71,7 +71,7 @@ export function CalendarWorkoutComparison({
             scope="col"
             className={
               compact
-                ? "pb-0.5 text-right font-medium"
+                ? "pb-1 text-right font-medium"
                 : "pb-2 text-right font-medium"
             }
           >
@@ -81,7 +81,7 @@ export function CalendarWorkoutComparison({
             scope="col"
             className={
               compact
-                ? "pb-0.5 text-right font-medium"
+                ? "pb-1 text-right font-medium"
                 : "pb-2 text-right font-medium"
             }
           >
@@ -96,8 +96,8 @@ export function CalendarWorkoutComparison({
               scope="row"
               className={
                 compact
-                  ? "py-0.5 font-normal text-muted-foreground"
-                  : "py-1.5 font-normal text-muted-foreground"
+                  ? "py-1 font-normal text-muted-foreground"
+                  : "py-2 font-normal text-muted-foreground"
               }
             >
               {t(row.key)}
@@ -105,8 +105,8 @@ export function CalendarWorkoutComparison({
             <td
               className={
                 compact
-                  ? "whitespace-nowrap py-0.5 text-right font-medium"
-                  : "py-1.5 text-right font-semibold"
+                  ? "whitespace-nowrap py-1 text-right font-medium"
+                  : "py-2 text-right font-semibold"
               }
             >
               {row.actual == null
@@ -118,8 +118,8 @@ export function CalendarWorkoutComparison({
             <td
               className={
                 compact
-                  ? "whitespace-nowrap py-0.5 text-right text-muted-foreground"
-                  : "py-1.5 text-right text-muted-foreground"
+                  ? "whitespace-nowrap py-1 text-right text-muted-foreground"
+                  : "py-2 text-right text-muted-foreground"
               }
             >
               {row.planned == null

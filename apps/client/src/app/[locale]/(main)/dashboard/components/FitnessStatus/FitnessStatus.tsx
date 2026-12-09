@@ -235,7 +235,7 @@ const FitnessStatus = () => {
             ? Array.from({ length: 4 }).map((_, index) => (
                 <Card
                   key={index}
-                  className="relative overflow-hidden border-0 bg-neutral-100 dark:bg-muted/45 shadow-none"
+                  className="relative overflow-hidden rounded-card bg-card shadow-card"
                 >
                   <CardHeader className="p-2 flex flex-row items-center justify-between space-y-0">
                     <Skeleton className="h-4 w-24" />

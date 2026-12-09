@@ -996,7 +996,7 @@ export function CalendarMoveWorkspace({
                   {impact.reasons.length ? (
                     <div className="space-y-1 rounded-md bg-muted p-3 text-sm">
                       <p className="font-medium">{t("affectsTraining")}</p>
-                      <ul className="list-disc space-y-0.5 pl-4">
+                      <ul className="list-disc space-y-1 pl-4">
                         {impact.reasons.map((reason) => (
                           <li key={reason}>{t(`reason.${reason}`)}</li>
                         ))}

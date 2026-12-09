@@ -95,7 +95,7 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
   useMobileNavigation({
     title: (
       <span className="flex flex-col items-center">
-        <span className="text-[11px] font-normal text-muted-foreground">
+        <span className="text-caption font-normal text-muted-foreground">
           {weekday}
         </span>
         <span className="text-lg font-semibold">{dateLabel}</span>

@@ -253,7 +253,7 @@ export function CalendarWorkoutInspector({
             <div className="flex items-start gap-3">
               <div
                 className={cn(
-                  "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg",
+                  "mt-1 flex size-9 shrink-0 items-center justify-center rounded-control",
                   sportMeta.pillBg,
                 )}
               >
@@ -263,7 +263,7 @@ export function CalendarWorkoutInspector({
                 <h2 className="truncate text-base font-bold tracking-tight text-foreground">
                   {title}
                 </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-1 text-caption text-muted-foreground">
                   {sportMeta.label}
                   {workout.scheduledDate
                     ? ` · ${new Intl.DateTimeFormat(locale, {
@@ -281,7 +281,7 @@ export function CalendarWorkoutInspector({
           {/* Keep the tab row stable across linked and empty states. */}
           <TabsList
             aria-label={t("workoutDetails")}
-            className="flex h-auto justify-start gap-6 rounded-none border-b border-border/40 bg-transparent p-0"
+            className="flex h-auto justify-start gap-2 rounded-none bg-transparent p-0 pb-2"
           >
             {(
               [
@@ -299,15 +299,15 @@ export function CalendarWorkoutInspector({
                 key={item.id}
                 value={item.id}
                 className={cn(
-                  "-mb-px gap-1.5 rounded-none border-b-2 px-0 pb-2.5 pt-0 text-xs data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+                  "gap-2 rounded-control px-3 py-1 text-caption data-[state=active]:shadow-none",
                   tab === item.id
-                    ? "border-foreground text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
+                    ? "bg-nav-active text-nav-active-foreground"
+                    : "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 <span>{item.label}</span>
                 {item.badge && item.badge > 0 ? (
-                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums text-foreground">
+                  <span className="rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-foreground">
                     {item.badge}
                   </span>
                 ) : null}
@@ -321,14 +321,14 @@ export function CalendarWorkoutInspector({
           key={tab}
           value={tab}
           className={cn(
-            "mt-0 min-h-0 flex-1 px-4 py-3.5",
+            "mt-0 min-h-0 flex-1 px-4 py-4",
             tab === "comments"
               ? "flex flex-col overflow-hidden"
               : "overflow-y-auto overscroll-contain [scrollbar-gutter:stable]",
           )}
         >
           {tab === "general" ? (
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               <div className="rounded-lg bg-foreground/[0.04] p-3">
                 {!activityQuery.link ? (
                   <p className="mb-3 text-xs text-muted-foreground">
@@ -345,8 +345,8 @@ export function CalendarWorkoutInspector({
                 />
               </div>
               {workout.notes ? (
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-medium text-muted-foreground">
+                <div className="space-y-2">
+                  <div className="text-caption font-medium text-muted-foreground">
                     {zh ? "训练目标与说明" : "Description"}
                   </div>
                   <div className="whitespace-pre-wrap rounded-lg bg-foreground/[0.04] p-3 text-xs leading-relaxed text-foreground/90">
@@ -358,11 +358,11 @@ export function CalendarWorkoutInspector({
           ) : tab === "workout" ? (
             <div className="space-y-3">
               {isStrength && strengthExercises.length > 0 ? (
-                <div className="space-y-1.5">
-                  <h3 className="text-[11px] font-medium text-muted-foreground">
+                <div className="space-y-2">
+                  <h3 className="text-caption font-medium text-muted-foreground">
                     {zh ? "动作清单" : "Exercises"}
                   </h3>
-                  <ul role="list" className="flex flex-col gap-1.5">
+                  <ul role="list" className="flex flex-col gap-2">
                     {strengthExercises.map((ex, idx) => (
                       <li key={ex.id ?? idx}>
                         <details className="group/exercise rounded-lg bg-foreground/[0.04] text-xs">
@@ -382,7 +382,7 @@ export function CalendarWorkoutInspector({
                               {zh ? "组" : "sets"}
                             </span>
                           </summary>
-                          <div className="flex flex-col gap-2 border-t border-border/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                          <div className="flex flex-col gap-2 bg-surface/60 px-3 py-3 text-caption leading-relaxed text-muted-foreground">
                             {ex.equipmentCode ? (
                               <p>
                                 {getStrengthEquipmentKey(ex.equipmentCode)
@@ -450,14 +450,14 @@ export function CalendarWorkoutInspector({
                     <div className="h-14 animate-pulse rounded-lg bg-muted/40" />
                   </div>
                 ) : comments.length > 0 ? (
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {comments.map((comment) => (
                       <div
                         key={comment.id}
                         className="group rounded-lg bg-muted/35 p-3"
                       >
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                        <div className="flex items-center justify-between gap-2 text-caption">
+                          <span className="inline-flex items-center gap-2 font-semibold text-foreground">
                             {comment.authorRole === "COACH" ? (
                               <>
                                 <Sparkles className="size-3 text-brand" />
@@ -467,7 +467,7 @@ export function CalendarWorkoutInspector({
                               <span>{zh ? "我" : "You"}</span>
                             )}
                           </span>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2">
                             <span className="tabular-nums text-muted-foreground">
                               {dayjs(comment.createdAt).format("MM/DD HH:mm")}
                             </span>
@@ -475,13 +475,13 @@ export function CalendarWorkoutInspector({
                               type="button"
                               onClick={() => deleteComment.mutate(comment.id)}
                               aria-label={zh ? "删除评论" : "Delete comment"}
-                              className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-rose-500 group-hover:opacity-100"
+                              className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
                             >
                               <Trash2 className="size-3" />
                             </button>
                           </div>
                         </div>
-                        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-foreground/90">
+                        <p className="mt-2 whitespace-pre-wrap text-caption leading-relaxed text-foreground">
                           {comment.content}
                         </p>
                       </div>
@@ -532,7 +532,7 @@ export function CalendarWorkoutInspector({
         </TabsContent>
 
         {/* Bottom Sticky Action Bar */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/40 px-3 py-2">
+        <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
           <div>
             <Button
               type="button"
@@ -541,7 +541,7 @@ export function CalendarWorkoutInspector({
               ref={deleteTrigger}
               disabled={commands.pending || !canDelete}
               onClick={() => changeDeleteOpen(true)}
-              className="h-10 gap-1 px-2 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-500 pc:h-7 pc:text-[11px]"
+              className="h-9 gap-1 px-2 text-caption text-destructive hover:bg-destructive-soft hover:text-destructive"
             >
               {commands.pending ? (
                 <Loader2 className="size-3 animate-spin" />
@@ -552,7 +552,7 @@ export function CalendarWorkoutInspector({
             </Button>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             {onMoveWorkout && !readOnly ? (
               <Button
                 variant="ghost"
@@ -573,7 +573,7 @@ export function CalendarWorkoutInspector({
               aria-controls={inlineEditing ? editorId : undefined}
               disabled={!canEdit}
               onClick={() => changeEditorOpen(true)}
-              className="h-10 gap-1 px-2.5 text-xs pc:h-7 pc:text-[11px]"
+              className="h-9 gap-1 px-3 text-caption"
             >
               <Pencil className="size-3" />
               <span>{zh ? "手动编辑" : "Edit"}</span>
@@ -582,7 +582,7 @@ export function CalendarWorkoutInspector({
               type="button"
               size="sm"
               onClick={handleAskCoachEdit}
-              className="h-10 gap-1 px-2.5 text-xs pc:h-7 pc:text-[11px]"
+              className="h-9 gap-1 px-3 text-caption"
             >
               <Sparkles className="size-3" />
               <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
@@ -621,7 +621,7 @@ export function CalendarWorkoutInspector({
       {inlineEditing ? (
         <div
           id={editorId}
-          className="min-w-0 flex-1 overflow-hidden border-l border-border/60 group-data-[side=left]/workout-inspector:border-l-0 group-data-[side=left]/workout-inspector:border-r"
+          className="min-w-0 flex-1 overflow-hidden bg-surface/50"
         >
           {inlineEditorReady ? (
             <WorkoutStructureEditorDialog

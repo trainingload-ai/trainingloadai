@@ -92,9 +92,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
           />
 
           {/* Day header */}
-          <div className="relative z-20 flex border-b">
+          <div className="relative z-20 flex bg-surface">
             <div className="w-18"></div>
-            <span className="flex-1 border-l py-2 text-center text-mobile-caption pc:text-xs font-medium text-t-quaternary">
+            <span className="flex-1 py-2 text-center text-caption font-medium text-t-quaternary">
               {format(selectedDate, "EE")}{" "}
               <span className="font-semibold text-t-secondary">
                 {format(selectedDate, "d")}
@@ -124,7 +124,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
             </div>
 
             {/* Day grid */}
-            <div className="relative flex-1 border-l">
+            <div className="relative flex-1 bg-card">
               <div className="relative">
                 {hours.map((hour, index) => (
                   <div
@@ -133,7 +133,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                     style={{ height: "96px" }}
                   >
                     {index !== 0 && (
-                      <div className="pointer-events-none absolute inset-x-0 top-0 border-b"></div>
+                      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-chart-grid"></div>
                     )}
 
                     <DroppableArea
@@ -150,7 +150,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       </AddEditEventDialog>
                     </DroppableArea>
 
-                    <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-b-tertiary"></div>
+                    <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-chart-grid/50"></div>
 
                     <DroppableArea
                       date={selectedDate}
@@ -180,7 +180,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
         </ScrollArea>
       </div>
 
-      <div className="hidden w-72 divide-y border-l md:block">
+      <div className="hidden w-72 space-y-4 bg-surface md:block">
         <DayPicker
           className="mx-auto w-fit"
           mode="single"
@@ -214,13 +214,13 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                   const user = users.find((user) => user.id === event.user.id);
 
                   return (
-                    <div key={event.id} className="space-y-1.5">
+                    <div key={event.id} className="space-y-2">
                       <p className="line-clamp-2 text-sm font-semibold">
                         {event.title}
                       </p>
 
                       {user && (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <User className="size-4 text-t-quinary" />
                           <span className="text-sm text-t-tertiary">
                             {user.name}
@@ -228,14 +228,14 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                         </div>
                       )}
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <Calendar className="size-4 text-t-quinary" />
                         <span className="text-sm text-t-tertiary">
                           {format(new Date(event.startDate), "MMM d, yyyy")}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <Clock className="size-4 text-t-quinary" />
                         <span className="text-sm text-t-tertiary">
                           {format(

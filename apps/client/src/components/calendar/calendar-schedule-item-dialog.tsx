@@ -167,7 +167,7 @@ function SingleDateField({
       }).format(selected)
     : "—";
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <label htmlFor={id} className="text-sm font-medium pc:text-xs">
         {label}
       </label>
@@ -432,7 +432,7 @@ export function CalendarScheduleItemDialog({
           desktopProps={{ showFallbackTitle: false }}
           mobileProps={{ "aria-labelledby": titleId }}
         >
-          <AdaptiveDialogHeader className="border-b px-4 py-3 text-left">
+          <AdaptiveDialogHeader className="px-4 py-3 text-left">
             <AdaptiveDialogTitle className="pr-7 text-base">
               <span id={titleId}>
                 {t(
@@ -460,7 +460,7 @@ export function CalendarScheduleItemDialog({
               <CompetitionEventDetails event={event} />
             ) : (
               <>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label
                     htmlFor={`${formId}-type`}
                     className="text-sm font-medium pc:text-xs"
@@ -504,7 +504,7 @@ export function CalendarScheduleItemDialog({
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label
                     htmlFor={`${formId}-name`}
                     className="text-sm font-medium pc:text-xs"
@@ -564,7 +564,7 @@ export function CalendarScheduleItemDialog({
                       value={sportType}
                       onChange={setSportType}
                     />
-                    <fieldset className="space-y-1.5">
+                    <fieldset className="space-y-2">
                       <legend className="text-sm font-medium pc:text-xs">
                         {competitionT("form.importance")}
                       </legend>
@@ -584,7 +584,7 @@ export function CalendarScheduleItemDialog({
                               onChange={() => setImportance(option.importance)}
                               className="peer sr-only"
                             />
-                            <span className="flex h-full min-h-20 flex-col gap-1 rounded-control border border-input px-3 py-2 text-left peer-checked:border-foreground peer-checked:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                            <span className="flex h-full min-h-20 flex-col gap-1 rounded-control bg-surface px-3 py-2 text-left transition-colors hover:bg-muted peer-checked:bg-nav-active peer-checked:ring-2 peer-checked:ring-brand peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                               <span className="flex items-center justify-between gap-1 text-sm font-medium">
                                 <span id={`${formId}-grade-${option.grade}`}>
                                   {option.grade}{" "}
@@ -612,7 +612,7 @@ export function CalendarScheduleItemDialog({
                     </fieldset>
                   </>
                 ) : null}
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label
                     htmlFor={`${formId}-description`}
                     className="text-sm font-medium pc:text-xs"
@@ -656,7 +656,7 @@ export function CalendarScheduleItemDialog({
               </p>
             ) : null}
           </form>
-          <AdaptiveDialogFooter className="border-t px-4 py-3 pc:flex-row pc:items-center pc:justify-between">
+          <AdaptiveDialogFooter className="px-4 py-3 pc:flex-row pc:items-center pc:justify-between">
             {editing ? (
               <div className="flex flex-wrap items-center gap-1">
                 {isCompetition && event ? (

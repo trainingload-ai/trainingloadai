@@ -61,7 +61,7 @@ const WeekSummaryCell: React.FC<WeekSummaryCellProps> = ({
       <div className="font-medium text-muted-foreground">
         {weekStart.format("MM/DD")} - {weekEnd.format("MM/DD")}
       </div>
-      <div className="mt-3 grid grid-cols-1 gap-x-2 gap-y-0.5">
+      <div className="mt-3 grid grid-cols-1 gap-x-2 gap-y-1">
         <div>
           {t("count")}：{weekly.count}
         </div>

@@ -321,7 +321,7 @@ export function MobileCalendarTimeline({
       <div
         role="group"
         aria-label={displayMonthLabel}
-        className="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-[34px] items-center justify-center border-e border-border bg-secondary"
+        className="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-[34px] items-center justify-center bg-surface"
       >
         <span
           aria-hidden="true"
@@ -401,7 +401,7 @@ export function MobileCalendarTimeline({
               >
                 <span
                   className={cn(
-                    "relative flex flex-col items-start justify-start border-b border-e border-border px-3 py-3",
+                    "relative flex flex-col items-start justify-start px-3 py-3",
                     isToday
                       ? "bg-palette-sky-100/85 dark:bg-palette-sky-950/45"
                       : "bg-secondary",
@@ -409,7 +409,7 @@ export function MobileCalendarTimeline({
                 >
                   <span
                     className={cn(
-                      "text-mobile-caption pc:text-[11px] font-semibold uppercase",
+                      "text-caption font-semibold uppercase",
                       isToday
                         ? "text-palette-sky-700 dark:text-palette-sky-300"
                         : "text-muted-foreground",
@@ -417,7 +417,7 @@ export function MobileCalendarTimeline({
                   >
                     {weekdayFormatter.format(date.toDate())}
                   </span>
-                  <span className="mt-1 text-[28px] font-semibold leading-none tabular-nums text-foreground/80">
+                  <span className="mt-1 text-display font-semibold leading-none tabular-nums text-foreground">
                     {date.date()}
                   </span>
                   {isToday ? (
@@ -429,7 +429,7 @@ export function MobileCalendarTimeline({
                 </span>
                 <span
                   className={cn(
-                    "relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden border-b border-border px-3 py-3",
+                    "relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden px-3 py-3",
                     isToday
                       ? "bg-palette-sky-50 dark:bg-palette-sky-950/20"
                       : "bg-background",

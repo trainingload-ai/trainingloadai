@@ -62,7 +62,7 @@ export function SelectedDayPanel({
   const [selectedPlanWorkout, setSelectedPlanWorkout] =
     React.useState<PlanWorkout | null>(null);
   return (
-    <Card className={cn("border-border/70", className)}>
+    <Card className={cn(className)}>
       <CardHeader className="space-y-1 pb-3">
         <div className="text-mobile-caption pc:text-xs uppercase tracking-[0.18em] text-muted-foreground">
           {t("selectedDay")}
@@ -71,14 +71,14 @@ export function SelectedDayPanel({
           {selectedDate.format("MM/DD")} · {selectedDate.format("dddd")}
         </CardTitle>
         <div className="flex flex-wrap gap-2 pt-1">
-          <div className="rounded-full border border-border/70 bg-neutral-100 dark:bg-muted/45 px-2.5 py-1 text-mobile-caption pc:text-xs text-muted-foreground">
+          <div className="rounded-badge bg-muted px-3 py-1 text-caption text-muted-foreground">
             TSS {Math.round(tss)}
           </div>
-          <div className="rounded-full border border-border/70 bg-neutral-100 dark:bg-muted/45 px-2.5 py-1 text-mobile-caption pc:text-xs text-muted-foreground">
+          <div className="rounded-badge bg-muted px-3 py-1 text-caption text-muted-foreground">
             {activities.length} {t("activitiesCount")}
           </div>
           {planWorkouts.length > 0 ? (
-            <div className="rounded-full border border-violet-300/70 bg-violet-50 px-2.5 py-1 text-mobile-caption pc:text-xs text-violet-700 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-300">
+            <div className="rounded-badge bg-muted px-3 py-1 text-caption tabular-nums text-muted-foreground">
               {planWorkouts.length} {t("trainingTab")}
             </div>
           ) : null}
@@ -98,14 +98,14 @@ export function SelectedDayPanel({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-mobile-caption pc:text-[11px] uppercase tracking-[0.16em] opacity-70">
+                      <div className="text-caption uppercase tracking-[0.16em] opacity-70">
                         {t("plannedTraining")} #{planWorkout.sessionIndex ?? 1}
                       </div>
                       <div className="mt-1 font-medium">{getCalendarItemTitle(planWorkout)}</div>
                     </div>
                     <div
                       className={cn(
-                        "rounded-full px-2 py-1 text-mobile-unit pc:text-[10px] font-semibold uppercase tracking-[0.12em]",
+                        "rounded-badge px-2 py-1 text-caption font-semibold uppercase tracking-[0.12em]",
                         getCalendarSportAccentClass(planWorkout.sportType),
                         "text-white",
                       )}
@@ -113,7 +113,7 @@ export function SelectedDayPanel({
                       {getSportDisplayName(sportCatalog, planWorkout, tSports)}
                     </div>
                   </div>
-                  <div className="mt-3 rounded-md border border-white/30 bg-white/40 p-2 dark:border-black/20 dark:bg-black/10">
+                  <div className="mt-3 rounded-control bg-background/60 p-2">
                     <WorkoutRenderer workout={planWorkout} density="CARD" />
                   </div>
                   <button
@@ -128,7 +128,7 @@ export function SelectedDayPanel({
             })}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-border/70 bg-neutral-100 dark:bg-muted/45 px-4 py-5 text-sm text-muted-foreground">
+          <div className="rounded-card bg-surface px-4 py-5 text-body text-muted-foreground">
             {t("noPlannedTraining")}
           </div>
         )}
@@ -137,7 +137,7 @@ export function SelectedDayPanel({
           <SectionHeader inset title={t("activitiesTitle")} />
           <div className="space-y-3">
             {activities.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border/70 bg-neutral-100 dark:bg-muted/45 px-4 py-5 text-sm text-muted-foreground">
+              <div className="rounded-card bg-surface px-4 py-5 text-body text-muted-foreground">
                 {t("noActivities")}
               </div>
             ) : (
@@ -153,7 +153,7 @@ export function SelectedDayPanel({
                       getCalendarSportSurfaceClass(activity.sportType),
                     )}
                   >
-                    <div className="mt-0.5 rounded-md bg-white/70 p-2 text-current dark:bg-black/10">
+                    <div className="mt-1 rounded-control bg-background/70 p-2 text-current">
                       <LeadingIcon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">

@@ -51,7 +51,7 @@ export function MobileCalendarWorkoutDrag({
       {children}
       {workout ? createPortal(
         <DragOverlay dropAnimation={null}>
-          <div className="pointer-events-none w-fit max-w-48 truncate rounded-md bg-popover px-2 py-1.5 text-xs text-popover-foreground shadow-md">
+          <div className="pointer-events-none w-fit max-w-48 truncate rounded-popover bg-popover px-2 py-2 text-caption text-popover-foreground shadow-popover">
             {workout.name || t("plannedTraining")}
           </div>
         </DragOverlay>,
@@ -67,7 +67,7 @@ export function MobileCalendarDateGrid({ children }: { children: ReactNode }) {
     <div
       data-calendar-date-grid
       data-calendar-dragging={active ? "" : undefined}
-      className="relative grid grid-cols-7 gap-px border-t border-border/70 pt-2"
+      className="relative grid grid-cols-7 gap-px pt-2"
     >
       {children}
     </div>

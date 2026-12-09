@@ -61,7 +61,7 @@ export function HomeWorkbenchConfigurator({
   }, [menuOpen]);
 
   const controls = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2">
       {workbench.isEditing ? (
         <>
           <Button
@@ -69,7 +69,7 @@ export function HomeWorkbenchConfigurator({
             variant="default"
             size="sm"
             onClick={workbench.saveEditing}
-            className="h-7 gap-1 rounded-md px-2.5 text-xs"
+            className="h-8 gap-1 rounded-control px-3 text-caption"
           >
             <Check className="size-3.5" aria-hidden />
             <span>{zh ? "完成" : "Done"}</span>
@@ -91,7 +91,7 @@ export function HomeWorkbenchConfigurator({
           variant="ghost"
           size="sm"
           onClick={workbench.startEditing}
-          className="h-7 gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-8 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
         >
           <LayoutGrid className="size-3.5" aria-hidden />
           <span>{zh ? "编辑仪表盘" : "Edit Dashboard"}</span>
@@ -115,7 +115,7 @@ export function HomeWorkbenchConfigurator({
         {menuOpen ? (
           <div
             role="menu"
-            className="absolute left-0 top-full z-50 mt-1.5 w-36 rounded-lg border border-border bg-popover p-1 shadow-md"
+            className="absolute left-0 top-full z-50 mt-2 w-36 rounded-popover bg-popover p-1 shadow-popover"
           >
             {HOME_WORKBENCH_PRESET_IDS.map((presetId) => {
               const selected = workbench.config.presetId === presetId;
@@ -129,7 +129,7 @@ export function HomeWorkbenchConfigurator({
                     setMenuOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition-colors",
+                    "flex w-full items-center justify-between rounded-control px-3 py-2 text-left text-caption transition-colors",
                     selected
                       ? "bg-muted font-semibold text-foreground"
                       : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",

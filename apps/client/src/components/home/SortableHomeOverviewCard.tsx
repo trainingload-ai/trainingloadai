@@ -55,7 +55,7 @@ export function SortableHomeOverviewCard({
       {...listeners}
     >
       <div className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">
-        <div className="flex h-5 items-center rounded-md border border-border/60 bg-background/90 px-1.5 backdrop-blur-sm">
+        <div className="flex h-5 items-center rounded-control bg-popover px-2 shadow-popover">
           <GripHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
         </div>
       </div>
@@ -63,7 +63,7 @@ export function SortableHomeOverviewCard({
         type="button"
         disabled={item.span === 1}
         aria-label={labels.shrink}
-        className="absolute -left-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-control border border-border/60 bg-background/90 opacity-0 backdrop-blur-sm transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover:opacity-100"
+        className="absolute -left-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover:opacity-100"
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();
@@ -76,7 +76,7 @@ export function SortableHomeOverviewCard({
         type="button"
         disabled={item.span === 2}
         aria-label={labels.expand}
-        className="absolute -right-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-control border border-border/60 bg-background/90 opacity-0 backdrop-blur-sm transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover:opacity-100"
+        className="absolute -right-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover:opacity-100"
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();
@@ -88,7 +88,7 @@ export function SortableHomeOverviewCard({
       <button
         type="button"
         aria-label={labels.remove}
-        className="absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-md border border-destructive/40 bg-destructive/10 opacity-0 backdrop-blur-sm transition-opacity hover:bg-destructive/15 group-hover:opacity-100"
+        className="absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-control bg-destructive-soft opacity-0 shadow-popover transition-opacity hover:bg-destructive/15 group-hover:opacity-100"
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();

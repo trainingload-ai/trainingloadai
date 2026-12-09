@@ -184,12 +184,12 @@ export default function NewUserDialog(props: NewUserDialogProps) {
         desktopLayout="workspace"
         desktopClassName={cn(
           "sm:max-w-lg md:max-w-3xl p-0 overflow-hidden flex flex-col gap-0 max-h-[calc(100vh-2rem)]",
-          "rounded-2xl border border-neutral-200 dark:border-neutral-700",
+          "rounded-popover shadow-popover",
           "bg-background",
         )}
         mobileClassName={cn(
           "max-h-[92vh] overflow-hidden",
-          "rounded-t-compact border border-neutral-200 dark:border-neutral-700",
+          "rounded-t-popover shadow-popover",
           "bg-background",
         )}
         desktopProps={{

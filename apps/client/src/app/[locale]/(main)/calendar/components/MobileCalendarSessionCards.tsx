@@ -129,13 +129,13 @@ function ActivityThumbnail({ activity }: { activity: Activity }) {
       fallback={
         <span
           className={cn(
-            "relative flex h-full w-full items-center justify-center overflow-hidden border border-zinc-200/80 bg-zinc-100/80 dark:border-white/[0.06] dark:bg-zinc-800/70",
+            "relative flex h-full w-full items-center justify-center overflow-hidden bg-surface",
             "text-palette-indigo-700 dark:text-palette-indigo-200",
           )}
         >
-          <span className="absolute -right-5 -top-5 size-16 rounded-full border border-zinc-300/35 dark:border-white/[0.035]" />
-          <span className="absolute -bottom-7 -left-7 size-16 rounded-full border border-zinc-300/30 dark:border-white/[0.03]" />
-          <span className="relative flex size-10 items-center justify-center rounded-full border border-zinc-200/70 bg-white/55 dark:border-white/[0.07] dark:bg-zinc-900/60">
+          <span className="absolute -right-5 -top-5 size-16 rounded-full bg-muted/60" />
+          <span className="absolute -bottom-7 -left-7 size-16 rounded-full bg-muted/40" />
+          <span className="relative flex size-10 items-center justify-center rounded-full bg-card shadow-card">
             <SportIcon visual={visual} />
           </span>
         </span>
@@ -212,7 +212,7 @@ const SelectedActivityCard = React.memo(function SelectedActivityCard({
     >
       <div className="flex items-center gap-3">
         <ActivityThumbnail activity={activity} />
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
               {title}
@@ -254,7 +254,7 @@ const SheetActivityCard = React.memo(function SheetActivityCard({
         calendarActivityClassName,
       )}
     >
-      <span className="block text-[11px] font-medium text-muted-foreground">
+      <span className="block text-caption font-medium text-muted-foreground">
         {t("MobileCalendarTimeline.completed")}
       </span>
       <span className="mt-1 block line-clamp-2 text-sm font-semibold text-foreground">
@@ -328,7 +328,7 @@ export const MobileCalendarDayContent = React.memo(
             <MobilePlanWorkoutRow
               key={workout.id}
               workout={workout}
-              className={cn("border-0", calendarWorkoutClassName(workout))}
+              className={cn(calendarWorkoutClassName(workout))}
               style={
                 proposalMarks?.has(workout.id)
                   ? calendarProposalStyle(

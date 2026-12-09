@@ -103,14 +103,14 @@ export function MetricHistoryPanel({
             ) : null}
 
             {links && links.length > 0 ? (
-              <div className="space-y-2 mt-4 pt-4 border-t border-border/50">
+              <div className="space-y-2 mt-4 pt-4">
                 {links.map((link) => (
                   <a
                     key={`${metricKey}-${link.href}-${link.label}`}
                     href={link.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="block text-mobile-caption pc:text-xs text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground"
+                    className="block text-caption text-foreground underline underline-offset-4 decoration-muted-foreground/40 hover:decoration-foreground"
                   >
                     <span className="inline-flex items-center gap-1">
                       {link.label}
@@ -153,7 +153,7 @@ export function MetricHistoryDialog({
       >
         <div className="flex min-h-0 flex-1 flex-col">
           {metricKey !== "vo2Max" && !isPmcMetric(metricKey) ? (
-            <div className="flex shrink-0 items-baseline gap-1.5 px-1 pt-1">
+            <div className="flex shrink-0 items-baseline gap-2 px-1 pt-1">
               <span className="text-2xl font-bold tabular-nums text-foreground">
                 {currentValue}
               </span>

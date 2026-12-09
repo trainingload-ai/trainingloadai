@@ -279,7 +279,7 @@ function SortableWidgetCard({
       {draggable ? (
         <>
           <div className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover/widget:opacity-100">
-            <div className="flex h-5 items-center rounded-md border border-border/60 bg-background/95 px-1.5 shadow-sm backdrop-blur-sm">
+            <div className="flex h-5 items-center rounded-control bg-popover px-2 shadow-popover">
               <GripHorizontal className="size-3.5 text-muted-foreground" />
             </div>
           </div>
@@ -290,7 +290,7 @@ function SortableWidgetCard({
                 type="button"
                 disabled={normalizedSpan <= 2}
                 aria-label={zh ? "缩小指标宽度" : "Shrink widget"}
-                className="absolute -left-2.5 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
+                className="absolute -left-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -303,7 +303,7 @@ function SortableWidgetCard({
                 type="button"
                 disabled={normalizedSpan >= 4}
                 aria-label={zh ? "放大指标宽度" : "Expand widget"}
-                className="absolute -right-2.5 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control border border-border/60 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
+                className="absolute -right-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -318,7 +318,7 @@ function SortableWidgetCard({
           <button
             type="button"
             aria-label={zh ? "移除指标" : "Remove widget"}
-            className="absolute -right-2 -top-2 z-30 flex size-6 items-center justify-center rounded-md border border-destructive/40 bg-background/95 text-destructive opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-destructive/15 group-hover/widget:opacity-100"
+            className="absolute -right-2 -top-2 z-30 flex size-6 items-center justify-center rounded-control bg-destructive-soft text-destructive opacity-0 shadow-popover transition-opacity hover:bg-destructive/15 group-hover/widget:opacity-100"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
@@ -392,10 +392,10 @@ function SortableWorkbenchSection({
         transition: isDragging ? undefined : transition,
       }}
       className={cn(
-        "group/section relative flex min-w-0 flex-col gap-2.5 overflow-visible",
+        "group/section relative flex min-w-0 flex-col gap-3 overflow-visible",
         column === "left" && sectionSpanClass(sectionSpan),
         isEditing &&
-          "rounded-surface border border-dashed border-border/80 bg-muted/10 p-3",
+          "rounded-surface bg-surface p-4",
         isDragging && "z-30 opacity-75 shadow-lg",
       )}
     >
@@ -407,7 +407,7 @@ function SortableWorkbenchSection({
             {...attributes}
             {...listeners}
             aria-label={zh ? "拖拽排序区块" : "Drag to reorder section"}
-            className="absolute left-1/2 top-0 z-30 flex h-5 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center rounded-md border border-border/70 bg-background/95 px-2 text-muted-foreground shadow-sm backdrop-blur-sm transition-colors hover:text-foreground active:cursor-grabbing"
+            className="absolute left-1/2 top-0 z-30 flex h-5 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center rounded-control bg-popover px-2 text-muted-foreground shadow-popover transition-colors hover:text-foreground active:cursor-grabbing"
           >
             <GripHorizontal className="size-3.5" aria-hidden />
           </button>
@@ -419,7 +419,7 @@ function SortableWorkbenchSection({
                 type="button"
                 disabled={sectionSpan <= 2}
                 aria-label={zh ? "缩小区块至半宽" : "Shrink section to half width"}
-                className="absolute -left-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control border border-border/70 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
+                className="absolute -left-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
                 onClick={() => workbench.setSectionSpan(column, section.id, 2)}
               >
                 <Minus className="size-3.5" />
@@ -428,7 +428,7 @@ function SortableWorkbenchSection({
                 type="button"
                 disabled={sectionSpan >= 4}
                 aria-label={zh ? "放大区块至满宽" : "Expand section to full width"}
-                className="absolute -right-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control border border-border/70 bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
+                className="absolute -right-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
                 onClick={() => workbench.setSectionSpan(column, section.id, 4)}
               >
                 <Plus className="size-3.5" />
@@ -441,7 +441,7 @@ function SortableWorkbenchSection({
             <button
               type="button"
               aria-label={zh ? "删除区块" : "Delete section"}
-              className="absolute -right-2 -top-2 z-30 flex size-6 items-center justify-center rounded-md border border-destructive/40 bg-background text-destructive shadow-sm transition-colors hover:bg-destructive/15"
+              className="absolute -right-2 -top-2 z-30 flex size-6 items-center justify-center rounded-control bg-destructive-soft text-destructive shadow-popover transition-colors hover:bg-destructive/15"
               onClick={() => workbench.removeSection(column, section.id)}
             >
               <X className="size-3.5" />
@@ -458,13 +458,13 @@ function SortableWorkbenchSection({
                 onChange={(e) =>
                   workbench.renameSection(column, section.id, e.target.value)
                 }
-                className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-sm font-semibold text-foreground hover:border-border/70 focus:border-border focus:bg-background focus:outline-none"
+                className="h-9 min-w-0 flex-1 rounded-control bg-transparent px-2 text-body font-semibold text-foreground transition-colors hover:bg-muted focus:bg-input-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-8 shrink-0 gap-1.5 px-2.5 text-xs font-medium"
+                className="h-9 shrink-0 gap-2 px-3 text-caption font-medium"
                 onClick={() => onOpenAddDialog(section.id)}
               >
                 <Plus className="size-3.5" />
@@ -474,7 +474,7 @@ function SortableWorkbenchSection({
           ) : null}
         </>
       ) : !section.lockedPreset && section.title ? (
-        <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-semibold text-foreground">
             {section.title}
           </h2>
@@ -499,9 +499,9 @@ function SortableWorkbenchSection({
               className={cn(
                 column === "left"
                   ? sectionSpan === 2
-                    ? "grid grid-cols-1 gap-2.5"
-                    : "grid grid-cols-1 gap-2.5 sm:grid-cols-2"
-                  : "flex flex-col gap-2.5",
+                    ? "grid grid-cols-1 gap-3"
+                    : "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                  : "flex flex-col gap-3",
               )}
             >
               {section.widgets.map((widget) => (
@@ -527,7 +527,7 @@ function SortableWorkbenchSection({
           </SortableContext>
         </DndContext>
       ) : isEditing && !section.lockedPreset ? (
-        <div className="rounded-lg border border-dashed border-border/60 py-6 text-center text-xs text-muted-foreground">
+        <div className="rounded-card bg-surface py-6 text-center text-caption text-muted-foreground">
           {zh ? "点击右上角「添加指标」向该区块添加指标卡" : "Click Add metric to add widgets"}
         </div>
       ) : null}
@@ -859,7 +859,7 @@ export function HomeWorkbenchSections({
 
       {workbench.isEditing ? (
         <form
-          className="flex items-center gap-2 rounded-surface border border-dashed border-border/80 p-3"
+          className="flex items-center gap-2 rounded-surface bg-surface p-4"
           onSubmit={(e) => {
             e.preventDefault();
             if (!newTitle.trim()) return;
@@ -880,13 +880,13 @@ export function HomeWorkbenchSections({
                   ? "新建右栏区块标题..."
                   : "New right section title..."
             }
-            className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-9 min-w-0 flex-1 rounded-control bg-input-surface px-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <Button
             type="submit"
             size="sm"
             variant="outline"
-            className="h-9 shrink-0 gap-1.5 px-3.5 text-sm font-medium"
+            className="h-9 shrink-0 gap-2 px-4 text-body font-medium"
           >
             <Plus className="size-4" />
             {zh ? "添加区块" : "Add Section"}
@@ -913,7 +913,7 @@ export function HomeWorkbenchSections({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/50 pb-3">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 pb-3">
             {DIALOG_SPORT_FILTERS.map((filter) => {
               const active = dialogSportFilter === filter.id;
               return (
@@ -922,7 +922,7 @@ export function HomeWorkbenchSections({
                   type="button"
                   onClick={() => setDialogSportFilter(filter.id)}
                   className={cn(
-                    "h-7 rounded-md px-2.5 text-xs font-medium transition-colors",
+                    "h-8 rounded-control px-3 text-caption font-medium transition-colors",
                     active
                       ? "bg-foreground text-background"
                       : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -1002,7 +1002,7 @@ export function HomeWorkbenchSections({
                           setAddDialogSectionId(null);
                           setDialogSportFilter("all");
                         }}
-                        className="flex items-center justify-between gap-1.5 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-muted"
+                        className="flex items-center justify-between gap-2 rounded-control bg-surface px-3 py-2 text-left text-caption font-medium text-foreground transition-colors hover:bg-muted"
                       >
                         <span className="truncate">{displayLabel}</span>
                         <Plus className="size-3.5 shrink-0 text-muted-foreground" />

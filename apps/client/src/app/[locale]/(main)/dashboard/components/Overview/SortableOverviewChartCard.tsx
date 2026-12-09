@@ -87,7 +87,7 @@ export function SortableOverviewChartCard({
           hoverRevealOpacityClass,
         )}
       >
-        <div className="flex h-5 items-center rounded-md border border-border/60 bg-background/90 px-1.5 backdrop-blur-sm">
+        <div className="flex h-5 items-center rounded-control bg-popover px-2 shadow-popover">
           <GripHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
         </div>
       </div>
@@ -95,7 +95,7 @@ export function SortableOverviewChartCard({
       <button
         type="button"
         className={cn(
-          "absolute -left-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md border border-border/60 bg-background/90 backdrop-blur-sm hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-muted",
+          "absolute -left-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover shadow-popover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
           hoverRevealClass,
         )}
         disabled={!canDecrease}
@@ -114,7 +114,7 @@ export function SortableOverviewChartCard({
       <button
         type="button"
         className={cn(
-          "absolute -right-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md border border-border/60 bg-background/90 backdrop-blur-sm hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-muted",
+          "absolute -right-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover shadow-popover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
           hoverRevealClass,
         )}
         disabled={!canIncrease}
@@ -133,7 +133,7 @@ export function SortableOverviewChartCard({
       <button
         type="button"
         className={cn(
-          "absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-md border border-destructive/40 bg-destructive/10 backdrop-blur-sm hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-control bg-destructive-soft shadow-popover hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           hoverRevealOpacityClass,
         )}
         onClick={(e) => {

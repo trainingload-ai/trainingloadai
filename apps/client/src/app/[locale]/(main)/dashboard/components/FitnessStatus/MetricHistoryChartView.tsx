@@ -460,7 +460,7 @@ export function MetricHistoryChartView({
         const lower = uplotData[6]?.[idx];
         const upper = uplotData[5]?.[idx];
         contentEl.innerHTML = renderToStaticMarkup(
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <div className="font-medium">
               {week ? `${week.startDate} – ${week.endDate}` : dateLabel}
             </div>
@@ -490,10 +490,10 @@ export function MetricHistoryChartView({
       const content = (
         <>
           <div className="font-medium">{dateLabel}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <div className="flex w-full flex-wrap gap-2 items-center">
               <div
-                className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                 style={{ "--color-bg": color } as React.CSSProperties}
               />
               <div className="flex flex-col">
@@ -504,7 +504,7 @@ export function MetricHistoryChartView({
                       : "--"}
                   </span>
                 </div>
-                <span className="text-[0.70rem] uppercase text-muted-foreground">
+                <span className="text-caption uppercase text-muted-foreground">
                   {chartLabel}
                 </span>
               </div>
@@ -512,7 +512,7 @@ export function MetricHistoryChartView({
             {typeof comparisonVal === "number" ? (
               <div className="flex w-full flex-wrap gap-2 items-center">
                 <div
-                  className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                  className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                   style={
                     { "--color-bg": comparisonColor } as React.CSSProperties
                   }
@@ -521,7 +521,7 @@ export function MetricHistoryChartView({
                   <span className="text-foreground font-mono font-medium tabular-nums">
                     {metricValueFormatter(comparisonVal)}
                   </span>
-                  <span className="text-[0.70rem] uppercase text-muted-foreground">
+                  <span className="text-caption uppercase text-muted-foreground">
                     {tDashboard("comparison")}
                   </span>
                 </div>
@@ -530,7 +530,7 @@ export function MetricHistoryChartView({
             {typeof activityVal === "number" ? (
               <div className="flex w-full flex-wrap gap-2 items-center">
                 <div
-                  className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                  className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                   style={{ "--color-bg": tokenPalette["blue-500"] } as React.CSSProperties}
                 />
                 <div className="flex flex-col">
@@ -539,7 +539,7 @@ export function MetricHistoryChartView({
                       {metricValueFormatter(activityVal)}
                     </span>
                   </div>
-                  <span className="text-[0.70rem] uppercase text-muted-foreground">
+                  <span className="text-caption uppercase text-muted-foreground">
                     {t("activityVo2MaxLabel")}
                   </span>
                 </div>
@@ -890,7 +890,7 @@ export function MetricHistoryChartView({
 
   return (
     <div
-      className="flex flex-col gap-1.5"
+      className="flex flex-col gap-2"
       data-testid="metric-history-chart-view"
       data-forecast-end={
         forecast && uplotData[0].length

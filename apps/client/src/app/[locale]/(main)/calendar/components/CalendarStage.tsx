@@ -661,18 +661,18 @@ export function CalendarStage({
     const hasAny = completedCount > 0 || plannedCount > 0 || totalLoad > 0;
 
     return (
-      <div className="hidden flex-col gap-3 rounded-md bg-card/85 p-2.5 text-[11px] dark:bg-background/55 md:flex">
+      <div className="hidden flex-col gap-3 rounded-card bg-card p-3 text-caption shadow-card md:flex">
         <div className="text-xs font-semibold tabular-nums text-foreground">
           {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
         </div>
         <div className="flex items-baseline justify-between gap-1">
-          <span className="text-[10px] font-medium text-muted-foreground">
+          <span className="text-caption font-medium text-muted-foreground">
             {u("PlanSummary.weekly")}
           </span>
           <span className="text-sm font-bold tabular-nums text-foreground">
             {Math.round(totalLoad)}
             {plannedLoad > 0 ? (
-              <span className="text-[10px] font-normal text-muted-foreground">
+              <span className="text-caption font-normal text-muted-foreground">
                 /{Math.round(plannedLoad)}
               </span>
             ) : null}
@@ -708,18 +708,18 @@ export function CalendarStage({
             </div>
           </div>
         ) : (
-          <div className="my-auto text-center text-[10px] text-muted-foreground/60">
+          <div className="my-auto text-center text-caption text-muted-foreground">
             {t("interactions.noWeekActivity")}
           </div>
         )}
 
         {sportChips.length > 0 ? (
-          <div className="mt-1.5 flex flex-wrap gap-1">
+          <div className="mt-2 flex flex-wrap gap-1">
             {sportChips.map((chip) => (
               <span
                 key={chip.label}
                 className={cn(
-                  "inline-flex items-center rounded px-1 py-0.5 text-[10px] font-medium tabular-nums leading-none",
+                  "inline-flex items-center rounded-badge px-2 py-1 text-caption font-medium tabular-nums leading-none",
                   "text-muted-foreground",
                 )}
               >
@@ -908,7 +908,7 @@ export function CalendarStage({
           {competitionSegments.length > 0 ? (
             <div
               aria-label={tCompetition("calendar.title")}
-              className="pointer-events-none absolute inset-x-0 top-8 z-20 hidden grid-cols-7 gap-x-2 gap-y-0.5 md:grid"
+              className="pointer-events-none absolute inset-x-0 top-8 z-20 hidden grid-cols-7 gap-x-2 gap-y-1 md:grid"
               style={{ gridAutoRows: "20px" }}
             >
               {competitionSegments.map((segment) => (
@@ -927,11 +927,11 @@ export function CalendarStage({
                   onFocus={() => setHighlightedCompetitionId(segment.event.id)}
                   onBlur={() => setHighlightedCompetitionId(null)}
                   className={cn(
-                    "flex h-5 min-w-0 items-center gap-1 overflow-hidden px-1.5 text-left text-mobile-unit pc:text-[10px] font-semibold transition-colors focus-visible:z-30 focus-visible:outline-none md:px-2 md:text-mobile-caption",
+                    "flex h-5 min-w-0 items-center gap-1 overflow-hidden px-2 text-left text-caption font-semibold transition-colors focus-visible:z-30 focus-visible:outline-none md:px-2",
                     calendarCompetitionClassName,
                     !draggedDate && "pointer-events-auto",
-                    !segment.continuesBefore && "ml-2.5 rounded-l-md",
-                    !segment.continuesAfter && "mr-2.5 rounded-r-md",
+                    !segment.continuesBefore && "ml-2 rounded-l-md",
+                    !segment.continuesAfter && "mr-2 rounded-r-md",
                     highlightedCompetitionId === segment.event.id &&
                       calendarCompetitionHighlightClassName,
                     segment.event.status === "CANCELLED" &&
@@ -977,7 +977,7 @@ export function CalendarStage({
                       gridColumn: `${segment.startColumn + 1} / span ${segment.span}`,
                     }}
                     className={cn(
-                      "pointer-events-auto flex h-6 min-w-0 items-center gap-1.5 px-2 text-left text-[11px] font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "pointer-events-auto flex h-6 min-w-0 items-center gap-2 px-2 text-left text-caption font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       meta.className,
                       !segment.continuesBefore && "ml-2 rounded-l-md",
                       !segment.continuesAfter && "mr-2 rounded-r-md",
@@ -1004,7 +1004,7 @@ export function CalendarStage({
           {competitionSegments.length > 0 ? (
             <div
               aria-label={tCompetition("calendar.title")}
-              className="mt-1.5 space-y-1 md:hidden"
+              className="mt-2 space-y-1 md:hidden"
             >
               {competitionSegments.map((segment) => (
                 <button
@@ -1025,7 +1025,7 @@ export function CalendarStage({
                   <span className="min-w-0 flex-1 truncate text-mobile-caption pc:text-xs font-semibold">
                     {segment.event.title}
                   </span>
-                  <span className="shrink-0 text-mobile-unit pc:text-[10px] font-medium opacity-70">
+                  <span className="shrink-0 text-caption font-medium opacity-70">
                     {calendarMonthDayLabel(segment.event.startDate, locale)}
                     {segment.event.endDate &&
                     segment.event.endDate !== segment.event.startDate
@@ -1062,20 +1062,20 @@ export function CalendarStage({
       onDragEnd={onMoveWorkout ? endDrag : undefined}
       data-calendar-dragging={dragged ? "" : undefined}
       className={cn(
-        "overflow-hidden rounded-md bg-neutral-100 p-2.5 transition-colors dark:bg-muted/70 md:p-3",
+        "overflow-hidden rounded-surface bg-surface p-3 transition-colors md:p-4",
         desktopScroll && "flex min-h-0 flex-1 flex-col",
         className,
       )}
     >
       {displayMode === "week" ? (
-        <div className="mb-2 shrink-0 text-mobile-caption pc:text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+        <div className="mb-2 shrink-0 text-caption uppercase tracking-[0.22em] text-muted-foreground">
           {t("weekModeLabel")}
         </div>
       ) : null}
 
       <div
         className={cn(
-          "shrink-0 px-0.5 pb-1.5",
+          "shrink-0 px-1 pb-2",
           showWeekSummary
             ? "grid grid-cols-7 gap-1 md:grid-cols-[minmax(0,1fr)_minmax(132px,152px)] md:gap-2"
             : "grid grid-cols-7 gap-1 md:gap-2",
@@ -1087,13 +1087,13 @@ export function CalendarStage({
               {weekdayLabels.map((label) => (
                 <div
                   key={label}
-                  className="pb-1 text-center text-mobile-caption pc:text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
+                  className="pb-1 text-center text-caption font-medium uppercase tracking-[0.14em] text-muted-foreground"
                 >
                   {label}
                 </div>
               ))}
             </div>
-            <div className="hidden pb-1 text-center text-mobile-caption pc:text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground md:block">
+            <div className="hidden pb-1 text-center text-caption font-medium uppercase tracking-[0.14em] text-muted-foreground md:block">
               {u("dashboard.overview.groups.weeklySummary")}
             </div>
           </>
@@ -1101,7 +1101,7 @@ export function CalendarStage({
           weekdayLabels.map((label) => (
             <div
               key={label}
-              className="pb-1 text-center text-mobile-caption pc:text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
+              className="pb-1 text-center text-caption font-medium uppercase tracking-[0.14em] text-muted-foreground"
             >
               {label}
             </div>
@@ -1169,7 +1169,7 @@ export function CalendarStage({
         )}
       </div>
       {selectedRangeDates.length > 1 && !isPointerDraggingRange ? (
-        <div className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-full border border-border/40 translucent-overlay px-3 py-1.5 text-xs shadow-xl">
+        <div className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-badge bg-popover px-3 py-2 text-caption shadow-popover">
           <span className="pr-1 font-semibold tabular-nums text-foreground">
             {t("interactions.selectedDays", {
               count: selectedRangeDates.length,
@@ -1181,7 +1181,7 @@ export function CalendarStage({
             type="button"
             onClick={() => openMarkerDialogForDates(selectedRangeDates, "REST")}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-85",
+              "inline-flex items-center gap-1 rounded-badge px-3 py-1 text-caption font-medium transition-opacity hover:opacity-85",
               calendarMarkerColors.REST.surface,
             )}
           >
@@ -1192,7 +1192,7 @@ export function CalendarStage({
             type="button"
             onClick={() => openMarkerDialogForDates(selectedRangeDates, "SICK")}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-85",
+              "inline-flex items-center gap-1 rounded-badge px-3 py-1 text-caption font-medium transition-opacity hover:opacity-85",
               calendarMarkerColors.SICK.surface,
             )}
           >
@@ -1205,7 +1205,7 @@ export function CalendarStage({
               openMarkerDialogForDates(selectedRangeDates, "INJURED")
             }
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-85",
+              "inline-flex items-center gap-1 rounded-badge px-3 py-1 text-caption font-medium transition-opacity hover:opacity-85",
               calendarMarkerColors.INJURED.surface,
             )}
           >
@@ -1218,7 +1218,7 @@ export function CalendarStage({
               openMarkerDialogForDates(selectedRangeDates, "VACATION")
             }
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-85",
+              "inline-flex items-center gap-1 rounded-badge px-3 py-1 text-caption font-medium transition-opacity hover:opacity-85",
               calendarMarkerColors.VACATION.surface,
             )}
           >
@@ -1228,7 +1228,7 @@ export function CalendarStage({
           <button
             type="button"
             onClick={() => applyMarkerToDates(selectedRangeDates, null)}
-            className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-badge bg-muted px-3 py-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <Eraser className="size-3" />
             {u("ActivityDetail.sessionRpe.clear")}
@@ -1236,7 +1236,7 @@ export function CalendarStage({
           <button
             type="button"
             onClick={() => askCoachForDates(selectedRangeDates)}
-            className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-medium text-background transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-1 rounded-badge bg-primary px-3 py-1 text-caption font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
             <Sparkles className="size-3" />
             {t("interactions.askCoach")}
@@ -1248,7 +1248,7 @@ export function CalendarStage({
               setDragSelectAnchor(null);
               setDragSelectCurrent(null);
             }}
-            className="ml-0.5 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="ml-1 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>

@@ -20,7 +20,7 @@ export function getPlannedWorkoutLoad(workouts: readonly PlanWorkout[]) {
 function LoadValue({ label, value }: { label: string; value: number }) {
   return (
     <span className="flex items-baseline justify-end gap-1 whitespace-nowrap">
-      <span className="text-[9px] font-medium text-muted-foreground">
+      <span className="text-caption font-medium text-muted-foreground">
         {label}
       </span>
       <span className="text-sm font-semibold tabular-nums text-load">
@@ -50,7 +50,7 @@ export const MobileCalendarDayLoad = memo(function MobileCalendarDayLoad({
   }
 
   return (
-    <span className="flex shrink-0 self-center flex-col items-end gap-0.5">
+    <span className="flex shrink-0 self-center flex-col items-end gap-1">
       {actual > 0 ? <LoadValue label={t("actualLoad")} value={actual} /> : null}
       {planned > 0 ? (
         <LoadValue label={t("plannedLoad")} value={planned} />

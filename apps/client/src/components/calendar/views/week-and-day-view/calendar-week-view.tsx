@@ -34,7 +34,7 @@ export function CalendarWeekView({ singleDayEvents, multiDayEvents }: IProps) {
       transition={{ type: "spring", stiffness: 100, damping: 10 }}
     >
       <motion.div
-        className="flex flex-col items-center justify-center border-b py-4 text-sm text-t-quaternary sm:hidden"
+        className="flex flex-col items-center justify-center py-4 text-body text-t-quaternary sm:hidden"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 100, damping: 10 }}
@@ -55,12 +55,12 @@ export function CalendarWeekView({ singleDayEvents, multiDayEvents }: IProps) {
 
           {/* Week header */}
           <motion.div
-            className="relative z-20 flex border-b"
+            className="relative z-20 flex bg-surface"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 100, damping: 10 }}
           >
-            <div className="grid flex-1 grid-cols-7  border-l">
+            <div className="grid flex-1 grid-cols-7 gap-px">
               {weekDays.map((day, index) => (
                 <motion.span
                   key={index}
@@ -88,10 +88,10 @@ export function CalendarWeekView({ singleDayEvents, multiDayEvents }: IProps) {
           <div className="h-full">
             {/* Week grid */}
             <motion.div
-              className="relative h-full flex-1 border-l"
+              className="relative h-full flex-1 bg-background"
               variants={staggerContainer}
             >
-              <div className="h-full grid grid-cols-7 divide-x">
+              <div className="h-full grid grid-cols-7 gap-px">
                 {weekDays.map((day, dayIndex) => {
                   const dayEvents = singleDayEvents.filter(
                     (event) =>

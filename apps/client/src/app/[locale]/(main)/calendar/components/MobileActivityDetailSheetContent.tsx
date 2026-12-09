@@ -39,8 +39,6 @@ function StatCell({
   label,
   unit,
   value,
-  index,
-  total,
 }: {
   label: string;
   unit?: string;
@@ -50,25 +48,21 @@ function StatCell({
 }) {
   const separateUnit = Boolean(unit && unit.length > 6);
   return (
-    <div
-      className={`flex h-[73px] min-w-0 flex-col justify-center px-3 ${
-        index % 3 !== 2 ? "border-r border-border/70" : ""
-      } ${index < Math.floor((total - 1) / 3) * 3 ? "border-b border-border/70" : ""}`}
-    >
-      <div className="w-full truncate text-[10px] font-medium leading-[13px] text-muted-foreground">
+    <div className="flex h-[73px] min-w-0 flex-col justify-center rounded-control bg-surface px-3">
+      <div className="w-full truncate text-caption font-medium text-muted-foreground">
         {label}
       </div>
-      <div className="flex min-w-0 items-baseline gap-0.5">
-        <span className="min-w-0 truncate text-[28px] font-semibold leading-[33px] tracking-[-0.5px] tabular-nums text-foreground">
+      <div className="flex min-w-0 items-baseline gap-1">
+        <span className="min-w-0 truncate text-display font-semibold tabular-nums text-foreground">
           {value}
         </span>
         {unit && !separateUnit ? (
-          <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
+          <span className="shrink-0 text-caption font-medium text-muted-foreground">
             {unit}
           </span>
         ) : null}
       </div>
-      {separateUnit ? <span className="text-[10px] leading-3 text-muted-foreground">{unit}</span> : null}
+      {separateUnit ? <span className="text-caption text-muted-foreground">{unit}</span> : null}
     </div>
   );
 }
@@ -130,7 +124,7 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
                 type="button"
                 disabled={mutation.isPending}
                 onClick={() => mutation.mutate(null)}
-                className="text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+                className="text-caption text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
               >
                 {t("clear")}
               </button>
@@ -139,7 +133,7 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-1 rounded-lg bg-foreground/[0.04] px-2 py-1.5">
+      <div className="grid grid-cols-5 gap-1 rounded-control bg-surface px-2 py-2">
         {RPE_STARS.map((value, index) => {
           const selected = selectedStars > index;
           return (

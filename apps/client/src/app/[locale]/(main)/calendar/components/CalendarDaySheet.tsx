@@ -219,7 +219,7 @@ export function CalendarDaySheet({
           className,
         )}
       >
-        <div className="flex items-center justify-between gap-3 px-3.5 pb-2.5 pt-3">
+        <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-3">
           <Button
             type="button"
             size="sm"
@@ -227,7 +227,7 @@ export function CalendarDaySheet({
             className="-ml-2"
             onClick={() => onFocusCompetitionEvent?.(null)}
           >
-            <ArrowLeft aria-hidden="true" className="mr-1.5 h-4 w-4" />
+            <ArrowLeft aria-hidden="true" className="mr-2 h-4 w-4" />
             {tCompetition("actions.close")}
           </Button>
           <Button
@@ -240,11 +240,11 @@ export function CalendarDaySheet({
               setCompetitionDialogOpen(true);
             }}
           >
-            <Pencil aria-hidden="true" className="mr-1.5 h-4 w-4" />
+            <Pencil aria-hidden="true" className="mr-2 h-4 w-4" />
             {tCompetition("actions.edit")}
           </Button>
         </div>
-        <div className="min-h-0 overflow-y-auto px-3.5 pb-5">
+        <div className="min-h-0 overflow-y-auto px-4 pb-5">
           <CompetitionEventDetails event={focusedCompetitionEvent} />
         </div>
         <CompetitionEventDialog
@@ -271,7 +271,7 @@ export function CalendarDaySheet({
                 <span>{t("selectedDateLabel")}</span>
               </div>
               <div className="flex min-w-0 items-baseline gap-2 md:mt-1">
-                <div className="text-[24px] font-semibold tracking-tight md:text-[22px]">
+                <div className="text-display tracking-tight">
                   {selectedDate.format("MM/DD")}
                 </div>
                 <div className="truncate text-sm text-muted-foreground">
@@ -289,23 +289,23 @@ export function CalendarDaySheet({
 
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-md bg-muted px-3 py-2">
-              <div className="text-mobile-unit pc:text-[10px] uppercase tracking-[0.10em] text-muted-foreground">
+              <div className="text-caption uppercase tracking-[0.10em] text-muted-foreground">
                 {t("loadLabel")}
               </div>
-              <div className="mt-0.5 text-sm font-semibold text-load">{Math.round(tss)}</div>
+              <div className="mt-1 text-body font-semibold tabular-nums text-load">{Math.round(tss)}</div>
             </div>
             <div className="rounded-md bg-muted px-3 py-2">
-              <div className="text-mobile-unit pc:text-[10px] uppercase tracking-[0.10em] text-muted-foreground">
+              <div className="text-caption uppercase tracking-[0.10em] text-muted-foreground">
                 {t("activityTab")}
               </div>
-              <div className="mt-0.5 text-sm font-semibold">{activities.length}</div>
+              <div className="mt-1 text-body font-semibold tabular-nums">{activities.length}</div>
             </div>
             {planWorkouts.length > 0 ? (
               <div className="col-span-2 rounded-md bg-muted/55 px-3 py-2">
-                <div className="text-mobile-unit pc:text-[10px] uppercase tracking-[0.10em] text-muted-foreground">
+                <div className="text-caption uppercase tracking-[0.10em] text-muted-foreground">
                   {t("planCycleLabel")}
                 </div>
-                <div className="mt-0.5 truncate text-sm font-semibold">
+                <div className="mt-1 truncate text-body font-semibold">
                   {t("planWorkoutCount", { count: planWorkouts.length })}
                 </div>
               </div>
@@ -313,12 +313,12 @@ export function CalendarDaySheet({
           </div>
         </div>
 
-        <div className="mt-2.5 flex w-full rounded-md bg-neutral-100 p-1 dark:bg-muted/45">
+        <div className="mt-3 flex w-full rounded-control bg-surface p-1">
           <button
             type="button"
             onClick={() => setMobileTab("training")}
             className={cn(
-              "flex-1 rounded-md px-3 py-1.5 text-mobile-caption pc:text-xs font-medium transition-colors",
+              "flex-1 rounded-control px-3 py-2 text-caption font-medium transition-colors",
               mobileTab === "training" ? "bg-background text-foreground" : "text-muted-foreground",
             )}
           >
@@ -328,7 +328,7 @@ export function CalendarDaySheet({
             type="button"
             onClick={() => setMobileTab("activity")}
             className={cn(
-              "flex-1 rounded-md px-3 py-1.5 text-mobile-caption pc:text-xs font-medium transition-colors",
+              "flex-1 rounded-control px-3 py-2 text-caption font-medium transition-colors",
               mobileTab === "activity" ? "bg-background text-foreground" : "text-muted-foreground",
             )}
           >
@@ -368,7 +368,7 @@ export function CalendarDaySheet({
                     <MobilePlanWorkoutRow
                       key={planWorkout.id}
                       workout={planWorkout}
-                      className={cn("border-0", calendarWorkoutClassName(planWorkout))}
+                      className={cn(calendarWorkoutClassName(planWorkout))}
                       showDateBlock={false}
                       emptyTitle=""
                       emptyDetail=""
@@ -399,7 +399,7 @@ export function CalendarDaySheet({
                     <Link
                       key={activity.hashId}
                       href={`/activities/${activity.hashId}`}
-                      className="block rounded-md bg-background p-2.5 transition-colors hover:bg-slate-50 dark:bg-neutral-950 dark:hover:bg-neutral-900"
+                      className="block rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/60"
                     >
                       <div className="truncate text-sm font-semibold">
                         {getLocalizedActivityTitle(activity, tActivityTitle, tDay("activity"))}
@@ -441,7 +441,7 @@ export function CalendarDaySheet({
               <div className="space-y-2">
                 {planWorkouts.length > 0 &&
                 competitionEvents.some((event) => event.status === "PLANNED") ? (
-                  <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-mobile-caption pc:text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200">
+                  <div className="rounded-control bg-warning-soft px-3 py-2 text-caption text-warning">
                     {tCompetition("calendar.conflict")}
                   </div>
                 ) : null}
@@ -450,7 +450,7 @@ export function CalendarDaySheet({
                     key={event.id}
                     type="button"
                     onClick={() => openCompetitionEvent(event)}
-                    className="block w-full rounded-md bg-[hsl(var(--blue-50)/0.78)] px-3 py-2.5 text-left transition-colors hover:bg-[hsl(var(--blue-100))] dark:bg-[hsl(var(--blue-950)/0.24)] dark:hover:bg-[hsl(var(--blue-900)/0.34)]"
+                    className="block w-full rounded-control bg-info-soft px-3 py-3 text-left transition-colors hover:bg-info/15"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{event.title}</span>
@@ -480,12 +480,12 @@ export function CalendarDaySheet({
               <div className="text-sm font-semibold">{activeSummaryScope.title}</div>
             </div>
             {summaryScopes.plan ? (
-              <div className="flex shrink-0 rounded-md bg-background p-0.5 dark:bg-black/20">
+              <div className="flex shrink-0 rounded-control bg-surface p-1">
                 <button
                   type="button"
                   onClick={() => setSummaryScopeKey("plan")}
                   className={cn(
-                    "rounded-xs px-2 py-1 text-mobile-caption pc:text-[11px] font-medium transition-colors",
+                    "rounded-control px-2 py-1 text-caption font-medium transition-colors",
                     summaryScopeKey === "plan"
                       ? "bg-neutral-100 text-foreground dark:bg-muted/60"
                       : "text-muted-foreground hover:text-foreground",
@@ -497,7 +497,7 @@ export function CalendarDaySheet({
                   type="button"
                   onClick={() => setSummaryScopeKey("month")}
                   className={cn(
-                    "rounded-xs px-2 py-1 text-mobile-caption pc:text-[11px] font-medium transition-colors",
+                    "rounded-control px-2 py-1 text-caption font-medium transition-colors",
                     summaryScopeKey === "month"
                       ? "bg-neutral-100 text-foreground dark:bg-muted/60"
                       : "text-muted-foreground hover:text-foreground",
@@ -510,8 +510,8 @@ export function CalendarDaySheet({
           </div>
           <div className="grid grid-cols-2 gap-2">
             {summaryItems.map((item) => (
-              <div key={item.key} className="rounded-md bg-background px-3 py-2.5 dark:bg-black/20">
-                <div className="text-mobile-unit pc:text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              <div key={item.key} className="rounded-card bg-card px-3 py-3 shadow-card">
+                <div className="text-caption uppercase tracking-[0.12em] text-muted-foreground">
                   {item.label}
                 </div>
                 <div className={cn("mt-1 text-sm font-semibold", item.key === "tss" && "text-load")}>
@@ -519,7 +519,7 @@ export function CalendarDaySheet({
                 </div>
                 <div
                   className={cn(
-                    "mt-1 text-mobile-unit pc:text-[10px]",
+                    "mt-1 text-caption",
                     item.delta > 0
                       ? "text-[hsl(var(--emerald-600))] dark:text-[hsl(var(--emerald-400))]"
                       : item.delta < 0

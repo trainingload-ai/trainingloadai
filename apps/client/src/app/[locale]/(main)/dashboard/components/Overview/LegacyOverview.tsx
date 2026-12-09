@@ -137,7 +137,7 @@ const Overview = React.memo(() => {
           </span>
         </div>
       </div>
-      <Card className="border-0 sm:border">
+      <Card>
         <CardContent className="p-0 md:p-0 w-full">
           {isEditing ? (
             <DndContext
@@ -171,7 +171,7 @@ const Overview = React.memo(() => {
           ) : (
             <>
               <div className="md:hidden p-2">
-                <div className="flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-muted/45 p-1">
+                <div className="flex items-center gap-1 rounded-control bg-surface p-1">
                   {activeMetrics.map((metricKey) => {
                     const isActive = metricKey === selectedMetricKey;
                     const title = getDashboardMetricTitle({

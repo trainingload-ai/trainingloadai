@@ -20,7 +20,7 @@ export type ActivityHeroMetadata = {
 };
 
 function MetadataRow({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
-  return <div className="flex min-h-[19px] items-center gap-2.5 text-xs leading-[19px] text-muted-foreground">
+  return <div className="flex min-h-[19px] items-center gap-3 text-caption text-muted-foreground">
     <Icon aria-hidden className="size-3.5 shrink-0" />
     <span className="min-w-0 truncate">{text}</span>
   </div>;
@@ -67,15 +67,15 @@ export function MobileActivityMapHero({
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[max(192px,64%)]" style={{ background: "linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--card) 5%, transparent) 18%, color-mix(in srgb, var(--card) 28%, transparent) 38%, color-mix(in srgb, var(--card) 72%, transparent) 58%, color-mix(in srgb, var(--card) 94%, transparent) 80%, var(--card) 100%)" }} />
     </> : null}
     <div className="pointer-events-none absolute inset-x-5 bottom-6 flex items-end gap-4">
-      <div className="min-w-0 flex-1 space-y-0.5">
+      <div className="min-w-0 flex-1 space-y-1">
         <MetadataRow icon={CalendarDays} text={metadata.date} />
         <MetadataRow icon={MapPin} text={metadata.location || "—"} />
         {metadata.workout ? <MetadataRow icon={ClipboardList} text={metadata.workout} /> : null}
         <MetadataRow icon={RefreshCw} text={metadata.source} />
       </div>
       <div className="w-[42%] shrink-0 text-right">
-        <h2 className="line-clamp-2 break-words text-[25px] font-semibold leading-8 tracking-[-0.6px] text-foreground">{title}</h2>
-        <p className="mt-1 truncate text-[13px] font-medium text-muted-foreground">{[sportLabel, distanceLabel].filter(Boolean).join(" · ")}</p>
+        <h2 className="line-clamp-2 break-words text-display text-foreground">{title}</h2>
+        <p className="mt-1 truncate text-body font-medium text-muted-foreground">{[sportLabel, distanceLabel].filter(Boolean).join(" · ")}</p>
       </div>
     </div>
   </section>;

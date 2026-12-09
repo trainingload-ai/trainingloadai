@@ -142,7 +142,7 @@ export function MobileCalendarWorkoutList({
             aria-label={[title, status, date].filter(Boolean).join(" · ")}
             onClick={() => onSelect(workout)}
             className={cn(
-              "h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1 rounded-md p-1.5 text-start hover:bg-transparent hover:brightness-95 dark:hover:brightness-110",
+              "h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1 rounded-control p-2 text-start hover:bg-transparent hover:brightness-95 dark:hover:brightness-110",
               canDrag && "[&>span]:pe-7",
             )}
           >
@@ -201,7 +201,7 @@ export function MobileCalendarWorkoutList({
             {draggable(workout, (canDrag) => (
               <MobilePlanWorkoutRow
                 workout={workout}
-                className={cn("border-0", calendarWorkoutClassName(workout))}
+                className={cn(calendarWorkoutClassName(workout))}
                 emptyTitle={tc("plannedWorkout")}
                 emptyDetail={tc("restHint")}
                 onClick={onSelect}

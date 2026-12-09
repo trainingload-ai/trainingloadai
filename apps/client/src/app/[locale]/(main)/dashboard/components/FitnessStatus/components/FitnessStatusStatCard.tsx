@@ -24,7 +24,7 @@ export function FitnessStatusStatCard({
     <Card
       data-metric={stat.key}
       className={cn(
-        "relative overflow-hidden border-0 bg-neutral-100 dark:bg-muted/45 shadow-none transition-colors hover:bg-neutral-200 dark:hover:bg-muted p-2",
+        "relative overflow-hidden rounded-card bg-card shadow-card transition-colors hover:bg-muted/60 p-3",
         className,
         onClick && "tap-feedback",
       )}

@@ -62,19 +62,16 @@ const CalendarGrid: React.FC<{
           {t("monthOverview")}
         </div>
       </div>
-      <div className="grid grid-cols-7 shrink-0 rounded-t-xl border border-b-0 border-border/70 bg-neutral-100 dark:bg-muted/45">
+      <div className="grid grid-cols-7 shrink-0 rounded-t-card bg-surface">
         <WeekdaysHeader firstWeekday={weeks[0]?.[0]?.day() ?? 0} />
       </div>
 
-      <div className="overflow-hidden rounded-b-xl border border-border/70 bg-border/70">
+      <div className="space-y-px overflow-hidden rounded-b-card bg-background">
         {weeks.map((week, idx) => {
           return (
             <div
               key={idx}
-              className={cn(
-                "grid grid-cols-7 gap-px",
-                idx !== 0 && "border-t border-border/70",
-              )}
+              className="grid grid-cols-7 gap-px"
             >
               {week.map((d) => {
                 const isHighlighted =

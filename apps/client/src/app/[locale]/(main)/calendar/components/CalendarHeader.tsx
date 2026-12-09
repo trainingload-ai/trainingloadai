@@ -42,7 +42,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
 
   if (variant === "toolbar") {
     return (
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-2">
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -64,9 +64,9 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
           </PopoverContent>
         </Popover>
 
-        <span aria-hidden="true" className="h-3.5 w-px bg-border/60" />
+        <span aria-hidden="true" className="h-3.5 w-px bg-track" />
 
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="icon-compact"
@@ -138,7 +138,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
               <Button
                 variant="ghost"
                 size="sm"
-                className="px-2.5"
+                className="px-3"
                 onClick={onToday}
               >
                 {t("today")}
@@ -164,7 +164,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
                   type="button"
                   onClick={() => onDisplayModeChange(mode)}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                    "rounded-control px-3 py-2 text-body font-medium transition-colors",
                     displayMode === mode
                       ? "bg-background text-foreground"
                       : "text-muted-foreground",

@@ -21,7 +21,7 @@ export function calendarProposalStyle(
   if (element === "marker") {
     return {
       "--proposal-color": color,
-      border: "1px solid var(--proposal-color)",
+      boxShadow: "inset 0 0 0 1px var(--proposal-color)",
       backgroundColor: before ? "transparent" : "var(--proposal-color)",
     };
   }
@@ -29,7 +29,7 @@ export function calendarProposalStyle(
     return {
       "--proposal-color": color,
       backgroundColor: "var(--muted)",
-      borderTop: "2px solid var(--proposal-color)",
+      boxShadow: "inset 0 2px 0 0 var(--proposal-color)",
     };
   return {
     "--proposal-color": color,

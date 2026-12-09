@@ -8,7 +8,7 @@ export function YearViewSkeleton() {
       {MONTHS.map((_, monthIndex) => (
         <div
           key={monthIndex}
-          className="flex flex-col border rounded-md overflow-hidden h-full animate-pulse"
+          className="flex flex-col rounded-card bg-card shadow-card overflow-hidden h-full animate-pulse"
         >
           <div className="bg-primary/5 px-1 py-2 text-center">
             <Skeleton className="h-4 w-24 mx-auto" />

@@ -36,15 +36,15 @@ export function WeekStrip({
               type="button"
               onClick={() => onSelectDate(day)}
               className={cn(
-                "min-w-[72px] rounded-2xl border px-3 py-2 text-left transition-colors",
+                "min-w-[72px] rounded-card px-3 py-2 text-left transition-colors",
                 isSelected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border/70 bg-card hover:bg-neutral-200 dark:hover:bg-muted",
+                  ? "bg-primary text-primary-foreground shadow-card"
+                  : "bg-card shadow-card hover:bg-muted",
               )}
             >
               <div
                 className={cn(
-                  "text-mobile-caption pc:text-[11px] uppercase tracking-[0.14em]",
+                  "text-caption uppercase tracking-[0.14em]",
                   isSelected
                     ? "text-primary-foreground/80"
                     : "text-muted-foreground",
@@ -63,7 +63,7 @@ export function WeekStrip({
                   />
                 ) : null}
               </div>
-              <div className="mt-2 flex items-center gap-1.5">
+              <div className="mt-2 flex items-center gap-2">
                 {hasPlan ? (
                   <div
                     className={cn(
@@ -83,7 +83,7 @@ export function WeekStrip({
                 {tss > 0 ? (
                   <span
                     className={cn(
-                      "text-mobile-unit pc:text-[10px] tabular-nums",
+                      "text-caption tabular-nums",
                       isSelected
                         ? "text-primary-foreground/80"
                         : "text-muted-foreground",

@@ -32,8 +32,8 @@ const SectionItem = ({
   title: string;
   desc: string;
 }) => (
-  <div className="flex items-start gap-3 p-3 rounded-md border border-neutral-200 dark:border-neutral-700 bg-neutral-50/60 dark:bg-neutral-800/40">
-    <div className="mt-0.5 text-primary">{icon}</div>
+  <div className="flex items-start gap-3 p-4 rounded-card bg-surface">
+    <div className="mt-1 text-primary">{icon}</div>
     <div className="flex-1">
       <div className="text-sm font-semibold mb-1">{title}</div>
       <div className="text-mobile-caption pc:text-xs text-muted-foreground leading-relaxed">
@@ -69,13 +69,13 @@ export default function WelcomeDialog(props: WelcomeDialogProps) {
         desktopLayout="workspace"
         desktopClassName={cn(
           "sm:max-w-lg md:max-w-xl lg:max-w-2xl p-0 overflow-hidden flex flex-col gap-0 max-h-[calc(100vh-2rem)]",
-          "rounded-2xl border border-neutral-200 dark:border-neutral-700",
+          "rounded-popover shadow-popover",
           "bg-background",
           className,
         )}
         mobileClassName={cn(
           "overflow-hidden flex flex-col gap-0",
-          "rounded-t-compact border border-neutral-200 dark:border-neutral-700",
+          "rounded-t-popover shadow-popover",
           "bg-background",
           className,
         )}
@@ -83,13 +83,13 @@ export default function WelcomeDialog(props: WelcomeDialogProps) {
           onInteractOutside: (e) => e.preventDefault(),
         }}
       >
-        <div className="shrink-0 p-4 sm:p-2 border-b border-neutral-200 dark:border-neutral-700 pc:border-0 pc:p-0">
+        <div className="shrink-0 p-4 sm:p-2 pc:p-0">
           <AdaptiveDialogHeader className="space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="text-mobile-caption pc:text-xs px-2 py-0.5"
+                  className="text-caption px-2 py-1"
                 >
                   {t("badge.beta")}
                 </Badge>

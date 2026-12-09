@@ -63,7 +63,7 @@ export function MobileCalendarSessionTags({ tags, itemCount, className, children
         {tags.map((tag) => <span key={tag.id} data-label={tag.label} className={cn(TAG_CLASS, "before:content-[attr(data-label)]", tag.className)} />)}
         <span className={OVERFLOW_CLASS}>+{itemCount}</span>
       </span>
-      <span className="flex min-w-0 flex-wrap items-start gap-1.5">
+      <span className="flex min-w-0 flex-wrap items-start gap-2">
         {tags.slice(0, visibleCount).map((tag) => (
           <span key={tag.id} data-slot="calendar-session-tag" title={tag.label} className={cn(TAG_CLASS, tag.className)}>{tag.label}</span>
         ))}

@@ -61,7 +61,7 @@ export default function DashboardLoading() {
   return (
     <div className="flex h-full flex-col gap-2 lg:gap-2">
       <div className="mb-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-neutral-100 px-2.5 py-2 dark:bg-muted/45">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-surface px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <Skeleton className="h-8 w-24 bg-background/80 dark:bg-black/20" />
             <Skeleton className="hidden h-8 w-20 bg-background/80 dark:bg-black/20 sm:block" />

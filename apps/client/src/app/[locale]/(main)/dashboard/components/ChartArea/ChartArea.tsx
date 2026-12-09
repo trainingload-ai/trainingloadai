@@ -411,9 +411,9 @@ export function ChartArea(props: ChartAreaProps) {
     );
 
     return (
-      <div className="border-border/50 bg-background grid min-w-32 items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-mobile-caption pc:text-xs shadow-xl">
+      <div className="bg-popover grid min-w-32 items-start gap-2 rounded-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
         <div className="font-medium">{timeLabel}</div>
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           {chartMetrics.map((metric) => {
             const value = metricSeriesMap.get(metric)?.[cursorIdx] ?? null;
             const isCurrent = metric === "current" || metric === "currentAvg";

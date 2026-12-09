@@ -92,12 +92,12 @@ function StatusProgressRing({
         ) : null}
       </svg>
       <span
-        className="absolute text-[20px] font-bold leading-none tabular-nums"
+        className="absolute text-title font-bold leading-none tabular-nums"
         style={{ color: activeColor }}
       >
         {percent ?? "--"}
         {percent != null ? (
-          <span className="text-[9px] font-semibold">%</span>
+          <span className="text-caption font-semibold">%</span>
         ) : null}
       </span>
     </div>
@@ -117,7 +117,7 @@ function StatusMetricBar({
 }) {
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between gap-1 text-[9px] leading-none">
+      <div className="flex items-center justify-between gap-1 text-caption leading-none">
         <span className="min-w-0 truncate font-medium text-muted-foreground">
           {label}
         </span>
@@ -157,10 +157,10 @@ export function MobilePmcStatusPreview() {
     <Link
       href="/metrics/pmc"
       aria-label={t("currentState.title")}
-      className="flex min-h-[150px] w-[86px] shrink-0 flex-col items-center justify-between rounded-surface bg-surface-strong px-2 py-2.5 text-foreground transition-colors active:bg-surface-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:hidden"
+      className="flex min-h-[150px] w-[86px] shrink-0 flex-col items-center justify-between rounded-surface bg-surface-strong px-2 py-3 text-foreground transition-colors active:bg-surface-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:hidden"
     >
       <div className="flex flex-col items-center gap-1">
-        <span className="text-[11px] font-medium text-muted-foreground">
+        <span className="text-caption font-medium text-muted-foreground">
           {t("currentState.cards.form")}
         </span>
         <StatusProgressRing percent={statusPercent} zone={tsbZone} />

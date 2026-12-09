@@ -7,13 +7,13 @@ import type { PlanWorkout } from "@/api/plans";
 export function getCalendarSportSurfaceClass(type?: string) {
   switch ((type as SportType) || "UNKNOWN") {
     case "RUN":
-      return "bg-[hsl(var(--rose-50))] text-[hsl(var(--rose-800))] border border-[hsl(var(--rose-200))] dark:bg-[hsl(var(--rose-950))]/40 dark:text-[hsl(var(--rose-200))] dark:border-[hsl(var(--rose-900))]";
+      return "bg-[hsl(var(--rose-50))] text-[hsl(var(--rose-800))] dark:bg-[hsl(var(--rose-950))]/40 dark:text-[hsl(var(--rose-200))]";
     case "CYCLING":
-      return "bg-[hsl(var(--lime-50))] text-[hsl(var(--lime-800))] border border-[hsl(var(--lime-200))] dark:bg-[hsl(var(--lime-950))]/40 dark:text-[hsl(var(--lime-200))] dark:border-[hsl(var(--lime-900))]";
+      return "bg-[hsl(var(--lime-50))] text-[hsl(var(--lime-800))] dark:bg-[hsl(var(--lime-950))]/40 dark:text-[hsl(var(--lime-200))]";
     case "SWIM":
-      return "bg-[hsl(var(--indigo-50))] text-[hsl(var(--indigo-800))] border border-[hsl(var(--indigo-200))] dark:bg-[hsl(var(--indigo-950))]/40 dark:text-[hsl(var(--indigo-200))] dark:border-[hsl(var(--indigo-900))]";
+      return "bg-[hsl(var(--indigo-50))] text-[hsl(var(--indigo-800))] dark:bg-[hsl(var(--indigo-950))]/40 dark:text-[hsl(var(--indigo-200))]";
     default:
-      return "bg-[hsl(var(--slate-100))] text-[hsl(var(--slate-700))] border border-[hsl(var(--slate-200))] dark:bg-[hsl(var(--slate-900))] dark:text-[hsl(var(--slate-200))] dark:border-[hsl(var(--slate-800))]";
+      return "bg-[hsl(var(--slate-100))] text-[hsl(var(--slate-700))] dark:bg-[hsl(var(--slate-900))] dark:text-[hsl(var(--slate-200))]";
   }
 }
 

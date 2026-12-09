@@ -96,7 +96,7 @@ export function CalendarWorkoutContextMenu({
               <span>{zh ? "自定义卡片视图" : "Card view"}</span>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="w-48">
-              <ContextMenuLabel className="text-[11px] text-muted-foreground">
+              <ContextMenuLabel className="text-caption text-muted-foreground">
                 {zh ? "全部卡片" : "All cards"}
               </ContextMenuLabel>
               {DENSITY_OPTIONS.map((opt) => (
@@ -109,12 +109,12 @@ export function CalendarWorkoutContextMenu({
                     <div className="text-xs font-medium">
                       {t(`cardDensity.${opt}.label`)}
                     </div>
-                    <div className="text-[10px] text-muted-foreground">
+                    <div className="text-caption text-muted-foreground">
                       {t(`cardDensity.${opt}.description`)}
                     </div>
                   </div>
                   {cardDensity === opt ? (
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-brand" />
+                    <Check className="mt-1 size-3.5 shrink-0 text-brand" />
                   ) : null}
                 </ContextMenuItem>
               ))}
@@ -190,7 +190,7 @@ export function CalendarDateContextMenu({
           openingDialog.current = false;
         }}
       >
-        <ContextMenuLabel className="text-[11px] font-medium text-muted-foreground">
+        <ContextMenuLabel className="text-caption font-medium text-muted-foreground">
           {selectedDayCount > 1
             ? zh
               ? `已选 ${selectedDayCount} 天`
@@ -209,7 +209,7 @@ export function CalendarDateContextMenu({
         {onSetMarker || !workoutOnly ? (
           <>
             <ContextMenuSeparator />
-            <ContextMenuLabel className="text-[11px] font-medium text-muted-foreground">
+            <ContextMenuLabel className="text-caption font-medium text-muted-foreground">
               {zh ? "日程安排" : "Schedule Status"}
             </ContextMenuLabel>
             <ContextMenuGroup>
@@ -247,7 +247,7 @@ export function CalendarDateContextMenu({
               <span>{zh ? "自定义卡片视图" : "Card view"}</span>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="w-48">
-              <ContextMenuLabel className="text-[11px] text-muted-foreground">
+              <ContextMenuLabel className="text-caption text-muted-foreground">
                 {zh ? "全部卡片" : "All cards"}
               </ContextMenuLabel>
               {DENSITY_OPTIONS.map((opt) => (
@@ -260,12 +260,12 @@ export function CalendarDateContextMenu({
                     <div className="text-xs font-medium">
                       {t(`cardDensity.${opt}.label`)}
                     </div>
-                    <div className="text-[10px] text-muted-foreground">
+                    <div className="text-caption text-muted-foreground">
                       {t(`cardDensity.${opt}.description`)}
                     </div>
                   </div>
                   {cardDensity === opt ? (
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-brand" />
+                    <Check className="mt-1 size-3.5 shrink-0 text-brand" />
                   ) : null}
                 </ContextMenuItem>
               ))}

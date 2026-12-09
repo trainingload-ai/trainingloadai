@@ -15,7 +15,7 @@ export function WorkoutMatchingReviews({
   return reviews.map((review) => (
     <article
       key={review.id}
-      className="space-y-2 rounded-lg border bg-card p-4 text-card-foreground"
+      className="space-y-2 rounded-card bg-card p-5 text-card-foreground shadow-card"
     >
       <h3 className="text-sm font-semibold">{t("title")}</h3>
       <p className="text-sm">{review.activityTitle || review.date}</p>
