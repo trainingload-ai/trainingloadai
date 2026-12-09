@@ -1982,6 +1982,15 @@
         "run": "ラン",
         "cycling": "サイクリング",
         "swim": "スイム"
+      },
+      "applyDefaultTemplate": "デフォルトテンプレートを適用",
+      "benchmarkConvertedNotice": "選択した基準に合わせてゾーンを自動換算しました。",
+      "benchmarkTemplateNotice": "この基準のデフォルト割合テンプレートにリセットしました。",
+      "validation": {
+        "percentRange": "パーセント範囲は {min}%〜{max}% の間で指定してください。",
+        "customPaceRange": "カスタムペースは生理学的に妥当な範囲（{range}）内で指定してください。",
+        "monotonicity": "下限は上限より小さく、各ゾーンは重複なく単調に並べてください。",
+        "invalidBounds": "有効な数値のゾーン境界を入力してください。"
       }
     }
   },
@@ -4451,7 +4460,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "ケイデンス / ピッチ"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4483,7 +4493,11 @@
         "PADDLES": "Paddles",
         "PULL_BUOY": "Pull Buoy",
         "SNORKEL": "Snorkel"
-      }
+      },
+      "poolLengthLabel": "プール長",
+      "poolLengthCustom": "カスタムプール長",
+      "poolLengthUnit": "プール長の単位",
+      "poolMultipleWarning": "Garmin 同期では距離をプール長（{poolLength}{unit}）の倍数にしてください。"
     },
     "states": {
       "emptyStructure": "No workout steps yet. Start by adding a step or a repeat module.",
@@ -4491,7 +4505,9 @@
       "noTargetInput": "This target type does not require an extra input",
       "noZones": "No zones available",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "The start value cannot be greater than the end value"
+      "invalidRange": "The start value cannot be greater than the end value",
+      "expandedStepCount": "{count} / {max} ステップ",
+      "stepLimitWarning": "展開ステップ数（{count}）が Garmin の上限（{max}）を超えています。"
     }
   },
   "SportCatalog": {
@@ -4628,11 +4644,15 @@
       },
       "notes": {
         "label": "Notes",
-        "placeholder": "Additional notes, precautions, or reminders..."
+        "placeholder": "Additional notes, precautions, or reminders...",
+        "truncationHint": "{count} / {limit} 文字（{limit} 文字を超えると Garmin で切り詰められます）"
       },
       "rules": {
         "label": "ルール",
         "placeholder": "Paste workout text or structured content..."
+      },
+      "name": {
+        "truncationHint": "{count} / {limit} 文字（{limit} 文字を超えると Garmin で切り詰められます）"
       }
     },
     "manual": {

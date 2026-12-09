@@ -1983,6 +1983,15 @@
         "run": "Laufen",
         "cycling": "Radfahren",
         "swim": "Schwimmen"
+      },
+      "applyDefaultTemplate": "Standardvorlage anwenden",
+      "benchmarkConvertedNotice": "Zonen wurden an den gewählten Referenzwert angepasst.",
+      "benchmarkTemplateNotice": "Zonen wurden auf die Standardvorlage für diese Referenz zurückgesetzt.",
+      "validation": {
+        "percentRange": "Prozentgrenzen müssen zwischen {min}% und {max}% liegen.",
+        "customPaceRange": "Benutzerdefinierte Pace-Werte müssen im physiologischen Bereich ({range}) liegen.",
+        "monotonicity": "Das Minimum muss kleiner als das Maximum sein und Zonen dürfen sich nicht überschneiden.",
+        "invalidBounds": "Bitte gültige numerische Zonengrenzen eingeben."
       }
     }
   },
@@ -4452,7 +4461,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "Tritt-/Schrittfrequenz"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4484,7 +4494,11 @@
         "PADDLES": "Paddel",
         "PULL_BUOY": "Boje ziehen",
         "SNORKEL": "Schnorchel"
-      }
+      },
+      "poolLengthLabel": "Bahnlänge",
+      "poolLengthCustom": "Benutzerdefinierte Bahnlänge",
+      "poolLengthUnit": "Einheit der Bahnlänge",
+      "poolMultipleWarning": "Für die Garmin-Synchronisierung muss die Distanz ein Vielfaches von {poolLength}{unit} sein."
     },
     "states": {
       "emptyStructure": "Noch keine Trainingsschritte. Fügen Sie zunächst einen Schritt oder ein Wiederholungsmodul hinzu.",
@@ -4492,7 +4506,9 @@
       "noTargetInput": "Für diesen Zieltyp ist keine zusätzliche Eingabe erforderlich",
       "noZones": "Keine Zonen verfügbar",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "Der Startwert kann nicht größer als der Endwert sein"
+      "invalidRange": "Der Startwert kann nicht größer als der Endwert sein",
+      "expandedStepCount": "{count} / {max} Schritte",
+      "stepLimitWarning": "Die Anzahl der Schritte ({count}) überschreitet das Garmin-Limit ({max})."
     }
   },
   "SportCatalog": {
@@ -4629,11 +4645,15 @@
       },
       "notes": {
         "label": "Notizen",
-        "placeholder": "Zusätzliche Hinweise, Vorsichtsmaßnahmen oder Erinnerungen ..."
+        "placeholder": "Zusätzliche Hinweise, Vorsichtsmaßnahmen oder Erinnerungen ...",
+        "truncationHint": "{count} / {limit} Zeichen (Garmin kürzt Notizen über {limit})"
       },
       "rules": {
         "label": "Regeln",
         "placeholder": "Trainingstext oder strukturierten Inhalt einfügen..."
+      },
+      "name": {
+        "truncationHint": "{count} / {limit} Zeichen (Garmin kürzt Titel über {limit})"
       }
     },
     "manual": {

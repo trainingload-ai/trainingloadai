@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import { BenchmarkType } from "./zoneSettings";
 import {
   calculateZoneAbsoluteValue,
+  canonicalZoneValueToDisplay,
+  convertZonesOnBenchmarkSwitch,
+  displayZoneValueToCanonical,
   formatZoneBenchmarkReferenceValue,
+  getZoneUnit,
   resolveExternalZoneSourceKey,
+  validateZoneEditorRows,
 } from "./zone-editor-model";
 
 describe("calculateZoneAbsoluteValue", () => {
@@ -181,5 +186,113 @@ describe("resolveExternalZoneSourceKey", () => {
     expect(
       resolveExternalZoneSourceKey({ changeSource: "SYSTEM_CALCULATED" }),
     ).toBe("auto");
+  });
+});
+
+describe("zone validation, benchmark switching, and imperial conversions", () => {
+  it("rejects dirty seconds under TP and validates CUSTOM physiological bounds", () => {
+    expect(
+      validateZoneEditorRows({
+        sportType: "RUN",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.TP,
+        zones: [{ name: "Z1", min: 315, max: 360 }],
+      }),
+    ).toMatchObject({ valid: false, code: "INVALID_ZONE_PERCENT_RANGE" });
+
+    expect(
+      validateZoneEditorRows({
+        sportType: "RUN",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.CUSTOM,
+        zones: [
+          { name: "Z1", min: 360, max: 420 },
+          { name: "Z2", min: 310, max: 360 },
+        ],
+      }),
+    ).toEqual({ valid: true });
+
+    expect(
+      validateZoneEditorRows({
+        sportType: "SWIM",
+        zoneType: "PACE",
+        benchmark: BenchmarkType.CUSTOM,
+        zones: [{ name: "Z1", min: 20, max: 35 }],
+      }),
+    ).toMatchObject({ valid: false, code: "INVALID_CUSTOM_PACE_RANGE" });
+  });
+
+  it("converts CUSTOM pace seconds to percentages when switching to TP instead of keeping raw seconds", () => {
+    // TP = 3.333 m/s (5:00/km = 300 sec/km). Custom 300..360 sec/km => ~83%..100%
+    const switched = convertZonesOnBenchmarkSwitch({
+      zones: [{ name: "Z1", min: 300, max: 360, id: "1" }],
+      fromBenchmark: BenchmarkType.CUSTOM,
+      toBenchmark: BenchmarkType.TP,
+      toBenchmarkVal: 1000 / 300,
+      zoneType: "PACE",
+      sportType: "RUN",
+    });
+    expect(switched.mode).toBe("converted");
+    expect(switched.zones[0]).toMatchObject({ min: 83, max: 100 });
+  });
+
+  it("falls back to default percentage template when switching from invalid/missing benchmark", () => {
+    const switched = convertZonesOnBenchmarkSwitch({
+      zones: [{ name: "Z1", min: 300, max: 360, id: "1" }],
+      fromBenchmark: BenchmarkType.CUSTOM,
+      toBenchmark: BenchmarkType.TP,
+      toBenchmarkVal: 0,
+      zoneType: "PACE",
+      sportType: "RUN",
+    });
+    expect(switched.mode).toBe("template");
+    expect(switched.zones[0].min).toBeGreaterThanOrEqual(30);
+    expect(switched.zones[switched.zones.length - 1].max).toBeLessThanOrEqual(160);
+  });
+
+  it("supports imperial custom pace unit labels and bidirectional conversion", () => {
+    expect(
+      getZoneUnit({
+        isCustom: true,
+        sportType: "RUN",
+        zoneType: "PACE",
+        systemUnit: "imperial",
+      }),
+    ).toBe("sec/mi");
+    expect(
+      getZoneUnit({
+        isCustom: true,
+        sportType: "SWIM",
+        zoneType: "PACE",
+        systemUnit: "imperial",
+      }),
+    ).toBe("sec/100yd");
+
+    const secPerMi = canonicalZoneValueToDisplay({
+      value: 300,
+      isCustom: true,
+      zoneType: "PACE",
+      sportType: "RUN",
+      systemUnit: "imperial",
+    });
+    expect(secPerMi).toBe(483);
+    expect(
+      displayZoneValueToCanonical({
+        value: secPerMi,
+        isCustom: true,
+        zoneType: "PACE",
+        sportType: "RUN",
+        systemUnit: "imperial",
+      }),
+    ).toBe(300);
+
+    expect(
+      formatZoneBenchmarkReferenceValue({
+        value: 1.25,
+        zoneType: "PACE",
+        sportType: "SWIM",
+        systemUnit: "imperial",
+      }),
+    ).toBe("1:13/100yd");
   });
 });

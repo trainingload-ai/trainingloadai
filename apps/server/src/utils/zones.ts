@@ -1,10 +1,14 @@
 import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
+import { Logger } from '@nestjs/common';
 import { round } from 'lodash';
 import { $Enums, SportType, ZoneBase } from '@prisma/client';
 import {
   resolveLthrForCalculation,
   type LthrCalculationSource,
 } from '@shared/lthr';
+import { isResolvedPaceZonesPhysiologicallyValid } from '@shared/zone-validation';
+
+const zoneResolverLogger = new Logger('ZoneResolver');
 
 /**
  * 功率区间具体值
@@ -188,30 +192,78 @@ export const resolvePaceZoneSettings = (
         (v): v is number =>
           typeof v === 'number' && Number.isFinite(v) && v > 0,
       );
-    // Custom pace zones are persisted as integer sec/km (RUN) or sec/100m (SWIM).
+    // Custom pace zones are persisted as integer sec/km (RUN), sec/100m (SWIM), or km/h (CYCLING).
     // Convert display units to sec/m while remaining idempotent for values already in sec/m (< 10).
+    let resolvedCustom: UserZoneValue[];
     if (!positiveBounds.some((v) => v >= 10)) {
-      return zones;
-    }
-    const toSecPerMeter = (value?: number | null): number | undefined => {
-      if (value == null || !Number.isFinite(value) || value < 0) {
-        return undefined;
-      }
-      return value === 0 ? 0 : round(value / scale, 6);
-    };
-    return zones.map((z, idx) => {
-      const low = toSecPerMeter(z?.min);
-      const high = toSecPerMeter(z?.max);
-      const [min, max] =
-        low != null && high != null && low > high ? [high, low] : [low, high];
-      return {
-        ...z,
-        name: z?.name || `z${idx + 1}`,
-        order: z?.order ?? idx + 1,
-        min,
-        max,
+      resolvedCustom = zones;
+    } else if (context.sportType === SportType.CYCLING) {
+      const kmhToSecPerMeter = (value?: number | null): number | undefined => {
+        if (value == null || !Number.isFinite(value) || value <= 0) {
+          return undefined;
+        }
+        return round(3.6 / value, 6);
       };
-    });
+      resolvedCustom = zones.map((z, idx) => {
+        const low = kmhToSecPerMeter(z?.max);
+        const high = kmhToSecPerMeter(z?.min);
+        const [min, max] =
+          low != null && high != null && low > high ? [high, low] : [low, high];
+        return {
+          ...z,
+          name: z?.name || `z${idx + 1}`,
+          order: z?.order ?? idx + 1,
+          min,
+          max,
+        };
+      });
+    } else {
+      const toSecPerMeter = (value?: number | null): number | undefined => {
+        if (value == null || !Number.isFinite(value) || value < 0) {
+          return undefined;
+        }
+        return value === 0 ? 0 : round(value / scale, 6);
+      };
+      resolvedCustom = zones.map((z, idx) => {
+        const low = toSecPerMeter(z?.min);
+        const high = toSecPerMeter(z?.max);
+        const [min, max] =
+          low != null && high != null && low > high ? [high, low] : [low, high];
+        return {
+          ...z,
+          name: z?.name || `z${idx + 1}`,
+          order: z?.order ?? idx + 1,
+          min,
+          max,
+        };
+      });
+    }
+    if (
+      !isResolvedPaceZonesPhysiologicallyValid(
+        resolvedCustom,
+        context.sportType,
+      )
+    ) {
+      zoneResolverLogger.warn(
+        `Circuit-breaking out-of-range CUSTOM pace zones (sport=${context.sportType ?? 'RUN'}, count=${resolvedCustom.length})`,
+      );
+      return undefined;
+    }
+    return resolvedCustom;
+  }
+
+  // Guard against legacy dirty rows where absolute seconds (e.g. > 200) were stored under a percentage benchmark.
+  const hasDirtyPercentBound = zones.some((z) => {
+    const bounds = [z?.min, z?.max].filter(
+      (v): v is number => typeof v === 'number' && Number.isFinite(v),
+    );
+    return bounds.some((v) => v < 0 || v > 200);
+  });
+  if (hasDirtyPercentBound) {
+    zoneResolverLogger.warn(
+      `Circuit-breaking dirty percentage pace zones (sport=${context.sportType ?? 'RUN'}, benchmark=${setting.benchmark}, count=${zones.length})`,
+    );
+    return undefined;
   }
 
   let baseSpeedMps: number | undefined;
@@ -225,7 +277,10 @@ export const resolvePaceZoneSettings = (
       Number.isFinite(speedMmin) && speedMmin > 0 ? speedMmin / 60 : undefined;
   } else if (setting.benchmark === ZoneBase.TP && context.tp) {
     baseSpeedMps = Number(context.tp);
-  } else if (setting.benchmark === ZoneBase.CS && context.cs) {
+  } else if (
+    (setting.benchmark === ZoneBase.CS || setting.benchmark === ZoneBase.CSS) &&
+    context.cs
+  ) {
     baseSpeedMps = Number(context.cs);
   }
   if (!Number.isFinite(baseSpeedMps) || (baseSpeedMps || 0) <= 0) {
@@ -245,6 +300,13 @@ export const resolvePaceZoneSettings = (
     min: toGap(z?.max),
     max: z?.min != null ? toGap(z?.min) : undefined,
   }));
+
+  if (!isResolvedPaceZonesPhysiologicallyValid(parsed, context.sportType)) {
+    zoneResolverLogger.warn(
+      `Circuit-breaking physiologically implausible pace zones (sport=${context.sportType ?? 'RUN'}, benchmark=${setting.benchmark}, count=${parsed.length})`,
+    );
+    return undefined;
+  }
 
   return parsed;
 };

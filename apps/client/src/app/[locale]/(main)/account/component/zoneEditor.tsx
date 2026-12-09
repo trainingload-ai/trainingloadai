@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
+import { useState, useEffect, useRef, useMemo, useId, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { resolveLthrForCalculation } from "@shared/lthr";
+import { ZONE_PERCENT_BOUNDS } from "@shared/zone-validation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TabsContent } from "@/components/ui/tabs";
@@ -26,13 +27,19 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { BenchmarkType } from "./zoneSettings";
 import {
   calculateZoneAbsoluteValue,
+  canonicalZoneValueToDisplay,
+  convertZonesOnBenchmarkSwitch,
+  createDefaultZones,
+  displayZoneValueToCanonical,
   findValidBenchmark,
+  formatCustomPaceValueHint,
   formatZoneBenchmarkReferenceValue,
   getZoneEditorSportOptions,
   getZoneUnit,
   isZoneListDirty,
   mapLoadedZones,
   resolveExternalZoneSourceKey,
+  validateZoneEditorRows,
 } from "./zone-editor-model";
 import { ZoneEditorTable } from "./ZoneEditorTable";
 import { ZoneEditorToolbar } from "./ZoneEditorToolbar";
@@ -113,6 +120,10 @@ export function ZoneEditor({
   );
   const [zones, setZones] = useState<ExtendedZoneSetting[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [benchmarkSwitchMode, setBenchmarkSwitchMode] = useState<
+    "converted" | "template" | null
+  >(null);
+  const validationErrorId = useId();
 
   // Confirmation dialog state for internal changes
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -159,6 +170,54 @@ export function ZoneEditor({
     () => Object.values(nameCounts).some((count: number) => count > 1),
     [nameCounts],
   );
+
+  const validationResult = useMemo(
+    () =>
+      validateZoneEditorRows({
+        sportType,
+        zoneType,
+        benchmark: selectedBenchmark,
+        zones,
+      }),
+    [sportType, zoneType, selectedBenchmark, zones],
+  );
+
+  const validationErrorMessage = useMemo(() => {
+    if (validationResult.valid) return null;
+    switch (validationResult.code) {
+      case "INVALID_ZONE_PERCENT_RANGE": {
+        const bounds =
+          zoneType === ZONE_TYPES.POWER
+            ? ZONE_PERCENT_BOUNDS.POWER
+            : zoneType === ZONE_TYPES.HEART_RATE
+              ? ZONE_PERCENT_BOUNDS.HEART_RATE
+              : ZONE_PERCENT_BOUNDS.PACE;
+        return t("validation.percentRange", {
+          min: bounds.min,
+          max: bounds.max,
+        });
+      }
+      case "INVALID_CUSTOM_PACE_RANGE": {
+        const range =
+          sportType === SportType.SWIM
+            ? systemUnit === "imperial"
+              ? "0:37–5:29/100yd"
+              : "0:40–6:00/100m"
+            : sportType === SportType.CYCLING
+              ? systemUnit === "imperial"
+                ? "3.1–55.9 mi/h"
+                : "5–90 km/h"
+              : systemUnit === "imperial"
+                ? "3:13–32:11/mi"
+                : "2:00–20:00/km";
+        return t("validation.customPaceRange", { range });
+      }
+      case "INVALID_ZONE_MONOTONICITY":
+        return t("validation.monotonicity");
+      default:
+        return t("validation.invalidBounds");
+    }
+  }, [validationResult, zoneType, sportType, systemUnit, t]);
 
   useEffect(() => {
     const cacheKey = `${sportType}-${zoneType}`;
@@ -253,24 +312,70 @@ export function ZoneEditor({
     }
   };
 
+  const applyBenchmarkSwitch = (
+    nextBenchmark: BenchmarkType,
+    sourceZones: ExtendedZoneSetting[],
+  ) => {
+    const fromBenchmarkVal =
+      benchmarks
+        .find((b) => b.value === selectedBenchmark)
+        ?.getValue(localProfile) || 0;
+    const toBenchmarkVal =
+      benchmarks.find((b) => b.value === nextBenchmark)?.getValue(localProfile) ||
+      0;
+    const switched = convertZonesOnBenchmarkSwitch({
+      zones: sourceZones,
+      fromBenchmark: selectedBenchmark,
+      toBenchmark: nextBenchmark,
+      fromBenchmarkVal,
+      toBenchmarkVal,
+      restingHeartRate: localProfile?.restingHeartRate,
+      zoneType,
+      sportType,
+    });
+    setSelectedBenchmark(nextBenchmark);
+    setZones(switched.zones);
+    setBenchmarkSwitchMode(
+      switched.mode === "kept" ? null : switched.mode,
+    );
+  };
+
+  const handleApplyDefaultTemplate = () => {
+    const refVal =
+      benchmarks
+        .find((b) => b.value === selectedBenchmark)
+        ?.getValue(localProfile) || 0;
+    const template = createDefaultZones({
+      zoneType,
+      benchmark: selectedBenchmark,
+      sportType,
+      benchmarkVal: refVal,
+      restingHeartRate: localProfile?.restingHeartRate,
+    });
+    setZones(template);
+    setBenchmarkSwitchMode("template");
+  };
+
   const handleBenchmarkChange = (val: BenchmarkType) => {
+    if (val === selectedBenchmark) return;
     if (checkDirty()) {
       setPendingChange({ type: "benchmark", value: val });
       setShowConfirmDialog(true);
     } else {
-      setSelectedBenchmark(val);
+      applyBenchmarkSwitch(val, zones);
     }
   };
 
   const handleConfirmChange = () => {
     if (pendingChange) {
       if (pendingChange.type === "sport") {
+        setBenchmarkSwitchMode(null);
         setSportType(pendingChange.value);
       } else {
-        if (originalZonesRef.current) {
-          setZones(JSON.parse(originalZonesRef.current));
-        }
-        setSelectedBenchmark(pendingChange.value as BenchmarkType);
+        const baseZones: ExtendedZoneSetting[] = originalZonesRef.current
+          ? JSON.parse(originalZonesRef.current)
+          : zones;
+        applyBenchmarkSwitch(pendingChange.value as BenchmarkType, baseZones);
       }
       setPendingChange(null);
       setShowConfirmDialog(false);
@@ -278,9 +383,13 @@ export function ZoneEditor({
   };
 
   const handleSave = async () => {
-    // Validate duplicates before saving
+    // Validate duplicates and value ranges before saving
     if (duplicateError) {
       toast.error(t("duplicateError"));
+      return;
+    }
+    if (!validationResult.valid) {
+      toast.error(validationErrorMessage ?? t("validation.invalidBounds"));
       return;
     }
 
@@ -368,7 +477,8 @@ export function ZoneEditor({
     resolveLthrForCalculation({
       maxHeartRate: localProfile?.maxHeartRate,
     })?.source === "ESTIMATED_MAX_HR";
-  const zoneUnit = getZoneUnit({ isCustom, sportType, zoneType });
+  const zoneUnit = getZoneUnit({ isCustom, sportType, zoneType, systemUnit });
+  const isCustomPace = isCustom && zoneType === ZONE_TYPES.PACE;
   const referenceValueText = formatZoneBenchmarkReferenceValue({
     value: currentBenchmarkVal,
     zoneType,
@@ -391,11 +501,61 @@ export function ZoneEditor({
         </div>
       ) : (
         <div className="space-y-3">
+          {benchmarkSwitchMode ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-border bg-surface px-3 py-2 text-caption text-muted-foreground">
+              <span>
+                {benchmarkSwitchMode === "converted"
+                  ? t("benchmarkConvertedNotice")
+                  : t("benchmarkTemplateNotice")}
+              </span>
+              {benchmarkSwitchMode === "converted" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleApplyDefaultTemplate}
+                >
+                  {t("applyDefaultTemplate")}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+
           <ZoneEditorTable
             duplicateByName={(zoneName) =>
               zones.filter(
                 (zone) => zone.name.toLowerCase() === zoneName.toLowerCase(),
               ).length > 1
+            }
+            errorId={validationErrorMessage ? validationErrorId : undefined}
+            formatInputValue={
+              isCustomPace
+                ? (value) =>
+                    canonicalZoneValueToDisplay({
+                      value,
+                      isCustom,
+                      zoneType,
+                      sportType,
+                      systemUnit,
+                    })
+                : undefined
+            }
+            formatRangeHint={
+              isCustomPace
+                ? (min, max) => {
+                    const low = formatCustomPaceValueHint({
+                      canonicalValue: min,
+                      sportType,
+                      systemUnit,
+                    });
+                    const high = formatCustomPaceValueHint({
+                      canonicalValue: max,
+                      sportType,
+                      systemUnit,
+                    });
+                    return low && high ? `${low} - ${high}` : null;
+                  }
+                : undefined
             }
             getAbs={(pct) =>
               calculateZoneAbsoluteValue({
@@ -409,10 +569,28 @@ export function ZoneEditor({
                 isCustom,
               })
             }
+            invalidRowIndex={
+              !validationResult.valid
+                ? (validationResult.zoneIndex ?? -1)
+                : null
+            }
             isCustom={isCustom}
             onDragEnd={handleDragEnd}
+            parseInputValue={
+              isCustomPace
+                ? (value) =>
+                    displayZoneValueToCanonical({
+                      value,
+                      isCustom,
+                      zoneType,
+                      sportType,
+                      systemUnit,
+                    })
+                : undefined
+            }
             removeZone={removeZone}
             sensors={sensors}
+            showCustomRefColumn={isCustomPace}
             t={t}
             updateZone={(index, field, value) =>
               updateZone(index, field as keyof ExtendedZoneSetting, value)
@@ -422,8 +600,27 @@ export function ZoneEditor({
           />
 
           {duplicateError ? (
-            <div className="text-body font-medium text-destructive">
+            <div role="alert" className="text-body font-medium text-destructive">
               {t("duplicateError")}
+            </div>
+          ) : null}
+
+          {validationErrorMessage ? (
+            <div
+              id={validationErrorId}
+              role="alert"
+              aria-live="polite"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-destructive/30 bg-destructive/5 px-3 py-2 text-body font-medium text-destructive"
+            >
+              <span>{validationErrorMessage}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleApplyDefaultTemplate}
+              >
+                {t("applyDefaultTemplate")}
+              </Button>
             </div>
           ) : null}
 
@@ -453,7 +650,7 @@ export function ZoneEditor({
                 type="button"
                 variant="outline"
                 onClick={handleSave}
-                disabled={isSaving || duplicateError}
+                disabled={isSaving || duplicateError || !validationResult.valid}
                 size="sm"
               >
                 {isSaving ? (

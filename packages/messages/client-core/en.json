@@ -2263,6 +2263,15 @@
         "run": "Run",
         "cycling": "Cycling",
         "swim": "Swim"
+      },
+      "applyDefaultTemplate": "Apply Default Template",
+      "benchmarkConvertedNotice": "Zones were converted to match the selected benchmark.",
+      "benchmarkTemplateNotice": "Zones were reset to the default template for this benchmark.",
+      "validation": {
+        "percentRange": "Percentage bounds must be between {min}% and {max}%.",
+        "customPaceRange": "Custom pace values must be within physiological limits ({range}).",
+        "monotonicity": "Zone min must be less than max and zones must be ordered without overlap.",
+        "invalidBounds": "Enter valid numeric zone bounds."
       }
     }
   },
@@ -4863,7 +4872,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "Cadence"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4895,7 +4905,11 @@
         "PADDLES": "Paddles",
         "PULL_BUOY": "Pull Buoy",
         "SNORKEL": "Snorkel"
-      }
+      },
+      "poolLengthLabel": "Pool length",
+      "poolLengthCustom": "Custom pool length",
+      "poolLengthUnit": "Pool length unit",
+      "poolMultipleWarning": "Distance must be a multiple of the {poolLength}{unit} pool length for Garmin sync."
     },
     "states": {
       "emptyStructure": "No workout steps yet. Start by adding a step or a repeat module.",
@@ -4903,7 +4917,9 @@
       "noTargetInput": "This target type does not require an extra input",
       "noZones": "No zones available",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "The start value cannot be greater than the end value"
+      "invalidRange": "The start value cannot be greater than the end value",
+      "expandedStepCount": "{count} / {max} steps",
+      "stepLimitWarning": "Expanded step count ({count}) exceeds Garmin limit ({max}). Reduce repeats or steps."
     }
   },
   "SportCatalog": {
@@ -5040,11 +5056,13 @@
       },
       "notes": {
         "label": "Notes",
-        "placeholder": "Additional notes, precautions, or reminders..."
+        "placeholder": "Additional notes, precautions, or reminders...",
+        "truncationHint": "{count} / {limit} chars (Garmin truncates notes over {limit})"
       },
       "name": {
         "label": "Name",
-        "placeholder": "Workout name (optional)"
+        "placeholder": "Workout name (optional)",
+        "truncationHint": "{count} / {limit} chars (Garmin truncates titles over {limit})"
       },
       "rules": {
         "label": "Rules",

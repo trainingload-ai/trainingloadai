@@ -15,11 +15,15 @@ export type PlanCalendarMoveInput = {
   expectedRevision: number;
 };
 
+export type PlanPoolLengthUnit = "METER" | "YARD";
+
 export type PlanCalendarEditWorkout = {
   sportType: string;
   sportDefinitionCode?: string | null;
   name?: string | null;
   notes?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: PlanPoolLengthUnit | null;
   definition: WorkoutDefinitionInput;
 };
 
@@ -184,6 +188,8 @@ export type PlanStartWorkoutDraft = {
   sportDefinitionCode?: string | null;
   name?: string;
   notes?: string;
+  poolLength?: number | null;
+  poolLengthUnit?: PlanPoolLengthUnit | null;
   text?: string;
   definition?: WorkoutDefinitionInput;
 };

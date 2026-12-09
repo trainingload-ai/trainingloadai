@@ -136,4 +136,55 @@ describe('resolvePaceZoneSettings', () => {
       ),
     ).toEqual([{ name: 'z1', order: 1, min: 0.24, max: 0.3 }]);
   });
+
+  it('circuit-breaks dirty percentage pace zones (> 200%) stored under TP', () => {
+    const zones = resolvePaceZoneSettings(
+      {
+        benchmark: ZoneBase.TP,
+        zones: [
+          { name: 'z1', order: 1, min: 315, max: 360 },
+          { name: 'z2', order: 2, min: 270, max: 315 },
+        ],
+      },
+      { tp: 3.0, sportType: SportType.RUN },
+    );
+    expect(zones).toBeUndefined();
+  });
+
+  it('circuit-breaks physiologically implausible resolved speeds for RUN and SWIM', () => {
+    // 10.0 m/s * 100% = 10 m/s (> 8.5 m/s running upper bound)
+    expect(
+      resolvePaceZoneSettings(
+        {
+          benchmark: ZoneBase.TP,
+          zones: [{ name: 'z4', order: 1, min: 95, max: 105 }],
+        },
+        { tp: 10.0, sportType: SportType.RUN },
+      ),
+    ).toBeUndefined();
+
+    // 4.0 m/s * 100% = 4 m/s (> 3.0 m/s swimming upper bound)
+    expect(
+      resolvePaceZoneSettings(
+        {
+          benchmark: ZoneBase.CS,
+          zones: [{ name: 'z4', order: 1, min: 95, max: 105 }],
+        },
+        { cs: 4.0, sportType: SportType.SWIM },
+      ),
+    ).toBeUndefined();
+  });
+
+  it('converts valid CUSTOM cycling speed zones (km/h) cleanly', () => {
+    const zones = resolvePaceZoneSettings(
+      {
+        benchmark: ZoneBase.CUSTOM,
+        zones: [{ name: 'z2', order: 1, min: 24, max: 30 }],
+      },
+      { sportType: SportType.CYCLING },
+    );
+    expect(zones).toEqual([
+      { name: 'z2', order: 1, min: 0.12, max: 0.15 },
+    ]);
+  });
 });

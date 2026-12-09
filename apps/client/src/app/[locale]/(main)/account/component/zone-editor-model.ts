@@ -1,4 +1,11 @@
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
+import {
+  METERS_PER_100_YARDS,
+  METERS_PER_MILE,
+  createDefaultZoneTemplate,
+  validateZoneSettingInput,
+  type ZoneValidationResult,
+} from "@shared/zone-validation";
 import { SportType } from "@/api/activities";
 import type {
   TrainingSettingSourceInfo,
@@ -19,14 +26,274 @@ export const DEFAULT_ZONE_COLORS = [
   tokenPalette["black"],
 ];
 
-export function createDefaultZones() {
-  return [
-    { name: "Z1", min: 0, max: 55, id: "1" },
-    { name: "Z2", min: 55, max: 75, id: "2" },
-    { name: "Z3", min: 75, max: 90, id: "3" },
-    { name: "Z4", min: 90, max: 105, id: "4" },
-    { name: "Z5", min: 105, max: 120, id: "5" },
-  ];
+export function createDefaultZones(args?: {
+  zoneType?: string;
+  benchmark?: BenchmarkType | string;
+  sportType?: string;
+  benchmarkVal?: number;
+  restingHeartRate?: number;
+}) {
+  const rows = args?.zoneType
+    ? createDefaultZoneTemplate({
+        zoneType: args.zoneType,
+        benchmark: args.benchmark,
+        sportType: args.sportType,
+        benchmarkVal: args.benchmarkVal,
+        restingHeartRate: args.restingHeartRate,
+      })
+    : [
+        { name: "Z1", min: 0, max: 55 },
+        { name: "Z2", min: 55, max: 75 },
+        { name: "Z3", min: 75, max: 90 },
+        { name: "Z4", min: 90, max: 105 },
+        { name: "Z5", min: 105, max: 120 },
+      ];
+  return rows.map((row, index) => ({
+    ...row,
+    id: String(index + 1),
+  }));
+}
+
+export function validateZoneEditorRows(args: {
+  sportType: string;
+  zoneType: string;
+  benchmark: BenchmarkType | string;
+  zones: Array<{ name: string; min: number; max: number }>;
+}): ZoneValidationResult {
+  return validateZoneSettingInput(args);
+}
+
+/**
+ * Converts or resets zones when switching benchmarks (especially CUSTOM <-> percentage)
+ * so absolute seconds/watts/bpm are never submitted directly as percentages.
+ */
+export function convertZonesOnBenchmarkSwitch<
+  T extends { name: string; min: number; max: number; id?: string; color?: string },
+>(args: {
+  zones: T[];
+  fromBenchmark: BenchmarkType;
+  toBenchmark: BenchmarkType;
+  fromBenchmarkVal?: number;
+  toBenchmarkVal?: number;
+  restingHeartRate?: number;
+  zoneType: string;
+  sportType: string;
+}): { zones: T[]; mode: "kept" | "converted" | "template" } {
+  const fromIsCustom = args.fromBenchmark === BenchmarkType.CUSTOM;
+  const toIsCustom = args.toBenchmark === BenchmarkType.CUSTOM;
+
+  const buildTemplate = (): T[] =>
+    createDefaultZoneTemplate({
+      zoneType: args.zoneType,
+      benchmark: args.toBenchmark,
+      sportType: args.sportType,
+      benchmarkVal: args.toBenchmarkVal,
+      restingHeartRate: args.restingHeartRate,
+    }).map((row, index) => ({
+      ...(args.zones[index] ?? ({} as T)),
+      name: row.name,
+      min: row.min,
+      max: row.max,
+      id: args.zones[index]?.id ?? String(index + 1),
+    })) as T[];
+
+  // Switching between two percentage benchmarks: keep if valid, otherwise reset to template.
+  if (!fromIsCustom && !toIsCustom) {
+    const check = validateZoneSettingInput({
+      sportType: args.sportType,
+      zoneType: args.zoneType,
+      benchmark: args.toBenchmark,
+      zones: args.zones,
+    });
+    if (check.valid && args.zones.length > 0) {
+      return { zones: args.zones, mode: "kept" };
+    }
+    return { zones: buildTemplate(), mode: "template" };
+  }
+
+  // CUSTOM -> percentage benchmark
+  if (fromIsCustom && !toIsCustom) {
+    const targetVal = args.toBenchmarkVal ?? 0;
+    if (targetVal > 0 && args.zones.length > 0) {
+      const converted = args.zones.map((z) => {
+        if (args.zoneType === "PACE") {
+          if (args.sportType === SportType.CYCLING) {
+            const pMin = Math.round(((z.min / 3.6) / targetVal) * 100);
+            const pMax = Math.round(((z.max / 3.6) / targetVal) * 100);
+            return { ...z, min: Math.min(pMin, pMax), max: Math.max(pMin, pMax) };
+          }
+          const scale = args.sportType === SportType.SWIM ? 100 : 1000;
+          const pA = z.max > 0 ? Math.round(((scale / z.max) / targetVal) * 100) : 0;
+          const pB = z.min > 0 ? Math.round(((scale / z.min) / targetVal) * 100) : 0;
+          return { ...z, min: Math.min(pA, pB), max: Math.max(pA, pB) };
+        }
+        if (
+          args.zoneType === "HEART_RATE" &&
+          args.toBenchmark === BenchmarkType.HRR &&
+          args.restingHeartRate
+        ) {
+          const pMin = Math.round(((z.min - args.restingHeartRate) / targetVal) * 100);
+          const pMax = Math.round(((z.max - args.restingHeartRate) / targetVal) * 100);
+          return { ...z, min: Math.min(pMin, pMax), max: Math.max(pMin, pMax) };
+        }
+        const pMin = Math.round((z.min / targetVal) * 100);
+        const pMax = Math.round((z.max / targetVal) * 100);
+        return { ...z, min: Math.min(pMin, pMax), max: Math.max(pMin, pMax) };
+      });
+      const check = validateZoneSettingInput({
+        sportType: args.sportType,
+        zoneType: args.zoneType,
+        benchmark: args.toBenchmark,
+        zones: converted,
+      });
+      if (check.valid) {
+        return { zones: converted, mode: "converted" };
+      }
+    }
+    return { zones: buildTemplate(), mode: "template" };
+  }
+
+  // Percentage benchmark -> CUSTOM
+  if (!fromIsCustom && toIsCustom) {
+    const sourceVal = args.fromBenchmarkVal ?? 0;
+    const sourceCheck = validateZoneSettingInput({
+      sportType: args.sportType,
+      zoneType: args.zoneType,
+      benchmark: args.fromBenchmark,
+      zones: args.zones,
+    });
+    if (sourceVal > 0 && sourceCheck.valid && args.zones.length > 0) {
+      const converted = args.zones.map((z) => {
+        if (args.zoneType === "PACE") {
+          if (args.sportType === SportType.CYCLING) {
+            const vMin = Math.round(sourceVal * (z.min / 100) * 3.6);
+            const vMax = Math.round(sourceVal * (z.max / 100) * 3.6);
+            return { ...z, min: Math.min(vMin, vMax), max: Math.max(vMin, vMax) };
+          }
+          const scale = args.sportType === SportType.SWIM ? 100 : 1000;
+          const fast = z.max > 0 ? Math.round(scale / (sourceVal * (z.max / 100))) : 0;
+          const slow = z.min > 0 ? Math.round(scale / (sourceVal * (z.min / 100))) : 0;
+          return { ...z, min: Math.min(fast, slow), max: Math.max(fast, slow) };
+        }
+        if (
+          args.zoneType === "HEART_RATE" &&
+          args.fromBenchmark === BenchmarkType.HRR &&
+          args.restingHeartRate
+        ) {
+          return {
+            ...z,
+            min: Math.round(args.restingHeartRate + (sourceVal * z.min) / 100),
+            max: Math.round(args.restingHeartRate + (sourceVal * z.max) / 100),
+          };
+        }
+        return {
+          ...z,
+          min: Math.round((sourceVal * z.min) / 100),
+          max: Math.round((sourceVal * z.max) / 100),
+        };
+      });
+      const check = validateZoneSettingInput({
+        sportType: args.sportType,
+        zoneType: args.zoneType,
+        benchmark: BenchmarkType.CUSTOM,
+        zones: converted,
+      });
+      if (check.valid) {
+        return { zones: converted, mode: "converted" };
+      }
+    }
+    return { zones: buildTemplate(), mode: "template" };
+  }
+
+  return { zones: args.zones, mode: "kept" };
+}
+
+/**
+ * Converts a canonical stored zone bound (sec/km, sec/100m, km/h, W, bpm, or %)
+ * into the user's preferred metric/imperial display unit for editing.
+ */
+export function canonicalZoneValueToDisplay(args: {
+  value: number;
+  isCustom: boolean;
+  zoneType: string;
+  sportType: string;
+  systemUnit?: "metric" | "imperial";
+}): number {
+  if (!Number.isFinite(args.value)) return args.value;
+  if (!args.isCustom || args.zoneType !== "PACE" || args.systemUnit !== "imperial") {
+    return args.value;
+  }
+  if (args.sportType === SportType.SWIM) {
+    return Math.round(args.value * (METERS_PER_100_YARDS / 100));
+  }
+  if (args.sportType === SportType.CYCLING) {
+    return Math.round((args.value / (METERS_PER_MILE / 1000)) * 10) / 10;
+  }
+  return Math.round(args.value * (METERS_PER_MILE / 1000));
+}
+
+/**
+ * Converts an edited display value back to canonical metric storage units
+ * (sec/km for RUN, sec/100m for SWIM, km/h for CYCLING).
+ */
+export function displayZoneValueToCanonical(args: {
+  value: number;
+  isCustom: boolean;
+  zoneType: string;
+  sportType: string;
+  systemUnit?: "metric" | "imperial";
+}): number {
+  if (!Number.isFinite(args.value)) return args.value;
+  if (!args.isCustom || args.zoneType !== "PACE" || args.systemUnit !== "imperial") {
+    return args.value;
+  }
+  if (args.sportType === SportType.SWIM) {
+    return Math.round(args.value / (METERS_PER_100_YARDS / 100));
+  }
+  if (args.sportType === SportType.CYCLING) {
+    return Math.round(args.value * (METERS_PER_MILE / 1000) * 10) / 10;
+  }
+  return Math.round(args.value / (METERS_PER_MILE / 1000));
+}
+
+export function formatCustomPaceValueHint(args: {
+  canonicalValue: number;
+  sportType: string;
+  systemUnit?: "metric" | "imperial";
+}): string | null {
+  if (!Number.isFinite(args.canonicalValue) || args.canonicalValue <= 0) {
+    return null;
+  }
+  if (args.sportType === SportType.CYCLING) {
+    const val = canonicalZoneValueToDisplay({
+      value: args.canonicalValue,
+      isCustom: true,
+      zoneType: "PACE",
+      sportType: args.sportType,
+      systemUnit: args.systemUnit,
+    });
+    return `${val} ${args.systemUnit === "imperial" ? "mi/h" : "km/h"}`;
+  }
+  const displaySec = Math.round(
+    canonicalZoneValueToDisplay({
+      value: args.canonicalValue,
+      isCustom: true,
+      zoneType: "PACE",
+      sportType: args.sportType,
+      systemUnit: args.systemUnit,
+    }),
+  );
+  const min = Math.floor(displaySec / 60);
+  const sec = displaySec % 60;
+  const suffix =
+    args.sportType === SportType.SWIM
+      ? args.systemUnit === "imperial"
+        ? "/100yd"
+        : "/100m"
+      : args.systemUnit === "imperial"
+        ? "/mi"
+        : "/km";
+  return `${min}:${sec.toString().padStart(2, "0")}${suffix}`;
 }
 
 export function mapLoadedZones(zones: ZoneSetting[] | undefined) {
@@ -74,16 +341,24 @@ export function getZoneUnit(args: {
   isCustom: boolean;
   sportType: string;
   zoneType: string;
+  systemUnit?: "metric" | "imperial";
 }) {
   if (!args.isCustom) return "%";
 
+  const imperial = args.systemUnit === "imperial";
   switch (args.zoneType) {
     case "POWER":
       return "W";
     case "HEART_RATE":
       return "bpm";
     case "PACE":
-      return args.sportType === SportType.SWIM ? "sec/100m" : "sec/km";
+      if (args.sportType === SportType.SWIM) {
+        return imperial ? "sec/100yd" : "sec/100m";
+      }
+      if (args.sportType === SportType.CYCLING) {
+        return imperial ? "mi/h" : "km/h";
+      }
+      return imperial ? "sec/mi" : "sec/km";
     default:
       return "";
   }
@@ -105,11 +380,16 @@ export function getZoneEditorSportLabel(args: {
   return args.t("selectSport");
 }
 
-function formatSwimPaceFromSpeed(speedMs: number): string {
-  const totalSec = Math.round(100 / speedMs);
+function formatSwimPaceFromSpeed(
+  speedMs: number,
+  systemUnit: "metric" | "imperial" = "metric",
+): string {
+  const distanceMeters = systemUnit === "imperial" ? METERS_PER_100_YARDS : 100;
+  const totalSec = Math.round(distanceMeters / speedMs);
   const min = Math.floor(totalSec / 60);
   const sec = totalSec % 60;
-  return `${min}:${sec.toString().padStart(2, "0")}/100m`;
+  const suffix = systemUnit === "imperial" ? "/100yd" : "/100m";
+  return `${min}:${sec.toString().padStart(2, "0")}${suffix}`;
 }
 
 /**
@@ -134,7 +414,7 @@ export function formatZoneBenchmarkReferenceValue(args: {
       return `${formatValue(value, "heartRate", systemUnit)} ${getUnit("heartRate", systemUnit)}`;
     case "PACE": {
       if (sportType === SportType.SWIM) {
-        return formatSwimPaceFromSpeed(value);
+        return formatSwimPaceFromSpeed(value, systemUnit);
       }
       if (sportType === SportType.CYCLING) {
         return `${formatValue(value, "speed", systemUnit)} ${getUnit("speed", systemUnit)}`;
@@ -168,7 +448,7 @@ export function calculateZoneAbsoluteValue(args: {
     if (speed <= 0) return "-";
 
     if (args.sportType === SportType.SWIM) {
-      return formatSwimPaceFromSpeed(speed);
+      return formatSwimPaceFromSpeed(speed, systemUnit);
     }
 
     if (args.sportType === SportType.CYCLING) {

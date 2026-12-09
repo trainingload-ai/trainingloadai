@@ -1982,6 +1982,15 @@
         "run": "달리다",
         "cycling": "사이클링",
         "swim": "헤엄"
+      },
+      "applyDefaultTemplate": "기본 템플릿 적용",
+      "benchmarkConvertedNotice": "선택한 기준에 맞게 존을 자동 변환했습니다.",
+      "benchmarkTemplateNotice": "이 기준의 기본 비율 템플릿으로 재설정했습니다.",
+      "validation": {
+        "percentRange": "백분율 범위는 {min}%–{max}% 사이여야 합니다.",
+        "customPaceRange": "사용자 지정 페이스는 생리학적 유효 범위({range}) 내에 있어야 합니다.",
+        "monotonicity": "최솟값은 최댓값보다 작아야 하며 각 존은 겹치지 않고 단조롭게 정렬되어야 합니다.",
+        "invalidBounds": "유효한 숫자 존 경계를 입력하세요."
       }
     }
   },
@@ -4451,7 +4460,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "케이던스"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4483,7 +4493,11 @@
         "PADDLES": "패들",
         "PULL_BUOY": "부표를 당겨",
         "SNORKEL": "스노클"
-      }
+      },
+      "poolLengthLabel": "수영장 길이",
+      "poolLengthCustom": "사용자 지정 수영장 길이",
+      "poolLengthUnit": "수영장 길이 단위",
+      "poolMultipleWarning": "Garmin 동기화를 위해 거리는 수영장 길이({poolLength}{unit})의 배수여야 합니다."
     },
     "states": {
       "emptyStructure": "아직 운동 단계가 없습니다. 단계나 반복 모듈을 추가하여 시작하세요.",
@@ -4491,7 +4505,9 @@
       "noTargetInput": "이 대상 유형에는 추가 입력이 필요하지 않습니다.",
       "noZones": "사용 가능한 영역이 없습니다.",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "시작 값은 끝 값보다 클 수 없습니다."
+      "invalidRange": "시작 값은 끝 값보다 클 수 없습니다.",
+      "expandedStepCount": "{count} / {max}단계",
+      "stepLimitWarning": "확장된 단계 수({count})가 Garmin 제한({max})을 초과했습니다."
     }
   },
   "SportCatalog": {
@@ -4628,11 +4644,15 @@
       },
       "notes": {
         "label": "메모",
-        "placeholder": "추가 참고 사항, 주의 사항 또는 알림..."
+        "placeholder": "추가 참고 사항, 주의 사항 또는 알림...",
+        "truncationHint": "{count} / {limit}자 ({limit}자 초과 시 Garmin에서 잘립니다)"
       },
       "rules": {
         "label": "규칙",
         "placeholder": "운동 텍스트나 구조화된 콘텐츠를 붙여넣으세요..."
+      },
+      "name": {
+        "truncationHint": "{count} / {limit}자 ({limit}자 초과 시 Garmin에서 잘립니다)"
       }
     },
     "manual": {

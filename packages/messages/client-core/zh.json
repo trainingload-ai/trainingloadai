@@ -2220,6 +2220,15 @@
         "run": "跑步",
         "cycling": "骑行",
         "swim": "游泳"
+      },
+      "applyDefaultTemplate": "应用默认模板",
+      "benchmarkConvertedNotice": "已按当前基准阈值自动换算区间。",
+      "benchmarkTemplateNotice": "已重置为当前基准的默认百分比模板。",
+      "validation": {
+        "percentRange": "百分比区间须在 {min}%–{max}% 之间，请勿直接填入秒数。",
+        "customPaceRange": "自定义配速须在合理生理范围内（{range}）。",
+        "monotonicity": "区间下限须小于上限，且各区间需单调有序、不重叠。",
+        "invalidBounds": "请输入有效的数字区间边界。"
       }
     }
   },
@@ -4844,7 +4853,8 @@
       "HEART_RATE": "心率",
       "POWER": "功率",
       "PACE": "配速",
-      "UNSUPPORTED": "暂不支持"
+      "UNSUPPORTED": "暂不支持",
+      "CADENCE": "步频 / 踏频"
     },
     "targetSources": {
       "BASE": "基础值",
@@ -4876,7 +4886,11 @@
         "PADDLES": "手璞",
         "PULL_BUOY": "夹水器",
         "SNORKEL": "呼吸管"
-      }
+      },
+      "poolLengthLabel": "泳池长度",
+      "poolLengthCustom": "自定义泳池长度",
+      "poolLengthUnit": "泳池长度单位",
+      "poolMultipleWarning": "同步至 Garmin 时，游泳距离须为泳池长度（{poolLength}{unit}）的整数倍。"
     },
     "states": {
       "emptyStructure": "还没有训练步骤，先新增步骤或重复模块。",
@@ -4884,7 +4898,9 @@
       "noTargetInput": "当前目标类型不需要额外输入",
       "noZones": "暂无可用分区",
       "unsupportedTarget": "旧目标类型暂不支持在这里编辑",
-      "invalidRange": "起始值不能大于结束值"
+      "invalidRange": "起始值不能大于结束值",
+      "expandedStepCount": "已展开 {count} / {max} 步",
+      "stepLimitWarning": "展开总步数（{count} 步）超过 Garmin 上限（{max} 步），请精简重复次数或步骤。"
     }
   },
   "SportCatalog": {
@@ -5021,11 +5037,13 @@
       },
       "notes": {
         "label": "备注",
-        "placeholder": "补充说明、注意事项或训练备注..."
+        "placeholder": "补充说明、注意事项或训练备注...",
+        "truncationHint": "已输入 {count} / {limit} 字（同步 Garmin 超过 {limit} 字将被截断）"
       },
       "name": {
         "label": "名称",
-        "placeholder": "训练名称（可选）"
+        "placeholder": "训练名称（可选）",
+        "truncationHint": "已输入 {count} / {limit} 字（同步 Garmin 超过 {limit} 字将被截断）"
       },
       "rules": {
         "label": "规则",

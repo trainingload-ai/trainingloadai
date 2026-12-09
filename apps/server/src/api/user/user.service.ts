@@ -7,7 +7,7 @@ import utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 import { createHash } from 'crypto';
 import { PrismaService } from '@/prisma/prisma.service';
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
@@ -56,6 +56,7 @@ import {
   UserZoneSetting,
 } from '@/utils/zones';
 import { resolveLthrForCalculation } from '@shared/lthr';
+import { validateZoneSettingInput } from '@shared/zone-validation';
 import {
   resolveSupportedLocale,
   type SupportedAppLocale,
@@ -2263,6 +2264,26 @@ export class UserService {
       power: build(ZoneType.POWER, powerSetting?.zones),
     };
   }
+  async getUnitSystem(userId: string): Promise<'METRIC' | 'IMPERIAL'> {
+    if (typeof this.users?.settings !== 'function') return 'METRIC';
+    try {
+      const row = await this.users.settings().findUnique({
+        where: {
+          userId_category: {
+            userId,
+            category: 'UNIT_SYSTEM',
+          },
+        },
+        select: { value: true },
+      });
+      return row?.value?.trim().toUpperCase() === 'IMPERIAL'
+        ? 'IMPERIAL'
+        : 'METRIC';
+    } catch {
+      return 'METRIC';
+    }
+  }
+
   /**
    * 更新用户的自定义区间
    * @param userId
@@ -2282,6 +2303,21 @@ export class UserService {
   ) {
     const rows = Array.isArray(zones) ? zones : [];
     const normalizedRows = normalizeZoneSettingRows(rows);
+    const zoneValidation = validateZoneSettingInput({
+      sportType,
+      zoneType,
+      benchmark,
+      zones: normalizedRows,
+    });
+    if (zoneValidation.valid === false) {
+      throw new BadRequestException({
+        code: zoneValidation.code,
+        message: zoneValidation.message,
+        ...(zoneValidation.zoneIndex != null
+          ? { zoneIndex: zoneValidation.zoneIndex }
+          : {}),
+      });
+    }
     const result = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.userZoneSetting.findUnique({
         where: {

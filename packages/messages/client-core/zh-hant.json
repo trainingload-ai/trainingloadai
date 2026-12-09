@@ -2075,6 +2075,15 @@
         "run": "跑步",
         "cycling": "單車",
         "swim": "游泳"
+      },
+      "applyDefaultTemplate": "套用預設範本",
+      "benchmarkConvertedNotice": "已依目前基準閾值自動換算區間。",
+      "benchmarkTemplateNotice": "已重設為目前基準的預設百分比範本。",
+      "validation": {
+        "percentRange": "百分比區間須介於 {min}%–{max}% 之間，請勿直接填入秒數。",
+        "customPaceRange": "自訂配速須在合理生理範圍內（{range}）。",
+        "monotonicity": "區間下限須小於上限，且各區間須單調有序且不重疊。",
+        "invalidBounds": "請輸入有效的數字區間邊界。"
       }
     }
   },
@@ -4545,7 +4554,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "步頻 / 踏頻"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4577,7 +4587,11 @@
         "PADDLES": "手蹼",
         "PULL_BUOY": "浮力夾",
         "SNORKEL": "呼吸管"
-      }
+      },
+      "poolLengthLabel": "泳池長度",
+      "poolLengthCustom": "自訂泳池長度",
+      "poolLengthUnit": "泳池長度單位",
+      "poolMultipleWarning": "同步至 Garmin 時，游泳距離須為泳池長度（{poolLength}{unit}）的整數倍。"
     },
     "states": {
       "emptyStructure": "仲未有任何訓練步驟，先新增步驟或重複模組。",
@@ -4585,7 +4599,9 @@
       "noTargetInput": "目前目標類型唔需要額外輸入",
       "noZones": "暫無可用分區",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "起始值唔可以大過結束值"
+      "invalidRange": "起始值唔可以大過結束值",
+      "expandedStepCount": "已展開 {count} / {max} 步",
+      "stepLimitWarning": "展開總步數（{count} 步）超過 Garmin 上限（{max} 步），請精簡重複次數或步驟。"
     }
   },
   "SportCatalog": {
@@ -4722,11 +4738,15 @@
       },
       "notes": {
         "label": "備註",
-        "placeholder": "補充說明、注意事項或訓練備註…"
+        "placeholder": "補充說明、注意事項或訓練備註…",
+        "truncationHint": "已輸入 {count} / {limit} 字（同步 Garmin 超過 {limit} 字將被截斷）"
       },
       "rules": {
         "label": "規則",
         "placeholder": "貼上訓練描述或結構化內容…"
+      },
+      "name": {
+        "truncationHint": "已輸入 {count} / {limit} 字（同步 Garmin 超過 {limit} 字將被截斷）"
       }
     },
     "manual": {

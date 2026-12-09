@@ -1983,6 +1983,15 @@
         "run": "Correr",
         "cycling": "Ciclismo",
         "swim": "Nadar"
+      },
+      "applyDefaultTemplate": "Aplicar plantilla predeterminada",
+      "benchmarkConvertedNotice": "Las zonas se convirtieron para ajustarse a la referencia seleccionada.",
+      "benchmarkTemplateNotice": "Las zonas se restablecieron a la plantilla predeterminada para esta referencia.",
+      "validation": {
+        "percentRange": "Los porcentajes deben estar entre {min}% y {max}%.",
+        "customPaceRange": "Los ritmos personalizados deben estar dentro de límites fisiológicos ({range}).",
+        "monotonicity": "El mínimo debe ser menor que el máximo y las zonas deben estar ordenadas sin solaparse.",
+        "invalidBounds": "Introduce límites numéricos válidos."
       }
     }
   },
@@ -4452,7 +4461,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "Cadencia"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4484,7 +4494,11 @@
         "PADDLES": "Remos",
         "PULL_BUOY": "Tirar de la boya",
         "SNORKEL": "Esnórquel"
-      }
+      },
+      "poolLengthLabel": "Longitud de piscina",
+      "poolLengthCustom": "Longitud personalizada",
+      "poolLengthUnit": "Unidad de piscina",
+      "poolMultipleWarning": "Para sincronizar con Garmin, la distancia debe ser múltiplo de {poolLength}{unit}."
     },
     "states": {
       "emptyStructure": "Aún no hay pasos de entrenamiento. Comience agregando un paso o un módulo de repetición.",
@@ -4492,7 +4506,9 @@
       "noTargetInput": "Este tipo de objetivo no requiere una entrada adicional",
       "noZones": "No hay zonas disponibles",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "El valor inicial no puede ser mayor que el valor final."
+      "invalidRange": "El valor inicial no puede ser mayor que el valor final.",
+      "expandedStepCount": "{count} / {max} pasos",
+      "stepLimitWarning": "El número de pasos ({count}) supera el límite de Garmin ({max})."
     }
   },
   "SportCatalog": {
@@ -4629,11 +4645,15 @@
       },
       "notes": {
         "label": "Notas",
-        "placeholder": "Notas, precauciones o recordatorios adicionales..."
+        "placeholder": "Notas, precauciones o recordatorios adicionales...",
+        "truncationHint": "{count} / {limit} caracteres (Garmin recorta notas > {limit})"
       },
       "rules": {
         "label": "Normas",
         "placeholder": "Pegue texto de entrenamiento o contenido estructurado..."
+      },
+      "name": {
+        "truncationHint": "{count} / {limit} caracteres (Garmin recorta títulos > {limit})"
       }
     },
     "manual": {

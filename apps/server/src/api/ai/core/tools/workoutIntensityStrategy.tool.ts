@@ -20,6 +20,14 @@ type Output = {
   kind: 'workout_intensity_strategy';
   sportType: string;
   workoutGoal: string;
+  unitSystem: 'METRIC' | 'IMPERIAL';
+  preferredPaceUnit:
+    | 'sec/km'
+    | 'sec/mi'
+    | 'sec/100m'
+    | 'sec/100yd'
+    | 'km/h'
+    | 'mph';
   anchorDate: string;
   range: {
     from: string;
@@ -152,6 +160,8 @@ export const workoutIntensityStrategyTool: AiToolDef<Input, Output> =
       kind: output.kind,
       sportType: output.sportType,
       workoutGoal: output.workoutGoal,
+      unitSystem: output.unitSystem,
+      preferredPaceUnit: output.preferredPaceUnit,
       anchorDate: output.anchorDate,
       range: output.range,
       recentData: output.recentData,

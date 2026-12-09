@@ -74,7 +74,24 @@ const calendarCourseEditItemProperties = {
       sportType: { type: 'string', enum: [...PLAN_SPORT_TYPES] },
       sportDefinitionCode: { type: 'string' },
       name: { type: 'string', maxLength: 160 },
-      notes: { type: 'string', maxLength: 2000 },
+      notes: {
+        type: 'string',
+        maxLength: 2000,
+        description:
+          'Athlete-facing execution notes. Keep concise (recommended <= 800 chars to avoid watch truncation).',
+      },
+      poolLength: {
+        type: 'number',
+        minimum: 10,
+        maximum: 1000,
+        description:
+          'Optional pool length for SWIM workouts (e.g. 25 or 50). Defaults to 25 METER (metric) or 25 YARD (imperial) when omitted.',
+      },
+      poolLengthUnit: {
+        type: 'string',
+        enum: ['METER', 'YARD'],
+        description: 'Optional pool length unit for SWIM workouts (METER or YARD).',
+      },
       definition: {
         type: 'object',
         additionalProperties: false,

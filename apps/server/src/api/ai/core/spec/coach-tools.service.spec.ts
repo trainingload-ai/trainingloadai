@@ -592,9 +592,9 @@ describe('CoachToolsService zone range priorities', () => {
     const result = await createService().workoutIntensityStrategy(
       createCtx({
         paceZones: [
-          { order: 1, min: 0.0024, max: 0.0028 },
-          { order: 2, min: 0.0029, max: 0.0033 },
-          { order: 4, min: 0.0038, max: 0.0041 },
+          { order: 1, min: 0.36, max: 0.42 },
+          { order: 2, min: 0.31, max: 0.36 },
+          { order: 4, min: 0.24, max: 0.28 },
         ],
         activities: [
           {
@@ -677,6 +677,37 @@ describe('CoachToolsService zone range priorities', () => {
       'work 30m',
       'recovery 5m',
     ]);
+    expect(result.unitSystem).toBe('METRIC');
+    expect(result.preferredPaceUnit).toBe('sec/km');
+  });
+
+  it('filters physiologically dirty pace zones, emits DIRTY_ZONE_CONFIG caution, and passes through imperial unit preferences', async () => {
+    const baseCtx = createCtx({
+      paceZones: [
+        // 0.092..0.105 sec/m => ~9.5..10.8 m/s (36 km/h, impossible running pace)
+        { order: 1, min: 0.092, max: 0.105 },
+        { order: 2, min: 0.08, max: 0.092 },
+      ],
+      activities: [
+        { startTime: new Date('2026-06-21'), distance: 10000, timerTime: 3600 },
+        { startTime: new Date('2026-06-19'), distance: 8000, timerTime: 2900 },
+        { startTime: new Date('2026-06-16'), distance: 7000, timerTime: 2500 },
+      ],
+    }) as any;
+    baseCtx.userService.getUnitSystem = jest.fn(async () => 'IMPERIAL');
+
+    const result = await createService().workoutIntensityStrategy(baseCtx, {
+      sportType: 'RUN',
+      workoutGoal: 'endurance',
+      asOf: '2026-06-29',
+    });
+
+    expect(result.unitSystem).toBe('IMPERIAL');
+    expect(result.preferredPaceUnit).toBe('sec/mi');
+    expect(result.selectedZoneRanges).toBeNull();
+    const paceCandidate = result.candidates.find((c) => c.metric === 'pace');
+    expect(paceCandidate?.hasZones).toBe(false);
+    expect(paceCandidate?.cautions.join('\n')).toContain('DIRTY_ZONE_CONFIG');
   });
 });
 

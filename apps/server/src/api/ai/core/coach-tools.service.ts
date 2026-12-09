@@ -26,6 +26,7 @@ import { round } from 'lodash';
 import { isCalendarDate } from '@shared/plan-calendar';
 import { calendarWeekContext, calendarWeekRange } from '@shared/calendar-week';
 import { formatPaceSeconds } from '@shared/vdot';
+import { isResolvedPaceZonesPhysiologicallyValid } from '@shared/zone-validation';
 import { ActivityService } from '@/api/activity/activity.service';
 import { ActivityQueryService } from '@/api/activity/activity-query.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
@@ -197,6 +198,14 @@ type WorkoutIntensityStrategyOutput = {
   kind: 'workout_intensity_strategy';
   sportType: string;
   workoutGoal: WorkoutIntensityGoal;
+  unitSystem: 'METRIC' | 'IMPERIAL';
+  preferredPaceUnit:
+    | 'sec/km'
+    | 'sec/mi'
+    | 'sec/100m'
+    | 'sec/100yd'
+    | 'km/h'
+    | 'mph';
   anchorDate: string;
   range: {
     from: string;
@@ -1829,7 +1838,7 @@ export class CoachToolsService {
     const rangeStart = anchor.subtract(weeks, 'week').startOf('day');
     const rangeEnd = anchor.endOf('day');
 
-    const [profile, zoneRanges, activities] = await Promise.all([
+    const [profile, zoneRanges, activities, unitSystem] = await Promise.all([
       ctx.userService.getComposedUserProfile(userId, sportType),
       this.zoneRangesProfile(ctx, { sportType }),
       this.activities(ctx).findMany({
@@ -1860,7 +1869,34 @@ export class CoachToolsService {
           xGap: true,
         },
       }),
+      typeof ctx.userService?.getUnitSystem === 'function'
+        ? ctx.userService.getUnitSystem(userId)
+        : Promise.resolve<'METRIC' | 'IMPERIAL'>('METRIC'),
     ]);
+
+    const preferredPaceUnit: WorkoutIntensityStrategyOutput['preferredPaceUnit'] =
+      sportType === SportType.SWIM
+        ? unitSystem === 'IMPERIAL'
+          ? 'sec/100yd'
+          : 'sec/100m'
+        : sportType === SportType.CYCLING
+          ? unitSystem === 'IMPERIAL'
+            ? 'mph'
+            : 'km/h'
+          : unitSystem === 'IMPERIAL'
+            ? 'sec/mi'
+            : 'sec/km';
+
+    const dirtyPaceZones =
+      zoneRanges.pace.configured &&
+      !isResolvedPaceZonesPhysiologicallyValid(zoneRanges.pace.zones, sportType);
+    if (dirtyPaceZones) {
+      zoneRanges.pace = {
+        ...zoneRanges.pace,
+        configured: false,
+        zones: [],
+      };
+    }
 
     const coverage = {
       pace: this.getWorkoutIntensityCoverage(activities, 'pace'),
@@ -1956,6 +1992,11 @@ export class CoachToolsService {
           reasons.push(`fixed anchor available: ${fixedAnchorSource}`);
 
         const cautions: string[] = [];
+        if (metric === 'pace' && dirtyPaceZones) {
+          cautions.push(
+            `DIRTY_ZONE_CONFIG: Configured pace zones failed physiological sanity checks and were excluded. Prescribe concrete fixed pace in ${preferredPaceUnit} and gently suggest the athlete review their pace zone settings.`,
+          );
+        }
         if (
           hasZones &&
           activities.length > 0 &&
@@ -2076,6 +2117,8 @@ export class CoachToolsService {
       kind: 'workout_intensity_strategy',
       sportType,
       workoutGoal,
+      unitSystem,
+      preferredPaceUnit,
       anchorDate: anchor.format('YYYY-MM-DD'),
       range: {
         from: rangeStart.format('YYYY-MM-DD'),
@@ -2096,8 +2139,13 @@ export class CoachToolsService {
         fallbackOrder: rankedCandidates.map((item) => item.metric),
         dslExamples,
         reasons: recommendationReasons,
-        notesGuidance:
-          expression === 'duration_only'
+        notesGuidance: [
+          ...(dirtyPaceZones
+            ? [
+                `DIRTY_ZONE_CONFIG: Gently suggest the athlete verify their pace zone settings; use realistic fixed pace (${preferredPaceUnit}) instead of pace zones.`,
+              ]
+            : []),
+          ...(expression === 'duration_only'
             ? [
                 'Use RPE, talk-test, breathing, or relaxed/controlled effort cues in notes.',
                 'Tell the athlete personalization improves after syncing data or setting zones.',
@@ -2105,7 +2153,8 @@ export class CoachToolsService {
             : [
                 'Keep human execution cues in notes; keep workouts[].text parseable DSL only.',
                 'For easy/recovery work, prefer the low zone hints; for quality intervals, use the hard zone hints only for work reps.',
-              ],
+              ]),
+        ],
       },
       decisionRubric: [
         'Choose the metric the athlete can execute, not only the sport default.',

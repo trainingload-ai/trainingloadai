@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { PaceZoneModel, SportType, ZoneBase } from '@prisma/client';
+import { BadRequestException } from '@nestjs/common';
+import { PaceZoneModel, SportType, ZoneBase, ZoneType } from '@prisma/client';
 import type { UserZoneSetting } from '@/utils/zones';
 import { UserService } from '../user.service';
 
@@ -111,5 +112,58 @@ describe('UserService pace zone calculation benchmark', () => {
     }).getPaceZoneSettingResolved('user-1', SportType.RUN);
     expect(result.zones).toEqual(customZones);
     expect(result.benchmark).toBe(ZoneBase.CUSTOM);
+  });
+
+  it('rejects dirty seconds saved under non-CUSTOM pace benchmark with INVALID_ZONE_PERCENT_RANGE', async () => {
+    const service = createService(null);
+    let caught: unknown;
+    try {
+      await service.upsertZoneSetting(
+        'user-1',
+        SportType.RUN,
+        ZoneType.PACE,
+        [
+          { name: 'Z1', min: 315, max: 360 },
+          { name: 'Z2', min: 270, max: 315 },
+        ],
+        ZoneBase.TP,
+      );
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(BadRequestException);
+    expect((caught as BadRequestException).getResponse()).toMatchObject({
+      code: 'INVALID_ZONE_PERCENT_RANGE',
+    });
+  });
+
+  it('rejects out-of-range and non-monotonic CUSTOM pace zones on write', async () => {
+    const service = createService(null);
+    await expect(
+      service.upsertZoneSetting(
+        'user-1',
+        SportType.RUN,
+        ZoneType.PACE,
+        [{ name: 'Z1', min: 60, max: 110 }],
+        ZoneBase.CUSTOM,
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'INVALID_CUSTOM_PACE_RANGE' }),
+    });
+
+    await expect(
+      service.upsertZoneSetting(
+        'user-1',
+        SportType.RUN,
+        ZoneType.PACE,
+        [
+          { name: 'Z1', min: 300, max: 400 },
+          { name: 'Z2', min: 350, max: 450 },
+        ],
+        ZoneBase.CUSTOM,
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'INVALID_ZONE_MONOTONICITY' }),
+    });
   });
 });

@@ -20,20 +20,30 @@ type ZoneRow = {
 };
 
 export function ZoneEditorSortableRow({
+  errorId,
+  formatInputValue,
+  formatRangeHint,
   getAbs,
   id,
   index,
   isCustom,
   isDuplicate,
+  isInvalid,
+  parseInputValue,
   removeZone,
   updateZone,
   zone,
 }: {
+  errorId?: string;
+  formatInputValue?: (value: number) => number;
+  formatRangeHint?: (min: number, max: number) => string | null;
   getAbs: (pct: number) => string | number | null;
   id: string;
   index: number;
   isCustom: boolean;
   isDuplicate?: boolean;
+  isInvalid?: boolean;
+  parseInputValue?: (value: number) => number;
   removeZone: (index: number) => void;
   updateZone: (
     index: number,
@@ -64,6 +74,10 @@ export function ZoneEditorSortableRow({
   const rowInputClassName =
     "h-8 bg-input-surface px-2 shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.08)] transition-[background-color,box-shadow] hover:bg-muted group-hover:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.12)] focus-visible:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring dark:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.14)] dark:group-hover:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.2)]";
 
+  const displayMin = formatInputValue ? formatInputValue(zone.min) : zone.min;
+  const displayMax = formatInputValue ? formatInputValue(zone.max) : zone.max;
+  const rangeHint = isCustom && formatRangeHint ? formatRangeHint(zone.min, zone.max) : null;
+
   return (
     <div
       ref={setNodeRef}
@@ -88,6 +102,7 @@ export function ZoneEditorSortableRow({
           value={zone.name}
           onChange={(event) => updateZone(index, "name", event.target.value)}
           placeholder={t("placeholders.name")}
+          aria-invalid={isDuplicate ? "true" : "false"}
           className={cn(
             rowInputClassName,
             "min-w-0 flex-1 font-medium",
@@ -96,37 +111,63 @@ export function ZoneEditorSortableRow({
           )}
         />
       </div>
-      <div className={isCustom ? "col-span-3" : "col-span-2"}>
+      <div className={isCustom ? (rangeHint ? "col-span-2" : "col-span-3") : "col-span-2"}>
         <Input
           type="number"
-          value={zone.min}
-          onChange={(event) =>
-            updateZone(index, "min", parseFloat(event.target.value))
-          }
+          value={Number.isFinite(displayMin) ? displayMin : ""}
+          onChange={(event) => {
+            const parsed = parseFloat(event.target.value);
+            updateZone(
+              index,
+              "min",
+              parseInputValue ? parseInputValue(parsed) : parsed,
+            );
+          }}
           placeholder={
             isCustom ? t("placeholders.min") : t("placeholders.minPercent")
           }
-          className={cn(rowInputClassName, "tabular-nums")}
+          aria-invalid={isInvalid ? "true" : "false"}
+          aria-describedby={isInvalid && errorId ? errorId : undefined}
+          className={cn(
+            rowInputClassName,
+            "tabular-nums",
+            isInvalid && "ring-2 ring-destructive text-destructive",
+          )}
         />
       </div>
-      <div className={isCustom ? "col-span-3" : "col-span-2"}>
+      <div className={isCustom ? (rangeHint ? "col-span-2" : "col-span-3") : "col-span-2"}>
         <Input
           type="number"
-          value={zone.max}
-          onChange={(event) =>
-            updateZone(index, "max", parseFloat(event.target.value))
-          }
+          value={Number.isFinite(displayMax) ? displayMax : ""}
+          onChange={(event) => {
+            const parsed = parseFloat(event.target.value);
+            updateZone(
+              index,
+              "max",
+              parseInputValue ? parseInputValue(parsed) : parsed,
+            );
+          }}
           placeholder={
             isCustom ? t("placeholders.max") : t("placeholders.maxPercent")
           }
-          className={cn(rowInputClassName, "tabular-nums")}
+          aria-invalid={isInvalid ? "true" : "false"}
+          aria-describedby={isInvalid && errorId ? errorId : undefined}
+          className={cn(
+            rowInputClassName,
+            "tabular-nums",
+            isInvalid && "ring-2 ring-destructive text-destructive",
+          )}
         />
       </div>
-      {!isCustom && (
+      {!isCustom ? (
         <div className="col-span-2 whitespace-nowrap text-sm tabular-nums text-muted-foreground font-medium">
           {getAbs(zone.min)} - {getAbs(zone.max)}
         </div>
-      )}
+      ) : rangeHint ? (
+        <div className="col-span-2 whitespace-nowrap text-sm tabular-nums text-muted-foreground font-medium">
+          {rangeHint}
+        </div>
+      ) : null}
       <div className="col-span-1 flex justify-end">
         <Button
           variant="ghost"
