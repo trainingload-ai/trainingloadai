@@ -3,20 +3,19 @@
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
+import type { CalendarCardDensity } from "@/components/coach-panel/coach-workspace-bridge";
 import { cn } from "@/lib/utils";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { workoutSessionMetrics } from "./calendar-workout-session";
 
 /**
- * Adaptive 3-tier actual-vs-planned display for compact calendar cards.
- * Uses the parent `@container/calendar-card` inline-size (inner content width,
- * offset by card padding ~16px from the outer card thresholds 120px / 180px):
- * - Wide (>= 164px content / ~180px card): tight 3-column Actual/Planned table
- *   (12px font, 20px line-height, tabular-nums, right-aligned, no-wrap + ellipsis).
- * - Medium (104px–163px content / ~120–180px card): single-line actual summary
- *   ("50m · 8.8km · 负荷 86") + completion dot; planned targets move to hover tooltip.
- * - Narrow (< 104px content / ~120px card): single key value (duration) + completion dot;
- *   full comparison moves to hover tooltip.
+ * Actual-vs-planned display for calendar cards.
+ * Respects user-selected `density` first:
+ * - expanded / medium: shows the tight 3-column Actual/Planned table; only
+ *   collapses to single-line summary (< 112px) or duration-only (< 80px) as a
+ *   container-query safety net to prevent overlap in ultra-narrow columns.
+ * - compact: always shows the single-line actual summary (falling back to
+ *   duration-only < 80px), keeping full comparison in the hover tooltip.
  */
 function resolveCompletionTone(
   metrics: ReturnType<typeof workoutSessionMetrics>,
@@ -46,10 +45,12 @@ export function CalendarWorkoutComparison({
   workout,
   activity,
   compact = false,
+  density = "expanded",
 }: {
   workout: PlanWorkout;
   activity?: Activity;
   compact?: boolean;
+  density?: CalendarCardDensity;
 }) {
   const t = useTranslations("CalendarWorkoutSession");
   const metrics = workoutSessionMetrics(workout, activity);
@@ -149,10 +150,33 @@ export function CalendarWorkoutComparison({
         ? durationRow.formatCompact(durationRow.planned)
         : (actualParts[0] ?? plannedParts[0] ?? "—");
 
+  if (density === "compact") {
+    return (
+      <div className="min-w-0 w-full" title={summaryTooltip || undefined}>
+        <div className="flex min-w-0 items-center gap-1 text-caption leading-5 tabular-nums text-muted-foreground @max-[80px]/calendar-card:hidden">
+          <span
+            aria-hidden="true"
+            className={cn("size-1.5 shrink-0 rounded-full", dotClass)}
+          />
+          <span className="min-w-0 truncate font-medium text-foreground/85">
+            {actualParts.length > 0 ? actualParts.join(" · ") : primaryValue}
+          </span>
+        </div>
+        <div className="hidden min-w-0 items-center gap-1 text-caption leading-5 tabular-nums text-foreground/85 @max-[80px]/calendar-card:flex">
+          <span
+            aria-hidden="true"
+            className={cn("size-1.5 shrink-0 rounded-full", dotClass)}
+          />
+          <span className="min-w-0 truncate font-medium">{primaryValue}</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-w-0 w-full" title={summaryTooltip || undefined}>
-      {/* Wide tier (>= ~180px card / 164px content): tight Actual / Planned table */}
-      <table className="hidden w-full table-fixed text-left text-caption leading-5 tabular-nums @min-[164px]/calendar-card:table">
+      {/* Full Actual / Planned comparison table; collapses only if card shrinks below 112px */}
+      <table className="w-full table-fixed text-left text-caption leading-5 tabular-nums @max-[112px]/calendar-card:hidden">
         <caption className="sr-only">{t("comparison")}</caption>
         <colgroup>
           <col className="w-8" />
@@ -200,8 +224,8 @@ export function CalendarWorkoutComparison({
         </tbody>
       </table>
 
-      {/* Medium tier (~120–180px card / 104–163px content): single-line actuals + dot */}
-      <div className="hidden min-w-0 items-center gap-1 text-caption leading-5 tabular-nums text-muted-foreground @min-[104px]/calendar-card:flex @min-[164px]/calendar-card:hidden">
+      {/* Narrow fallback (< 112px): single-line actuals + dot */}
+      <div className="hidden min-w-0 items-center gap-1 text-caption leading-5 tabular-nums text-muted-foreground @max-[112px]/calendar-card:flex @max-[80px]/calendar-card:hidden">
         <span
           aria-hidden="true"
           className={cn("size-1.5 shrink-0 rounded-full", dotClass)}
@@ -211,8 +235,8 @@ export function CalendarWorkoutComparison({
         </span>
       </div>
 
-      {/* Narrow tier (< ~120px card / < 104px content): key duration value only */}
-      <div className="flex min-w-0 items-center gap-1 text-caption leading-5 tabular-nums text-foreground/85 @min-[104px]/calendar-card:hidden">
+      {/* Ultra-narrow fallback (< 80px): key duration value only */}
+      <div className="hidden min-w-0 items-center gap-1 text-caption leading-5 tabular-nums text-foreground/85 @max-[80px]/calendar-card:flex">
         <span
           aria-hidden="true"
           className={cn("size-1.5 shrink-0 rounded-full", dotClass)}

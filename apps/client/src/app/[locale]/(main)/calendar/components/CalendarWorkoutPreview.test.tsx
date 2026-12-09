@@ -56,14 +56,24 @@ describe("calendar card density", () => {
       expect(screen.getByText("45m")).toBeVisible();
       expect(screen.getByText("8.00km")).toBeVisible();
       expect(screen.getByText("44 TSS")).toBeVisible();
-      expect(screen.queryByText(/Keep your effort conversational/)).toBe(
+      const desc = screen.queryByText(/Keep your effort conversational/);
+      expect(desc).toBe(
         density === "expanded"
           ? screen.getByText(/Keep your effort conversational/)
           : null,
       );
-      expect(screen.queryByTestId("workout-chart")).toBe(
+      if (desc) {
+        expect(desc.className.split(/\s+/)).not.toContain("hidden");
+        expect(desc.className).toContain("@max-");
+      }
+      const chart = screen.queryByTestId("workout-chart");
+      expect(chart).toBe(
         density === "compact" ? null : screen.getByTestId("workout-chart"),
       );
+      if (chart?.parentElement) {
+        expect(chart.parentElement.className.split(/\s+/)).not.toContain("hidden");
+        expect(chart.parentElement.className).toContain("@max-");
+      }
     },
   );
 

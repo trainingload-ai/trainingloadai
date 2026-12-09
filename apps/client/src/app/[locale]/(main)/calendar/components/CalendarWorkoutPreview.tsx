@@ -72,11 +72,13 @@ function formatDistanceLabel(meters: number | null | undefined): string | null {
 }
 
 /**
- * Calendar workout card preview with 3-tier `@container/calendar-card` adaptation
- * (content-box thresholds 104px / 164px ≈ 120px / 180px outer card width):
- * - Wide (>= ~180px card): full header, optional notes/mini-chart per density, and tight Actual/Planned table.
- * - Medium (~120–180px card): header + single-line truncated metrics ("50m · 8.8km · 负荷 86"), planned details in tooltip.
- * - Narrow (< ~120px card): sport icon + truncated title + single key metric (duration); hides notes/chart to prevent overflow.
+ * Calendar workout card preview driven by user-selected `density`:
+ * - expanded: title, description/strength exercises, mini-chart, and metrics.
+ * - medium: title, mini-chart, and metrics.
+ * - compact: truncated title and compact single-line metrics.
+ *
+ * `@container/calendar-card` `@max-*` rules only act as a narrow-card safety net
+ * to prevent overlap when a column shrinks below comfortable reading width.
  */
 export function CalendarWorkoutPreview({
   workout,
@@ -165,7 +167,14 @@ export function CalendarWorkoutPreview({
   ) : null;
 
   return (
-    <div className="@container/calendar-card flex w-full min-w-0 flex-col gap-1 @min-[104px]/calendar-card:gap-2">
+    <div
+      className={cn(
+        "@container/calendar-card flex w-full min-w-0 flex-col",
+        density === "compact"
+          ? "gap-1"
+          : "gap-2 @max-[84px]/calendar-card:gap-1",
+      )}
+    >
       {pendingBanner}
       {caption ? (
         <span className={cn("truncate text-caption", captionTone === "destructive" ? "font-medium text-destructive" : "text-muted-foreground")}>
@@ -174,10 +183,10 @@ export function CalendarWorkoutPreview({
       ) : null}
 
       {/* Header: Sport icon (swaps to drag handle on hover when draggable) + Title + Comment badge */}
-      <div className="flex min-w-0 items-center gap-1 @min-[104px]/calendar-card:gap-2">
+      <div className="flex min-w-0 items-center gap-2 @max-[84px]/calendar-card:gap-1">
         <span
           className={cn(
-            "relative inline-flex size-4 shrink-0 items-center justify-center rounded @min-[104px]/calendar-card:size-5",
+            "relative inline-flex size-5 shrink-0 items-center justify-center rounded @max-[84px]/calendar-card:size-4",
             "bg-foreground/5",
             draggable && "cursor-grab active:cursor-grabbing",
           )}
@@ -196,9 +205,10 @@ export function CalendarWorkoutPreview({
         <span
           data-calendar-workout-title
           className={cn(
-            "min-w-0 flex-1 truncate text-caption font-medium leading-snug text-foreground",
-            density !== "compact" &&
-              "@min-[164px]/calendar-card:whitespace-normal @min-[164px]/calendar-card:break-words",
+            "min-w-0 flex-1 text-caption font-medium leading-snug text-foreground",
+            density === "compact"
+              ? "truncate"
+              : "break-words @max-[84px]/calendar-card:truncate",
             isRemoved && "line-through opacity-70",
           )}
           title={title}
@@ -206,7 +216,7 @@ export function CalendarWorkoutPreview({
           {title}
         </span>
         {commentCount > 0 ? (
-          <span className="hidden shrink-0 items-center gap-1 text-caption text-muted-foreground @min-[104px]/calendar-card:inline-flex">
+          <span className="inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground @max-[84px]/calendar-card:hidden">
             <MessageSquare className="size-2.5" />
             {commentCount}
           </span>
@@ -214,21 +224,21 @@ export function CalendarWorkoutPreview({
       </div>
 
       {description && density === "expanded" ? (
-        <p className="hidden line-clamp-5 whitespace-pre-line break-words text-caption leading-relaxed text-foreground/80 @min-[164px]/calendar-card:block">
+        <p className="line-clamp-5 whitespace-pre-line break-words text-caption leading-relaxed text-foreground/80 @max-[84px]/calendar-card:hidden">
           {description}
         </p>
       ) : null}
 
       {/* Endurance structured intensity bar chart */}
       {hasEnduranceChart && density !== "compact" ? (
-        <div className="hidden overflow-hidden rounded bg-surface px-2 pt-2 pb-1 @min-[104px]/calendar-card:block">
+        <div className="overflow-hidden rounded bg-surface px-2 pt-2 pb-1 @max-[72px]/calendar-card:hidden">
           <WorkoutMiniChart workout={workout} className="h-8 w-full" />
         </div>
       ) : null}
 
       {/* Strength exercises preview */}
       {isStrength && strengthExercises.length > 0 && density === "expanded" ? (
-        <div className="hidden space-y-1 rounded bg-surface px-2 py-1 text-caption text-muted-foreground @min-[164px]/calendar-card:block">
+        <div className="space-y-1 rounded bg-surface px-2 py-1 text-caption text-muted-foreground @max-[84px]/calendar-card:hidden">
           {strengthExercises.slice(0, 3).map((ex, idx) => (
             <div key={idx} className="truncate text-foreground/80">
               · {ex.name}
@@ -244,16 +254,22 @@ export function CalendarWorkoutPreview({
         </div>
       ) : null}
 
-      {/* Adaptive metrics: Actual/Planned comparison or planned-only summary */}
+      {/* Metrics: Actual/Planned comparison or planned-only summary */}
       {primaryWorkoutActivity(workout) ? (
         <CalendarWorkoutComparison
           workout={workout}
           activity={activity}
           compact
+          density={density}
         />
       ) : durationLabel || distanceLabel || loadLabel ? (
         <div
-          className="min-w-0 truncate text-caption leading-5 tabular-nums text-muted-foreground"
+          className={cn(
+            "min-w-0 text-caption leading-5 tabular-nums text-muted-foreground",
+            density === "compact"
+              ? "truncate"
+              : "flex flex-wrap items-center gap-x-2 gap-y-1 @max-[84px]/calendar-card:block @max-[84px]/calendar-card:truncate",
+          )}
           title={[durationLabel, distanceLabel, loadLabel]
             .filter(Boolean)
             .join(" · ")}
@@ -265,30 +281,30 @@ export function CalendarWorkoutPreview({
           ) : null}
           {distanceLabel ? (
             <>
-              {durationLabel ? (
+              {density === "compact" && durationLabel ? (
                 <span
                   aria-hidden="true"
-                  className="hidden @min-[104px]/calendar-card:inline"
+                  className="@max-[84px]/calendar-card:hidden"
                 >
                   {" · "}
                 </span>
               ) : null}
-              <span className="hidden @min-[104px]/calendar-card:inline">
+              <span className="@max-[84px]/calendar-card:hidden">
                 {distanceLabel}
               </span>
             </>
           ) : null}
           {loadLabel ? (
             <>
-              {durationLabel || distanceLabel ? (
+              {density === "compact" && (durationLabel || distanceLabel) ? (
                 <span
                   aria-hidden="true"
-                  className="hidden @min-[104px]/calendar-card:inline"
+                  className="@max-[84px]/calendar-card:hidden"
                 >
                   {" · "}
                 </span>
               ) : null}
-              <span className="hidden @min-[104px]/calendar-card:inline">
+              <span className="@max-[84px]/calendar-card:hidden">
                 {loadLabel}
               </span>
             </>

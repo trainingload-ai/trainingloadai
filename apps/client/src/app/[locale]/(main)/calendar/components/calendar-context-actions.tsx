@@ -43,6 +43,53 @@ import { calendarCompetitionIconClassName, calendarMarkerColors } from "./calend
 
 export type CalendarCreateKind = "workout" | "competition";
 
+function CardDensitySubMenu({
+  zh,
+  cardDensity,
+}: {
+  zh: boolean;
+  cardDensity: CalendarCardDensity;
+}) {
+  const t = useTranslations("CalendarExperience");
+  return (
+    <ContextMenuSub>
+      <ContextMenuSubTrigger>
+        <LayoutGrid className="size-3.5" aria-hidden="true" />
+        <span>{zh ? "自定义卡片视图" : "Card view"}</span>
+      </ContextMenuSubTrigger>
+      <ContextMenuSubContent className="w-60">
+        <ContextMenuLabel className="text-caption text-muted-foreground">
+          {zh ? "全部卡片" : "All cards"}
+        </ContextMenuLabel>
+        {DENSITY_OPTIONS.map((opt) => (
+          <ContextMenuItem
+            key={opt}
+            onSelect={() => coachWorkspaceBridge.setCardDensity(opt)}
+            className="h-auto items-start justify-between gap-2 py-2"
+          >
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="text-body font-medium leading-5 text-foreground">
+                {t(`cardDensity.${opt}.label`)}
+              </div>
+              <div className="text-caption leading-4 text-muted-foreground">
+                {t(`cardDensity.${opt}.description`)}
+              </div>
+            </div>
+            {cardDensity === opt ? (
+              <Check
+                className="mt-1 size-4 shrink-0 text-brand"
+                aria-hidden="true"
+              />
+            ) : (
+              <span className="size-4 shrink-0" aria-hidden="true" />
+            )}
+          </ContextMenuItem>
+        ))}
+      </ContextMenuSubContent>
+    </ContextMenuSub>
+  );
+}
+
 export function CalendarWorkoutContextMenu({
   workout,
   trigger,
@@ -54,7 +101,6 @@ export function CalendarWorkoutContextMenu({
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
-  const t = useTranslations("CalendarExperience");
   const coachPanel = useCoachPanel();
   const { cardDensity } = useCoachWorkspaceBridge();
   const [open, setOpen] = useState(false);
@@ -90,36 +136,7 @@ export function CalendarWorkoutContextMenu({
             <Sparkles className="size-3.5 text-brand" aria-hidden="true" />
             <span>{zh ? "用 AI 编辑" : "Edit with AI"}</span>
           </ContextMenuItem>
-          <ContextMenuSub>
-            <ContextMenuSubTrigger>
-              <LayoutGrid className="size-3.5" aria-hidden="true" />
-              <span>{zh ? "自定义卡片视图" : "Card view"}</span>
-            </ContextMenuSubTrigger>
-            <ContextMenuSubContent className="w-48">
-              <ContextMenuLabel className="text-caption text-muted-foreground">
-                {zh ? "全部卡片" : "All cards"}
-              </ContextMenuLabel>
-              {DENSITY_OPTIONS.map((opt) => (
-                <ContextMenuItem
-                  key={opt}
-                  onSelect={() => coachWorkspaceBridge.setCardDensity(opt)}
-                  className="flex items-start justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium">
-                      {t(`cardDensity.${opt}.label`)}
-                    </div>
-                    <div className="text-caption text-muted-foreground">
-                      {t(`cardDensity.${opt}.description`)}
-                    </div>
-                  </div>
-                  {cardDensity === opt ? (
-                    <Check className="mt-1 size-3.5 shrink-0 text-brand" />
-                  ) : null}
-                </ContextMenuItem>
-              ))}
-            </ContextMenuSubContent>
-          </ContextMenuSub>
+          <CardDensitySubMenu zh={zh} cardDensity={cardDensity} />
         </ContextMenuGroup>
       }
     />
@@ -241,36 +258,7 @@ export function CalendarDateContextMenu({
 
         <ContextMenuSeparator />
         <ContextMenuGroup>
-          <ContextMenuSub>
-            <ContextMenuSubTrigger>
-              <LayoutGrid className="size-3.5" aria-hidden="true" />
-              <span>{zh ? "自定义卡片视图" : "Card view"}</span>
-            </ContextMenuSubTrigger>
-            <ContextMenuSubContent className="w-48">
-              <ContextMenuLabel className="text-caption text-muted-foreground">
-                {zh ? "全部卡片" : "All cards"}
-              </ContextMenuLabel>
-              {DENSITY_OPTIONS.map((opt) => (
-                <ContextMenuItem
-                  key={opt}
-                  onSelect={() => coachWorkspaceBridge.setCardDensity(opt)}
-                  className="flex items-start justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium">
-                      {t(`cardDensity.${opt}.label`)}
-                    </div>
-                    <div className="text-caption text-muted-foreground">
-                      {t(`cardDensity.${opt}.description`)}
-                    </div>
-                  </div>
-                  {cardDensity === opt ? (
-                    <Check className="mt-1 size-3.5 shrink-0 text-brand" />
-                  ) : null}
-                </ContextMenuItem>
-              ))}
-            </ContextMenuSubContent>
-          </ContextMenuSub>
+          <CardDensitySubMenu zh={zh} cardDensity={cardDensity} />
         </ContextMenuGroup>
       </ContextMenuContent>
     </ContextMenu>

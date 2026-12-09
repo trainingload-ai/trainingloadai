@@ -435,7 +435,10 @@ export function CalendarDayButton({
           mark ? undefined : getPlanWorkoutStatusLabel(tPlan, status)
         }
         className={cn(
-          "group/workout pointer-events-auto flex min-w-0 flex-col gap-1 overflow-hidden rounded-control p-1 text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110 @min-[100px]/calendar-cell:p-2",
+          "group/workout pointer-events-auto flex min-w-0 flex-col gap-1 overflow-hidden rounded-control text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
+          cardDensity === "compact"
+            ? "p-1 @min-[100px]/calendar-cell:px-2 @min-[100px]/calendar-cell:py-1"
+            : "p-1 @min-[100px]/calendar-cell:p-2",
           !mark && calendarWorkoutStatusClassName(status),
           presentation?.revealed &&
             "ring-2 ring-primary ring-offset-1 ring-offset-background",
@@ -750,11 +753,14 @@ export function CalendarDayButton({
                       .filter(Boolean)
                       .join(" · ")}
                     className={cn(
-                      "@container/calendar-card pointer-events-auto flex w-full min-w-0 flex-col gap-1 overflow-hidden rounded-control p-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @min-[100px]/calendar-cell:p-2",
+                      "@container/calendar-card pointer-events-auto flex w-full min-w-0 flex-col gap-1 overflow-hidden rounded-control text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      cardDensity === "compact"
+                        ? "p-1 @min-[100px]/calendar-cell:px-2 @min-[100px]/calendar-cell:py-1"
+                        : "p-1 @min-[100px]/calendar-cell:p-2",
                       calendarActivityClassName,
                     )}
                   >
-                    <div className="flex min-w-0 items-center gap-1 @min-[120px]/calendar-card:gap-2">
+                    <div className="flex min-w-0 items-center gap-2 @max-[84px]/calendar-card:gap-1">
                       <SportIcon
                         className="size-3.5 shrink-0"
                         aria-hidden="true"
@@ -764,7 +770,14 @@ export function CalendarDayButton({
                       </span>
                     </div>
                     {durText || distText || loadText ? (
-                      <div className="min-w-0 truncate text-caption leading-5 tabular-nums text-muted-foreground @min-[120px]/calendar-card:pl-5">
+                      <div
+                        className={cn(
+                          "min-w-0 text-caption leading-5 tabular-nums text-muted-foreground @min-[100px]/calendar-card:pl-5",
+                          cardDensity === "compact"
+                            ? "truncate"
+                            : "flex flex-wrap items-center gap-x-2 @max-[84px]/calendar-card:block @max-[84px]/calendar-card:truncate",
+                        )}
+                      >
                         {durText ? (
                           <span className="font-medium text-foreground/85">
                             {durText}
@@ -772,30 +785,31 @@ export function CalendarDayButton({
                         ) : null}
                         {distText ? (
                           <>
-                            {durText ? (
+                            {cardDensity === "compact" && durText ? (
                               <span
                                 aria-hidden="true"
-                                className="hidden @min-[120px]/calendar-card:inline"
+                                className="@max-[84px]/calendar-card:hidden"
                               >
                                 {" · "}
                               </span>
                             ) : null}
-                            <span className="hidden @min-[120px]/calendar-card:inline">
+                            <span className="@max-[84px]/calendar-card:hidden">
                               {distText}
                             </span>
                           </>
                         ) : null}
                         {loadText ? (
                           <>
-                            {durText || distText ? (
+                            {cardDensity === "compact" &&
+                            (durText || distText) ? (
                               <span
                                 aria-hidden="true"
-                                className="hidden @min-[120px]/calendar-card:inline"
+                                className="@max-[84px]/calendar-card:hidden"
                               >
                                 {" · "}
                               </span>
                             ) : null}
-                            <span className="hidden @min-[120px]/calendar-card:inline">
+                            <span className="@max-[84px]/calendar-card:hidden">
                               {loadText}
                             </span>
                           </>
