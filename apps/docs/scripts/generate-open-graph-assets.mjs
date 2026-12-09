@@ -194,6 +194,17 @@ const assets = {
     preview: "conversion",
     tabs: ["KM", "MILES", "PNG / PDF"],
   },
+  "running-times-1-mile": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average Mile Time", "By Age & Gender"],
+    description: "Good 1-mile standards, age-graded % & VDOT",
+    screenTitle: "1-mile standards · Beginner to Elite",
+    metric: "6:38",
+    unit: "AVG MILE",
+    detail: "Men 6:38 · Women 7:44 · Ages 15–70+",
+    preview: "pace",
+    tabs: ["STANDARDS", "VDOT", "5K PRED"],
+  },
   "15k-pace-chart": {
     kicker: "RUNNING REFERENCE",
     title: ["15K Pace Chart", "9.32 Miles"],

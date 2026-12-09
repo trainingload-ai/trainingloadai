@@ -210,5 +210,15 @@ describe("sitemap", () => {
       "en",
       "x-default",
     ]);
+
+    const oneMileEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/1-mile",
+    );
+    expect(oneMileEntry).toBeDefined();
+    expect(Object.keys(oneMileEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
   });
 });

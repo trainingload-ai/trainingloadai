@@ -18802,5 +18802,249 @@
         "stride": "Enter a step length between {min} and {max} {unit}."
       }
     }
+  },
+  "runningStandards": {
+    "common": {
+      "breadcrumbAria": "Breadcrumb",
+      "breadcrumbHome": "Home",
+      "breadcrumbTools": "Tools",
+      "onThisPageAria": "On this page",
+      "reciprocalMileLabel": "Average Mile Time by Age",
+      "calculatorLead": "Enter your gender, age, and all-out time to see your fitness tier, age-graded score, Daniels VDOT, and predicted race times.",
+      "genderLabel": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "ageLabel": "Age",
+      "ageHint": "Enter an age between {min} and {max}.",
+      "ageSliderAria": "Select age between {min} and {max}",
+      "ageError": "Enter a whole age between {min} and {max}.",
+      "errorPrefix": "Error",
+      "resultTitle": "Your performance profile",
+      "tierLabel": "Fitness tier",
+      "tierProgression": "{current} → {next}",
+      "nextTierGap": "{gap} away from {next} ({target})",
+      "eliteStatus": "At or faster than the Elite standard ({target}) for your age group.",
+      "ageGradedLabel": "Age-graded score",
+      "ageGradedMeta": "Age factor {factor}×",
+      "percentileLabel": "Estimated peer percentile",
+      "percentileValue": "{percentile, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} percentile",
+      "percentileMeta": "Top {topPercent}% of {gender} runners age {age}",
+      "vdotLabel": "Equivalent VDOT",
+      "vdotUnavailable": "Outside 20–85 range",
+      "vdotMeta": "Daniels-Gilbert model",
+      "predictionsHeading": "Riegel race time predictions",
+      "predictionsNote": "Projected with Riegel's exponent (1.06) assuming specific endurance preparation for each distance.",
+      "race5k": "5K",
+      "race10k": "10K",
+      "raceHalf": "Half Marathon",
+      "raceMarathon": "Marathon",
+      "ctaVdot": "Open in VDOT Calculator",
+      "ctaPredictor": "Open in Race Time Predictor",
+      "invalidPrompt": "Fix the highlighted inputs above to recalculate your tier, VDOT, and race predictions.",
+      "tableAgeHeader": "Age",
+      "tableAgePlus": "{age}+",
+      "selectedRowBadge": "Your bracket",
+      "highlightedNote": "Highlighted row reflects your selected age bracket ({ageLabel}) in the {gender} standards table.",
+      "tiers": {
+        "below_beginner": "Building Base",
+        "beginner": "Beginner",
+        "novice": "Novice",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced",
+        "elite": "Elite"
+      }
+    },
+    "distances": {
+      "1-mile": {
+        "metadata": {
+          "title": "Average Mile Time by Age & Gender (Good 1-Mile Standards)",
+          "description": "What is an average or good mile time? Check 1-mile running standards by age, gender & fitness level (Beginner to Elite), plus instant percentile & VDOT score.",
+          "ogAlt": "Average 1-mile running time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "average mile time",
+            "how long does it take to run a mile",
+            "good mile time",
+            "good mile time by age",
+            "average mile time for men",
+            "average mile time for women",
+            "mile time standards",
+            "beginner mile time"
+          ]
+        },
+        "breadcrumbCurrent": "1-Mile Running Times",
+        "calculator": {
+          "heading": "Check your 1-mile standard",
+          "timeLabel": "1-mile time (MM:SS)",
+          "timeHint": "Format: MM:SS (for example 07:30).",
+          "timeError": "Enter a valid MM:SS time between {min} and {max}."
+        },
+        "jump": {
+          "calculator": "Self-test calculator",
+          "tables": "Age & gender charts",
+          "comparison": "All-out vs. jogging pace",
+          "improve": "4-week tips",
+          "faq": "FAQ"
+        },
+        "hero": {
+          "h1": "Average Mile Time: 1-Mile Standards by Age & Gender",
+          "subtitle": "How long does it take to run a mile? Compare your all-out 1-mile time against age- and gender-graded standards from Beginner to Elite, then convert it into an equivalent Daniels VDOT score and race time predictions.",
+          "quickAnswerTitle": "Quick answer: average mile time",
+          "quickAnswerItems": [
+            {
+              "label": "All-out 1-mile average (men)",
+              "value": "~6:38",
+              "detail": "Intermediate adult (20–39) max effort"
+            },
+            {
+              "label": "All-out 1-mile average (women)",
+              "value": "~7:44",
+              "detail": "Intermediate adult (20–39) max effort"
+            },
+            {
+              "label": "Everyday jogging pace",
+              "value": "9:00–11:00 /mi",
+              "detail": "Conversational aerobic training pace"
+            }
+          ]
+        },
+        "standardsSection": {
+          "h2": "1-Mile Running Times by Age & Gender (Full Standards Chart)",
+          "intro": "These standards benchmark an all-out 1-mile (1,609.344 m) time trial on flat ground or a 400 m track. Adult prime baselines apply across ages 20–35 and adjust smoothly by age using WMA-style endurance progression factors.",
+          "maleHeading": "Male 1-Mile Time Standards by Age (15–70+)",
+          "maleCaption": "Male 1-mile running time standards in minutes and seconds by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
+          "femaleHeading": "Female 1-Mile Time Standards by Age (15–70+)",
+          "femaleCaption": "Female 1-mile running time standards in minutes and seconds by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
+          "tableFootnote": "Beginner reflects newer runners completing a steady mile; Novice represents regular recreational runners; Intermediate marks solid club-level fitness; Advanced indicates competitive local racers; Elite reflects high-level regional or collegiate speed.",
+          "chartHeading": "Printable 1-mile standards chart",
+          "chartAlt": "Average 1-mile running time chart by age and gender from beginner to elite",
+          "chartCaption": "Full male and female 1-mile running standards from age 15 to 70+ across all five ability tiers.",
+          "chartDownload": "Download 1-mile standards chart PNG (1200 × 900)"
+        },
+        "comparisonSection": {
+          "h2": "All-Out Mile Test vs. Everyday Per-Mile Running Pace",
+          "intro": "A common reason runners misjudge their mile time is confusing an all-out 1-mile time trial with the per-mile pace they hold during an easy 3- to 5-mile jog. Your true 1-mile test is typically 1:30 to 2:30 per mile faster than your conversational training pace.",
+          "colContext": "Run type",
+          "colTypicalMale": "Typical male range",
+          "colTypicalFemale": "Typical female range",
+          "colEffort": "Effort & physiology",
+          "rows": [
+            {
+              "context": "All-out 1-mile time trial",
+              "male": "5:45 – 7:50",
+              "female": "6:45 – 9:00",
+              "effort": "Near-maximal VO2max effort (RPE 9–10); sustainable for 5–10 minutes."
+            },
+            {
+              "context": "5K race pace (per mile)",
+              "male": "6:30 – 8:30",
+              "female": "7:30 – 9:45",
+              "effort": "Hard aerobic threshold to VO2max pace (RPE 8–9), roughly 30–50 s/mi slower than 1-mile PR."
+            },
+            {
+              "context": "Everyday easy jogging pace",
+              "male": "8:30 – 10:30 /mi",
+              "female": "9:30 – 11:30 /mi",
+              "effort": "Conversational Zone 2 aerobic pace (RPE 3–4); builds mitochondrial density without excess fatigue."
+            },
+            {
+              "context": "Brisk fitness walk",
+              "male": "15:00 – 18:00 /mi",
+              "female": "15:30 – 19:00 /mi",
+              "effort": "Low-impact aerobic movement at roughly 3.3–4.0 mph."
+            }
+          ],
+          "paceToolPrompt": "Looking to convert per-mile training paces to min/km or map splits for longer races?",
+          "paceToolLink": "Use the Running Pace Calculator"
+        },
+        "improveSection": {
+          "h2": "How to Improve Your 1-Mile Time (4-Week Training Tips)",
+          "intro": "A faster mile blends aerobic capacity (VO2max), lactate tolerance, and neuromuscular leg speed. This simple 4-week structure works for runners who already complete 3–4 easy runs per week.",
+          "weeks": [
+            {
+              "label": "Week 1 · Baseline & Rhythm",
+              "title": "Run 6 × 200 m strides after easy runs",
+              "body": "Keep 80% of mileage easy and add relaxed 200 m strides twice a week at goal mile pace with full walk recovery to sharpen turnover without accumulating fatigue."
+            },
+            {
+              "label": "Week 2 · Goal-Pace Repeats",
+              "title": "6–8 × 400 m at target 1-mile pace",
+              "body": "Run each 400 m lap right at your target mile split with 90 seconds to 2 minutes of easy jogging between reps so you learn even-split pacing from lap one."
+            },
+            {
+              "label": "Week 3 · Threshold & Strength",
+              "title": "15–20 min tempo + 4 × 600 m intervals",
+              "body": "Pair one comfortably hard lactate-threshold run with a track session of 600 m repeats slightly slower than mile pace to resist third-lap slowdown."
+            },
+            {
+              "label": "Week 4 · Sharpen & Retest",
+              "title": "Taper volume 25% and run an even-split time trial",
+              "body": "Cut total mileage early in week 4, include 3 × 200 m crisp openers two days prior, and start your retest controlled so lap three stays on target."
+            }
+          ],
+          "planPrompt": "Want a structured multi-week progression that builds both mile speed and 5K endurance?",
+          "planLink": "Follow the 8-Week 5K Training Plan"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "How long does it take to run a mile on average?",
+              "answer": "For an all-out 1-mile effort, the average intermediate adult time is roughly 6:38 for men and 7:44 for women (ages 20–39). During everyday recreational jogging rather than a max time trial, most runners average 9:00 to 11:00 per mile."
+            },
+            {
+              "question": "What is a good mile time for a beginner?",
+              "answer": "A solid beginner 1-mile time is around 9:00 to 10:00 for adult men and 10:00 to 11:00 for adult women. Running a continuous mile without stopping at a conversational pace is the primary milestone before chasing faster track splits."
+            },
+            {
+              "question": "Is an 8-minute mile good?",
+              "answer": "Yes—an 8:00 mile is a strong benchmark for many recreational runners. For a 30-year-old woman it sits comfortably in the Intermediate range; for a 30-year-old man it lands just behind the Novice standard (7:48) and predicts roughly a 26:36 5K."
+            },
+            {
+              "question": "How fast is a sub-6 minute mile?",
+              "answer": "Breaking 6:00 for a single mile requires averaging faster than 90 seconds per 400 m lap (10+ mph). For adult men it approaches the Advanced tier (5:46), while for adult women a sub-6 mile exceeds the Elite benchmark (6:06)."
+            },
+            {
+              "question": "How does age affect average mile time?",
+              "answer": "Maximal aerobic capacity (VO2max) and muscle power remain close to peak through ages 20–35 and then decline naturally by roughly 0.5% to 1% per year after age 35. Age-graded standards scale benchmark times upward so a 55-year-old running 7:34 achieves the same relative tier as a 30-year-old running 6:38."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Tools & Guides",
+          "items": [
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 1-Mile Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Estimate 5K, 10K & Marathon Times"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Splits & min/km to min/mi"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Build Speed & Endurance"
+            },
+            {
+              "href": "/blog/how-many-steps-in-a-mile",
+              "label": "How Many Steps in a Mile? Walking & Running Charts"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "1-Mile Running Time Standards Calculator",
+          "featureList": [
+            "Check 1-mile ability tier by age and gender from Beginner to Elite",
+            "Compute WMA-style age-graded score and next-tier gap in seconds",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a 1-mile time",
+            "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel",
+            "Browse full SSR Male and Female 1-mile time tables from age 15 to 70+"
+          ]
+        }
+      }
+    }
   }
 }

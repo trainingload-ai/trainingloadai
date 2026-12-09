@@ -1,0 +1,230 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider, useTranslations } from "next-intl";
+import { describe, expect, it, vi } from "vitest";
+import en from "@trainingloadai/messages/docs/en.json";
+import { RunningStandards } from "./RunningStandards";
+
+vi.mock("@/lib/analytics", () => ({ trackMarketingEvent: vi.fn() }));
+
+function wrap(ui: React.ReactElement) {
+  return (
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ runningStandards: en.runningStandards }}
+    >
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
+
+function setInputValue(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    "value",
+  )!.set!.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+describe("<RunningStandards />", () => {
+  it("renders default Male / 30 / 07:30 profile and both full 12-row SSR tables", () => {
+    const html = renderToStaticMarkup(
+      wrap(<RunningStandards distanceId="1-mile" />),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(
+      doc.querySelector('[data-testid="tier-summary"]')?.textContent,
+    ).toBe("Novice → Intermediate");
+    expect(
+      doc.querySelector('[data-testid="next-tier-gap"]')?.textContent,
+    ).toContain("0:52 away from Intermediate (6:38)");
+    expect(
+      doc.querySelector('[data-testid="age-graded-score"]')?.textContent,
+    ).toBe("49.6%");
+    expect(
+      doc.querySelector('[data-testid="vdot-score"]')?.textContent,
+    ).toBe("37.7");
+
+    const predictionsText =
+      doc.querySelector('[data-testid="riegel-predictions"]')?.textContent ??
+      "";
+    expect(predictionsText).toContain("24:56");
+    expect(predictionsText).toContain("52:00");
+    expect(predictionsText).toContain("1:54:44");
+    expect(predictionsText).toContain("3:59:13");
+
+    const maleRows = doc.querySelectorAll(
+      'table[data-gender-table="male"] tbody tr',
+    );
+    const femaleRows = doc.querySelectorAll(
+      'table[data-gender-table="female"] tbody tr',
+    );
+    expect(maleRows).toHaveLength(12);
+    expect(femaleRows).toHaveLength(12);
+
+    const activeMaleRow = doc.querySelector(
+      'table[data-gender-table="male"] tbody tr[data-active-age="true"]',
+    );
+    expect(activeMaleRow?.getAttribute("data-age-row")).toBe("30");
+
+    const chartImg = doc.querySelector("img");
+    expect(
+      decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
+    ).toContain("/images/charts/average-mile-time-by-age-chart.png");
+    expect(chartImg?.getAttribute("alt")).toBe(
+      "Average 1-mile running time chart by age and gender from beginner to elite",
+    );
+    expect(chartImg?.getAttribute("loading")).toBe("lazy");
+    expect(chartImg?.getAttribute("fetchpriority")).toBeNull();
+  });
+
+  it("updates tier, highlighted table row, and blur-gated aria-invalid errors interactively", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root.render(wrap(<RunningStandards distanceId="1-mile" />));
+      });
+
+      const ageInput = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-age"]',
+      )!;
+      const timeInput = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-time"]',
+      )!;
+
+      // Initial aria-invalid is explicitly false with no error element referenced
+      expect(ageInput.getAttribute("aria-invalid")).toBe("false");
+      expect(timeInput.getAttribute("aria-invalid")).toBe("false");
+      expect(timeInput.getAttribute("aria-describedby")).not.toContain("error");
+
+      // Switch gender to Female -> 07:30 at age 30 is Intermediate -> Advanced
+      const femaleBtn = [
+        ...container.querySelectorAll<HTMLButtonElement>(
+          '[data-slot="tool-choice-group"] button',
+        ),
+      ].find((btn) => btn.textContent?.includes("Female"))!;
+      await act(async () => femaleBtn.click());
+
+      expect(
+        container.querySelector('[data-testid="tier-summary"]')?.textContent,
+      ).toBe("Intermediate → Advanced");
+      expect(
+        container
+          .querySelector(
+            'table[data-gender-table="female"] tbody tr[data-active-age="true"]',
+          )
+          ?.getAttribute("data-age-row"),
+      ).toBe("30");
+
+      // Update age to 50 -> highlights row 50
+      await act(async () => {
+        setInputValue(ageInput, "50");
+      });
+      expect(
+        container
+          .querySelector(
+            'table[data-gender-table="female"] tbody tr[data-active-age="true"]',
+          )
+          ?.getAttribute("data-age-row"),
+      ).toBe("50");
+
+      // Typing invalid time does NOT show aria-invalid before blur
+      const expectedTimeErrorId = timeInput.id.replace(/-time$/, "-time-error");
+      await act(async () => {
+        setInputValue(timeInput, "99:99");
+      });
+      expect(timeInput.getAttribute("aria-invalid")).toBe("false");
+      expect(document.getElementById(expectedTimeErrorId)).toBeNull();
+
+      // Blurring invalid time sets aria-invalid="true" and renders matching error element referenced by aria-describedby
+      await act(async () => {
+        timeInput.focus();
+        timeInput.blur();
+      });
+      expect(timeInput.getAttribute("aria-invalid")).toBe("true");
+      const describedIds = (timeInput.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter(Boolean);
+      const errorId = describedIds.find((id) => id.endsWith("-time-error"));
+      expect(errorId).toBe(expectedTimeErrorId);
+      const errorEl = document.getElementById(errorId!);
+      expect(errorEl).not.toBeNull();
+      expect(errorEl?.textContent).toContain("Error:");
+
+      // Correcting to a valid time clears aria-invalid and error immediately
+      await act(async () => {
+        setInputValue(timeInput, "06:00");
+      });
+      expect(timeInput.getAttribute("aria-invalid")).toBe("false");
+      expect(document.getElementById(errorId!)).toBeNull();
+      expect(
+        container.querySelector('[data-testid="tier-summary"]')?.textContent,
+      ).toBe("Elite");
+
+      // Blur-gated validation on Age input too
+      const expectedAgeErrorId = ageInput.id.replace(/-age$/, "-age-error");
+      await act(async () => {
+        setInputValue(ageInput, "10");
+      });
+      expect(ageInput.getAttribute("aria-invalid")).toBe("false");
+      expect(document.getElementById(expectedAgeErrorId)).toBeNull();
+
+      await act(async () => {
+        ageInput.focus();
+        ageInput.blur();
+      });
+      expect(ageInput.getAttribute("aria-invalid")).toBe("true");
+      expect(ageInput.getAttribute("aria-describedby")).toContain(
+        expectedAgeErrorId,
+      );
+      expect(document.getElementById(expectedAgeErrorId)?.textContent).toContain(
+        "Error:",
+      );
+
+      await act(async () => {
+        setInputValue(ageInput, "35");
+      });
+      expect(ageInput.getAttribute("aria-invalid")).toBe("false");
+      expect(document.getElementById(expectedAgeErrorId)).toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("formats English percentile ordinals properly for 1st/2nd/3rd and teen edge cases", () => {
+    const cases: Array<[number, string]> = [
+      [1, "1st percentile"],
+      [2, "2nd percentile"],
+      [3, "3rd percentile"],
+      [4, "4th percentile"],
+      [11, "11th percentile"],
+      [12, "12th percentile"],
+      [13, "13th percentile"],
+      [21, "21st percentile"],
+      [22, "22nd percentile"],
+      [23, "23rd percentile"],
+      [45, "45th percentile"],
+      [81, "81st percentile"],
+      [99, "99th percentile"],
+    ];
+
+    function OrdinalProbe({ value }: { value: number }) {
+      const t = useTranslations("runningStandards.common");
+      return <span>{t("percentileValue", { percentile: value })}</span>;
+    }
+
+    for (const [value, expected] of cases) {
+      const html = renderToStaticMarkup(wrap(<OrdinalProbe value={value} />));
+      expect(html).toBe(`<span>${expected}</span>`);
+    }
+  });
+});

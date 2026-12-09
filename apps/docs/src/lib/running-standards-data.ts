@@ -1,0 +1,195 @@
+export const RUNNING_STANDARDS_GENDERS = ["male", "female"] as const;
+export type RunningStandardsGender = (typeof RUNNING_STANDARDS_GENDERS)[number];
+
+export const RUNNING_STANDARDS_TIERS = [
+  "beginner",
+  "novice",
+  "intermediate",
+  "advanced",
+  "elite",
+] as const;
+export type RunningStandardsTier = (typeof RUNNING_STANDARDS_TIERS)[number];
+
+export const RUNNING_STANDARDS_DISTANCE_IDS = ["1-mile"] as const;
+export type RunningStandardsDistanceId =
+  (typeof RUNNING_STANDARDS_DISTANCE_IDS)[number];
+
+export const RUNNING_STANDARDS_MIN_AGE = 15;
+export const RUNNING_STANDARDS_MAX_AGE = 80;
+
+export const TABLE_AGES = [
+  15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70,
+] as const;
+export type TableAge = (typeof TABLE_AGES)[number];
+
+/**
+ * WMA-style age-degradation time multipliers (1.00 = prime adult baseline 20–35).
+ * Linear interpolation is applied between 5-year anchor ages from 15 to 80.
+ */
+export const AGE_FACTOR_ANCHORS: ReadonlyArray<{
+  age: number;
+  factor: number;
+}> = [
+  { age: 15, factor: 1.06 },
+  { age: 20, factor: 1.0 },
+  { age: 25, factor: 1.0 },
+  { age: 30, factor: 1.0 },
+  { age: 35, factor: 1.0 },
+  { age: 40, factor: 1.02 },
+  { age: 45, factor: 1.05 },
+  { age: 50, factor: 1.09 },
+  { age: 55, factor: 1.14 },
+  { age: 60, factor: 1.2 },
+  { age: 65, factor: 1.27 },
+  { age: 70, factor: 1.36 },
+  { age: 75, factor: 1.47 },
+  { age: 80, factor: 1.6 },
+];
+
+export type TierBenchmarksSeconds = Readonly<
+  Record<RunningStandardsTier, number>
+>;
+
+export type RunningStandardsDistanceConfig = {
+  id: RunningStandardsDistanceId;
+  path: string;
+  chartImagePath: string;
+  ogImagePath: string;
+  distanceMeters: number;
+  distanceMiles: number;
+  distanceKm: number;
+  minTimeSeconds: number;
+  maxTimeSeconds: number;
+  defaultInput: {
+    gender: RunningStandardsGender;
+    age: number;
+    timeSeconds: number;
+    timeText: string;
+  };
+  worldRecordSeconds: Readonly<Record<RunningStandardsGender, number>>;
+  baselineAdultSeconds: Readonly<
+    Record<RunningStandardsGender, TierBenchmarksSeconds>
+  >;
+};
+
+export const RUNNING_STANDARDS_DISTANCES: Readonly<
+  Record<RunningStandardsDistanceId, RunningStandardsDistanceConfig>
+> = {
+  "1-mile": {
+    id: "1-mile",
+    path: "/running-times/1-mile",
+    chartImagePath: "/images/charts/average-mile-time-by-age-chart.png",
+    ogImagePath: "/og/running-times-1-mile.png",
+    distanceMeters: 1609.344,
+    distanceMiles: 1,
+    distanceKm: 1.609344,
+    minTimeSeconds: 210,
+    maxTimeSeconds: 1800,
+    defaultInput: {
+      gender: "male",
+      age: 30,
+      timeSeconds: 450,
+      timeText: "07:30",
+    },
+    worldRecordSeconds: {
+      male: 223.13,
+      female: 247.64,
+    },
+    baselineAdultSeconds: {
+      male: {
+        beginner: 565,
+        novice: 468,
+        intermediate: 398,
+        advanced: 346,
+        elite: 308,
+      },
+      female: {
+        beginner: 640,
+        novice: 540,
+        intermediate: 464,
+        advanced: 408,
+        elite: 366,
+      },
+    },
+  },
+};
+
+export function getDistanceConfig(
+  distanceId: RunningStandardsDistanceId,
+): RunningStandardsDistanceConfig {
+  return RUNNING_STANDARDS_DISTANCES[distanceId];
+}
+
+export function clampAge(age: number): number {
+  if (!Number.isFinite(age)) return 30;
+  return Math.min(
+    RUNNING_STANDARDS_MAX_AGE,
+    Math.max(RUNNING_STANDARDS_MIN_AGE, Math.round(age)),
+  );
+}
+
+/**
+ * Returns the WMA-style age time-multiplier for any age between 15 and 80
+ * using linear interpolation between 5-year anchor points.
+ */
+export function getAgeFactor(age: number): number {
+  const safeAge = clampAge(age);
+  const first = AGE_FACTOR_ANCHORS[0];
+  const last = AGE_FACTOR_ANCHORS[AGE_FACTOR_ANCHORS.length - 1];
+  if (safeAge <= first.age) return first.factor;
+  if (safeAge >= last.age) return last.factor;
+
+  for (let i = 0; i < AGE_FACTOR_ANCHORS.length - 1; i += 1) {
+    const low = AGE_FACTOR_ANCHORS[i];
+    const high = AGE_FACTOR_ANCHORS[i + 1];
+    if (safeAge >= low.age && safeAge <= high.age) {
+      const ratio = (safeAge - low.age) / (high.age - low.age);
+      return Number(
+        (low.factor + ratio * (high.factor - low.factor)).toFixed(4),
+      );
+    }
+  }
+  return 1.0;
+}
+
+export function getAgeTierBenchmarks(
+  distanceId: RunningStandardsDistanceId,
+  gender: RunningStandardsGender,
+  age: number,
+): TierBenchmarksSeconds {
+  const config = getDistanceConfig(distanceId);
+  const baseline = config.baselineAdultSeconds[gender];
+  const factor = getAgeFactor(age);
+
+  return {
+    beginner: Math.round(baseline.beginner * factor),
+    novice: Math.round(baseline.novice * factor),
+    intermediate: Math.round(baseline.intermediate * factor),
+    advanced: Math.round(baseline.advanced * factor),
+    elite: Math.round(baseline.elite * factor),
+  };
+}
+
+export type StandardsTableRow = {
+  age: TableAge;
+  isPlusBracket: boolean;
+  benchmarks: TierBenchmarksSeconds;
+};
+
+export function buildStandardsTableRows(
+  distanceId: RunningStandardsDistanceId,
+  gender: RunningStandardsGender,
+): StandardsTableRow[] {
+  return TABLE_AGES.map((age) => ({
+    age,
+    isPlusBracket: age === 70,
+    benchmarks: getAgeTierBenchmarks(distanceId, gender, age),
+  }));
+}
+
+export function formatTimeMMSS(totalSeconds: number): string {
+  const safe = Math.max(0, Math.round(totalSeconds));
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
