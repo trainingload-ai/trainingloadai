@@ -163,7 +163,7 @@ export default async function RacePaceChartPage({
   ]);
 
   const tRunningStandards =
-    distance === "10k" && lang === "en"
+    (distance === "5k" || distance === "10k") && lang === "en"
       ? await getTranslations({
           locale: "en",
           namespace: "runningStandards.common",
@@ -171,6 +171,11 @@ export default async function RacePaceChartPage({
       : null;
 
   const relatedLinks: Array<readonly [string, string]> = [
+    ...(tRunningStandards && distance === "5k"
+      ? ([
+          ["/running-times/5k", tRunningStandards("reciprocalFiveKLabel")],
+        ] as const)
+      : []),
     ["/race-pace-conversion-chart", "Race Pace Conversion Chart"],
     ["/running-pace-calculator", "Running Pace Calculator"],
     ["/pace-charts", "All Running Pace Charts"],
@@ -179,7 +184,7 @@ export default async function RacePaceChartPage({
     ),
     ["/treadmill-pace-calculator", "Treadmill Pace Chart & Calculator"],
     [cfg.relatedPlanHref, cfg.relatedPlanLabelEn],
-    ...(tRunningStandards
+    ...(tRunningStandards && distance === "10k"
       ? ([
           ["/running-times/10k", tRunningStandards("reciprocal10kLabel")],
         ] as const)

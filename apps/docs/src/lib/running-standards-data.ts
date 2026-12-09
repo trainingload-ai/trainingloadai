@@ -10,7 +10,7 @@ export const RUNNING_STANDARDS_TIERS = [
 ] as const;
 export type RunningStandardsTier = (typeof RUNNING_STANDARDS_TIERS)[number];
 
-export const RUNNING_STANDARDS_DISTANCE_IDS = ["1-mile", "10k"] as const;
+export const RUNNING_STANDARDS_DISTANCE_IDS = ["1-mile", "5k", "10k"] as const;
 export type RunningStandardsDistanceId =
   (typeof RUNNING_STANDARDS_DISTANCE_IDS)[number];
 
@@ -58,6 +58,11 @@ export type TierBenchmarksSeconds = Readonly<
   Record<RunningStandardsTier, number>
 >;
 
+export type RunningStandardsMilestone = {
+  id: string;
+  timeSeconds: number;
+};
+
 export type RunningStandardsDistanceConfig = {
   id: RunningStandardsDistanceId;
   path: string;
@@ -69,6 +74,8 @@ export type RunningStandardsDistanceConfig = {
   defaultPaceUnit: RunningStandardsPaceUnit;
   racePredictorPreset: RunningStandardsPredictorPreset;
   paceChartHref?: string;
+  parameterizePaceChartHref?: boolean;
+  trainingPlanHref?: string;
   minTimeSeconds: number;
   maxTimeSeconds: number;
   defaultInput: {
@@ -81,6 +88,7 @@ export type RunningStandardsDistanceConfig = {
   baselineAdultSeconds: Readonly<
     Record<RunningStandardsGender, TierBenchmarksSeconds>
   >;
+  milestones?: ReadonlyArray<RunningStandardsMilestone>;
 };
 
 export const RUNNING_STANDARDS_DISTANCES: Readonly<
@@ -124,6 +132,55 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
         elite: 366,
       },
     },
+  },
+  "5k": {
+    id: "5k",
+    path: "/running-times/5k",
+    chartImagePath: "/images/charts/average-5k-time-by-age-chart.png",
+    ogImagePath: "/og/running-times-5k.png",
+    distanceMeters: 5000,
+    distanceMiles: 5 / 1.609344,
+    distanceKm: 5,
+    defaultPaceUnit: "km",
+    racePredictorPreset: "5k",
+    paceChartHref: "/pace-charts/5k",
+    parameterizePaceChartHref: true,
+    trainingPlanHref: "/5k-training-plan",
+    minTimeSeconds: 750,
+    maxTimeSeconds: 5400,
+    defaultInput: {
+      gender: "male",
+      age: 30,
+      timeSeconds: 1500,
+      timeText: "25:00",
+    },
+    worldRecordSeconds: {
+      male: 755.36,
+      female: 838.06,
+    },
+    baselineAdultSeconds: {
+      male: {
+        beginner: 1838,
+        novice: 1578,
+        intermediate: 1361,
+        advanced: 1186,
+        elite: 1050,
+      },
+      female: {
+        beginner: 2223,
+        novice: 1908,
+        intermediate: 1639,
+        advanced: 1418,
+        elite: 1242,
+      },
+    },
+    milestones: [
+      { id: "sub30", timeSeconds: 1800 },
+      { id: "sub25", timeSeconds: 1500 },
+      { id: "sub22", timeSeconds: 1320 },
+      { id: "sub20", timeSeconds: 1200 },
+      { id: "sub18", timeSeconds: 1080 },
+    ],
   },
   "10k": {
     id: "10k",

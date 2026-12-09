@@ -337,4 +337,71 @@ describe("<RunningStandards />", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("renders default Male / 30 / 25:00 5K profile with live pace, VDOT, Riegel predictions, and 4 parameterized CTAs", () => {
+    const html = renderToStaticMarkup(
+      wrap(<RunningStandards distanceId="5k" />),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(
+      doc.querySelector('[data-testid="tier-summary"]')?.textContent,
+    ).toBe("Novice → Intermediate");
+    expect(
+      doc.querySelector('[data-testid="next-tier-gap"]')?.textContent,
+    ).toContain("2:19 away from Intermediate (22:41)");
+    expect(
+      doc.querySelector('[data-testid="average-pace"]')?.textContent,
+    ).toBe("5:00/km");
+    expect(
+      doc.querySelector('[data-testid="average-pace-secondary"]')?.textContent,
+    ).toBe("8:03/mi");
+    expect(
+      doc.querySelector('[data-testid="vdot-score"]')?.textContent,
+    ).toBe("38.3");
+
+    const predictionsText =
+      doc.querySelector('[data-testid="riegel-predictions"]')?.textContent ??
+      "";
+    expect(predictionsText).toContain("52:07");
+    expect(predictionsText).toContain("1:55:00");
+    expect(predictionsText).toContain("3:59:47");
+    expect(
+      doc.querySelectorAll('[data-testid="riegel-predictions"] dt'),
+    ).toHaveLength(3);
+
+    expect(
+      doc.querySelector('[data-testid="cta-pace-chart"]')?.getAttribute("href"),
+    ).toBe("/pace-charts/5k?target=1361");
+    expect(
+      doc
+        .querySelector('[data-testid="cta-training-plan"]')
+        ?.getAttribute("href"),
+    ).toBe("/5k-training-plan?source=running-times-5k&tier=novice&target=1361");
+    expect(
+      doc.querySelector('[data-testid="cta-vdot"]')?.getAttribute("href"),
+    ).toBe("/vdot-calculator?d=5000&t=1500&unit=km");
+    expect(
+      doc.querySelector('[data-testid="cta-predictor"]')?.getAttribute("href"),
+    ).toBe("/race-time-predictor?mode=race&race=5k&unit=km&m=25&s=0");
+
+    const maleRows = doc.querySelectorAll(
+      'table[data-gender-table="male"] tbody tr',
+    );
+    const femaleRows = doc.querySelectorAll(
+      'table[data-gender-table="female"] tbody tr',
+    );
+    expect(maleRows).toHaveLength(12);
+    expect(femaleRows).toHaveLength(12);
+
+    const chartImg = doc.querySelector("img");
+    expect(
+      decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
+    ).toContain("/images/charts/average-5k-time-by-age-chart.png");
+    expect(chartImg?.getAttribute("alt")).toBe(
+      "Average 5K run time chart by age and gender from beginner to elite",
+    );
+    expect(chartImg?.getAttribute("loading")).toBe("lazy");
+    expect(chartImg?.getAttribute("fetchpriority")).toBeNull();
+  });
 });

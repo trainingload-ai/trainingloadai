@@ -416,7 +416,7 @@
         },
         {
           "file": "apps/docs/src/components/DistancePlanExperience.tsx",
-          "line": 72
+          "line": 74
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
@@ -3505,6 +3505,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
           "line": 37
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",

@@ -416,6 +416,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
   },
   {
+    title: "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",
+    path: "/running-times/5k",
+    description:
+      "Check average, good, and fast 5K running time standards by age (15–70+) and gender from Beginner to Elite, contrasting regular-runner benchmarks against recreational race averages with live min/km and min/mi pace, Daniels VDOT, and Riegel 10K/half/marathon predictions.",
+  },
+  {
     title: "Average 10K Time by Age & Gender (Good 10K Run Standards)",
     path: "/running-times/10k",
     description:
