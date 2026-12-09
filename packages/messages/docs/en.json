@@ -3095,8 +3095,8 @@
   },
   "converter": {
     "metadata": {
-      "title": "Online TCX, GPX & FIT Converter — Free Activity Files",
-      "description": "Free online TCX, GPX, and FIT converter for Garmin, Wahoo, and Strava activity files. Upload up to 16 MB, convert any direction, and download—no install.",
+      "title": "Activity File Converter — Convert GPX, FIT & TCX Online",
+      "description": "Free online GPX, FIT, and TCX activity file converter for endurance workouts. Upload up to 16 MB, convert any direction, and download—no install needed.",
       "keywords": [
         "gpx fit tcx converter",
         "gpx converter",
@@ -3114,8 +3114,8 @@
         "free online converter"
       ],
       "openGraph": {
-        "title": "GPX FIT TCX Converter | Convert Activity Files Online",
-        "description": "Free online GPX, FIT, and TCX converter for endurance activity files. Convert any direction, then download. One file at a time, up to 16 MB. No install needed."
+        "title": "Activity File Converter — Convert GPX, FIT & TCX Online",
+        "description": "Free online GPX, FIT, and TCX activity file converter for endurance workouts. Upload up to 16 MB, convert any direction, and download—no install needed."
       }
     },
     "page": {
@@ -3235,7 +3235,7 @@
   },
   "fitCourseConverter": {
     "metadata": {
-      "title": "FIT Course Converter — GPX & TCX to Garmin Navigation",
+      "title": "FIT Course Converter — Create Navigation-Ready FIT Courses",
       "description": "Free online FIT Course converter for Garmin watches and bike computers. Convert GPX, FIT, or TCX routes into navigation-ready FIT Course files online.",
       "keywords": [
         "FIT Course converter",
@@ -3247,7 +3247,7 @@
         "Trainingload.ai"
       ],
       "openGraph": {
-        "title": "FIT Course Converter — GPX & TCX to Garmin Navigation",
+        "title": "FIT Course Converter — Create Navigation-Ready FIT Courses",
         "description": "Free online FIT Course converter for Garmin watches and bike computers. Convert GPX, FIT, or TCX routes into navigation-ready FIT Course files online."
       }
     },
@@ -11026,7 +11026,7 @@
           "metadataDescription": "Free online FIT to GPX converter (file converter). Upload one Garmin FIT activity file, convert to GPX, and download. Preserve GPS, heart rate, and laps.",
           "subtitle": "Free online FIT to GPX converter for endurance activity files. Upload one FIT file up to 16 MB, convert to GPX, and download.",
           "converterDescription": "Convert one FIT file to GPX with this FIT to GPX file converter. This page accepts .fit files up to 16 MB.",
-          "linkLabel": "FIT to GPX converter",
+          "linkLabel": "FIT to GPX Converter",
           "keywords": [
             "fit to gpx",
             "fit to gpx converter",
@@ -11128,11 +11128,11 @@
         },
         "gpx-to-fit": {
           "title": "GPX to FIT Converter",
-          "metadataTitle": "GPX to FIT Converter — Free Online for Garmin (No Sign-Up)",
-          "metadataDescription": "Free online GPX to FIT file converter for Garmin and endurance devices. Upload a GPX activity file to convert to FIT with GPS, HR, and laps preserved.",
+          "metadataTitle": "GPX to FIT Converter — Convert GPX to FIT File Free Online",
+          "metadataDescription": "Free online GPX to FIT file converter for Garmin and endurance devices. Upload a GPX activity file to convert to FIT with GPS, heart rate, and laps kept.",
           "subtitle": "Free online GPX to FIT converter for endurance activity files. Upload one GPX file up to 16 MB, convert to Garmin FIT, and download.",
           "converterDescription": "Convert one GPX file to FIT with this GPX to FIT file converter. This page accepts .gpx files up to 16 MB.",
-          "linkLabel": "GPX to FIT converter",
+          "linkLabel": "GPX to FIT Converter",
           "keywords": [
             "gpx to fit",
             "gpx to fit converter",
@@ -11239,7 +11239,7 @@
           "metadataDescription": "Free online TCX to GPX converter (file converter). Upload one TCX activity file, convert to GPX, and download. Preserve GPS, heart rate, elevation, and laps.",
           "subtitle": "Free online TCX to GPX converter for endurance activity files. Upload one TCX file up to 16 MB, convert to GPX, and download.",
           "converterDescription": "Convert one TCX file to GPX with this TCX to GPX file converter. This page accepts .tcx files up to 16 MB.",
-          "linkLabel": "TCX to GPX converter",
+          "linkLabel": "TCX to GPX Converter",
           "keywords": [
             "tcx to gpx",
             "tcx to gpx converter",
@@ -11345,7 +11345,7 @@
           "metadataDescription": "Free online GPX to TCX converter (file converter). Upload one GPX activity file, convert to Garmin TCX, and download. Preserve GPS, heart rate, and laps.",
           "subtitle": "Free online GPX to TCX converter for endurance activity files. Upload one GPX file up to 16 MB, convert to Garmin TCX, and download.",
           "converterDescription": "Convert one GPX file to TCX with this GPX to TCX file converter. This page accepts .gpx files up to 16 MB.",
-          "linkLabel": "GPX to TCX converter",
+          "linkLabel": "GPX to TCX Converter",
           "keywords": [
             "gpx to tcx",
             "gpx to tcx converter",
@@ -11447,11 +11447,11 @@
         },
         "fit-to-tcx": {
           "title": "FIT to TCX Converter",
-          "metadataTitle": "FIT to TCX Converter — Convert Garmin .FIT Free Online",
-          "metadataDescription": "Free online FIT to TCX file converter for Garmin and endurance activities. Upload a .FIT file, convert to TCX, and download with GPS, HR, and laps kept.",
+          "metadataTitle": "FIT to TCX Converter — Free Online FIT to TCX File Converter",
+          "metadataDescription": "Free online FIT to TCX file converter for Garmin and endurance activities. Upload a FIT file, convert to TCX, and download with GPS, heart rate, and laps.",
           "subtitle": "Free online FIT to TCX converter for endurance activity files. Upload one FIT file up to 16 MB, convert to TCX, and download.",
           "converterDescription": "Convert one FIT file to TCX with this FIT to TCX file converter. This page accepts .fit files up to 16 MB.",
-          "linkLabel": "FIT to TCX converter",
+          "linkLabel": "FIT to TCX Converter",
           "keywords": [
             "fit to tcx",
             "fit to tcx converter",
@@ -11554,10 +11554,10 @@
         "tcx-to-fit": {
           "title": "Convert TCX to FIT",
           "metadataTitle": "Convert TCX to FIT | Free Online TCX to FIT Converter",
-          "metadataDescription": "Free online TCX to FIT converter for Garmin and endurance activity files. Upload a TCX file up to 16 MB, convert to FIT, and download—no install needed.",
+          "metadataDescription": "Free online TCX to FIT converter for endurance activity files. Upload one TCX file up to 16 MB, convert to FIT, and download. Single-file conversion only.",
           "subtitle": "Free online TCX to FIT converter for endurance activity files. Upload one TCX file up to 16 MB, convert to Garmin FIT, and download.",
           "converterDescription": "Convert one TCX file to FIT with this TCX to FIT file converter. This page accepts .tcx files up to 16 MB.",
-          "linkLabel": "TCX to FIT converter",
+          "linkLabel": "TCX to FIT Converter",
           "keywords": [
             "tcx to fit",
             "tcx to fit converter",
@@ -12610,8 +12610,8 @@
   },
   "fitFileViewer": {
     "metadata": {
-      "title": "FIT File Viewer Online — Open Garmin .FIT Files Free",
-      "description": "Open Garmin, Wahoo, or Coros .FIT files free in your browser (Windows, Mac, mobile). View GPS maps, HR and power charts, laps, and CRC checks—no upload.",
+      "title": "FIT File Viewer — Open Garmin .FIT Files Online (No Upload)",
+      "description": "Free FIT file viewer to open Garmin .FIT files in your browser. Inspect summaries, 3D route maps, heart rate and power charts, laps, and CRC checks—no upload.",
       "ogImageAlt": "FIT File Viewer — open FIT files locally, no upload",
       "keywords": [
         "FIT file viewer",
@@ -12863,10 +12863,10 @@
       "related": {
         "title": "Keep working with FIT files",
         "converter": "Explore all GPX, FIT, and TCX converters",
-        "fitToGpx": "FIT to GPX converter",
-        "gpxToFit": "GPX to FIT converter",
-        "fitToTcx": "FIT to TCX converter",
-        "tcxToFit": "TCX to FIT converter",
+        "fitToGpx": "FIT to GPX Converter",
+        "gpxToFit": "GPX to FIT Converter",
+        "fitToTcx": "FIT to TCX Converter",
+        "tcxToFit": "TCX to FIT Converter",
         "allTools": "Explore all training tools"
       }
     }
