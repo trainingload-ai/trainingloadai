@@ -58,6 +58,10 @@ function isOutOfRange(raw: string, min: number, max: number): boolean {
   return parsed == null || parsed < min || parsed > max;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
 function formatNumber(value: number): string {
   return Math.round(value).toLocaleString("en-US");
 }
@@ -183,7 +187,7 @@ export function CyclingCalorieCalculatorClient() {
   });
   const [copiedLink, setCopiedLink] = useState(false);
   const [liveErrorAnnouncement, setLiveErrorAnnouncement] = useState("");
-  const hydrated = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
   const started = useRef(false);
   const speedTabRef = useRef<HTMLButtonElement>(null);
   const powerTabRef = useRef<HTMLButtonElement>(null);
@@ -246,13 +250,13 @@ export function CyclingCalorieCalculatorClient() {
     ) {
       setEfficiencyPct(paramEff);
     }
+    setHydrated(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-    hydrated.current = true;
   }, []);
 
   // Keep URL query synchronized with calculator state
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydrated) return;
     const nextSearch = serializeQuery({
       mode,
       bikeType,
@@ -268,9 +272,10 @@ export function CyclingCalorieCalculatorClient() {
     });
     if (window.location.search !== nextSearch) {
       const targetUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
-      window.history.replaceState(null, "", targetUrl);
+      window.history.replaceState(window.history.state, "", targetUrl);
     }
   }, [
+    hydrated,
     mode,
     bikeType,
     weightInput,
@@ -317,11 +322,17 @@ export function CyclingCalorieCalculatorClient() {
     const current = parsePositiveNumber(weightInput);
     setWeightUnit(nextUnit);
     if (current != null && current > 0) {
+      const targetLimits =
+        nextUnit === "kg"
+          ? CYCLING_INPUT_LIMITS.weightKg
+          : CYCLING_INPUT_LIMITS.weightLbs;
       const converted =
         nextUnit === "kg"
           ? Math.round(lbsToKg(current) * 10) / 10
           : Math.round(kgToLbs(current));
-      setWeightInput(String(converted));
+      setWeightInput(
+        String(clamp(converted, targetLimits.min, targetLimits.max)),
+      );
     }
     setBlurred((prev) => ({ ...prev, weight: false }));
     markStarted("weight_unit");
@@ -332,11 +343,17 @@ export function CyclingCalorieCalculatorClient() {
     const current = parsePositiveNumber(speedInput);
     setSpeedUnit(nextUnit);
     if (current != null && current > 0) {
+      const targetLimits =
+        nextUnit === "kmh"
+          ? CYCLING_INPUT_LIMITS.speedKmh
+          : CYCLING_INPUT_LIMITS.speedMph;
       const converted =
         nextUnit === "kmh"
           ? Math.round(mphToKmh(current) * 10) / 10
           : Math.round(kmhToMph(current) * 10) / 10;
-      setSpeedInput(String(converted));
+      setSpeedInput(
+        String(clamp(converted, targetLimits.min, targetLimits.max)),
+      );
     }
     setBlurred((prev) => ({ ...prev, speed: false }));
     markStarted("speed_unit");

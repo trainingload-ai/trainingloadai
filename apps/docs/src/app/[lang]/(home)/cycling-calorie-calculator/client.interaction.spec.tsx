@@ -147,8 +147,26 @@ describe("CyclingCalorieCalculatorClient interactions", () => {
     expect(window.location.search).toBe("?mode=power&watts=180&min=60");
   });
 
-  it("hydrates power meter URL query state and updates on edits", async () => {
-    await renderCalculator("?mode=power&watts=200&min=90&eff=22");
+  it("hydrates power meter URL query state without flashing search and preserves history.state on edits", async () => {
+    const historyState = { from: "shared-link" };
+    window.history.replaceState(
+      historyState,
+      "",
+      "/cycling-calorie-calculator?mode=power&watts=200&min=90&eff=22",
+    );
+    const replaceStateSpy = vi.spyOn(window.history, "replaceState");
+
+    await act(async () => {
+      root.render(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <CyclingCalorieCalculatorClient />
+        </NextIntlClientProvider>,
+      );
+    });
+
+    // Hydration must not overwrite or briefly clear the shared URL query on frame 1
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("?mode=power&watts=200&min=90&eff=22");
 
     expect(
       container.querySelector<HTMLInputElement>("#cycling-watts")?.value,
@@ -165,7 +183,58 @@ describe("CyclingCalorieCalculatorClient interactions", () => {
     ).toBe("1,173 kcal");
 
     await typeInto("cycling-watts", "250");
+    expect(replaceStateSpy).toHaveBeenCalledWith(
+      historyState,
+      "",
+      "/cycling-calorie-calculator?mode=power&watts=250&min=90&eff=22",
+    );
     expect(window.location.search).toBe("?mode=power&watts=250&min=90&eff=22");
+    replaceStateSpy.mockRestore();
+  });
+
+  it("clamps converted boundary values on unit toggle so the result card stays populated", async () => {
+    await renderCalculator();
+
+    const kmhButton =
+      container.querySelector<HTMLButtonElement>("#speed-unit-kmh")!;
+    const mphButton =
+      container.querySelector<HTMLButtonElement>("#speed-unit-mph")!;
+    const kgButton =
+      container.querySelector<HTMLButtonElement>("#weight-unit-kg")!;
+    const lbsButton =
+      container.querySelector<HTMLButtonElement>("#weight-unit-lbs")!;
+
+    // 3 mph -> 4.8 km/h clamps to 5 km/h (minimum valid km/h)
+    await typeInto("cycling-speed", "3");
+    await act(async () => kmhButton.click());
+    expect(
+      container.querySelector<HTMLInputElement>("#cycling-speed")?.value,
+    ).toBe("5");
+    expect(
+      container.querySelector('[data-testid="gross-kcal"]')?.textContent,
+    ).toContain("kcal");
+
+    // 35 mph -> 56.3 km/h clamps to 56 km/h (maximum valid km/h)
+    await act(async () => mphButton.click());
+    await typeInto("cycling-speed", "35");
+    await act(async () => kmhButton.click());
+    expect(
+      container.querySelector<HTMLInputElement>("#cycling-speed")?.value,
+    ).toBe("56");
+    expect(
+      container.querySelector('[data-testid="gross-kcal"]')?.textContent,
+    ).toContain("kcal");
+
+    // 205 kg -> 452 lbs clamps to 450 lbs (maximum valid lbs)
+    await act(async () => kgButton.click());
+    await typeInto("cycling-weight", "205");
+    await act(async () => lbsButton.click());
+    expect(
+      container.querySelector<HTMLInputElement>("#cycling-weight")?.value,
+    ).toBe("450");
+    expect(
+      container.querySelector('[data-testid="gross-kcal"]')?.textContent,
+    ).toContain("kcal");
   });
 
   it("gates validation on blur and keeps aria-invalid synced with rendered errors", async () => {
