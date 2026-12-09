@@ -25,19 +25,30 @@ const HEADING_RE = /^#{1,6}\s+(.+?)\s*#*\s*$/;
 const BULLET_RE = /^\s*(?:[-*•]|\d+[.)])\s+(.+)$/;
 const PLACEHOLDER_RE = /^(?:none|n\/a|tbd|null|无|暂无|-|—|\.+)$/i;
 
+/**
+ * Temporary/short-term memories carry an explicit expiry (`valid until ...`)
+ * or unresolved review tag and should not appear as long-term training goals.
+ */
+const TEMPORARY_MEMORY_RE =
+  /(?:\(\s*(?:valid\s+until|valid_until|expires?|review\s+after)\b[^)]*\)|\[\s*(?:valid\s+until|valid_until|expires?|review\s+after)\b[^\]]*\]|status\s+needs\s+confirmation)/i;
+
+const METADATA_PAREN_RE =
+  /\s*(?:\(\s*(?:reported|updated|recorded|observed|added|noted|confirmed|as\s+of|since|source|ref|from|user[- ]edited|edited)\b[^)]*\)|\[\s*(?:reported|updated|source|ref|as\s+of)\b[^\]]*\]|\(\s*\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?\s*\)|_\([^)]*\)_)/gi;
+
 function cleanMarkdownInline(text: string): string {
   return text
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(METADATA_PAREN_RE, "")
     .replace(/[*_`~]/g, "")
-    .replace(/\s*\((?:source|ref):[^)]+\)\s*$/i, "")
-    .replace(/\s*\[(?:source|ref):[^\]]+\]\s*$/i, "")
     .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:!?，。；：！？])/g, "$1")
     .trim();
 }
 
 /**
- * Extract up to `maxItems` concise goal & constraint bullets from `athlete.md`.
- * Returns an empty array when the document has no matching headings or bullets.
+ * Extract up to `maxItems` concise long-term goal & preference bullets from `athlete.md`.
+ * Filters out temporary memories carrying `valid until` / expiry metadata and strips
+ * machine metadata such as `(reported ...)` timestamps.
  */
 export function extractAthleteMemorySummary(
   markdown: string | null | undefined,
@@ -69,6 +80,9 @@ export function extractAthleteMemorySummary(
     if (!section) continue;
     const bulletMatch = BULLET_RE.exec(rawLine);
     if (!bulletMatch) continue;
+
+    // Exclude temporary/short-term items carrying valid-until / expiry metadata.
+    if (TEMPORARY_MEMORY_RE.test(bulletMatch[1])) continue;
 
     const cleaned = cleanMarkdownInline(bulletMatch[1]);
     if (!cleaned || PLACEHOLDER_RE.test(cleaned)) continue;

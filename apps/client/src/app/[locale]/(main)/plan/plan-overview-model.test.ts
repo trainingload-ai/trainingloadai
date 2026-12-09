@@ -91,6 +91,29 @@ describe("extractAthleteMemorySummary", () => {
     ]);
   });
 
+  it("strips reported timestamps and filters out temporary valid-until memories", () => {
+    const markdown = `# Athlete memory
+
+## Current goals
+- Business trip in Beijing next week (reported 2026-12-09T03:16:51Z) (valid until 2026-12-19T03:16:51Z)
+- Run a sub-3:15 marathon in spring (reported 2026-12-09T03:16:51Z)
+
+## Preferences and regular constraints
+- Left calf slightly tight (review after 2026-12-15T00:00:00Z)
+- Keep Saturday as a fixed family rest day (reported 2026-12-01T08:00:00Z) (2026-12-01)
+- Prefer morning runs under 60 min on weekdays [source: chat]
+
+## Recent context
+- Slept 7.5h last night
+`;
+
+    expect(extractAthleteMemorySummary(markdown)).toEqual([
+      "Run a sub-3:15 marathon in spring",
+      "Keep Saturday as a fixed family rest day",
+      "Prefer morning runs under 60 min on weekdays",
+    ]);
+  });
+
   it("supports Chinese headings and returns empty array when nothing matches", () => {
     const zhDoc = `## 当前目标
 - 备战无锡全马 3:15

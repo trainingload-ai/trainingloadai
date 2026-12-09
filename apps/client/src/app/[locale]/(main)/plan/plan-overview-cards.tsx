@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MessageSquare } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type {
   CalendarDayMarker,
@@ -10,12 +10,18 @@ import type {
 import type { CompetitionEvent } from "@/api/competition-events";
 import { getSportDisplayName, useSportCatalog } from "@/api/sports";
 import { Badge, type badgeVariants } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   SectionHeader,
   sectionActionClassName,
 } from "@/components/ui/section-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Link } from "@/i18n/navigation";
 import type { LinkedWorkoutWindowMetrics } from "@/lib/linked-workout-metrics";
 import type { VariantProps } from "class-variance-authority";
@@ -108,11 +114,13 @@ export function PlanWhyTrainCard({
   impactSummary,
   memoryItems,
   markers,
+  onTellCoachGoals,
 }: {
   primaryCompetition: PrimaryUpcomingCompetition | null;
   impactSummary: string | null;
   memoryItems: string[];
   markers: CalendarDayMarker[];
+  onTellCoachGoals: () => void;
 }) {
   const locale = useLocale();
   const t = useTranslations("V2PlanPage.overview");
@@ -146,7 +154,7 @@ export function PlanWhyTrainCard({
         }
       />
 
-      <div className="flex flex-1 flex-col gap-3">
+      <div className="flex flex-col gap-3">
         <Card className="p-4">
           {primaryCompetition ? (
             <div className="flex items-start justify-between gap-4">
@@ -197,7 +205,7 @@ export function PlanWhyTrainCard({
           )}
         </Card>
 
-        <div className="grid flex-1 grid-cols-1 gap-3 tablet:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-3 tablet:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <Card className="flex flex-col gap-2 p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-caption font-medium text-muted-foreground">
@@ -221,22 +229,43 @@ export function PlanWhyTrainCard({
                       className="mt-2 size-1 shrink-0 rounded-badge bg-muted-foreground"
                       aria-hidden="true"
                     />
-                    <span className="min-w-0 flex-1">{item}</span>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span
+                          tabIndex={0}
+                          className="min-w-0 flex-1 line-clamp-2 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {item}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        {item}
+                      </TooltipContent>
+                    </Tooltip>
                   </li>
                 ))}
               </ul>
             ) : (
               <div className="flex flex-col items-start gap-2">
                 <p className="text-caption text-muted-foreground">
-                  {t("why.memoryEmptyHint")}
+                  {t("why.memoryEmptyTitle")}
                 </p>
-                <Link
-                  href="/account/athlete-memory"
-                  className="inline-flex items-center gap-1 rounded-control bg-secondary px-3 py-1 text-caption font-medium text-secondary-foreground transition-colors hover:bg-muted"
-                >
-                  <span>{t("why.memoryEmptyCta")}</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={onTellCoachGoals}
+                  >
+                    <MessageSquare className="size-3.5" aria-hidden="true" />
+                    <span>{t("why.memoryTellCoachCta")}</span>
+                  </Button>
+                  <Button asChild size="sm" variant="ghost">
+                    <Link href="/account/athlete-memory">
+                      <span>{t("why.memoryFillInCta")}</span>
+                    </Link>
+                  </Button>
+                </div>
               </div>
             )}
           </Card>
@@ -291,6 +320,14 @@ export function PlanWhyTrainCard({
   );
 }
 
+function paceDeltaToneClass(paceDeltaPct: number | null): string {
+  if (paceDeltaPct === null) return "text-muted-foreground";
+  if (paceDeltaPct > 30) return "text-destructive";
+  if (paceDeltaPct > 15 || paceDeltaPct <= -15) return "text-warning";
+  if (paceDeltaPct < 0) return "text-muted-foreground";
+  return "text-brand-text";
+}
+
 export function PlanWeekExecutionCard({
   metrics,
 }: {
@@ -335,7 +372,7 @@ export function PlanWeekExecutionCard({
         }
       />
 
-      <div className="flex flex-1 flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {/* Two KPI cards aligned with Home's weekly load / session count card rhythm */}
         <div className="grid grid-cols-2 items-stretch gap-3 tabular-nums">
           <Card className="flex h-full min-w-0 flex-col p-4">
@@ -380,10 +417,13 @@ export function PlanWeekExecutionCard({
                 {actualRounded}
               </span>
               <span className="min-w-0 truncate text-right text-caption text-muted-foreground">
-                / {plannedRounded}
+                / {plannedRounded} TSS
               </span>
             </div>
-            <div className="mt-auto pt-3 text-caption text-brand-text">
+            <div
+              data-testid="plan-week-pace-delta"
+              className={`mt-auto pt-3 text-caption ${paceDeltaToneClass(metrics.paceDeltaPct)}`}
+            >
               {metrics.paceDeltaPct !== null && metrics.paceReference ? (
                 metrics.paceReference === "today" ? (
                   t("paceToday", {

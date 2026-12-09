@@ -442,6 +442,10 @@ describe("V2PlanPage overview", () => {
     // Linked-only week execution: 1/3 completed (unlinked DONE excluded!), 54 actual load
     expect(screen.getByTestId("plan-week-completion")).toHaveTextContent("1/3");
     expect(screen.getByTestId("plan-week-actual-load")).toHaveTextContent("54");
+    expect(screen.getByText("/ 180 TSS")).toBeInTheDocument();
+    const paceDelta = screen.getByTestId("plan-week-pace-delta");
+    expect(paceDelta).toHaveClass("text-warning");
+    expect(paceDelta).not.toHaveClass("text-brand-text");
     expect(
       screen.getByText("V2PlanPage.overview.execution.linkedOnlyBadge"),
     ).toBeInTheDocument();
@@ -500,14 +504,30 @@ describe("V2PlanPage overview", () => {
     expect(mocks.loadEarlier).toHaveBeenCalledTimes(1);
   });
 
-  it("shows fallback CTA to /account/athlete-memory when athlete.md has no goal/constraint bullets", async () => {
+  it("shows empty goals state with coach prefill CTA and edit link when athlete.md has only temporary/recent entries", async () => {
     mocks.plan = makePlan([makeWorkout("Run", "2026-12-11")]);
-    mocks.memoryMarkdown = "# Athlete memory\n## Recent context\n- Slept 7h";
+    mocks.memoryMarkdown =
+      "# Athlete memory\n## Current goals\n- Short trip (reported 2026-12-09T03:16:51Z) (valid until 2026-12-19T03:16:51Z)\n## Recent context\n- Slept 7h";
     renderPage();
 
-    const memoryCta = await screen.findByRole("link", {
-      name: "V2PlanPage.overview.why.memoryEmptyCta",
+    expect(
+      await screen.findByText("V2PlanPage.overview.why.memoryEmptyTitle"),
+    ).toBeInTheDocument();
+
+    const tellCoachBtn = screen.getByRole("button", {
+      name: "V2PlanPage.overview.why.memoryTellCoachCta",
     });
-    expect(memoryCta).toHaveAttribute("href", "/account/athlete-memory");
+    fireEvent.click(tellCoachBtn);
+    expect(mocks.openWithPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: "plan-goals",
+        openReason: "plan_why_goals",
+      }),
+    );
+
+    const fillInLink = screen.getByRole("link", {
+      name: "V2PlanPage.overview.why.memoryFillInCta",
+    });
+    expect(fillInLink).toHaveAttribute("href", "/account/athlete-memory");
   });
 });

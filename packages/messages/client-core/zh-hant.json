@@ -5348,13 +5348,17 @@
           "LOW": "備選賽事"
         },
         "targetTime": "目標 {time}",
-        "memoryTitle": "目標與約束（athlete.md）",
+        "memoryTitle": "訓練目標與偏好",
         "memoryEdit": "編輯",
         "memoryEmptyCta": "去完善訓練偏好",
         "memoryEmptyHint": "補充你的訓練目標、可用時間與固定休息日，教練會直接依此排課。",
         "markersTitle": "目前狀態標記",
         "markersOpenCalendar": "去日曆",
-        "markersEmpty": "接下來兩週尚無狀態標記"
+        "markersEmpty": "接下來兩週尚無狀態標記",
+        "memoryEmptyTitle": "還沒有記錄訓練目標",
+        "memoryTellCoachCta": "告訴教練你的目標",
+        "memoryFillInCta": "去填寫",
+        "memoryCoachPrefill": "我想記錄一下我接下來的訓練目標、每週可用時間與固定休息日"
       },
       "markers": {
         "REST": "休息日",
@@ -5413,7 +5417,8 @@
         "loadShort": "負荷 {value}",
         "mobileWeekTabsAria": "切換本週或下週",
         "prefillScheduleGap": "幫我把 {range} 的訓練課排出來",
-        "prefillAdjust": "幫我看看本週和下週的課表，想結合近期狀態做一下調整"
+        "prefillAdjust": "幫我看看本週和下週的課表，想結合近期狀態做一下調整",
+        "unscheduledShort": "未排課"
       },
       "reviews": {
         "title": "週報與月報",
@@ -5425,14 +5430,23 @@
         "empty": "尚無週報/月報複盤紀錄，每週與每月訓練結束後將自動產生彙總。"
       },
       "pastWeeks": {
-        "title": "過去幾週",
+        "title": "近 8 週趨勢",
         "summary": "近 {weeks} 週 · 關聯完成率 {pct}%",
         "linkedOnlyHint": "只計已關聯課程 · 點擊查看週彙總",
         "loadSummary": "負荷 {actual} / {planned}",
         "jumpHint": "點擊任意歷史週跳轉至日曆對應週視圖",
         "loadEarlier": "載入更早 4 週",
         "loadingEarlier": "載入中...",
-        "allLoaded": "已載入全部歷史週"
+        "allLoaded": "已載入全部歷史週",
+        "linkedOnlyBadge": "只計已關聯課程",
+        "viewInCalendar": "在日曆中查看",
+        "sessionsLabel": "關聯完成",
+        "completionRateLabel": "完成率",
+        "chartAriaLabel": "近 8 週每週實際負荷與計畫負荷趨勢圖",
+        "legendActual": "實際負荷",
+        "legendPlanned": "計畫負荷",
+        "weekSummaryLine": "關聯完成 {done}/{total}（{pct}%）· 負荷 {actual} / {planned}",
+        "closeDetail": "收起"
       },
       "empty": {
         "title": "還沒有安排訓練課程",

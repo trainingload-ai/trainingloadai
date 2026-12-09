@@ -319,6 +319,14 @@ export default function V2PlanPage() {
     });
   };
 
+  const handleOpenCoachForGoals = () => {
+    coachPanel.openWithPrompt({
+      prompt: t("why.memoryCoachPrefill"),
+      intent: "plan-goals",
+      openReason: "plan_why_goals",
+    });
+  };
+
   return (
     <MainScrollPageShell className="flex flex-col gap-6 pb-6">
       <h1 className="sr-only">{t("pageTitle")}</h1>
@@ -331,12 +339,13 @@ export default function V2PlanPage() {
         />
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-1 items-stretch gap-4 pc:grid-cols-[minmax(0,1.32fr)_minmax(340px,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 pc:grid-cols-[minmax(0,1.32fr)_minmax(340px,1fr)]">
             <PlanWhyTrainCard
               primaryCompetition={primaryCompetition}
               impactSummary={impactSummary}
               memoryItems={memoryItems}
               markers={twoWeekModel.upcomingMarkers}
+              onTellCoachGoals={handleOpenCoachForGoals}
             />
             <PlanWeekExecutionCard
               metrics={thisWeekMetrics}

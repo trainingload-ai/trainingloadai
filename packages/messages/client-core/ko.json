@@ -5265,13 +5265,17 @@
           "LOW": "Optional race"
         },
         "targetTime": "Goal {time}",
-        "memoryTitle": "Goals & constraints (athlete.md)",
+        "memoryTitle": "Training goals & preferences",
         "memoryEdit": "Edit",
         "memoryEmptyCta": "Complete training preferences",
         "memoryEmptyHint": "Add your training goals, availability, and fixed rest days so the coach schedules around them.",
         "markersTitle": "Current status markers",
         "markersOpenCalendar": "Calendar",
-        "markersEmpty": "No status markers in the next two weeks"
+        "markersEmpty": "No status markers in the next two weeks",
+        "memoryEmptyTitle": "No training goals recorded yet",
+        "memoryTellCoachCta": "Tell coach your goals",
+        "memoryFillInCta": "Fill in",
+        "memoryCoachPrefill": "I want to record my upcoming training goals, weekly availability, and fixed rest days"
       },
       "markers": {
         "REST": "Rest day",
@@ -5330,7 +5334,8 @@
         "loadShort": "Load {value}",
         "mobileWeekTabsAria": "Switch between this week and next week",
         "prefillScheduleGap": "Please schedule my workouts for {range}",
-        "prefillAdjust": "Let us review my schedule for this week and next week and make adjustments"
+        "prefillAdjust": "Let us review my schedule for this week and next week and make adjustments",
+        "unscheduledShort": "Unscheduled"
       },
       "reviews": {
         "title": "Weekly & monthly reviews",
@@ -5342,14 +5347,23 @@
         "empty": "No weekly or monthly reviews yet. Digests appear here automatically."
       },
       "pastWeeks": {
-        "title": "Past weeks",
+        "title": "8-week trend",
         "summary": "Last {weeks} weeks · {pct}% linked completion",
         "linkedOnlyHint": "Linked workouts only · click to view weekly summary",
         "loadSummary": "Load {actual} / {planned}",
         "jumpHint": "Click any past week to open it in the calendar",
         "loadEarlier": "Load 4 earlier weeks",
         "loadingEarlier": "Loading...",
-        "allLoaded": "All past weeks loaded"
+        "allLoaded": "All past weeks loaded",
+        "linkedOnlyBadge": "Linked workouts only",
+        "viewInCalendar": "View in calendar",
+        "sessionsLabel": "Linked completed",
+        "completionRateLabel": "Completion",
+        "chartAriaLabel": "Weekly actual versus planned training load over the last 8 weeks",
+        "legendActual": "Actual load",
+        "legendPlanned": "Planned load",
+        "weekSummaryLine": "Linked {done}/{total} ({pct}%) · Load {actual} / {planned}",
+        "closeDetail": "Collapse"
       },
       "empty": {
         "title": "No training workouts scheduled yet",

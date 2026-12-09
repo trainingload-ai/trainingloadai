@@ -5668,13 +5668,17 @@
           "LOW": "备选赛事"
         },
         "targetTime": "目标 {time}",
-        "memoryTitle": "目标与约束（athlete.md）",
+        "memoryTitle": "训练目标与偏好",
         "memoryEdit": "编辑",
         "memoryEmptyCta": "去完善训练偏好",
         "memoryEmptyHint": "补充你的训练目标、可用时间与固定休息日，教练会直接按此排课。",
         "markersTitle": "当前状态标记",
         "markersOpenCalendar": "去日历",
-        "markersEmpty": "接下来两周暂无状态标记"
+        "markersEmpty": "接下来两周暂无状态标记",
+        "memoryEmptyTitle": "还没有记录训练目标",
+        "memoryTellCoachCta": "告诉教练你的目标",
+        "memoryFillInCta": "去填写",
+        "memoryCoachPrefill": "我想记录一下我接下来的训练目标、每周可用时间和固定休息日"
       },
       "markers": {
         "REST": "休息日",
@@ -5733,7 +5737,8 @@
         "loadShort": "负荷 {value}",
         "mobileWeekTabsAria": "切换本周或下周",
         "prefillScheduleGap": "帮我把 {range} 的训练课排出来",
-        "prefillAdjust": "帮我看看本周和下周的课表，想结合近期状态做一下调整"
+        "prefillAdjust": "帮我看看本周和下周的课表，想结合近期状态做一下调整",
+        "unscheduledShort": "未排课"
       },
       "reviews": {
         "title": "周报与月报",
@@ -5745,14 +5750,23 @@
         "empty": "暂无周报/月报复盘记录，每周与每月训练结束后将自动生成汇总。"
       },
       "pastWeeks": {
-        "title": "过去几周",
+        "title": "近 8 周趋势",
         "summary": "近 {weeks} 周 · 关联完成率 {pct}%",
         "linkedOnlyHint": "只计已关联课程 · 点击查看周汇总",
         "loadSummary": "负荷 {actual} / {planned}",
         "jumpHint": "点击任意历史周跳转至日历对应周视图",
         "loadEarlier": "加载更早 4 周",
         "loadingEarlier": "加载中...",
-        "allLoaded": "已加载全部历史周"
+        "allLoaded": "已加载全部历史周",
+        "linkedOnlyBadge": "只计已关联课程",
+        "viewInCalendar": "在日历中查看",
+        "sessionsLabel": "关联完成",
+        "completionRateLabel": "完成率",
+        "chartAriaLabel": "近 8 周每周实际负荷与计划负荷趋势图",
+        "legendActual": "实际负荷",
+        "legendPlanned": "计划负荷",
+        "weekSummaryLine": "关联完成 {done}/{total}（{pct}%）· 负荷 {actual} / {planned}",
+        "closeDetail": "收起"
       },
       "empty": {
         "title": "还没有安排训练课程",
