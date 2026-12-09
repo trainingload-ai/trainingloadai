@@ -5157,25 +5157,6 @@
       "manualLabel": "手動關聯：{activity}",
       "workout": "訓練課程"
     },
-    "goalsBanner": {
-      "title": "訓練目標與偏好",
-      "countdownDays": "{days} 天後",
-      "raceToday": "今日比賽",
-      "emptyPrompt": "還沒有記錄目標賽事或訓練目標",
-      "tellCoachCta": "告訴教練你的目標",
-      "fillInCta": "去填寫",
-      "coachPrefill": "我想告訴你我接下來的訓練目標、目標賽事和每週可訓練時間，幫我記錄下來。",
-      "manageCompetitions": "管理賽事",
-      "editPreferences": "編輯偏好",
-      "expand": "展開目標",
-      "collapse": "收起目標",
-      "importance": {
-        "CRITICAL": "A 級賽",
-        "HIGH": "B 級賽",
-        "MEDIUM": "C 級賽",
-        "LOW": "備賽"
-      }
-    },
     "workbenchSections": {
       "runningAbility": "跑步能力",
       "powerAbility": "功率能力",

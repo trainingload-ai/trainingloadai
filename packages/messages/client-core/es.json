@@ -5064,25 +5064,6 @@
       "manualLabel": "Asociar {activity} manualmente",
       "workout": "Entrenamiento"
     },
-    "goalsBanner": {
-      "title": "Objetivos y preferencias",
-      "countdownDays": "en {days} d",
-      "raceToday": "Día de carrera",
-      "emptyPrompt": "Aún no hay objetivos o carreras registrados",
-      "tellCoachCta": "Cuéntale tus objetivos al coach",
-      "fillInCta": "Editar",
-      "coachPrefill": "Quiero compartir mis próximos objetivos de entrenamiento, carreras y disponibilidad semanal.",
-      "manageCompetitions": "Carreras",
-      "editPreferences": "Preferencias",
-      "expand": "Mostrar objetivos",
-      "collapse": "Ocultar objetivos",
-      "importance": {
-        "CRITICAL": "Carrera A",
-        "HIGH": "Carrera B",
-        "MEDIUM": "Carrera C",
-        "LOW": "Prep"
-      }
-    },
     "workbenchSections": {
       "runningAbility": "Capacidad de carrera",
       "powerAbility": "Capacidad de potencia",

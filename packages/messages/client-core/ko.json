@@ -5063,25 +5063,6 @@
       "manualLabel": "{activity} 수동 연결",
       "workout": "훈련"
     },
-    "goalsBanner": {
-      "title": "훈련 목표 및 선호",
-      "countdownDays": "{days}일 후",
-      "raceToday": "대회 당일",
-      "emptyPrompt": "아직 목표 대회나 훈련 목표가 없습니다",
-      "tellCoachCta": "코치에게 목표 알려주기",
-      "fillInCta": "직접 입력",
-      "coachPrefill": "앞으로의 훈련 목표와 목표 대회, 주간 훈련 가능 시간을 알려드릴게요. 기록해 주세요.",
-      "manageCompetitions": "대회 관리",
-      "editPreferences": "선호 편집",
-      "expand": "목표 펼치기",
-      "collapse": "목표 접기",
-      "importance": {
-        "CRITICAL": "A 대회",
-        "HIGH": "B 대회",
-        "MEDIUM": "C 대회",
-        "LOW": "준비"
-      }
-    },
     "workbenchSections": {
       "runningAbility": "러닝 능력",
       "powerAbility": "파워 능력",

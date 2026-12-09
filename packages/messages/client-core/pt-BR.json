@@ -5064,25 +5064,6 @@
       "manualLabel": "Associar {activity} manualmente",
       "workout": "Treino"
     },
-    "goalsBanner": {
-      "title": "Metas e preferências",
-      "countdownDays": "em {days} d",
-      "raceToday": "Dia da prova",
-      "emptyPrompt": "Nenhuma meta ou prova registrada ainda",
-      "tellCoachCta": "Conte suas metas ao coach",
-      "fillInCta": "Editar",
-      "coachPrefill": "Quero compartilhar minhas próximas metas de treino, provas-alvo e disponibilidade semanal.",
-      "manageCompetitions": "Provas",
-      "editPreferences": "Preferências",
-      "expand": "Expandir metas",
-      "collapse": "Recolher metas",
-      "importance": {
-        "CRITICAL": "Prova A",
-        "HIGH": "Prova B",
-        "MEDIUM": "Prova C",
-        "LOW": "Prep"
-      }
-    },
     "workbenchSections": {
       "runningAbility": "Capacidade de corrida",
       "powerAbility": "Capacidade de potência",

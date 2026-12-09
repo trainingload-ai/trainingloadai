@@ -5485,25 +5485,6 @@
       "manualLabel": "Associate {activity} manually",
       "workout": "Workout"
     },
-    "goalsBanner": {
-      "title": "Goals & preferences",
-      "countdownDays": "in {days}d",
-      "raceToday": "Race day",
-      "emptyPrompt": "No race or training goals recorded yet",
-      "tellCoachCta": "Tell coach your goals",
-      "fillInCta": "Edit",
-      "coachPrefill": "I want to share my upcoming training goals, target races, and weekly schedule preferences so you can remember them.",
-      "manageCompetitions": "Races",
-      "editPreferences": "Preferences",
-      "expand": "Expand goals",
-      "collapse": "Collapse goals",
-      "importance": {
-        "CRITICAL": "A race",
-        "HIGH": "B race",
-        "MEDIUM": "C race",
-        "LOW": "Tune-up"
-      }
-    },
     "workbenchSections": {
       "runningAbility": "Running Ability",
       "powerAbility": "Power Capability",

@@ -5064,25 +5064,6 @@
       "manualLabel": "Associer {activity} manuellement",
       "workout": "Séance"
     },
-    "goalsBanner": {
-      "title": "Objectifs & préférences",
-      "countdownDays": "dans {days} j",
-      "raceToday": "Jour de course",
-      "emptyPrompt": "Aucun objectif de course ou d’entraînement enregistré",
-      "tellCoachCta": "Partager mes objectifs au coach",
-      "fillInCta": "Modifier",
-      "coachPrefill": "Je souhaite partager mes prochains objectifs, courses cibles et disponibilités hebdomadaires.",
-      "manageCompetitions": "Courses",
-      "editPreferences": "Préférences",
-      "expand": "Afficher les objectifs",
-      "collapse": "Réduire les objectifs",
-      "importance": {
-        "CRITICAL": "Course A",
-        "HIGH": "Course B",
-        "MEDIUM": "Course C",
-        "LOW": "Prépa"
-      }
-    },
     "workbenchSections": {
       "runningAbility": "Capacité en course",
       "powerAbility": "Profil de puissance",

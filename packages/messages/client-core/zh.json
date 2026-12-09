@@ -5466,25 +5466,6 @@
       "manualLabel": "手动关联：{activity}",
       "workout": "训练课程"
     },
-    "goalsBanner": {
-      "title": "训练目标与偏好",
-      "countdownDays": "{days} 天后",
-      "raceToday": "今日比赛",
-      "emptyPrompt": "还没有记录目标赛事或训练目标",
-      "tellCoachCta": "告诉教练你的目标",
-      "fillInCta": "去填写",
-      "coachPrefill": "我想告诉你我接下来的训练目标、目标赛事和每周可训练时间，帮我记录下来。",
-      "manageCompetitions": "管理赛事",
-      "editPreferences": "编辑偏好",
-      "expand": "展开目标",
-      "collapse": "收起目标",
-      "importance": {
-        "CRITICAL": "A 级赛",
-        "HIGH": "B 级赛",
-        "MEDIUM": "C 级赛",
-        "LOW": "备赛"
-      }
-    },
     "workbenchSections": {
       "runningAbility": "跑步能力",
       "powerAbility": "功率能力",

@@ -5064,25 +5064,6 @@
       "manualLabel": "{activity} manuell zuordnen",
       "workout": "Training"
     },
-    "goalsBanner": {
-      "title": "Ziele & Präferenzen",
-      "countdownDays": "in {days} T.",
-      "raceToday": "Wettkampftag",
-      "emptyPrompt": "Noch keine Wettkampf- oder Trainingsziele hinterlegt",
-      "tellCoachCta": "Ziele dem Coach nennen",
-      "fillInCta": "Bearbeiten",
-      "coachPrefill": "Ich möchte dir meine nächsten Trainingsziele, Zielwettkämpfe und meine Wochenverfügbarkeit nennen.",
-      "manageCompetitions": "Wettkämpfe",
-      "editPreferences": "Präferenzen",
-      "expand": "Ziele aufklappen",
-      "collapse": "Ziele einklappen",
-      "importance": {
-        "CRITICAL": "A-Rennen",
-        "HIGH": "B-Rennen",
-        "MEDIUM": "C-Rennen",
-        "LOW": "Aufbau"
-      }
-    },
     "workbenchSections": {
       "runningAbility": "Laufleistung",
       "powerAbility": "Leistungsprofil",
