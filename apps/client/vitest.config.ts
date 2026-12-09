@@ -4,6 +4,7 @@ import path from "node:path";
 export default defineConfig({
   esbuild: { jsx: "automatic" },
   resolve: {
+    dedupe: ["next-intl"],
     alias: {
       "@/public-demo/public-demo-provider": path.resolve(
         __dirname,
@@ -22,6 +23,10 @@ export default defineConfig({
       "@managed-commercial": path.resolve(
         __dirname,
         "../../packages/managed-commercial/src",
+      ),
+      "@managed-shared": path.resolve(
+        __dirname,
+        "../../packages/managed-shared/src",
       ),
       "@managed-client": path.resolve(
         __dirname,
