@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BenchmarkType } from "@/api/settings";
 import { ZoneSettings } from "./zoneSettings";
@@ -20,7 +20,7 @@ vi.mock("@/hooks/useUserProfile", () => ({
   useUserProfile: () => ({
     data: {
       ftp: 189,
-      cp: 200,
+      cp: undefined,
       maxHeartRate: 190,
       lthr: 172,
       restingHeartRate: 50,
@@ -57,8 +57,11 @@ describe("ZoneSettings layout and toolbar", () => {
       toolbar?.querySelector("[data-zone-reference-value]"),
     ).toHaveTextContent("189 W");
 
-    // No "(当前应用)" suffix in benchmark trigger text
+    // No "(当前应用)" suffix or "当前实际应用" warning line
     expect(toolbar?.textContent).not.toContain("ZoneSettings.editor.current");
+    expect(toolbar?.textContent).not.toContain(
+      "ZoneSettings.editor.currentUsed",
+    );
 
     // Reset button is at bottom-left of the footer bar, not in the top toolbar
     const footer = container.querySelector("[data-zone-editor-footer]");
@@ -72,5 +75,38 @@ describe("ZoneSettings layout and toolbar", () => {
     expect(
       screen.getByRole("button", { name: "ZoneSettings.editor.saveChanges" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows an X icon instead of inline no-data text on unavailable benchmark options and keeps no currentUsed warning", async () => {
+    render(<ZoneSettings />);
+
+    // Open the benchmark Select dropdown (2nd combobox after sport selector)
+    const comboboxes = screen.getAllByRole("combobox");
+    expect(comboboxes.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(comboboxes[1]);
+
+    // CP has no data -> disabled option renders clean label + X icon + title/aria hint
+    const cpOption = await screen.findByRole("option", {
+      name: "ZoneSettings.benchmark.cp",
+    });
+    expect(cpOption).toHaveAttribute("data-disabled");
+    expect(cpOption).toHaveAttribute("title", "ZoneSettings.cpNoData");
+    expect(cpOption).toHaveAttribute(
+      "aria-description",
+      "ZoneSettings.cpNoData",
+    );
+    expect(cpOption.textContent).toBe("ZoneSettings.benchmark.cp");
+    expect(
+      cpOption.querySelector("[data-zone-benchmark-unavailable]"),
+    ).toBeInTheDocument();
+
+    // Selecting custom benchmark does not render any currentUsed warning row
+    const customOption = screen.getByRole("option", {
+      name: "ZoneSettings.benchmark.custom",
+    });
+    fireEvent.click(customOption);
+    expect(
+      screen.queryByText(/ZoneSettings\.editor\.currentUsed/),
+    ).not.toBeInTheDocument();
   });
 });

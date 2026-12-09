@@ -1962,7 +1962,6 @@
       "selectSport": "스포츠 선택",
       "selectBenchmark": "벤치마크 선택",
       "referenceValue": "기준값",
-      "currentUsed": "현재 적용중 : {benchmark}",
       "columns": {
         "order": "주문하다",
         "name": "이름",

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertCircle, Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +37,6 @@ type BenchmarkOption = {
 
 export function ZoneEditorToolbar({
   benchmarks,
-  currentBenchmarkLabel,
   isCustom,
   isMobile,
   leadingSlot,
@@ -52,10 +51,8 @@ export function ZoneEditorToolbar({
   setSportPickerOpen,
   sportType,
   t,
-  userZoneBenchmark,
 }: {
   benchmarks: BenchmarkOption[];
-  currentBenchmarkLabel?: string;
   isCustom: boolean;
   isMobile: boolean;
   leadingSlot?: ReactNode;
@@ -70,7 +67,6 @@ export function ZoneEditorToolbar({
   setSportPickerOpen: (open: boolean) => void;
   sportType: string;
   t: (key: string, values?: Record<string, string | number>) => string;
-  userZoneBenchmark?: BenchmarkType;
 }) {
   return (
     <div
@@ -146,104 +142,125 @@ export function ZoneEditorToolbar({
           </Select>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          {isMobile ? (
-            <AdaptiveDialog
-              open={benchmarkPickerOpen}
-              onOpenChange={setBenchmarkPickerOpen}
-            >
-              <AdaptiveDialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="h-9 min-w-[160px] justify-between"
-                >
-                  <span className="truncate">
-                    {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??
-                      t("selectBenchmark")}
-                  </span>
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </AdaptiveDialogTrigger>
-              <AdaptiveDialogContent mobileClassName="p-0">
-                <AdaptiveDialogHeader className="px-4 pt-4">
-                  <AdaptiveDialogTitle className="text-base font-medium">
-                    {t("selectBenchmark")}
-                  </AdaptiveDialogTitle>
-                </AdaptiveDialogHeader>
-                <div className="p-4 pt-0">
-                  <Command>
-                    <CommandList>
-                      <CommandGroup>
-                        {benchmarks.map((benchmark) => {
-                          const selected = selectedBenchmark === benchmark.value;
-                          return (
-                            <CommandItem
-                              key={benchmark.value}
-                              value={benchmark.value}
-                              disabled={benchmark.disabled}
-                              onSelect={() => {
-                                if (benchmark.disabled) return;
-                                onBenchmarkChange(benchmark.value);
-                                setBenchmarkPickerOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  selected ? "opacity-100" : "opacity-0",
-                                )}
+        {isMobile ? (
+          <AdaptiveDialog
+            open={benchmarkPickerOpen}
+            onOpenChange={setBenchmarkPickerOpen}
+          >
+            <AdaptiveDialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="h-9 min-w-[160px] justify-between"
+              >
+                <span className="truncate">
+                  {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??
+                    t("selectBenchmark")}
+                </span>
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </AdaptiveDialogTrigger>
+            <AdaptiveDialogContent mobileClassName="p-0">
+              <AdaptiveDialogHeader className="px-4 pt-4">
+                <AdaptiveDialogTitle className="text-base font-medium">
+                  {t("selectBenchmark")}
+                </AdaptiveDialogTitle>
+              </AdaptiveDialogHeader>
+              <div className="p-4 pt-0">
+                <Command>
+                  <CommandList>
+                    <CommandGroup>
+                      {benchmarks.map((benchmark) => {
+                        const selected = selectedBenchmark === benchmark.value;
+                        const unavailableHint =
+                          benchmark.disabled && benchmark.disabledReason
+                            ? benchmark.disabledReason
+                            : undefined;
+                        return (
+                          <CommandItem
+                            key={benchmark.value}
+                            value={benchmark.value}
+                            disabled={benchmark.disabled}
+                            title={unavailableHint}
+                            aria-label={
+                              unavailableHint
+                                ? `${benchmark.label} (${unavailableHint})`
+                                : undefined
+                            }
+                            onSelect={() => {
+                              if (benchmark.disabled) return;
+                              onBenchmarkChange(benchmark.value);
+                              setBenchmarkPickerOpen(false);
+                            }}
+                          >
+                            <span className="flex-1 truncate">
+                              {benchmark.label}
+                            </span>
+                            {benchmark.disabled ? (
+                              <X
+                                data-zone-benchmark-unavailable=""
+                                className="h-4 w-4 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
                               />
-                              <span className="flex-1 truncate">
-                                {benchmark.label}
-                                {benchmark.disabled && benchmark.disabledReason
-                                  ? ` (${benchmark.disabledReason})`
-                                  : ""}
-                              </span>
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </div>
-              </AdaptiveDialogContent>
-            </AdaptiveDialog>
-          ) : (
-            <Select
-              value={selectedBenchmark}
-              onValueChange={(value) => onBenchmarkChange(value as BenchmarkType)}
-            >
-              <SelectTrigger size="default" className="h-9 min-w-[180px]">
-                <SelectValue placeholder={t("selectBenchmark")} />
-              </SelectTrigger>
-              <SelectContent>
-                {benchmarks.map((benchmark) => (
+                            ) : selected ? (
+                              <Check
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                          </CommandItem>
+                        );
+                      })}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </div>
+            </AdaptiveDialogContent>
+          </AdaptiveDialog>
+        ) : (
+          <Select
+            value={selectedBenchmark}
+            onValueChange={(value) => onBenchmarkChange(value as BenchmarkType)}
+          >
+            <SelectTrigger size="default" className="h-9 min-w-[180px]">
+              <SelectValue placeholder={t("selectBenchmark")} />
+            </SelectTrigger>
+            <SelectContent>
+              {benchmarks.map((benchmark) => {
+                const unavailableHint =
+                  benchmark.disabled && benchmark.disabledReason
+                    ? benchmark.disabledReason
+                    : undefined;
+                return (
                   <SelectItem
                     key={benchmark.value}
                     value={benchmark.value}
                     disabled={benchmark.disabled}
+                    title={unavailableHint}
+                    aria-description={unavailableHint}
+                    aria-label={
+                      unavailableHint
+                        ? `${benchmark.label} (${unavailableHint})`
+                        : undefined
+                    }
                   >
                     {benchmark.label}
-                    {benchmark.disabled && benchmark.disabledReason
-                      ? ` (${benchmark.disabledReason})`
-                      : ""}
+                    {benchmark.disabled ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center"
+                      >
+                        <X
+                          data-zone-benchmark-unavailable=""
+                          className="h-4 w-4 text-muted-foreground"
+                        />
+                      </span>
+                    ) : null}
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {userZoneBenchmark && userZoneBenchmark !== selectedBenchmark && (
-            <div className="flex shrink-0 items-center gap-2 rounded-control px-2 py-2 text-caption text-warning animate-in fade-in slide-in-from-left-2">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span className="font-medium">
-                {t("currentUsed", {
-                  benchmark: currentBenchmarkLabel || "",
-                })}
-              </span>
-            </div>
-          )}
-        </div>
+                );
+              })}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       {!isCustom && (

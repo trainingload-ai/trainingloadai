@@ -2243,7 +2243,6 @@
       "selectSport": "Select Sport",
       "selectBenchmark": "Select Benchmark",
       "referenceValue": "Reference Value",
-      "currentUsed": "Currently Applied: {benchmark}",
       "columns": {
         "order": "Order",
         "name": "Name",

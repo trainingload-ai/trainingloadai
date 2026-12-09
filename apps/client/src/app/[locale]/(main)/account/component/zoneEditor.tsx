@@ -502,14 +502,6 @@ export function ZoneEditor({
           disabledReason: benchmark.disabledReason,
         }))}
         benchmarkPickerOpen={benchmarkPickerOpen}
-        currentBenchmarkLabel={(() => {
-          const label = benchmarks.find(
-            (b) => b.value === userZoneSetting?.benchmark,
-          )?.label;
-          return label && usesEstimatedLthr
-            ? `${label} · ${profileT("estimatedLabel")}`
-            : label;
-        })()}
         isCustom={isCustom}
         isMobile={isMobile}
         onBenchmarkChange={handleBenchmarkChange}
@@ -522,7 +514,6 @@ export function ZoneEditor({
         setSportPickerOpen={setSportPickerOpen}
         sportType={sportType}
         t={t}
-        userZoneBenchmark={userZoneSetting?.benchmark}
       />
 
       {tabsList ? (
