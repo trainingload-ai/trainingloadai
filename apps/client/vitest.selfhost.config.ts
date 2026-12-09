@@ -202,6 +202,8 @@ export default defineConfig({
       "src/app/[locale]/(main)/account/component/zone-editor-model.test.ts",
       "src/app/[locale]/(main)/account/athlete-memory/AthleteMemorySettings.test.tsx",
       "src/app/[locale]/(main)/_home/home-weekly-summary.test.ts",
+      "src/app/[locale]/(main)/_home/components/home-goals-banner.test.tsx",
+      "src/lib/training-goals-summary.test.ts",
       "src/app/[locale]/(main)/calendar/components/MobileCalendarTimeline.test.tsx",
       "src/app/[locale]/(main)/calendar/components/CalendarStage.boundaries.test.tsx",
       "src/app/[locale]/(main)/calendar/components/MobileCalendarMonthPanel.test.tsx",

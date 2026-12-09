@@ -894,7 +894,12 @@
       "deleteAria": "删除",
       "goSignIn": "去登录",
       "backToCoach": "返回对话",
-      "openAiReview": "AI复盘"
+      "openAiReview": "AI复盘",
+      "filterAria": "筛选会话类型",
+      "filterAll": "全部",
+      "filterWeekly": "周报",
+      "filterMonthly": "月报",
+      "emptyReviews": "暂无复盘记录"
     },
     "reviews": {
       "title": "AI复盘",
@@ -3889,7 +3894,8 @@
     "calendarSubscriptionReset": "重置订阅链接",
     "calendarSubscriptionResetDone": "订阅链接已重置",
     "aiSubmitted": "生成请求已提交",
-    "aiSubmitFailed": "生成请求提交失败"
+    "aiSubmitFailed": "生成请求提交失败",
+    "templates": "模板库"
   },
   "CalendarSettings": {
     "title": "日历设置",
@@ -5461,6 +5467,25 @@
       "manual": "手动关联",
       "manualLabel": "手动关联：{activity}",
       "workout": "训练课程"
+    },
+    "goalsBanner": {
+      "title": "训练目标与偏好",
+      "countdownDays": "{days} 天后",
+      "raceToday": "今日比赛",
+      "emptyPrompt": "还没有记录目标赛事或训练目标",
+      "tellCoachCta": "告诉教练你的目标",
+      "fillInCta": "去填写",
+      "coachPrefill": "我想告诉你我接下来的训练目标、目标赛事和每周可训练时间，帮我记录下来。",
+      "manageCompetitions": "管理赛事",
+      "editPreferences": "编辑偏好",
+      "expand": "展开目标",
+      "collapse": "收起目标",
+      "importance": {
+        "CRITICAL": "A 级赛",
+        "HIGH": "B 级赛",
+        "MEDIUM": "C 级赛",
+        "LOW": "备赛"
+      }
     }
   },
   "PlanActivationDialog": {

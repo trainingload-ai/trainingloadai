@@ -936,7 +936,12 @@
       "deleteAria": "Delete",
       "goSignIn": "Sign in",
       "backToCoach": "Back to chat",
-      "openAiReview": "AI review"
+      "openAiReview": "AI review",
+      "filterAria": "Filter history",
+      "filterAll": "All",
+      "filterWeekly": "Weekly",
+      "filterMonthly": "Monthly",
+      "emptyReviews": "No reviews yet"
     },
     "reviews": {
       "title": "AI Reviews",
@@ -3908,7 +3913,8 @@
     "calendarSubscriptionReset": "Reset subscription link",
     "calendarSubscriptionResetDone": "Subscription link reset",
     "aiSubmitted": "Generation request submitted",
-    "aiSubmitFailed": "Failed to submit generation request"
+    "aiSubmitFailed": "Failed to submit generation request",
+    "templates": "Templates"
   },
   "CalendarSettings": {
     "title": "Calendar settings",
@@ -5480,6 +5486,25 @@
       "manual": "Associate manually",
       "manualLabel": "Associate {activity} manually",
       "workout": "Workout"
+    },
+    "goalsBanner": {
+      "title": "Goals & preferences",
+      "countdownDays": "in {days}d",
+      "raceToday": "Race day",
+      "emptyPrompt": "No race or training goals recorded yet",
+      "tellCoachCta": "Tell coach your goals",
+      "fillInCta": "Edit",
+      "coachPrefill": "I want to share my upcoming training goals, target races, and weekly schedule preferences so you can remember them.",
+      "manageCompetitions": "Races",
+      "editPreferences": "Preferences",
+      "expand": "Expand goals",
+      "collapse": "Collapse goals",
+      "importance": {
+        "CRITICAL": "A race",
+        "HIGH": "B race",
+        "MEDIUM": "C race",
+        "LOW": "Tune-up"
+      }
     }
   },
   "PlanActivationDialog": {

@@ -820,7 +820,12 @@
       "openAiReview": "KI-Rezension",
       "last7Days": "Letzte 7 Tage",
       "last30Days": "Letzte 30 Tage",
-      "mobileSubtitle": "Nach rechts wischen zum Öffnen"
+      "mobileSubtitle": "Nach rechts wischen zum Öffnen",
+      "filterAria": "Verlauf filtern",
+      "filterAll": "Alle",
+      "filterWeekly": "Wöchentlich",
+      "filterMonthly": "Monatlich",
+      "emptyReviews": "Noch keine Rückblicke"
     },
     "reviews": {
       "title": "KI-Bewertungen",
@@ -3563,7 +3568,8 @@
     "calendarSubscriptionReset": "Abonnement-Link zurücksetzen",
     "calendarSubscriptionResetDone": "Abonnement-Link zurückgesetzt",
     "aiSubmitted": "Generierungsanfrage gesendet",
-    "aiSubmitFailed": "Generierungsanforderung konnte nicht gesendet werden"
+    "aiSubmitFailed": "Generierungsanforderung konnte nicht gesendet werden",
+    "templates": "Vorlagen"
   },
   "CalendarSettings": {
     "title": "Kalendereinstellungen",
@@ -5059,6 +5065,25 @@
       "manual": "Manuell zuordnen",
       "manualLabel": "{activity} manuell zuordnen",
       "workout": "Training"
+    },
+    "goalsBanner": {
+      "title": "Ziele & Präferenzen",
+      "countdownDays": "in {days} T.",
+      "raceToday": "Wettkampftag",
+      "emptyPrompt": "Noch keine Wettkampf- oder Trainingsziele hinterlegt",
+      "tellCoachCta": "Ziele dem Coach nennen",
+      "fillInCta": "Bearbeiten",
+      "coachPrefill": "Ich möchte dir meine nächsten Trainingsziele, Zielwettkämpfe und meine Wochenverfügbarkeit nennen.",
+      "manageCompetitions": "Wettkämpfe",
+      "editPreferences": "Präferenzen",
+      "expand": "Ziele aufklappen",
+      "collapse": "Ziele einklappen",
+      "importance": {
+        "CRITICAL": "A-Rennen",
+        "HIGH": "B-Rennen",
+        "MEDIUM": "C-Rennen",
+        "LOW": "Aufbau"
+      }
     }
   },
   "PlanActivationDialog": {

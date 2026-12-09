@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Pin, PinOff, Pencil, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent } from "@/components/ui/item";
 import {
@@ -55,6 +56,7 @@ function HistoryRowIconButton({
 
 export function CoachHistoryFullPageSessionRow({
   active,
+  badgeLabel,
   deleteAriaLabel,
   deletePending,
   editAriaLabel,
@@ -70,6 +72,7 @@ export function CoachHistoryFullPageSessionRow({
   unpinAriaLabel,
 }: {
   active: boolean;
+  badgeLabel?: string;
   deleteAriaLabel: string;
   deletePending: boolean;
   editAriaLabel: string;
@@ -142,8 +145,15 @@ export function CoachHistoryFullPageSessionRow({
           className="min-h-0 min-w-0 flex-1 items-start bg-transparent px-0 py-0 hover:bg-transparent"
         >
           <ItemContent className="min-h-0 min-w-0 gap-1">
-            <div className="truncate text-body font-medium leading-snug text-foreground">
-              {title}
+            <div className="flex min-w-0 items-center gap-2">
+              {badgeLabel ? (
+                <Badge variant="outline" className="shrink-0 text-muted-foreground">
+                  {badgeLabel}
+                </Badge>
+              ) : null}
+              <div className="min-w-0 truncate text-body font-medium leading-snug text-foreground">
+                {title}
+              </div>
             </div>
             <div className="line-clamp-2 text-caption leading-snug text-muted-foreground">
               {replyPreview}

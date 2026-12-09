@@ -820,7 +820,12 @@
       "openAiReview": "Revisão de IA",
       "last7Days": "Últimos 7 dias",
       "last30Days": "Últimos 30 dias",
-      "mobileSubtitle": "Deslize para a direita para abrir"
+      "mobileSubtitle": "Deslize para a direita para abrir",
+      "filterAria": "Filtrar histórico",
+      "filterAll": "Todos",
+      "filterWeekly": "Semanal",
+      "filterMonthly": "Mensal",
+      "emptyReviews": "Sem revisões ainda"
     },
     "reviews": {
       "title": "Avaliações de IA",
@@ -3563,7 +3568,8 @@
     "calendarSubscriptionReset": "Redefinir link de assinatura",
     "calendarSubscriptionResetDone": "Redefinição do link de assinatura",
     "aiSubmitted": "Solicitação de geração enviada",
-    "aiSubmitFailed": "Falha ao enviar solicitação de geração"
+    "aiSubmitFailed": "Falha ao enviar solicitação de geração",
+    "templates": "Modelos"
   },
   "CalendarSettings": {
     "title": "Configurações do calendário",
@@ -5059,6 +5065,25 @@
       "manual": "Associar manualmente",
       "manualLabel": "Associar {activity} manualmente",
       "workout": "Treino"
+    },
+    "goalsBanner": {
+      "title": "Metas e preferências",
+      "countdownDays": "em {days} d",
+      "raceToday": "Dia da prova",
+      "emptyPrompt": "Nenhuma meta ou prova registrada ainda",
+      "tellCoachCta": "Conte suas metas ao coach",
+      "fillInCta": "Editar",
+      "coachPrefill": "Quero compartilhar minhas próximas metas de treino, provas-alvo e disponibilidade semanal.",
+      "manageCompetitions": "Provas",
+      "editPreferences": "Preferências",
+      "expand": "Expandir metas",
+      "collapse": "Recolher metas",
+      "importance": {
+        "CRITICAL": "Prova A",
+        "HIGH": "Prova B",
+        "MEDIUM": "Prova C",
+        "LOW": "Prep"
+      }
     }
   },
   "PlanActivationDialog": {

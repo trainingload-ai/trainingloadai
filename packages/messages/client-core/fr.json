@@ -820,7 +820,12 @@
       "openAiReview": "Examen de l'IA",
       "last7Days": "7 derniers jours",
       "last30Days": "30 derniers jours",
-      "mobileSubtitle": "Balayez vers la droite pour ouvrir"
+      "mobileSubtitle": "Balayez vers la droite pour ouvrir",
+      "filterAria": "Filtrer l’historique",
+      "filterAll": "Tous",
+      "filterWeekly": "Hebdo",
+      "filterMonthly": "Mensuel",
+      "emptyReviews": "Aucun bilan pour le moment"
     },
     "reviews": {
       "title": "Avis sur l'IA",
@@ -3563,7 +3568,8 @@
     "calendarSubscriptionReset": "Réinitialiser le lien d'abonnement",
     "calendarSubscriptionResetDone": "Réinitialisation du lien d'abonnement",
     "aiSubmitted": "Demande de génération soumise",
-    "aiSubmitFailed": "Échec de la soumission de la demande de génération"
+    "aiSubmitFailed": "Échec de la soumission de la demande de génération",
+    "templates": "Modèles"
   },
   "CalendarSettings": {
     "title": "Paramètres du calendrier",
@@ -5059,6 +5065,25 @@
       "manual": "Associer manuellement",
       "manualLabel": "Associer {activity} manuellement",
       "workout": "Séance"
+    },
+    "goalsBanner": {
+      "title": "Objectifs & préférences",
+      "countdownDays": "dans {days} j",
+      "raceToday": "Jour de course",
+      "emptyPrompt": "Aucun objectif de course ou d’entraînement enregistré",
+      "tellCoachCta": "Partager mes objectifs au coach",
+      "fillInCta": "Modifier",
+      "coachPrefill": "Je souhaite partager mes prochains objectifs, courses cibles et disponibilités hebdomadaires.",
+      "manageCompetitions": "Courses",
+      "editPreferences": "Préférences",
+      "expand": "Afficher les objectifs",
+      "collapse": "Réduire les objectifs",
+      "importance": {
+        "CRITICAL": "Course A",
+        "HIGH": "Course B",
+        "MEDIUM": "Course C",
+        "LOW": "Prépa"
+      }
     }
   },
   "PlanActivationDialog": {

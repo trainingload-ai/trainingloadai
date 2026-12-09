@@ -2,13 +2,14 @@
 
 import React from "react";
 import dayjs from "dayjs";
-import { CalendarRange } from "lucide-react";
+import { CalendarRange, Layers3 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
+import { Button } from "@/components/ui/button";
 import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
 import { MobileSidePage } from "@/components/mobile-app/components/MobileSidePage";
 import { MobileSidePageTrigger } from "@/components/mobile-app/components/MobileSidePageTrigger";
@@ -118,6 +119,14 @@ const CompetitionEventDialog = dynamic(
   { ssr: false },
 );
 
+const PlanTemplateLibraryDialog = dynamic(
+  () =>
+    import("@/components/plan/plan-template-library-dialog").then(
+      (module) => module.PlanTemplateLibraryDialog,
+    ),
+  { ssr: false },
+);
+
 const MOBILE_AGENDA_EXTENSION_MONTHS = 3;
 
 export default function PMCPage() {
@@ -157,6 +166,7 @@ export default function PMCPage() {
     React.useState<PlanWorkout | null>(null);
   const [selectedCompetitionEvent, setSelectedCompetitionEvent] =
     React.useState<CompetitionEvent | null>(null);
+  const [templatesOpen, setTemplatesOpen] = React.useState(false);
   const [monthOpen, setMonthOpen] = React.useState(false);
   const [daySheetOpen, setDaySheetOpen] = React.useState(false);
   const [selectedActivity, setSelectedActivity] =
@@ -519,6 +529,18 @@ export default function PMCPage() {
                   ),
                 );
               },
+              trailingAction: (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 gap-1 rounded-control px-2 text-caption font-medium text-muted-foreground hover:text-foreground"
+                  onClick={() => setTemplatesOpen(true)}
+                >
+                  <Layers3 className="size-3.5" aria-hidden="true" />
+                  <span>{tHeader("templates")}</span>
+                </Button>
+              ),
             }}
             grid={{
               currentMonth,
@@ -660,6 +682,10 @@ export default function PMCPage() {
         />
       ) : null}
       <CalendarEditingDialogs editing={editing} planId={activePlanId} />
+      <PlanTemplateLibraryDialog
+        open={templatesOpen}
+        onOpenChange={setTemplatesOpen}
+      />
       {adjustmentDate && activePlanId ? (
         <CalendarAdjustmentDialog
           planId={activePlanId}

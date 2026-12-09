@@ -820,7 +820,12 @@
       "deleteAria": "刪除",
       "goSignIn": "登入",
       "backToCoach": "返回對話",
-      "openAiReview": "AI復盤"
+      "openAiReview": "AI復盤",
+      "filterAria": "篩選會話類型",
+      "filterAll": "全部",
+      "filterWeekly": "週報",
+      "filterMonthly": "月報",
+      "emptyReviews": "暫無復盤記錄"
     },
     "reviews": {
       "title": "AI復盤",
@@ -3655,7 +3660,8 @@
     "calendarSubscriptionReset": "重置訂閱連結",
     "calendarSubscriptionResetDone": "訂閱連結已重置",
     "aiSubmitted": "生成請求已提交",
-    "aiSubmitFailed": "生成請求提交失敗"
+    "aiSubmitFailed": "生成請求提交失敗",
+    "templates": "模板庫"
   },
   "CalendarSettings": {
     "title": "日曆設定",
@@ -5152,6 +5158,25 @@
       "manual": "手動關聯",
       "manualLabel": "手動關聯：{activity}",
       "workout": "訓練課程"
+    },
+    "goalsBanner": {
+      "title": "訓練目標與偏好",
+      "countdownDays": "{days} 天後",
+      "raceToday": "今日比賽",
+      "emptyPrompt": "還沒有記錄目標賽事或訓練目標",
+      "tellCoachCta": "告訴教練你的目標",
+      "fillInCta": "去填寫",
+      "coachPrefill": "我想告訴你我接下來的訓練目標、目標賽事和每週可訓練時間，幫我記錄下來。",
+      "manageCompetitions": "管理賽事",
+      "editPreferences": "編輯偏好",
+      "expand": "展開目標",
+      "collapse": "收起目標",
+      "importance": {
+        "CRITICAL": "A 級賽",
+        "HIGH": "B 級賽",
+        "MEDIUM": "C 級賽",
+        "LOW": "備賽"
+      }
     }
   },
   "V2PlanPage": {

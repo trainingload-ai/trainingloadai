@@ -820,7 +820,12 @@
       "openAiReview": "AIレビュー",
       "last7Days": "過去 7 日",
       "last30Days": "過去 30 日",
-      "mobileSubtitle": "右へスワイプして開く"
+      "mobileSubtitle": "右へスワイプして開く",
+      "filterAria": "履歴を絞り込む",
+      "filterAll": "すべて",
+      "filterWeekly": "週報",
+      "filterMonthly": "月報",
+      "emptyReviews": "振り返りはまだありません"
     },
     "reviews": {
       "title": "AIレビュー",
@@ -3562,7 +3567,8 @@
     "calendarSubscriptionReset": "購読リンクをリセット",
     "calendarSubscriptionResetDone": "購読リンクをリセットしました",
     "aiSubmitted": "Generation request submitted",
-    "aiSubmitFailed": "Failed to submit generation request"
+    "aiSubmitFailed": "Failed to submit generation request",
+    "templates": "テンプレート"
   },
   "CalendarSettings": {
     "title": "カレンダー設定",
@@ -5058,6 +5064,25 @@
       "manual": "手動で関連付け",
       "manualLabel": "{activity}を手動で関連付け",
       "workout": "トレーニング"
+    },
+    "goalsBanner": {
+      "title": "目標と設定",
+      "countdownDays": "あと{days}日",
+      "raceToday": "レース当日",
+      "emptyPrompt": "目標レースやトレーニング目標はまだありません",
+      "tellCoachCta": "コーチに目標を伝える",
+      "fillInCta": "入力する",
+      "coachPrefill": "今後のトレーニング目標、目標レース、練習可能な曜日を伝えたいので記録してください。",
+      "manageCompetitions": "レース管理",
+      "editPreferences": "設定を編集",
+      "expand": "目標を展開",
+      "collapse": "目標を閉じる",
+      "importance": {
+        "CRITICAL": "Aレース",
+        "HIGH": "Bレース",
+        "MEDIUM": "Cレース",
+        "LOW": "調整"
+      }
     }
   },
   "V2PlanPage": {

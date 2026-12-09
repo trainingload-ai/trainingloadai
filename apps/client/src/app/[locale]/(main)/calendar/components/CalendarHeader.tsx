@@ -24,6 +24,7 @@ interface CalendarHeaderProps {
   currentMonthDate: Date;
   onMonthChange: (month: Date) => void;
   variant?: "default" | "toolbar";
+  trailingAction?: React.ReactNode;
 }
 
 const CalendarHeader: React.FC<CalendarHeaderProps> = ({
@@ -37,6 +38,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
   currentMonthDate,
   onMonthChange,
   variant = "default",
+  trailingAction,
 }) => {
   const t = useTranslations("CalendarHeader");
 
@@ -94,6 +96,13 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
             <ChevronRight className="size-3.5" />
           </Button>
         </div>
+
+        {trailingAction ? (
+          <>
+            <span aria-hidden="true" className="h-3.5 w-px bg-track" />
+            {trailingAction}
+          </>
+        ) : null}
       </div>
     );
   }

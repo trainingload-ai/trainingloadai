@@ -820,7 +820,12 @@
       "openAiReview": "revisión de IA",
       "last7Days": "Últimos 7 días",
       "last30Days": "Últimos 30 días",
-      "mobileSubtitle": "Desliza a la derecha para abrir"
+      "mobileSubtitle": "Desliza a la derecha para abrir",
+      "filterAria": "Filtrar historial",
+      "filterAll": "Todo",
+      "filterWeekly": "Semanal",
+      "filterMonthly": "Mensual",
+      "emptyReviews": "Aún no hay resúmenes"
     },
     "reviews": {
       "title": "Reseñas de IA",
@@ -3563,7 +3568,8 @@
     "calendarSubscriptionReset": "Restablecer enlace de suscripción",
     "calendarSubscriptionResetDone": "Restablecer enlace de suscripción",
     "aiSubmitted": "Solicitud de generación enviada",
-    "aiSubmitFailed": "No se pudo enviar la solicitud de generación"
+    "aiSubmitFailed": "No se pudo enviar la solicitud de generación",
+    "templates": "Plantillas"
   },
   "CalendarSettings": {
     "title": "Configuración del calendario",
@@ -5059,6 +5065,25 @@
       "manual": "Asociar manualmente",
       "manualLabel": "Asociar {activity} manualmente",
       "workout": "Entrenamiento"
+    },
+    "goalsBanner": {
+      "title": "Objetivos y preferencias",
+      "countdownDays": "en {days} d",
+      "raceToday": "Día de carrera",
+      "emptyPrompt": "Aún no hay objetivos o carreras registrados",
+      "tellCoachCta": "Cuéntale tus objetivos al coach",
+      "fillInCta": "Editar",
+      "coachPrefill": "Quiero compartir mis próximos objetivos de entrenamiento, carreras y disponibilidad semanal.",
+      "manageCompetitions": "Carreras",
+      "editPreferences": "Preferencias",
+      "expand": "Mostrar objetivos",
+      "collapse": "Ocultar objetivos",
+      "importance": {
+        "CRITICAL": "Carrera A",
+        "HIGH": "Carrera B",
+        "MEDIUM": "Carrera C",
+        "LOW": "Prep"
+      }
     }
   },
   "PlanActivationDialog": {

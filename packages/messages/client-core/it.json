@@ -820,7 +820,12 @@
       "openAiReview": "Revisione dell'intelligenza artificiale",
       "last7Days": "Ultimi 7 giorni",
       "last30Days": "Ultimi 30 giorni",
-      "mobileSubtitle": "Scorri a destra per aprire"
+      "mobileSubtitle": "Scorri a destra per aprire",
+      "filterAria": "Filtra cronologia",
+      "filterAll": "Tutti",
+      "filterWeekly": "Settimanale",
+      "filterMonthly": "Mensile",
+      "emptyReviews": "Nessun riepilogo"
     },
     "reviews": {
       "title": "Recensioni sull'intelligenza artificiale",
@@ -3563,7 +3568,8 @@
     "calendarSubscriptionReset": "Reimposta il collegamento di abbonamento",
     "calendarSubscriptionResetDone": "Reimpostazione del collegamento di abbonamento",
     "aiSubmitted": "Richiesta di generazione inviata",
-    "aiSubmitFailed": "Impossibile inviare la richiesta di generazione"
+    "aiSubmitFailed": "Impossibile inviare la richiesta di generazione",
+    "templates": "Modelli"
   },
   "CalendarSettings": {
     "title": "Impostazioni del calendario",
@@ -5059,6 +5065,25 @@
       "manual": "Associa manualmente",
       "manualLabel": "Associa {activity} manualmente",
       "workout": "Allenamento"
+    },
+    "goalsBanner": {
+      "title": "Obiettivi e preferenze",
+      "countdownDays": "tra {days} g",
+      "raceToday": "Giorno di gara",
+      "emptyPrompt": "Nessun obiettivo o gara registrato",
+      "tellCoachCta": "Condividi gli obiettivi col coach",
+      "fillInCta": "Modifica",
+      "coachPrefill": "Voglio condividere i miei prossimi obiettivi di allenamento, gare e disponibilità settimanale.",
+      "manageCompetitions": "Gare",
+      "editPreferences": "Preferenze",
+      "expand": "Espandi obiettivi",
+      "collapse": "Comprimi obiettivi",
+      "importance": {
+        "CRITICAL": "Gara A",
+        "HIGH": "Gara B",
+        "MEDIUM": "Gara C",
+        "LOW": "Prep"
+      }
     }
   },
   "PlanActivationDialog": {

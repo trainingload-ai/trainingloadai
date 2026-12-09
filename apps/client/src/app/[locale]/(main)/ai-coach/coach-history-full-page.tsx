@@ -85,6 +85,7 @@ export function CoachHistoryFullPage({
   }, [embedded, t]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [filter, setFilter] = useState<"all" | "weekly" | "monthly">("all");
   const [editSession, setEditSession] = useState<CoachSessionListItem | null>(
     null,
   );
@@ -97,9 +98,17 @@ export function CoachHistoryFullPage({
   }, [editSession]);
 
   const infinite = useInfiniteQuery({
-    queryKey: AI_COACH_SESSIONS_HISTORY_QUERY_KEY,
+    queryKey:
+      filter === "all"
+        ? AI_COACH_SESSIONS_HISTORY_QUERY_KEY
+        : [...AI_COACH_SESSIONS_HISTORY_QUERY_KEY, "review", filter],
     queryFn: async ({ pageParam }: { pageParam: number }) => {
-      const page = await fetchCoachSessionsPage(pageParam, PAGE_TAKE);
+      const page = await fetchCoachSessionsPage(
+        pageParam,
+        PAGE_TAKE,
+        filter === "all" ? undefined : "review",
+        filter === "all" ? undefined : filter,
+      );
       return page ?? { items: [], nextOffset: null };
     },
     initialPageParam: 0,
@@ -239,6 +248,39 @@ export function CoachHistoryFullPage({
         </header>
       )}
 
+      <div className="shrink-0 bg-background">
+        <div className={cn(historyColumnClass, "pb-1 pt-2")}>
+          <div
+            role="group"
+            aria-label={t("filterAria")}
+            className="inline-flex items-center gap-1 rounded-control bg-muted p-1 text-caption"
+          >
+            {(
+              [
+                { id: "all", label: t("filterAll") },
+                { id: "weekly", label: t("filterWeekly") },
+                { id: "monthly", label: t("filterMonthly") },
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={filter === option.id}
+                onClick={() => setFilter(option.id)}
+                className={cn(
+                  "rounded-control px-3 py-1 text-caption font-medium transition-colors",
+                  filter === option.id
+                    ? "bg-card text-foreground shadow-card"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
       <div
         ref={scrollRef}
         className={cn(
@@ -253,7 +295,7 @@ export function CoachHistoryFullPage({
             </div>
           ) : sessions.length === 0 ? (
             <p className="py-20 text-center text-sm text-muted-foreground">
-              {t("empty")}
+              {filter === "all" ? t("empty") : t("emptyReviews")}
             </p>
           ) : (
             <div
@@ -280,6 +322,13 @@ export function CoachHistoryFullPage({
                   >
                     <CoachHistoryFullPageSessionRow
                       active={isRowActive}
+                      badgeLabel={
+                        s.reviewScope === "weekly"
+                          ? t("filterWeekly")
+                          : s.reviewScope === "monthly"
+                            ? t("filterMonthly")
+                            : undefined
+                      }
                       deleteAriaLabel={t("deleteAria")}
                       deletePending={deleteMutation.isPending}
                       editAriaLabel={t("editTitleAria")}
