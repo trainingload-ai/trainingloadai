@@ -221,23 +221,28 @@ describe("PlanTemplateLibraryDialog", () => {
     expect(configBar).toHaveClass("grid-cols-1", "tablet:grid-cols-3", "gap-3");
 
     const startDateInput = screen.getByLabelText("开始日期");
-    expect(startDateInput).toHaveClass("h-9", "bg-card");
-
     const weekdaysTrigger = document.querySelector(
       "[data-template-weekdays-trigger]",
     ) as HTMLElement;
-    expect(weekdaysTrigger).toHaveClass("h-9", "bg-card");
+    const durationTrigger = document.querySelector(
+      "[data-template-duration-trigger]",
+    ) as HTMLElement;
+
+    for (const control of [startDateInput, weekdaysTrigger, durationTrigger]) {
+      expect(control).toHaveClass(
+        "h-9",
+        "rounded-control",
+        "bg-card",
+        "hover:bg-muted/60",
+      );
+      expect(control).not.toHaveClass("bg-input-surface");
+    }
     expect(weekdaysTrigger).toHaveTextContent("周二、周四、周日");
     const countBadge = document.querySelector(
       "[data-template-weekdays-count]",
     ) as HTMLElement;
     expect(countBadge).toHaveTextContent("3/3");
     expect(countBadge).toHaveClass("text-muted-foreground");
-
-    const durationTrigger = document.querySelector(
-      "[data-template-duration-trigger]",
-    ) as HTMLElement;
-    expect(durationTrigger).toHaveClass("h-9", "bg-card");
     expect(durationTrigger).toHaveTextContent("8 周");
 
     // Open weekdays multi-select popover -> toggling checkbox updates count without closing popover

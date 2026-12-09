@@ -181,6 +181,7 @@ export default defineConfig({
       "src/components/third-party/third-party-connection-dialog-ui.test.tsx",
       "src/components/third-party/intervals-icu-connection-dialog.test.tsx",
       "src/components/ui/date-range-picker.test.tsx",
+      "src/components/ui/dialog-chrome.test.ts",
       "src/lib/ai-operation-errors.test.ts",
       "src/lib/api.test.ts",
       "src/lib/api-error-notifier.test.ts",

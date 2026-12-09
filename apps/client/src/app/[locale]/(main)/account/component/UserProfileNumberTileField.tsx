@@ -77,6 +77,7 @@ export function UserProfileNumberTileField({
             <Input
               aria-invalid={!valid}
               autoFocus
+              className="bg-card"
               inputMode="decimal"
               max={max}
               min={min}

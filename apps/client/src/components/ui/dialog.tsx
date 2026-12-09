@@ -71,7 +71,8 @@ function DialogContent({
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 grid max-h-[96dvh] w-full max-w-none translate-x-0 translate-y-0 gap-4 overflow-y-auto overscroll-contain rounded-t-popover bg-popover p-4 text-popover-foreground shadow-popover duration-300",
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-          "pc:left-[50%] pc:top-[50%] pc:bottom-auto pc:max-h-[85vh] pc:max-w-lg pc:translate-x-[-50%] pc:translate-y-[-50%] pc:rounded-popover pc:p-5 pc:duration-200 pc:data-[state=closed]:zoom-out-95 pc:data-[state=open]:zoom-in-95",
+          "pc:left-[50%] pc:top-[50%] pc:bottom-auto pc:max-h-[85vh] pc:max-w-lg pc:translate-x-[-50%] pc:translate-y-[-50%] pc:rounded-popover pc:duration-200 pc:data-[state=closed]:zoom-out-95 pc:data-[state=open]:zoom-in-95",
+          desktopLayout === "workspace" ? "pc:gap-0 pc:p-0" : "pc:p-4",
           chrome.content,
           className,
         )}

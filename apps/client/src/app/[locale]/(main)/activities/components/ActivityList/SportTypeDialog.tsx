@@ -125,7 +125,7 @@ export function SportTypeDialog({
                 value={definitionFor(activity)?.code}
                 onValueChange={(value) => updateActivitySportType(index, value)}
               >
-                <SelectTrigger size="sm" className="w-32">
+                <SelectTrigger size="sm" className="w-32 bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

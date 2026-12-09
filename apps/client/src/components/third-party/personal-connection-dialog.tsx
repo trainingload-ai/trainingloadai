@@ -259,7 +259,7 @@ export function PersonalConnectionDialog({
                 <SelectTrigger
                   id={`${provider}-region`}
                   aria-label={t("region")}
-                  className="w-full bg-background shadow-none dark:bg-black/20"
+                  className="w-full"
                 >
                   <SelectValue />
                 </SelectTrigger>

@@ -223,7 +223,7 @@ export function ActivitySelectorModal({
                   handleTempFilterChange("sportType", val === "all" ? "" : val)
                 }
               >
-                <SelectTrigger size="default" className="bg-background">
+                <SelectTrigger size="default">
                   <SelectValue
                     placeholder={t("activitySelector.filters.sportType")}
                   />

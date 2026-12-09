@@ -30,7 +30,7 @@ const ResponsiveModalOverlay = (props: DialogPrimitive.DialogOverlayProps) => {
 
 const ResponsiveModalVariants = cva(
   cn(
-    "fixed z-50 gap-4 overflow-y-auto overscroll-contain bg-popover p-4 text-popover-foreground shadow-popover transition ease-in-out pc:p-5",
+    "fixed z-50 gap-4 overflow-y-auto overscroll-contain bg-popover p-4 text-popover-foreground shadow-popover transition ease-in-out",
     "data-[state=open]:animate-in data-[state=closed]:animate-out",
     "data-[state=closed]:duration-300 data-[state=open]:duration-500",
     "pc:left-[50%] pc:top-[50%] pc:w-full pc:max-w-lg pc:translate-x-[-50%] pc:translate-y-[-50%]",
@@ -73,7 +73,12 @@ const ResponsiveModalContent = ({
       <DialogPrimitive.Content
         {...props}
         data-desktop-layout={desktopLayout}
-        className={cn(ResponsiveModalVariants({ side }), chrome.content, className)}
+        className={cn(
+          ResponsiveModalVariants({ side }),
+          desktopLayout === "workspace" ? "pc:gap-0 pc:p-0" : "pc:p-4",
+          chrome.content,
+          className,
+        )}
       >
         {children}
         <ResponsiveModalClose className={cn(chrome.close, "absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-muted opacity-100 ring-offset-background transition-opacity hover:bg-muted/80 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none pc:right-4 pc:top-4 pc:size-auto pc:rounded-sm pc:bg-transparent pc:opacity-70 pc:hover:opacity-100 pc:data-[state=open]:bg-secondary")}>
