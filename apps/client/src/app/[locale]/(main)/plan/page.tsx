@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  getWorkoutPrimaryActualLoad,
+  isLinkedCompletedWorkout,
+} from "@/lib/linked-workout-metrics";
 import { SectionHeader, sectionHeaderClassName, sectionActionClassName, sectionStackClassName } from "@/components/ui/section-header";
 
 import {
@@ -135,11 +139,9 @@ type DerivedWorkout = Omit<PlanWorkout, "planId"> & {
   isOverdue: boolean;
 };
 
-/** PRIMARY 关联活动上的实际负荷（与复盘 / PMC 同源口径） */
+/** PRIMARY linked-activity actual load via shared unified calculation */
 function primaryActualLoadFromWorkout(workout: PlanWorkout): number {
-  const primary = workout.links?.find((l) => l.role === "PRIMARY");
-  const v = primary?.actualLoad;
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
+  return getWorkoutPrimaryActualLoad(workout);
 }
 
 type WeekSummary = {
@@ -431,9 +433,10 @@ function buildCurrentWeekDays(args: {
       ? getWeekdayLabelFromDate(t, displayDate)
       : getWeekdayLabel(t, dayIndex);
 
-    const actualLoadSum = workouts
-      .filter((item) => item.status === "DONE")
-      .reduce((sum, item) => sum + primaryActualLoadFromWorkout(item), 0);
+    const actualLoadSum = workouts.reduce(
+      (sum, item) => sum + primaryActualLoadFromWorkout(item),
+      0,
+    );
 
     const estimatedLoadSum = workouts.reduce((sum, item) => {
       const v = item.estimatedLoad;
@@ -447,7 +450,7 @@ function buildCurrentWeekDays(args: {
       dayLabel,
       dateLabel,
       workoutCount: workouts.length,
-      completedCount: workouts.filter((item) => item.status === "DONE").length,
+      completedCount: workouts.filter((item) => isLinkedCompletedWorkout(item)).length,
       actualLoadSum,
       estimatedLoadSum,
       isToday: workouts.some((item) => item.isToday),
