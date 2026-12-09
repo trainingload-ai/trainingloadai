@@ -214,4 +214,24 @@ describe("CalendarStage day cell left-click and right-click context menu", () =>
 
     expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
   });
+
+  it("vertically centers weekday and weekly summary header labels inside the 24px row in week and month views", () => {
+    for (const displayMode of ["week", "month"] as const) {
+      const { container, unmount } = renderCalendar({ displayMode });
+      const header = container.querySelector("[data-calendar-weekday-header]");
+      expect(header).toHaveClass("h-6", "py-0");
+      expect(header).not.toHaveClass("py-1");
+
+      const summaryLabel = screen.getByText(
+        "dashboard.overview.groups.weeklySummary",
+      );
+      expect(summaryLabel).toHaveClass(
+        "h-full",
+        "items-center",
+        "justify-center",
+        "leading-none",
+      );
+      unmount();
+    }
+  });
 });

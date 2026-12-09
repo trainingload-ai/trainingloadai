@@ -1119,7 +1119,7 @@ export function CalendarStage({
       <div
         data-calendar-weekday-header=""
         className={cn(
-          "mb-1 h-6 shrink-0 items-center px-1 py-1",
+          "mb-1 h-6 shrink-0 items-center px-1 py-0",
           showWeekSummary
             ? "grid grid-cols-7 gap-1 md:grid-cols-[minmax(0,1fr)_104px] md:gap-2 @min-[900px]/calendar-stage:grid-cols-[minmax(0,1fr)_148px]"
             : "grid grid-cols-7 gap-1 md:gap-2",
@@ -1127,17 +1127,17 @@ export function CalendarStage({
       >
         {showWeekSummary ? (
           <>
-            <div className="col-span-7 grid grid-cols-7 gap-1 md:col-span-1 md:gap-2">
+            <div className="col-span-7 grid h-full grid-cols-7 items-center gap-1 md:col-span-1 md:gap-2">
               {weekdayLabels.map((label) => (
                 <div
                   key={label}
-                  className="text-center text-caption font-medium leading-4 uppercase tracking-[0.14em] text-muted-foreground"
+                  className="flex h-full items-center justify-center text-center text-caption font-medium leading-none uppercase tracking-[0.14em] text-muted-foreground"
                 >
                   {label}
                 </div>
               ))}
             </div>
-            <div className="hidden text-center text-caption font-medium leading-4 uppercase tracking-[0.14em] text-muted-foreground md:block">
+            <div className="hidden h-full items-center justify-center text-center text-caption font-medium leading-none uppercase tracking-[0.14em] text-muted-foreground md:flex">
               {u("dashboard.overview.groups.weeklySummary")}
             </div>
           </>
@@ -1145,7 +1145,7 @@ export function CalendarStage({
           weekdayLabels.map((label) => (
             <div
               key={label}
-              className="text-center text-caption font-medium leading-4 uppercase tracking-[0.14em] text-muted-foreground"
+              className="flex h-full items-center justify-center text-center text-caption font-medium leading-none uppercase tracking-[0.14em] text-muted-foreground"
             >
               {label}
             </div>

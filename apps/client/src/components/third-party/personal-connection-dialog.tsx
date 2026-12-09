@@ -276,7 +276,7 @@ export function PersonalConnectionDialog({
               </Select>
               <p className="text-xs text-muted-foreground">{t("regionHint")}</p>
             </div>
-            <div className="space-y-3">
+            <div className="flex flex-col gap-2">
               {(
                 [
                   "automatic",
@@ -287,7 +287,7 @@ export function PersonalConnectionDialog({
               ).map((key) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-4"
+                  className="flex items-center justify-between gap-4 rounded-control bg-surface p-3"
                 >
                   <Label htmlFor={`${provider}-${key}`}>
                     {t(`settings.${key}`)}

@@ -178,6 +178,7 @@ export default defineConfig({
       "src/app/[locale]/onboarding/onboarding-basics-pickers.test.tsx",
       "src/app/[locale]/onboarding/onboarding-ai-consent-actions.test.tsx",
       "src/components/third-party/personal-connection-dialog.test.tsx",
+      "src/components/third-party/third-party-connection-dialog-ui.test.tsx",
       "src/components/third-party/intervals-icu-connection-dialog.test.tsx",
       "src/components/ui/date-range-picker.test.tsx",
       "src/lib/ai-operation-errors.test.ts",

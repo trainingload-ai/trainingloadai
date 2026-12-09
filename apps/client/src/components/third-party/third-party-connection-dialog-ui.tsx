@@ -93,20 +93,20 @@ export function ThirdPartySyncOptions({
   if (!options.length) return null;
   return (
     <div
+      data-third-party-sync-options=""
       className={cn(
-        "max-h-72 space-y-1 overflow-y-auto overscroll-contain rounded-surface bg-surface p-1 [scrollbar-gutter:stable]",
+        "flex max-h-72 flex-col gap-2 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]",
         className,
       )}
     >
-      {options.map((option, index) => (
+      {options.map((option) => (
         <label
           key={option.id}
           className={cn(
-            "flex min-w-0 items-start gap-3 rounded-control px-3 py-3 text-body text-muted-foreground transition-colors hover:bg-muted",
-            index > 0 && "",
+            "flex min-w-0 items-start gap-3 rounded-control bg-surface p-3 text-body text-muted-foreground transition-colors",
             option.disabled
               ? "cursor-not-allowed opacity-55"
-              : "cursor-pointer hover:bg-muted/25",
+              : "cursor-pointer hover:bg-muted dark:hover:bg-card",
           )}
         >
           <Checkbox
