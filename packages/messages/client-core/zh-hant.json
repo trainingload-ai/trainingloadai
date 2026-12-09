@@ -5418,7 +5418,9 @@
         "mobileWeekTabsAria": "切換本週或下週",
         "prefillScheduleGap": "幫我把 {range} 的訓練課排出來",
         "prefillAdjust": "幫我看看本週和下週的課表，想結合近期狀態做一下調整",
-        "unscheduledShort": "未排課"
+        "unscheduledShort": "未排課",
+        "askCoachThisDay": "讓教練安排這天",
+        "prefillSingleDay": "幫我安排 {date} 的訓練"
       },
       "reviews": {
         "title": "週報與月報",

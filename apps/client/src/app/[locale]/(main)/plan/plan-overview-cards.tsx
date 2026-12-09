@@ -23,6 +23,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Link } from "@/i18n/navigation";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import type { LinkedWorkoutWindowMetrics } from "@/lib/linked-workout-metrics";
 import type { VariantProps } from "class-variance-authority";
 import type { PrimaryUpcomingCompetition } from "./plan-overview-model";
@@ -114,12 +115,14 @@ export function PlanWhyTrainCard({
   impactSummary,
   memoryItems,
   markers,
+  todayKey,
   onTellCoachGoals,
 }: {
   primaryCompetition: PrimaryUpcomingCompetition | null;
   impactSummary: string | null;
   memoryItems: string[];
   markers: CalendarDayMarker[];
+  todayKey: string;
   onTellCoachGoals: () => void;
 }) {
   const locale = useLocale();
@@ -276,7 +279,7 @@ export function PlanWhyTrainCard({
                 {t("why.markersTitle")}
               </span>
               <Link
-                href="/calendar"
+                href={buildCalendarDateHref(markers[0]?.date ?? todayKey)}
                 className="rounded-control px-2 py-1 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 {t("why.markersOpenCalendar")}

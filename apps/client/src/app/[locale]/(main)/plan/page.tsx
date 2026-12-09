@@ -330,6 +330,16 @@ export default function V2PlanPage() {
     });
   };
 
+  const handleAskCoachForDay = (dateKey: string) => {
+    coachPanel.openWithPrompt({
+      prompt: t("schedule.prefillSingleDay", {
+        date: formatShortMonthDay(locale, dateKey),
+      }),
+      intent: "plan-schedule-day",
+      openReason: "plan_overview_empty_day",
+    });
+  };
+
   const handleOpenCoachForEmpty = () => {
     coachPanel.openWithPrompt({
       prompt: t("empty.coachPrefill"),
@@ -364,6 +374,7 @@ export default function V2PlanPage() {
               impactSummary={impactSummary}
               memoryItems={memoryItems}
               markers={twoWeekModel.upcomingMarkers}
+              todayKey={todayKey}
               onTellCoachGoals={handleOpenCoachForGoals}
             />
             <PlanWeekExecutionCard
@@ -376,6 +387,7 @@ export default function V2PlanPage() {
             model={twoWeekModel}
             onOpenCoachForPending={() => coachPanel.setOpen(true)}
             onOpenCoachForAdjust={() => coachPanel.setOpen(true)}
+            onAskCoachForDay={handleAskCoachForDay}
             onOpenCoachForScheduleGap={handleOpenCoachForScheduleGap}
           />
 

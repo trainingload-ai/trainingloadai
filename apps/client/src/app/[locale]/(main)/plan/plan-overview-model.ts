@@ -174,6 +174,7 @@ export type TwoWeekWorkoutItem = {
 export type TwoWeekPendingItem = {
   id: string;
   kind: "ADD" | "UPDATE" | "DELETE" | "SKIP";
+  workout: PlanWorkout;
   name: string;
   sportType: PlanWorkout["sportType"];
   durationSeconds: number | null;
@@ -330,6 +331,7 @@ export function buildTwoWeekPlanModel(input: {
         list.push({
           id,
           kind: "ADD",
+          workout: entry.after,
           name: entry.after.name?.trim() || entry.after.notes?.trim() || "",
           sportType: entry.after.sportType,
           durationSeconds: entry.after.summary?.durationSeconds ?? null,
@@ -354,6 +356,7 @@ export function buildTwoWeekPlanModel(input: {
         list.push({
           id,
           kind: "UPDATE",
+          workout: entry.after,
           name: entry.after.name?.trim() || entry.after.notes?.trim() || "",
           sportType: entry.after.sportType,
           durationSeconds: entry.after.summary?.durationSeconds ?? null,
@@ -377,6 +380,7 @@ export function buildTwoWeekPlanModel(input: {
         list.push({
           id,
           kind: entry.kind,
+          workout: entry.before,
           name: entry.before.name?.trim() || entry.before.notes?.trim() || "",
           sportType: entry.before.sportType,
           durationSeconds: entry.before.summary?.durationSeconds ?? null,

@@ -171,6 +171,25 @@ vi.mock("./plan-template-library-dialog", () => ({
     open ? <div role="dialog">Template Library Dialog</div> : null,
 }));
 
+vi.mock("@/hooks/use-mobile", () => ({
+  usePcViewport: () => true,
+}));
+
+vi.mock(
+  "@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector",
+  () => ({
+    CalendarWorkoutInspector: ({
+      workout,
+    }: {
+      workout: { name?: string | null; id: string };
+    }) => (
+      <div data-testid="plan-workout-inspector">
+        Inspector: {workout.name || workout.id}
+      </div>
+    ),
+  }),
+);
+
 vi.mock("@/components/charts/load-comparison-chart", () => ({
   LoadComparisonChart: ({ ariaLabel }: { ariaLabel: string }) => (
     <div role="img" aria-label={ariaLabel} />
@@ -515,11 +534,53 @@ describe("V2PlanPage overview", () => {
     expect(mocks.setSid).toHaveBeenCalledWith("rev-1");
     expect(mocks.setOpen).toHaveBeenCalledWith(true);
 
-    // Day links point to /calendar?date=...
-    const fridayLinks = screen
-      .getAllByRole("link")
-      .filter((el) => el.getAttribute("href") === "/calendar?date=2026-12-11");
-    expect(fridayLinks.length).toBeGreaterThan(0);
+    // Two-week day cells do NOT navigate away to calendar; only "Edit in calendar" links to /calendar?date=today
+    const editInCalendarLink = screen.getByRole("link", {
+      name: "V2PlanPage.overview.schedule.editInCalendar",
+    });
+    expect(editInCalendarLink).toHaveAttribute("href", "/calendar?date=2026-12-11");
+
+    // Today uses Calendar's dot marker rather than full-column green fill
+    const todayCell = document.querySelector('[data-plan-day="2026-12-11"]');
+    expect(todayCell).not.toBeNull();
+    expect(todayCell).not.toHaveClass("bg-brand-soft");
+    expect(
+      todayCell?.querySelector('[data-calendar-marker="today"]'),
+    ).not.toBeNull();
+
+    // Empty days match Calendar blank cells (no "noWorkout" placeholder text)
+    expect(screen.queryByText("V2PlanPage.overview.schedule.noWorkout")).toBeNull();
+
+    // Clicking a workout opens CalendarWorkoutInspector in place without navigating away
+    const fridayWorkoutBtn = screen.getAllByRole("button", {
+      name: "Friday Today Run",
+    })[0];
+    fireEvent.click(fridayWorkoutBtn);
+    expect(
+      await screen.findByTestId("plan-workout-inspector"),
+    ).toHaveTextContent("Inspector: Friday Today Run");
+
+    // Clicking a pending workout opens the Coach side panel
+    mocks.setOpen.mockClear();
+    const pendingBtn = document.querySelector<HTMLButtonElement>(
+      '[data-plan-pending]',
+    );
+    expect(pendingBtn).not.toBeNull();
+    fireEvent.click(pendingBtn!);
+    expect(mocks.setOpen).toHaveBeenCalledWith(true);
+
+    // Clicking an empty day's coach action prefills a single-day request
+    mocks.openWithPrompt.mockClear();
+    const askDayButtons = screen.getAllByRole("button", {
+      name: "V2PlanPage.overview.schedule.askCoachThisDay",
+    });
+    fireEvent.click(askDayButtons[0]);
+    expect(mocks.openWithPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: "plan-schedule-day",
+        openReason: "plan_overview_empty_day",
+      }),
+    );
 
     // Past weeks trend chart expands inline 7-day preview with calendar link instead of jumping directly
     expect(

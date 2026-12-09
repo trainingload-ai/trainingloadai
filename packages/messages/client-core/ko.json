@@ -5335,7 +5335,9 @@
         "mobileWeekTabsAria": "Switch between this week and next week",
         "prefillScheduleGap": "Please schedule my workouts for {range}",
         "prefillAdjust": "Let us review my schedule for this week and next week and make adjustments",
-        "unscheduledShort": "Unscheduled"
+        "unscheduledShort": "Unscheduled",
+        "askCoachThisDay": "코치에게 이 날 일정 요청",
+        "prefillSingleDay": "{date} 훈련을 잡아주세요"
       },
       "reviews": {
         "title": "Weekly & monthly reviews",

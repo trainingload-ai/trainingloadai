@@ -1,20 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Bike,
-  CalendarDays,
-  Check,
-  Dumbbell,
-  Footprints,
-  MessageSquare,
-  StretchHorizontal,
-  Waves,
-} from "lucide-react";
+import { AlertTriangle, CalendarDays, MessageSquare } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { PlanSportType } from "@/api/plans";
+import { DAY_MARKER_META } from "@/app/[locale]/(main)/calendar/components/CalendarDayButton";
+import { CalendarWorkoutPreview } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutPreview";
+import { calendarWorkoutStatusClassName } from "@/app/[locale]/(main)/calendar/components/calendar-colors";
+import { calendarProposalStyle } from "@/app/[locale]/(main)/calendar/components/calendar-proposal-appearance";
+import {
+  getPlanWorkoutDisplayKind,
+  getPlanWorkoutStatusLabel,
+} from "@/components/plan/detail/plan-detail-utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,60 +18,23 @@ import {
   sectionActionClassName,
 } from "@/components/ui/section-header";
 import { Link } from "@/i18n/navigation";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { cn } from "@/lib/utils";
-import { formatWorkoutDuration } from "@/lib/workout-display-utils";
+import {
+  PlanCalendarDayCell,
+  PlanWorkoutPopover,
+  toPendingAction,
+  toPendingProposalMark,
+} from "./plan-calendar-day-cell";
 import {
   formatShortMonthDay,
   formatWeekdayShort,
-  markerBadgeVariant,
 } from "./plan-overview-cards";
 import type {
   TwoWeekDayModel,
-  TwoWeekPendingItem,
   TwoWeekPlanModel,
   TwoWeekRowModel,
 } from "./plan-overview-model";
-
-function SportIcon({ sportType }: { sportType: PlanSportType }) {
-  const cls = "mt-1 size-4 shrink-0 text-muted-foreground";
-  switch (sportType) {
-    case "RUN":
-      return <Footprints className={cls} aria-hidden="true" />;
-    case "CYCLING":
-      return <Bike className={cls} aria-hidden="true" />;
-    case "SWIM":
-      return <Waves className={cls} aria-hidden="true" />;
-    case "STRENGTH":
-      return <Dumbbell className={cls} aria-hidden="true" />;
-    default:
-      return <StretchHorizontal className={cls} aria-hidden="true" />;
-  }
-}
-
-function workoutDisplayTitle(workout: {
-  name?: string | null;
-  notes?: string | null;
-  text?: string | null;
-}): string {
-  const name = workout.name?.trim();
-  if (name) return name;
-  const notes = workout.notes?.trim();
-  if (notes) return notes;
-  return workout.text?.trim() || "";
-}
-
-function pendingBadgeKey(kind: TwoWeekPendingItem["kind"]) {
-  switch (kind) {
-    case "ADD":
-      return "pendingAdd" as const;
-    case "UPDATE":
-      return "pendingUpdate" as const;
-    case "DELETE":
-      return "pendingDelete" as const;
-    case "SKIP":
-      return "pendingSkip" as const;
-  }
-}
 
 function formatDateRangeShort(
   locale: string,
@@ -87,294 +46,268 @@ function formatDateRangeShort(
   return dateKeys.length === 1 ? first : `${first} – ${last}`;
 }
 
-function DesktopDayCell({
-  day,
-  locale,
-}: {
-  day: TwoWeekDayModel;
-  locale: string;
-}) {
-  const t = useTranslations("V2PlanPage.overview");
-  const isToday = day.state === "today";
-  const isPast = day.state === "past";
-
-  return (
-    <Link
-      href={`/calendar?date=${day.dateKey}`}
-      className={cn(
-        "flex min-h-36 flex-col gap-2 rounded-card p-3 text-left transition-colors",
-        isToday
-          ? "bg-brand-soft shadow-card hover:bg-brand-soft/90"
-          : isPast
-            ? "bg-surface hover:bg-muted"
-            : "bg-card shadow-card hover:bg-muted",
-      )}
-    >
-      <div className="flex items-center justify-between gap-1">
-        <div className="flex items-center gap-1">
-          <span className="text-caption font-semibold tabular-nums text-foreground">
-            {formatShortMonthDay(locale, day.dateKey)}
-          </span>
-          <span className="text-caption text-muted-foreground">
-            {formatWeekdayShort(locale, day.dateKey)}
-          </span>
-        </div>
-        {isToday ? (
-          <Badge variant="brand" className="bg-brand text-brand-foreground">
-            {t("schedule.todayBadge")}
-          </Badge>
-        ) : day.marker ? (
-          <Badge variant={markerBadgeVariant(day.marker.type)}>
-            {t(`markers.${day.marker.type}`)}
-          </Badge>
-        ) : null}
-      </div>
-
-      {day.workouts.map((item) => {
-        const duration = formatWorkoutDuration(
-          item.workout.summary?.durationSeconds,
-        );
-        const loadText =
-          item.actualLoad > 0 && item.plannedLoad > 0
-            ? `${item.actualLoad}/${item.plannedLoad}`
-            : item.actualLoad > 0
-              ? String(item.actualLoad)
-              : item.plannedLoad > 0
-                ? String(item.plannedLoad)
-                : null;
-        const metaParts = [duration !== "--" ? duration : null, loadText].filter(
-          Boolean,
-        );
-        const dimmed = item.replacedByPending || item.removedByPending;
-
-        return (
-          <div
-            key={item.id}
-            className={cn(
-              "flex flex-col gap-1 rounded-control p-2",
-              isToday || isPast ? "bg-card" : "bg-surface",
-              dimmed && "opacity-45 line-through",
-            )}
-          >
-            <div className="flex items-start gap-2">
-              <SportIcon sportType={item.workout.sportType} />
-              <span className="line-clamp-2 text-caption font-semibold text-foreground">
-                {workoutDisplayTitle(item.workout)}
-              </span>
-            </div>
-            {metaParts.length > 0 || item.linkedDone ? (
-              <div className="flex items-center justify-between gap-1 text-caption tabular-nums text-muted-foreground">
-                <span>{metaParts.join(" · ")}</span>
-                {item.linkedDone ? (
-                  <span
-                    className="inline-flex items-center text-success"
-                    aria-label={t("schedule.linkedDoneTitle")}
-                  >
-                    <Check className="size-3.5" aria-hidden="true" />
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
-
-      {day.pendingItems.map((pending) => {
-        const duration = formatWorkoutDuration(pending.durationSeconds);
-        const meta = [
-          duration !== "--" ? duration : null,
-          pending.plannedLoad !== null
-            ? t("schedule.loadShort", { value: pending.plannedLoad })
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-
-        return (
-          <div
-            key={pending.id}
-            className="flex flex-col gap-1 rounded-control bg-warning-soft p-2"
-          >
-            <span className="text-caption font-semibold text-warning">
-              {t(`schedule.${pendingBadgeKey(pending.kind)}`)}
-            </span>
-            <div className="flex items-start gap-2">
-              <SportIcon sportType={pending.sportType} />
-              <span className="line-clamp-2 text-caption font-semibold text-foreground">
-                {pending.name}
-              </span>
-            </div>
-            {meta ? (
-              <span className="text-caption tabular-nums text-muted-foreground">
-                {meta}
-              </span>
-            ) : null}
-            {pending.conflictKind ? (
-              <span className="inline-flex items-center gap-1 text-caption text-warning">
-                <AlertTriangle
-                  className="size-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  {t("schedule.pendingConflict", {
-                    kind: t(`schedule.conflictKind.${pending.conflictKind}`),
-                  })}
-                </span>
-              </span>
-            ) : null}
-          </div>
-        );
-      })}
-
-      {day.workouts.length === 0 && day.pendingItems.length === 0 ? (
-        <div className="my-auto text-caption text-muted-foreground">
-          {day.marker
-            ? t(`markers.${day.marker.type}`)
-            : t("schedule.noWorkout")}
-        </div>
-      ) : null}
-    </Link>
-  );
-}
-
 function MobileDayRow({
   day,
   locale,
+  referenceMonthKey,
+  onOpenCoachForPending,
+  onAskCoachForDay,
 }: {
   day: TwoWeekDayModel;
   locale: string;
+  referenceMonthKey: string;
+  onOpenCoachForPending: () => void;
+  onAskCoachForDay: (dateKey: string) => void;
 }) {
   const t = useTranslations("V2PlanPage.overview");
+  const tCal = useTranslations("CalendarExperience");
+  const tPlan = useTranslations("PlanDetail");
   const isToday = day.state === "today";
-  const isPast = day.state === "past";
+  const isCurrentMonth = day.dateKey.slice(0, 7) === referenceMonthKey;
+  const markerMeta = day.marker ? DAY_MARKER_META[day.marker.type] : null;
+  const MarkerIcon = markerMeta?.icon;
+  const isEmpty =
+    day.workouts.length === 0 && day.pendingItems.length === 0;
 
   return (
-    <Link
-      href={`/calendar?date=${day.dateKey}`}
+    <div
+      data-plan-mobile-day={day.dateKey}
       className={cn(
-        "flex w-full items-start gap-3 rounded-card p-3 text-left transition-colors",
-        isToday
-          ? "bg-brand-soft shadow-card"
-          : isPast
-            ? "bg-surface"
-            : "bg-card shadow-card",
+        "flex items-start gap-3 rounded-control p-3 text-left",
+        isCurrentMonth
+          ? "bg-card shadow-card dark:bg-surface-strong/85"
+          : "bg-background dark:bg-surface",
       )}
     >
-      <div className="flex w-12 shrink-0 flex-col gap-1">
-        <span className="text-body font-semibold tabular-nums text-foreground">
-          {formatShortMonthDay(locale, day.dateKey)}
-        </span>
-        <span className="text-caption text-muted-foreground">
+      <div className="w-14 shrink-0 tabular-nums">
+        <div className="flex items-center gap-1">
+          <span
+            className={cn(
+              "text-body font-semibold",
+              isToday || isCurrentMonth
+                ? "text-foreground"
+                : "text-muted-foreground/60",
+            )}
+          >
+            {isToday
+              ? t("schedule.todayBadge")
+              : formatShortMonthDay(locale, day.dateKey)}
+          </span>
+          {isToday ? (
+            <span
+              aria-hidden="true"
+              data-calendar-marker="today"
+              className="size-1.5 shrink-0 rounded-full bg-brand"
+            />
+          ) : null}
+        </div>
+        <div className="text-caption text-muted-foreground">
           {isToday
-            ? t("schedule.todayBadge")
+            ? formatShortMonthDay(locale, day.dateKey)
             : formatWeekdayShort(locale, day.dateKey)}
-        </span>
+        </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        {day.marker ? (
-          <div>
-            <Badge variant={markerBadgeVariant(day.marker.type)}>
-              {t(`markers.${day.marker.type}`)}
-            </Badge>
+      <div className="@container/calendar-cell flex min-w-0 flex-1 flex-col gap-2">
+        {markerMeta && MarkerIcon && day.marker ? (
+          <div
+            className={cn(
+              "flex items-center gap-1 rounded-control px-2 py-1 text-caption font-medium",
+              markerMeta.className,
+            )}
+          >
+            <MarkerIcon className="size-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {day.marker.note?.split("\n")[0] ||
+                t(`markers.${day.marker.type}`)}
+            </span>
           </div>
         ) : null}
 
         {day.workouts.map((item) => {
-          const duration = formatWorkoutDuration(
-            item.workout.summary?.durationSeconds,
-          );
-          const loadText =
-            item.actualLoad > 0 && item.plannedLoad > 0
-              ? `${item.actualLoad}/${item.plannedLoad}`
-              : item.actualLoad > 0
-                ? String(item.actualLoad)
-                : item.plannedLoad > 0
-                  ? String(item.plannedLoad)
-                  : null;
-          const meta = [duration !== "--" ? duration : null, loadText]
-            .filter(Boolean)
-            .join(" · ");
+          const title =
+            item.workout.name?.trim() ||
+            item.workout.notes?.trim() ||
+            item.workout.text?.trim() ||
+            tCal("plannedTraining");
+          const status = getPlanWorkoutDisplayKind(item.workout);
           const dimmed = item.replacedByPending || item.removedByPending;
 
           return (
-            <div
+            <PlanWorkoutPopover
               key={item.id}
-              className={cn(
-                "flex items-center justify-between gap-2",
-                dimmed && "opacity-45 line-through",
-              )}
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <SportIcon sportType={item.workout.sportType} />
-                <span className="truncate text-body font-medium text-foreground">
-                  {workoutDisplayTitle(item.workout)}
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-2 text-caption tabular-nums text-muted-foreground">
-                {meta ? <span>{meta}</span> : null}
-                {item.linkedDone ? (
-                  <span
-                    className="inline-flex items-center text-success"
-                    aria-label={t("schedule.linkedDoneTitle")}
-                  >
-                    <Check className="size-3.5" aria-hidden="true" />
-                  </span>
-                ) : null}
-              </div>
-            </div>
+              workout={item.workout}
+              title={title}
+              trigger={
+                <button
+                  type="button"
+                  data-plan-workout={item.id}
+                  aria-label={title}
+                  aria-description={getPlanWorkoutStatusLabel(tPlan, status)}
+                  className={cn(
+                    "group/workout flex w-full min-w-0 flex-col gap-1 overflow-hidden rounded-control p-2 text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    calendarWorkoutStatusClassName(status),
+                    dimmed && "opacity-45 line-through",
+                  )}
+                >
+                  <CalendarWorkoutPreview
+                    workout={item.workout}
+                    title={title}
+                    density="medium"
+                  />
+                </button>
+              }
+            />
           );
         })}
 
         {day.pendingItems.map((pending) => {
-          const duration = formatWorkoutDuration(pending.durationSeconds);
-          const meta = [
-            duration !== "--" ? duration : null,
-            pending.plannedLoad !== null
-              ? t("schedule.loadShort", { value: pending.plannedLoad })
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ");
-
+          const mark = toPendingProposalMark(pending.kind);
+          const title = pending.name || tCal("plannedTraining");
           return (
-            <div
+            <button
               key={pending.id}
-              className="flex flex-col gap-1 rounded-control bg-warning-soft p-2"
+              type="button"
+              data-plan-pending={pending.id}
+              onClick={onOpenCoachForPending}
+              style={calendarProposalStyle(mark, "card")}
+              className="flex w-full min-w-0 flex-col gap-1 overflow-hidden rounded-control p-2 text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-caption font-semibold text-warning">
-                  {t(`schedule.${pendingBadgeKey(pending.kind)}`)}
-                </span>
-                {meta ? (
-                  <span className="text-caption tabular-nums text-muted-foreground">
-                    {meta}
-                  </span>
-                ) : null}
-              </div>
-              <div className="text-body font-semibold text-foreground">
-                {pending.name}
-              </div>
+              <CalendarWorkoutPreview
+                workout={pending.workout}
+                title={title}
+                density="compact"
+                pendingAction={toPendingAction(pending.kind)}
+              />
               {pending.conflictKind ? (
-                <div className="text-caption text-warning">
-                  {t("schedule.pendingConflict", {
-                    kind: t(`schedule.conflictKind.${pending.conflictKind}`),
-                  })}
-                </div>
+                <span className="inline-flex items-center gap-1 text-caption text-warning">
+                  <AlertTriangle
+                    className="size-3 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {t("schedule.pendingConflict", {
+                      kind: t(`schedule.conflictKind.${pending.conflictKind}`),
+                    })}
+                  </span>
+                </span>
               ) : null}
-            </div>
+            </button>
           );
         })}
 
-        {day.workouts.length === 0 && day.pendingItems.length === 0 ? (
-          <span className="text-caption text-muted-foreground">
-            {day.marker
-              ? t(`markers.${day.marker.type}`)
-              : t("schedule.noWorkout")}
-          </span>
+        {isEmpty ? (
+          <div className="flex justify-start">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => onAskCoachForDay(day.dateKey)}
+              className="h-7 px-2 text-caption text-muted-foreground hover:text-foreground"
+            >
+              <MessageSquare className="size-3" aria-hidden="true" />
+              <span>{t("schedule.askCoachThisDay")}</span>
+            </Button>
+          </div>
         ) : null}
       </div>
-    </Link>
+    </div>
+  );
+}
+
+function DesktopWeekRow({
+  label,
+  row,
+  locale,
+  referenceMonthKey,
+  onOpenCoachForPending,
+  onAskCoachForDay,
+  onAskCoachForGap,
+}: {
+  label: string;
+  row: TwoWeekRowModel;
+  locale: string;
+  referenceMonthKey: string;
+  onOpenCoachForPending: () => void;
+  onAskCoachForDay: (dateKey: string) => void;
+  onAskCoachForGap: (dateKeys: string[]) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2 text-caption">
+        <span className="font-semibold text-foreground">{label}</span>
+        <span className="tabular-nums text-muted-foreground">
+          {formatDateRangeShort(locale, row.dateKeys)}
+        </span>
+      </div>
+      <div className="grid grid-cols-7 gap-1 rounded-card bg-surface p-1">
+        {row.days.map((day) => (
+          <PlanCalendarDayCell
+            key={day.dateKey}
+            day={day}
+            referenceMonthKey={referenceMonthKey}
+            onOpenCoachForPending={onOpenCoachForPending}
+            onAskCoachForDay={onAskCoachForDay}
+            onAskCoachForGap={
+              day.unscheduled
+                ? () => onAskCoachForGap(row.unscheduledDateKeys)
+                : undefined
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MobileWeekList({
+  row,
+  locale,
+  referenceMonthKey,
+  onOpenCoachForPending,
+  onAskCoachForDay,
+  onAskCoachForGap,
+}: {
+  row: TwoWeekRowModel;
+  locale: string;
+  referenceMonthKey: string;
+  onOpenCoachForPending: () => void;
+  onAskCoachForDay: (dateKey: string) => void;
+  onAskCoachForGap: (dateKeys: string[]) => void;
+}) {
+  const t = useTranslations("V2PlanPage.overview.schedule");
+  const scheduledDays = row.days.filter((day) => !day.unscheduled);
+
+  return (
+    <div className="flex flex-col gap-2">
+      {scheduledDays.map((day) => (
+        <MobileDayRow
+          key={day.dateKey}
+          day={day}
+          locale={locale}
+          referenceMonthKey={referenceMonthKey}
+          onOpenCoachForPending={onOpenCoachForPending}
+          onAskCoachForDay={onAskCoachForDay}
+        />
+      ))}
+      {row.unscheduledDateKeys.length > 0 ? (
+        <div className="flex flex-col items-start gap-2 rounded-control bg-surface p-4">
+          <div className="text-caption font-medium tabular-nums text-muted-foreground">
+            {formatDateRangeShort(locale, row.unscheduledDateKeys)} ·{" "}
+            {t("unscheduledShort")}
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => onAskCoachForGap(row.unscheduledDateKeys)}
+          >
+            <MessageSquare className="size-3.5" aria-hidden="true" />
+            <span>{t("askCoachSchedule")}</span>
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -382,102 +315,32 @@ export function PlanTwoWeeksSection({
   model,
   onOpenCoachForPending,
   onOpenCoachForAdjust,
+  onAskCoachForDay,
   onOpenCoachForScheduleGap,
 }: {
   model: TwoWeekPlanModel;
   onOpenCoachForPending: () => void;
   onOpenCoachForAdjust: () => void;
-  onOpenCoachForScheduleGap: (gapDateKeys: string[]) => void;
+  onAskCoachForDay: (dateKey: string) => void;
+  onOpenCoachForScheduleGap: (dateKeys: string[]) => void;
 }) {
   const locale = useLocale();
   const t = useTranslations("V2PlanPage.overview.schedule");
   const [mobileWeek, setMobileWeek] = useState<"this" | "next">("this");
 
+  const todayKey =
+    model.thisWeek.days.find((d) => d.state === "today")?.dateKey ??
+    model.thisWeek.startDate;
+  const referenceMonthKey = todayKey.slice(0, 7);
+
   const scheduledThroughDisplay = model.scheduledThrough
-    ? `${formatShortMonthDay(locale, model.scheduledThrough)} (${formatWeekdayShort(locale, model.scheduledThrough)})`
+    ? `${formatShortMonthDay(locale, model.scheduledThrough)} ${formatWeekdayShort(locale, model.scheduledThrough)}`
     : null;
 
-  const thisWeekRange = formatDateRangeShort(locale, model.thisWeek.dateKeys);
-  const nextWeekRange = formatDateRangeShort(locale, model.nextWeek.dateKeys);
-
-  const renderDesktopRow = (
-    row: TwoWeekRowModel,
-    label: string,
-    rangeText: string,
-    showHint: boolean,
-  ) => (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <span className="text-caption font-semibold text-foreground">
-          {label}
-        </span>
-        <span className="text-caption tabular-nums text-muted-foreground">
-          {showHint ? `${rangeText} · ${t("clickDayHint")}` : rangeText}
-        </span>
-      </div>
-      <div className="grid grid-cols-7 gap-2">
-        {row.segments.map((segment) => {
-          if (segment.kind === "day") {
-            return (
-              <DesktopDayCell
-                key={segment.day.dateKey}
-                day={segment.day}
-                locale={locale}
-              />
-            );
-          }
-
-          return (
-            <div
-              key={`gap-${segment.dateKeys[0]}`}
-              style={{
-                gridColumn: `span ${segment.span} / span ${segment.span}`,
-              }}
-              className="flex min-h-36 flex-col justify-between gap-3 rounded-card bg-surface p-4"
-            >
-              <div className="flex flex-wrap items-center gap-3 text-caption tabular-nums text-muted-foreground">
-                {segment.dateKeys.map((dk) => (
-                  <span key={dk}>
-                    {formatShortMonthDay(locale, dk)}{" "}
-                    {formatWeekdayShort(locale, dk)}
-                  </span>
-                ))}
-              </div>
-              <div className="flex flex-col items-start gap-2">
-                <div className="text-body font-semibold text-foreground">
-                  {t("unscheduledTitle")}
-                </div>
-                <p className="text-caption text-muted-foreground">
-                  {scheduledThroughDisplay
-                    ? t("unscheduledDescription", {
-                        date: scheduledThroughDisplay,
-                        days: segment.dateKeys.length,
-                      })
-                    : t("unscheduledNoHorizonDescription")}
-                </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => onOpenCoachForScheduleGap(segment.dateKeys)}
-                >
-                  <MessageSquare className="size-3.5" aria-hidden="true" />
-                  <span>{t("askCoachSchedule")}</span>
-                </Button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  const activeMobileRow =
-    mobileWeek === "this" ? model.thisWeek : model.nextWeek;
-
   return (
-    <section aria-labelledby="plan-schedule-heading" className="flex flex-col">
+    <section aria-labelledby="plan-two-weeks-heading" className="flex flex-col">
       <SectionHeader
-        title={<span id="plan-schedule-heading">{t("title")}</span>}
+        title={<span id="plan-two-weeks-heading">{t("title")}</span>}
         subtitle={
           <Badge
             variant="outline"
@@ -500,7 +363,10 @@ export function PlanTwoWeeksSection({
               <MessageSquare className="size-3.5" aria-hidden="true" />
               <span>{t("askCoachAdjust")}</span>
             </Button>
-            <Link href="/calendar" className={sectionActionClassName}>
+            <Link
+              href={buildCalendarDateHref(todayKey)}
+              className={sectionActionClassName}
+            >
               <CalendarDays className="size-3.5" aria-hidden="true" />
               <span>{t("editInCalendar")}</span>
             </Link>
@@ -533,32 +399,42 @@ export function PlanTwoWeeksSection({
               type="button"
               size="sm"
               variant="secondary"
-              className="shrink-0 bg-card text-foreground shadow-card hover:bg-surface"
               onClick={onOpenCoachForPending}
+              className="shrink-0"
             >
-              <span>{t("goConfirm")}</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              {t("goConfirm")}
             </Button>
           </div>
         ) : null}
 
-        {/* Desktop 2x7 grid */}
+        {/* Desktop 2 x 7 grid */}
         <div className="hidden flex-col gap-4 pc:flex">
-          {renderDesktopRow(model.thisWeek, t("thisWeek"), thisWeekRange, true)}
-          {renderDesktopRow(
-            model.nextWeek,
-            t("nextWeek"),
-            nextWeekRange,
-            false,
-          )}
+          <DesktopWeekRow
+            label={t("thisWeek")}
+            row={model.thisWeek}
+            locale={locale}
+            referenceMonthKey={referenceMonthKey}
+            onOpenCoachForPending={onOpenCoachForPending}
+            onAskCoachForDay={onAskCoachForDay}
+            onAskCoachForGap={onOpenCoachForScheduleGap}
+          />
+          <DesktopWeekRow
+            label={t("nextWeek")}
+            row={model.nextWeek}
+            locale={locale}
+            referenceMonthKey={referenceMonthKey}
+            onOpenCoachForPending={onOpenCoachForPending}
+            onAskCoachForDay={onAskCoachForDay}
+            onAskCoachForGap={onOpenCoachForScheduleGap}
+          />
         </div>
 
-        {/* Mobile week switcher + vertical day list */}
+        {/* Mobile / tablet week switcher + vertical list */}
         <div className="flex flex-col gap-3 pc:hidden">
           <div
             role="tablist"
-            aria-label={t("mobileWeekTabsAria")}
-            className="inline-flex w-fit items-center gap-1 rounded-control bg-muted p-1"
+            aria-label={t("weekSwitchAria")}
+            className="grid grid-cols-2 gap-1 rounded-control bg-muted p-1"
           >
             <button
               type="button"
@@ -566,13 +442,14 @@ export function PlanTwoWeeksSection({
               aria-selected={mobileWeek === "this"}
               onClick={() => setMobileWeek("this")}
               className={cn(
-                "rounded-control px-3 py-1 text-caption font-medium transition-colors",
+                "rounded-control px-3 py-2 text-caption font-medium transition-colors",
                 mobileWeek === "this"
                   ? "bg-card text-foreground shadow-card"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {t("thisWeek")} · {thisWeekRange}
+              {t("thisWeek")} ·{" "}
+              {formatDateRangeShort(locale, model.thisWeek.dateKeys)}
             </button>
             <button
               type="button"
@@ -580,63 +457,25 @@ export function PlanTwoWeeksSection({
               aria-selected={mobileWeek === "next"}
               onClick={() => setMobileWeek("next")}
               className={cn(
-                "rounded-control px-3 py-1 text-caption font-medium transition-colors",
+                "rounded-control px-3 py-2 text-caption font-medium transition-colors",
                 mobileWeek === "next"
                   ? "bg-card text-foreground shadow-card"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {t("nextWeek")} · {nextWeekRange}
+              {t("nextWeek")} ·{" "}
+              {formatDateRangeShort(locale, model.nextWeek.dateKeys)}
             </button>
           </div>
 
-          <div className="flex flex-col gap-2">
-            {activeMobileRow.days
-              .filter((day) => !day.unscheduled)
-              .map((day) => (
-                <MobileDayRow key={day.dateKey} day={day} locale={locale} />
-              ))}
-
-            {activeMobileRow.unscheduledDateKeys.length > 0 ? (
-              <div className="flex flex-col items-start gap-2 rounded-card bg-card p-4 shadow-card">
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-body font-semibold text-foreground">
-                    {t("unscheduledMobileHeading", {
-                      range: formatDateRangeShort(
-                        locale,
-                        activeMobileRow.unscheduledDateKeys,
-                      ),
-                    })}
-                  </span>
-                  <span className="text-caption text-muted-foreground">
-                    {t("unscheduledDaysCount", {
-                      days: activeMobileRow.unscheduledDateKeys.length,
-                    })}
-                  </span>
-                </div>
-                <p className="text-caption text-muted-foreground">
-                  {scheduledThroughDisplay
-                    ? t("unscheduledDescription", {
-                        date: scheduledThroughDisplay,
-                        days: activeMobileRow.unscheduledDateKeys.length,
-                      })
-                    : t("unscheduledNoHorizonDescription")}
-                </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    onOpenCoachForScheduleGap(
-                      activeMobileRow.unscheduledDateKeys,
-                    )
-                  }
-                >
-                  <MessageSquare className="size-3.5" aria-hidden="true" />
-                  <span>{t("askCoachSchedule")}</span>
-                </Button>
-              </div>
-            ) : null}
-          </div>
+          <MobileWeekList
+            row={mobileWeek === "this" ? model.thisWeek : model.nextWeek}
+            locale={locale}
+            referenceMonthKey={referenceMonthKey}
+            onOpenCoachForPending={onOpenCoachForPending}
+            onAskCoachForDay={onAskCoachForDay}
+            onAskCoachForGap={onOpenCoachForScheduleGap}
+          />
         </div>
       </div>
     </section>
