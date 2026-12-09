@@ -12,6 +12,7 @@ export interface UserSettings {
   TIME_FORMAT?: string;
   CALENDAR_WEEK_START?: "monday" | "sunday";
   FITNESS_STATUS_LAYOUT?: string;
+  HOME_WORKBENCH_LAYOUT?: string;
   AI_REVIEW_MODE?: string;
   ATHLETE_STATE_AUTO_ENABLED?: string;
 }

@@ -15,6 +15,7 @@ export type UseUplotDomTooltipOptions = {
   wrapperRef: React.RefObject<HTMLElement | null>;
   render: UplotDomTooltipRender;
   onHide?: () => void;
+  renderOnCursorMove?: boolean;
   throttleMs?: number;
   cursorOffset?: number;
   margin?: number;
@@ -27,6 +28,7 @@ export function useUplotDomTooltip({
   wrapperRef,
   render,
   onHide,
+  renderOnCursorMove = false,
   throttleMs = 16,
   cursorOffset = 12,
   margin = 8,
@@ -118,7 +120,10 @@ export function useUplotDomTooltip({
       const baseLeft = overRect.left - wrapperRect.left + cursorLeft;
       const baseTop = overRect.top - wrapperRect.top + cursorTop;
 
-      if (rawIdx != null && rawIdx !== lastIdxRef.current) {
+      if (
+        rawIdx != null &&
+        (renderOnCursorMove || rawIdx !== lastIdxRef.current)
+      ) {
         lastIdxRef.current = rawIdx;
         render({ idx: rawIdx, u, contentEl });
         const r = contentEl.getBoundingClientRect();
@@ -216,7 +221,15 @@ export function useUplotDomTooltip({
         ],
       },
     };
-  }, [cursorOffset, keepLastIdxOnNull, margin, render, throttleMs, wrapperRef]);
+  }, [
+    cursorOffset,
+    keepLastIdxOnNull,
+    margin,
+    render,
+    renderOnCursorMove,
+    throttleMs,
+    wrapperRef,
+  ]);
 
   const tooltip = useMemo(() => {
     return (

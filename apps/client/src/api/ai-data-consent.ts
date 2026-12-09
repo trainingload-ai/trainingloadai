@@ -1,4 +1,8 @@
 import { useEffect } from "react";
+import {
+  errorHttpStatus,
+  shouldRetryTransientQuery,
+} from "@shared/runtime-reliability";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
@@ -47,8 +51,13 @@ export function useAiDataConsent(options?: { enabled?: boolean }) {
     queryKey: queryKeys.ai.dataConsent(),
     queryFn: ({ signal }) => fetchAiDataConsentStatus(signal),
     enabled: options?.enabled ?? true,
-    staleTime: 0,
-    refetchOnMount: "always",
+    // Every activity preview shares this status; decisions and consent-required events update it immediately.
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    refetchOnMount: true,
+    retry: (failureCount, error) =>
+      errorHttpStatus(error) !== 429 &&
+      shouldRetryTransientQuery(failureCount, error),
   });
 
   useEffect(

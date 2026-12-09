@@ -1,20 +1,26 @@
 "use client";
 
+import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
   ComposedChart,
-  Line,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  palette as tokenPalette,
+  withAlpha as tokenAlpha,
+} from "@trainingloadai/design-tokens/colors";
 import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
 import { useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import type { OverviewSummaryKey } from "./overview-model";
 import {
   bucketAdditiveComparisonPoints,
@@ -23,6 +29,8 @@ import {
   summarizeComparisonSeries,
   type SummaryComparisonPoint,
 } from "./summary-comparison-model";
+
+type ChartSportType = "all" | "RUN" | "CYCLING" | "SWIM" | string;
 
 function formatDate(value: string, locale: string) {
   const date = new Date(value);
@@ -43,45 +51,212 @@ function formatDateRange(
   return `${startLabel}–${formatDate(end, locale)}`;
 }
 
-function formatMetric(
+function formatPaceFromSpeed(
+  metersPerSec: number,
+  sportType: ChartSportType | undefined,
+  systemUnit: "metric" | "imperial",
+): { value: string; unit: string } | null {
+  if (!Number.isFinite(metersPerSec) || metersPerSec <= 0) return null;
+  if (sportType === "RUN") {
+    const dist = systemUnit === "imperial" ? 1609.34 : 1000;
+    const totalSec = Math.round(dist / metersPerSec);
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return {
+      value: `${mins}:${secs < 10 ? "0" : ""}${secs}`,
+      unit: systemUnit === "imperial" ? "/mi" : "/km",
+    };
+  }
+  if (sportType === "SWIM") {
+    const totalSec = Math.round(100 / metersPerSec);
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return {
+      value: `${mins}:${secs < 10 ? "0" : ""}${secs}`,
+      unit: "/100m",
+    };
+  }
+  return null;
+}
+
+function formatCompactDuration(seconds: number): { value: string; unit: string } {
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return { value: "0m", unit: "" };
+  }
+  const totalMin = Math.round(seconds / 60);
+  const hours = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  if (hours > 0) {
+    return { value: `${hours}h ${mins}m`, unit: "" };
+  }
+  return { value: `${mins}m`, unit: "" };
+}
+
+function formatMetricDisplay(
   metricKey: OverviewSummaryKey,
   value: number,
   systemUnit: "metric" | "imperial",
-) {
+  sportType?: ChartSportType,
+): { value: string; unit: string } {
+  if (!Number.isFinite(value)) return { value: "—", unit: "" };
+
+  if (metricKey === "speed") {
+    const pace = formatPaceFromSpeed(value, sportType, systemUnit);
+    if (pace) return pace;
+    return {
+      value: formatValue(value, "speed", systemUnit),
+      unit: getUnit("speed", systemUnit),
+    };
+  }
+
+  if (metricKey === "duration") {
+    return formatCompactDuration(value);
+  }
+
+  if (metricKey === "distance") {
+    const kmOrMi =
+      systemUnit === "imperial" ? value / 1609.34 : value / 1000;
+    const decimals = kmOrMi >= 100 ? 0 : 1;
+    return {
+      value: kmOrMi.toFixed(decimals),
+      unit: systemUnit === "imperial" ? "mi" : "km",
+    };
+  }
+
+  if (
+    metricKey === "climb" ||
+    metricKey === "power" ||
+    metricKey === "heartRate" ||
+    metricKey === "calories" ||
+    metricKey === "count"
+  ) {
+    const rawNum =
+      metricKey === "climb" && systemUnit === "imperial"
+        ? Math.round(value * 3.28084)
+        : Math.round(value);
+    return {
+      value: rawNum.toLocaleString(),
+      unit: getUnit(metricKey, systemUnit),
+    };
+  }
+
   return {
     value: formatValue(value, metricKey, systemUnit),
     unit: getUnit(metricKey, systemUnit),
   };
 }
 
-function formatDelta(
+function formatAxisTick(
   metricKey: OverviewSummaryKey,
-  delta: number,
+  value: number,
   systemUnit: "metric" | "imperial",
-) {
-  const formatted = formatMetric(metricKey, Math.abs(delta), systemUnit);
-  const sign = Math.abs(delta) < Number.EPSILON ? "±" : delta > 0 ? "+" : "−";
-  return `${sign}${formatted.value}${formatted.unit ? ` ${formatted.unit}` : ""}`;
+  sportType?: ChartSportType,
+): string {
+  if (!Number.isFinite(value)) return "";
+  if (metricKey === "speed") {
+    const pace = formatPaceFromSpeed(value, sportType, systemUnit);
+    if (pace) return pace.value;
+    const spd =
+      systemUnit === "imperial" ? value * 2.236936 : value * 3.6;
+    return String(Math.round(spd));
+  }
+  if (metricKey === "duration") {
+    if (value <= 0) return "0";
+    const hours = value / 3600;
+    if (hours >= 1) {
+      return Number.isInteger(hours)
+        ? `${hours}h`
+        : `${hours.toFixed(1)}h`;
+    }
+    return `${Math.round(value / 60)}m`;
+  }
+  if (metricKey === "distance") {
+    if (value <= 0) return "0";
+    const kmOrMi =
+      systemUnit === "imperial" ? value / 1609.34 : value / 1000;
+    return kmOrMi >= 10 ? String(Math.round(kmOrMi)) : kmOrMi.toFixed(1);
+  }
+  return String(Math.round(value));
+}
+
+function formatDeltaBadge(
+  metricKey: OverviewSummaryKey,
+  current: number | null,
+  previous: number | null,
+  systemUnit: "metric" | "imperial",
+  sportType?: ChartSportType,
+): { text: string; tone: "positive" | "negative" | "neutral" } | null {
+  if (current == null || previous == null) return null;
+
+  if (metricKey === "speed" && (sportType === "RUN" || sportType === "SWIM")) {
+    if (current <= 0 || previous <= 0) return null;
+    const dist =
+      sportType === "SWIM"
+        ? 100
+        : systemUnit === "imperial"
+          ? 1609.34
+          : 1000;
+    const curSec = Math.round(dist / current);
+    const prevSec = Math.round(dist / previous);
+    const diffSec = curSec - prevSec;
+    if (diffSec === 0) return { text: "0s", tone: "neutral" };
+    const absSec = Math.abs(diffSec);
+    const mins = Math.floor(absSec / 60);
+    const secs = absSec % 60;
+    const timeStr =
+      mins > 0 ? `${mins}:${secs < 10 ? "0" : ""}${secs}` : `${secs}s`;
+    // Faster pace = fewer seconds per km/100m
+    return {
+      text: `${diffSec < 0 ? "-" : "+"}${timeStr}`,
+      tone: diffSec < 0 ? "positive" : "negative",
+    };
+  }
+
+  const delta = comparisonDelta(current, previous);
+  if (delta == null) return null;
+  if (Math.abs(delta) < Number.EPSILON) {
+    return { text: "0%", tone: "neutral" };
+  }
+
+  if (previous > 0) {
+    const pct = Math.round((delta / previous) * 100);
+    if (pct === 0) return { text: "0%", tone: "neutral" };
+    return {
+      text: `${pct > 0 ? "+" : ""}${pct}%`,
+      tone: pct > 0 ? "positive" : "negative",
+    };
+  }
+
+  const formatted = formatMetricDisplay(
+    metricKey,
+    Math.abs(delta),
+    systemUnit,
+    sportType,
+  );
+  return {
+    text: `${delta > 0 ? "+" : "-"}${formatted.value}${formatted.unit ? ` ${formatted.unit}` : ""}`,
+    tone: delta > 0 ? "positive" : "negative",
+  };
 }
 
 function SummaryTooltip({
   active,
   payload,
   metricKey,
+  sportType,
   locale,
   systemUnit,
   primaryColor,
-  comparisonColor,
   currentLabel,
   comparisonLabel,
 }: {
   active?: boolean;
   payload?: Array<{ payload?: SummaryComparisonPoint }>;
   metricKey: OverviewSummaryKey;
+  sportType?: ChartSportType;
   locale: string;
   systemUnit: "metric" | "imperial";
   primaryColor: string;
-  comparisonColor: string;
   currentLabel: string;
   comparisonLabel: string;
 }) {
@@ -96,7 +271,7 @@ function SummaryTooltip({
       value: point.current,
     },
     {
-      color: comparisonColor,
+      color: tokenAlpha(tokenPalette["slate-400"], 0.55),
       date: formatDateRange(point.previousTime, point.previousTimeEnd, locale),
       label: comparisonLabel,
       value: point.previous,
@@ -104,35 +279,42 @@ function SummaryTooltip({
   ];
 
   return (
-    <div className="grid min-w-40 gap-1.5 rounded-md border border-border/70 bg-card/95 px-2.5 py-1.5 text-mobile-caption shadow-xl backdrop-blur pc:text-xs">
-      {rows.map((row) => {
-        const formatted =
-          row.value == null
-            ? null
-            : formatMetric(metricKey, row.value, systemUnit);
-        return (
-          <div
-            key={row.label}
-            className="flex items-center justify-between gap-4"
-          >
-            <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-micro"
-                style={{ backgroundColor: row.color }}
-              />
-              <span className="truncate">
-                {row.label} · {row.date}
+    <div className="min-w-[152px] rounded-lg border border-border/50 bg-popover/95 px-2.5 py-2 text-[11px] shadow-lg backdrop-blur-md">
+      <div className="space-y-1">
+        {rows.map((row) => {
+          const formatted =
+            row.value == null
+              ? null
+              : formatMetricDisplay(
+                  metricKey,
+                  row.value,
+                  systemUnit,
+                  sportType,
+                );
+          return (
+            <div
+              key={row.label}
+              className="flex items-center justify-between gap-4"
+            >
+              <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: row.color }}
+                />
+                <span className="truncate">
+                  {row.label} · {row.date}
+                </span>
               </span>
-            </span>
-            <span className="shrink-0 font-mono font-medium tabular-nums text-foreground">
-              {formatted
-                ? `${formatted.value}${formatted.unit ? ` ${formatted.unit}` : ""}`
-                : "—"}
-            </span>
-          </div>
-        );
-      })}
+              <span className="shrink-0 font-semibold tabular-nums text-foreground">
+                {formatted
+                  ? `${formatted.value}${formatted.unit ? ` ${formatted.unit}` : ""}`
+                  : "—"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -140,14 +322,17 @@ function SummaryTooltip({
 export function SummaryMetricComparisonChart({
   data,
   metricKey,
+  sportType,
   primaryColor,
   comparisonColor,
 }: {
   data: SummaryComparisonPoint[];
   metricKey: OverviewSummaryKey;
+  sportType?: ChartSportType;
   primaryColor: string;
   comparisonColor: string;
 }) {
+  const uid = useId().replace(/:/g, "");
   const locale = useLocale();
   const t = useTranslations("dashboard");
   const { systemUnit } = useStore();
@@ -161,57 +346,78 @@ export function SummaryMetricComparisonChart({
     metricKey,
     data.map((point) => point.previous),
   );
-  const delta = comparisonDelta(currentSummary, previousSummary);
   const currentFormatted =
     currentSummary == null
       ? null
-      : formatMetric(metricKey, currentSummary, systemUnit);
+      : formatMetricDisplay(metricKey, currentSummary, systemUnit, sportType);
   const previousFormatted =
     previousSummary == null
       ? null
-      : formatMetric(metricKey, previousSummary, systemUnit);
+      : formatMetricDisplay(metricKey, previousSummary, systemUnit, sportType);
+  const deltaBadge = formatDeltaBadge(
+    metricKey,
+    currentSummary,
+    previousSummary,
+    systemUnit,
+    sportType,
+  );
   const ariaLabel = [
     `${t("current")}: ${currentFormatted?.value ?? "—"} ${currentFormatted?.unit ?? ""}`,
     `${t("comparison")}: ${previousFormatted?.value ?? "—"} ${previousFormatted?.unit ?? ""}`,
-    delta == null ? null : formatDelta(metricKey, delta, systemUnit),
+    deltaBadge?.text ?? null,
   ]
     .filter(Boolean)
     .join(". ");
 
+  const barGradId = `tlSumBar-${uid}`;
+  const areaGradId = `tlSumArea-${uid}`;
+  const isPaceMetric =
+    metricKey === "speed" && (sportType === "RUN" || sportType === "SWIM");
+
   return (
-    <div className="flex h-full flex-col px-1 pb-1 pt-0.5">
-      <div className="flex min-h-12 items-end justify-between gap-3 px-2 pb-1">
-        <div className="min-w-0">
-          <div className="text-mobile-unit font-medium text-muted-foreground pc:text-[10px]">
-            {t("current")}
-            {!additive ? ` · ${t("average")}` : ""}
-          </div>
-          <div className="flex min-w-0 items-baseline gap-1.5">
-            <span className="truncate font-mono text-xl font-semibold tabular-nums text-foreground md:text-2xl">
-              {currentFormatted?.value ?? "—"}
+    <div className="flex h-full flex-col">
+      {/* Compact high-contrast KPI header */}
+      <div className="flex items-end justify-between gap-2 px-1 pb-1.5 pt-0.5">
+        <div className="flex min-w-0 items-baseline gap-1.5">
+          <span className="truncate text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl">
+            {currentFormatted?.value ?? "—"}
+          </span>
+          {currentFormatted?.unit ? (
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+              {currentFormatted.unit}
             </span>
-            {currentFormatted?.unit ? (
-              <span className="shrink-0 text-mobile-caption text-muted-foreground pc:text-xs">
-                {currentFormatted.unit}
-              </span>
-            ) : null}
-          </div>
+          ) : null}
+          {deltaBadge ? (
+            <span
+              className={cn(
+                "ml-0.5 inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums",
+                deltaBadge.tone === "positive"
+                  ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                  : deltaBadge.tone === "negative"
+                    ? "bg-amber-500/12 text-amber-600 dark:text-amber-400"
+                    : "bg-foreground/[0.06] text-muted-foreground",
+              )}
+            >
+              {deltaBadge.text}
+            </span>
+          ) : null}
         </div>
-        <div className="min-w-0 pb-0.5 text-right text-mobile-unit text-muted-foreground pc:text-[10px]">
-          <div className="truncate">
-            {t("comparison")}{" "}
-            <span className="font-mono tabular-nums text-foreground/75">
-              {previousFormatted?.value ?? "—"}
-              {previousFormatted?.unit ? ` ${previousFormatted.unit}` : ""}
+        {previousFormatted ? (
+          <div className="flex shrink-0 items-center gap-1.5 pb-0.5 text-[11px] text-muted-foreground/80">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-foreground/25"
+            />
+            <span>{t("comparison")}</span>
+            <span className="font-medium tabular-nums text-foreground/75">
+              {previousFormatted.value}
+              {previousFormatted.unit ? ` ${previousFormatted.unit}` : ""}
             </span>
           </div>
-          {delta == null ? null : (
-            <div className="mt-0.5 font-mono font-medium tabular-nums text-foreground/80">
-              {formatDelta(metricKey, delta, systemUnit)}
-            </div>
-          )}
-        </div>
+        ) : null}
       </div>
+
+      {/* Chart canvas */}
       <div
         className="relative min-h-0 flex-1"
         role="img"
@@ -222,38 +428,53 @@ export function SummaryMetricComparisonChart({
             <BarChart
               accessibilityLayer
               data={chartData}
-              barCategoryGap="30%"
-              barGap={3}
-              margin={{ top: 8, right: 8, bottom: 4, left: 2 }}
+              barCategoryGap="28%"
+              barGap={2}
+              margin={{ top: 14, right: 6, bottom: 0, left: 2 }}
             >
+              <defs>
+                <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={primaryColor} stopOpacity={0.95} />
+                  <stop offset="100%" stopColor={primaryColor} stopOpacity={0.5} />
+                </linearGradient>
+              </defs>
               <CartesianGrid
                 vertical={false}
-                stroke="var(--border)"
-                strokeDasharray="3 3"
-                strokeOpacity={0.5}
+                stroke="currentColor"
+                strokeOpacity={0.05}
               />
               <XAxis
                 dataKey="time"
                 axisLine={false}
                 tickLine={false}
-                tickMargin={8}
-                height={28}
-                interval={0}
+                tickMargin={6}
+                height={22}
+                interval="preserveStartEnd"
+                minTickGap={18}
                 tickFormatter={(value: string) => formatDate(value, locale)}
-                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                tick={{ fill: "currentColor", opacity: 0.45, fontSize: 10 }}
               />
               <YAxis
+                mirror
+                width={1}
                 axisLine={false}
                 tickLine={false}
-                width={44}
+                tickMargin={4}
+                tickCount={4}
                 domain={[0, "auto"]}
                 tickFormatter={(value: number) =>
-                  formatValue(value, metricKey, systemUnit)
+                  formatAxisTick(metricKey, value, systemUnit, sportType)
                 }
-                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                tick={{
+                  fill: "currentColor",
+                  opacity: 0.45,
+                  fontSize: 10,
+                  dy: -6,
+                  textAnchor: "start",
+                }}
               />
               <Tooltip
-                cursor={{ fill: "var(--muted)", fillOpacity: 0.35 }}
+                cursor={{ fill: "currentColor", fillOpacity: 0.04 }}
                 content={({ active, payload }) => (
                   <SummaryTooltip
                     active={active}
@@ -261,10 +482,10 @@ export function SummaryMetricComparisonChart({
                       payload as Array<{ payload?: SummaryComparisonPoint }>
                     }
                     metricKey={metricKey}
+                    sportType={sportType}
                     locale={locale}
                     systemUnit={systemUnit}
                     primaryColor={primaryColor}
-                    comparisonColor={comparisonColor}
                     currentLabel={t("current")}
                     comparisonLabel={t("comparison")}
                   />
@@ -272,57 +493,79 @@ export function SummaryMetricComparisonChart({
               />
               <Bar
                 dataKey="previous"
-                fill={comparisonColor}
-                fillOpacity={0.32}
+                fill="currentColor"
+                fillOpacity={0.12}
                 maxBarSize={12}
-                radius={[2, 2, 0, 0]}
-                isAnimationActive={false}
+                radius={[3, 3, 1, 1]}
+                animationDuration={300}
+                animationEasing="ease-out"
               />
               <Bar
                 dataKey="current"
-                fill={primaryColor}
-                maxBarSize={12}
-                radius={[2, 2, 0, 0]}
-                isAnimationActive={false}
+                fill={`url(#${barGradId})`}
+                maxBarSize={14}
+                radius={[4, 4, 1, 1]}
+                animationDuration={300}
+                animationEasing="ease-out"
               />
             </BarChart>
           ) : (
             <ComposedChart
               accessibilityLayer
               data={chartData}
-              margin={{ top: 8, right: 8, bottom: 4, left: 2 }}
+              margin={{ top: 14, right: 6, bottom: 0, left: 2 }}
             >
+              <defs>
+                <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={primaryColor} stopOpacity={0.2} />
+                  <stop offset="100%" stopColor={primaryColor} stopOpacity={0.0} />
+                </linearGradient>
+              </defs>
               <CartesianGrid
                 vertical={false}
-                stroke="var(--border)"
-                strokeDasharray="3 3"
-                strokeOpacity={0.5}
+                stroke="currentColor"
+                strokeOpacity={0.05}
               />
               <XAxis
                 dataKey="time"
                 axisLine={false}
                 tickLine={false}
-                tickMargin={8}
-                height={28}
-                interval={0}
+                tickMargin={6}
+                height={22}
+                padding={{ left: 12, right: 12 }}
+                interval="preserveStartEnd"
+                minTickGap={18}
                 tickFormatter={(value: string) => formatDate(value, locale)}
-                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                tick={{ fill: "currentColor", opacity: 0.45, fontSize: 10 }}
               />
               <YAxis
+                mirror
+                width={1}
                 axisLine={false}
                 tickLine={false}
-                width={44}
-                domain={["auto", "auto"]}
-                tickFormatter={(value: number) =>
-                  formatValue(value, metricKey, systemUnit)
+                tickMargin={4}
+                tickCount={4}
+                domain={
+                  isPaceMetric
+                    ? ["dataMin * 0.92", "dataMax * 1.08"]
+                    : ["dataMin - 10", "dataMax + 10"]
                 }
-                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                tickFormatter={(value: number) =>
+                  formatAxisTick(metricKey, value, systemUnit, sportType)
+                }
+                tick={{
+                  fill: "currentColor",
+                  opacity: 0.45,
+                  fontSize: 10,
+                  dy: -6,
+                  textAnchor: "start",
+                }}
               />
               <Tooltip
                 cursor={{
-                  stroke: "var(--border)",
-                  strokeDasharray: "3 3",
-                  strokeOpacity: 0.9,
+                  stroke: "currentColor",
+                  strokeOpacity: 0.14,
+                  strokeWidth: 1,
                 }}
                 content={({ active, payload }) => (
                   <SummaryTooltip
@@ -331,10 +574,10 @@ export function SummaryMetricComparisonChart({
                       payload as Array<{ payload?: SummaryComparisonPoint }>
                     }
                     metricKey={metricKey}
+                    sportType={sportType}
                     locale={locale}
                     systemUnit={systemUnit}
                     primaryColor={primaryColor}
-                    comparisonColor={comparisonColor}
                     currentLabel={t("current")}
                     comparisonLabel={t("comparison")}
                   />
@@ -344,35 +587,32 @@ export function SummaryMetricComparisonChart({
                 <ReferenceLine
                   y={previousSummary}
                   stroke={comparisonColor}
-                  strokeDasharray="5 4"
-                  strokeOpacity={0.85}
+                  strokeDasharray="3 4"
+                  strokeOpacity={0.42}
                   ifOverflow="extendDomain"
                 />
               )}
-              <Line
-                type="linear"
+              <Area
+                type="monotone"
                 dataKey="current"
-                stroke="transparent"
-                strokeWidth={0}
+                stroke={primaryColor}
+                strokeWidth={2}
+                fill={`url(#${areaGradId})`}
+                connectNulls
                 dot={{
-                  r: 3.5,
+                  r: 2.5,
                   fill: primaryColor,
-                  stroke: "var(--card)",
+                  stroke: "hsl(var(--background))",
                   strokeWidth: 1.5,
                 }}
-                activeDot={{ r: 5, fill: primaryColor, strokeWidth: 2 }}
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-              <Line
-                type="linear"
-                dataKey="previous"
-                stroke="transparent"
-                strokeWidth={0}
-                dot={false}
-                activeDot={false}
-                connectNulls={false}
-                isAnimationActive={false}
+                activeDot={{
+                  r: 4,
+                  fill: primaryColor,
+                  stroke: "hsl(var(--background))",
+                  strokeWidth: 2,
+                }}
+                animationDuration={300}
+                animationEasing="ease-out"
               />
             </ComposedChart>
           )}

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnboardingImportStep } from "./OnboardingImportStep";
 
 const fixture = vi.hoisted(() => ({
@@ -9,6 +9,13 @@ const fixture = vi.hoisted(() => ({
   garminConnected: false,
   corosConnected: false,
 }));
+const originalWidth = window.innerWidth;
+afterAll(() =>
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: originalWidth,
+  }),
+);
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -85,6 +92,10 @@ vi.mock("@/components/icons/intervals-icu", () => ({
 
 describe("OnboardingImportStep platform cards", () => {
   beforeEach(() => {
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1024,
+    });
     fixture.deployment = "self-host";
     fixture.intervalsConnected = false;
     fixture.garminConnected = false;
@@ -134,5 +145,24 @@ describe("OnboardingImportStep platform cards", () => {
       />,
     );
     expect(onConnectionStatusChange).toHaveBeenCalledWith(true);
+  });
+
+  it("uses authorization rows without a file uploader on mobile", () => {
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 375,
+    });
+    render(
+      <OnboardingImportStep
+        onConnectionStatusChange={() => undefined}
+        onUploaded={() => undefined}
+      />,
+    );
+    expect(screen.queryByTestId("upload-card")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /providers.intervalsIcu.name/ }),
+    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Garmin/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /COROS/ })).toBeEnabled();
   });
 });

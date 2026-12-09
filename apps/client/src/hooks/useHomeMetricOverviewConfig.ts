@@ -10,7 +10,13 @@ import { getBrowserLocalStorage } from "@/lib/browser-storage";
 
 export type HomeHealthMetricKey = Extract<
   HealthCardKey,
-  "sleep" | "hrv" | "restingHeartRate"
+  | "sleep"
+  | "hrv"
+  | "restingHeartRate"
+  | "stress"
+  | "bodyBattery"
+  | "spo2"
+  | "steps"
 >;
 export type HomeOverviewMetricKey =
   | HomeHealthMetricKey
@@ -26,6 +32,10 @@ export const HOME_HEALTH_METRIC_KEYS: HomeHealthMetricKey[] = [
   "sleep",
   "hrv",
   "restingHeartRate",
+  "stress",
+  "bodyBattery",
+  "spo2",
+  "steps",
 ];
 
 export const DEFAULT_HOME_OVERVIEW_LAYOUT: HomeOverviewLayoutItem[] = [

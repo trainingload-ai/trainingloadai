@@ -50,7 +50,6 @@ import {
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { TopBar } from "@/components/TopBar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,10 +65,12 @@ import {
   type PreferredSport,
 } from "@/app/[locale]/(main)/_home/components/new-user-dialog-model";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { AiDataConsentDisclosure } from "@/components/ai-consent/AiDataConsentDisclosure";
 import { getOnboardingNextPathFromLocation } from "@/lib/auth-callback";
 import type { SelfHostAiConfigurationResult } from "@/app/[locale]/(main)/settings/component/SelfHostAiSettings";
 import { OnboardingCompletionExtension } from "@deployment/managed-ui";
+import { OnboardingAiConsentActions } from "./onboarding-ai-consent-actions";
 
 const OnboardingImportStep = dynamic(
   () =>
@@ -108,6 +109,22 @@ const MonthYearPicker = dynamic(
       (module) => module.default,
     ),
   { ssr: false },
+);
+
+const OnboardingBirthMonthPicker = dynamic(() =>
+  import("./onboarding-basics-pickers").then(
+    (module) => module.OnboardingBirthMonthPicker,
+  ),
+);
+const OnboardingMeasurementPicker = dynamic(() =>
+  import("./onboarding-basics-pickers").then(
+    (module) => module.OnboardingMeasurementPicker,
+  ),
+);
+const OnboardingNumberPicker = dynamic(() =>
+  import("./onboarding-basics-pickers").then(
+    (module) => module.OnboardingNumberPicker,
+  ),
 );
 
 type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -348,20 +365,15 @@ function applyPreferredSportFilters(
 
 function StepShell({
   children,
-  eyebrow,
   subtitle,
   title,
 }: {
   children: React.ReactNode;
-  eyebrow: string;
   subtitle?: string;
   title: string;
 }) {
   return (
-    <section className="rounded-surface bg-muted/45 p-5 text-card-foreground sm:p-6">
-      <Badge variant="secondary" className="mb-3 text-muted-foreground">
-        {eyebrow}
-      </Badge>
+    <section className="rounded-surface bg-muted/45 p-4 text-card-foreground sm:p-6">
       <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
         {title}
       </h1>
@@ -370,7 +382,9 @@ function StepShell({
           {subtitle}
         </p>
       ) : null}
-      <div className={subtitle ? "mt-6" : "mt-5"}>{children}</div>
+      <div className={cn("mt-4", subtitle ? "sm:mt-6" : "sm:mt-5")}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -385,7 +399,7 @@ function Field({
   label: string;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-1.5 sm:gap-2">
       <Label className="text-foreground">{label}</Label>
       {children}
       {description ? (
@@ -406,9 +420,23 @@ function TopProgress({
   totalSteps: number;
   t: TranslateFn;
 }) {
+  const progressLabel = t("progress.count", {
+    current: currentStep,
+    total: totalSteps,
+  });
+
   return (
-    <div className="flex w-full flex-col items-center gap-2">
-      <div className="flex w-full max-w-[480px] items-center gap-1.5 sm:gap-2">
+    <div className="flex min-w-0 w-full flex-col gap-2 sm:items-center">
+      <progress
+        aria-label={progressLabel}
+        className="sr-only"
+        max={totalSteps}
+        value={currentStep}
+      />
+      <div
+        aria-hidden="true"
+        className="flex w-full max-w-[480px] items-center gap-1.5 sm:gap-2"
+      >
         {Array.from(
           { length: totalSteps },
           (_, index) => (index + 1) as OnboardingStep,
@@ -417,13 +445,13 @@ function TopProgress({
             key={step}
             className={cn(
               "h-1.5 min-w-0 flex-1 rounded-full transition-colors",
-              step <= currentStep ? "bg-emerald-500" : "bg-muted",
+              step <= currentStep ? "bg-primary" : "bg-muted",
             )}
           />
         ))}
       </div>
       <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-        {t("progress.count", { current: currentStep, total: totalSteps })}
+        {progressLabel}
       </div>
     </div>
   );
@@ -447,26 +475,37 @@ function Navigation({
   showBack: boolean;
 }) {
   return (
-    <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+    <div
+      className={cn(
+        "mt-auto grid gap-2 pt-4 tablet:mt-4 tablet:flex tablet:pt-0",
+        showBack
+          ? "grid-cols-[minmax(0,1fr)_minmax(0,2fr)] tablet:justify-between"
+          : "grid-cols-1 tablet:justify-end",
+      )}
+    >
       {showBack ? (
         <Button
           variant="outline"
-          className="border-border bg-transparent text-foreground hover:bg-muted"
+          size="touch"
+          className="w-full tablet:w-auto"
           onClick={onBack}
           disabled={isSaving}
         >
-          <ChevronLeft className="mr-1 h-4 w-4" />
+          <ChevronLeft data-icon="inline-start" />
           {backLabel}
         </Button>
-      ) : (
-        <span />
-      )}
-      <Button onClick={onNext} disabled={!canNext || isSaving}>
+      ) : null}
+      <Button
+        size="touch"
+        className="w-full tablet:w-auto"
+        onClick={onNext}
+        disabled={!canNext || isSaving}
+      >
         {nextLabel}
         {isSaving ? (
-          <Loader2 className="ml-1 h-4 w-4 animate-spin" />
+          <Loader2 data-icon="inline-end" className="animate-spin" />
         ) : (
-          <ChevronRight className="ml-1 h-4 w-4" />
+          <ChevronRight data-icon="inline-end" />
         )}
       </Button>
     </div>
@@ -492,24 +531,21 @@ function IntroStep({
   ];
 
   return (
-    <section className="mx-auto w-full max-w-5xl text-foreground">
-      <div className="max-w-3xl">
-        <Badge
-          variant="secondary"
-          className="mb-4 bg-transparent px-0 text-muted-foreground shadow-none"
-        >
+    <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col text-foreground tablet:block tablet:flex-initial">
+      <div className="flex max-w-3xl flex-col gap-3">
+        <p className="text-sm font-medium text-muted-foreground">
           {t("intro.badge")}
-        </Badge>
-        <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        </p>
+        <h1 className="max-w-3xl text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
           {t("intro.title")}
         </h1>
-        <p className="mt-3 text-base leading-7 text-muted-foreground">
+        <p className="text-mobile-body leading-6 text-muted-foreground sm:text-base sm:leading-7">
           {t("intro.subtitle")}
         </p>
       </div>
 
-      <div className="mt-7 rounded-surface bg-muted/55 p-5 sm:p-6">
-        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-5 rounded-surface bg-muted/55 p-4 sm:mt-6 sm:p-6">
+        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-3">
           {features.map((feature) => {
             const Icon = feature.icon;
             return (
@@ -529,18 +565,18 @@ function IntroStep({
         </div>
       </div>
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-auto flex pt-5 tablet:mt-5 tablet:justify-end tablet:pt-0">
         <Button
-          size="lg"
-          className="min-w-32 bg-foreground px-6 text-background hover:bg-foreground/90"
+          size="touch"
+          className="w-full sm:w-auto sm:min-w-32"
           disabled={isSaving}
           onClick={onContinue}
         >
           {t("buttons.getStarted")}
           {isSaving ? (
-            <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+            <Loader2 data-icon="inline-end" className="animate-spin" />
           ) : (
-            <ChevronRight className="ml-2 h-4 w-4" />
+            <ChevronRight data-icon="inline-end" />
           )}
         </Button>
       </div>
@@ -613,11 +649,8 @@ function DisplayUnitsStep({
   unitSystem: UnitSystem;
 }) {
   return (
-    <StepShell
-      eyebrow={t("displayUnits.eyebrow")}
-      title={t("displayUnits.title")}
-    >
-      <div className="grid gap-4 lg:grid-cols-3">
+    <StepShell title={t("displayUnits.title")}>
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
         <Field
           label={settingsT("unitSystem")}
           description={settingsT("unitSystemDescription")}
@@ -688,12 +721,8 @@ function SportStep({
   ];
 
   return (
-    <StepShell
-      eyebrow={t("step1.eyebrow")}
-      title={t("step1.title")}
-      subtitle={t("step1.subtitle")}
-    >
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <StepShell title={t("step1.title")} subtitle={t("step1.subtitle")}>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {options.map((option) => {
           const Icon = option.icon;
           const selected = preferredSports.includes(option.value);
@@ -701,8 +730,9 @@ function SportStep({
             <button
               key={option.value}
               type="button"
+              aria-pressed={selected}
               className={cn(
-                "rounded-control-lg p-4 text-left transition-colors",
+                "flex min-w-0 flex-col items-start rounded-control-lg p-3 text-left transition-colors sm:p-4",
                 selected
                   ? "bg-primary text-primary-foreground"
                   : "bg-background/70 hover:bg-background",
@@ -715,8 +745,8 @@ function SportStep({
                 );
               }}
             >
-              <Icon className="h-6 w-6" />
-              <div className="mt-4 text-sm font-semibold">
+              <Icon className="size-6 shrink-0" />
+              <div className="mt-3 text-sm font-semibold sm:mt-4">
                 {t(`step1.sports.${option.value}.title`)}
               </div>
               <p
@@ -756,6 +786,7 @@ function BasicsStep({
   unitSystem: UnitSystem;
   weight: string;
 }) {
+  const isMobile = useIsMobile();
   const [birthMonthPickerOpen, setBirthMonthPickerOpen] = useState(false);
   const birthMonthDate = birthMonth
     ? new Date(
@@ -766,85 +797,122 @@ function BasicsStep({
     : new Date(1995, 8, 1);
 
   return (
-    <StepShell eyebrow={t("step2.eyebrow")} title={t("step2.title")}>
-      <div className="grid gap-4 sm:grid-cols-3">
+    <StepShell title={t("step2.title")}>
+      <div className="grid gap-4 tablet:grid-cols-3">
         <Field
           label={t("fields.birthMonth.label")}
           description={t("fields.birthMonth.help")}
         >
-          <Popover
-            open={birthMonthPickerOpen}
-            onOpenChange={setBirthMonthPickerOpen}
-          >
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={cn(
-                  "w-full justify-between font-normal",
-                  !birthMonth && "text-muted-foreground",
-                )}
-              >
-                <span>{birthMonth || t("fields.birthMonth.placeholder")}</span>
-                <CalendarDays className="h-4 w-4 opacity-60" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <MonthYearPicker
-                key={birthMonth || "empty"}
-                value={birthMonthDate}
-                fromYear={new Date().getFullYear() - 100}
-                toYear={new Date().getFullYear() - 8}
-                onChange={(date) => {
-                  setBirthMonth(
-                    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
-                  );
-                  setBirthMonthPickerOpen(false);
-                }}
-              />
-            </PopoverContent>
-          </Popover>
+          {isMobile ? (
+            <OnboardingBirthMonthPicker
+              label={t("fields.birthMonth.label")}
+              description={t("fields.birthMonth.help")}
+              value={birthMonth}
+              onChange={setBirthMonth}
+            />
+          ) : (
+            <Popover
+              open={birthMonthPickerOpen}
+              onOpenChange={setBirthMonthPickerOpen}
+            >
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-between font-normal",
+                    !birthMonth && "text-muted-foreground",
+                  )}
+                >
+                  <span>
+                    {birthMonth || t("fields.birthMonth.placeholder")}
+                  </span>
+                  <CalendarDays className="h-4 w-4 opacity-60" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <MonthYearPicker
+                  key={birthMonth || "empty"}
+                  value={birthMonthDate}
+                  fromYear={new Date().getFullYear() - 100}
+                  toYear={new Date().getFullYear() - 8}
+                  onChange={(date) => {
+                    setBirthMonth(
+                      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+                    );
+                    setBirthMonthPickerOpen(false);
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
         </Field>
         <Field
           label={t("fields.weight.label")}
           description={t("fields.weight.help")}
         >
-          <div className="relative">
-            <Input
-              className="pr-14"
-              inputMode="decimal"
-              min={1}
-              type="number"
+          {isMobile ? (
+            <OnboardingMeasurementPicker
+              kind="weight"
+              label={t("fields.weight.label")}
+              description={t("fields.weight.help")}
+              unitSystem={unitSystem}
               value={weight}
-              onChange={(event) => setWeight(event.target.value)}
-              placeholder={
-                unitSystem === "metric" ? t("fields.weight.placeholder") : "154"
-              }
+              onChange={setWeight}
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
-              {unitSystem === "metric" ? "kg" : "lb"}
-            </span>
-          </div>
+          ) : (
+            <div className="relative">
+              <Input
+                className="pr-14"
+                inputMode="decimal"
+                min={1}
+                type="number"
+                value={weight}
+                onChange={(event) => setWeight(event.target.value)}
+                placeholder={
+                  unitSystem === "metric"
+                    ? t("fields.weight.placeholder")
+                    : "154"
+                }
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
+                {unitSystem === "metric" ? "kg" : "lb"}
+              </span>
+            </div>
+          )}
         </Field>
         <Field
           label={t("fields.height.label")}
           description={t("fields.height.help")}
         >
-          <div className="relative">
-            <Input
-              className="pr-14"
-              inputMode="decimal"
-              min={1}
-              type="number"
+          {isMobile ? (
+            <OnboardingMeasurementPicker
+              kind="height"
+              label={t("fields.height.label")}
+              description={t("fields.height.help")}
+              unitSystem={unitSystem}
               value={height}
-              onChange={(event) => setHeight(event.target.value)}
-              placeholder={
-                unitSystem === "metric" ? t("fields.height.placeholder") : "69"
-              }
+              onChange={setHeight}
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
-              {unitSystem === "metric" ? "cm" : "in"}
-            </span>
-          </div>
+          ) : (
+            <div className="relative">
+              <Input
+                className="pr-14"
+                inputMode="decimal"
+                min={1}
+                type="number"
+                value={height}
+                onChange={(event) => setHeight(event.target.value)}
+                placeholder={
+                  unitSystem === "metric"
+                    ? t("fields.height.placeholder")
+                    : "69"
+                }
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
+                {unitSystem === "metric" ? "cm" : "in"}
+              </span>
+            </div>
+          )}
         </Field>
       </div>
     </StepShell>
@@ -866,6 +934,7 @@ function HeartRateStep({
   setRestHR: (value: string) => void;
   t: TranslateFn;
 }) {
+  const isMobile = useIsMobile();
   const ageNum = useMemo(() => birthMonthToAge(birthMonth), [birthMonth]);
   const estimatedMaxHR = useMemo(
     () => getEstimatedMaxHeartRate(ageNum),
@@ -877,35 +946,61 @@ function HeartRateStep({
   );
 
   return (
-    <StepShell eyebrow={t("step3.eyebrow")} title={t("step3.title")}>
+    <StepShell title={t("step3.title")}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label={t("fields.maxHR.label")}
           description={t("fields.maxHR.help")}
         >
-          <Input
-            inputMode="numeric"
-            min={80}
-            max={240}
-            type="number"
-            value={maxHR}
-            onChange={(event) => setMaxHR(event.target.value)}
-            placeholder={t("fields.maxHR.placeholder")}
-          />
+          {isMobile ? (
+            <OnboardingNumberPicker
+              label={t("fields.maxHR.label")}
+              description={t("fields.maxHR.help")}
+              unit="bpm"
+              min={80}
+              max={240}
+              initial={190}
+              value={maxHR}
+              onChange={setMaxHR}
+            />
+          ) : (
+            <Input
+              inputMode="numeric"
+              min={80}
+              max={240}
+              type="number"
+              value={maxHR}
+              onChange={(event) => setMaxHR(event.target.value)}
+              placeholder={t("fields.maxHR.placeholder")}
+            />
+          )}
         </Field>
         <Field
           label={t("fields.restHR.label")}
           description={t("fields.restHR.help")}
         >
-          <Input
-            inputMode="numeric"
-            min={30}
-            max={120}
-            type="number"
-            value={restHR}
-            onChange={(event) => setRestHR(event.target.value)}
-            placeholder={t("fields.restHR.placeholder")}
-          />
+          {isMobile ? (
+            <OnboardingNumberPicker
+              label={t("fields.restHR.label")}
+              description={t("fields.restHR.help")}
+              unit="bpm"
+              min={30}
+              max={120}
+              initial={60}
+              value={restHR}
+              onChange={setRestHR}
+            />
+          ) : (
+            <Input
+              inputMode="numeric"
+              min={30}
+              max={120}
+              type="number"
+              value={restHR}
+              onChange={(event) => setRestHR(event.target.value)}
+              placeholder={t("fields.restHR.placeholder")}
+            />
+          )}
         </Field>
       </div>
       <div className="mt-4 rounded-lg bg-background/75 p-4">
@@ -954,27 +1049,41 @@ function ThresholdStep({
   setRunFtp: (value: string) => void;
   t: TranslateFn;
 }) {
+  const isMobile = useIsMobile();
   const showRun = preferredSports.includes("RUN");
   const showCycling = preferredSports.includes("CYCLING");
   const showNoPowerThresholds = !showRun && !showCycling;
 
   return (
-    <StepShell eyebrow={t("step4.eyebrow")} title={t("step4.title")}>
+    <StepShell title={t("step4.title")}>
       <div className="grid gap-4 sm:grid-cols-2">
         {showRun ? (
           <Field
             label={t("fields.runFtp.label")}
             description={t("fields.runFtp.help")}
           >
-            <Input
-              inputMode="numeric"
-              min={50}
-              max={600}
-              type="number"
-              value={runFtp}
-              onChange={(event) => setRunFtp(event.target.value)}
-              placeholder={t("fields.runFtp.placeholder")}
-            />
+            {isMobile ? (
+              <OnboardingNumberPicker
+                label={t("fields.runFtp.label")}
+                description={t("fields.runFtp.help")}
+                unit="W"
+                min={50}
+                max={600}
+                initial={255}
+                value={runFtp}
+                onChange={setRunFtp}
+              />
+            ) : (
+              <Input
+                inputMode="numeric"
+                min={50}
+                max={600}
+                type="number"
+                value={runFtp}
+                onChange={(event) => setRunFtp(event.target.value)}
+                placeholder={t("fields.runFtp.placeholder")}
+              />
+            )}
           </Field>
         ) : null}
         {showCycling ? (
@@ -982,15 +1091,28 @@ function ThresholdStep({
             label={t("fields.cyclingFtp.label")}
             description={t("fields.cyclingFtp.help")}
           >
-            <Input
-              inputMode="numeric"
-              min={50}
-              max={600}
-              type="number"
-              value={cyclingFtp}
-              onChange={(event) => setCyclingFtp(event.target.value)}
-              placeholder={t("fields.cyclingFtp.placeholder")}
-            />
+            {isMobile ? (
+              <OnboardingNumberPicker
+                label={t("fields.cyclingFtp.label")}
+                description={t("fields.cyclingFtp.help")}
+                unit="W"
+                min={50}
+                max={600}
+                initial={255}
+                value={cyclingFtp}
+                onChange={setCyclingFtp}
+              />
+            ) : (
+              <Input
+                inputMode="numeric"
+                min={50}
+                max={600}
+                type="number"
+                value={cyclingFtp}
+                onChange={(event) => setCyclingFtp(event.target.value)}
+                placeholder={t("fields.cyclingFtp.placeholder")}
+              />
+            )}
           </Field>
         ) : null}
         {showNoPowerThresholds ? (
@@ -1025,43 +1147,24 @@ function AiConsentStep({
   onDecline: () => void;
 }) {
   return (
-    <StepShell eyebrow={t("recipientLabel")} title={t("title")}>
-      <AiDataConsentDisclosure recipient={recipient} />
-      {error ? (
-        <p role="alert" className="mt-4 text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy}
-          onClick={onBack}
-        >
-          <ChevronLeft className="mr-1 size-4" aria-hidden="true" />
-          {backLabel}
-        </Button>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={onDecline}
-          >
-            {t("decline")}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy || acceptDisabled}
-            onClick={onAccept}
-          >
-            {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-            {t("accept")}
-          </Button>
-        </div>
-      </div>
-    </StepShell>
+    <div className="flex flex-1 flex-col">
+      <StepShell title={t("title")}>
+        <AiDataConsentDisclosure recipient={recipient} />
+        {error ? (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </StepShell>
+      <OnboardingAiConsentActions
+        acceptDisabled={acceptDisabled}
+        backLabel={backLabel}
+        busy={busy}
+        onAccept={onAccept}
+        onBack={onBack}
+        onDecline={onDecline}
+      />
+    </div>
   );
 }
 
@@ -1087,11 +1190,7 @@ function SelfHostAiStep({
   const settingsT = useTranslations("SelfHostAiSettings");
 
   return (
-    <StepShell
-      eyebrow={t("eyebrow")}
-      title={t("title")}
-      subtitle={t("subtitle")}
-    >
+    <StepShell title={t("title")} subtitle={t("subtitle")}>
       <SelfHostAiSettings
         surface="onboarding"
         onConfigured={onConfigured}
@@ -1632,15 +1731,15 @@ export function OnboardingPageClient() {
     <div className="min-h-dvh-safe bg-background text-foreground">
       <TopBar />
       <main className="overflow-y-auto">
-        <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-7xl flex-col px-safe-or-3 py-3 gap-3">
-          <div className="grid shrink-0 grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
-            <span />
+        <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-7xl flex-col gap-3 px-safe-or-4 pb-safe-or-4 pt-3 sm:px-safe-or-6 sm:py-6">
+          <div className="mx-auto grid w-full max-w-5xl shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[1fr_2fr_1fr] sm:gap-4">
+            <span aria-hidden="true" className="hidden sm:block" />
             <TopProgress currentStep={step} totalSteps={totalSteps} t={t} />
-            <div className="flex justify-start sm:justify-end">
+            <div className="flex justify-end">
               {step < CLOUD_TOTAL_STEPS ? (
                 <Button
                   variant="ghost"
-                  className="text-muted-foreground hover:bg-muted hover:text-foreground"
+                  size="touch-sm"
                   disabled={isSaving}
                   onClick={skipToAiConsent}
                 >
@@ -1653,7 +1752,7 @@ export function OnboardingPageClient() {
           <div
             className={cn(
               "flex flex-1 flex-col",
-              step === 1 ? "pt-2 sm:pt-3" : "pt-4 sm:pt-8",
+              step === 1 ? "pt-1 sm:pt-3" : "sm:pt-8",
             )}
           >
             {step === 1 ? (
@@ -1664,9 +1763,9 @@ export function OnboardingPageClient() {
               />
             ) : (
               <>
-                <div className="mx-auto w-full max-w-4xl">
+                <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col tablet:block tablet:flex-initial">
                   {step <= 7 ? (
-                    <p className="mb-4 text-sm text-muted-foreground">
+                    <p className="mb-3 text-sm text-muted-foreground sm:mb-4">
                       {t("setupHint")}
                     </p>
                   ) : null}

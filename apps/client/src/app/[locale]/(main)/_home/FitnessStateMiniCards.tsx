@@ -1,12 +1,10 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
-import { sectionHeaderClassName } from "@/components/ui/section-header";
-
 import { useGuestAccessText } from "@deployment/managed-ui";
 
 import React from "react";
+import { cn } from "@/lib/utils";
+import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { VdotForecastSummary } from "@/components/vdot-forecast-summary";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight, Plus, Settings } from "lucide-react";
@@ -65,7 +63,15 @@ import { usePublicDemo } from "@/public-demo/public-demo-provider";
  * @description 体能状态小卡片，比如说 疲劳、体能、状态、最大摄氧量等
  * @returns {React.ReactNode} 体能状态小卡片
  */
-export default function FitnessStateMiniCards() {
+export default function FitnessStateMiniCards({
+  embedded = false,
+  metricKeys,
+  sportType,
+}: {
+  embedded?: boolean;
+  metricKeys?: string[];
+  sportType?: "all" | "RUN" | "CYCLING" | "SWIM";
+} = {}) {
   const t = useTranslations("dashboard.fitnessStatus");
   const tHome = useTranslations("V2HomePage.currentState");
   const tv2 = useTranslations("V2HomePage.currentState.healthCard");
@@ -73,7 +79,7 @@ export default function FitnessStateMiniCards() {
   const publicDemo = usePublicDemo();
   const locale = useLocale();
   const { dashboardFilters, systemUnit } = useStore();
-  const selectedSportType = dashboardFilters.selectedSportType;
+  const selectedSportType = sportType ?? dashboardFilters.selectedSportType;
 
   const {
     layout,
@@ -174,14 +180,17 @@ export default function FitnessStateMiniCards() {
   }, [stats]);
 
   const orderedCards = React.useMemo(() => {
-    return layout
-      .map((item) => {
-        const stat = statsByKey.get(item.key);
+    const keys = metricKeys?.length
+      ? (metricKeys as FitnessStatusMetricKey[])
+      : layout.map((item) => item.key);
+    return keys
+      .map((key) => {
+        const stat = statsByKey.get(key);
         if (!stat) return null;
         return stat;
       })
       .filter((x): x is FitnessStatCard => !!x);
-  }, [layout, statsByKey]);
+  }, [layout, metricKeys, statsByKey]);
 
   const selectedMetricKeys = React.useMemo(() => {
     return new Set(draftLayout.map((i) => i.key));
@@ -275,10 +284,13 @@ export default function FitnessStateMiniCards() {
   const canAddMore = draftLayout.length < MAX_HOME_METRICS;
 
   return (
-    <div>
-      {/* 操作头 */}
-      <div className={cn(sectionHeaderClassName, "flex-wrap")}>
-        <h2 className="text-sm font-semibold text-foreground">{tHome("title")}</h2>
+    <div className="flex flex-col gap-3 pc:gap-1.5">
+      {/* 操作头（工作台托管模式隐藏，由外层区块标题和顶栏编辑仪表盘统一控制） */}
+      {!embedded ? (
+      <div className={cn(sectionHeaderClassName, "min-h-8 flex-wrap gap-2 pc:min-h-7")}>
+        <h2 className="text-sm font-semibold text-foreground">
+          {tHome("title")}
+        </h2>
         {isEditing ? (
           <div className="flex flex-wrap items-center justify-end gap-1.5">
             <Button
@@ -314,7 +326,11 @@ export default function FitnessStateMiniCards() {
             size="icon-sm"
             className="shrink-0 text-muted-foreground hover:text-foreground pc:size-7"
             aria-label={tHome("settingsAria")}
-            title={publicDemo.active ? demoText("readOnlyAction") : tHome("settingsTitle")}
+            title={
+              publicDemo.active
+                ? demoText("readOnlyAction")
+                : tHome("settingsTitle")
+            }
             disabled={publicDemo.active}
             onClick={() => {
               if (publicDemo.active) return;
@@ -326,161 +342,177 @@ export default function FitnessStateMiniCards() {
           </Button>
         )}
       </div>
-      <div className="flex flex-col gap-3 pc:gap-1.5">
-        {/* 体能状态卡片，比如说 疲劳、体能、状态、最大摄氧量等 */}
-        <div className="grid grid-cols-1 gap-3">
-          {isStatsPending ? (
-            Array.from({
-              length: Math.max(1, (isEditing ? draftLayout.length : layout.length) || 4),
-            }).map((_, index) => (
-              <div
-                key={index}
-                className="h-24 animate-pulse rounded-md bg-neutral-100 dark:bg-muted/45"
-              />
-            ))
-          ) : isEditing ? (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragStart={handleDragStart}
-              onDragEnd={(e) => {
-                handleDragEnd(e);
-                setActiveDragKey(null);
-              }}
-              onDragCancel={() => {
-                handleDragCancel();
-                setActiveDragKey(null);
-              }}
+      ) : null}
+
+      {/* 体能状态卡片，比如说 疲劳、体能、状态、最大摄氧量等 */}
+      <div className="grid grid-cols-1 gap-3">
+        {isStatsPending ? (
+          Array.from({
+            length: Math.max(
+              1,
+              metricKeys?.length ??
+                ((isEditing ? draftLayout.length : layout.length) || 4),
+            ),
+          }).map((_, index) => (
+            <div
+              key={index}
+              className="h-24 animate-pulse rounded-md bg-neutral-100 dark:bg-muted/45"
+            />
+          ))
+        ) : isEditing ? (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragEnd={(e) => {
+              handleDragEnd(e);
+              setActiveDragKey(null);
+            }}
+            onDragCancel={() => {
+              handleDragCancel();
+              setActiveDragKey(null);
+            }}
+          >
+            <SortableContext
+              items={draftLayout.map((i) => i.key)}
+              strategy={verticalListSortingStrategy}
             >
-              <SortableContext
-                items={draftLayout.map((i) => i.key)}
-                strategy={verticalListSortingStrategy}
-              >
-                <div className="flex flex-col gap-4">
-                  {draftLayout.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-border/70 bg-muted/20 px-3 py-8 text-center text-mobile-caption pc:text-xs text-muted-foreground">
-                      {tHome("emptyMetrics")}
-                    </div>
-                  ) : null}
-                  {draftLayout.map((item) => {
-                    const stat = statsByKey.get(item.key);
-                    if (!stat) return null;
-                    return (
-                      <SortableFitnessStatCard
-                        key={item.key}
-                        stat={stat}
-                        span={1}
-                        showSpanControls={false}
-                        subContent={subContent(stat)}
-                        valueAccessory={valueAccessory(stat)}
-                        onSpanChange={() => {}}
-                        onRemove={() => {
-                          setDraftLayout(draftLayout.filter((x) => x.key !== item.key));
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              </SortableContext>
-              <DragOverlay adjustScale={false}>
-                {activeDragItem ? (
-                  <div className={getSpanClass(1)}>
-                    <FitnessStatusStatCard
-                      stat={activeDragItem.stat}
-                      subContent={subContent(activeDragItem.stat)}
-                      valueAccessory={valueAccessory(activeDragItem.stat)}
-                      rightAccessory={
-                        <button
-                          type="button"
-                          className="pointer-events-none rounded-full p-1 text-muted-foreground opacity-0"
-                          tabIndex={-1}
-                        >
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </button>
-                      }
-                    />
+              <div className="flex flex-col gap-4">
+                {draftLayout.length === 0 ? (
+                  <div className="rounded-md border border-dashed border-border/70 bg-muted/20 px-3 py-8 text-center text-mobile-caption pc:text-xs text-muted-foreground">
+                    {tHome("emptyMetrics")}
                   </div>
                 ) : null}
-              </DragOverlay>
-            </DndContext>
-          ) : orderedCards.length === 0 ? (
-            <div className="rounded-md bg-neutral-100 px-3 py-6 text-center text-mobile-caption pc:text-xs text-muted-foreground dark:bg-muted/45">
-              {tHome("emptyMetrics")}
-            </div>
-          ) : (
-            orderedCards.map((stat) => (
-              <FitnessStatusStatCard
-                key={stat.key}
-                stat={stat}
-                onClick={stat.onClick}
-                className="border-0 bg-neutral-100 p-1 shadow-none hover:cursor-pointer hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
-                subContent={subContent(stat)}
-                valueAccessory={valueAccessory(stat)}
-                rightAccessory={
-                  stat.onClick ? (
-                    <button className="cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-neutral-200 hover:text-foreground dark:hover:bg-muted">
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null
-                }
-              />
-            ))
-          )}
-        </div>
-
-        {/* 添加指标对话框 */}
-        {isEditing ? (
-          <FitnessStatusAddMetricDialog
-            open={addDialogOpen}
-            onOpenChange={setAddDialogOpen}
-            showTrigger={false}
-            mobileSheet
-            metricKeys={FITNESS_STATUS_METRIC_KEYS}
-            statsByKey={statsByKey}
-            selectedMetricKeys={selectedMetricKeys}
-            onAddMetric={(key) => {
-              if (draftLayout.some((x) => x.key === key)) return;
-              if (draftLayout.length >= MAX_HOME_METRICS) return;
-              setDraftLayout([...draftLayout, { key, span: 1 }]);
-            }}
-            renderSubContent={subContent}
-          />
-        ) : null}
-
-        {/* 健康相关的，比如说最大心率等 */}
-        <section className="rounded-md border border-border/70 bg-background p-3">
-          <div className="text-sm font-medium">{tv2("title")}</div>
-          <div className="mt-2 space-y-2 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">{tv2("restingHeartRate")}</span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {restingHeartRate ?? "--"}{" "}
-                <span className="text-mobile-caption pc:text-xs text-muted-foreground">bpm</span>
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">{tv2("maxHeartRate")}</span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {maxHeartRate ?? "--"}{" "}
-                <span className="text-mobile-caption pc:text-xs text-muted-foreground">bpm</span>
-              </span>
-            </div>
+                {draftLayout.map((item) => {
+                  const stat = statsByKey.get(item.key);
+                  if (!stat) return null;
+                  return (
+                    <SortableFitnessStatCard
+                      key={item.key}
+                      stat={stat}
+                      span={1}
+                      showSpanControls={false}
+                      subContent={subContent(stat)}
+                      valueAccessory={valueAccessory(stat)}
+                      onSpanChange={() => {}}
+                      onRemove={() => {
+                        setDraftLayout(
+                          draftLayout.filter((x) => x.key !== item.key),
+                        );
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </SortableContext>
+            <DragOverlay adjustScale={false}>
+              {activeDragItem ? (
+                <div className={getSpanClass(1)}>
+                  <FitnessStatusStatCard
+                    stat={activeDragItem.stat}
+                    subContent={subContent(activeDragItem.stat)}
+                    valueAccessory={valueAccessory(activeDragItem.stat)}
+                    rightAccessory={
+                      <button
+                        type="button"
+                        className="pointer-events-none rounded-full p-1 text-muted-foreground opacity-0"
+                        tabIndex={-1}
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    }
+                  />
+                </div>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
+        ) : orderedCards.length === 0 ? (
+          <div className="rounded-md bg-neutral-100 px-3 py-6 text-center text-mobile-caption pc:text-xs text-muted-foreground dark:bg-muted/45">
+            {tHome("emptyMetrics")}
           </div>
-        </section>
-
-        {/* 历史数据弹窗 */}
-        <MetricHistoryDialog
-          open={metricDialogOpen.open}
-          onOpenChange={(open) => setMetricDialogOpen((prev) => ({ ...prev, open }))}
-          metricKey={metricDialogOpen.key}
-          title={metricDialogOpen.title}
-          currentValue={metricDialogOpen.currentValue}
-          unit={metricDialogOpen.unit}
-          description={metricDialogOpen.description}
-          links={metricDialogOpen.links}
-          mobileSheet
-        />
+        ) : (
+          orderedCards.map((stat) => (
+            <FitnessStatusStatCard
+              key={stat.key}
+              stat={stat}
+              onClick={stat.onClick}
+              className="border-0 bg-neutral-100 p-2 shadow-none hover:cursor-pointer hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+              subContent={subContent(stat)}
+              valueAccessory={valueAccessory(stat)}
+              rightAccessory={
+                stat.onClick ? (
+                  <button className="cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-neutral-200 hover:text-foreground dark:hover:bg-muted">
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : null
+              }
+            />
+          ))
+        )}
       </div>
+
+      {/* 添加指标对话框 */}
+      {isEditing ? (
+        <FitnessStatusAddMetricDialog
+          open={addDialogOpen}
+          onOpenChange={setAddDialogOpen}
+          showTrigger={false}
+          mobileSheet
+          metricKeys={FITNESS_STATUS_METRIC_KEYS}
+          statsByKey={statsByKey}
+          selectedMetricKeys={selectedMetricKeys}
+          onAddMetric={(key) => {
+            if (draftLayout.some((x) => x.key === key)) return;
+            if (draftLayout.length >= MAX_HOME_METRICS) return;
+            setDraftLayout([...draftLayout, { key, span: 1 }]);
+          }}
+          renderSubContent={subContent}
+        />
+      ) : null}
+
+      {/* 健康相关的，比如说最大心率等（仅非工作台托管模式展示） */}
+      {!embedded ? (
+      <section className="rounded-md border border-border/70 bg-background p-3">
+        <div className="text-sm font-medium">{tv2("title")}</div>
+        <div className="mt-2 space-y-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">
+              {tv2("restingHeartRate")}
+            </span>
+            <span className="font-semibold tabular-nums text-foreground">
+              {restingHeartRate ?? "--"}{" "}
+              <span className="text-mobile-caption pc:text-xs text-muted-foreground">
+                bpm
+              </span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">{tv2("maxHeartRate")}</span>
+            <span className="font-semibold tabular-nums text-foreground">
+              {maxHeartRate ?? "--"}{" "}
+              <span className="text-mobile-caption pc:text-xs text-muted-foreground">
+                bpm
+              </span>
+            </span>
+          </div>
+        </div>
+      </section>
+      ) : null}
+
+      {/* 历史数据弹窗 */}
+      <MetricHistoryDialog
+        open={metricDialogOpen.open}
+        onOpenChange={(open) =>
+          setMetricDialogOpen((prev) => ({ ...prev, open }))
+        }
+        metricKey={metricDialogOpen.key}
+        title={metricDialogOpen.title}
+        currentValue={metricDialogOpen.currentValue}
+        unit={metricDialogOpen.unit}
+        description={metricDialogOpen.description}
+        links={metricDialogOpen.links}
+        mobileSheet
+      />
     </div>
   );
 }

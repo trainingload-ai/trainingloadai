@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   createSuggestionWorkout: vi.fn(),
   scheduleSuggestionReminder: vi.fn(),
   push: vi.fn(),
+  openPanel: vi.fn(),
   invalidate: vi.fn(),
   publicDemo: { active: false },
 }));
@@ -40,7 +41,10 @@ vi.mock("@/api/ai-today-suggestion", () => ({
   createTodaySuggestionWorkout: mocks.createSuggestionWorkout,
   scheduleTodaySuggestionReminder: mocks.scheduleSuggestionReminder,
 }));
+vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({ useCoachPanel: () => ({ openWithPrompt: mocks.openPanel }) }));
+
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/plan",
   useRouter: () => ({ push: mocks.push }),
 }));
 vi.mock("@/lib/query-invalidation", () => ({
@@ -154,7 +158,7 @@ async function openCard(_label?: string) {
       name: "todaySuggestionActions.viewSuggestion",
     }),
   );
-  return screen.findByRole("dialog");
+  await waitFor(() => expect(mocks.openPanel).toHaveBeenCalled());
 }
 beforeEach(() => {
   vi.clearAllMocks();
@@ -236,33 +240,15 @@ describe("home suggestion cards and decision details", () => {
     );
   });
 
-  it("opens ordinary advice with all tags and the weather source, preserving the create-plan entry", async () => {
+  it("opens ordinary advice in the coach panel and preserves create-plan controls", async () => {
     mocks.fetch.mockResolvedValue({ decisions: [], guidance: null });
     mount();
     expect(screen.getByRole("button", { name: "Create plan" })).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Open access options" }),
-    ).toBeVisible();
-    const coachShortcut = screen.getByRole("link", {
-      name: "header.askCoach",
-    });
-    expect(coachShortcut).toHaveAttribute("href", "/ai-coach");
-    expect(coachShortcut).toHaveTextContent("header.askCoach");
-    expect(coachShortcut.parentElement).toContainElement(
-      screen.getByRole("button", { name: "Create plan" }),
-    );
+    expect(screen.getByRole("button", { name: "Open access options" })).toBeVisible();
+
     await openCard();
-    const sheet = await screen.findByRole("dialog");
-    expect(within(sheet).getByText("Fourth tag")).toBeVisible();
-    expect(
-      within(sheet).getByRole("link", { name: /WeatherKit/ }),
-    ).toHaveAttribute("href", suggestion.weatherAttribution.legalPageUrl);
-    expect(
-      within(sheet).getByRole("link", { name: "header.askCoach" }),
-    ).toHaveAttribute("href", "/ai-coach");
-    expect(
-      within(sheet).queryByRole("button", { name: "decisionStack.confirm" }),
-    ).not.toBeInTheDocument();
+    expect(mocks.openPanel).toHaveBeenCalledWith(expect.objectContaining({ intent: "today-suggestion", prompt: expect.stringContaining(suggestion.summary) }));
+    expect(mocks.createSuggestionWorkout).not.toHaveBeenCalled();
   });
 
   it("shows a complete V2 suggestion and exposes its resolved actions on the card", async () => {
@@ -334,29 +320,16 @@ describe("home suggestion cards and decision details", () => {
         name: "todaySuggestionActions.viewSuggestion",
       }),
     ).toBeVisible();
-    await openCard(
-      "Complete the facts needed for today · Import an activity or tell the coach about your available time and how you feel today.",
-    );
-    expect(mocks.push).not.toHaveBeenCalled();
-    const sheet = await screen.findByRole("dialog");
-    expect(
-      within(sheet).getByText("todaySuggestionActions.reasoning"),
-    ).toBeVisible();
-    expect(within(sheet).getByText("No recorded activity yet")).toBeVisible();
-    expect(within(sheet).getByText("No active plan")).toBeVisible();
-    fireEvent.click(
-      within(sheet).getByRole("button", { name: "Import activity" }),
-    );
-    await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith("/activities#import"),
-    );
-    expect(mocks.recordSuggestionInteraction).toHaveBeenCalledWith(
-      "suggestion-1",
-      { kind: "INTENT_SELECTED", intentType: "OPEN_IMPORT" },
-    );
+
+    await openCard();
+    expect(mocks.openPanel).toHaveBeenCalledWith(expect.objectContaining({ intent: "today-suggestion", prompt: expect.any(String) }));
+    expect(mocks.createSuggestionWorkout).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Import activity" }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/activities#import"));
+    expect(mocks.recordSuggestionInteraction).toHaveBeenCalledWith("suggestion-1", { kind: "INTENT_SELECTED", intentType: "OPEN_IMPORT" });
   });
 
-  it("opens workout advice before adding the proposed independent workout", async () => {
+  it("opens workout advice in the coach panel without automatically adding a workout", async () => {
     mocks.fetch.mockResolvedValue({ decisions: [], guidance: null });
     mocks.createSuggestionWorkout.mockResolvedValue({
       workoutId: "workout-1",
@@ -416,50 +389,11 @@ describe("home suggestion cards and decision details", () => {
       },
     });
 
+
     await openCard();
+    expect(mocks.openPanel).toHaveBeenCalledWith(expect.objectContaining({ intent: "today-suggestion", prompt: expect.any(String) }));
     expect(mocks.createSuggestionWorkout).not.toHaveBeenCalled();
-    const sheet = await screen.findByRole("dialog");
-    expect(
-      within(sheet).queryByText("todaySuggestionActions.reasoning"),
-    ).not.toBeInTheDocument();
-    expect(within(sheet).getByText("Gentle aerobic restart")).toBeVisible();
-    expect(
-      within(sheet).getByText(
-        "Warm up for 3 minutes, run conversationally for 12 minutes, then walk for 5 minutes.",
-      ),
-    ).toBeVisible();
-    expect(
-      within(sheet).getByText("todaySuggestionActions.independentWorkoutNote"),
-    ).toBeVisible();
-
-    fireEvent.click(
-      within(sheet).getByRole("button", { name: "Gentle aerobic restart" }),
-    );
-    const workoutPreview = await screen.findByRole("dialog", {
-      name: "Gentle aerobic restart",
-    });
-    expect(
-      within(workoutPreview).getByText(
-        "Warm up for 3 minutes, run conversationally for 12 minutes, then walk for 5 minutes.",
-      ),
-    ).toBeVisible();
-    expect(mocks.createSuggestionWorkout).not.toHaveBeenCalled();
-
-    fireEvent.click(
-      within(workoutPreview).getByRole("button", {
-        name: "Add as today's workout",
-      }),
-    );
-    await waitFor(() =>
-      expect(mocks.createSuggestionWorkout).toHaveBeenCalledWith(
-        "suggestion-workout",
-      ),
-    );
-    await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
-        "/day/2026-10-28?workout=workout-1",
-      ),
-    );
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it("does not crash when a cached suggestion contains a legacy workout proposal", async () => {
@@ -514,26 +448,11 @@ describe("home suggestion cards and decision details", () => {
       screen.queryByRole("button", { name: "Add as today's workout" }),
     ).not.toBeInTheDocument();
 
+
     await openCard();
-    const sheet = await screen.findByRole("dialog");
-    expect(within(sheet).queryByText("Easy run")).not.toBeInTheDocument();
-    fireEvent.click(within(sheet).getByRole("button", { name: "Ask coach" }));
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
-    const href = new URL(mocks.push.mock.calls[0][0], "https://example.test");
-    expect(href.pathname).toBe("/ai-coach");
-    expect(Object.fromEntries(href.searchParams)).toEqual({
-      intent: "today-suggestion",
-      source: "home-today-suggestion",
-      openReason: "today_suggestion",
-      todaySuggestionId: "legacy-suggestion",
-      prompt: "todaySuggestionActions.coachPrompt",
-      sid: "server-owned-session",
-    });
-    expect(mocks.recordSuggestionInteraction).toHaveBeenCalledWith(
-      "legacy-suggestion",
-      { kind: "INTENT_SELECTED", intentType: "ASK_COACH" },
-    );
-    expect(window.sessionStorage.length).toBe(0);
+    expect(mocks.openPanel).toHaveBeenCalledWith(expect.objectContaining({ intent: "today-suggestion", prompt: expect.any(String) }));
+    expect(mocks.createSuggestionWorkout).not.toHaveBeenCalled();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it("locks pending actions, keeps failed details open, and permits a retry", async () => {
@@ -605,7 +524,7 @@ describe("home suggestion cards and decision details", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mocks.apply).not.toHaveBeenCalled();
   });
-  it("resumes an existing server-owned discussion without sending another seed or answer", async () => {
+  it("opens advice in the coach panel without automatically submitting a conversation", async () => {
     mocks.resolveContext.mockResolvedValue({
       sessionId: "same-discussion",
       context: { version: 2 },
@@ -619,20 +538,10 @@ describe("home suggestion cards and decision details", () => {
         starterCode: "today-context",
       }),
     });
+
     await openCard();
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Ask coach",
-      }),
-    );
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
-    const target = new URL(
-      mocks.push.mock.calls[0][0],
-      "https://fixture.invalid",
-    );
-    expect(target.searchParams.get("sid")).toBe("same-discussion");
-    expect(target.searchParams.has("prompt")).toBe(false);
-    expect(target.searchParams.has("todaySuggestionId")).toBe(false);
-    expect(mocks.apply).not.toHaveBeenCalled();
+    expect(mocks.openPanel).toHaveBeenCalledWith(expect.objectContaining({ intent: "today-suggestion", prompt: expect.any(String) }));
+    expect(mocks.createSuggestionWorkout).not.toHaveBeenCalled();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 });

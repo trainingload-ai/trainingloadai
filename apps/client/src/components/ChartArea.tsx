@@ -45,10 +45,16 @@ interface ChartAreaProps {
   xAxis?: string;
   metricLabels?: Record<string, string>;
   appearance?: "default" | "surface";
+  formatMetricValue?: (value: number, metric: string) => React.ReactNode;
+  formatXAxis?: (value: number) => string;
+  formatYAxis?: (value: number) => string;
+  yDomain?: [number | "auto" | "dataMin", number | "auto" | "dataMax"];
+  connectNulls?: boolean;
+  xAxisType?: "category" | "number";
 }
 
 export function ChartArea(props: ChartAreaProps) {
-  const { dataSource = [], metrics = [], xAxis = "time", metricLabels = {}, appearance = "default" } = props;
+  const { dataSource = [], metrics = [], xAxis = "time", metricLabels = {}, appearance = "default", formatMetricValue, formatXAxis, formatYAxis, yDomain, connectNulls = true, xAxisType = "category" } = props;
   const { systemUnit } = useStore();
   const surface = appearance === "surface";
   // Determine tickFormatter based on data format
@@ -59,11 +65,13 @@ export function ChartArea(props: ChartAreaProps) {
 
         <XAxis
           dataKey={xAxis}
+          type={xAxisType}
           tickLine={false}
           axisLine={false}
           tickMargin={8}
           minTickGap={32}
           tickFormatter={(value) => {
+            if (formatXAxis) return formatXAxis(Number(value));
             if (xAxis === "time") {
               return formatter("time", value);
             } else if (xAxis === "elapsedTime") {
@@ -72,7 +80,7 @@ export function ChartArea(props: ChartAreaProps) {
             return value;
           }}
         />
-        {surface ? <YAxis orientation="right" width={36} axisLine={false} tickLine={false} tickMargin={8} tickCount={4} allowDecimals={false} domain={[0, "auto"]} /> : null}
+        {surface ? <YAxis orientation="right" width={formatYAxis ? 48 : 36} axisLine={false} tickLine={false} tickMargin={8} tickCount={4} tickFormatter={formatYAxis} allowDecimals={Boolean(formatYAxis)} domain={yDomain ?? [0, "auto"]} /> : null}
         <ChartTooltip
           cursor={{
             stroke: "var(--muted-foreground)",
@@ -83,7 +91,9 @@ export function ChartArea(props: ChartAreaProps) {
           content={
             <ChartTooltipContent
               formatter={(value, name) => {
-                return `${name} ${formatValue(value as string, metrics?.[0], systemUnit)}`;
+                return formatMetricValue
+                  ? formatMetricValue(Number(value), metrics[0])
+                  : `${name} ${formatValue(value as string, metrics?.[0], systemUnit)}`;
               }}
               indicator="dot"
             />
@@ -100,7 +110,7 @@ export function ChartArea(props: ChartAreaProps) {
             strokeOpacity={surface ? 1 : 0.7}
             dot={false}
             activeDot={surface ? { r: 4, stroke: "var(--background)", strokeWidth: 2 } : undefined}
-            connectNulls
+            connectNulls={connectNulls}
             name={metricLabels[t] ?? t}
           />
         ))}

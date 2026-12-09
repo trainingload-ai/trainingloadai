@@ -15,7 +15,8 @@ import type { PersonalProvider } from "@shared/personal-integrations";
 import { CorosBrandIcon } from "@/components/icons/coros";
 import { GarminBrandIcon } from "@/components/icons/garmin";
 import { IntervalsIcuBrandIcon } from "@/components/icons/intervals-icu";
-import { Badge } from "@/components/ui/badge";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { OnboardingProviderList } from "./onboarding-provider-list";
 import type { ThirdPartyConnectionItem } from "@/components/third-party/third-party-connection-card";
 
 const ActivityUploadCard = dynamic(
@@ -59,18 +60,16 @@ function getImportStepUrl() {
 
 function StepShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("OnboardingPage");
+  const isMobile = useIsMobile();
   return (
-    <section className="rounded-surface bg-muted/45 p-5 text-card-foreground sm:p-6">
-      <Badge variant="secondary" className="mb-3 text-muted-foreground">
-        {t("step5.eyebrow")}
-      </Badge>
+    <section className="rounded-surface bg-muted/45 p-4 text-card-foreground sm:p-6">
       <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
         {t("step5.title")}
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-        {t("step5.subtitle")}
+        {t(isMobile ? "step5.platforms.description" : "step5.subtitle")}
       </p>
-      <div className="mt-6">{children}</div>
+      <div className="mt-4 sm:mt-6">{children}</div>
     </section>
   );
 }
@@ -111,6 +110,7 @@ export function OnboardingImportStep({
   onConnectionStatusChange: (connected: boolean) => void;
   onUploaded: () => void;
 }) {
+  const isMobile = useIsMobile();
   const t = useTranslations("OnboardingPage");
   const thirdPartyT = useTranslations("ThirdPartyConnections");
   const personalT = useTranslations("PersonalIntegrations");
@@ -142,7 +142,10 @@ export function OnboardingImportStep({
 
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (corosAvailable && url.searchParams.get("personalProvider") === "coros") {
+    if (
+      corosAvailable &&
+      url.searchParams.get("personalProvider") === "coros"
+    ) {
       setPersonalOpen("coros");
     }
   }, [corosAvailable]);
@@ -198,9 +201,7 @@ export function OnboardingImportStep({
         connectedLabel: t("step5.connected"),
         // Wordmark badges already include the brand name.
         showName: false,
-        actionIcon: connected ? undefined : (
-          <Link2 className="mr-2 h-4 w-4" />
-        ),
+        actionIcon: connected ? undefined : <Link2 className="mr-2 h-4 w-4" />,
         actionLabel: connected ? t("step5.connected") : t("step5.connect"),
         actionVariant: connected ? "outline" : "default",
         disabled: connected,
@@ -208,44 +209,51 @@ export function OnboardingImportStep({
       };
     });
 
-  const items = [
-    ...(intervalsItem ? [intervalsItem] : []),
-    ...personalItems,
-  ];
+  const items = [...(intervalsItem ? [intervalsItem] : []), ...personalItems];
 
   return (
     <StepShell>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-        <section className="rounded-surface bg-background/70 p-4">
-          <ImportMethodHeader
-            icon={<UploadCloud className="h-5 w-5 text-muted-foreground" />}
-            title={t("step5.uploadMethod.title")}
-            description={t("step5.uploadMethod.description")}
-          />
-          <ActivityUploadCard
-            maxFiles={10}
-            cardTitle={t("step5.upload.title")}
-            description={t("step5.upload.description")}
-            buttonLabel={t("step5.upload.button")}
-            onUploaded={onUploaded}
-            skipProgressAfterUpload
-          />
-        </section>
-        {platformsAvailable ? (
+      {isMobile ? (
+        platformsAvailable ? (
+          <OnboardingProviderList items={items} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("step5.platforms.empty")}
+          </p>
+        )
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <section className="rounded-surface bg-background/70 p-4">
             <ImportMethodHeader
-              icon={<Link2 className="h-5 w-5 text-muted-foreground" />}
-              title={t("step5.platforms.title")}
-              description={t("step5.platforms.description")}
+              icon={<UploadCloud className="h-5 w-5 text-muted-foreground" />}
+              title={t("step5.uploadMethod.title")}
+              description={t("step5.uploadMethod.description")}
             />
-            <ThirdPartyConnectionList
-              items={items}
-              layout="row"
-              className="grid gap-3"
+            <ActivityUploadCard
+              maxFiles={10}
+              cardTitle={t("step5.upload.title")}
+              description={t("step5.upload.description")}
+              buttonLabel={t("step5.upload.button")}
+              onUploaded={onUploaded}
+              skipProgressAfterUpload
             />
           </section>
-        ) : null}
-      </div>
+          {platformsAvailable ? (
+            <section className="rounded-surface bg-background/70 p-4">
+              <ImportMethodHeader
+                icon={<Link2 className="h-5 w-5 text-muted-foreground" />}
+                title={t("step5.platforms.title")}
+                description={t("step5.platforms.description")}
+              />
+              <ThirdPartyConnectionList
+                items={items}
+                layout="row"
+                className="grid gap-3"
+              />
+            </section>
+          ) : null}
+        </div>
+      )}
       {dialogOpen ? (
         <IntervalsIcuConnectionDialog
           open

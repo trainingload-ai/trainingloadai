@@ -30,14 +30,14 @@ export function FitnessStatusStatCard({
       )}
       onClick={onClick}
     >
-      <CardHeader className="p-2 flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 p-0">
         <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
         <div className={cn("rounded-full", stat.bgColor)}>
           <stat.icon className={cn("h-4 w-4", stat.color)} />
         </div>
       </CardHeader>
-      <CardContent className="lg:p-2">
-        <div className="mt-2 sm:mt-6">
+      <CardContent className="p-0">
+        <div className="mt-2 sm:mt-3">
           <div
             className={cn(
               "flex items-end justify-between gap-4",

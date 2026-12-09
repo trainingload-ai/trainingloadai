@@ -45,6 +45,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { HomeAccessExtension } from "@deployment/managed-ui";
 import {
   createTodaySuggestionWorkout,
@@ -146,7 +147,8 @@ export function HomeSuggestionCardStack({
     .map((line) => line.trim())
     .filter(Boolean);
   const quickIntent = availableIntents.find(
-    (intent) => intent.type !== "ASK_COACH",
+    (intent) =>
+      intent.type !== "ASK_COACH" && intent.type !== "CREATE_TODAY_WORKOUT",
   );
   const previewTags = (details ? evidenceLabels : suggestion.tags).slice(0, 2);
   const workoutMeta = workoutIntent
@@ -459,13 +461,21 @@ export function HomeSuggestionCardStack({
         return;
     }
   };
+  const coachPanel = useCoachPanel();
+  const openTodaySuggestionInSidePanel = () => {
+    const headline = details?.headline || suggestion.title;
+    const summary = details?.summary || suggestion.summary;
+    const basePrompt = t("todaySuggestionActions.coachPrompt");
+    const prompt = summary
+      ? `${basePrompt}\n\n${headline}\n${summary}`
+      : basePrompt;
+    coachPanel.openWithPrompt({
+      prompt,
+      intent: "today-suggestion",
+    });
+  };
   const openSuggestionDetails = () => {
-    applyMutation.reset();
-    rejectMutation.reset();
-    workoutMutation.reset();
-    reminderMutation.reset();
-    setOpened({ kind: "suggestion" });
-    setOpen(true);
+    openTodaySuggestionInSidePanel();
   };
   const decision = opened.kind === "decision" ? opened.decision : null;
   const openNext = decision ? isOpenNextCoachDecision(decision) : false;
@@ -496,20 +506,6 @@ export function HomeSuggestionCardStack({
           </span>
         </div>
         <div className="flex shrink-0 items-center justify-end gap-1.5">
-          <AccessGuardedLink
-            href={
-              details && !publicDemo.active
-                ? `/ai-coach?todaySuggestionId=${encodeURIComponent(details.suggestionId)}&intent=today-suggestion&prompt=${encodeURIComponent(t("todaySuggestionActions.coachPrompt"))}`
-                : "/ai-coach"
-            }
-            aria-label={t("header.askCoach")}
-            className="pointer-events-auto inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-control bg-primary px-2.5 text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pc:rounded-md pc:px-3"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden />
-            <span className="text-xs font-semibold pc:text-[11px]">
-              {t("header.askCoach")}
-            </span>
-          </AccessGuardedLink>
           {suggestionLeadingActions}
           <HomeAccessExtension />
         </div>

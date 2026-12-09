@@ -21,6 +21,7 @@ import {
   asMetricHistoryKey,
   isOverviewSummaryKey,
 } from "./overview-model";
+import { ChartSkeleton, SmoothChartFrame, useRetainedData } from "@/components/charts/ChartSkeleton";
 import { SummaryMetricComparisonChart } from "./SummaryMetricComparisonChart";
 import { normalizeSummaryPointValue } from "./summary-comparison-model";
 
@@ -33,6 +34,7 @@ export function SummaryMetricChart({
   titleIcon,
   defaultRangeDays = "7",
   appearance = "default",
+  sportTypeOverride,
 }: {
   metricKey: OverviewSummaryKey;
   height?: string;
@@ -42,10 +44,11 @@ export function SummaryMetricChart({
   titleIcon?: React.ReactNode;
   defaultRangeDays?: RangeDays;
   appearance?: "default" | "soft";
+  sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
 }) {
   const t = useTranslations("dashboard");
   const { dashboardFilters } = useStore();
-  const { selectedSportType } = dashboardFilters;
+  const selectedSportType = (sportTypeOverride ?? dashboardFilters.selectedSportType) as typeof dashboardFilters.selectedSportType;
   const [rangeDays, setRangeDays] = React.useState<RangeDays>(defaultRangeDays);
   const rangeDaysNumber = Number(rangeDays);
 
@@ -119,29 +122,25 @@ export function SummaryMetricChart({
       };
     });
   }, [currentData, currentEnd, metricKey, previousData, rangeDaysNumber]);
-  const hasData = mergedData.some(
+  const rawHasData = mergedData.some(
     (row) => row.current != null || row.previous != null,
   );
-
-  if (!hasData) {
-    return (
-      <ChartContainer
-        accentColor={accentColor}
-        isLoading={isLoading}
-        height={height}
-        title={title}
-        titleIcon={titleIcon}
-        appearance={appearance}
-        infoContent={rangeControl}
-      >
-        {!isLoading ? (
-          <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-            {t("noData")}
-          </div>
-        ) : null}
-      </ChartContainer>
-    );
-  }
+  const retainedMergedData = useRetainedData(mergedData, !rawHasData);
+  const displayData =
+    isLoading && retainedMergedData.length > 0 ? retainedMergedData : mergedData;
+  const hasDisplayData = displayData.some(
+    (row) => row.current != null || row.previous != null,
+  );
+  const isInitialLoading = isLoading && !hasDisplayData;
+  const isRefetching = isLoading && hasDisplayData;
+  const loadingVariant =
+    metricKey === "distance" ||
+    metricKey === "duration" ||
+    metricKey === "count" ||
+    metricKey === "climb" ||
+    metricKey === "calories"
+      ? "bar"
+      : "area";
 
   if (metricKey === "speed" && selectedSportType === "all") {
     return (
@@ -163,19 +162,33 @@ export function SummaryMetricChart({
   return (
     <ChartContainer
       accentColor={accentColor}
-      isLoading={isLoading}
+      isLoading={isRefetching}
+      loadingVariant={loadingVariant}
       height={height}
       title={title}
       titleIcon={titleIcon}
       appearance={appearance}
       infoContent={rangeControl}
     >
-      <SummaryMetricComparisonChart
-        data={mergedData}
-        metricKey={metricKey}
-        primaryColor={accentColor ?? getMetricColor(metricKey)}
-        comparisonColor={comparisonColor ?? getMetricComparisonColor(metricKey)}
-      />
+      <SmoothChartFrame
+        isInitialLoading={isInitialLoading}
+        isRefetching={isRefetching}
+        isEmpty={!isLoading && !hasDisplayData}
+        skeleton={<ChartSkeleton variant={loadingVariant} className="px-1 pt-2 pb-1" />}
+        empty={
+          <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
+            {t("noData")}
+          </div>
+        }
+      >
+        <SummaryMetricComparisonChart
+          data={displayData}
+          metricKey={metricKey}
+          sportType={selectedSportType}
+          primaryColor={accentColor ?? getMetricColor(metricKey)}
+          comparisonColor={comparisonColor ?? getMetricComparisonColor(metricKey)}
+        />
+      </SmoothChartFrame>
     </ChartContainer>
   );
 }

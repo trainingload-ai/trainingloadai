@@ -581,15 +581,14 @@ export function HealthMetricMiniChart({
       : ["auto", "auto"];
   const common = {
     data,
-    margin: { top: 12, right: 12, bottom: 8, left: 8 },
+    margin: { top: 14, right: 8, bottom: 4, left: 2 },
   };
   const axis = [
     <CartesianGrid
       key="grid"
       vertical={false}
-      stroke="var(--border)"
-      strokeDasharray="3 3"
-      strokeOpacity={0.55}
+      stroke="currentColor"
+      strokeOpacity={0.05}
     />,
     <XAxis
       key="x-axis"
@@ -601,10 +600,10 @@ export function HealthMetricMiniChart({
       ticks={
         sleepTrend ? trendPoints.map((point) => point.timestamp) : undefined
       }
-      axisLine={{ stroke: "var(--border)", strokeOpacity: 0.9 }}
-      tickLine={{ stroke: "var(--border)", strokeOpacity: 0.9 }}
+      axisLine={false}
+      tickLine={false}
       tickMargin={7}
-      height={28}
+      height={24}
       minTickGap={28}
       tickFormatter={(value: string | number) =>
         isIntraday
@@ -616,17 +615,24 @@ export function HealthMetricMiniChart({
               locale,
             )
       }
-      tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+      tick={{ fill: "currentColor", opacity: 0.45, fontSize: 10 }}
     />,
     <YAxis
       key="y-axis"
-      axisLine={{ stroke: "var(--border)", strokeOpacity: 0.9 }}
-      tickLine={{ stroke: "var(--border)", strokeOpacity: 0.9 }}
-      tickMargin={5}
-      width={38}
+      mirror
+      width={1}
+      axisLine={false}
+      tickLine={false}
+      tickMargin={4}
       domain={yDomain}
       tickFormatter={(value: number) => formatAxisValue(card, value, locale)}
-      tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+      tick={{
+        fill: "currentColor",
+        opacity: 0.45,
+        fontSize: 10,
+        dy: -6,
+        textAnchor: "start",
+      }}
     />,
   ];
   const tooltip = (

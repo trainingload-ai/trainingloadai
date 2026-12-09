@@ -7,50 +7,66 @@ export function HomePageSkeleton() {
   return (
     <div role="status" className="mx-auto w-full max-w-6xl">
       <span className="sr-only">{t("loadingEllipsis")}</span>
-      <div aria-hidden="true" className="flex flex-col gap-3 pb-2">
-        <div className="grid gap-2 px-1 py-1 pc:py-0 pc:grid-cols-[3fr_2fr]">
-          <div className="flex flex-col gap-3 pc:gap-1.5">
-            <div className="flex h-8 items-center justify-between">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-7 w-20" />
+      <div
+        aria-hidden="true"
+        className="grid gap-3 pb-3 md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-4"
+      >
+        {/* Left main workbench column */}
+        <div className="min-w-0 space-y-3">
+          {/* Today AI suggestion card */}
+          <div className="space-y-1.5">
+            <div className="flex h-7 items-center gap-2">
+              <Skeleton className="h-3.5 w-28" />
             </div>
-            <div className="space-y-3 rounded-surface bg-muted/60 p-4 pc:min-h-[150px]">
-              <Skeleton className="h-4 w-2/3 bg-background/80" />
-              <Skeleton className="h-3 w-full bg-background/80" />
-              <Skeleton className="h-3 w-5/6 bg-background/80" />
-              <Skeleton className="h-3 w-3/4 bg-background/80" />
+            <div className="space-y-2.5 rounded-surface bg-neutral-100 p-4 dark:bg-muted/45">
+              <Skeleton className="h-4 w-2/3 bg-background/80 dark:bg-black/20" />
+              <Skeleton className="h-3 w-full bg-background/80 dark:bg-black/20" />
+              <Skeleton className="h-3 w-5/6 bg-background/80 dark:bg-black/20" />
+              <div className="flex gap-3 pt-1">
+                <Skeleton className="h-4 w-20 bg-background/80 dark:bg-black/20" />
+                <Skeleton className="h-4 w-24 bg-background/80 dark:bg-black/20" />
+              </div>
             </div>
           </div>
-          <div className="hidden min-w-0 flex-col gap-1.5 pc:flex">
-            <div className="flex h-8 items-center">
-              <Skeleton className="h-4 w-24" />
+
+          {/* Weekly load section */}
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-20" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <Skeleton className="h-24 rounded-surface bg-neutral-100 dark:bg-muted/45" />
+              <Skeleton className="h-24 rounded-surface bg-neutral-100 dark:bg-muted/45" />
             </div>
-            <div className="flex min-h-[150px] flex-col gap-3 rounded-surface bg-muted/60 p-4">
-              <Skeleton className="h-4 w-2/3 bg-background/80" />
-              <Skeleton className="h-3 w-20 bg-background/80" />
-              <Skeleton className="mt-auto h-4 w-28 bg-background/80" />
+            <Skeleton className="h-48 w-full rounded-surface bg-neutral-100 dark:bg-muted/45" />
+          </div>
+
+          {/* 2-column metric charts */}
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-28" />
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <Skeleton className="h-[240px] rounded-surface bg-neutral-100 dark:bg-muted/45" />
+              <Skeleton className="h-[240px] rounded-surface bg-neutral-100 dark:bg-muted/45" />
             </div>
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="min-w-0 space-y-3">
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-[68px] w-full rounded-surface" />
-            <Skeleton className="h-5 w-20" />
-            <div className="grid grid-cols-2 gap-2">
-              {Array.from({ length: 4 }, (_, index) => (
-                <Skeleton key={index} className="h-16 rounded-surface" />
-              ))}
+        {/* Right single-value KPI column (flush with top) */}
+        <div className="min-w-0 space-y-2.5">
+          <div className="flex h-7 items-center">
+            <Skeleton className="h-4 w-20" />
+          </div>
+          {Array.from({ length: 5 }, (_, index) => (
+            <div
+              key={index}
+              className="space-y-2 rounded-surface bg-neutral-100 p-2 dark:bg-muted/45"
+            >
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-3.5 w-20 bg-background/80 dark:bg-black/20" />
+                <Skeleton className="size-4 rounded bg-background/80 dark:bg-black/20" />
+              </div>
+              <Skeleton className="h-7 w-16 bg-background/80 dark:bg-black/20" />
+              <Skeleton className="h-2.5 w-full rounded-full bg-background/80 dark:bg-black/20" />
             </div>
-            <Skeleton className="hidden h-48 w-full md:block" />
-          </div>
-          <div className="min-w-0 space-y-3">
-            <Skeleton className="h-6 w-24" />
-            {Array.from({ length: 3 }, (_, index) => (
-              <Skeleton key={index} className="h-[138px]" />
-            ))}
-          </div>
+          ))}
         </div>
       </div>
     </div>

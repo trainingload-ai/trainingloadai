@@ -154,6 +154,7 @@ function MetricHistoryChartData({
   comparisonColor,
   titleIcon,
   appearance = "default",
+  sportTypeOverride,
 }: {
   metricKey: MetricKey;
   enabled?: boolean;
@@ -167,13 +168,14 @@ function MetricHistoryChartData({
   comparisonColor?: string;
   titleIcon?: React.ReactNode;
   appearance?: "default" | "soft";
+  sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
 }) {
   const [rangeDays, setRangeDays] = React.useState<RangeDays>(
     defaultRangeDays ?? "7",
   );
   const config = METRIC_HISTORY_CONFIG[metricKey];
   const { dashboardFilters } = useStore();
-  const selectedSportType = dashboardFilters.selectedSportType;
+  const selectedSportType = sportTypeOverride ?? dashboardFilters.selectedSportType;
   const sportType: ApiSportType =
     selectedSportType === "all"
       ? ApiSportType.UNKNOWN
@@ -374,6 +376,7 @@ export function MetricHistoryChartByKey({
   comparisonColor,
   titleIcon,
   appearance = "default",
+  sportTypeOverride,
 }: {
   metricKey: MetricKey;
   enabled?: boolean;
@@ -387,6 +390,7 @@ export function MetricHistoryChartByKey({
   comparisonColor?: string;
   titleIcon?: React.ReactNode;
   appearance?: "default" | "soft";
+  sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
 }) {
   return (
     <MetricHistoryChartData
@@ -402,6 +406,7 @@ export function MetricHistoryChartByKey({
       comparisonColor={comparisonColor}
       titleIcon={titleIcon}
       appearance={appearance}
+      sportTypeOverride={sportTypeOverride}
     />
   );
 }

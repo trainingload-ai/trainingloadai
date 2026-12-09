@@ -86,6 +86,9 @@ import { getPlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-
 import { MobilePmcStatusPreview } from "./components/mobile-pmc-status-preview";
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
+import { HomeWorkbenchConfigurator } from "./components/HomeWorkbenchConfigurator";
+import { HomeWorkbenchSections } from "./components/HomeWorkbenchLeftSections";
 import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 
 type TranslateFn = ReturnType<typeof useTranslations>;
@@ -1181,70 +1184,105 @@ function HomeTwoColumnSection({
   t,
   timeFormat,
   plannedWorkouts,
+  suggestionNode,
 }: {
   homeData: ReturnType<typeof buildHomeData>;
   t: TranslateFn;
   timeFormat: TimeFormat;
   plannedWorkouts?: V2HomePlanWorkout[];
+  suggestionNode?: React.ReactNode;
 }) {
   const isMobileViewport = useMobileViewport();
+  const workbench = useHomeWorkbenchConfig();
+
+  const renderWeeklyLoad = () => (
+    <DeferredMount
+      fallback={<Skeleton className="h-64 w-full" aria-hidden="true" />}
+    >
+      <LoadComparisonChart
+        homeData={homeData}
+        plannedWorkouts={plannedWorkouts}
+        t={t}
+      />
+    </DeferredMount>
+  );
+
+  const renderTodayTraining = () => (
+    <TodayExecutionPanel homeData={homeData} t={t} />
+  );
+
+  const renderSummaryShortcuts = () => (
+    <SummaryPanel homeData={homeData} t={t} />
+  );
+
+  const renderCurrentState = () => (
+    <DeferredMount
+      fallback={<Skeleton className="h-52 w-full" aria-hidden="true" />}
+    >
+      <CurrentStatePanel />
+    </DeferredMount>
+  );
+
+  const renderRecentActivities = () => (
+    <DeferredMount
+      fallback={<Skeleton className="h-64 w-full" aria-hidden="true" />}
+    >
+      <RecentActivityPanel
+        homeData={homeData}
+        t={t}
+        timeFormat={timeFormat}
+      />
+    </DeferredMount>
+  );
+
+  const renderUploadTraining = () =>
+    isMobileViewport === false ? <HomeUploadTrainingDesktop t={t} /> : null;
 
   return (
-    <div
-      className={
-        "flex flex-col gap-x-3 gap-y-0 " +
-        "md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start"
-      }
-    >
-      <main className="contents md:flex md:min-h-0 md:min-w-0 md:flex-col md:gap-0 md:order-none">
-        <div className="order-2 min-w-0 md:order-none">
-          <DeferredMount
-            fallback={<Skeleton className="h-64 w-full" aria-hidden="true" />}
-          >
-            <LoadComparisonChart
-              homeData={homeData}
-              plannedWorkouts={plannedWorkouts}
-              t={t}
+    <div className="flex flex-col gap-3">
+      {isMobileViewport === false ? (
+        <HomeWorkbenchConfigurator workbench={workbench} />
+      ) : null}
+
+      {isMobileViewport === false ? (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
+          <main className="flex min-h-0 min-w-0 flex-col gap-3">
+            {suggestionNode ? (
+              <section className="relative">{suggestionNode}</section>
+            ) : null}
+            <HomeWorkbenchSections
+              column="left"
+              sections={workbench.config.leftSections}
+              workbench={workbench}
+              renderWeeklyLoad={renderWeeklyLoad}
+              renderTodayTraining={renderTodayTraining}
+              renderSummaryShortcuts={renderSummaryShortcuts}
+              renderRecentActivities={renderRecentActivities}
             />
-          </DeferredMount>
-        </div>
-        <div className="order-1 min-w-0 md:order-none">
-          <TodayExecutionPanel homeData={homeData} t={t} />
-        </div>
-        <div className="order-4 min-w-0 md:order-none">
-          <SummaryPanel homeData={homeData} t={t} />
-        </div>
-        {isMobileViewport === false ? (
-          <div className="hidden min-w-0 md:block md:order-none">
-            <HomeMetricsOverviewSection />
-          </div>
-        ) : null}
-      </main>
-      <aside className="contents md:flex md:min-w-0 md:flex-col md:gap-0">
-        <div className="order-3 min-w-0 md:order-none">
-          <DeferredMount
-            fallback={<Skeleton className="h-52 w-full" aria-hidden="true" />}
-          >
-            <CurrentStatePanel />
-          </DeferredMount>
-        </div>
-        <div className="order-5 min-w-0 md:order-none">
-          <DeferredMount
-            fallback={<Skeleton className="h-64 w-full" aria-hidden="true" />}
-          >
-            <RecentActivityPanel
-              homeData={homeData}
-              t={t}
-              timeFormat={timeFormat}
+          </main>
+          <aside className="flex min-h-0 min-w-0 flex-col gap-3">
+            <HomeWorkbenchSections
+              column="right"
+              sections={workbench.config.rightSections}
+              workbench={workbench}
+              renderCurrentState={renderCurrentState}
+              renderRecentActivities={renderRecentActivities}
+              renderUploadTraining={renderUploadTraining}
             />
-          </DeferredMount>
+          </aside>
         </div>
-        {isMobileViewport === false ? (
-          <div className="order-7 hidden min-w-0 md:block md:order-none">
-            <HomeUploadTrainingDesktop t={t} />
-          </div>
-        ) : null}
-      </aside>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {suggestionNode ? (
+            <section className="relative">{suggestionNode}</section>
+          ) : null}
+          {renderTodayTraining()}
+          {renderWeeklyLoad()}
+          {renderCurrentState()}
+          {renderSummaryShortcuts()}
+          {renderRecentActivities()}
+        </div>
+      )}
     </div>
   );
 }
@@ -1874,118 +1912,27 @@ export default function V2HomePageClient({
       <div className="mx-auto flex w-full max-w-6xl flex-col pb-2">
         <div className="flex flex-col gap-2">
         <AiDataConsentReminder />
-        <header className="pc:px-1">
-          <div className="grid grid-cols-1 gap-2 pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pc:gap-2">
-            <section className="relative min-w-0">
-              <HomeSuggestionCardStack
-                suggestion={{
-                  title: displayedHomeData.aiTodaySuggestion.title,
-                  date: displayedHomeData.today.date,
-                  weekday: displayedHomeData.today.weekday,
-                  summary: displayedHomeData.aiTodaySuggestion.summary,
-                  tags: displayedHomeData.aiTodaySuggestion.tags,
-                  weatherAttribution:
-                    displayedHomeData.aiTodaySuggestion.weatherAttribution,
-                  details: displayedHomeData.aiTodaySuggestion.details,
-                }}
-                suggestionPreviewLeading={<MobilePmcStatusPreview />}
-              />
-            </section>
-
-            <div className="hidden min-w-0 flex-col gap-1.5 pc:flex">
-              <div className="flex items-center gap-2 text-mobile-caption text-muted-foreground pc:min-h-8 pc:text-xs">
-                <CalendarRange className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{homeData.currentPlan.title}</span>
-              </div>
-
-              <Link
-                href="/plan"
-                className="group flex min-h-[150px] min-w-0 flex-1 flex-col rounded-surface bg-neutral-100 px-4 pt-3 pb-2 text-foreground transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-surface-strong dark:hover:bg-muted"
-              >
-                <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
-                  <h1 className="min-w-0 flex-[1_1_9rem] break-words text-base font-semibold leading-6 tracking-normal">
-                    {displayedHomeData.currentPlan.cycle}
-                  </h1>
-                  <span className="ms-auto max-w-full shrink-0 rounded-md bg-background px-2 py-0.5 text-mobile-caption text-muted-foreground pc:text-[11px]">
-                    {rolling
-                      ? rollingT("shortTitle")
-                      : displayedHomeData.currentPlan.weekLabel}
-                  </span>
-                </div>
-
-                {displayedHomeData.currentPlan.metaSummary ? (
-                  <p className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-xs">
-                    {displayedHomeData.currentPlan.metaSummary}
-                  </p>
-                ) : null}
-
-                {displayedHomeData.currentPlan.totalWorkouts > 0 ? (
-                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-foreground/10 dark:bg-white/10">
-                    <div
-                      aria-label={displayedHomeData.currentPlan.title}
-                      aria-valuemax={100}
-                      aria-valuemin={0}
-                      aria-valuenow={Math.min(
-                        100,
-                        Math.round(
-                          (displayedHomeData.currentPlan.completedWorkouts /
-                            displayedHomeData.currentPlan.totalWorkouts) *
-                            100,
-                        ),
-                      )}
-                      className="h-full rounded-full bg-[hsl(var(--emerald-500))] dark:bg-[hsl(var(--emerald-400))]"
-                      role="progressbar"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round(
-                            (displayedHomeData.currentPlan.completedWorkouts /
-                              displayedHomeData.currentPlan.totalWorkouts) *
-                              100,
-                          ),
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                ) : null}
-
-                <div className="mt-3 min-w-0 pb-3">
-                  <div className="flex items-center justify-between gap-2 text-mobile-caption text-muted-foreground pc:text-[11px]">
-                    <span>
-                      {displayedHomeData.currentPlan.nextSessionLabel}
-                    </span>
-                    {displayedHomeData.currentPlan.nextSessionDate ? (
-                      <span className="shrink-0 tabular-nums">
-                        {displayedHomeData.currentPlan.nextSessionDate}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-0.5 truncate text-sm font-medium leading-5 text-foreground">
-                    {displayedHomeData.currentPlan.nextSessionTitle}
-                  </div>
-                </div>
-
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-foreground/8 pt-2.5 text-mobile-caption font-medium text-foreground transition-colors pc:text-xs dark:border-white/8">
-                  <span>{t("header.viewCurrentPlan")}</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                </div>
-              </Link>
-            </div>
-          </div>
-          {/* <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-            <PlanCreateLauncher className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90">
-              <Plus className="h-4 w-4" />
-              {t("empty.createPlan")}
-            </PlanCreateLauncher>
-          </div> */}
-        </header>
-
         </div>
         <HomeTwoColumnSection
           homeData={displayedHomeData}
           t={t}
           timeFormat={timeFormat}
           plannedWorkouts={sourceData.activePlan?.currentWeekWorkouts}
+          suggestionNode={
+            <HomeSuggestionCardStack
+              suggestion={{
+                title: displayedHomeData.aiTodaySuggestion.title,
+                date: displayedHomeData.today.date,
+                weekday: displayedHomeData.today.weekday,
+                summary: displayedHomeData.aiTodaySuggestion.summary,
+                tags: displayedHomeData.aiTodaySuggestion.tags,
+                weatherAttribution:
+                  displayedHomeData.aiTodaySuggestion.weatherAttribution,
+                details: displayedHomeData.aiTodaySuggestion.details,
+              }}
+              suggestionPreviewLeading={<MobilePmcStatusPreview />}
+            />
+          }
         />
         {/* <VipPricingPlansSection /> */}
       </div>

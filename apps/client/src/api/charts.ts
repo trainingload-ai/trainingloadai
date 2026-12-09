@@ -249,6 +249,38 @@ export function useDashboardWeeklySummaryPair(sportType: SportType) {
   return useWeeklySummaryPair({ end, sportType });
 }
 
+export interface StrengthSummaryBucket {
+  sessions: number;
+  totalSets: number;
+  warmupSets?: number;
+  workingSets?: number;
+  failureSets?: number;
+  totalReps: number;
+  totalVolumeKg: number;
+  durationSeconds: number;
+}
+
+export interface StrengthSummaryResponse {
+  days: 7 | 14 | 30;
+  range: { from: string; to: string };
+  current: StrengthSummaryBucket;
+  previous: StrengthSummaryBucket;
+  daily: Array<StrengthSummaryBucket & { date: string }>;
+}
+
+export function useStrengthSummary(days: 7 | 14 | 30 = 7, enabled = true) {
+  return useQuery<StrengthSummaryResponse | null>({
+    queryKey: ["charts", "strength-summary", days],
+    enabled,
+    queryFn: async () => {
+      const res = await apiFetch<StrengthSummaryResponse>(
+        `/charts/strength-summary?days=${days}`,
+      );
+      return res ?? null;
+    },
+  });
+}
+
 // Execute chart query - Use useMutation as this is a query operation (may involve complex calculation)
 export function useExecuteChart() {
   return useMutation({

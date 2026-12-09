@@ -3,6 +3,10 @@ import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import CardLoader from "@/components/ui/CardLoader";
 import LOGO from "@/components/ui/LOGO";
+import {
+  ChartSkeleton,
+  type ChartSkeletonVariant,
+} from "@/components/charts/ChartSkeleton";
 import { cn } from "@/lib/utils";
 
 interface ChartContainerProps {
@@ -11,6 +15,7 @@ interface ChartContainerProps {
   tools?: React.ReactNode;
   children?: React.ReactNode;
   isLoading?: boolean;
+  loadingVariant?: ChartSkeletonVariant;
   height?: string;
   className?: string;
   accentColor?: string;
@@ -29,6 +34,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
       tools,
       children,
       isLoading = false,
+      loadingVariant = "area",
       height,
       className,
       accentColor,
@@ -93,7 +99,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
                     >
                       {titleIcon}
                     </div>
-                  ) : activityDetailAppearance ? null : (
+                  ) : title || activityDetailAppearance ? null : (
                     <div className="hidden md:block">
                       <LOGO width={20} height={20} />
                     </div>
@@ -101,10 +107,10 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
                   {title ? (
                     <span
                       className={cn(
-                        "min-w-0 truncate text-foreground/80",
+                        "min-w-0 truncate font-semibold text-foreground",
                         activityDetailAppearance
-                          ? "text-[15px] font-semibold leading-5 text-foreground pc:text-xs pc:font-medium"
-                          : "text-mobile-caption font-medium leading-5 pc:text-xs md:text-sm",
+                          ? "text-[15px] leading-5 pc:text-xs pc:font-medium"
+                          : "text-xs leading-5 sm:text-sm",
                       )}
                     >
                       {title}
@@ -151,7 +157,14 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
             )}
             ref={ref}
           >
-            {children}
+            {isLoading && !children ? (
+              <ChartSkeleton
+                variant={loadingVariant}
+                className="px-2 pt-2 pb-1"
+              />
+            ) : (
+              children
+            )}
           </div>
         </CardContent>
       </Card>
