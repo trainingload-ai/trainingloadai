@@ -107,7 +107,7 @@
 .quickAnswerGrid {
   display: grid;
   gap: 0.85rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 }
 
 .quickAnswerItem {
@@ -275,7 +275,7 @@
 .metricsRow {
   display: grid;
   gap: 0.85rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .metricBox {
@@ -318,7 +318,7 @@
 .predictionsStrip {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 
 .predictionCell {
@@ -610,13 +610,28 @@
   border-bottom: 0;
 }
 
+.comparisonTable thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
 .comparisonTable thead th {
   background: var(--secondary);
   font-size: 0.78rem;
   font-weight: 700;
 }
 
+.comparisonTable thead th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+}
+
 .comparisonTable tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -720,12 +735,18 @@
 @media (max-width: 900px) {
   .quickAnswerGrid,
   .inputGrid,
-  .metricsRow,
   .tipsGrid {
     grid-template-columns: 1fr;
   }
 
+  .metricsRow,
   .predictionsStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .metricsRow {
+    grid-template-columns: 1fr;
   }
 }

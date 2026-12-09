@@ -10,9 +10,17 @@ export const RUNNING_STANDARDS_TIERS = [
 ] as const;
 export type RunningStandardsTier = (typeof RUNNING_STANDARDS_TIERS)[number];
 
-export const RUNNING_STANDARDS_DISTANCE_IDS = ["1-mile"] as const;
+export const RUNNING_STANDARDS_DISTANCE_IDS = ["1-mile", "10k"] as const;
 export type RunningStandardsDistanceId =
   (typeof RUNNING_STANDARDS_DISTANCE_IDS)[number];
+
+export type RunningStandardsPaceUnit = "km" | "mi";
+export type RunningStandardsPredictorPreset =
+  | "custom"
+  | "5k"
+  | "10k"
+  | "half"
+  | "marathon";
 
 export const RUNNING_STANDARDS_MIN_AGE = 15;
 export const RUNNING_STANDARDS_MAX_AGE = 80;
@@ -58,6 +66,9 @@ export type RunningStandardsDistanceConfig = {
   distanceMeters: number;
   distanceMiles: number;
   distanceKm: number;
+  defaultPaceUnit: RunningStandardsPaceUnit;
+  racePredictorPreset: RunningStandardsPredictorPreset;
+  paceChartHref?: string;
   minTimeSeconds: number;
   maxTimeSeconds: number;
   defaultInput: {
@@ -83,6 +94,8 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
     distanceMeters: 1609.344,
     distanceMiles: 1,
     distanceKm: 1.609344,
+    defaultPaceUnit: "mi",
+    racePredictorPreset: "custom",
     minTimeSeconds: 210,
     maxTimeSeconds: 1800,
     defaultInput: {
@@ -109,6 +122,46 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
         intermediate: 464,
         advanced: 408,
         elite: 366,
+      },
+    },
+  },
+  "10k": {
+    id: "10k",
+    path: "/running-times/10k",
+    chartImagePath: "/images/charts/average-10k-time-by-age-chart.png",
+    ogImagePath: "/og/running-times-10k.png",
+    distanceMeters: 10000,
+    distanceMiles: 10000 / 1609.344,
+    distanceKm: 10,
+    defaultPaceUnit: "km",
+    racePredictorPreset: "10k",
+    paceChartHref: "/pace-charts/10k",
+    minTimeSeconds: 1500,
+    maxTimeSeconds: 10800,
+    defaultInput: {
+      gender: "male",
+      age: 30,
+      timeSeconds: 3000,
+      timeText: "50:00",
+    },
+    worldRecordSeconds: {
+      male: 1584,
+      female: 1726,
+    },
+    baselineAdultSeconds: {
+      male: {
+        beginner: 3916,
+        novice: 3374,
+        intermediate: 2908,
+        advanced: 2525,
+        elite: 2220,
+      },
+      female: {
+        beginner: 4540,
+        novice: 3906,
+        intermediate: 3374,
+        advanced: 2944,
+        elite: 2606,
       },
     },
   },
@@ -191,5 +244,16 @@ export function formatTimeMMSS(totalSeconds: number): string {
   const safe = Math.max(0, Math.round(totalSeconds));
   const minutes = Math.floor(safe / 60);
   const seconds = safe % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+export function formatDurationClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.round(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }

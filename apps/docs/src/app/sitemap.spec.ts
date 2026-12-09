@@ -220,5 +220,17 @@ describe("sitemap", () => {
       "en",
       "x-default",
     ]);
+
+    const tenKEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/running-times/10k",
+    );
+    expect(tenKEntry).toBeDefined();
+    expect(Object.keys(tenKEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/10k")),
+    ).toBe(false);
   });
 });

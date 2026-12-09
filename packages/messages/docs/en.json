@@ -18810,7 +18810,8 @@
       "breadcrumbTools": "Tools",
       "onThisPageAria": "On this page",
       "reciprocalMileLabel": "Average Mile Time by Age",
-      "calculatorLead": "Enter your gender, age, and all-out time to see your fitness tier, age-graded score, Daniels VDOT, and predicted race times.",
+      "reciprocal10kLabel": "Average 10K Time by Age",
+      "calculatorLead": "Enter your gender, age, and all-out time to see your fitness tier, pace, age-graded score, Daniels VDOT, and predicted race times.",
       "genderLabel": "Gender",
       "genderMale": "Male",
       "genderFemale": "Female",
@@ -18824,6 +18825,9 @@
       "tierProgression": "{current} → {next}",
       "nextTierGap": "{gap} away from {next} ({target})",
       "eliteStatus": "At or faster than the Elite standard ({target}) for your age group.",
+      "paceLabel": "Average pace",
+      "pacePerKm": "{pace}/km",
+      "pacePerMi": "{pace}/mi",
       "ageGradedLabel": "Age-graded score",
       "ageGradedMeta": "Age factor {factor}×",
       "percentileLabel": "Estimated peer percentile",
@@ -19029,6 +19033,10 @@
               "label": "8-Week 5K Training Plan — Build Speed & Endurance"
             },
             {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender (6.21 Miles)"
+            },
+            {
               "href": "/blog/how-many-steps-in-a-mile",
               "label": "How Many Steps in a Mile? Walking & Running Charts"
             }
@@ -19042,6 +19050,228 @@
             "Calculate equivalent Daniels-Gilbert VDOT score from a 1-mile time",
             "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel",
             "Browse full SSR Male and Female 1-mile time tables from age 15 to 70+"
+          ]
+        }
+      },
+      "10k": {
+        "metadata": {
+          "title": "Average 10K Time by Age & Gender (Good 10K Run Standards)",
+          "description": "A 10K is 6.21 miles and takes an average runner 48–56 minutes. Check good 10K run times by age & gender (Beginner to Elite), plus instant percentile & VDOT.",
+          "ogAlt": "Average 10K running time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "average 10k time",
+            "average 10k run time",
+            "how long is a 10k",
+            "how long is a 10k run",
+            "10k to miles",
+            "good 10k time",
+            "good 10k time by age",
+            "beginner 10k time"
+          ]
+        },
+        "breadcrumbCurrent": "10K Running Times",
+        "calculator": {
+          "heading": "Check your 10K time standard",
+          "timeLabel": "10K time (MM:SS or H:MM:SS)",
+          "timeHint": "Format: MM:SS or H:MM:SS (for example 50:00 or 1:05:16).",
+          "timeError": "Enter a valid MM:SS or H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "View 10K Pace Chart & Splits"
+        },
+        "jump": {
+          "calculator": "Self-test calculator",
+          "distance": "10K in miles & time",
+          "tables": "Age & gender charts",
+          "benchmarks": "Sub-60 to Sub-40",
+          "faq": "FAQ"
+        },
+        "hero": {
+          "h1": "Average 10K Time by Age & Gender (How Long Is a 10K Run?)",
+          "subtitle": "A 10K is 6.21 miles (10,000 meters) and takes an average adult runner roughly 48 to 56 minutes. Enter your age, gender, and finish time below to see your ability tier, pace, equivalent Daniels VDOT, and predicted 5K, half marathon, and marathon times.",
+          "quickAnswerTitle": "Quick facts: 10K distance & average time",
+          "quickAnswerItems": [
+            {
+              "label": "10K distance",
+              "value": "6.21 miles",
+              "detail": "10,000 meters (10 km) · 25 laps on a 400 m track"
+            },
+            {
+              "label": "Average 10K time (men)",
+              "value": "48:28",
+              "detail": "Intermediate adult (20–39) · 4:51/km · 7:48/mi"
+            },
+            {
+              "label": "Average 10K time (women)",
+              "value": "56:14",
+              "detail": "Intermediate adult (20–39) · 5:37/km · 9:03/mi"
+            },
+            {
+              "label": "Beginner 10K range",
+              "value": "1:05–1:15",
+              "detail": "Men 1:05:16 · Women 1:15:40 first-race target"
+            }
+          ]
+        },
+        "distanceSection": {
+          "h2": "How Long Is a 10K in Miles & How Long Does It Take?",
+          "intro": "A 10K race covers exactly 10 kilometers, or 6.21 miles (10,000 meters)—twice the distance of a 5K and just under half of a 13.1-mile half marathon. How long a 10K takes depends on whether you are walking, jogging your first race, or racing near lactate threshold.",
+          "colContext": "Effort & runner profile",
+          "colTypicalTime": "Typical 10K time",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mile)",
+          "rows": [
+            {
+              "context": "Brisk walk (3.5–4.0 mph)",
+              "time": "1:33:00 – 1:46:00",
+              "paceKm": "9:18 – 10:36",
+              "paceMi": "15:00 – 17:04"
+            },
+            {
+              "context": "Beginner / first-time 10K jog",
+              "time": "1:05:00 – 1:16:00",
+              "paceKm": "6:30 – 7:36",
+              "paceMi": "10:28 – 12:14"
+            },
+            {
+              "context": "Average recreational runner",
+              "time": "48:28 – 56:14",
+              "paceKm": "4:51 – 5:37",
+              "paceMi": "7:48 – 9:03"
+            },
+            {
+              "context": "Competitive club / Advanced",
+              "time": "42:05 – 49:04",
+              "paceKm": "4:13 – 4:54",
+              "paceMi": "6:46 – 7:54"
+            },
+            {
+              "context": "Elite road racer",
+              "time": "37:00 – 43:26",
+              "paceKm": "3:42 – 4:21",
+              "paceMi": "5:57 – 7:00"
+            }
+          ],
+          "paceToolPrompt": "Want to convert any 10K finish time into custom kilometer and mile splits?",
+          "paceToolLink": "Use the Running Pace Calculator"
+        },
+        "standardsSection": {
+          "h2": "10K Running Time Standards by Age & Gender",
+          "intro": "These road 10K standards span five performance levels from Beginner to Elite across ages 15 to 70+. Prime adult baselines apply through ages 20–35 and adjust upward using WMA-style age-grading factors.",
+          "maleHeading": "Male 10K Times by Age (15–70+)",
+          "maleCaption": "Male 10K running time standards in H:MM:SS and MM:SS by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
+          "femaleHeading": "Female 10K Times by Age (15–70+)",
+          "femaleCaption": "Female 10K running time standards in H:MM:SS and MM:SS by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
+          "tableFootnote": "Beginner benchmarks runners completing a steady first 10K; Novice reflects regular recreational runners; Intermediate marks consistent multi-day training; Advanced represents competitive age-group racers; Elite reflects strong regional road-race standards.",
+          "chartHeading": "Printable 10K standards chart",
+          "chartAlt": "Average 10K running time chart by age and gender from beginner to elite",
+          "chartCaption": "Complete male and female 10K running time standards from age 15 to 70+ across Beginner, Novice, Intermediate, Advanced, and Elite tiers.",
+          "chartDownload": "Download 10K standards chart PNG (1200 × 900)"
+        },
+        "benchmarksSection": {
+          "h2": "Popular 10K Benchmarks: Sub-60, Sub-50, Sub-45 & Sub-40",
+          "intro": "Most 10K runners organize their training around round-number time goals. Use this quick reference to match each milestone with its even-split pace per kilometer, pace per mile, and equivalent Daniels VDOT.",
+          "colMilestone": "10K milestone",
+          "colPaceKm": "Target pace (/km)",
+          "colPaceMi": "Target pace (/mile)",
+          "colVdot": "VDOT",
+          "colContext": "Typical adult tier",
+          "rows": [
+            {
+              "milestone": "Sub-60 10K",
+              "paceKm": "6:00 /km",
+              "paceMi": "9:39 /mi",
+              "vdot": "32.3",
+              "context": "Strong first-race goal · Beginner to Novice"
+            },
+            {
+              "milestone": "Sub-50 10K",
+              "paceKm": "5:00 /km",
+              "paceMi": "8:03 /mi",
+              "vdot": "40.0",
+              "context": "Men Novice → Intermediate · Women near Advanced (49:04)"
+            },
+            {
+              "milestone": "Sub-45 10K",
+              "paceKm": "4:30 /km",
+              "paceMi": "7:15 /mi",
+              "vdot": "45.3",
+              "context": "Men Intermediate → Advanced · Women Advanced → Elite"
+            },
+            {
+              "milestone": "Sub-40 10K",
+              "paceKm": "4:00 /km",
+              "paceMi": "6:26 /mi",
+              "vdot": "51.9",
+              "context": "Men Advanced → Elite · Women beyond Elite (43:26)"
+            }
+          ],
+          "paceChartPrompt": "Need exact kilometer splits and a printable wristband for your target 10K goal?",
+          "paceChartLink": "Open the 10K Pace Chart",
+          "planPrompt": "Building toward your next 10K milestone with structured threshold and interval weeks?",
+          "planLink": "Follow the 10K Training Plan"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "How long is a 10K in miles?",
+              "answer": "A 10K is 10 kilometers, which equals 6.21 miles (10,000 meters, or 25 full laps on a standard 400-meter track). It is exactly twice the distance of a 5K race and just under half of a 13.1-mile half marathon."
+            },
+            {
+              "question": "What is the average 10K running time?",
+              "answer": "Among adult recreational runners aged 20–39, the average Intermediate 10K time is 48:28 for men (4:51/km or 7:48/mi) and 56:14 for women (5:37/km or 9:03/mi). Across large road races that include first-time finishers and run-walk participants, median finishing times typically fall between 55 minutes and 1:05."
+            },
+            {
+              "question": "What is a good 10K time for a beginner?",
+              "answer": "A realistic beginner 10K time for an adult runner is around 1:05:16 for men (6:32/km or 10:30/mi) and 1:15:40 for women (7:34/km or 12:11/mi). Completing all 6.21 miles steadily without burning out in the first two miles is the primary goal before chasing faster time targets."
+            },
+            {
+              "question": "What pace do you need for a sub-50 vs. sub-60 10K?",
+              "answer": "Breaking 60 minutes in a 10K requires averaging faster than 6:00/km (9:39/mi, VDOT 32.3). Breaking 50 minutes requires 5:00/km (8:03/mi, VDOT 40.0), which places a 30-year-old man between Novice (56:14) and Intermediate (48:28) and puts a 30-year-old woman just shy of the Advanced standard (49:04)."
+            },
+            {
+              "question": "How does age affect 10K running times?",
+              "answer": "Aerobic capacity (VO2max) remains near peak from ages 20 to 35 and declines gradually by roughly 0.5% to 1% per year afterward. Age-graded 10K standards adjust benchmarks upward with age—for example, a 55-year-old man running 55:15 achieves the same Intermediate standard as a 30-year-old running 48:28."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Tools & Guides",
+          "items": [
+            {
+              "href": "/pace-charts/10k",
+              "label": "10K Pace Chart — Even Splits in min/km & min/mile"
+            },
+            {
+              "href": "/10k-training-plan",
+              "label": "10K Training Plan — Structured Weekly Workouts"
+            },
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 10K Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Project 5K, Half & Marathon Times"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Splits & min/km to min/mi"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "10K Running Time Standards Calculator",
+          "featureList": [
+            "Check 10K ability tier by age and gender from Beginner to Elite",
+            "Calculate average 10K pace in min/km and min/mile with HH:MM:SS support",
+            "Compute WMA-style age-graded score, peer percentile, and next-tier gap",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a 10K finish time",
+            "Project equivalent 5K, half marathon, and marathon times with Riegel",
+            "Browse full SSR Male and Female 10K time tables from age 15 to 70+"
           ]
         }
       }

@@ -228,4 +228,140 @@ describe("running-standards math engine", () => {
       }),
     ).toBeNull();
   });
+
+  it("evaluates the default Male / Age 30 / 50:00 10K profile accurately", () => {
+    const result = evaluateRunningStandard({
+      distanceId: "10k",
+      gender: "male",
+      age: 30,
+      timeSeconds: 3000,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.tier).toBe("novice");
+    expect(result!.nextTier).toBe("intermediate");
+    expect(result!.nextTierTargetSeconds).toBe(2908);
+    expect(result!.secondsToNextTier).toBe(92);
+    expect(formatDurationClock(result!.paceSecPerKm)).toBe("5:00");
+    expect(formatDurationClock(result!.paceSecPerMile)).toBe("8:03");
+    expect(result!.ageFactor).toBe(1);
+    expect(result!.ageGradedPercent).toBe(52.8);
+    expect(result!.percentile).toBe(56);
+    expect(result!.topPercent).toBe(44);
+    expect(result!.vdot).toBe(40);
+    expect(result!.highlightedTableAge).toBe(30);
+
+    expect(result!.riegelPredictions.map((row) => row.key)).toEqual([
+      "5k",
+      "half",
+      "marathon",
+    ]);
+    const byKey = Object.fromEntries(
+      result!.riegelPredictions.map((row) => [
+        row.key,
+        formatDurationClock(row.timeSeconds),
+      ]),
+    );
+    expect(byKey).toEqual({
+      "5k": "23:59",
+      half: "1:50:19",
+      marathon: "3:50:01",
+    });
+
+    expect(result!.paceChartHref).toBe("/pace-charts/10k");
+    expect(result!.vdotHref).toBe("/vdot-calculator?d=10000&t=3000&unit=km");
+    expect(result!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=10k&unit=km&m=50&s=0",
+    );
+  });
+
+  it("matches adult 20-39 baseline 10K standards with HH:MM:SS and MM:SS formatting", () => {
+    const male30 = getAgeTierBenchmarks("10k", "male", 30);
+    expect(male30).toEqual({
+      beginner: 3916,
+      novice: 3374,
+      intermediate: 2908,
+      advanced: 2525,
+      elite: 2220,
+    });
+    expect({
+      beginner: formatDurationClock(male30.beginner),
+      novice: formatDurationClock(male30.novice),
+      intermediate: formatDurationClock(male30.intermediate),
+      advanced: formatDurationClock(male30.advanced),
+      elite: formatDurationClock(male30.elite),
+    }).toEqual({
+      beginner: "1:05:16",
+      novice: "56:14",
+      intermediate: "48:28",
+      advanced: "42:05",
+      elite: "37:00",
+    });
+
+    const female30 = getAgeTierBenchmarks("10k", "female", 30);
+    expect(female30).toEqual({
+      beginner: 4540,
+      novice: 3906,
+      intermediate: 3374,
+      advanced: 2944,
+      elite: 2606,
+    });
+    expect({
+      beginner: formatDurationClock(female30.beginner),
+      novice: formatDurationClock(female30.novice),
+      intermediate: formatDurationClock(female30.intermediate),
+      advanced: formatDurationClock(female30.advanced),
+      elite: formatDurationClock(female30.elite),
+    }).toEqual({
+      beginner: "1:15:40",
+      novice: "1:05:06",
+      intermediate: "56:14",
+      advanced: "49:04",
+      elite: "43:26",
+    });
+
+    const female70 = getAgeTierBenchmarks("10k", "female", 70);
+    expect(formatDurationClock(female70.beginner)).toBe("1:42:54");
+    expect(runningStandardsToolId("10k")).toBe("running_standards_10k");
+  });
+
+  it("supports HH:MM:SS 10K inputs, predictor hour params, and range bounds", () => {
+    const beginnerMale = evaluateRunningStandard({
+      distanceId: "10k",
+      gender: "male",
+      age: 30,
+      timeSeconds: parseTimeToSeconds("1:05:16")!,
+    });
+    expect(beginnerMale).not.toBeNull();
+    expect(beginnerMale!.tier).toBe("beginner");
+    expect(beginnerMale!.nextTier).toBe("novice");
+    expect(beginnerMale!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=10k&unit=km&h=1&m=5&s=16",
+    );
+
+    const seniorBeginner = evaluateRunningStandard({
+      distanceId: "10k",
+      gender: "female",
+      age: 75,
+      timeSeconds: parseTimeToSeconds("2:00:00")!,
+    });
+    expect(seniorBeginner).not.toBeNull();
+
+    expect(
+      evaluateRunningStandard({
+        distanceId: "10k",
+        gender: "male",
+        age: 30,
+        timeSeconds: 1200,
+      }),
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "10k",
+        gender: "male",
+        age: 30,
+        timeSeconds: 12000,
+      }),
+    ).toBeNull();
+  });
 });

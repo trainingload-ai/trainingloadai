@@ -47,6 +47,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/pace-charts/marathon/3-30",
   "/pace-charts/marathon/4-00",
   "/running-times/1-mile",
+  "/running-times/10k",
 ] as const;
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);

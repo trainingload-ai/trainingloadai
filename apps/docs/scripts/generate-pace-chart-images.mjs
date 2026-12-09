@@ -536,6 +536,120 @@ if (process.argv.includes("--running-standards-mile")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--running-standards-10k")) {
+  const {
+    buildStandardsTableRows,
+    formatDurationClock,
+    RUNNING_STANDARDS_TIERS,
+  } = await import("../src/lib/running-standards-data.ts");
+  const maleRows = buildStandardsTableRows("10k", "male");
+  const femaleRows = buildStandardsTableRows("10k", "female");
+  const width = 1200;
+  const height = 900;
+  const padX = 44;
+  const gap = 24;
+  const panelW = (width - padX * 2 - gap) / 2;
+  const panelTop = 196;
+  const panelHeadH = 44;
+  const colHeadH = 38;
+  const rowH = 45;
+  const panelH = panelHeadH + colHeadH + maleRows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const headers = ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
+  const colOffsets = [18, 152, 245, 338, 431, 526];
+
+  const renderPanel = (title, rows, startX, clipId) => {
+    const out = [
+      `<g clip-path="url(#${clipId})">`,
+      `  <rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelH}" fill="#FFFFFF"/>`,
+      `  <rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelHeadH}" fill="#18181B"/>`,
+      `  <text x="${startX + 18}" y="${panelTop + 28}" font-family="${sans}" font-size="15" font-weight="800" letter-spacing="0.4" fill="#FFFFFF">${escapeXml(title)}</text>`,
+      `  <rect x="${startX}" y="${panelTop + panelHeadH}" width="${panelW}" height="${colHeadH}" fill="#F4F4F5"/>`,
+      `  <line x1="${startX}" y1="${panelTop + panelHeadH + colHeadH}" x2="${startX + panelW}" y2="${panelTop + panelHeadH + colHeadH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    ];
+    headers.forEach((col, i) => {
+      const align = i === 0 ? "start" : "end";
+      out.push(
+        `  <text x="${startX + colOffsets[i]}" y="${panelTop + panelHeadH + 24}" text-anchor="${align}" font-family="${sans}" font-size="11.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${col}</text>`,
+      );
+    });
+    rows.forEach((row, idx) => {
+      const y = panelTop + panelHeadH + colHeadH + idx * rowH;
+      const highlight = row.age === 30;
+      const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+      out.push(
+        `  <rect x="${startX}" y="${y}" width="${panelW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${startX}" y1="${y + rowH}" x2="${startX + panelW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+      );
+      if (highlight) {
+        out.push(
+          `  <rect x="${startX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`,
+        );
+      }
+      const ageLabel = row.isPlusBracket ? `${row.age}+` : String(row.age);
+      const cells = [
+        ageLabel,
+        ...RUNNING_STANDARDS_TIERS.map((tier) =>
+          formatDurationClock(row.benchmarks[tier]),
+        ),
+      ];
+      cells.forEach((cell, i) => {
+        const align = i === 0 ? "start" : "end";
+        const weight = highlight || i === 0 || i === 3 ? "700" : "500";
+        const fill = highlight || i === 0 ? "#09090B" : "#3F3F46";
+        out.push(
+          `  <text x="${startX + colOffsets[i]}" y="${y + 28}" text-anchor="${align}" font-family="${mono}" font-size="13.5" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+        );
+      });
+    });
+    out.push(
+      `</g>`,
+      `<rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    );
+    return out.join("\n");
+  };
+
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="male10kClip"><rect x="${padX}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="female10kClip"><rect x="${padX + panelW + gap}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">10K RUN · 6.21 MILES (10,000 METERS) · AGE-GRADED STANDARDS</text>`,
+    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Average 10K Time by Age &amp; Gender</text>`,
+    `<text x="${padX}" y="128" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">Good 10K run times (H:MM:SS / MM:SS) from Beginner to Elite · Sub-50 = 5:00/km (8:03/mi) · VDOT 40.0</text>`,
+    `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<rect x="${padX}" y="148" width="${width - padX * 2}" height="32" rx="8" fill="#F4F4F5"/>`,
+    `<text x="${padX + 16}" y="169" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">Adult 20–35 intermediate average: Men 48:28 · Women 56:14   |   Beginner: Men 1:05:16 · Women 1:15:40   |   Ages 15–70+</text>`,
+    renderPanel(
+      "MALE 10K STANDARDS (H:MM:SS / MM:SS)",
+      maleRows,
+      padX,
+      "male10kClip",
+    ),
+    renderPanel(
+      "FEMALE 10K STANDARDS (H:MM:SS / MM:SS)",
+      femaleRows,
+      padX + panelW + gap,
+      "female10kClip",
+    ),
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">trainingload.ai/running-times/10k</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
+    `</svg>`,
+  ].join("\n");
+
+  await writePng("average-10k-time-by-age-chart.png", svg);
+  process.exit(0);
+}
+
 if (process.argv.includes("--15k")) {
   const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
   const rows = buildRaceChartRows("15k");

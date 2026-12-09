@@ -205,6 +205,17 @@ const assets = {
     preview: "pace",
     tabs: ["STANDARDS", "VDOT", "5K PRED"],
   },
+  "running-times-10k": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average 10K Time", "By Age & Gender"],
+    description: "6.21 miles · Good 10K times, pace & VDOT",
+    screenTitle: "10K standards · Beginner to Elite",
+    metric: "48:28",
+    unit: "AVG 10K",
+    detail: "Men 48:28 · Women 56:14 · Ages 15–70+",
+    preview: "pace",
+    tabs: ["STANDARDS", "SUB-50", "VDOT"],
+  },
   "15k-pace-chart": {
     kicker: "RUNNING REFERENCE",
     title: ["15K Pace Chart", "9.32 Miles"],

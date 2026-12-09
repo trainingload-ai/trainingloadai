@@ -2691,7 +2691,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 304
+          "line": 305
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2719,7 +2719,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 296
+          "line": 297
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
@@ -2741,7 +2741,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 264
+          "line": 277
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3412,11 +3412,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 51
+          "line": 52
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 108
+          "line": 109
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
@@ -3500,6 +3500,10 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
+          "line": 37
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
           "line": 37
         },
         {
