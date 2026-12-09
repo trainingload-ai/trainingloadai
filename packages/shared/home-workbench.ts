@@ -30,9 +30,44 @@ export type HomeWidgetItem = {
   label?: string;
 };
 
+export const HOME_WORKBENCH_SECTION_TITLE_KEYS = [
+  "runningAbility",
+  "powerAbility",
+  "swimmingAbility",
+  "zoneDistribution",
+  "runningVolume",
+  "cyclingVolume",
+  "swimmingVolume",
+  "triathlonVolume",
+  "fitnessCurve",
+  "strengthMetrics",
+  "recoveryAndHealth",
+  "currentState",
+  "runningThresholds",
+  "cyclingThresholds",
+  "swimmingThresholds",
+  "triathlonThresholds",
+  "thisWeek",
+  "strengthStats",
+] as const;
+
+export type HomeWorkbenchSectionTitleKey =
+  (typeof HOME_WORKBENCH_SECTION_TITLE_KEYS)[number];
+
+export type HomeWorkbenchSectionTitleTranslator = (
+  key: HomeWorkbenchSectionTitleKey,
+) => string;
+
+export type HomeWorkbenchEnduranceSport = "RUN" | "CYCLING" | "SWIM";
+
+export type RecentSportDurationMap = Partial<
+  Record<HomeWorkbenchEnduranceSport, number>
+>;
+
 export type HomeWorkbenchSection = {
   id: string;
   title: string;
+  titleKey?: HomeWorkbenchSectionTitleKey;
   span?: HomeSectionSpan;
   lockedPreset?: "weekly_load";
   widgets: HomeWidgetItem[];
@@ -164,8 +199,89 @@ export const HOME_WORKBENCH_WIDGET_CATALOG: ReadonlyArray<HomeWidgetCatalogEntry
   { type: "strength_summary", metricKey: "totalSets", defaultSpan: 2, allowedSpans: [2, 4], category: "strength", relevantSports: ["STRENGTH"], columns: ["left", "right"] },
 ];
 
+const VALID_SECTION_TITLE_KEYS = new Set<string>(
+  HOME_WORKBENCH_SECTION_TITLE_KEYS,
+);
+
+const DEFAULT_SECTION_TITLES: Record<
+  HomeWorkbenchSectionTitleKey,
+  { zh: string; en: string }
+> = {
+  runningAbility: { zh: "跑步能力", en: "Running Ability" },
+  powerAbility: { zh: "功率能力", en: "Power Capability" },
+  swimmingAbility: { zh: "游泳能力", en: "Swimming Ability" },
+  zoneDistribution: { zh: "区间分布", en: "Zone Distribution" },
+  runningVolume: { zh: "跑量趋势", en: "Running Volume" },
+  cyclingVolume: { zh: "骑行量", en: "Cycling Volume" },
+  swimmingVolume: { zh: "游泳量", en: "Swimming Volume" },
+  triathlonVolume: { zh: "三项训练量", en: "Multisport Volume" },
+  fitnessCurve: { zh: "体能曲线（PMC）", en: "Fitness Curve (PMC)" },
+  strengthMetrics: { zh: "力量指标", en: "Strength Metrics" },
+  recoveryAndHealth: { zh: "恢复与健康", en: "Recovery & Health" },
+  currentState: { zh: "当前状态", en: "Current State" },
+  runningThresholds: { zh: "跑步阈值", en: "Running Thresholds" },
+  cyclingThresholds: { zh: "骑行阈值", en: "Cycling Thresholds" },
+  swimmingThresholds: { zh: "游泳阈值", en: "Swimming Thresholds" },
+  triathlonThresholds: { zh: "三项阈值", en: "Multisport Thresholds" },
+  thisWeek: { zh: "本周", en: "This Week" },
+  strengthStats: { zh: "力量周频次", en: "Strength Stats" },
+};
+
+export function isHomeWorkbenchSectionTitleKey(
+  value: unknown,
+): value is HomeWorkbenchSectionTitleKey {
+  return typeof value === "string" && VALID_SECTION_TITLE_KEYS.has(value);
+}
+
+function resolveSectionTitle(
+  key: HomeWorkbenchSectionTitleKey,
+  locale: string,
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): string {
+  const translated = translateSectionTitle?.(key);
+  if (typeof translated === "string" && translated.trim().length > 0) {
+    return translated;
+  }
+  return locale.startsWith("zh")
+    ? DEFAULT_SECTION_TITLES[key].zh
+    : DEFAULT_SECTION_TITLES[key].en;
+}
+
+const ENDURANCE_SPORT_PRESET_MAP: Record<
+  HomeWorkbenchEnduranceSport,
+  HomeWorkbenchPresetId
+> = {
+  RUN: "running",
+  CYCLING: "cycling",
+  SWIM: "swimming",
+};
+
+function isEnduranceSport(sport: string): sport is HomeWorkbenchEnduranceSport {
+  return sport === "RUN" || sport === "CYCLING" || sport === "SWIM";
+}
+
+function normalizePositiveDuration(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : 0;
+}
+
+export function extractPreferredEnduranceSports(
+  preferredSports?: readonly string[] | null,
+): HomeWorkbenchEnduranceSport[] {
+  const unique = Array.from(
+    new Set(
+      (preferredSports ?? [])
+        .map((s) => String(s).trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  );
+  return unique.filter(isEnduranceSport);
+}
+
 export function resolveDefaultWorkbenchPreset(
   preferredSports?: readonly string[] | null,
+  recentSportDurations?: RecentSportDurationMap | null,
 ): HomeWorkbenchPresetId {
   const unique = Array.from(
     new Set(
@@ -174,13 +290,28 @@ export function resolveDefaultWorkbenchPreset(
         .filter(Boolean),
     ),
   );
-  if (unique.length === 1) {
-    if (unique[0] === "RUN") return "running";
-    if (unique[0] === "CYCLING") return "cycling";
-    if (unique[0] === "SWIM") return "swimming";
-    if (unique[0] === "STRENGTH") return "strength";
+  if (unique.length === 0) return "running";
+
+  const endurance = unique.filter(isEnduranceSport);
+  if (endurance.length === 0) {
+    return unique.includes("STRENGTH") ? "strength" : "running";
   }
-  return "triathlon";
+  if (endurance.length === 1) {
+    return ENDURANCE_SPORT_PRESET_MAP[endurance[0]];
+  }
+  if (endurance.length === 3) {
+    return "triathlon";
+  }
+
+  // Exactly 2 endurance sports selected: pick the one with more training
+  // duration over the last 4 weeks; fall back to preferredSports array order.
+  const [first, second] = endurance;
+  const firstDuration = normalizePositiveDuration(recentSportDurations?.[first]);
+  const secondDuration = normalizePositiveDuration(recentSportDurations?.[second]);
+  if (secondDuration > firstDuration) {
+    return ENDURANCE_SPORT_PRESET_MAP[second];
+  }
+  return ENDURANCE_SPORT_PRESET_MAP[first];
 }
 
 function baseLeftCoreSections(): HomeWorkbenchSection[] {
@@ -194,28 +325,69 @@ function baseLeftCoreSections(): HomeWorkbenchSection[] {
   ];
 }
 
-function defaultRightSections(locale: string = "zh"): HomeWorkbenchSection[] {
-  const zh = locale.startsWith("zh");
-  const keys = ["vo2Max", "atl", "ctl", "tsb", "intensity", "restDays"];
+function recoverySection(
+  locale: string,
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): HomeWorkbenchSection {
+  return {
+    id: "sec-recovery",
+    titleKey: "recoveryAndHealth",
+    title: resolveSectionTitle(
+      "recoveryAndHealth",
+      locale,
+      translateSectionTitle,
+    ),
+    widgets: [
+      { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 4 },
+      { id: "w-hrv", type: "health_metric", metricKey: "hrv", span: 2 },
+      {
+        id: "w-rhr",
+        type: "health_metric",
+        metricKey: "restingHeartRate",
+        span: 2,
+      },
+    ],
+  };
+}
+
+function buildStateRightSection(
+  keys: readonly string[],
+  locale: string,
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): HomeWorkbenchSection {
+  return {
+    id: "rsec-state",
+    titleKey: "currentState",
+    title: resolveSectionTitle("currentState", locale, translateSectionTitle),
+    widgets: keys.map((key) => ({
+      id: `rw-${key}`,
+      type: "fitness_stat" as const,
+      metricKey: key,
+      span: 1 as const,
+    })),
+  };
+}
+
+function defaultRightSections(
+  locale: string = "zh",
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): HomeWorkbenchSection[] {
   return [
-    {
-      id: "rsec-state",
-      title: zh ? "当前状态" : "Current State",
-      widgets: keys.map((key) => ({
-        id: `rw-${key}`,
-        type: "fitness_stat" as const,
-        metricKey: key,
-        span: 1 as const,
-      })),
-    },
+    buildStateRightSection(
+      ["vo2Max", "atl", "ctl", "tsb", "intensity", "restDays"],
+      locale,
+      translateSectionTitle,
+    ),
   ];
 }
 
 export function buildHomeWorkbenchPreset(
   presetId: HomeWorkbenchPresetId,
   locale: string = "zh",
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
 ): HomeWorkbenchConfig {
-  const zh = locale.startsWith("zh");
+  const titleFor = (key: HomeWorkbenchSectionTitleKey) =>
+    resolveSectionTitle(key, locale, translateSectionTitle);
 
   switch (presetId) {
     case "running":
@@ -225,24 +397,139 @@ export function buildHomeWorkbenchPreset(
         leftSections: [
           ...baseLeftCoreSections(),
           {
-            id: "sec-run-focus",
-            title: zh ? "跑步指标" : "Running Metrics",
+            id: "sec-run-ability",
+            titleKey: "runningAbility",
+            title: titleFor("runningAbility"),
             widgets: [
-              { id: "w-run-dist", type: "activity_chart", metricKey: "distance", sportType: "RUN", span: 2 },
-              { id: "w-run-speed", type: "activity_chart", metricKey: "speed", sportType: "RUN", span: 2 },
+              {
+                id: "w-run-pace-curve",
+                type: "deep_analytics",
+                metricKey: "paceCurve",
+                sportType: "RUN",
+                span: 4,
+              },
             ],
           },
           {
-            id: "sec-recovery",
-            title: zh ? "恢复与健康趋势" : "Recovery & Health",
+            id: "sec-run-zones",
+            titleKey: "zoneDistribution",
+            title: titleFor("zoneDistribution"),
             widgets: [
-              { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 4 },
-              { id: "w-hrv", type: "health_metric", metricKey: "hrv", span: 2 },
-              { id: "w-rhr", type: "health_metric", metricKey: "restingHeartRate", span: 2 },
+              {
+                id: "w-run-pace-zones",
+                type: "sport_zones",
+                metricKey: "paceZonesRun",
+                sportType: "RUN",
+                span: 2,
+              },
+              {
+                id: "w-run-hr-zones",
+                type: "sport_zones",
+                metricKey: "hrZones",
+                sportType: "RUN",
+                span: 2,
+              },
+            ],
+          },
+          {
+            id: "sec-run-volume",
+            titleKey: "runningVolume",
+            title: titleFor("runningVolume"),
+            widgets: [
+              {
+                id: "w-run-dist",
+                type: "activity_chart",
+                metricKey: "distance",
+                sportType: "RUN",
+                span: 2,
+              },
+              {
+                id: "w-run-dur",
+                type: "activity_chart",
+                metricKey: "duration",
+                sportType: "RUN",
+                span: 2,
+              },
+            ],
+          },
+          {
+            id: "sec-run-pmc",
+            titleKey: "fitnessCurve",
+            title: titleFor("fitnessCurve"),
+            widgets: [
+              {
+                id: "w-run-pmc",
+                type: "deep_analytics",
+                metricKey: "pmcCombined",
+                span: 4,
+              },
+            ],
+          },
+          recoverySection(locale, translateSectionTitle),
+        ],
+        rightSections: [
+          buildStateRightSection(
+            ["ctl", "atl", "tsb", "acRatio", "monotony"],
+            locale,
+            translateSectionTitle,
+          ),
+          {
+            id: "rsec-run-thresholds",
+            titleKey: "runningThresholds",
+            title: titleFor("runningThresholds"),
+            widgets: [
+              {
+                id: "rw-run-tp",
+                type: "threshold_metric",
+                metricKey: "tp",
+                sportType: "RUN",
+                span: 1,
+              },
+              {
+                id: "rw-run-cs",
+                type: "threshold_metric",
+                metricKey: "cs",
+                sportType: "RUN",
+                span: 1,
+              },
+              {
+                id: "rw-run-aet",
+                type: "threshold_metric",
+                metricKey: "aerobicThresholdPace",
+                sportType: "RUN",
+                span: 1,
+              },
+              {
+                id: "rw-run-lthr",
+                type: "threshold_metric",
+                metricKey: "lthr",
+                sportType: "RUN",
+                span: 1,
+              },
+            ],
+          },
+          {
+            id: "rsec-run-weekly",
+            titleKey: "thisWeek",
+            title: titleFor("thisWeek"),
+            widgets: [
+              {
+                id: "rw-run-week-dist",
+                type: "fitness_stat",
+                metricKey: "weekDistance",
+                sportType: "RUN",
+                span: 1,
+              },
+              {
+                id: "rw-run-week-count",
+                type: "fitness_stat",
+                metricKey: "weekCount",
+                sportType: "RUN",
+                span: 1,
+              },
             ],
           },
         ],
-        rightSections: defaultRightSections(),
       };
 
     case "cycling":
@@ -252,24 +539,159 @@ export function buildHomeWorkbenchPreset(
         leftSections: [
           ...baseLeftCoreSections(),
           {
-            id: "sec-bike-focus",
-            title: zh ? "骑行指标" : "Cycling Metrics",
+            id: "sec-bike-power",
+            titleKey: "powerAbility",
+            title: titleFor("powerAbility"),
             widgets: [
-              { id: "w-bike-power", type: "activity_chart", metricKey: "power", sportType: "CYCLING", span: 2 },
-              { id: "w-bike-climb", type: "activity_chart", metricKey: "climb", sportType: "CYCLING", span: 2 },
+              {
+                id: "w-bike-power-curve",
+                type: "deep_analytics",
+                metricKey: "powerCurve",
+                sportType: "CYCLING",
+                span: 2,
+              },
+              {
+                id: "w-bike-power-profile",
+                type: "deep_analytics",
+                metricKey: "powerProfile",
+                sportType: "CYCLING",
+                span: 2,
+              },
             ],
           },
           {
-            id: "sec-recovery",
-            title: zh ? "恢复与健康趋势" : "Recovery & Health",
+            id: "sec-bike-zones",
+            titleKey: "zoneDistribution",
+            title: titleFor("zoneDistribution"),
             widgets: [
-              { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 4 },
-              { id: "w-hrv", type: "health_metric", metricKey: "hrv", span: 2 },
-              { id: "w-rhr", type: "health_metric", metricKey: "restingHeartRate", span: 2 },
+              {
+                id: "w-bike-power-zones",
+                type: "sport_zones",
+                metricKey: "powerZonesCycling",
+                sportType: "CYCLING",
+                span: 2,
+              },
+              {
+                id: "w-bike-hr-zones",
+                type: "sport_zones",
+                metricKey: "hrZones",
+                sportType: "CYCLING",
+                span: 2,
+              },
+            ],
+          },
+          {
+            id: "sec-bike-volume",
+            titleKey: "cyclingVolume",
+            title: titleFor("cyclingVolume"),
+            widgets: [
+              {
+                id: "w-bike-dur",
+                type: "activity_chart",
+                metricKey: "duration",
+                sportType: "CYCLING",
+                span: 2,
+              },
+              {
+                id: "w-bike-climb",
+                type: "activity_chart",
+                metricKey: "climb",
+                sportType: "CYCLING",
+                span: 2,
+              },
+              {
+                id: "w-bike-power",
+                type: "activity_chart",
+                metricKey: "power",
+                sportType: "CYCLING",
+                span: 2,
+              },
+            ],
+          },
+          {
+            id: "sec-bike-pmc",
+            titleKey: "fitnessCurve",
+            title: titleFor("fitnessCurve"),
+            widgets: [
+              {
+                id: "w-bike-pmc",
+                type: "deep_analytics",
+                metricKey: "pmcCombined",
+                span: 4,
+              },
+            ],
+          },
+          recoverySection(locale, translateSectionTitle),
+        ],
+        rightSections: [
+          buildStateRightSection(
+            ["ctl", "atl", "tsb", "acRatio"],
+            locale,
+            translateSectionTitle,
+          ),
+          {
+            id: "rsec-bike-thresholds",
+            titleKey: "cyclingThresholds",
+            title: titleFor("cyclingThresholds"),
+            widgets: [
+              {
+                id: "rw-bike-ftp",
+                type: "threshold_metric",
+                metricKey: "ftp",
+                sportType: "CYCLING",
+                span: 1,
+              },
+              {
+                id: "rw-bike-cp",
+                type: "threshold_metric",
+                metricKey: "cp",
+                sportType: "CYCLING",
+                span: 1,
+              },
+              {
+                id: "rw-bike-wprime",
+                type: "threshold_metric",
+                metricKey: "wPrime",
+                sportType: "CYCLING",
+                span: 1,
+              },
+              {
+                id: "rw-bike-pmax",
+                type: "threshold_metric",
+                metricKey: "pmax",
+                sportType: "CYCLING",
+                span: 1,
+              },
+              {
+                id: "rw-bike-weight",
+                type: "threshold_metric",
+                metricKey: "weight",
+                span: 1,
+              },
+            ],
+          },
+          {
+            id: "rsec-bike-weekly",
+            titleKey: "thisWeek",
+            title: titleFor("thisWeek"),
+            widgets: [
+              {
+                id: "rw-bike-week-dur",
+                type: "fitness_stat",
+                metricKey: "weekDuration",
+                sportType: "CYCLING",
+                span: 1,
+              },
+              {
+                id: "rw-bike-week-climb",
+                type: "fitness_stat",
+                metricKey: "weekClimb",
+                sportType: "CYCLING",
+                span: 1,
+              },
             ],
           },
         ],
-        rightSections: defaultRightSections(),
       };
 
     case "swimming":
@@ -279,24 +701,132 @@ export function buildHomeWorkbenchPreset(
         leftSections: [
           ...baseLeftCoreSections(),
           {
-            id: "sec-swim-focus",
-            title: zh ? "游泳指标" : "Swimming Metrics",
+            id: "sec-swim-ability",
+            titleKey: "swimmingAbility",
+            title: titleFor("swimmingAbility"),
             widgets: [
-              { id: "w-swim-dist", type: "activity_chart", metricKey: "distance", sportType: "SWIM", span: 2 },
-              { id: "w-swim-dur", type: "activity_chart", metricKey: "duration", sportType: "SWIM", span: 2 },
+              {
+                id: "w-swim-pace-curve",
+                type: "deep_analytics",
+                metricKey: "paceCurve",
+                sportType: "SWIM",
+                span: 4,
+              },
             ],
           },
           {
-            id: "sec-recovery",
-            title: zh ? "恢复与健康趋势" : "Recovery & Health",
+            id: "sec-swim-zones",
+            titleKey: "zoneDistribution",
+            title: titleFor("zoneDistribution"),
             widgets: [
-              { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 4 },
-              { id: "w-hrv", type: "health_metric", metricKey: "hrv", span: 2 },
-              { id: "w-rhr", type: "health_metric", metricKey: "restingHeartRate", span: 2 },
+              {
+                id: "w-swim-pace-zones",
+                type: "sport_zones",
+                metricKey: "paceZonesSwim",
+                sportType: "SWIM",
+                span: 4,
+              },
+            ],
+          },
+          {
+            id: "sec-swim-volume",
+            titleKey: "swimmingVolume",
+            title: titleFor("swimmingVolume"),
+            widgets: [
+              {
+                id: "w-swim-dist",
+                type: "activity_chart",
+                metricKey: "distance",
+                sportType: "SWIM",
+                span: 2,
+              },
+              {
+                id: "w-swim-dur",
+                type: "activity_chart",
+                metricKey: "duration",
+                sportType: "SWIM",
+                span: 2,
+              },
+              {
+                id: "w-swim-count",
+                type: "activity_chart",
+                metricKey: "count",
+                sportType: "SWIM",
+                span: 2,
+              },
+            ],
+          },
+          {
+            id: "sec-swim-pmc",
+            titleKey: "fitnessCurve",
+            title: titleFor("fitnessCurve"),
+            widgets: [
+              {
+                id: "w-swim-pmc",
+                type: "deep_analytics",
+                metricKey: "pmcCombined",
+                span: 4,
+              },
+            ],
+          },
+          recoverySection(locale, translateSectionTitle),
+        ],
+        rightSections: [
+          buildStateRightSection(
+            ["ctl", "atl", "tsb"],
+            locale,
+            translateSectionTitle,
+          ),
+          {
+            id: "rsec-swim-thresholds",
+            titleKey: "swimmingThresholds",
+            title: titleFor("swimmingThresholds"),
+            widgets: [
+              {
+                id: "rw-swim-css",
+                type: "threshold_metric",
+                metricKey: "cs",
+                sportType: "SWIM",
+                span: 1,
+              },
+              {
+                id: "rw-swim-tp",
+                type: "threshold_metric",
+                metricKey: "tp",
+                sportType: "SWIM",
+                span: 1,
+              },
+              {
+                id: "rw-swim-maxhr",
+                type: "threshold_metric",
+                metricKey: "maxHeartRate",
+                sportType: "SWIM",
+                span: 1,
+              },
+            ],
+          },
+          {
+            id: "rsec-swim-weekly",
+            titleKey: "thisWeek",
+            title: titleFor("thisWeek"),
+            widgets: [
+              {
+                id: "rw-swim-week-dist",
+                type: "fitness_stat",
+                metricKey: "weekDistance",
+                sportType: "SWIM",
+                span: 1,
+              },
+              {
+                id: "rw-swim-week-count",
+                type: "fitness_stat",
+                metricKey: "weekCount",
+                sportType: "SWIM",
+                span: 1,
+              },
             ],
           },
         ],
-        rightSections: defaultRightSections(),
       };
 
     case "strength":
@@ -307,31 +837,50 @@ export function buildHomeWorkbenchPreset(
           ...baseLeftCoreSections(),
           {
             id: "sec-strength-focus",
-            title: zh ? "力量指标" : "Strength Metrics",
+            titleKey: "strengthMetrics",
+            title: titleFor("strengthMetrics"),
             widgets: [
-              { id: "w-str-vol", type: "strength_summary", metricKey: "totalVolumeKg", span: 2 },
-              { id: "w-str-sessions", type: "strength_summary", metricKey: "sessions", span: 2 },
-              { id: "w-str-sets", type: "strength_summary", metricKey: "totalSets", span: 2 },
+              {
+                id: "w-str-vol",
+                type: "strength_summary",
+                metricKey: "totalVolumeKg",
+                span: 2,
+              },
+              {
+                id: "w-str-sessions",
+                type: "strength_summary",
+                metricKey: "sessions",
+                span: 2,
+              },
+              {
+                id: "w-str-sets",
+                type: "strength_summary",
+                metricKey: "totalSets",
+                span: 2,
+              },
             ],
           },
-          {
-            id: "sec-recovery",
-            title: zh ? "恢复与健康趋势" : "Recovery & Health",
-            widgets: [
-              { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 4 },
-              { id: "w-hrv", type: "health_metric", metricKey: "hrv", span: 2 },
-              { id: "w-rhr", type: "health_metric", metricKey: "restingHeartRate", span: 2 },
-            ],
-          },
+          recoverySection(locale, translateSectionTitle),
         ],
         rightSections: [
-          ...defaultRightSections(),
+          ...defaultRightSections(locale, translateSectionTitle),
           {
             id: "rsec-strength-mini",
-            title: zh ? "力量周频次" : "Strength Stats",
+            titleKey: "strengthStats",
+            title: titleFor("strengthStats"),
             widgets: [
-              { id: "rw-str-sessions", type: "strength_summary", metricKey: "sessions", span: 1 },
-              { id: "rw-str-sets", type: "strength_summary", metricKey: "totalSets", span: 1 },
+              {
+                id: "rw-str-sessions",
+                type: "strength_summary",
+                metricKey: "sessions",
+                span: 1,
+              },
+              {
+                id: "rw-str-sets",
+                type: "strength_summary",
+                metricKey: "totalSets",
+                span: 1,
+              },
             ],
           },
         ],
@@ -345,26 +894,132 @@ export function buildHomeWorkbenchPreset(
         leftSections: [
           ...baseLeftCoreSections(),
           {
-            id: "sec-tri-summary",
-            title: zh ? "铁三综合指标" : "Triathlon Metrics",
+            id: "sec-tri-volume",
+            titleKey: "triathlonVolume",
+            title: titleFor("triathlonVolume"),
             widgets: [
-              { id: "w-tri-run", type: "activity_chart", metricKey: "distance", sportType: "RUN", span: 2 },
-              { id: "w-tri-bike", type: "activity_chart", metricKey: "power", sportType: "CYCLING", span: 2 },
-              { id: "w-tri-swim", type: "activity_chart", metricKey: "distance", sportType: "SWIM", span: 2 },
-              { id: "w-tri-dur", type: "activity_chart", metricKey: "duration", sportType: "all", span: 2 },
+              {
+                id: "w-tri-swim-dur",
+                type: "activity_chart",
+                metricKey: "duration",
+                sportType: "SWIM",
+                span: 2,
+              },
+              {
+                id: "w-tri-bike-dur",
+                type: "activity_chart",
+                metricKey: "duration",
+                sportType: "CYCLING",
+                span: 2,
+              },
+              {
+                id: "w-tri-run-dur",
+                type: "activity_chart",
+                metricKey: "duration",
+                sportType: "RUN",
+                span: 2,
+              },
             ],
           },
           {
-            id: "sec-recovery",
-            title: zh ? "恢复与健康趋势" : "Recovery & Health",
+            id: "sec-tri-pmc",
+            titleKey: "fitnessCurve",
+            title: titleFor("fitnessCurve"),
             widgets: [
-              { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 4 },
-              { id: "w-hrv", type: "health_metric", metricKey: "hrv", span: 2 },
-              { id: "w-rhr", type: "health_metric", metricKey: "restingHeartRate", span: 2 },
+              {
+                id: "w-tri-pmc",
+                type: "deep_analytics",
+                metricKey: "pmcCombined",
+                span: 4,
+              },
+            ],
+          },
+          {
+            id: "sec-tri-zones",
+            titleKey: "zoneDistribution",
+            title: titleFor("zoneDistribution"),
+            widgets: [
+              {
+                id: "w-tri-bike-power-zones",
+                type: "sport_zones",
+                metricKey: "powerZonesCycling",
+                sportType: "CYCLING",
+                span: 2,
+              },
+              {
+                id: "w-tri-run-pace-zones",
+                type: "sport_zones",
+                metricKey: "paceZonesRun",
+                sportType: "RUN",
+                span: 2,
+              },
+              {
+                id: "w-tri-hr-zones",
+                type: "sport_zones",
+                metricKey: "hrZones",
+                sportType: "all",
+                span: 4,
+              },
+            ],
+          },
+          recoverySection(locale, translateSectionTitle),
+        ],
+        rightSections: [
+          buildStateRightSection(
+            ["ctl", "atl", "tsb", "acRatio", "restDays"],
+            locale,
+            translateSectionTitle,
+          ),
+          {
+            id: "rsec-tri-thresholds",
+            titleKey: "triathlonThresholds",
+            title: titleFor("triathlonThresholds"),
+            widgets: [
+              {
+                id: "rw-tri-ftp",
+                type: "threshold_metric",
+                metricKey: "ftp",
+                sportType: "CYCLING",
+                span: 1,
+              },
+              {
+                id: "rw-tri-tp",
+                type: "threshold_metric",
+                metricKey: "tp",
+                sportType: "RUN",
+                span: 1,
+              },
+              {
+                id: "rw-tri-css",
+                type: "threshold_metric",
+                metricKey: "cs",
+                sportType: "SWIM",
+                span: 1,
+              },
+            ],
+          },
+          {
+            id: "rsec-tri-weekly",
+            titleKey: "thisWeek",
+            title: titleFor("thisWeek"),
+            widgets: [
+              {
+                id: "rw-tri-week-dur",
+                type: "fitness_stat",
+                metricKey: "weekDuration",
+                sportType: "all",
+                span: 1,
+              },
+              {
+                id: "rw-tri-week-count",
+                type: "fitness_stat",
+                metricKey: "weekCount",
+                sportType: "all",
+                span: 1,
+              },
             ],
           },
         ],
-        rightSections: defaultRightSections(),
       };
   }
 }
@@ -400,6 +1055,9 @@ function sanitizeSections(
     .map((s) => ({
       ...s,
       title: typeof s.title === "string" ? normalizeHomeSectionTitle(s.title) : "",
+      titleKey: isHomeWorkbenchSectionTitleKey(s.titleKey)
+        ? s.titleKey
+        : undefined,
       span: s.span === 2 ? (2 as const) : (4 as const),
       lockedPreset: s.lockedPreset === "weekly_load" ? ("weekly_load" as const) : undefined,
       widgets: s.widgets
@@ -421,14 +1079,22 @@ function sanitizeSections(
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
+export type ParseHomeWorkbenchConfigOptions = {
+  recentSportDurations?: RecentSportDurationMap | null;
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator;
+};
+
 export function parseHomeWorkbenchConfig(
   raw: string | null | undefined,
   preferredSports?: readonly string[] | null,
   locale: string = "zh",
+  options?: ParseHomeWorkbenchConfigOptions,
 ): HomeWorkbenchConfig {
+  const translateSectionTitle = options?.translateSectionTitle;
   const fallbackPreset = buildHomeWorkbenchPreset(
-    resolveDefaultWorkbenchPreset(preferredSports),
+    resolveDefaultWorkbenchPreset(preferredSports, options?.recentSportDurations),
     locale,
+    translateSectionTitle,
   );
   if (raw) {
     try {
@@ -444,9 +1110,10 @@ export function parseHomeWorkbenchConfig(
           fallbackPreset.leftSections,
           true,
         );
+        const rightFallback = defaultRightSections(locale, translateSectionTitle);
         const rightSections = Array.isArray(parsed.rightSections)
-          ? sanitizeSections(parsed.rightSections, defaultRightSections(locale))
-          : defaultRightSections(locale);
+          ? sanitizeSections(parsed.rightSections, rightFallback)
+          : rightFallback;
         return {
           version: 1,
           presetId,
