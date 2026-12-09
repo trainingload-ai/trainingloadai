@@ -341,7 +341,7 @@ export function ThresholdMetricWidget({
 
   if (isPending) {
     return (
-      <div className="h-24 animate-pulse rounded-surface bg-neutral-100 dark:bg-muted/45" />
+      <div className="h-24 animate-pulse rounded-card bg-surface" />
     );
   }
 
@@ -350,7 +350,7 @@ export function ThresholdMetricWidget({
       <button
         type="button"
         onClick={() => setChartOpen(true)}
-        className="group flex w-full flex-col gap-1.5 rounded-surface bg-neutral-100 p-2 text-left transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+        className="group flex w-full flex-col gap-2 rounded-card bg-card p-3 text-left shadow-card transition-colors hover:bg-muted/60"
       >
         <div className="flex w-full items-center justify-between gap-2">
           <span className="truncate text-xs font-semibold text-foreground">
@@ -362,7 +362,7 @@ export function ThresholdMetricWidget({
           />
         </div>
         <div className="flex items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold tabular-nums tracking-tight text-foreground">
               {value}
             </span>
@@ -373,19 +373,19 @@ export function ThresholdMetricWidget({
             ) : null}
           </div>
           {valueAccessory ? (
-            <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
+            <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground">
               {valueAccessory}
             </span>
           ) : null}
         </div>
         <div className="flex w-full items-center gap-2">
-          <div className="relative h-4 w-full flex-1 overflow-hidden rounded-micro bg-muted ring-1 ring-inset ring-border/40 dark:bg-white/[0.08] dark:ring-white/12">
+          <div className="relative h-4 w-full flex-1 overflow-hidden rounded-micro bg-muted dark:bg-white/[0.08]">
             <div className={`absolute left-0 top-0 h-4 w-full ${colors.track}`} />
             <div
               className={`absolute left-0 top-0 h-4 rounded-micro transition-[width] duration-300 ${colors.fill}`}
               style={{ width: `${percent}%` }}
             />
-            <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[10px] font-medium tabular-nums text-background dark:text-foreground">
+            <span className="absolute right-1 top-1/2 -translate-y-1/2 text-caption font-medium tabular-nums text-background dark:text-foreground">
               {value === "-" ? "—" : `${percent}%`}
             </span>
           </div>
@@ -423,8 +423,8 @@ export function ThresholdMetricWidget({
               />
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-surface bg-neutral-100 py-12 dark:bg-muted/45">
-              <div className="flex items-baseline gap-1.5">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-card bg-surface py-12">
+              <div className="flex items-baseline gap-2">
                 <span className="text-3xl font-bold tabular-nums text-foreground">
                   {value}
                 </span>

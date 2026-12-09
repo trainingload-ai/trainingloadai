@@ -265,7 +265,7 @@ export function SportZonesWidget({
   const totalDurationSec = displayRows.reduce((s, r) => s + r.durationSec, 0);
 
   return (
-    <div className="flex h-[288px] flex-col overflow-hidden rounded-surface bg-neutral-100 dark:bg-muted/45">
+    <div className="flex h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
       {/* Card Header */}
       <div className="flex shrink-0 items-center justify-between gap-2 p-2">
         <div className="flex min-w-0 items-baseline gap-2">
@@ -273,19 +273,19 @@ export function SportZonesWidget({
             {meta.title}
           </span>
           {totalDurationSec > 0 ? (
-            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+            <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
               {formatDurationShort(totalDurationSec)}
             </span>
           ) : null}
         </div>
-        <div className="inline-flex shrink-0 items-center rounded-lg bg-foreground/[0.05] p-0.5 text-[11px]">
+        <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
           {DAY_OPTIONS.map((option) => (
             <button
               key={option}
               type="button"
               onClick={() => setDays(option)}
               className={cn(
-                "rounded-md px-2 py-0.5 transition-all",
+                "rounded-control px-2 py-1 transition-all",
                 days === option
                   ? "bg-background font-medium text-foreground shadow-xs dark:bg-foreground/15"
                   : "text-muted-foreground/80 hover:text-foreground",
@@ -305,7 +305,7 @@ export function SportZonesWidget({
         className="flex-1"
         skeleton={<ChartSkeleton variant="zones" rowCount={5} />}
         empty={
-          <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground">
             <span>{zh ? "暂未配置该运动区间" : "No zones configured"}</span>
             <Link
               href="/settings"
@@ -316,8 +316,8 @@ export function SportZonesWidget({
           </div>
         }
       >
-        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden border-t border-border/50">
-          <div className="grid shrink-0 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] items-center bg-muted/45 px-2 py-1.5 text-[11px] font-medium text-muted-foreground dark:bg-muted/30">
+        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="grid shrink-0 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
             <div>{zh ? "区间" : "Zone"}</div>
             <div>{zh ? "占比分布" : "Distribution"}</div>
             <div className="text-right">{zh ? "时长" : "Time"}</div>
@@ -328,7 +328,7 @@ export function SportZonesWidget({
               return (
                 <div
                   key={row.name}
-                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] items-center border-t border-border/40 bg-card/60 px-2 py-0.5 text-xs dark:bg-card/40"
+                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] items-center odd:bg-surface/60 px-2 py-1 text-caption"
                 >
                   <span
                     aria-hidden="true"
@@ -346,7 +346,7 @@ export function SportZonesWidget({
                         {row.name}
                       </div>
                       {row.range ? (
-                        <div className="truncate text-[10px] tabular-nums leading-tight text-muted-foreground">
+                        <div className="truncate text-caption tabular-nums leading-tight text-muted-foreground">
                           {row.range}
                         </div>
                       ) : null}
@@ -380,12 +380,12 @@ export function SportZonesWidget({
                           />
                         </div>
                       ) : null}
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-2 text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-2 text-caption font-semibold tabular-nums text-muted-foreground">
                         {`${safePercent.toFixed(1)}%`}
                       </div>
                     </div>
                   </div>
-                  <div className="relative z-[1] text-right text-[11px] tabular-nums text-foreground/80">
+                  <div className="relative z-[1] text-right text-caption tabular-nums text-foreground">
                     {row.durationSec > 0 ? formatDurationShort(row.durationSec) : "–"}
                   </div>
                 </div>

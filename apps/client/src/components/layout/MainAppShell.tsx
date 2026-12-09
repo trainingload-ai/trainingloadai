@@ -84,7 +84,7 @@ function WorkspaceToolbar() {
   return (
     <nav
       aria-label={desktopT("navigation")}
-      className="hidden h-10 shrink-0 items-center gap-0.5 border-b border-border/45 px-2 tablet:flex"
+      className="hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm tablet:flex"
     >
       <Button
         variant="ghost"
@@ -97,31 +97,31 @@ function WorkspaceToolbar() {
       >
         <SidebarToggleIcon collapsed={collapsed} />
       </Button>
-      <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border/60" />
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={desktopT("back")}
-        title={desktopT("back")}
-        disabled={!canGoBack}
-        onClick={() => window.history.back()}
-      >
-        <ArrowLeft aria-hidden="true" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={desktopT("forward")}
-        title={desktopT("forward")}
-        disabled={!canGoForward}
-        onClick={() => window.history.forward()}
-      >
-        <ArrowRight aria-hidden="true" />
-      </Button>
-      <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border/60" />
+      <div className="ms-1 flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon-compact"
+          aria-label={desktopT("back")}
+          title={desktopT("back")}
+          disabled={!canGoBack}
+          onClick={() => window.history.back()}
+        >
+          <ArrowLeft aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-compact"
+          aria-label={desktopT("forward")}
+          title={desktopT("forward")}
+          disabled={!canGoForward}
+          onClick={() => window.history.forward()}
+        >
+          <ArrowRight aria-hidden="true" />
+        </Button>
+      </div>
       <div
         id="workspace-toolbar-slot"
-        className="flex min-w-0 flex-1 items-center gap-1.5 px-1"
+        className="ms-1 flex min-w-0 flex-1 items-center gap-2 px-1"
       />
       <div className="flex shrink-0 items-center">
         <CoachSidePanelToggleButton />
@@ -179,7 +179,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
         {publicDemo.active && !publicDemo.loading ? (
           <div
             role="status"
-            className="flex min-h-10 items-center justify-center gap-3 border-b border-border bg-muted px-4 py-2 text-center text-sm text-foreground"
+            className="flex min-h-10 items-center justify-center gap-3 bg-muted px-4 py-2 text-center text-sm text-foreground"
           >
             <span>{demoText("banner")}</span>
             <a
@@ -204,7 +204,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
           <MobileNavigationHeader />
           <div
             className={cn(
-              "flex min-h-0 w-full flex-1 overflow-hidden tablet:bg-muted/75 dark:tablet:bg-muted/65",
+              "flex min-h-0 w-full flex-1 overflow-hidden tablet:bg-sidebar",
               isDesktopSelfHost && "desktop-workspace-row",
             )}
           >
@@ -227,7 +227,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
               }
             >
               {usesDesktopWorkspaceTitleBar ? <DesktopWorkspaceTitleBar /> : null}
-              <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background tablet:mb-1.5 tablet:me-1.5 tablet:rounded-surface tablet:border tablet:border-border/45">
+              <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background tablet:mb-2 tablet:me-2 tablet:rounded-surface">
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                   {!usesDesktopTitleBar ? <WorkspaceToolbar /> : null}
                   <MobileTopBarContent

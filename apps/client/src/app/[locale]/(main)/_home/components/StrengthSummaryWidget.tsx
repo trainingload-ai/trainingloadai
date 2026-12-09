@@ -171,8 +171,8 @@ function StrengthTooltip({
   }
 
   return (
-    <div className="min-w-[138px] rounded-lg border border-border/50 bg-popover/95 px-2.5 py-2 text-[11px] shadow-lg backdrop-blur-md">
-      <div className="mb-1.5 text-[10px] font-medium text-muted-foreground">
+    <div className="min-w-[138px] rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
+      <div className="mb-2 text-caption font-medium text-muted-foreground">
         {pt.date}
       </div>
       <div className="space-y-1">
@@ -181,7 +181,7 @@ function StrengthTooltip({
             key={r.label}
             className="flex items-center justify-between gap-4"
           >
-            <span className="flex items-center gap-1.5 text-muted-foreground">
+            <span className="flex items-center gap-2 text-muted-foreground">
               {r.color ? (
                 <span
                   className="inline-block h-1.5 w-1.5 rounded-full"
@@ -321,20 +321,20 @@ export function StrengthSummaryWidget({
   const sesGradId = `tlStrSes-${uid}`;
 
   return (
-    <div className="flex h-[288px] flex-col rounded-surface bg-neutral-100/90 p-2 dark:bg-muted/40">
+    <div className="flex h-[288px] flex-col rounded-card bg-card p-3 shadow-card">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-[13px] font-semibold tracking-tight text-foreground sm:text-sm">
+        <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
           {meta.title}
         </span>
-        <div className="inline-flex shrink-0 items-center rounded-lg bg-foreground/[0.05] p-0.5 text-[11px]">
+        <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
           {DAY_OPTIONS.map((option) => (
             <button
               key={option}
               type="button"
               onClick={() => setDays(option)}
               className={cn(
-                "rounded-md px-2 py-0.5 transition-all",
+                "rounded-control px-2 py-1 transition-all",
                 days === option
                   ? "bg-background font-medium text-foreground shadow-xs dark:bg-foreground/15"
                   : "text-muted-foreground/80 hover:text-foreground",
@@ -349,7 +349,7 @@ export function StrengthSummaryWidget({
       {/* KPI + Set Type Legend */}
       <div
         className={cn(
-          "mt-1.5 flex flex-wrap items-end justify-between gap-2 px-0.5 transition-opacity duration-200",
+          "mt-2 flex flex-wrap items-end justify-between gap-2 px-1 transition-opacity duration-200",
           isRefetching ? "opacity-60" : "opacity-100",
         )}
       >
@@ -360,7 +360,7 @@ export function StrengthSummaryWidget({
           </div>
         ) : (
           <>
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex items-baseline gap-2">
               <span className="text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl">
                 {meta.value}
               </span>
@@ -370,7 +370,7 @@ export function StrengthSummaryWidget({
               {meta.delta ? (
                 <span
                   className={cn(
-                    "ml-0.5 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums",
+                    "ml-1 inline-flex items-center rounded-badge px-2 py-1 text-caption font-medium tabular-nums",
                     meta.delta.tone === "positive"
                       ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
                       : meta.delta.tone === "negative"
@@ -384,7 +384,7 @@ export function StrengthSummaryWidget({
             </div>
 
             {resolvedKey === "totalSets" ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pb-0.5 text-[11px]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1 text-caption">
                 <span className="flex items-center gap-1 text-muted-foreground">
                   <span
                     className="h-1.5 w-1.5 rounded-full"
@@ -417,7 +417,7 @@ export function StrengthSummaryWidget({
                 </span>
               </div>
             ) : meta.rightNote ? (
-              <span className="pb-0.5 text-[11px] tabular-nums text-muted-foreground/80">
+              <span className="pb-1 text-caption tabular-nums text-muted-foreground">
                 {meta.rightNote}
               </span>
             ) : null}

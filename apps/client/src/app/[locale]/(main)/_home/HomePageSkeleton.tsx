@@ -14,11 +14,11 @@ export function HomePageSkeleton() {
         {/* Left main workbench column */}
         <div className="min-w-0 space-y-3">
           {/* Today AI suggestion card */}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex h-7 items-center gap-2">
               <Skeleton className="h-3.5 w-28" />
             </div>
-            <div className="space-y-2.5 rounded-surface bg-neutral-100 p-4 dark:bg-muted/45">
+            <div className="space-y-3 rounded-card bg-card p-5 shadow-card">
               <Skeleton className="h-4 w-2/3 bg-background/80 dark:bg-black/20" />
               <Skeleton className="h-3 w-full bg-background/80 dark:bg-black/20" />
               <Skeleton className="h-3 w-5/6 bg-background/80 dark:bg-black/20" />
@@ -32,32 +32,32 @@ export function HomePageSkeleton() {
           {/* Weekly load section */}
           <div className="space-y-2">
             <Skeleton className="h-4 w-20" />
-            <div className="grid grid-cols-2 gap-2.5">
-              <Skeleton className="h-24 rounded-surface bg-neutral-100 dark:bg-muted/45" />
-              <Skeleton className="h-24 rounded-surface bg-neutral-100 dark:bg-muted/45" />
+            <div className="grid grid-cols-2 gap-3">
+              <Skeleton className="h-24 rounded-card bg-surface" />
+              <Skeleton className="h-24 rounded-card bg-surface" />
             </div>
-            <Skeleton className="h-48 w-full rounded-surface bg-neutral-100 dark:bg-muted/45" />
+            <Skeleton className="h-48 w-full rounded-card bg-surface" />
           </div>
 
           {/* 2-column metric charts */}
           <div className="space-y-2">
             <Skeleton className="h-4 w-28" />
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Skeleton className="h-[240px] rounded-surface bg-neutral-100 dark:bg-muted/45" />
-              <Skeleton className="h-[240px] rounded-surface bg-neutral-100 dark:bg-muted/45" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Skeleton className="h-[240px] rounded-card bg-surface" />
+              <Skeleton className="h-[240px] rounded-card bg-surface" />
             </div>
           </div>
         </div>
 
         {/* Right single-value KPI column (flush with top) */}
-        <div className="min-w-0 space-y-2.5">
+        <div className="min-w-0 space-y-3">
           <div className="flex h-7 items-center">
             <Skeleton className="h-4 w-20" />
           </div>
           {Array.from({ length: 5 }, (_, index) => (
             <div
               key={index}
-              className="space-y-2 rounded-surface bg-neutral-100 p-2 dark:bg-muted/45"
+              className="space-y-2 rounded-card bg-card p-3 shadow-card"
             >
               <div className="flex items-center justify-between">
                 <Skeleton className="h-3.5 w-20 bg-background/80 dark:bg-black/20" />

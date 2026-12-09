@@ -433,7 +433,7 @@ function LoadComparisonChart({
           header={<SectionHeader title={t("load.chartTitle")} />}
         >
           <div className="grid grid-cols-2 gap-2">
-            <div className="flex min-w-0 flex-col rounded-surface bg-surface-strong px-3 py-2.5 md:rounded-md md:bg-neutral-100 md:dark:bg-muted/45">
+            <div className="flex min-w-0 flex-col rounded-card bg-card px-4 py-3 shadow-card">
               <div className="truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
                 {t("load.weeklyTrainingLoad")}
               </div>
@@ -445,19 +445,19 @@ function LoadComparisonChart({
                   >
                     {isLoading ? "—" : Math.round(weeklyActualSummary.load)}
                   </div>
-                  <div className="mt-1 text-[10px] text-muted-foreground">{t("load.loadUnit")}</div>
+                  <div className="mt-1 text-caption text-muted-foreground">{t("load.loadUnit")}</div>
                 </div>
                 {weeklySummary.plannedLoad > 0 ? (
                   <div className="shrink-0 text-right">
-                    <div className="text-[10px] text-muted-foreground">
+                    <div className="text-caption text-muted-foreground">
                       {t("load.goal")} {weeklySummary.plannedLoad}
                     </div>
-                    <div className="mt-0.5 text-sm font-semibold tabular-nums text-[hsl(var(--emerald-600))] dark:text-[hsl(var(--emerald-400))]">
+                    <div className="mt-1 text-body font-semibold tabular-nums text-success">
                       {loadProgress}%
                     </div>
                   </div>
                 ) : (
-                  <div className="max-w-24 shrink-0 text-right text-[10px] leading-4 text-muted-foreground">
+                  <div className="max-w-24 shrink-0 text-right text-caption leading-4 text-muted-foreground">
                     {t("load.noPlanTarget")}
                   </div>
                 )}
@@ -477,7 +477,7 @@ function LoadComparisonChart({
               ) : null}
             </div>
 
-            <div className="flex min-w-0 flex-col rounded-surface bg-surface-strong px-3 py-2.5 md:rounded-md md:bg-neutral-100 md:dark:bg-muted/45">
+            <div className="flex min-w-0 flex-col rounded-card bg-card px-4 py-3 shadow-card">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1 truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
                   {t("load.weeklySessionCount")}
@@ -493,7 +493,7 @@ function LoadComparisonChart({
                       </span>
                     ) : null}
                   </div>
-                  <div className="mt-1 text-[9px] text-muted-foreground">
+                  <div className="mt-1 text-caption text-muted-foreground">
                     {weeklySummary.plannedSessions > 0
                       ? `${t("load.completedLabel")} / ${t("load.goal")}`
                       : t("load.completedLabel")}
@@ -521,7 +521,7 @@ function LoadComparisonChart({
                           style={{ height: plannedHeight * completedRatio }}
                         />
                       </div>
-                      <div className="mt-1 truncate text-[8px] text-muted-foreground">
+                      <div className="mt-1 truncate text-caption text-muted-foreground">
                         {homeData.loadComparison.days[index]?.day}
                       </div>
                     </div>
@@ -530,14 +530,14 @@ function LoadComparisonChart({
               </div>
             </div>
           </div>
-          <div className="rounded-surface bg-surface-strong px-2 pb-2 pt-2.5 md:rounded-xl md:bg-neutral-100 md:px-0 md:pt-4 md:dark:bg-muted/45">
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[11px] text-muted-foreground md:mb-2 md:gap-3 md:px-4 md:text-xs">
+          <div className="rounded-card bg-card px-3 pb-3 pt-4 shadow-card md:px-2 md:pt-4">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-caption text-muted-foreground md:mb-2 md:gap-3 md:px-4">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <span className="block h-[3px] w-3 shrink-0 rounded-full bg-palette-violet-600 dark:bg-palette-violet-400" />
                   {t("load.actual")}
                 </span>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <svg
                     aria-hidden="true"
                     width="12"
@@ -592,7 +592,7 @@ function LoadComparisonChart({
               <HomeWeeklyLoadChart
                 compact={isMobileViewport}
                 data={isMobileViewport ? mobileChartPoints : chartPoints}
-                className="h-[130px] max-md:[&_.recharts-cartesian-axis-tick_text]:text-[10px] md:h-44"
+                className="h-[130px] max-md:[&_.recharts-cartesian-axis-tick_text]:text-xs md:h-44"
                 xAxisHeight={isMobileViewport ? 24 : 30}
                 selectedKey={isMobileViewport ? selectedPoint?.key : undefined}
                 onPointSelect={isMobileViewport ? setSelectedDate : undefined}
@@ -644,7 +644,7 @@ function SummaryPanel({
                   key={item.key}
                   href={item.href}
                   aria-label={`${mobileLabel}, ${item.mobileValue}, ${item.mobileHint}`}
-                  className="group min-h-[124px] min-w-0 rounded-surface bg-neutral-100 p-3 transition-colors active:bg-neutral-200 dark:bg-muted/45 dark:active:bg-muted"
+                  className="group min-h-[124px] min-w-0 rounded-card bg-card p-3 shadow-card transition-colors active:bg-muted"
                 >
                   <div className="flex h-full min-h-[100px] flex-col justify-between gap-3">
                     <div className="flex items-start justify-between gap-2">
@@ -678,7 +678,7 @@ function SummaryPanel({
                 <Link
                   key={item.key}
                   href={item.desktopHref}
-                  className="group rounded-surface bg-neutral-100 px-3 py-3 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+                  className="group rounded-card bg-card px-4 py-3 shadow-card transition-colors hover:bg-muted/60"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground transition-colors group-hover:text-foreground dark:bg-black/20">
@@ -687,7 +687,7 @@ function SummaryPanel({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-3">
                         <div className="truncate text-sm font-semibold">{item.title}</div>
-                        <span className="shrink-0 rounded-md bg-background px-2 py-0.5 text-mobile-unit text-muted-foreground pc:text-[10px] dark:bg-black/20">
+                        <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground">
                           {item.label}
                         </span>
                       </div>
@@ -811,7 +811,7 @@ function TodayExecutionPanel({
   return (
     <>
           <SoftPanel
-            className="flex flex-col gap-2 pc:gap-1.5"
+            className="flex flex-col gap-2"
             header={
               <SectionHeader
                 title={
@@ -850,9 +850,9 @@ function TodayExecutionPanel({
               />
             }
           >
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {homeData.today.plannedWorkouts.length === 0 ? (
-                <div className="rounded-surface bg-surface-strong px-3 py-2.5 text-sm text-muted-foreground pc:border pc:border-dashed pc:border-border/70 pc:bg-neutral-100 pc:px-4 pc:py-6 pc:dark:bg-muted/45">
+                <div className="rounded-card bg-surface px-4 py-5 text-sm text-muted-foreground">
                   {t("todayExecution.empty")}
                 </div>
               ) : null}
@@ -914,7 +914,7 @@ function TodayExecutionPanel({
                           ]
                     }
                     footerLeading={
-                      <span className="inline-flex max-w-full items-center gap-1.5 text-mobile-caption text-muted-foreground pc:text-[11px]">
+                      <span className="inline-flex max-w-full items-center gap-2 text-caption text-muted-foreground">
                         <Link2 className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {workout.linkedActivity
@@ -933,7 +933,7 @@ function TodayExecutionPanel({
                             type="button"
                             disabled={pendingWorkoutId === workout.id}
                             onClick={() => setPendingPostponeWorkout(workout)}
-                            className="pointer-events-auto rounded-compact bg-background/35 px-1.5 py-0.5 text-mobile-caption text-muted-foreground/65 transition-colors hover:bg-background/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60 dark:bg-black/10 dark:hover:bg-muted pc:text-[11px]"
+                            className="pointer-events-auto rounded-control bg-muted px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {pendingWorkoutId === workout.id
                               ? t("todayExecution.actionPending")
@@ -943,7 +943,7 @@ function TodayExecutionPanel({
                             type="button"
                             disabled={pendingWorkoutId === workout.id}
                             onClick={() => setPendingSkipWorkout(workout)}
-                            className="pointer-events-auto rounded-compact bg-background/35 px-1.5 py-0.5 text-mobile-caption text-destructive/55 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-60 dark:bg-black/10 pc:text-[11px]"
+                            className="pointer-events-auto rounded-control bg-destructive-soft px-2 py-1 text-caption text-destructive transition-colors hover:bg-destructive/15 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {t("todayExecution.actionSkip")}
                           </button>
@@ -1102,7 +1102,7 @@ function RecentActivityPanel({
                   <Link
                     key={`${activity.id}-${activity.hashId}`}
                     href={`/activities/${activity.hashId}`}
-                    className="group flex items-center gap-3 rounded-md bg-neutral-100 p-2.5 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+                    className="group flex items-center gap-3 rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/60"
                   >
                     <MapThumbnail
                       darkUrl={activity.mapThumbnailDarkUrl}
@@ -1123,19 +1123,19 @@ function RecentActivityPanel({
                           t("recentActivity.untitled"),
                         )}
                       </div>
-                      <div className="mt-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
+                      <div className="mt-1 text-caption text-muted-foreground">
                         {activity.startTime
                           ? formatLocalMonthDayClock(activity.startTime, timeFormat)
                           : homeData.recentActivity.time}
                       </div>
-                      <div className="mt-0.5 truncate text-mobile-caption pc:text-xs text-muted-foreground">
+                      <div className="mt-1 truncate text-caption text-muted-foreground">
                         {typeof activity.distance === "number" && typeof activity.duration === "number"
                           ? `${(activity.distance / 1000).toFixed(1)} km · ${Math.round(activity.duration / 60)} min`
                           : homeData.recentActivity.summary}
                       </div>
                     </div>
                     {statusText ? (
-                      <span className="shrink-0 rounded-md bg-background px-2 py-0.5 text-mobile-unit pc:text-[10px] text-muted-foreground dark:bg-black/20">
+                      <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground">
                         {statusText}
                       </span>
                     ) : null}
@@ -1144,7 +1144,7 @@ function RecentActivityPanel({
               })}
             </div>
           ) : (
-            <div className="rounded-md bg-neutral-100 p-3 text-mobile-caption pc:text-xs text-muted-foreground dark:bg-muted/45">
+            <div className="rounded-card bg-surface p-4 text-caption text-muted-foreground">
               {homeData.recentActivity.summary}
             </div>
           )}

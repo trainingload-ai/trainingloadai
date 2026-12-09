@@ -81,7 +81,7 @@ export function HomeContinuationProposalCard() {
     <section
       aria-label={t("decisionStack.startNextTitle")}
       data-testid="home-continuation-proposal"
-      className="flex flex-col gap-3 rounded-xl border border-border/70 bg-neutral-100 p-4 dark:bg-surface-strong pc:flex-row pc:items-center pc:justify-between pc:rounded-surface pc:px-4 pc:py-3"
+      className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card pc:flex-row pc:items-center pc:justify-between pc:px-5 pc:py-4"
     >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -115,7 +115,7 @@ export function HomeContinuationProposalCard() {
           onClick={() => applyMutation.mutate(decision)}
         >
           {applyMutation.isPending ? (
-            <Loader2 className="me-1.5 size-3.5 animate-spin" aria-hidden />
+            <Loader2 className="me-2 size-3.5 animate-spin" aria-hidden />
           ) : null}
           {t("decisionStack.confirm")}
         </Button>

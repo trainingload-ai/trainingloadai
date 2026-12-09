@@ -132,7 +132,7 @@ function DesktopSidebar() {
       href={COACH_SPACE_HREF}
       aria-current={isCoachSpace ? "page" : undefined}
       className={cn(
-        "flex h-7 min-w-0 items-center rounded-control px-2 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+        "flex h-8 min-w-0 items-center rounded-control px-2 text-body font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         compactLayout && "justify-center px-0 text-xs",
       )}
       title={t("coach")}
@@ -205,7 +205,7 @@ function DesktopSidebar() {
         );
       }}
       className={cn(
-        "relative hidden shrink-0 flex-col py-1.5 text-sidebar-foreground tablet:flex",
+        "relative hidden shrink-0 flex-col py-2 text-sidebar-foreground tablet:flex",
         isResizing
           ? "transition-none"
           : "transition-[width] duration-350 ease-in-out motion-reduce:transition-none",
@@ -217,7 +217,7 @@ function DesktopSidebar() {
         className="group/workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <TooltipProvider delayDuration={180}>
-          <div className="flex h-9 shrink-0 items-center px-2 pb-0.5">
+          <div className="flex h-9 shrink-0 items-center px-2 pb-1">
             <div
               aria-hidden={collapsed || undefined}
               className={cn(
@@ -225,7 +225,7 @@ function DesktopSidebar() {
                 collapsed ? "opacity-0" : "delay-75",
               )}
             >
-              <div className="ms-1.5 w-[106px]">
+              <div className="ms-2 w-[106px]">
                 <ThemeLogo width={106} height={20} />
               </div>
             </div>
@@ -233,7 +233,7 @@ function DesktopSidebar() {
           </div>
           <nav
             aria-label={t("navigationLabel")}
-            className="grid shrink-0 gap-0.5 px-1.5 pb-3"
+            className="grid shrink-0 gap-1 px-2 pb-3"
           >
             {TRAINING_LINKS.map(({ key, href, Icon }) => (
               <SidebarLink
@@ -247,9 +247,9 @@ function DesktopSidebar() {
             ))}
           </nav>
           {aiAvailable || isDesktopSelfHost ? (
-            <div className="flex min-h-0 flex-1 flex-col border-t border-border pt-1">
+            <div className="flex min-h-0 flex-1 flex-col pt-3">
               {compactLayout || !aiAvailable || !vipGate.canAccess ? (
-                <div className={cn("px-1.5", compactLayout && "w-12")}>{coachNav}</div>
+                <div className={cn("px-2", compactLayout && "w-12")}>{coachNav}</div>
               ) : (
                 <div
                   inert={collapsed}
@@ -287,7 +287,7 @@ function DesktopSidebar() {
             </div>
           ) : null}
           <div className={cn(
-            "mt-auto shrink-0 border-t border-sidebar-border/60 px-1.5 pt-1",
+            "mt-auto shrink-0 px-2 pt-2",
             compactLayout && "w-12",
           )}>
             <TopBar
@@ -409,10 +409,10 @@ function SidebarLink({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "flex h-8 min-w-0 touch-manipulation items-center overflow-hidden rounded-control text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+        "relative flex h-8 min-w-0 touch-manipulation items-center overflow-hidden rounded-control text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         active
-          ? "bg-background font-semibold text-sidebar-foreground"
-          : "text-muted-foreground hover:bg-background/70 hover:text-sidebar-foreground",
+          ? "bg-nav-active font-semibold text-nav-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand"
+          : "text-muted-foreground hover:bg-muted hover:text-sidebar-foreground",
       )}
     >
       <span className="grid w-9 max-w-full shrink-0 place-items-center">

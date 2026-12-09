@@ -107,17 +107,17 @@ function RangePills({
   zh: boolean;
 }) {
   return (
-    <div className="inline-flex shrink-0 items-center rounded-lg bg-foreground/[0.05] p-0.5 text-[11px]">
+    <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
       {RANGE_OPTIONS.map((opt) => (
         <button
           key={opt.id}
           type="button"
           onClick={() => onChange(opt.id)}
           className={cn(
-            "rounded-md px-2 py-0.5 transition-all",
+            "rounded-control px-2 py-1 transition-all",
             value === opt.id
-              ? "bg-background font-medium text-foreground shadow-xs dark:bg-foreground/15"
-              : "text-muted-foreground/80 hover:text-foreground",
+              ? "bg-card font-medium text-foreground shadow-card"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
           {zh ? opt.zh : opt.en}
@@ -148,8 +148,8 @@ function MinimalTooltipCard({
 }) {
   if (rows.length === 0) return null;
   return (
-    <div className="min-w-[132px] rounded-lg border border-border/50 bg-popover/95 px-2.5 py-2 text-[11px] shadow-lg backdrop-blur-md">
-      <div className="mb-1.5 text-[10px] font-medium text-muted-foreground">
+    <div className="min-w-[132px] rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
+      <div className="mb-2 text-caption font-medium text-muted-foreground">
         {header}
       </div>
       <div className="space-y-1">
@@ -158,7 +158,7 @@ function MinimalTooltipCard({
             key={row.label}
             className="flex items-center justify-between gap-4"
           >
-            <span className="flex items-center gap-1.5 text-muted-foreground">
+            <span className="flex items-center gap-2 text-muted-foreground">
               {row.color ? (
                 <span
                   className="inline-block h-1.5 w-1.5 rounded-full"
@@ -206,9 +206,9 @@ function AnalyticsCardShell({
   const isRefetching = Boolean(isLoading) && hasLoadedOnce;
 
   return (
-    <div className="flex h-[288px] flex-col rounded-surface bg-neutral-100/90 p-2 dark:bg-muted/40">
+    <div className="flex h-[288px] flex-col rounded-card bg-card p-3 shadow-card">
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-[13px] font-semibold tracking-tight text-foreground sm:text-sm">
+        <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
           {title}
         </span>
         <RangePills value={range} onChange={onRangeChange} zh={zh} />
@@ -217,22 +217,22 @@ function AnalyticsCardShell({
       {!isInitialLoading && summaryItems && summaryItems.length > 0 ? (
         <div
           className={cn(
-            "mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 transition-opacity duration-200",
+            "mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 transition-opacity duration-200",
             isRefetching ? "opacity-60" : "opacity-100",
           )}
         >
           {summaryItems.map((item) => (
-            <div key={item.label} className="flex items-center gap-1.5">
+            <div key={item.label} className="flex items-center gap-2">
               {item.dotColor ? (
                 <span
                   className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: item.dotColor }}
                 />
               ) : null}
-              <span className="text-[11px] text-muted-foreground/80">
+              <span className="text-caption text-muted-foreground">
                 {item.label}
               </span>
-              <span className="text-xs font-semibold tabular-nums text-foreground">
+              <span className="text-caption font-semibold tabular-nums text-foreground">
                 {item.value}
               </span>
             </div>
@@ -781,9 +781,9 @@ function PowerProfileWidget({
   const isRefetching = isLoading && profileBars.length > 0;
 
   return (
-    <div className="flex h-[288px] flex-col overflow-hidden rounded-surface bg-neutral-100/90 dark:bg-muted/40">
+    <div className="flex h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
       <div className="flex shrink-0 items-center justify-between gap-2 p-2">
-        <span className="min-w-0 truncate text-[13px] font-semibold tracking-tight text-foreground sm:text-sm">
+        <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
           {title}
         </span>
         <RangePills value={range} onChange={setRange} zh={zh} />
@@ -801,8 +801,8 @@ function PowerProfileWidget({
           </div>
         }
       >
-        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden border-t border-border/50">
-          <div className="grid shrink-0 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_60px] items-center bg-muted/45 px-2 py-1.5 text-[11px] font-medium text-muted-foreground dark:bg-muted/30">
+        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="grid shrink-0 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_60px] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
             <div>{zh ? "维度" : "Profile"}</div>
             <div>{hasWeight ? (zh ? "推重比" : "W/kg") : (zh ? "能力分布" : "Level")}</div>
             <div className="text-right">{zh ? "功率" : "Power"}</div>
@@ -817,7 +817,7 @@ function PowerProfileWidget({
               return (
                 <div
                   key={item.key}
-                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_60px] items-center border-t border-border/40 bg-card/60 px-2 py-0.5 text-xs dark:bg-card/40"
+                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_60px] items-center odd:bg-surface/60 px-2 py-1 text-caption"
                 >
                   <span
                     aria-hidden="true"
@@ -834,7 +834,7 @@ function PowerProfileWidget({
                       <div className="truncate text-xs font-medium leading-tight text-foreground">
                         {item.duration}
                       </div>
-                      <div className="truncate text-[10px] leading-tight text-muted-foreground">
+                      <div className="truncate text-caption leading-tight text-muted-foreground">
                         {item.subtitle}
                       </div>
                     </div>
@@ -867,12 +867,12 @@ function PowerProfileWidget({
                           />
                         </div>
                       ) : null}
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-2 text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-end px-2 text-caption font-semibold tabular-nums text-muted-foreground">
                         {barText}
                       </div>
                     </div>
                   </div>
-                  <div className="relative z-[1] text-right text-[11px] font-medium tabular-nums text-foreground/85">
+                  <div className="relative z-[1] text-right text-caption font-medium tabular-nums text-foreground">
                     {`${item.watts}W`}
                   </div>
                 </div>

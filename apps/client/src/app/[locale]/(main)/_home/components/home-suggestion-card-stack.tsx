@@ -494,7 +494,7 @@ export function HomeSuggestionCardStack({
     : "/ai-coach";
 
   return (
-    <div ref={region} className="flex h-full min-w-0 flex-col gap-3 pc:gap-1.5">
+    <div ref={region} className="flex h-full min-w-0 flex-col gap-3 pc:gap-2">
       <div className="flex min-h-8 min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-mobile-caption text-muted-foreground pc:text-xs">
           <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -505,7 +505,7 @@ export function HomeSuggestionCardStack({
             <span className="hidden pc:inline">{suggestion.title}</span>
           </span>
         </div>
-        <div className="flex shrink-0 items-center justify-end gap-1.5">
+        <div className="flex shrink-0 items-center justify-end gap-2">
           {suggestionLeadingActions}
           <HomeAccessExtension />
         </div>
@@ -514,7 +514,7 @@ export function HomeSuggestionCardStack({
         {suggestionPreviewLeading}
         <div className="flex min-w-0 flex-1">
           <article
-            className="relative isolate flex min-h-[150px] min-w-0 flex-1 flex-col rounded-surface bg-surface-strong p-3 transition-colors hover:bg-surface-pressed pc:min-h-0 pc:bg-neutral-100 pc:px-4 pc:py-3 pc:pb-2 pc:hover:bg-neutral-200 pc:dark:bg-surface-strong pc:dark:hover:bg-muted"
+            className="relative isolate flex min-h-[150px] min-w-0 flex-1 flex-col rounded-card bg-card p-4 shadow-card transition-colors hover:bg-muted/60 pc:min-h-0 pc:px-5 pc:py-4"
             data-testid="today-advice"
           >
             <h2 className="truncate text-base font-semibold leading-[22px] pc:overflow-visible pc:whitespace-normal pc:text-sm pc:leading-5">
@@ -525,9 +525,9 @@ export function HomeSuggestionCardStack({
             </p>
             <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 pt-3 pc:justify-start pc:pt-2">
               {previewTags.length > 0 ? (
-                <div className="flex min-w-0 flex-1 basis-auto gap-1.5 pc:hidden">
+                <div className="flex min-w-0 flex-1 basis-auto gap-2 pc:hidden">
                   {previewTags.map((tag) => (
-                    <Badge key={tag} variant="outline" className="min-w-0 shrink border-transparent bg-card text-muted-foreground">
+                    <Badge key={tag} variant="outline" className="min-w-0 shrink bg-muted text-muted-foreground">
                       <span className="truncate">{tag}</span>
                     </Badge>
                   ))}
@@ -647,7 +647,7 @@ export function HomeSuggestionCardStack({
                       <CardTags tags={evidenceLabels} />
                     ) : null}
                     {reasoningDetails.length > 0 ? (
-                      <div className="space-y-1.5 rounded-md bg-muted/45 px-3 py-2.5 text-sm leading-5 text-muted-foreground">
+                      <div className="space-y-2 rounded-control bg-surface px-3 py-3 text-body text-muted-foreground">
                         {reasoningDetails.map((line) => (
                           <p key={line}>{line}</p>
                         ))}
@@ -874,11 +874,11 @@ export function HomeSuggestionCardStack({
 
 function CardTags({ tags }: { tags: string[] }) {
   return (
-    <span className="flex min-w-0 flex-nowrap gap-1.5 overflow-hidden">
+    <span className="flex min-w-0 flex-nowrap gap-2 overflow-hidden">
       {tags.map((tag, index) => (
         <span
           key={`${tag}-${index}`}
-          className="max-w-[9.5rem] truncate rounded-md bg-white/90 px-2 py-1 text-mobile-caption text-muted-foreground dark:bg-black/28 pc:text-[11px]"
+          className="max-w-[9.5rem] truncate rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground"
         >
           {tag}
         </span>

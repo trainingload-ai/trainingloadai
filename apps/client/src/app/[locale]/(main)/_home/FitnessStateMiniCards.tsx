@@ -284,7 +284,7 @@ export default function FitnessStateMiniCards({
   const canAddMore = draftLayout.length < MAX_HOME_METRICS;
 
   return (
-    <div className="flex flex-col gap-3 pc:gap-1.5">
+    <div className="flex flex-col gap-3 pc:gap-2">
       {/* 操作头（工作台托管模式隐藏，由外层区块标题和顶栏编辑仪表盘统一控制） */}
       {!embedded ? (
       <div className={cn(sectionHeaderClassName, "min-h-8 flex-wrap gap-2 pc:min-h-7")}>
@@ -292,7 +292,7 @@ export default function FitnessStateMiniCards({
           {tHome("title")}
         </h2>
         {isEditing ? (
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
@@ -356,7 +356,7 @@ export default function FitnessStateMiniCards({
           }).map((_, index) => (
             <div
               key={index}
-              className="h-24 animate-pulse rounded-md bg-neutral-100 dark:bg-muted/45"
+              className="h-24 animate-pulse rounded-card bg-surface"
             />
           ))
         ) : isEditing ? (
@@ -379,7 +379,7 @@ export default function FitnessStateMiniCards({
             >
               <div className="flex flex-col gap-4">
                 {draftLayout.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-border/70 bg-muted/20 px-3 py-8 text-center text-mobile-caption pc:text-xs text-muted-foreground">
+                  <div className="rounded-card bg-surface px-4 py-8 text-center text-caption text-muted-foreground">
                     {tHome("emptyMetrics")}
                   </div>
                 ) : null}
@@ -427,7 +427,7 @@ export default function FitnessStateMiniCards({
             </DragOverlay>
           </DndContext>
         ) : orderedCards.length === 0 ? (
-          <div className="rounded-md bg-neutral-100 px-3 py-6 text-center text-mobile-caption pc:text-xs text-muted-foreground dark:bg-muted/45">
+          <div className="rounded-card bg-surface px-3 py-6 text-center text-caption text-muted-foreground">
             {tHome("emptyMetrics")}
           </div>
         ) : (
@@ -436,12 +436,12 @@ export default function FitnessStateMiniCards({
               key={stat.key}
               stat={stat}
               onClick={stat.onClick}
-              className="border-0 bg-neutral-100 p-2 shadow-none hover:cursor-pointer hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+              className="bg-card p-3 shadow-card hover:cursor-pointer hover:bg-muted/60"
               subContent={subContent(stat)}
               valueAccessory={valueAccessory(stat)}
               rightAccessory={
                 stat.onClick ? (
-                  <button className="cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-neutral-200 hover:text-foreground dark:hover:bg-muted">
+                  <button className="cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
                 ) : null
@@ -472,7 +472,7 @@ export default function FitnessStateMiniCards({
 
       {/* 健康相关的，比如说最大心率等（仅非工作台托管模式展示） */}
       {!embedded ? (
-      <section className="rounded-md border border-border/70 bg-background p-3">
+      <section className="rounded-card bg-card p-4 shadow-card">
         <div className="text-sm font-medium">{tv2("title")}</div>
         <div className="mt-2 space-y-2 text-sm">
           <div className="flex items-center justify-between">

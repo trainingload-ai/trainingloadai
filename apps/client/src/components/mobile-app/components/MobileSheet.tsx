@@ -84,7 +84,7 @@ export function MobileSheet({
           className={cn(
             "max-h-[96dvh] rounded-t-2xl",
             fullScreen ? "h-[96dvh]" : "h-[55dvh]",
-            backgroundVariant === "grouped" && "bg-background",
+            backgroundVariant === "grouped" && "bg-background text-foreground",
             className,
           )}
         >

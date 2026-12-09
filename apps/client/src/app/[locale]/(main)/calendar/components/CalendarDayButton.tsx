@@ -259,7 +259,7 @@ function WorkoutPopoverCard({
         onInteractOutside={onInteractOutside}
         onCloseAutoFocus={onCloseAutoFocus}
         onClick={(e) => e.stopPropagation()}
-        className="@container/workout-inspector group/workout-inspector flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[380px] max-w-[var(--radix-popover-content-available-width)] flex-col overflow-hidden rounded-overlay border border-border/40 translucent-overlay p-0 text-popover-foreground shadow-xl"
+        className="@container/workout-inspector group/workout-inspector flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[380px] max-w-[var(--radix-popover-content-available-width)] flex-col overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover"
       >
         {readOnly ? (
           <CalendarWorkoutPreviewDetails
@@ -316,7 +316,7 @@ function ActivityPopoverCard({
         onInteractOutside={onInteractOutside}
         onCloseAutoFocus={onCloseAutoFocus}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[390px] flex-col overflow-hidden rounded-overlay border border-border/40 translucent-overlay p-0 text-popover-foreground shadow-xl"
+        className="flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[390px] flex-col overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover"
       >
         <CalendarActivityInspector
           activity={activity}
@@ -429,7 +429,7 @@ export function CalendarDayButton({
           mark ? undefined : getPlanWorkoutStatusLabel(tPlan, status)
         }
         className={cn(
-          "group/workout pointer-events-auto flex min-w-0 flex-col gap-1 overflow-hidden rounded-md p-1.5 text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
+          "group/workout pointer-events-auto flex min-w-0 flex-col gap-1 overflow-hidden rounded-control p-2 text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
           !mark && calendarWorkoutStatusClassName(status),
           presentation?.revealed &&
             "ring-2 ring-primary ring-offset-1 ring-offset-background",
@@ -534,13 +534,13 @@ export function CalendarDayButton({
         onPointerEnterCell?.(dateKey);
       }}
       className={cn(
-        "group relative flex min-h-[116px] min-w-0 flex-col items-center rounded-md p-1 text-center transition-[background-color,box-shadow] duration-200 ease-out md:min-h-[176px] md:items-stretch md:px-2 md:py-1.5 md:text-left",
+        "group relative flex min-h-[116px] min-w-0 flex-col items-center rounded-control p-1 text-center transition-[background-color,box-shadow] duration-200 ease-out md:min-h-[176px] md:items-stretch md:px-2 md:py-2 md:text-left",
         "touch-manipulation select-none text-foreground ring-inset",
         isInDragRange
           ? "bg-brand/14 dark:bg-brand/18"
           : isCurrentMonth
-            ? "bg-card hover:bg-card/90 dark:bg-background/95 dark:hover:bg-background"
-            : "bg-card/55 hover:bg-card/80 dark:bg-background/45 dark:hover:bg-background/65",
+            ? "bg-card hover:bg-muted/60"
+            : "bg-surface/65 hover:bg-surface dark:bg-surface/60 dark:hover:bg-surface",
         isHighlighted && "ring-2 ring-brand animate-pulse",
         dropClass,
       )}
@@ -553,11 +553,11 @@ export function CalendarDayButton({
         onClick={onSelect}
         className="absolute inset-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       />
-      <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-1.5">
-        <div className="flex min-w-0 items-center gap-1.5">
+      <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span
             className={cn(
-              "text-xs font-semibold tracking-tight transition-colors duration-200 ease-out md:text-[13px]",
+              "text-caption font-semibold tracking-tight transition-colors duration-200 ease-out md:text-body",
               isCurrentMonth || isSelected || isToday
                 ? "text-foreground"
                 : "text-muted-foreground",
@@ -577,7 +577,7 @@ export function CalendarDayButton({
           {tss !== undefined ? (
             <div
               className={cn(
-                "text-mobile-unit pc:text-[10px] font-semibold tabular-nums",
+                "text-caption font-semibold tabular-nums",
                 tss > 0 ? "text-load" : "text-muted-foreground/70",
               )}
             >
@@ -611,7 +611,7 @@ export function CalendarDayButton({
                 }}
                 title={dayMarker?.note || (zh ? markerMeta.zh : markerMeta.en)}
                 className={cn(
-                  "pointer-events-auto flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden",
+                  "pointer-events-auto flex w-full items-center gap-2 rounded-control px-2 py-1 text-left text-caption font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden",
                   markerMeta.className,
                 )}
               >
@@ -633,16 +633,16 @@ export function CalendarDayButton({
           {pendingAdds.map((added) => (
             <div
               key={added.id}
-              className="flex flex-col gap-0.5 overflow-hidden rounded-md bg-emerald-500/[0.12] p-1.5 text-left"
+              className="flex flex-col gap-1 overflow-hidden rounded-control bg-success-soft p-2 text-left"
             >
-              <div className="-mx-1.5 -mt-1.5 mb-0.5 bg-emerald-500/90 px-2 py-0.5 text-[10px] font-medium text-white">
+              <div className="-mx-2 -mt-2 mb-1 bg-success px-2 py-1 text-caption font-medium text-white">
                 {zh ? "新增" : "Add"}
               </div>
-              <div className="truncate text-[11px] font-semibold text-foreground">
+              <div className="truncate text-caption font-semibold text-foreground">
                 {added.title}
               </div>
               {added.durationMinutes ? (
-                <div className="text-[10px] tabular-nums text-muted-foreground">
+                <div className="text-caption tabular-nums text-muted-foreground">
                   {added.durationMinutes}m
                 </div>
               ) : null}
@@ -739,21 +739,21 @@ export function CalendarDayButton({
                     data-calendar-activity={act.hashId || act.id}
                     onClick={(e) => e.stopPropagation()}
                     className={cn(
-                      "pointer-events-auto flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "pointer-events-auto flex w-full min-w-0 flex-col gap-1 rounded-control px-2 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       calendarActivityClassName,
                     )}
                   >
-                    <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
                       <SportIcon
                         className="size-3.5 shrink-0"
                         aria-hidden="true"
                       />
-                      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground">
+                      <span className="min-w-0 flex-1 truncate text-caption font-semibold text-foreground">
                         {displayTitle}
                       </span>
                     </div>
                     {durText || distText || loadText ? (
-                      <div className="flex flex-wrap items-center gap-x-1.5 pl-5 text-[10px] tabular-nums text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-x-2 pl-5 text-caption tabular-nums text-muted-foreground">
                         {durText ? <span>{durText}</span> : null}
                         {distText ? <span>{distText}</span> : null}
                         {loadText ? <span>{loadText}</span> : null}
