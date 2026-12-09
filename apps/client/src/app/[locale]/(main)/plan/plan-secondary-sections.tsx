@@ -1,20 +1,172 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, LoaderCircle } from "lucide-react";
+import {
+  ArrowRight,
+  Bike,
+  Check,
+  Dumbbell,
+  Footprints,
+  LoaderCircle,
+  StretchHorizontal,
+  Waves,
+  X,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { fetchCoachSessionsPage } from "@/api/ai-coach";
+import type { PlanSportType, PlanWorkout } from "@/api/plans";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { SectionHeader } from "@/components/ui/section-header";
+import {
+  SectionHeader,
+  sectionActionClassName,
+} from "@/components/ui/section-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { formatShortMonthDay } from "./plan-overview-cards";
-import type { PastWeekSummary } from "./plan-overview-model";
-import pastWeeksStyles from "./plan-past-weeks.module.css";
+import { formatWorkoutDuration } from "@/lib/workout-display-utils";
+import {
+  formatShortMonthDay,
+  formatWeekdayShort,
+  markerBadgeVariant,
+} from "./plan-overview-cards";
+import type {
+  PastWeekSummary,
+  TwoWeekDayModel,
+} from "./plan-overview-model";
+import type { PastWeekTrendPoint } from "./plan-past-weeks-chart";
+
+const PlanPastWeeksChart = dynamic(
+  () =>
+    import("./plan-past-weeks-chart").then(
+      (module) => module.PlanPastWeeksChart,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-44 w-full" aria-hidden="true" />,
+  },
+);
+
+function ReadOnlySportIcon({ sportType }: { sportType: PlanSportType }) {
+  const cls = "mt-1 size-3.5 shrink-0 text-muted-foreground";
+  switch (sportType) {
+    case "RUN":
+      return <Footprints className={cls} aria-hidden="true" />;
+    case "CYCLING":
+      return <Bike className={cls} aria-hidden="true" />;
+    case "SWIM":
+      return <Waves className={cls} aria-hidden="true" />;
+    case "STRENGTH":
+      return <Dumbbell className={cls} aria-hidden="true" />;
+    default:
+      return <StretchHorizontal className={cls} aria-hidden="true" />;
+  }
+}
+
+function workoutLabel(workout: PlanWorkout): string {
+  return (
+    workout.name?.trim() || workout.notes?.trim() || workout.text?.trim() || ""
+  );
+}
+
+function PastWeekReadOnlyDay({
+  day,
+  locale,
+  onSelectWorkout,
+}: {
+  day: TwoWeekDayModel;
+  locale: string;
+  onSelectWorkout?: (workout: PlanWorkout, dateKey: string) => void;
+}) {
+  const t = useTranslations("V2PlanPage.overview");
+
+  return (
+    <div className="flex min-h-28 flex-col gap-2 rounded-control bg-card p-2 shadow-card">
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1 tabular-nums">
+          <span className="text-caption font-semibold text-foreground">
+            {formatShortMonthDay(locale, day.dateKey)}
+          </span>
+          <span className="text-caption text-muted-foreground">
+            {formatWeekdayShort(locale, day.dateKey)}
+          </span>
+        </div>
+        {day.marker ? (
+          <Badge variant={markerBadgeVariant(day.marker.type)}>
+            {t(`markers.${day.marker.type}`)}
+          </Badge>
+        ) : null}
+      </div>
+
+      {day.workouts.map((item) => {
+        const duration = formatWorkoutDuration(
+          item.workout.summary?.durationSeconds,
+        );
+        const loadText =
+          item.actualLoad > 0 && item.plannedLoad > 0
+            ? `${item.actualLoad}/${item.plannedLoad}`
+            : item.actualLoad > 0
+              ? String(item.actualLoad)
+              : item.plannedLoad > 0
+                ? String(item.plannedLoad)
+                : null;
+        const meta = [duration !== "--" ? duration : null, loadText]
+          .filter(Boolean)
+          .join(" · ");
+
+        const body = (
+          <>
+            <div className="flex items-start gap-1">
+              <ReadOnlySportIcon sportType={item.workout.sportType} />
+              <span className="line-clamp-2 text-caption font-medium text-foreground">
+                {workoutLabel(item.workout)}
+              </span>
+            </div>
+            {meta || item.linkedDone ? (
+              <div className="flex items-center justify-between gap-1 text-caption tabular-nums text-muted-foreground">
+                <span className="truncate">{meta}</span>
+                {item.linkedDone ? (
+                  <span
+                    className="inline-flex shrink-0 items-center text-success"
+                    aria-label={t("schedule.linkedDoneTitle")}
+                  >
+                    <Check className="size-3.5" aria-hidden="true" />
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        );
+
+        if (onSelectWorkout) {
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectWorkout(item.workout, day.dateKey)}
+              className="flex w-full flex-col gap-1 rounded-control bg-surface p-2 text-left transition-colors hover:bg-muted"
+            >
+              {body}
+            </button>
+          );
+        }
+
+        return (
+          <div
+            key={item.id}
+            className="flex flex-col gap-1 rounded-control bg-surface p-2"
+          >
+            {body}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export function PlanReviewsSection() {
   const t = useTranslations("V2PlanPage.overview.reviews");
@@ -120,102 +272,193 @@ export function PlanPastWeeksSection({
   hasEarlier,
   loadingEarlier,
   onLoadEarlier,
+  onSelectWorkout,
 }: {
   weeks: PastWeekSummary[];
   hasEarlier: boolean;
   loadingEarlier: boolean;
   onLoadEarlier: () => void;
+  onSelectWorkout?: (workout: PlanWorkout, dateKey: string) => void;
 }) {
   const locale = useLocale();
   const t = useTranslations("V2PlanPage.overview.pastWeeks");
+  const [selectedWeekStart, setSelectedWeekStart] = useState<string | null>(
+    null,
+  );
 
   if (weeks.length === 0 && !hasEarlier) {
     return null;
   }
 
-  const totalDone = weeks.reduce((sum, w) => sum + w.completedCount, 0);
-  const totalPlanned = weeks.reduce((sum, w) => sum + w.plannedCount, 0);
+  // Chronological order left-to-right (oldest -> newest) for the trend chart.
+  const chronologicalWeeks = [...weeks].reverse();
+  const totalDone = chronologicalWeeks.reduce(
+    (sum, w) => sum + w.completedCount,
+    0,
+  );
+  const totalPlanned = chronologicalWeeks.reduce(
+    (sum, w) => sum + w.plannedCount,
+    0,
+  );
   const avgPct =
     totalPlanned > 0 ? Math.round((totalDone / totalPlanned) * 100) : 0;
 
-  return (
-    <details className={pastWeeksStyles.details}>
-      <summary
-        className={cn(
-          pastWeeksStyles.summary,
-          "flex flex-wrap items-center justify-between gap-3 p-4",
-        )}
-      >
-        <span className="flex min-w-0 items-center gap-2">
-          <ChevronDown
-            className={cn(
-              pastWeeksStyles.chevron,
-              "size-4 shrink-0 text-muted-foreground",
-            )}
-            aria-hidden="true"
-          />
-          <span className="text-body font-semibold text-foreground">
-            {t("title")}
-          </span>
-          {weeks.length > 0 ? (
-            <span className="text-caption tabular-nums text-muted-foreground">
-              {t("summary", { weeks: weeks.length, pct: avgPct })}
-            </span>
-          ) : null}
-        </span>
-        <span className="text-caption text-muted-foreground">
-          {t("linkedOnlyHint")}
-        </span>
-      </summary>
+  const chartData: PastWeekTrendPoint[] = chronologicalWeeks.map((week) => ({
+    weekStart: week.weekStart,
+    label: formatShortMonthDay(locale, week.weekStart),
+    rangeLabel: `${formatShortMonthDay(locale, week.weekStart)} – ${formatShortMonthDay(locale, week.weekEnd)}`,
+    actual: week.actualLoad,
+    planned: week.plannedLoad,
+    completedCount: week.completedCount,
+    plannedCount: week.plannedCount,
+    completionRate: week.completionRate,
+  }));
 
-      <div className="flex flex-col gap-3 px-4 pb-4">
-        {weeks.length > 0 ? (
-          <div className="grid grid-cols-2 gap-2 tablet:grid-cols-3 pc:grid-cols-6">
-            {weeks.map((week) => (
-              <Link
-                key={week.weekStart}
-                href={`/calendar?date=${week.weekStart}`}
-                className="flex flex-col gap-2 rounded-control bg-surface p-3 text-left tabular-nums transition-colors hover:bg-muted"
-              >
-                <span className="text-caption text-muted-foreground">
-                  {formatShortMonthDay(locale, week.weekStart)} –{" "}
-                  {formatShortMonthDay(locale, week.weekEnd)}
-                </span>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-subheading font-semibold text-foreground">
-                    {week.completedCount}/{week.plannedCount}
-                  </span>
-                  <span className="text-caption text-muted-foreground">
-                    {week.completionRate}%
-                  </span>
-                </div>
-                <div
-                  className="h-1 overflow-hidden rounded-badge bg-track"
-                  aria-hidden="true"
-                >
-                  <div
-                    className="h-full rounded-badge bg-load"
-                    style={{
-                      width: `${Math.min(100, Math.max(0, week.completionRate))}%`,
-                    }}
+  const selectedWeek =
+    chronologicalWeeks.find((week) => week.weekStart === selectedWeekStart) ??
+    null;
+
+  const toggleWeek = (weekStart: string) => {
+    setSelectedWeekStart((prev) => (prev === weekStart ? null : weekStart));
+  };
+
+  return (
+    <section aria-labelledby="plan-past-weeks-heading" className="flex flex-col">
+      <SectionHeader
+        title={<span id="plan-past-weeks-heading">{t("title")}</span>}
+        action={
+          <Badge variant="outline" className="text-muted-foreground">
+            {t("linkedOnlyBadge")}
+          </Badge>
+        }
+      />
+
+      <Card className="flex flex-col gap-4 p-4">
+        {chronologicalWeeks.length > 0 ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="block h-2 w-3 shrink-0 rounded-xs bg-load"
+                    aria-hidden="true"
                   />
-                </div>
-                <span className="text-caption text-muted-foreground">
-                  {t("loadSummary", {
-                    actual: week.actualLoad,
-                    planned: week.plannedLoad,
-                  })}
+                  <span>{t("legendActual")}</span>
                 </span>
-              </Link>
-            ))}
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="block h-2 w-3 shrink-0 rounded-xs bg-brand/30"
+                    aria-hidden="true"
+                  />
+                  <span>{t("legendPlanned")}</span>
+                </span>
+              </div>
+              <span className="tabular-nums text-muted-foreground">
+                {t("summary", {
+                  weeks: chronologicalWeeks.length,
+                  pct: avgPct,
+                })}
+              </span>
+            </div>
+
+            <PlanPastWeeksChart
+              data={chartData}
+              actualLabel={t("legendActual")}
+              plannedLabel={t("legendPlanned")}
+              sessionsLabel={t("sessionsLabel")}
+              ariaLabel={t("chartAriaLabel")}
+              selectedWeekStart={selectedWeekStart}
+              onSelectWeek={toggleWeek}
+            />
+
+            <div className="grid grid-cols-4 gap-2 tablet:grid-cols-8">
+              {chronologicalWeeks.map((week) => {
+                const isSelected = week.weekStart === selectedWeekStart;
+                return (
+                  <button
+                    key={week.weekStart}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => toggleWeek(week.weekStart)}
+                    className={cn(
+                      "flex flex-col items-center gap-1 rounded-control px-2 py-2 text-center tabular-nums transition-colors",
+                      isSelected
+                        ? "bg-brand-soft text-foreground shadow-card"
+                        : "bg-surface text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    <span className="text-caption font-medium text-foreground">
+                      {formatShortMonthDay(locale, week.weekStart)}
+                    </span>
+                    <span className="text-caption text-muted-foreground">
+                      {week.completedCount}/{week.plannedCount} ·{" "}
+                      {week.completionRate}%
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : null}
+
+        {selectedWeek ? (
+          <div
+            data-testid="past-week-expanded"
+            className="flex flex-col gap-3 rounded-card bg-surface p-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 tabular-nums">
+                <span className="text-body font-semibold text-foreground">
+                  {formatShortMonthDay(locale, selectedWeek.weekStart)} –{" "}
+                  {formatShortMonthDay(locale, selectedWeek.weekEnd)}
+                </span>
+                <span className="text-caption text-muted-foreground">
+                  {t("weekSummaryLine", {
+                    done: selectedWeek.completedCount,
+                    total: selectedWeek.plannedCount,
+                    pct: selectedWeek.completionRate,
+                    actual: selectedWeek.actualLoad,
+                    planned: selectedWeek.plannedLoad,
+                  })}{" "}
+                  TSS
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/calendar?date=${selectedWeek.weekStart}`}
+                  className={sectionActionClassName}
+                >
+                  <span>{t("viewInCalendar")}</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedWeekStart(null)}
+                  className="h-7 gap-1 px-2 text-caption text-muted-foreground"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                  <span>{t("closeDetail")}</span>
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 tablet:grid-cols-7">
+              {selectedWeek.days.map((day) => (
+                <PastWeekReadOnlyDay
+                  key={day.dateKey}
+                  day={day}
+                  locale={locale}
+                  onSelectWorkout={onSelectWorkout}
+                />
+              ))}
+            </div>
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-caption text-muted-foreground">
-            {t("jumpHint")}
-          </span>
-          {hasEarlier ? (
+        {hasEarlier ? (
+          <div className="flex justify-end">
             <Button
               type="button"
               variant="secondary"
@@ -225,13 +468,9 @@ export function PlanPastWeeksSection({
             >
               {loadingEarlier ? t("loadingEarlier") : t("loadEarlier")}
             </Button>
-          ) : (
-            <span className="text-caption text-muted-foreground">
-              {t("allLoaded")}
-            </span>
-          )}
-        </div>
-      </div>
-    </details>
+          </div>
+        ) : null}
+      </Card>
+    </section>
   );
 }

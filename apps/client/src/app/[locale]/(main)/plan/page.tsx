@@ -209,7 +209,15 @@ export default function V2PlanPage() {
     [athleteMemoryQuery.data?.markdown],
   );
 
-  const markersQuery = useCalendarDayMarkers(thisWeekStart, nextWeekEnd, true);
+  const historyRangeStart = useMemo(
+    () => addCalendarDays(thisWeekStart, -56),
+    [thisWeekStart],
+  );
+  const markersQuery = useCalendarDayMarkers(
+    historyRangeStart,
+    nextWeekEnd,
+    true,
+  );
 
   const pendingDraftListQuery = useQuery(
     calendarWorkingDraftListQueryOptions(true),
@@ -275,8 +283,15 @@ export default function V2PlanPage() {
         thisWeekStart,
         planStartDate: primaryPlan?.startDate,
         timeZone: userTimeZone,
+        markers: markersQuery.data,
       }),
-    [mergedWorkouts, thisWeekStart, primaryPlan?.startDate, userTimeZone],
+    [
+      mergedWorkouts,
+      thisWeekStart,
+      primaryPlan?.startDate,
+      userTimeZone,
+      markersQuery.data,
+    ],
   );
 
   const activeWorkoutCount = useMemo(

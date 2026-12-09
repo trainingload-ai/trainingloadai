@@ -286,16 +286,25 @@ describe("buildPastWeeksSummaries", () => {
       thisWeekStart: "2026-12-07",
     });
 
-    expect(past).toEqual([
-      {
-        weekStart: "2026-11-30",
-        weekEnd: "2026-12-06",
-        plannedCount: 2,
-        completedCount: 1,
-        completionRate: 50,
-        plannedLoad: 100,
-        actualLoad: 65,
-      },
-    ]);
+    expect(past).toHaveLength(1);
+    expect(past[0]).toMatchObject({
+      weekStart: "2026-11-30",
+      weekEnd: "2026-12-06",
+      plannedCount: 2,
+      completedCount: 1,
+      completionRate: 50,
+      plannedLoad: 100,
+      actualLoad: 65,
+    });
+    expect(past[0].days).toHaveLength(7);
+    expect(
+      past[0].days.find((d) => d.dateKey === "2026-12-01")?.workouts,
+    ).toHaveLength(1);
+    expect(
+      past[0].days.find((d) => d.dateKey === "2026-12-02")?.workouts,
+    ).toHaveLength(0);
+    expect(
+      past[0].days.find((d) => d.dateKey === "2026-12-03")?.workouts,
+    ).toHaveLength(1);
   });
 });

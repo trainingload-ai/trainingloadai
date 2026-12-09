@@ -177,6 +177,31 @@ vi.mock("@/components/charts/load-comparison-chart", () => ({
   ),
 }));
 
+vi.mock("./plan-past-weeks-chart", () => ({
+  PlanPastWeeksChart: ({
+    ariaLabel,
+    data,
+    onSelectWeek,
+  }: {
+    ariaLabel: string;
+    data: Array<{ weekStart: string; label: string }>;
+    onSelectWeek: (weekStart: string) => void;
+  }) => (
+    <div role="group" aria-label={ariaLabel}>
+      {data.map((point) => (
+        <button
+          key={point.weekStart}
+          type="button"
+          data-testid={`trend-bar-${point.weekStart}`}
+          onClick={() => onSelectWeek(point.weekStart)}
+        >
+          {point.label}
+        </button>
+      ))}
+    </div>
+  ),
+}));
+
 function makeWorkout(
   id: string,
   scheduledDate: string,
@@ -496,7 +521,28 @@ describe("V2PlanPage overview", () => {
       .filter((el) => el.getAttribute("href") === "/calendar?date=2026-12-11");
     expect(fridayLinks.length).toBeGreaterThan(0);
 
-    // Past weeks collapsible has load-earlier button
+    // Past weeks trend chart expands inline 7-day preview with calendar link instead of jumping directly
+    expect(
+      screen.getByText("V2PlanPage.overview.pastWeeks.linkedOnlyBadge"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("V2PlanPage.overview.pastWeeks.jumpHint"),
+    ).toBeNull();
+    expect(
+      screen.queryByText("V2PlanPage.overview.pastWeeks.linkedOnlyHint"),
+    ).toBeNull();
+
+    const pastWeekBar = await screen.findByTestId("trend-bar-2026-11-30");
+    fireEvent.click(pastWeekBar);
+    const expandedWeek = screen.getByTestId("past-week-expanded");
+    expect(within(expandedWeek).getByText("Past Easy Run")).toBeInTheDocument();
+    expect(
+      within(expandedWeek).getByRole("link", {
+        name: "V2PlanPage.overview.pastWeeks.viewInCalendar",
+      }),
+    ).toHaveAttribute("href", "/calendar?date=2026-11-30");
+
+    // Past weeks section has load-earlier button
     const loadEarlierBtn = screen.getByRole("button", {
       name: "V2PlanPage.overview.pastWeeks.loadEarlier",
     });

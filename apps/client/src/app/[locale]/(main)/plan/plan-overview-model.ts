@@ -487,6 +487,7 @@ export type PastWeekSummary = {
   completionRate: number;
   plannedLoad: number;
   actualLoad: number;
+  days: TwoWeekDayModel[];
 };
 
 /**
@@ -498,9 +499,19 @@ export function buildPastWeeksSummaries(input: {
   thisWeekStart: string;
   planStartDate?: string | null;
   timeZone?: string | null;
+  markers?: readonly CalendarDayMarker[] | null;
 }): PastWeekSummary[] {
-  const { workouts, thisWeekStart, planStartDate, timeZone } = input;
+  const { workouts, thisWeekStart, planStartDate, timeZone, markers = [] } =
+    input;
   if (!workouts?.length || !isCalendarDate(thisWeekStart)) return [];
+
+  const markerByDate = new Map<string, CalendarDayMarker>();
+  for (const marker of markers ?? []) {
+    const key = marker.date.slice(0, 10);
+    if (!markerByDate.has(key)) {
+      markerByDate.set(key, marker);
+    }
+  }
 
   const buckets = new Map<string, PlanWorkout[]>();
   for (const workout of workouts) {
@@ -529,6 +540,51 @@ export function buildPastWeeksSummaries(input: {
         planStartDate,
         timeZone,
       });
+
+      const workoutsByDate = new Map<string, PlanWorkout[]>();
+      for (const workout of weekWorkouts) {
+        const key = resolveWorkoutLocalDateKey(workout, {
+          planStartDate,
+          timeZone,
+        });
+        if (!key) continue;
+        const list = workoutsByDate.get(key) ?? [];
+        list.push(workout);
+        workoutsByDate.set(key, list);
+      }
+
+      const days: TwoWeekDayModel[] = dateKeys.map((dateKey) => {
+        const dayWorkouts = (workoutsByDate.get(dateKey) ?? [])
+          .slice()
+          .sort((a, b) => (a.sessionIndex ?? 1) - (b.sessionIndex ?? 1))
+          .map((workout): TwoWeekWorkoutItem => {
+            const plannedLoad =
+              typeof workout.estimatedLoad === "number" &&
+              Number.isFinite(workout.estimatedLoad) &&
+              workout.estimatedLoad > 0
+                ? Math.round(workout.estimatedLoad)
+                : 0;
+            const actualLoad = Math.round(getWorkoutPrimaryActualLoad(workout));
+            return {
+              id: workout.id,
+              workout,
+              plannedLoad,
+              actualLoad,
+              linkedDone: isLinkedCompletedWorkout(workout),
+              replacedByPending: false,
+              removedByPending: false,
+            };
+          });
+        return {
+          dateKey,
+          state: "past",
+          workouts: dayWorkouts,
+          marker: markerByDate.get(dateKey) ?? null,
+          pendingItems: [],
+          unscheduled: false,
+        };
+      });
+
       return {
         weekStart,
         weekEnd: dateKeys[6] ?? weekStart,
@@ -537,6 +593,7 @@ export function buildPastWeeksSummaries(input: {
         completionRate: metrics.completionRate ?? 0,
         plannedLoad: Math.round(metrics.plannedLoad),
         actualLoad: Math.round(metrics.actualLoad),
+        days,
       };
     });
 }
