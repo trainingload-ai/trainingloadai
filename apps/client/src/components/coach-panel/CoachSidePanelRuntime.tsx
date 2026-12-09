@@ -9,9 +9,13 @@ import { CoachRuntimeProvider } from "@/app/[locale]/(main)/ai-coach/coach-runti
 import { CoachMarkdownSessionIdContext } from "@/app/[locale]/(main)/ai-coach/coach-markdown";
 import {
   CoachActivityPreviewContext,
+  CoachChartPreviewContext,
+  CoachLocalPreviewContext,
   CoachPlanDraftPreviewContext,
   CoachPlanGenerationPreviewContext,
   CoachSchedulePreviewContext,
+  type CoachChartView,
+  type CoachLocalPreviewTarget,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import type {
   CoachActivityView,
@@ -20,6 +24,7 @@ import type {
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
+import { coachWorkspaceBridge } from "./coach-workspace-bridge";
 
 export function resolveSidePanelEntityHref(
   view: CoachActivityView | CoachEntityView,
@@ -41,6 +46,82 @@ export function resolveSidePanelEntityHref(
     return "/dashboard";
   }
   return "/";
+}
+
+export function resolveSidePanelChartHref(view: {
+  measure?: string;
+  date?: string;
+  source?: string;
+}): string {
+  const source = String(view.source ?? "")
+    .trim()
+    .toUpperCase();
+  if (source === "HEALTH") {
+    return view.date
+      ? `/health?date=${encodeURIComponent(view.date)}`
+      : "/health";
+  }
+  const measure = String(view.measure ?? "")
+    .trim()
+    .toUpperCase();
+  if (
+    source === "PMC" ||
+    ["PMC", "CTL", "ATL", "TSB", "LOAD", "TRAINING_LOAD", "TSS"].includes(
+      measure,
+    )
+  ) {
+    return "/metrics/pmc";
+  }
+  if (["PACE", "CS", "TP", "SPEED", "GAP", "THRESHOLD_PACE"].includes(measure)) {
+    return "/metrics/pace";
+  }
+  if (
+    ["POWER", "FTP", "CP", "NP", "IF", "WATTS", "AVG_POWER", "MAX_POWER"].includes(
+      measure,
+    )
+  ) {
+    return "/metrics/power";
+  }
+  if (
+    ["HR", "LTHR", "HEART_RATE", "AVG_HR", "MAX_HR", "TRIMP", "HR_ZONES"].includes(
+      measure,
+    )
+  ) {
+    return "/metrics/hr";
+  }
+  return "/analysis";
+}
+
+export function resolveSidePanelLocalHref(
+  target?: CoachLocalPreviewTarget,
+): { href: string; focusDate?: string } {
+  if (!target) {
+    return { href: "/analysis" };
+  }
+  switch (target.kind) {
+    case "chart":
+      return {
+        href: resolveSidePanelChartHref({
+          measure: target.measure,
+          date: target.date,
+          source: target.source,
+        }),
+      };
+    case "health":
+      return {
+        href: target.date
+          ? `/health?date=${encodeURIComponent(target.date)}`
+          : "/health",
+      };
+    case "fitness_metrics":
+      return { href: "/dashboard/fitness-metric" };
+    case "competitions":
+      return { href: "/competitions" };
+    case "athlete_memory":
+      return { href: "/account/athlete-memory" };
+    case "day_markers":
+      return { href: "/calendar", focusDate: target.date };
+  }
 }
 
 export default function CoachSidePanelRuntime({
@@ -103,6 +184,29 @@ export default function CoachSidePanelRuntime({
     [router],
   );
 
+  const openChartPage = useCallback(
+    (view: CoachChartView) => {
+      router.push(resolveSidePanelChartHref(view));
+    },
+    [router],
+  );
+
+  const openLocalPage = useCallback(
+    (
+      _id: string,
+      _title: string,
+      _content: unknown,
+      target?: CoachLocalPreviewTarget,
+    ) => {
+      const resolved = resolveSidePanelLocalHref(target);
+      if (resolved.focusDate) {
+        coachWorkspaceBridge.setFocusDate(resolved.focusDate);
+      }
+      router.push(resolved.href);
+    },
+    [router],
+  );
+
   const handlePlanApplied = useCallback(() => {
     void invalidateAfterPlanMutation(queryClient);
   }, [queryClient]);
@@ -121,18 +225,22 @@ export default function CoachSidePanelRuntime({
         <CoachPlanDraftPreviewContext.Provider value={openCalendarPage}>
           <CoachPlanGenerationPreviewContext.Provider value={openPlanPage}>
             <CoachActivityPreviewContext.Provider value={openEntityPage}>
-              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                <CoachRuntimeProvider
-                  key={sid}
-                  sid={sid}
-                  initialMessages={initialMessages}
-                  variant="embedded"
-                  enableUrlSeed={false}
-                  persistSid={onPersistSid}
-                  entry={entry}
-                  onPlanApplied={handlePlanApplied}
-                />
-              </div>
+              <CoachChartPreviewContext.Provider value={openChartPage}>
+                <CoachLocalPreviewContext.Provider value={openLocalPage}>
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <CoachRuntimeProvider
+                      key={sid}
+                      sid={sid}
+                      initialMessages={initialMessages}
+                      variant="embedded"
+                      enableUrlSeed={false}
+                      persistSid={onPersistSid}
+                      entry={entry}
+                      onPlanApplied={handlePlanApplied}
+                    />
+                  </div>
+                </CoachLocalPreviewContext.Provider>
+              </CoachChartPreviewContext.Provider>
             </CoachActivityPreviewContext.Provider>
           </CoachPlanGenerationPreviewContext.Provider>
         </CoachPlanDraftPreviewContext.Provider>

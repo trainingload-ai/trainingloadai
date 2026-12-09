@@ -46,11 +46,22 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
   confirmAndApplyCoachDecision,
+  confirmPendingEntityProposals,
+  discardPendingEntityProposals,
   fetchPendingCourseChanges,
+  fetchPendingEntityProposals,
   rejectCoachDecision,
+  withdrawPendingEntityProposal,
   type PendingCoachDecision,
 } from "@/api/ai-coach";
+import type {
+  CoachPendingEntityProposal,
+  PendingProposalCategory,
+} from "@shared/coach-pending-proposal";
+import { CALENDAR_MARKER_QUERY_KEY } from "@/api/calendar-markers";
+import { CoachPendingProposalList } from "./CoachPendingProposalItems";
 import { CoachDecisionDraftCard } from "@/app/[locale]/(main)/ai-coach/cards/CoachDecisionCard";
 import {
   courseDecisionChangeCount,
@@ -58,7 +69,10 @@ import {
   pendingAdditionComparisonRows,
 } from "./coach-course-changes";
 import { queryKeys } from "@/lib/query-keys";
-import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
+import {
+  invalidateActivityDerivedCaches,
+  invalidateAfterPlanMutation,
+} from "@/lib/query-invalidation";
 import { toast } from "sonner";
 import { ApiFetchError } from "@/lib/api";
 import {
@@ -74,6 +88,7 @@ type ChangeSelection = {
   drafts: CalendarWorkingDraft[];
   decisions: PendingCoachDecision[];
   independent: IndependentWorkoutDraft[];
+  proposals: CoachPendingEntityProposal[];
 };
 type ConflictReview = {
   context: CalendarDateContext;
@@ -144,6 +159,17 @@ export function CoachPendingChangesBar({
     retry: false,
     staleTime: 30_000,
   });
+  const {
+    data: pendingProposals = [],
+    isError: proposalsError,
+    refetch: retryProposals,
+  } = useQuery({
+    queryKey: COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
+    queryFn: fetchPendingEntityProposals,
+    enabled,
+    retry: false,
+    staleTime: 30_000,
+  });
   const queryClient = useQueryClient();
   const courseReview = useContext(CoachCourseReviewContext);
   const {
@@ -175,11 +201,25 @@ export function CoachPendingChangesBar({
       (sum, decision) => sum + courseDecisionChangeCount(decision),
       0,
     );
-  const count = scheduleCount;
+  const proposalsByCategory: Record<
+    PendingProposalCategory,
+    CoachPendingEntityProposal[]
+  > = {
+    dayMarkers: [],
+    metrics: [],
+    competitions: [],
+    memory: [],
+    activities: [],
+  };
+  for (const proposal of pendingProposals) {
+    proposalsByCategory[proposal.category]?.push(proposal);
+  }
+  const count = scheduleCount + pendingProposals.length;
   const loadFailed =
     draftsError ||
     decisionsError ||
     independentError ||
+    proposalsError ||
     draftQueries.some((query) => query.isError);
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -208,6 +248,9 @@ export function CoachPendingChangesBar({
         queryKey: ["coach-pending-course-changes"],
       }),
       queryClient.invalidateQueries({
+        queryKey: COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
+      }),
+      queryClient.invalidateQueries({
         queryKey: ["independent-workout-drafts"],
       }),
       queryClient.invalidateQueries({
@@ -216,6 +259,60 @@ export function CoachPendingChangesBar({
       queryClient.invalidateQueries({ queryKey: ["calendar-working-draft"] }),
       queryClient.invalidateQueries({ queryKey: ["ai-coach", "messages"] }),
     ]);
+  };
+
+  const invalidateAppliedProposalDomains = async (
+    applied: CoachPendingEntityProposal[],
+  ) => {
+    const categories = new Set(applied.map((item) => item.category));
+    const tasks: Promise<unknown>[] = [];
+    if (categories.has("dayMarkers")) {
+      tasks.push(
+        queryClient.invalidateQueries({ queryKey: CALENDAR_MARKER_QUERY_KEY }),
+      );
+    }
+    if (categories.has("metrics")) {
+      tasks.push(
+        queryClient.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.root.userZones }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.root.userFitnessMetricPairs,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.root.fitnessStatusMetricPair,
+        }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.pmc.data() }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.pmc.fitnessStatus(),
+        }),
+      );
+    }
+    if (categories.has("competitions")) {
+      tasks.push(
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.root.competitionEvents,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.competitionImpact.all(),
+        }),
+      );
+    }
+    if (categories.has("memory")) {
+      tasks.push(
+        queryClient.invalidateQueries({
+          queryKey: ["athlete-memory", "document"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["athlete-memory", "preference"],
+        }),
+      );
+    }
+    if (categories.has("activities")) {
+      tasks.push(invalidateActivityDerivedCaches(queryClient));
+    }
+    if (tasks.length) {
+      await Promise.all(tasks);
+    }
   };
 
   const command = useMutation({
@@ -286,6 +383,26 @@ export function CoachPendingChangesBar({
             queryKey: ["independent-workout-draft", draft.id],
           });
         }
+        if (selection.proposals.length > 0) {
+          const proposalIds = selection.proposals.map((item) => item.id);
+          if (action === "discard") {
+            const res = await discardPendingEntityProposals(proposalIds);
+            completedChanges += res.discardedCount;
+          } else {
+            const res = await confirmPendingEntityProposals(proposalIds);
+            const appliedSet = new Set(res.appliedIds);
+            const appliedProposals = selection.proposals.filter((item) =>
+              appliedSet.has(item.id),
+            );
+            completedChanges += res.appliedIds.length;
+            if (appliedProposals.length > 0) {
+              await invalidateAppliedProposalDomains(appliedProposals);
+            }
+            if (res.failed.length > 0) {
+              throw new Error(res.failed[0]?.message || t("failed"));
+            }
+          }
+        }
         if (
           action === "confirm" &&
           (selection.decisions.length || selection.independent.length)
@@ -321,8 +438,13 @@ export function CoachPendingChangesBar({
     mutationFn: async (
       target:
         | { kind: "working"; draft: CalendarWorkingDraft; itemId: string }
-        | { kind: "independent"; draft: IndependentWorkoutDraft },
+        | { kind: "independent"; draft: IndependentWorkoutDraft }
+        | { kind: "proposal"; proposalId: string },
     ) => {
+      if (target.kind === "proposal") {
+        await withdrawPendingEntityProposal(target.proposalId);
+        return;
+      }
       if (target.kind === "working") {
         await queryClient.cancelQueries({
           queryKey: calendarWorkingDraftKey(target.draft.planId),
@@ -397,6 +519,7 @@ export function CoachPendingChangesBar({
               retryDrafts(),
               retryDecisions(),
               retryIndependent(),
+              retryProposals(),
               ...draftQueries.map((query) => query.refetch()),
             ])
           }
@@ -411,6 +534,7 @@ export function CoachPendingChangesBar({
     drafts: working,
     decisions,
     independent,
+    proposals: pendingProposals,
   };
 
   const contexts = [
@@ -524,6 +648,22 @@ export function CoachPendingChangesBar({
     </div>
   );
 
+  const entityCategoryMeta: Array<{
+    id: PendingProposalCategory;
+    labelKey:
+      | "groupDayMarkers"
+      | "groupMetrics"
+      | "groupCompetitions"
+      | "groupMemory"
+      | "groupActivities";
+  }> = [
+    { id: "dayMarkers", labelKey: "groupDayMarkers" },
+    { id: "metrics", labelKey: "groupMetrics" },
+    { id: "competitions", labelKey: "groupCompetitions" },
+    { id: "memory", labelKey: "groupMemory" },
+    { id: "activities", labelKey: "groupActivities" },
+  ];
+
   const groups: PendingChangeCategoryGroup[] = [
     ...(scheduleCount > 0
       ? [
@@ -535,6 +675,26 @@ export function CoachPendingChangesBar({
           },
         ]
       : []),
+    ...entityCategoryMeta.flatMap(({ id, labelKey }) => {
+      const items = proposalsByCategory[id];
+      if (!items.length) return [];
+      return [
+        {
+          id,
+          label: t(labelKey),
+          count: items.length,
+          content: (
+            <CoachPendingProposalList
+              proposals={items}
+              withdrawDisabled={pending || running}
+              onWithdraw={(proposalId) =>
+                withdraw.mutate({ kind: "proposal", proposalId })
+              }
+            />
+          ),
+        },
+      ];
+    }),
   ];
   const showGroupHeaders = groups.length > 1;
 

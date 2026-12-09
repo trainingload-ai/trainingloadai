@@ -7280,7 +7280,22 @@
       "groupCompetitions": "대회",
       "groupMemory": "Memory",
       "groupActivities": "활동",
-      "inlineConflict": "{date} {kind}로 표시됨"
+      "inlineConflict": "{date} {kind}로 표시됨",
+      "badgeClear": "해제",
+      "badgeCancel": "취소",
+      "badgeRestore": "복원",
+      "badgeForget": "삭제",
+      "proposalBefore": "변경 전",
+      "proposalAfter": "변경 후",
+      "proposalZoneImpact": "존 및 부하 영향",
+      "proposalMemoryDiff": "athlete.md 변경 비교",
+      "proposalMemoryVersion": "v{version}",
+      "proposalDeleteWarning": "확인하면 이 활동이 영구 삭제되고 훈련 부하가 다시 계산됩니다.",
+      "proposalDates": "대상 날짜",
+      "proposalNote": "메모",
+      "proposalAction": "작업",
+      "proposalLocation": "장소",
+      "proposalImportance": "중요도"
     }
   },
   "RollingPlan": {

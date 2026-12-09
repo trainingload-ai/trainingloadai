@@ -166,6 +166,7 @@ export async function invalidateAfterPlanMutation(
     qc.invalidateQueries({ queryKey: ["account-external-provider"] }),
     qc.invalidateQueries({ queryKey: queryKeys.ai.pendingDecisions() }),
     qc.invalidateQueries({ queryKey: ["coach-pending-course-changes"] }),
+    qc.invalidateQueries({ queryKey: ["coach-pending-entity-proposals"] }),
     qc.invalidateQueries({ queryKey: ["independent-workout-drafts"] }),
     qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
     qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),

@@ -11,6 +11,7 @@ import {
   CoachChartPreviewContext,
   CoachLocalPreviewContext,
   type CoachChartView,
+  type CoachLocalPreviewTarget,
 } from "./coach-preview-panel";
 
 const ActivityPreview = dynamic(() =>
@@ -84,7 +85,12 @@ export function useCoachReadTabs(
     openChart(view: CoachChartView, label: string) {
       open(`chart:${view.messageId}:${view.deliveryId}`, { view: { ...view, kind: "chart" }, label });
     },
-    openLocal(id: string, label: string, content: ReactNode) {
+    openLocal(
+      id: string,
+      label: string,
+      content: ReactNode,
+      _target?: CoachLocalPreviewTarget,
+    ) {
       open(`local:${id}`, { view: { kind: "local", content }, label });
     },
     tabs: workspace.openedIds.flatMap((id) => {

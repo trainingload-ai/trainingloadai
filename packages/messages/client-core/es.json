@@ -7281,7 +7281,22 @@
       "groupCompetitions": "Competiciones",
       "groupMemory": "Memory",
       "groupActivities": "Actividades",
-      "inlineConflict": "{date} marcado como {kind}"
+      "inlineConflict": "{date} marcado como {kind}",
+      "badgeClear": "Limpiar",
+      "badgeCancel": "Cancelar",
+      "badgeRestore": "Restaurar",
+      "badgeForget": "Olvidar",
+      "proposalBefore": "Antes",
+      "proposalAfter": "Después",
+      "proposalZoneImpact": "Impacto en zonas y carga",
+      "proposalMemoryDiff": "Cambios en athlete.md",
+      "proposalMemoryVersion": "v{version}",
+      "proposalDeleteWarning": "Al confirmar, esta actividad se eliminará permanentemente y se recalculará la carga.",
+      "proposalDates": "Fechas",
+      "proposalNote": "Nota",
+      "proposalAction": "Acción",
+      "proposalLocation": "Ubicación",
+      "proposalImportance": "Prioridad"
     }
   },
   "RollingPlan": {

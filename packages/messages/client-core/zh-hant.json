@@ -7378,7 +7378,22 @@
       "groupCompetitions": "賽事",
       "groupMemory": "Memory",
       "groupActivities": "活動",
-      "inlineConflict": "{date} 標記為{kind}"
+      "inlineConflict": "{date} 標記為{kind}",
+      "badgeClear": "清除",
+      "badgeCancel": "取消",
+      "badgeRestore": "恢復",
+      "badgeForget": "遺忘",
+      "proposalBefore": "變更前",
+      "proposalAfter": "變更後",
+      "proposalZoneImpact": "區間與負荷影響",
+      "proposalMemoryDiff": "athlete.md 變更對比",
+      "proposalMemoryVersion": "版本 v{version}",
+      "proposalDeleteWarning": "確認後將永久刪除該條活動記錄並重算訓練負荷。",
+      "proposalDates": "涉及日期",
+      "proposalNote": "備註",
+      "proposalAction": "操作",
+      "proposalLocation": "地點",
+      "proposalImportance": "重要程度"
     }
   },
   "RollingPlan": {

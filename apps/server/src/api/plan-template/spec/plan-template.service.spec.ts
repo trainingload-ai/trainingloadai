@@ -717,4 +717,21 @@ describe('PlanTemplateService', () => {
       '2026-09-06',
     );
   });
+
+  it('allows direct lightweight template preview even when eligibility is advisory NOT_ELIGIBLE or INPUT_REQUIRED (G11)', async () => {
+    const { service } = createService();
+    const response = await service.createPreview(
+      'user-1',
+      'target-half-marathon',
+      {
+        startDate: '2026-09-09',
+        preferredWeekdays: [1, 2, 4, 5, 7],
+        longRunWeekday: 7,
+        locale: 'en',
+      },
+    );
+    expect(response.previewToken).toBeTruthy();
+    expect(response.eligibility?.status).toBe('INPUT_REQUIRED');
+    expect(response.draft.workouts.length).toBeGreaterThan(0);
+  });
 });

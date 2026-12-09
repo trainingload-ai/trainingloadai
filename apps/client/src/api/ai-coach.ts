@@ -18,6 +18,14 @@ import type {
   CoachAssessmentInquiry,
   OpenCoachAssessmentCaseResult,
 } from "@shared/coach-assessment";
+import type {
+  CoachPendingEntityProposal,
+  ConfirmPendingEntityProposalsResponse,
+} from "@shared/coach-pending-proposal";
+
+export const COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY = [
+  "coach-pending-entity-proposals",
+] as const;
 
 export {
   AI_COACH_SESSIONS_QUERY_KEY,
@@ -568,6 +576,57 @@ export async function fetchPendingCourseChanges(): Promise<
     { method: "GET", suppressErrorToast: true },
   );
   return result?.decisions ?? [];
+}
+
+export async function fetchPendingEntityProposals(): Promise<
+  CoachPendingEntityProposal[]
+> {
+  const result = await apiFetch<{ proposals: CoachPendingEntityProposal[] }>(
+    "/ai/coach/pending-proposals",
+    { method: "GET", suppressErrorToast: true },
+  );
+  return Array.isArray(result?.proposals) ? result.proposals : [];
+}
+
+export async function confirmPendingEntityProposals(
+  proposalIds?: string[],
+): Promise<ConfirmPendingEntityProposalsResponse> {
+  const result = await apiFetch<ConfirmPendingEntityProposalsResponse>(
+    "/ai/coach/pending-proposals/confirm",
+    {
+      method: "POST",
+      body: JSON.stringify(proposalIds?.length ? { proposalIds } : {}),
+      suppressErrorToast: true,
+    },
+  );
+  return result ?? { appliedIds: [], failed: [] };
+}
+
+export async function discardPendingEntityProposals(
+  proposalIds?: string[],
+): Promise<{ discardedCount: number }> {
+  const result = await apiFetch<{ discardedCount: number }>(
+    "/ai/coach/pending-proposals/discard",
+    {
+      method: "POST",
+      body: JSON.stringify(proposalIds?.length ? { proposalIds } : {}),
+      suppressErrorToast: true,
+    },
+  );
+  return result ?? { discardedCount: 0 };
+}
+
+export async function withdrawPendingEntityProposal(
+  proposalId: string,
+): Promise<{ withdrawn: boolean }> {
+  const result = await apiFetch<{ withdrawn: boolean }>(
+    `/ai/coach/pending-proposals/${encodeURIComponent(proposalId)}`,
+    {
+      method: "DELETE",
+      suppressErrorToast: true,
+    },
+  );
+  return result ?? { withdrawn: false };
 }
 
 /** 首页叠卡一次拉取待确认变更与无需改计划的训练指导，避免串行请求。 */

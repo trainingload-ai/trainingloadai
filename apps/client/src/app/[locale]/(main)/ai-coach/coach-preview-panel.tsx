@@ -58,14 +58,29 @@ export type CoachChartView = {
   fingerprint: string;
   measure?: TrainingAnalysisMeasure;
   date?: string;
+  source?: string;
 };
+
+export type CoachLocalPreviewTarget =
+  | { kind: "chart"; measure?: string; source?: string; date?: string }
+  | { kind: "health"; date?: string }
+  | { kind: "fitness_metrics" }
+  | { kind: "competitions"; eventId?: string }
+  | { kind: "athlete_memory" }
+  | { kind: "day_markers"; date?: string };
 
 export const CoachChartPreviewContext = createContext<
   ((view: CoachChartView, title: string) => void) | null
 >(null);
 
 export const CoachLocalPreviewContext = createContext<
-  ((id: string, title: string, content: ReactNode) => void) | null
+  | ((
+      id: string,
+      title: string,
+      content: ReactNode,
+      target?: CoachLocalPreviewTarget,
+    ) => void)
+  | null
 >(null);
 
 export function CoachConversationDialogContent({

@@ -255,8 +255,64 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
 
 function CompetitionEventsCard({ payload }: { payload: unknown }) {
   const t = useTranslations("AiCoachPage.readCards.competitionEvents");
+  const openPreview = useContext(CoachLocalPreviewContext);
+  const id = useId();
   const data = parseCoachCompetitionEvents(payload);
   if (!data) return <CoachInvalidStructuredCard />;
+  const eventsList = data.events.length ? (
+    <ul className="space-y-2">
+      {data.events.map((event, index) => (
+        <li
+          key={`${event.startDate}:${index}`}
+          className="rounded-sm bg-background/70 px-3 py-2"
+        >
+          <p className="text-sm font-medium">{event.title}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {event.startDate}
+            {event.endDate && event.endDate !== event.startDate
+              ? ` — ${event.endDate}`
+              : ""}
+          </p>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p className="text-sm text-muted-foreground">{t("empty")}</p>
+  );
+
+  if (openPreview) {
+    const previewBody = (
+      <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">
+          {data.startDate} — {data.endDate}
+        </p>
+        {eventsList}
+        {data.total > data.events.length ? (
+          <p className="text-xs text-muted-foreground">
+            {t("limited", { count: data.events.length, total: data.total })}
+          </p>
+        ) : null}
+      </div>
+    );
+    return (
+      <CoachPreviewCard
+        icon={CalendarDays}
+        title={t("title")}
+        subtitle={`${data.startDate} — ${data.endDate}`}
+        onOpen={() =>
+          openPreview(id, t("title"), previewBody, { kind: "competitions" })
+        }
+      >
+        {eventsList}
+        {data.total > data.events.length ? (
+          <p className="text-xs text-muted-foreground">
+            {t("limited", { count: data.events.length, total: data.total })}
+          </p>
+        ) : null}
+      </CoachPreviewCard>
+    );
+  }
+
   return (
     <CoachCard
       title={t("title")}
@@ -264,26 +320,7 @@ function CompetitionEventsCard({ payload }: { payload: unknown }) {
       icon={<CalendarDays />}
       collapsible
     >
-      {data.events.length ? (
-        <ul className="space-y-2">
-          {data.events.map((event, index) => (
-            <li
-              key={`${event.startDate}:${index}`}
-              className="rounded-sm bg-background/70 px-3 py-2"
-            >
-              <p className="text-sm font-medium">{event.title}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {event.startDate}
-                {event.endDate && event.endDate !== event.startDate
-                  ? ` — ${event.endDate}`
-                  : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t("empty")}</p>
-      )}
+      {eventsList}
       {data.total > data.events.length ? (
         <p className="text-xs text-muted-foreground">
           {t("limited", { count: data.events.length, total: data.total })}
@@ -711,7 +748,7 @@ function PmcRangeCard({ payload }: { payload: unknown }) {
           ]} />
           {detail}
         </div>
-      )) : undefined}>
+      ), { kind: "chart", measure: "PMC", source: "PMC" }) : undefined}>
       <CoachPreviewMetrics items={summaryItems} />
       {!openPreview ? detail : null}
     </CoachPreviewCard>
@@ -720,6 +757,8 @@ function PmcRangeCard({ payload }: { payload: unknown }) {
 
 function ProfileZonesCard({ payload }: { payload: unknown }) {
   const t = useTranslations("AiCoachPage.readCards.profileZones");
+  const openPreview = useContext(CoachLocalPreviewContext);
+  const id = useId();
   const o = asRecord(payload);
   if (!o || o.kind !== "profile_zones") return null;
   const za = asRecord(o.zoneAvailability);
@@ -729,19 +768,38 @@ function ProfileZonesCard({ payload }: { payload: unknown }) {
     { label: t("zonesPace"), enabled: za?.hasPaceZones === true || asRecord(status?.pace)?.configured === true },
     { label: t("zonesPower"), enabled: za?.hasPowerZones === true || asRecord(status?.power)?.configured === true },
   ];
+  const metricItems = [
+    { label: "FTP", value: String(o.ftp ?? "—") },
+    { label: "LTHR", value: String(o.lthr ?? "—") },
+    { label: t("maxHr"), value: String(o.maxHeartRate ?? "—") },
+    ...(o.cp != null ? [{ label: "CP", value: String(o.cp) }] : []),
+  ];
+  const body = (
+    <div className="space-y-3">
+      <CoachPreviewMetrics items={metricItems} />
+      <ul className="flex flex-wrap gap-2">
+        {available.map(({ label, enabled }) => {
+          const Icon = enabled ? CircleCheck : CircleMinus;
+          return (
+            <li key={label} className={cn("inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs",
+              enabled ? "bg-success/10 text-success" : "bg-background/65 text-muted-foreground")}>
+              <Icon size={13} role="img" aria-label={enabled ? "✓" : "—"} />
+              {label}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
   return (
     <CoachPreviewCard
       icon={Gauge} title={t("title")}
       subtitle={[o.timezone, o.heartRateZoneModel]
         .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
         .join(" · ")}
+      onOpen={openPreview ? () => openPreview(id, t("title"), body, { kind: "fitness_metrics" }) : undefined}
     >
-      <CoachPreviewMetrics items={[
-        { label: "FTP", value: String(o.ftp ?? "—") },
-        { label: "LTHR", value: String(o.lthr ?? "—") },
-        { label: t("maxHr"), value: String(o.maxHeartRate ?? "—") },
-        ...(o.cp != null ? [{ label: "CP", value: String(o.cp) }] : []),
-      ]} />
+      <CoachPreviewMetrics items={metricItems} />
       <ul className="flex flex-wrap gap-2">
         {available.map(({ label, enabled }) => {
           const Icon = enabled ? CircleCheck : CircleMinus;

@@ -7905,7 +7905,22 @@
       "groupCompetitions": "赛事",
       "groupMemory": "Memory",
       "groupActivities": "活动",
-      "inlineConflict": "{date} 标记为{kind}"
+      "inlineConflict": "{date} 标记为{kind}",
+      "badgeClear": "清除",
+      "badgeCancel": "取消",
+      "badgeRestore": "恢复",
+      "badgeForget": "遗忘",
+      "proposalBefore": "变更前",
+      "proposalAfter": "变更后",
+      "proposalZoneImpact": "区间与负荷影响",
+      "proposalMemoryDiff": "athlete.md 变更对比",
+      "proposalMemoryVersion": "版本 v{version}",
+      "proposalDeleteWarning": "确认后将永久删除该条活动记录并重算训练负荷。",
+      "proposalDates": "涉及日期",
+      "proposalNote": "备注",
+      "proposalAction": "操作",
+      "proposalLocation": "地点",
+      "proposalImportance": "重要程度"
     }
   },
   "RollingPlan": {

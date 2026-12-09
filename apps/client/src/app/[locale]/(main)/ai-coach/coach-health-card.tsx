@@ -254,8 +254,9 @@ export function CoachHealthCard({
       openChart(
         {
           ...chartRef,
-          date: selectedDate,
+          date: selectedDate ?? date ?? undefined,
           fingerprint: payload.fingerprint,
+          source: "HEALTH",
         },
         title,
       );
@@ -369,7 +370,10 @@ export function CoachHealthCard({
         hasAction
           ? () => {
               if (chart)
-                openLocal?.(id, title, <CoachHealthCard payload={payload} />);
+                openLocal?.(id, title, <CoachHealthCard payload={payload} />, {
+                  kind: "health",
+                  date: date ?? undefined,
+                });
               else open();
             }
           : undefined

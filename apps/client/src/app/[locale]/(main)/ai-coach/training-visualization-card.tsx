@@ -786,8 +786,22 @@ export function TrainingVisualizationCard({
           ? t(`sources.${v1.provenance.metricSource}`) : undefined].filter(Boolean).join(" · ")}
         actionLabel={t("openChart")}
         onOpen={requiresFetch
-          ? () => openChart({ ...chartRef, fingerprint: value.provenance.fingerprint }, value.title)
-          : hasData ? () => openLocal(id, value.title, <TrainingVisualizationCard payload={value} />) : undefined}
+          ? () => openChart({
+              ...chartRef,
+              fingerprint: value.provenance.fingerprint,
+              ...(v1?.series?.[0]?.key ? { measure: v1.series[0].key } : {}),
+              ...(v1?.provenance?.source ? { source: v1.provenance.source } : {}),
+            }, value.title)
+          : hasData ? () => openLocal(
+              id,
+              value.title,
+              <TrainingVisualizationCard payload={value} />,
+              {
+                kind: "chart",
+                measure: v1?.series?.[0]?.key,
+                source: v1?.provenance?.source,
+              },
+            ) : undefined}
         actions={requiresFetch && v1?.view === "METRIC_STRIP" ? (
           <div className="flex flex-wrap gap-1">
             {v1.series.filter(({ key }) => v1.summary[key] != null).slice(0, 4).map(({ key, label }) => (

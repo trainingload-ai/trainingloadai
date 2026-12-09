@@ -7906,7 +7906,22 @@
       "groupCompetitions": "Competitions",
       "groupMemory": "Memory",
       "groupActivities": "Activities",
-      "inlineConflict": "{date} marked as {kind}"
+      "inlineConflict": "{date} marked as {kind}",
+      "badgeClear": "Clear",
+      "badgeCancel": "Cancel",
+      "badgeRestore": "Restore",
+      "badgeForget": "Forget",
+      "proposalBefore": "Before",
+      "proposalAfter": "After",
+      "proposalZoneImpact": "Zone & load impact",
+      "proposalMemoryDiff": "athlete.md diff",
+      "proposalMemoryVersion": "v{version}",
+      "proposalDeleteWarning": "Confirming will permanently delete this activity and recalculate training load.",
+      "proposalDates": "Dates",
+      "proposalNote": "Note",
+      "proposalAction": "Action",
+      "proposalLocation": "Location",
+      "proposalImportance": "Priority"
     }
   },
   "RollingPlan": {

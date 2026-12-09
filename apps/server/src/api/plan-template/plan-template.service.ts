@@ -325,15 +325,8 @@ export class PlanTemplateService {
       });
       eligibility = evaluated.eligibility;
       targetRace = evaluated.targetRace;
-      if (
-        eligibility.status === 'INPUT_REQUIRED' ||
-        eligibility.status === 'NOT_ELIGIBLE'
-      ) {
-        throw new BadRequestException({
-          code: eligibility.reasonCodes[0] ?? 'RUNNING_PLAN_INPUT_REQUIRED',
-          ...eligibility,
-        });
-      }
+      // Under G11 single-primary-plan lightweight template import, eligibility stays
+      // advisory only and never blocks direct template import into the primary plan.
       if (targetRace) {
         effectiveStartDate = this.alignTargetStartDate(
           targetRace.raceDate,

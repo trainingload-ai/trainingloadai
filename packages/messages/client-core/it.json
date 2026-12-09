@@ -7281,7 +7281,22 @@
       "groupCompetitions": "Gare",
       "groupMemory": "Memory",
       "groupActivities": "Attività",
-      "inlineConflict": "{date} segnato come {kind}"
+      "inlineConflict": "{date} segnato come {kind}",
+      "badgeClear": "Rimuovi",
+      "badgeCancel": "Annulla",
+      "badgeRestore": "Ripristina",
+      "badgeForget": "Dimentica",
+      "proposalBefore": "Prima",
+      "proposalAfter": "Dopo",
+      "proposalZoneImpact": "Impatto zone e carico",
+      "proposalMemoryDiff": "Diff athlete.md",
+      "proposalMemoryVersion": "v{version}",
+      "proposalDeleteWarning": "La conferma eliminerà definitivamente questa attività e ricalcolerà il carico.",
+      "proposalDates": "Date",
+      "proposalNote": "Nota",
+      "proposalAction": "Azione",
+      "proposalLocation": "Luogo",
+      "proposalImportance": "Priorità"
     }
   },
   "RollingPlan": {

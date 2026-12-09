@@ -7280,7 +7280,22 @@
       "groupCompetitions": "レース・大会",
       "groupMemory": "Memory",
       "groupActivities": "アクティビティ",
-      "inlineConflict": "{date} は{kind}に設定されています"
+      "inlineConflict": "{date} は{kind}に設定されています",
+      "badgeClear": "解除",
+      "badgeCancel": "キャンセル",
+      "badgeRestore": "復元",
+      "badgeForget": "忘却",
+      "proposalBefore": "変更前",
+      "proposalAfter": "変更後",
+      "proposalZoneImpact": "ゾーンと負荷への影響",
+      "proposalMemoryDiff": "athlete.md 差分",
+      "proposalMemoryVersion": "v{version}",
+      "proposalDeleteWarning": "確定するとこのアクティビティは完全に削除され、トレーニング負荷が再計算されます。",
+      "proposalDates": "対象日",
+      "proposalNote": "メモ",
+      "proposalAction": "操作",
+      "proposalLocation": "場所",
+      "proposalImportance": "優先度"
     }
   },
   "RollingPlan": {

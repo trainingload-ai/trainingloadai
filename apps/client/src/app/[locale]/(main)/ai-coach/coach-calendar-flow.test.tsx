@@ -42,7 +42,12 @@ vi.mock("@/api/calendar-working-draft", () => ({
   listCalendarWorkingDrafts: api.list,
 }));
 vi.mock("@/api/ai-coach", () => ({
+  COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY: ["coach-pending-entity-proposals"],
   fetchPendingCourseChanges: async () => (await api.review()).decisions,
+  fetchPendingEntityProposals: vi.fn().mockResolvedValue([]),
+  confirmPendingEntityProposals: vi.fn().mockResolvedValue({ appliedIds: [], failed: [] }),
+  discardPendingEntityProposals: vi.fn().mockResolvedValue({ discardedCount: 0 }),
+  withdrawPendingEntityProposal: vi.fn().mockResolvedValue({ withdrawn: true }),
   confirmAndApplyCoachDecision: api.confirm,
   rejectCoachDecision: api.reject,
 }));

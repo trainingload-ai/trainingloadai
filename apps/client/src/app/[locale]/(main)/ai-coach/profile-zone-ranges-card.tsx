@@ -394,7 +394,7 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
     <CoachPreviewCard icon={icon} title={title}
       subtitle={[sportLabel, bundle?.benchmark, unit].filter(Boolean).join(" · ")}
       actionLabel={t("readCards.zoneRanges.toggleDetails")}
-      onOpen={detail ? () => openPreview(id, title, detail) : undefined}>
+      onOpen={detail ? () => openPreview(id, title, detail, { kind: "fitness_metrics" }) : undefined}>
       {defaultTab ? (
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.5rem),1fr))] gap-1.5">
           {shown.map((zone, index) => {

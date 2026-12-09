@@ -10,6 +10,15 @@ const courseTools = new Set([
   "CoachDecisionApplied",
   "present_independent_workout_draft",
   "PresentIndependentWorkoutDraft",
+  "calendar.day_markers.propose_update",
+  "metric.propose_mutation",
+  "mutation_user_fitness_metric",
+  "competition.propose_mutation",
+  "mutation_competition_event",
+  "activity.propose_delete",
+  "activity.propose_mutation",
+  "mutation_activity_delete",
+  "memory.propose_update",
 ]);
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -30,6 +39,7 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
     const keys: unknown[][] = [
       ["calendar-working-drafts"],
       ["coach-pending-course-changes"],
+      ["coach-pending-entity-proposals"],
       ["coach-course-detail"],
       ["independent-workout-drafts"],
       ...(allPlans

@@ -79,13 +79,17 @@ describe("course draft query lifecycle", () => {
         data: { calendarEdit: { planId: "plan" }, revision, status: "running" },
       });
     await vi.advanceTimersByTimeAsync(1000);
-    expect(invalidate).toHaveBeenCalledTimes(5);
+    expect(invalidate).toHaveBeenCalledTimes(6);
     expect(invalidate).toHaveBeenCalledWith(
       { queryKey: ["calendar-working-draft", "plan"] },
       { cancelRefetch: true },
     );
+    expect(invalidate).toHaveBeenCalledWith(
+      { queryKey: ["coach-pending-entity-proposals"] },
+      { cancelRefetch: true },
+    );
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(invalidate).toHaveBeenCalledTimes(5);
+    expect(invalidate).toHaveBeenCalledTimes(6);
     refresh.cancel();
     client.clear();
   });
@@ -130,6 +134,8 @@ describe("course draft query lifecycle", () => {
     "CoachDecisionDraft",
     "CoachDecisionApplied",
     "PresentIndependentWorkoutDraft",
+    "metric.propose_mutation",
+    "calendar.day_markers.propose_update",
   ])("refreshes retained changes when %s is delivered", async (name) => {
     vi.useFakeTimers();
     const client = new QueryClient();
@@ -138,9 +144,9 @@ describe("course draft query lifecycle", () => {
     refresh.receive({ type: "data-coach-tool", data: { name, input: {} } });
     refresh.finish();
     await vi.advanceTimersByTimeAsync(0);
-    expect(invalidate).toHaveBeenCalledTimes(5);
+    expect(invalidate).toHaveBeenCalledTimes(6);
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(invalidate).toHaveBeenCalledTimes(5);
+    expect(invalidate).toHaveBeenCalledTimes(6);
     refresh.cancel();
     client.clear();
   });
