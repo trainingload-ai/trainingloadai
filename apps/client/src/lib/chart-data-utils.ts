@@ -641,7 +641,7 @@ const computeSortedQuantile = (sorted: number[], q: number): number => {
  * stops or GPS spikes do not squash normal running pace into a flat line.
  */
 export const calculatePercentilePaceYRange = (
-  values: Array<number | null | undefined>,
+  values: ArrayLike<number | null | undefined>,
   options?: {
     lowerQuantile?: number;
     upperQuantile?: number;
@@ -652,7 +652,7 @@ export const calculatePercentilePaceYRange = (
   const upperQ = options?.upperQuantile ?? 0.98;
   const maxClamp = options?.maxClamp ?? 20;
 
-  const valid = values
+  const valid = Array.from(values)
     .filter(
       (value): value is number =>
         typeof value === "number" && Number.isFinite(value) && value > 0,
