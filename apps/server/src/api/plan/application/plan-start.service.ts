@@ -4516,6 +4516,10 @@ export class PlanStartService {
       const actual = normalizedReadback.workouts!.find(
         (w) => w.id === row!.id,
       )!;
+      const expectedSport = PLAN_SPORT_TYPES.find(
+        (family) => family === c.workout.sportType,
+      );
+      if (!expectedSport) fail('Start workout sport readback failed');
       const expectedDefinition = this.definitions.resolve(
         c.workout.definition!,
       );
@@ -4523,7 +4527,7 @@ export class PlanStartService {
         workoutStructureKey(actual.structure, this.workout) !==
           workoutStructureKey(expectedDefinition.structure, this.workout) ||
         actual.sportType !== normalizeSportFamily(
-          c.workout.sportType,
+          expectedSport,
           c.workout.sportDefinitionCode,
           expectedDefinition.kind,
         ) ||
