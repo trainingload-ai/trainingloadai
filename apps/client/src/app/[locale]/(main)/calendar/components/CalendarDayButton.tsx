@@ -138,7 +138,7 @@ type CalendarDayButtonProps = {
   planWorkouts?: PlanWorkout[];
   competitionLaneCount?: number;
   tss?: number;
-  onSelect: () => void;
+  onSelect: () => boolean | void;
   onPointerDownCell?: (dateKey: string, event: React.PointerEvent) => void;
   onPointerEnterCell?: (dateKey: string) => void;
   onSelectWorkout?: (workout: PlanWorkout) => void;
@@ -502,8 +502,9 @@ export function CalendarDayButton({
   };
   const dropClass =
     workoutDrag?.appearance && calendarDropDayClass[workoutDrag.appearance];
+  const hasDateMenu = Boolean(onCreate || onSetMarker);
   const withDateMenu = (cell: React.ReactElement) =>
-    onCreate ? (
+    hasDateMenu ? (
       <CalendarDateContextMenu
         trigger={cell}
         onCreate={onCreate}
@@ -524,9 +525,9 @@ export function CalendarDayButton({
   const dayCell = (
     <div
       {...dropHandlers}
-      tabIndex={onCreate ? -1 : undefined}
+      tabIndex={hasDateMenu ? -1 : undefined}
       onPointerDown={(event) => {
-        if (event.button !== 0) return;
+        if (event.button !== 0 || event.ctrlKey || event.metaKey) return;
         const target = event.target;
         // Portalled inspectors and cards must bubble to the dismiss layer, not select a day.
         if (
@@ -560,7 +561,22 @@ export function CalendarDayButton({
         aria-label={dateKey}
         aria-current={isToday ? "date" : undefined}
         aria-pressed={isSelected}
-        onClick={onSelect}
+        onClick={(event) => {
+          const result = onSelect();
+          if (result === false || !hasDateMenu) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          const hasPoint = event.clientX !== 0 || event.clientY !== 0;
+          event.currentTarget.dispatchEvent(
+            new MouseEvent("contextmenu", {
+              bubbles: true,
+              cancelable: true,
+              clientX: hasPoint ? event.clientX : rect.left + rect.width / 2,
+              clientY: hasPoint
+                ? event.clientY
+                : rect.top + Math.min(rect.height / 2, 48),
+            }),
+          );
+        }}
         className="absolute inset-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       />
       <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-1">

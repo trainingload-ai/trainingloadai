@@ -933,10 +933,11 @@ export function CalendarStage({
                       : undefined
                   }
                   onSelect={() => {
-                    if (suppressNextClickRef.current) return;
+                    if (suppressNextClickRef.current) return false;
                     setDragSelectAnchor(null);
                     setDragSelectCurrent(null);
                     onSelectDate(date);
+                    return true;
                   }}
                   onSelectWorkout={
                     onSelectWorkout

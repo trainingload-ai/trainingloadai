@@ -170,7 +170,7 @@ export function CalendarDateContextMenu({
   workoutOnly,
 }: {
   trigger: ReactElement;
-  onCreate: (kind: CalendarCreateKind) => void;
+  onCreate?: (kind: CalendarCreateKind) => void;
   onAdjustSchedule?: () => void;
   onSetMarker?: (type: CalendarDayMarkerType | null) => void;
   onAskCoach?: () => void;
@@ -188,6 +188,7 @@ export function CalendarDateContextMenu({
   const openingDialog = useRef(false);
 
   const create = (kind: CalendarCreateKind) => {
+    if (!onCreate) return;
     openingDialog.current = true;
     onCreate(kind);
   };
@@ -207,30 +208,40 @@ export function CalendarDateContextMenu({
           openingDialog.current = false;
         }}
       >
-        <ContextMenuLabel className="text-caption font-medium text-muted-foreground">
-          {selectedDayCount > 1
-            ? zh
-              ? `已选 ${selectedDayCount} 天`
-              : `${selectedDayCount} days selected`
-            : zh
-              ? "添加到日历"
-              : "Add to calendar"}
-        </ContextMenuLabel>
-        <ContextMenuGroup>
-          <ContextMenuItem onSelect={() => create("workout")}>
-            <CalendarPlus className="size-3.5" aria-hidden="true" />
-            {t("createWorkoutButton")}
-          </ContextMenuItem>
-        </ContextMenuGroup>
-
-        {onSetMarker || !workoutOnly ? (
+        {onCreate ? (
           <>
-            <ContextMenuSeparator />
             <ContextMenuLabel className="text-caption font-medium text-muted-foreground">
-              {zh ? "日程安排" : "Schedule Status"}
+              {selectedDayCount > 1
+                ? zh
+                  ? `已选 ${selectedDayCount} 天`
+                  : `${selectedDayCount} days selected`
+                : zh
+                  ? "添加到日历"
+                  : "Add to calendar"}
             </ContextMenuLabel>
             <ContextMenuGroup>
-              {!workoutOnly ? <ContextMenuItem onSelect={() => create("competition")}>
+              <ContextMenuItem onSelect={() => create("workout")}>
+                <CalendarPlus className="size-3.5" aria-hidden="true" />
+                {t("createWorkoutButton")}
+              </ContextMenuItem>
+            </ContextMenuGroup>
+          </>
+        ) : null}
+
+        {onSetMarker || (onCreate && !workoutOnly) ? (
+          <>
+            {onCreate ? <ContextMenuSeparator /> : null}
+            <ContextMenuLabel className="text-caption font-medium text-muted-foreground">
+              {selectedDayCount > 1 && !onCreate
+                ? zh
+                  ? `已选 ${selectedDayCount} 天`
+                  : `${selectedDayCount} days selected`
+                : zh
+                  ? "日程安排"
+                  : "Schedule Status"}
+            </ContextMenuLabel>
+            <ContextMenuGroup>
+              {onCreate && !workoutOnly ? <ContextMenuItem onSelect={() => create("competition")}>
                 <Flag className={`size-3.5 ${calendarCompetitionIconClassName}`} aria-hidden="true" />
                 {scheduleT("types.COMPETITION")}
               </ContextMenuItem> : null}
