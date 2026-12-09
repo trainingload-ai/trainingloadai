@@ -17,6 +17,7 @@ import {
   SmoothChartFrame,
   useRetainedData,
 } from "@/components/charts/ChartSkeleton";
+import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { cn, formatter } from "@/lib/utils";
 
@@ -328,11 +329,11 @@ export function SportZonesWidget({
               return (
                 <div
                   key={row.name}
-                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] items-center odd:bg-surface/60 px-2 py-1 text-caption"
+                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] items-center bg-card px-2 py-1 text-caption"
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
+                    className="absolute inset-0 opacity-[0.05] dark:opacity-[0.09]"
                     style={{ backgroundColor: row.color }}
                   />
                   <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">
@@ -353,24 +354,12 @@ export function SportZonesWidget({
                     </div>
                   </div>
                   <div className="relative z-[1] pr-2">
-                    <div className="flex items-center gap-2">
-                      <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-track">
-                        {safePercent > 0 ? (
-                          <div
-                            aria-label={`${row.name} ${safePercent.toFixed(1)}%`}
-                            className="h-full rounded-full transition-[width] duration-300"
-                            role="img"
-                            style={{
-                              width: `${safePercent}%`,
-                              backgroundColor: row.color,
-                            }}
-                          />
-                        ) : null}
-                      </div>
-                      <div className="w-11 shrink-0 text-right text-caption font-semibold tabular-nums text-muted-foreground">
-                        {`${safePercent.toFixed(1)}%`}
-                      </div>
-                    </div>
+                    <ZoneProgressBar
+                      percent={safePercent}
+                      color={row.color}
+                      ariaLabel={`${row.name} ${safePercent.toFixed(1)}%`}
+                      valueLabel={`${safePercent.toFixed(1)}%`}
+                    />
                   </div>
                   <div className="relative z-[1] text-right text-caption tabular-nums text-foreground">
                     {row.durationSec > 0 ? formatDurationShort(row.durationSec) : "–"}

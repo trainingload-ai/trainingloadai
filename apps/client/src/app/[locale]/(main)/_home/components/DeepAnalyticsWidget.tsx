@@ -30,8 +30,8 @@ import {
 import { usePaceDistanceCurve } from "@/api/use-pace";
 import { useHeartRateDurationCurve } from "@/api/use-heart-rate";
 import { useUserProfile } from "@/hooks/useUserProfile";
-import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { useChartPalette } from "@/hooks/useChartPalette";
+import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
 import {
   formatMetricValue,
   getMetricDisplayName,
@@ -279,6 +279,9 @@ function AnalyticsCardShell({
 
 function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
   const [range, setRange] = useState<AnalyticsRange>("30d");
+  const [hoveredPanel, setHoveredPanel] = useState<"top" | "bottom" | null>(
+    null,
+  );
   const { colors } = useChartPalette();
   const uid = useId().replace(/:/g, "");
   const syncId = `home-pmc-dual-${uid}`;
@@ -397,9 +400,15 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="h-[360px]"
     >
-      <div className="flex h-full flex-col gap-1">
+      <div
+        className="flex h-full flex-col gap-1"
+        onMouseLeave={() => setHoveredPanel(null)}
+      >
         {/* Top panel: daily TSS bars + CTL/ATL curves */}
-        <div className="min-h-0 flex-[3]">
+        <div
+          className="min-h-0 flex-[3]"
+          onMouseEnter={() => setHoveredPanel("top")}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={chartData}
@@ -442,7 +451,19 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
                 hide
                 domain={[0, loadAxisMax]}
               />
-              <Tooltip cursor={CURSOR_STYLE} content={renderUnifiedTooltip} />
+              <Tooltip
+                cursor={CURSOR_STYLE}
+                wrapperStyle={
+                  hoveredPanel === "bottom"
+                    ? { visibility: "hidden", pointerEvents: "none" }
+                    : undefined
+                }
+                content={(props) =>
+                  hoveredPanel === "bottom"
+                    ? null
+                    : renderUnifiedTooltip(props)
+                }
+              />
               <Bar
                 yAxisId="load"
                 dataKey="tss"
@@ -463,7 +484,7 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
                   r: 3.5,
                   fill: colors.fitness,
                   strokeWidth: 2,
-                  stroke: "hsl(var(--background))",
+                  stroke: "var(--card)",
                 }}
               />
               <Line
@@ -477,7 +498,7 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
                   r: 3.5,
                   fill: colors.fatigue,
                   strokeWidth: 2,
-                  stroke: "hsl(var(--background))",
+                  stroke: "var(--card)",
                 }}
               />
             </ComposedChart>
@@ -485,7 +506,10 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
         </div>
 
         {/* Bottom panel: independent TSB axis with zero line and optimal zone band */}
-        <div className="flex min-h-0 flex-[2] flex-col">
+        <div
+          className="flex min-h-0 flex-[2] flex-col"
+          onMouseEnter={() => setHoveredPanel("bottom")}
+        >
           <div className="flex items-center justify-between px-1 text-caption leading-none text-muted-foreground">
             <span>{zh ? "状态 TSB" : "Form TSB"}</span>
             <span>{zh ? "-30 ~ -10 最佳训练" : "-30 to -10 optimal"}</span>
@@ -542,7 +566,19 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
                   strokeOpacity={0.3}
                   strokeDasharray="3 3"
                 />
-                <Tooltip cursor={CURSOR_STYLE} content={renderUnifiedTooltip} />
+                <Tooltip
+                  cursor={CURSOR_STYLE}
+                  wrapperStyle={
+                    hoveredPanel !== "bottom"
+                      ? { visibility: "hidden", pointerEvents: "none" }
+                      : undefined
+                  }
+                  content={(props) =>
+                    hoveredPanel === "bottom"
+                      ? renderUnifiedTooltip(props)
+                      : null
+                  }
+                />
                 <Bar dataKey="tsb" maxBarSize={8} radius={[2, 2, 2, 2]}>
                   {chartData.map((entry) => (
                     <Cell
@@ -562,7 +598,7 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
                     r: 3,
                     fill: colors.form,
                     strokeWidth: 2,
-                    stroke: "hsl(var(--background))",
+                    stroke: "var(--card)",
                   }}
                 />
               </ComposedChart>
@@ -594,6 +630,8 @@ function PowerCurveWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
+  const uid = useId().replace(/:/g, "");
+  const fillGradId = `tlPowerCurveFill-${uid}`;
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
   const { getMetricColor } = useChartPalette();
@@ -634,7 +672,7 @@ function PowerCurveWidget({
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData} margin={CHART_MARGIN}>
           <defs>
-            <linearGradient id="tlPowerCurveFill" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={strokeColor} stopOpacity={0.2} />
               <stop offset="100%" stopColor={strokeColor} stopOpacity={0.0} />
             </linearGradient>
@@ -687,13 +725,13 @@ function PowerCurveWidget({
             dataKey="watts"
             stroke={strokeColor}
             strokeWidth={2}
-            fill="url(#tlPowerCurveFill)"
+            fill={`url(#${fillGradId})`}
             dot={false}
             activeDot={{
               r: 3.5,
               fill: strokeColor,
               strokeWidth: 2,
-              stroke: "hsl(var(--background))",
+              stroke: "var(--card)",
             }}
           />
         </AreaChart>
@@ -712,6 +750,8 @@ function MaxPowerHistoryWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
+  const uid = useId().replace(/:/g, "");
+  const barGradId = `tlMaxPowerBar-${uid}`;
   const time = useMemo(() => buildTimeForRange(range), [range]);
   const { data, isLoading } = usePowerMmpHistory(time, sportType, "week", "5m");
   const { getMetricColor } = useChartPalette();
@@ -764,7 +804,7 @@ function MaxPowerHistoryWidget({
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={chartData} margin={CHART_MARGIN}>
           <defs>
-            <linearGradient id="tlMaxPowerBar" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={barColor} stopOpacity={0.9} />
               <stop offset="100%" stopColor={barColor} stopOpacity={0.35} />
             </linearGradient>
@@ -814,7 +854,7 @@ function MaxPowerHistoryWidget({
           />
           <Bar
             dataKey="watts"
-            fill="url(#tlMaxPowerBar)"
+            fill={`url(#${barGradId})`}
             maxBarSize={16}
             radius={[4, 4, 2, 2]}
           />
@@ -837,6 +877,7 @@ function PowerProfileWidget({
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
   const { data: profile } = useUserProfile();
+  const { colors } = useChartPalette();
   const hasWeight =
     typeof profile?.weight === "number" &&
     Number.isFinite(profile.weight) &&
@@ -853,7 +894,7 @@ function PowerProfileWidget({
         subtitle: zh ? "神经肌肉" : "Neuromuscular",
         maxWkg: 22,
         maxWatts: 1500,
-        color: tokenPalette["red-500"],
+        color: colors.danger,
       },
       {
         key: "1m",
@@ -861,7 +902,7 @@ function PowerProfileWidget({
         subtitle: zh ? "无氧能力" : "Anaerobic",
         maxWkg: 11,
         maxWatts: 750,
-        color: tokenPalette["amber-500"],
+        color: colors.warning,
       },
       {
         key: "5m",
@@ -869,7 +910,7 @@ function PowerProfileWidget({
         subtitle: zh ? "最大摄氧" : "VO2Max",
         maxWkg: 7.5,
         maxWatts: 500,
-        color: tokenPalette["green-500"],
+        color: colors.recovery,
       },
       {
         key: "20m",
@@ -877,7 +918,7 @@ function PowerProfileWidget({
         subtitle: zh ? "阈值能力" : "Threshold",
         maxWkg: 6.2,
         maxWatts: 420,
-        color: tokenPalette["sky-400"],
+        color: colors.fitness,
       },
     ];
     return specs
@@ -901,7 +942,7 @@ function PowerProfileWidget({
         };
       })
       .filter((s) => s.watts > 0);
-  }, [row, weight, zh]);
+  }, [colors.danger, colors.fitness, colors.recovery, colors.warning, row, weight, zh]);
   const profileBars = useRetainedData(
     rawProfileBars,
     rawProfileBars.length === 0,
@@ -946,11 +987,11 @@ function PowerProfileWidget({
               return (
                 <div
                   key={item.key}
-                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_60px] items-center odd:bg-surface/60 px-2 py-1 text-caption"
+                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_60px] items-center bg-card px-2 py-1 text-caption"
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
+                    className="absolute inset-0 opacity-[0.05] dark:opacity-[0.09]"
                     style={{ backgroundColor: item.color }}
                   />
                   <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">
@@ -969,24 +1010,12 @@ function PowerProfileWidget({
                     </div>
                   </div>
                   <div className="relative z-[1] pr-2">
-                    <div className="flex items-center gap-2">
-                      <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-track">
-                        {safePercent > 0 ? (
-                          <div
-                            aria-label={`${item.duration} ${barText}`}
-                            className="h-full rounded-full transition-[width] duration-300"
-                            role="img"
-                            style={{
-                              width: `${safePercent}%`,
-                              backgroundColor: item.color,
-                            }}
-                          />
-                        ) : null}
-                      </div>
-                      <div className="w-16 shrink-0 text-right text-caption font-semibold tabular-nums text-muted-foreground">
-                        {barText}
-                      </div>
-                    </div>
+                    <ZoneProgressBar
+                      percent={safePercent}
+                      color={item.color}
+                      ariaLabel={`${item.duration} ${barText}`}
+                      valueLabel={barText}
+                    />
                   </div>
                   <div className="relative z-[1] text-right text-caption font-medium tabular-nums text-foreground">
                     {`${item.watts}W`}
@@ -1011,6 +1040,8 @@ function PaceCurveWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
+  const uid = useId().replace(/:/g, "");
+  const fillGradId = `tlPaceCurveFill-${uid}`;
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const resolvedSport: SportType = sportType === "all" ? "RUN" : sportType;
   const { data, isLoading } = usePaceDistanceCurve(timeRanges, resolvedSport);
@@ -1076,7 +1107,7 @@ function PaceCurveWidget({
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData} margin={CHART_MARGIN}>
           <defs>
-            <linearGradient id="tlPaceCurveFill" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={strokeColor} stopOpacity={0.2} />
               <stop offset="100%" stopColor={strokeColor} stopOpacity={0.0} />
             </linearGradient>
@@ -1132,13 +1163,13 @@ function PaceCurveWidget({
             dataKey="paceSec"
             stroke={strokeColor}
             strokeWidth={2}
-            fill="url(#tlPaceCurveFill)"
+            fill={`url(#${fillGradId})`}
             dot={false}
             activeDot={{
               r: 3.5,
               fill: strokeColor,
               strokeWidth: 2,
-              stroke: "hsl(var(--background))",
+              stroke: "var(--card)",
             }}
           />
         </AreaChart>
@@ -1166,6 +1197,8 @@ function HeartRateCurveWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
+  const uid = useId().replace(/:/g, "");
+  const fillGradId = `tlHrCurveFill-${uid}`;
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const { data, isLoading } = useHeartRateDurationCurve(timeRanges, sportType);
   const { getMetricColor } = useChartPalette();
@@ -1206,7 +1239,7 @@ function HeartRateCurveWidget({
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData} margin={CHART_MARGIN}>
           <defs>
-            <linearGradient id="tlHrCurveFill" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={strokeColor} stopOpacity={0.2} />
               <stop offset="100%" stopColor={strokeColor} stopOpacity={0.0} />
             </linearGradient>
@@ -1260,13 +1293,13 @@ function HeartRateCurveWidget({
             dataKey="bpm"
             stroke={strokeColor}
             strokeWidth={2}
-            fill="url(#tlHrCurveFill)"
+            fill={`url(#${fillGradId})`}
             dot={false}
             activeDot={{
               r: 3.5,
               fill: strokeColor,
               strokeWidth: 2,
-              stroke: "hsl(var(--background))",
+              stroke: "var(--card)",
             }}
           />
         </AreaChart>

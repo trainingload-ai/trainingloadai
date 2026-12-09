@@ -34,8 +34,8 @@ describe("ActivityZoneTable", () => {
     const bar = screen.getByRole("img", { name: "Z1 35.1%" });
     expect(bar).toHaveStyle({
       width: "35.1%",
-      backgroundColor: "#ef4444",
     });
-    expect(bar.innerHTML).not.toContain("repeating-linear-gradient");
+    expect(bar.innerHTML).toContain("repeating-linear-gradient");
+    expect(screen.getByText("35.1%")).toBeVisible();
   });
 });

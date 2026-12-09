@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import CardLoader from "@/components/ui/CardLoader";
+import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
 import { formatter } from "@/lib/utils";
 import { EMPTY_METRIC_VALUE } from "@/lib/metric-display";
 
@@ -98,26 +99,20 @@ export function ActivityZoneTable({
                       {row.range}
                     </div> : null}
                     <div className="relative z-[1] pr-4">
-                      <div className="flex items-center gap-3">
-                        <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-track">
-                          {safePercent !== null ? (
-                            <div
-                              aria-label={`${row.label} ${safePercent.toFixed(1)}%`}
-                              className="h-full rounded-full transition-[width] duration-300"
-                              role="img"
-                              style={{
-                                width: `${safePercent}%`,
-                                backgroundColor: row.color,
-                              }}
-                            />
-                          ) : null}
-                        </div>
-                        <div className="w-12 shrink-0 text-right text-caption font-semibold tabular-nums text-foreground/80">
-                          {safePercent === null
+                      <ZoneProgressBar
+                        percent={safePercent}
+                        color={row.color}
+                        ariaLabel={
+                          safePercent === null
+                            ? row.label
+                            : `${row.label} ${safePercent.toFixed(1)}%`
+                        }
+                        valueLabel={
+                          safePercent === null
                             ? EMPTY_METRIC_VALUE
-                            : `${safePercent.toFixed(1)}%`}
-                        </div>
-                      </div>
+                            : `${safePercent.toFixed(1)}%`
+                        }
+                      />
                     </div>
                     <div className="relative z-[1] text-right tabular-nums text-foreground/80">
                       {row.duration === null
