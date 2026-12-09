@@ -230,6 +230,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/activities/[activityId]/components/activity-zone-table.test.tsx",
       "src/app/[locale]/(main)/activities/[activityId]/components/laps/ActivityLaps.test.ts",
       "src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-thresholds.test.ts",
+      "src/app/[locale]/(main)/_home/components/pmc-dual-panel-model.test.ts",
     ],
   },
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useLocale } from "next-intl";
 import {
@@ -9,8 +9,10 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ComposedChart,
   Line,
+  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -31,6 +33,12 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import {
+  computePmcLoadBarAxisMax,
+  computeTsbPanelDomain,
+  resolveTsbBarColor,
+  type PmcDualPanelPoint,
+} from "./pmc-dual-panel-model";
+import {
   ChartSkeleton,
   SmoothChartFrame,
   useRetainedData,
@@ -49,12 +57,6 @@ const RANGE_OPTIONS: ReadonlyArray<{
   { id: "90d", zh: "90天", en: "90d" },
   { id: "ytd", zh: "今年", en: "YTD" },
 ];
-
-const PMC_COLORS = {
-  ctl: tokenPalette["sky-400"],
-  atl: tokenPalette["violet-400"],
-  tsb: tokenPalette["amber-400"],
-} as const;
 
 const AXIS_TICK_STYLE = {
   fontSize: 10,
@@ -188,6 +190,7 @@ function AnalyticsCardShell({
   hasLoadedOnce = false,
   skeletonVariant = "area",
   skeletonSummaryCount = 3,
+  containerHeightClassName = "h-[288px]",
   children,
 }: {
   title: string;
@@ -200,13 +203,19 @@ function AnalyticsCardShell({
   hasLoadedOnce?: boolean;
   skeletonVariant?: Extract<ChartSkeletonVariant, "area" | "bar">;
   skeletonSummaryCount?: number;
+  containerHeightClassName?: string;
   children: React.ReactNode;
 }) {
   const isInitialLoading = Boolean(isLoading) && !hasLoadedOnce;
   const isRefetching = Boolean(isLoading) && hasLoadedOnce;
 
   return (
-    <div className="flex h-[288px] flex-col rounded-card bg-card p-3 shadow-card">
+    <div
+      className={cn(
+        "flex flex-col rounded-card bg-card p-3 shadow-card",
+        containerHeightClassName,
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
           {title}
@@ -266,6 +275,11 @@ function AnalyticsCardShell({
 
 function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
   const [range, setRange] = useState<AnalyticsRange>("30d");
+  const { colors } = useChartPalette();
+  const uid = useId().replace(/:/g, "");
+  const syncId = `home-pmc-dual-${uid}`;
+  const ctlGradientId = `tlPmcCtlArea-${uid}`;
+
   const { startDate, endDate } = useMemo(() => {
     const end = dayjs().endOf("day");
     const start =
@@ -280,7 +294,7 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
 
   const { data, isLoading } = usePMCData({ startDate, endDate });
 
-  const rawChartData = useMemo(() => {
+  const rawChartData = useMemo<PmcDualPanelPoint[]>(() => {
     return (data ?? []).map((row) => ({
       date: dayjs(row.date).format("MM/DD"),
       fullDate: dayjs(row.date).format("YYYY-MM-DD"),
@@ -292,26 +306,85 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
   }, [data]);
   const chartData = useRetainedData(rawChartData, rawChartData.length === 0);
 
+  const tsbDomain = useMemo(
+    () => computeTsbPanelDomain(chartData.map((row) => row.tsb)),
+    [chartData],
+  );
+  const loadAxisMax = useMemo(
+    () => computePmcLoadBarAxisMax(chartData.map((row) => row.tss)),
+    [chartData],
+  );
+
   const latest = chartData[chartData.length - 1];
   const summaryItems: SummaryItem[] | undefined = latest
     ? [
         {
           label: zh ? "体能 CTL" : "CTL",
           value: latest.ctl.toFixed(1),
-          dotColor: PMC_COLORS.ctl,
+          dotColor: colors.fitness,
         },
         {
           label: zh ? "疲劳 ATL" : "ATL",
           value: latest.atl.toFixed(1),
-          dotColor: PMC_COLORS.atl,
+          dotColor: colors.fatigue,
         },
         {
           label: zh ? "状态 TSB" : "TSB",
-          value: latest.tsb > 0 ? `+${latest.tsb.toFixed(1)}` : latest.tsb.toFixed(1),
-          dotColor: PMC_COLORS.tsb,
+          value:
+            latest.tsb > 0
+              ? `+${latest.tsb.toFixed(1)}`
+              : latest.tsb.toFixed(1),
+          dotColor: colors.form,
+        },
+        {
+          label: zh ? "日负荷" : "Daily TSS",
+          value: `${latest.tss} TSS`,
+          dotColor: colors.actual,
         },
       ]
     : undefined;
+
+  const renderUnifiedTooltip = ({
+    active,
+    payload,
+  }: {
+    active?: boolean;
+    payload?: ReadonlyArray<{ payload?: PmcDualPanelPoint }>;
+  }) => {
+    if (!active || !payload?.length) return null;
+    const point = payload[0]?.payload;
+    if (!point) return null;
+    return (
+      <MinimalTooltipCard
+        header={point.fullDate}
+        rows={[
+          {
+            label: zh ? "体能 CTL" : "CTL",
+            value: point.ctl.toFixed(1),
+            color: colors.fitness,
+          },
+          {
+            label: zh ? "疲劳 ATL" : "ATL",
+            value: point.atl.toFixed(1),
+            color: colors.fatigue,
+          },
+          {
+            label: zh ? "状态 TSB" : "TSB",
+            value:
+              point.tsb > 0
+                ? `+${point.tsb.toFixed(1)}`
+                : point.tsb.toFixed(1),
+            color: colors.form,
+          },
+          {
+            label: zh ? "当日负荷" : "Daily load",
+            value: `${point.tss} TSS`,
+            color: colors.actual,
+          },
+        ]}
+      />
+    );
+  };
 
   return (
     <AnalyticsCardShell
@@ -323,126 +396,181 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
       isLoading={isLoading}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
+      containerHeightClassName="h-[360px]"
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData} margin={CHART_MARGIN}>
-          <defs>
-            <linearGradient id="tlPmcCtlArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={PMC_COLORS.ctl} stopOpacity={0.18} />
-              <stop offset="100%" stopColor={PMC_COLORS.ctl} stopOpacity={0.0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            vertical={false}
-            stroke="currentColor"
-            strokeOpacity={0.05}
-          />
-          <XAxis
-            dataKey="date"
-            tick={AXIS_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            minTickGap={28}
-          />
-          <YAxis
-            mirror
-            width={1}
-            tick={INNER_Y_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={4}
-            tickCount={4}
-          />
-          <ReferenceLine y={0} stroke="currentColor" strokeOpacity={0.1} />
-          <Tooltip
-            cursor={CURSOR_STYLE}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const point = payload[0]?.payload as
-                | {
-                    fullDate: string;
-                    ctl: number;
-                    atl: number;
-                    tsb: number;
-                    tss: number;
-                  }
-                | undefined;
-              if (!point) return null;
-              return (
-                <MinimalTooltipCard
-                  header={point.fullDate}
-                  rows={[
-                    {
-                      label: zh ? "体能 CTL" : "CTL",
-                      value: point.ctl.toFixed(1),
-                      color: PMC_COLORS.ctl,
-                    },
-                    {
-                      label: zh ? "疲劳 ATL" : "ATL",
-                      value: point.atl.toFixed(1),
-                      color: PMC_COLORS.atl,
-                    },
-                    {
-                      label: zh ? "状态 TSB" : "TSB",
-                      value:
-                        point.tsb > 0
-                          ? `+${point.tsb.toFixed(1)}`
-                          : point.tsb.toFixed(1),
-                      color: PMC_COLORS.tsb,
-                    },
-                    {
-                      label: zh ? "当日负荷" : "Load",
-                      value: `${point.tss}`,
-                    },
-                  ]}
+      <div className="flex h-full flex-col gap-1">
+        {/* Top panel: daily TSS bars + CTL/ATL curves */}
+        <div className="min-h-0 flex-[3]">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart
+              data={chartData}
+              syncId={syncId}
+              margin={{ top: 6, right: 4, bottom: 0, left: 4 }}
+            >
+              <defs>
+                <linearGradient id={ctlGradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="0%"
+                    stopColor={colors.fitness}
+                    stopOpacity={0.18}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={colors.fitness}
+                    stopOpacity={0.0}
+                  />
+                </linearGradient>
+              </defs>
+              <CartesianGrid
+                vertical={false}
+                stroke="currentColor"
+                strokeOpacity={0.05}
+              />
+              <XAxis dataKey="date" hide />
+              <YAxis
+                yAxisId="fitness"
+                mirror
+                width={1}
+                tick={INNER_Y_TICK_STYLE}
+                tickLine={false}
+                axisLine={false}
+                tickMargin={4}
+                tickCount={4}
+              />
+              <YAxis
+                yAxisId="load"
+                orientation="right"
+                hide
+                domain={[0, loadAxisMax]}
+              />
+              <Tooltip cursor={CURSOR_STYLE} content={renderUnifiedTooltip} />
+              <Bar
+                yAxisId="load"
+                dataKey="tss"
+                fill={colors.actual}
+                fillOpacity={0.18}
+                radius={[2, 2, 0, 0]}
+                maxBarSize={10}
+              />
+              <Area
+                yAxisId="fitness"
+                type="monotone"
+                dataKey="ctl"
+                stroke={colors.fitness}
+                strokeWidth={2}
+                fill={`url(#${ctlGradientId})`}
+                dot={false}
+                activeDot={{
+                  r: 3.5,
+                  fill: colors.fitness,
+                  strokeWidth: 2,
+                  stroke: "hsl(var(--background))",
+                }}
+              />
+              <Line
+                yAxisId="fitness"
+                type="monotone"
+                dataKey="atl"
+                stroke={colors.fatigue}
+                strokeWidth={1.75}
+                dot={false}
+                activeDot={{
+                  r: 3.5,
+                  fill: colors.fatigue,
+                  strokeWidth: 2,
+                  stroke: "hsl(var(--background))",
+                }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Bottom panel: independent TSB axis with zero line and optimal zone band */}
+        <div className="flex min-h-0 flex-[2] flex-col">
+          <div className="flex items-center justify-between px-1 text-caption leading-none text-muted-foreground">
+            <span>{zh ? "状态 TSB" : "Form TSB"}</span>
+            <span>{zh ? "-30 ~ -10 最佳训练" : "-30 to -10 optimal"}</span>
+          </div>
+          <div className="min-h-0 flex-1">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart
+                data={chartData}
+                syncId={syncId}
+                margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
+              >
+                <CartesianGrid
+                  vertical={false}
+                  stroke="currentColor"
+                  strokeOpacity={0.05}
                 />
-              );
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="ctl"
-            stroke={PMC_COLORS.ctl}
-            strokeWidth={2}
-            fill="url(#tlPmcCtlArea)"
-            dot={false}
-            activeDot={{
-              r: 3.5,
-              fill: PMC_COLORS.ctl,
-              strokeWidth: 2,
-              stroke: "hsl(var(--background))",
-            }}
-          />
-          <Line
-            type="monotone"
-            dataKey="atl"
-            stroke={PMC_COLORS.atl}
-            strokeWidth={1.75}
-            dot={false}
-            activeDot={{
-              r: 3.5,
-              fill: PMC_COLORS.atl,
-              strokeWidth: 2,
-              stroke: "hsl(var(--background))",
-            }}
-          />
-          <Line
-            type="monotone"
-            dataKey="tsb"
-            stroke={PMC_COLORS.tsb}
-            strokeWidth={1.4}
-            strokeOpacity={0.85}
-            dot={false}
-            activeDot={{
-              r: 3,
-              fill: PMC_COLORS.tsb,
-              strokeWidth: 2,
-              stroke: "hsl(var(--background))",
-            }}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
+                <XAxis
+                  dataKey="date"
+                  tick={AXIS_TICK_STYLE}
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={6}
+                  minTickGap={28}
+                />
+                <YAxis
+                  mirror
+                  width={1}
+                  domain={tsbDomain}
+                  ticks={[-30, -10, 0, 10]}
+                  tick={INNER_Y_TICK_STYLE}
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={4}
+                />
+                <ReferenceArea
+                  y1={-30}
+                  y2={-10}
+                  fill={colors.recovery}
+                  fillOpacity={0.12}
+                  ifOverflow="extendDomain"
+                />
+                {tsbDomain[0] < -30 ? (
+                  <ReferenceArea
+                    y1={tsbDomain[0]}
+                    y2={-30}
+                    fill={colors.danger}
+                    fillOpacity={0.08}
+                    ifOverflow="extendDomain"
+                  />
+                ) : null}
+                <ReferenceLine
+                  y={0}
+                  stroke="currentColor"
+                  strokeOpacity={0.3}
+                  strokeDasharray="3 3"
+                />
+                <Tooltip cursor={CURSOR_STYLE} content={renderUnifiedTooltip} />
+                <Bar dataKey="tsb" maxBarSize={8} radius={[2, 2, 2, 2]}>
+                  {chartData.map((entry) => (
+                    <Cell
+                      key={entry.fullDate}
+                      fill={resolveTsbBarColor(entry.tsb, colors)}
+                      fillOpacity={0.45}
+                    />
+                  ))}
+                </Bar>
+                <Line
+                  type="monotone"
+                  dataKey="tsb"
+                  stroke={colors.form}
+                  strokeWidth={1.5}
+                  dot={false}
+                  activeDot={{
+                    r: 3,
+                    fill: colors.form,
+                    strokeWidth: 2,
+                    stroke: "hsl(var(--background))",
+                  }}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
     </AnalyticsCardShell>
   );
 }

@@ -200,7 +200,7 @@ const CATEGORY_LABELS: Record<
   (typeof CATEGORY_ORDER)[number],
   { zh: string; en: string }
 > = {
-  analytics: { zh: "深度分析（曲线 / 画像 / PMC）", en: "Deep Analytics" },
+  analytics: { zh: "深度分析", en: "Deep Analytics" },
   fitness: { zh: "体能与负荷状态", en: "Fitness & Load" },
   thresholds: { zh: "生理阈值与能力", en: "Thresholds & Physiology" },
   zones: { zh: "配速与训练区间分布", en: "Zone Distributions" },
