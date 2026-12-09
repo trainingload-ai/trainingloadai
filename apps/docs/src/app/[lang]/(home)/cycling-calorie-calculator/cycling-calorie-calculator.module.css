@@ -792,7 +792,8 @@
     line-height: 1.25;
   }
 
-  .printSheet .table :is(th, td) {
+  .printSheet .table :is(th, td),
+  .printSheet .table tbody tr:nth-child(even) > * {
     position: static;
     padding: 2mm 2.5mm;
     background: white;
@@ -805,7 +806,7 @@
   }
 
   .printSheet .table thead th,
-  .printSheet .table tr[data-highlight="true"] > * {
+  .printSheet .table tbody tr[data-highlight="true"] > * {
     background: #f1f1f1;
   }
 

@@ -1048,13 +1048,13 @@
   background: var(--ftp-surface);
 }
 
-.table tbody tr:nth-child(even) th,
-.table tbody tr:nth-child(even) td {
+.table tbody tr:nth-child(even):not(:global(.isMatch)) th,
+.table tbody tr:nth-child(even):not(:global(.isMatch)) td {
   background: color-mix(in srgb, var(--secondary) 42%, var(--ftp-surface));
 }
 
-.table tbody tr:hover th,
-.table tbody tr:hover td {
+.table tbody tr:not(:global(.isMatch)):hover th,
+.table tbody tr:not(:global(.isMatch)):hover td {
   background: color-mix(in srgb, var(--secondary) 82%, var(--ftp-surface));
 }
 
@@ -1103,17 +1103,17 @@
   line-height: 1.6;
 }
 
-.table :global(tr.isMatch) th,
-.table :global(tr.isMatch) td {
+.table tbody :global(tr.isMatch) th,
+.table tbody :global(tr.isMatch) td {
   background: var(--ftp-accent-soft);
   color: var(--ftp-ink);
 }
 
-.table :global(tr.isMatch) th {
+.table tbody :global(tr.isMatch) th {
   box-shadow: inset 3px 0 0 var(--ftp-accent);
 }
 
-.table :global(tr.isMatch) :global(td.isMatchCell) {
+.table tbody :global(tr.isMatch) :global(td.isMatchCell) {
   background: color-mix(in srgb, var(--ftp-accent) 22%, var(--ftp-surface));
   color: var(--ftp-ink);
   font-weight: 700;

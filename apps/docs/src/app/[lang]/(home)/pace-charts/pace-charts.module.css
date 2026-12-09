@@ -213,13 +213,13 @@
   background: var(--card);
 }
 
-.table tbody tr:nth-child(even) th,
-.table tbody tr:nth-child(even) td {
+.table tbody tr:nth-child(even):not(.expandedRow) th,
+.table tbody tr:nth-child(even):not(.expandedRow) td {
   background: color-mix(in srgb, var(--secondary) 42%, var(--card));
 }
 
-.table tbody tr:hover th,
-.table tbody tr:hover td {
+.table tbody tr:not(.expandedRow):hover th,
+.table tbody tr:not(.expandedRow):hover td {
   background: color-mix(in srgb, var(--secondary) 82%, var(--card));
 }
 
@@ -277,9 +277,9 @@
   background: var(--muted);
 }
 
-.expandedRow td {
+.table tbody tr.expandedRow td {
   padding: 1rem 1.15rem !important;
-  background: var(--secondary);
+  background: var(--secondary) !important;
   white-space: normal !important;
 }
 
