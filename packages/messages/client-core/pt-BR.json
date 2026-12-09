@@ -1847,6 +1847,16 @@
         "label": "Limite de altitude (m)",
         "placeholder": "por exemplo 100",
         "default": "Padrão 3m"
+      },
+      "swimPoolLength": {
+        "label": "Comprimento padrão da piscina",
+        "description": "Usado com prioridade pelo Treinador IA nos treinos de natação, em novas sessões e na sincronização automática com o relógio.",
+        "customLabel": "Comprimento personalizado da piscina",
+        "unitLabel": "Unidade do comprimento da piscina",
+        "defaultTag": "Padrão",
+        "invalid": "Digite um número entre 10 e 1000",
+        "saved": "Comprimento padrão da piscina salvo",
+        "saveFailed": "Falha ao salvar o comprimento da piscina"
       }
     },
     "calibrateButton": "Calibrar da atividade",

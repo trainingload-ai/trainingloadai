@@ -85,12 +85,13 @@ const calendarCourseEditItemProperties = {
         minimum: 10,
         maximum: 1000,
         description:
-          'Optional pool length for SWIM workouts (e.g. 25 or 50). Defaults to 25 METER (metric) or 25 YARD (imperial) when omitted.',
+          'Pool length for SWIM workouts (e.g. 25, 50, 33.3). Always pass the athlete’s defaultSwimPoolLength unless they explicitly request another pool for this session.',
       },
       poolLengthUnit: {
         type: 'string',
         enum: ['METER', 'YARD'],
-        description: 'Optional pool length unit for SWIM workouts (METER or YARD).',
+        description:
+          'Pool length unit for SWIM workouts (METER or YARD). Always pass the athlete’s defaultSwimPoolLengthUnit unless they explicitly request another pool.',
       },
       definition: {
         type: 'object',

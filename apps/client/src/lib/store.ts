@@ -3,6 +3,11 @@ import { Time } from "@/components/DateSelector/types";
 import dayjs from "dayjs";
 import { getUserSettings, updateUserSetting } from "@/api/settings";
 import { isCalendarWeekStart } from "@shared/calendar-week";
+import {
+  normalizeSwimPoolLengthUnit,
+  parseSwimPoolLength,
+  type SwimPoolLengthUnit,
+} from "@shared/swim-pool";
 import { readStoredCalendarWeekStart, saveCalendarWeekStart } from "@/lib/calendar-week-start";
 
 let calendarPreferenceRevision = 0;
@@ -108,6 +113,16 @@ type Store = {
   setTimeFormat: (timeFormat: TimeFormat) => void;
   systemUnit: "metric" | "imperial";
   setSystemUnit: (unit: "metric" | "imperial") => void;
+  swimPoolLength: number | null;
+  swimPoolLengthUnit: SwimPoolLengthUnit | null;
+  setSwimPoolSettings: (
+    length: number | null,
+    unit: SwimPoolLengthUnit | null,
+  ) => void;
+  updateSwimPoolSettings: (
+    length: number,
+    unit: SwimPoolLengthUnit,
+  ) => Promise<void>;
   powerUnit: PowerUnit;
   setPowerUnit: (unit: PowerUnit) => void;
   theme: Theme;
@@ -499,6 +514,25 @@ export const useStore = create<Store>((set) => ({
   setChartXaxis: (chartXaxis: ChartXaxis) => set({ chartXaxis }),
   timeFormat: "24h",
   setTimeFormat: (timeFormat: TimeFormat) => set({ timeFormat }),
+  swimPoolLength: null,
+  swimPoolLengthUnit: null,
+  setSwimPoolSettings: (swimPoolLength, swimPoolLengthUnit) =>
+    set({ swimPoolLength, swimPoolLengthUnit }),
+  updateSwimPoolSettings: async (length, unit) => {
+    const parsedLength = parseSwimPoolLength(length);
+    const parsedUnit = normalizeSwimPoolLengthUnit(unit);
+    if (parsedLength === null || parsedUnit === null) {
+      throw new Error("Invalid swim pool settings");
+    }
+    await Promise.all([
+      updateUserSetting("SWIM_POOL_LENGTH", String(parsedLength)),
+      updateUserSetting("SWIM_POOL_LENGTH_UNIT", parsedUnit),
+    ]);
+    set({
+      swimPoolLength: parsedLength,
+      swimPoolLengthUnit: parsedUnit,
+    });
+  },
   // API methods for settings
   loadSettings: async (options) => {
     const revision = calendarPreferenceRevision;
@@ -522,6 +556,10 @@ export const useStore = create<Store>((set) => ({
       set({
         systemUnit:
           (settings?.UNIT_SYSTEM as "metric" | "imperial") || "metric",
+        swimPoolLength: parseSwimPoolLength(settings?.SWIM_POOL_LENGTH),
+        swimPoolLengthUnit: normalizeSwimPoolLengthUnit(
+          settings?.SWIM_POOL_LENGTH_UNIT,
+        ),
         powerUnit: (settings?.POWER_UNIT as PowerUnit) || "watts",
         theme: (settings?.THEME as Theme) || "system",
         chartXaxis: (settings?.CHART_XAXIS as ChartXaxis) || "distance",
@@ -550,6 +588,10 @@ export const useStore = create<Store>((set) => ({
         set({ timeFormat: value as TimeFormat });
       } else if (category === "calendar_week_start" && isCalendarWeekStart(value)) {
         saveCalendarWeekStart(value);
+      } else if (category.toUpperCase() === "SWIM_POOL_LENGTH") {
+        set({ swimPoolLength: parseSwimPoolLength(value) });
+      } else if (category.toUpperCase() === "SWIM_POOL_LENGTH_UNIT") {
+        set({ swimPoolLengthUnit: normalizeSwimPoolLengthUnit(value) });
       }
     } catch (error) {
       console.error("Failed to update setting:", error);

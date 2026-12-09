@@ -1847,6 +1847,16 @@
         "label": "Seuil d'altitude (m)",
         "placeholder": "par ex. 100",
         "default": "Par défaut 3 m"
+      },
+      "swimPoolLength": {
+        "label": "Longueur de bassin par défaut",
+        "description": "Utilisée en priorité pour les séances de natation du Coach IA, les nouvelles séances et la synchronisation automatique avec la montre.",
+        "customLabel": "Longueur de bassin personnalisée",
+        "unitLabel": "Unité de longueur de bassin",
+        "defaultTag": "Par défaut",
+        "invalid": "Saisissez un nombre entre 10 et 1000",
+        "saved": "Longueur de bassin enregistrée",
+        "saveFailed": "Échec de l’enregistrement de la longueur de bassin"
       }
     },
     "calibrateButton": "Calibrer à partir de l'activité",

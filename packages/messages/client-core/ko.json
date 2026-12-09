@@ -1846,6 +1846,16 @@
         "label": "고도 임계값(m)",
         "placeholder": "예를 들어 100",
         "default": "기본 3m"
+      },
+      "swimPoolLength": {
+        "label": "기본 수영장 길이",
+        "description": "AI 코치의 수영 훈련 생성, 새 수영 세션 기본값 및 워치 자동 동기화에 우선적으로 사용됩니다.",
+        "customLabel": "사용자 지정 수영장 길이",
+        "unitLabel": "수영장 길이 단위",
+        "defaultTag": "기본값",
+        "invalid": "10에서 1000 사이의 숫자를 입력하세요",
+        "saved": "기본 수영장 길이가 저장되었습니다",
+        "saveFailed": "수영장 길이 저장에 실패했습니다"
       }
     },
     "calibrateButton": "활동에서 보정",

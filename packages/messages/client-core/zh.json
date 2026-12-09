@@ -2065,6 +2065,16 @@
           "advanced": "进阶",
           "elite": "精英"
         }
+      },
+      "swimPoolLength": {
+        "label": "常用泳池长度",
+        "description": "AI 教练排游泳课、新建游泳课默认泳池及手表自动同步均会优先使用此配置。",
+        "customLabel": "自定义泳池长度",
+        "unitLabel": "泳池长度单位",
+        "defaultTag": "默认",
+        "invalid": "请输入 10 到 1000 之间的数字",
+        "saved": "常用泳池长度已保存",
+        "saveFailed": "保存泳池长度失败"
       }
     },
     "calibrateButton": "从活动校准",

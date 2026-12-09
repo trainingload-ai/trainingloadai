@@ -1847,6 +1847,16 @@
         "label": "Höhenschwelle (m)",
         "placeholder": "z.B. 100",
         "default": "Standard 3m"
+      },
+      "swimPoolLength": {
+        "label": "Standard-Bahnlänge",
+        "description": "Wird bevorzugt für KI-Coach-Schwimmeinheiten, neue Schwimmtrainings und die automatische Uhrensynchronisierung verwendet.",
+        "customLabel": "Benutzerdefinierte Bahnlänge",
+        "unitLabel": "Einheit der Bahnlänge",
+        "defaultTag": "Standard",
+        "invalid": "Gib eine Zahl zwischen 10 und 1000 ein",
+        "saved": "Standard-Bahnlänge gespeichert",
+        "saveFailed": "Bahnlänge konnte nicht gespeichert werden"
       }
     },
     "calibrateButton": "Von der Aktivität aus kalibrieren",

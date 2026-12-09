@@ -1845,6 +1845,16 @@
         "label": "高度しきい値（m）",
         "placeholder": "e.g. 100",
         "default": "デフォルト 3m"
+      },
+      "swimPoolLength": {
+        "label": "デフォルトのプール長",
+        "description": "AIコーチのスイムメニュー作成、新規スイムセッションの初期値、およびウォッチ自動同期で優先的に使用されます。",
+        "customLabel": "カスタムプール長",
+        "unitLabel": "プール長の単位",
+        "defaultTag": "デフォルト",
+        "invalid": "10〜1000の数値を入力してください",
+        "saved": "デフォルトのプール長を保存しました",
+        "saveFailed": "プール長の保存に失敗しました"
       }
     },
     "calibrateButton": "アクティビティから補正",

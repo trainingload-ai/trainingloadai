@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { BadRequestException } from '@nestjs/common';
 
 jest.mock('../../../auth', () => ({
   getAuthConfig: jest.fn(),
@@ -63,6 +64,52 @@ describe('UsersController.updateUserSetting', () => {
       .rejects.toThrow();
     expect(settings.upsert).not.toHaveBeenCalled();
   });
+
+  it.each(['25', '50', '33.3', '10', '1000'])('persists valid swim pool length %s', async (value) => {
+    const { controller, settings } = createHarness();
+    await expect(
+      controller.updateUserSetting('user-swim', 'swim_pool_length', { value }),
+    ).resolves.toBe(true);
+    expect(settings.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: { userId: 'user-swim', category: 'SWIM_POOL_LENGTH', value },
+      }),
+    );
+  });
+
+  it.each(['0', '-25', '9.9', '1000.1', 'NaN', 'abc', ''])(
+    'rejects invalid swim pool length %s with BadRequestException',
+    async (value) => {
+      const { controller, settings } = createHarness();
+      await expect(
+        controller.updateUserSetting('user-swim', 'swim_pool_length', { value }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(settings.upsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['METER', 'YARD'])('persists valid swim pool length unit %s', async (value) => {
+    const { controller, settings } = createHarness();
+    await expect(
+      controller.updateUserSetting('user-swim', 'swim_pool_length_unit', { value }),
+    ).resolves.toBe(true);
+    expect(settings.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: { userId: 'user-swim', category: 'SWIM_POOL_LENGTH_UNIT', value },
+      }),
+    );
+  });
+
+  it.each(['meter', 'FEET', 'KM', ''])(
+    'rejects invalid swim pool length unit %s with BadRequestException',
+    async (value) => {
+      const { controller, settings } = createHarness();
+      await expect(
+        controller.updateUserSetting('user-swim', 'swim_pool_length_unit', { value }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(settings.upsert).not.toHaveBeenCalled();
+    },
+  );
   it('rejects writes to settings outside the public Core contract', async () => {
     const { controller, settings } = createHarness();
 

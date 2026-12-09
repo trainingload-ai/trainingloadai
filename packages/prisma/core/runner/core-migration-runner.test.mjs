@@ -186,6 +186,14 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0061_external_plan_sync_state_and_mapping_fields",
         source: "baseline",
       },
+      {
+        id: "0062_plan_workout_pool_length",
+        source: "baseline",
+      },
+      {
+        id: "0063_user_swim_pool_settings",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -194,6 +202,8 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
     assert.equal(relation.rows[0]?.relation, "t_user");
     const categories = await query(databaseUrl, 'SELECT unnest(enum_range(NULL::"enum_setting_category"))::text AS category');
     assert.ok(categories.rows.some(row => row.category === "STRENGTH_EXERCISE_LIBRARY"));
+    assert.ok(categories.rows.some(row => row.category === "SWIM_POOL_LENGTH"));
+    assert.ok(categories.rows.some(row => row.category === "SWIM_POOL_LENGTH_UNIT"));
     assert.equal(
       (await query(databaseUrl, 'SELECT COUNT(*)::int AS count FROM "t_enum"'))
         .rows[0].count,

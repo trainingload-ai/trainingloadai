@@ -2127,6 +2127,16 @@
         "label": "Altitude Threshold (m)",
         "placeholder": "e.g. 100",
         "default": "Default 3m"
+      },
+      "swimPoolLength": {
+        "label": "Default Pool Length",
+        "description": "Prioritized when AI Coach plans swim workouts, when creating new swim sessions, and during automatic watch sync.",
+        "customLabel": "Custom pool length",
+        "unitLabel": "Pool length unit",
+        "defaultTag": "Default",
+        "invalid": "Enter a number between 10 and 1000",
+        "saved": "Default pool length saved",
+        "saveFailed": "Failed to save pool length"
       }
     },
     "calibrateButton": "Calibrate from Activity",

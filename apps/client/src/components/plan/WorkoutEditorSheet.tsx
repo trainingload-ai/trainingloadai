@@ -57,6 +57,7 @@ import type {
   WorkoutStructureKind,
 } from "@shared/workout-structure";
 import type { WorkoutSummary } from "@shared/workout-summary";
+import { resolveUserDefaultSwimPool } from "@shared/swim-pool";
 import {
   createStepModule,
   structureModulesFromBlocks,
@@ -180,6 +181,17 @@ export function WorkoutEditorSheet({
   const isMobile = useIsMobile();
   const isPc = usePcViewport();
   const systemUnit = useStore((state) => state.systemUnit);
+  const userSwimPoolLength = useStore((state) => state.swimPoolLength);
+  const userSwimPoolLengthUnit = useStore((state) => state.swimPoolLengthUnit);
+  const defaultSwimPool = React.useMemo(
+    () =>
+      resolveUserDefaultSwimPool({
+        swimPoolLength: userSwimPoolLength,
+        swimPoolLengthUnit: userSwimPoolLengthUnit,
+        unitSystem: systemUnit,
+      }),
+    [systemUnit, userSwimPoolLength, userSwimPoolLengthUnit],
+  );
   const { actionBarRef, paddingBottom } = useSidebarActionBarSpacing();
   const mobilePlanLayout = useMobilePlanLayout && !inline;
   const panelLayout = inline && inlineLayout === "panel";
@@ -195,7 +207,7 @@ export function WorkoutEditorSheet({
     useState("ROAD_RUNNING");
   const [poolLength, setPoolLength] = useState<number | null>(null);
   const [poolLengthUnit, setPoolLengthUnit] = useState<"METER" | "YARD">(
-    systemUnit === "imperial" ? "YARD" : "METER",
+    defaultSwimPool.poolLengthUnit,
   );
   const [error, setError] = useState<string | null>(null);
   const [parsedPlan, setParsedPlan] = useState<ParsedPlan | null>(null);
@@ -321,19 +333,17 @@ export function WorkoutEditorSheet({
     );
     setWorkoutSummary(seed.summary ?? null);
     setSportType(nextSportType);
-    const defaultPoolUnit: "METER" | "YARD" =
-      systemUnit === "imperial" ? "YARD" : "METER";
     setPoolLength(
       nextSportType === "SWIM"
         ? (typeof seed.poolLength === "number" && Number.isFinite(seed.poolLength)
             ? seed.poolLength
-            : 25)
+            : defaultSwimPool.poolLength)
         : null,
     );
     setPoolLengthUnit(
       seed.poolLengthUnit === "YARD" || seed.poolLengthUnit === "METER"
         ? seed.poolLengthUnit
-        : defaultPoolUnit,
+        : defaultSwimPool.poolLengthUnit,
     );
     setSportDefinitionCode(
       seed.sportDefinitionCode ||
@@ -541,8 +551,8 @@ export function WorkoutEditorSheet({
     setSportDefinitionCode(code);
     setSportType(definition.family);
     if (definition.family === "SWIM" && poolLength == null) {
-      setPoolLength(25);
-      setPoolLengthUnit(systemUnit === "imperial" ? "YARD" : "METER");
+      setPoolLength(defaultSwimPool.poolLength);
+      setPoolLengthUnit(defaultSwimPool.poolLengthUnit);
     }
     if (nextStructureKind !== structureKind) {
       setStructureKind(nextStructureKind);
@@ -615,8 +625,8 @@ export function WorkoutEditorSheet({
     setSportType(nextSportType);
     setSportDefinitionCode(nextCode);
     if (nextSportType === "SWIM" && poolLength == null) {
-      setPoolLength(25);
-      setPoolLengthUnit(systemUnit === "imperial" ? "YARD" : "METER");
+      setPoolLength(defaultSwimPool.poolLength);
+      setPoolLengthUnit(defaultSwimPool.poolLengthUnit);
     }
     setStructure(structureModulesFromBlocks(parsedPlan, nextSportType, systemUnit));
     if (parsedPlan) {

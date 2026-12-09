@@ -1528,7 +1528,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/user.controller.ts",
-          "line": 1133
+          "line": 1167
         }
       ],
       "capability": "product-internal",

@@ -1847,6 +1847,16 @@
         "label": "Soglia di altitudine (m)",
         "placeholder": "per esempio. 100",
         "default": "Predefinito 3m"
+      },
+      "swimPoolLength": {
+        "label": "Lunghezza vasca predefinita",
+        "description": "Usata con priorità dall’AI Coach per gli allenamenti di nuoto, nelle nuove sessioni e nella sincronizzazione automatica con l’orologio.",
+        "customLabel": "Lunghezza vasca personalizzata",
+        "unitLabel": "Unità lunghezza vasca",
+        "defaultTag": "Predefinito",
+        "invalid": "Inserisci un numero tra 10 e 1000",
+        "saved": "Lunghezza vasca salvata",
+        "saveFailed": "Impossibile salvare la lunghezza vasca"
       }
     },
     "calibrateButton": "Calibra da attività",

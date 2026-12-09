@@ -27,6 +27,10 @@ import { isCalendarDate } from '@shared/plan-calendar';
 import { calendarWeekContext, calendarWeekRange } from '@shared/calendar-week';
 import { formatPaceSeconds } from '@shared/vdot';
 import { isResolvedPaceZonesPhysiologicallyValid } from '@shared/zone-validation';
+import {
+  resolveUserDefaultSwimPool,
+  type SwimPoolLengthUnit,
+} from '@shared/swim-pool';
 import { ActivityService } from '@/api/activity/activity.service';
 import { ActivityQueryService } from '@/api/activity/activity-query.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
@@ -206,6 +210,9 @@ type WorkoutIntensityStrategyOutput = {
     | 'sec/100yd'
     | 'km/h'
     | 'mph';
+  defaultSwimPoolLength: number;
+  defaultSwimPoolLengthUnit: SwimPoolLengthUnit;
+  swimPoolConfigured: boolean;
   anchorDate: string;
   range: {
     from: string;
@@ -1167,10 +1174,16 @@ export class CoachToolsService {
 
     const sportType =
       this.normalizeSportType(input?.sportType) ?? SportType.RUN;
-    const profile = await ctx.userService.getComposedUserProfile(
-      userId,
-      sportType,
-    );
+    const [profile, defaultSwimPool] = await Promise.all([
+      ctx.userService.getComposedUserProfile(userId, sportType),
+      typeof ctx.userService?.getDefaultSwimPool === 'function'
+        ? ctx.userService.getDefaultSwimPool(userId)
+        : typeof ctx.userService?.getUnitSystem === 'function'
+          ? ctx.userService
+              .getUnitSystem(userId)
+              .then((unitSystem) => resolveUserDefaultSwimPool({ unitSystem }))
+          : Promise.resolve(resolveUserDefaultSwimPool({})),
+    ]);
     const zoneStatus = await this.getResolvedZoneStatus(
       ctx,
       userId,
@@ -1230,6 +1243,7 @@ export class CoachToolsService {
                   : null,
             }
           : null,
+      defaultSwimPool,
     };
   }
 
@@ -1838,45 +1852,52 @@ export class CoachToolsService {
     const rangeStart = anchor.subtract(weeks, 'week').startOf('day');
     const rangeEnd = anchor.endOf('day');
 
-    const [profile, zoneRanges, activities, unitSystem] = await Promise.all([
-      ctx.userService.getComposedUserProfile(userId, sportType),
-      this.zoneRangesProfile(ctx, { sportType }),
-      this.activities(ctx).findMany({
-        where: readyActivityWhere({
-          userId,
-          sportType,
-          startTime: {
-            gte: rangeStart.toDate(),
-            lte: rangeEnd.toDate(),
+    const [profile, zoneRanges, activities, unitSystem, rawDefaultSwimPool] =
+      await Promise.all([
+        ctx.userService.getComposedUserProfile(userId, sportType),
+        this.zoneRangesProfile(ctx, { sportType }),
+        this.activities(ctx).findMany({
+          where: readyActivityWhere({
+            userId,
+            sportType,
+            startTime: {
+              gte: rangeStart.toDate(),
+              lte: rangeEnd.toDate(),
+            },
+          }),
+          orderBy: { startTime: 'desc' },
+          select: {
+            startTime: true,
+            timerTime: true,
+            elapsedTime: true,
+            distance: true,
+            avgSpeed: true,
+            avgHeartRate: true,
+            maxHeartRate: true,
+            minHeartRate: true,
+            avgPower: true,
+            maxPower: true,
+            minPower: true,
+            work: true,
+            NGP: true,
+            xPace: true,
+            xGap: true,
           },
         }),
-        orderBy: { startTime: 'desc' },
-        select: {
-          startTime: true,
-          timerTime: true,
-          elapsedTime: true,
-          distance: true,
-          avgSpeed: true,
-          avgHeartRate: true,
-          maxHeartRate: true,
-          minHeartRate: true,
-          avgPower: true,
-          maxPower: true,
-          minPower: true,
-          work: true,
-          NGP: true,
-          xPace: true,
-          xGap: true,
-        },
-      }),
-      typeof ctx.userService?.getUnitSystem === 'function'
-        ? ctx.userService.getUnitSystem(userId)
-        : Promise.resolve<'METRIC' | 'IMPERIAL'>('METRIC'),
-    ]);
+        typeof ctx.userService?.getUnitSystem === 'function'
+          ? ctx.userService.getUnitSystem(userId)
+          : Promise.resolve<'METRIC' | 'IMPERIAL'>('METRIC'),
+        typeof ctx.userService?.getDefaultSwimPool === 'function'
+          ? ctx.userService.getDefaultSwimPool(userId)
+          : Promise.resolve(null),
+      ]);
+
+    const defaultSwimPool =
+      rawDefaultSwimPool ?? resolveUserDefaultSwimPool({ unitSystem });
 
     const preferredPaceUnit: WorkoutIntensityStrategyOutput['preferredPaceUnit'] =
       sportType === SportType.SWIM
-        ? unitSystem === 'IMPERIAL'
+        ? defaultSwimPool.poolLengthUnit === 'YARD'
           ? 'sec/100yd'
           : 'sec/100m'
         : sportType === SportType.CYCLING
@@ -2119,6 +2140,9 @@ export class CoachToolsService {
       workoutGoal,
       unitSystem,
       preferredPaceUnit,
+      defaultSwimPoolLength: defaultSwimPool.poolLength,
+      defaultSwimPoolLengthUnit: defaultSwimPool.poolLengthUnit,
+      swimPoolConfigured: defaultSwimPool.isCustomConfigured,
       anchorDate: anchor.format('YYYY-MM-DD'),
       range: {
         from: rangeStart.format('YYYY-MM-DD'),

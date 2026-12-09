@@ -43,19 +43,25 @@ export class CoachFactContextService {
         limitations: ['AI data use is disabled.'],
       };
     const asOf = new Date();
-    const [healthRead, memoryRead, trainingRead] = await Promise.allSettled([
-      this.health.getCoachingFacts(input.userId, input.date, asOf),
-      this.memory.coachingContext({
-        userId: input.userId,
-        asOf,
-        timezone: input.timezone,
-        excludeSourceMessageId: input.excludeMemorySourceMessageId,
-      }),
-      this.training?.build(input.userId, input.date, input.timezone) ??
-        Promise.resolve(null),
-    ]);
+    const [healthRead, memoryRead, trainingRead, swimPoolRead] =
+      await Promise.allSettled([
+        this.health.getCoachingFacts(input.userId, input.date, asOf),
+        this.memory.coachingContext({
+          userId: input.userId,
+          asOf,
+          timezone: input.timezone,
+          excludeSourceMessageId: input.excludeMemorySourceMessageId,
+        }),
+        this.training?.build(input.userId, input.date, input.timezone) ??
+          Promise.resolve(null),
+        typeof this.users.getDefaultSwimPool === 'function'
+          ? this.users.getDefaultSwimPool(input.userId)
+          : Promise.resolve(null),
+      ]);
     const health = healthRead.status === 'fulfilled' ? healthRead.value : null;
     const memory = memoryRead.status === 'fulfilled' ? memoryRead.value : null;
+    const defaultSwimPool =
+      swimPoolRead.status === 'fulfilled' ? swimPoolRead.value : null;
     const limitations: string[] = [];
     const training =
       trainingRead.status === 'fulfilled' ? trainingRead.value : null;
@@ -78,6 +84,7 @@ export class CoachFactContextService {
       timezone: input.timezone,
       health,
       training,
+      ...(defaultSwimPool ? { defaultSwimPool } : {}),
       memory: memory
         ? {
             disabled: memory.snapshot.disabled ?? false,
@@ -105,6 +112,7 @@ export class CoachFactContextService {
         : 'AVAILABLE',
       health,
       training,
+      ...(defaultSwimPool ? { defaultSwimPool } : {}),
       memory: memory
         ? { ...memory.snapshot, asOf: undefined, estimatedTokens: undefined }
         : null,

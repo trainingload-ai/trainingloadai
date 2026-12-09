@@ -16,7 +16,7 @@ export const workoutGeneratorSkill: CoachSkillDef = {
   suggestedTools: ['workout.intensity_strategy', 'coach_task_submit_result'],
   prompt: [
     `Generate one Workout only. Do not reassess the surrounding day, create a plan, choose a schedule, persist data, or modify another workout.`,
-    `Treat the supplied training purpose, duration, intensity, sport, safety constraints, and athlete-facing rationale as settled inputs. Use workout.intensity_strategy to inspect valid configured zones, unitSystem/preferredPaceUnit, and cautions (including DIRTY_ZONE_CONFIG).`,
+    `Treat the supplied training purpose, duration, intensity, sport, safety constraints, and athlete-facing rationale as settled inputs. Use workout.intensity_strategy to inspect valid configured zones, unitSystem/preferredPaceUnit, defaultSwimPoolLength/defaultSwimPoolLengthUnit, and cautions (including DIRTY_ZONE_CONFIG). For SWIM workouts, follow the athlete's default swim pool (unless explicitly overridden), include poolLength and poolLengthUnit, and keep every non-rest swim step distance an exact integer multiple of poolLength.`,
     `Return exactly one complete Workout artifact: a useful name, valid sportType, matching structureKind, parseable DSL-only text, and concise athlete-readable notes (<= 800 chars) that explain the full session in execution order. This returned Workout is the artifact; do not describe a hypothetical workout or create a second representation of it.`,
     ...WORKOUT_INTENSITY_ANCHOR_RULE_LINES,
     `Only use targetless duration steps with RPE/talk-test cues in notes for recovery/stretching sessions or when the athlete explicitly requests effort-only guidance.`,

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useStore } from "@/lib/store";
 import { WorkoutEditorSheet } from "./WorkoutEditorSheet";
 
 const parseWorkoutDefinitionMock = vi.hoisted(() =>
@@ -24,7 +25,14 @@ vi.mock("@/api/workout", async (importOriginal) => {
 });
 
 const viewport = vi.hoisted(() => ({ pc: false }));
-beforeEach(() => { viewport.pc = false; });
+beforeEach(() => {
+  viewport.pc = false;
+  useStore.setState({
+    systemUnit: "metric",
+    swimPoolLength: null,
+    swimPoolLengthUnit: null,
+  });
+});
 
 vi.mock("next-intl", () => ({
   useTranslations:
@@ -66,8 +74,22 @@ vi.mock("@/components/plan/StrengthWorkoutBuilder", () => ({
 }));
 
 vi.mock("@/components/plan/StructuredWorkoutBuilder", () => ({
-  StructuredWorkoutBuilder: ({ value }: { value: unknown[] }) => (
-    <div data-testid="endurance-builder">{value.length}</div>
+  StructuredWorkoutBuilder: ({
+    value,
+    poolLength,
+    poolLengthUnit,
+  }: {
+    value: unknown[];
+    poolLength?: number | null;
+    poolLengthUnit?: "METER" | "YARD";
+  }) => (
+    <div
+      data-testid="endurance-builder"
+      data-pool-length={poolLength ?? ""}
+      data-pool-unit={poolLengthUnit ?? ""}
+    >
+      {value.length}
+    </div>
   ),
 }));
 
@@ -287,6 +309,52 @@ describe("WorkoutEditorSheet mobile plan layout", () => {
         expect.objectContaining({
           name: null,
           sportType: "RUN",
+        }),
+      );
+    });
+  });
+
+  it("defaults new SWIM workouts to the athlete's configured swim pool length and unit", async () => {
+    viewport.pc = true;
+    useStore.setState({
+      systemUnit: "metric",
+      swimPoolLength: 50,
+      swimPoolLengthUnit: "METER",
+    });
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <WorkoutEditorSheet
+        open
+        onOpenChange={vi.fn()}
+        onSave={onSave}
+        title="New swim workout"
+        showNameField
+        mobilePlanLayout
+        initialValue={{
+          text: "",
+          name: "Aerobic Swim",
+          notes: "",
+          sportType: "SWIM",
+          sportDefinitionCode: "POOL_SWIMMING",
+          structureKind: "ENDURANCE",
+        }}
+      />,
+    );
+
+    for (const builder of screen.getAllByTestId("endurance-builder")) {
+      expect(builder).toHaveAttribute("data-pool-length", "50");
+      expect(builder).toHaveAttribute("data-pool-unit", "METER");
+    }
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "WorkoutEditor.buttons.saveDraft" })[0]!,
+    );
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sportType: "SWIM",
+          poolLength: 50,
+          poolLengthUnit: "METER",
         }),
       );
     });

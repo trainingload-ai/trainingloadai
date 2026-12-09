@@ -17,6 +17,7 @@ import { HeartRateZoneHelpDialog } from "@/components/HeartRateZoneHelpDialog";
 import { UserProfileLoadSourcesField } from "./UserProfileLoadSourcesField";
 import { UserProfileSelectTileField } from "./UserProfileSelectTileField";
 import { UserProfileNumberTileField } from "./UserProfileNumberTileField";
+import { UserProfileSwimPoolField } from "./UserProfileSwimPoolField";
 import { UserPaceZoneTable } from "./UserPaceZoneTable";
 import { UserZonePreviewTable } from "./UserZonePreviewTable";
 import {
@@ -201,6 +202,8 @@ export function UserProfileSportFields({
             value={Number(currentCorrectionFactor)}
           />
         ) : null}
+
+        {sport === "SWIM" ? <UserProfileSwimPoolField /> : null}
 
         <UserProfileLoadSourcesField
           cancelLabel={t("common.cancel")}

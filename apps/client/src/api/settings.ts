@@ -11,6 +11,8 @@ export interface UserSettings {
   CHART_XAXIS?: string;
   TIME_FORMAT?: string;
   CALENDAR_WEEK_START?: "monday" | "sunday";
+  SWIM_POOL_LENGTH?: string;
+  SWIM_POOL_LENGTH_UNIT?: "METER" | "YARD" | string;
   FITNESS_STATUS_LAYOUT?: string;
   HOME_WORKBENCH_LAYOUT?: string;
   AI_REVIEW_MODE?: string;

@@ -1938,6 +1938,16 @@
         "label": "海拔閾值（m）",
         "placeholder": "例如 100",
         "default": "預設 3m"
+      },
+      "swimPoolLength": {
+        "label": "常用泳池長度",
+        "description": "AI 教練安排游泳課、新建游泳課預設泳池及手錶自動同步皆會優先使用此設定。",
+        "customLabel": "自訂泳池長度",
+        "unitLabel": "泳池長度單位",
+        "defaultTag": "預設",
+        "invalid": "請輸入 10 到 1000 之間的數字",
+        "saved": "已儲存常用泳池長度",
+        "saveFailed": "儲存泳池長度失敗"
       }
     },
     "calibrateButton": "由活動校準",

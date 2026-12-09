@@ -72,6 +72,7 @@ import {
   type WorkoutSystemUnit,
 } from "@/components/plan/workout-expression-codec";
 import { useStore } from "@/lib/store";
+import { resolveUserDefaultSwimPool } from "@shared/swim-pool";
 import {
   type ZoneOption,
   useStructuredWorkoutBuilderModel,
@@ -1851,16 +1852,25 @@ export function StructuredWorkoutBuilder({
   const t = useTranslations("PlanCreatePage");
   const tMobile = useTranslations("WorkoutEditor.mobile");
   const systemUnit = useStore((state) => state.systemUnit);
+  const userSwimPoolLength = useStore((state) => state.swimPoolLength);
+  const userSwimPoolLengthUnit = useStore((state) => state.swimPoolLengthUnit);
+  const defaultSwimPool = React.useMemo(
+    () =>
+      resolveUserDefaultSwimPool({
+        swimPoolLength: userSwimPoolLength,
+        swimPoolLengthUnit: userSwimPoolLengthUnit,
+        unitSystem: systemUnit,
+      }),
+    [systemUnit, userSwimPoolLength, userSwimPoolLengthUnit],
+  );
   const resolvedPoolUnit: "METER" | "YARD" =
     poolLengthUnit === "YARD" || poolLengthUnit === "METER"
       ? poolLengthUnit
-      : systemUnit === "imperial"
-        ? "YARD"
-        : "METER";
+      : defaultSwimPool.poolLengthUnit;
   const resolvedPoolLength =
     typeof poolLength === "number" && Number.isFinite(poolLength) && poolLength > 0
       ? poolLength
-      : 25;
+      : defaultSwimPool.poolLength;
   const expandedStepCount = React.useMemo(
     () => countExpandedWorkoutSteps(value),
     [value],
@@ -1929,13 +1939,13 @@ export function StructuredWorkoutBuilder({
               type="number"
               min={10}
               max={1000}
-              step={1}
+              step="any"
               value={resolvedPoolLength}
               disabled={readOnly}
               aria-label={t("swim.poolLengthCustom")}
               onChange={(event) => {
                 const parsed = Number(event.target.value);
-                if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 1000) {
+                if (Number.isFinite(parsed) && parsed >= 10 && parsed <= 1000) {
                   onPoolLengthChange({
                     poolLength: parsed,
                     poolLengthUnit: resolvedPoolUnit,

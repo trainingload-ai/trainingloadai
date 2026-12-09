@@ -329,6 +329,10 @@ enum SettingCategory {
   ATHLETE_MEMORY
   /// Account-owned exercise presets and idempotent usage operations.
   STRENGTH_EXERCISE_LIBRARY
+  /// User default swim pool length (10-1000, numeric string e.g. "25", "50", "33.3").
+  SWIM_POOL_LENGTH
+  /// User default swim pool length unit ("METER" or "YARD").
+  SWIM_POOL_LENGTH_UNIT
 
   @@map("enum_setting_category")
 }

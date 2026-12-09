@@ -8,6 +8,10 @@ dayjs.extend(utc);
 import { createHash } from 'crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  resolveUserDefaultSwimPool,
+  type ResolvedUserDefaultSwimPool,
+} from '@shared/swim-pool';
 import { ConfigService } from '@nestjs/config';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
@@ -2282,6 +2286,14 @@ export class UserService {
     } catch {
       return 'METRIC';
     }
+  }
+
+  async getDefaultSwimPool(userId: string): Promise<ResolvedUserDefaultSwimPool> {
+    if (typeof this.users?.getDefaultSwimPool === 'function') {
+      return this.users.getDefaultSwimPool(userId);
+    }
+    const unitSystem = await this.getUnitSystem(userId);
+    return resolveUserDefaultSwimPool({ unitSystem });
   }
 
   /**

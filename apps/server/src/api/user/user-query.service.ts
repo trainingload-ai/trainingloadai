@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import {
+  resolveUserDefaultSwimPool,
+  type ResolvedUserDefaultSwimPool,
+} from '@shared/swim-pool';
 import { UserIdentityRepository } from './persistence/user-identity.repository';
 
 /**
@@ -45,5 +49,33 @@ export class UserQueryService {
       select: { value: true },
     });
     return setting?.value === 'sunday' ? 'sunday' : 'monday';
+  }
+
+  async getDefaultSwimPool(userId: string): Promise<ResolvedUserDefaultSwimPool> {
+    if (typeof this.settings !== 'function') {
+      return resolveUserDefaultSwimPool({});
+    }
+    try {
+      const rows = await this.settings().findMany({
+        where: {
+          userId,
+          category: {
+            in: ['UNIT_SYSTEM', 'SWIM_POOL_LENGTH', 'SWIM_POOL_LENGTH_UNIT'],
+          },
+        },
+        select: { category: true, value: true },
+      });
+      const byCategory = new Map<string, string>();
+      for (const row of rows) {
+        byCategory.set(String(row.category), row.value);
+      }
+      return resolveUserDefaultSwimPool({
+        swimPoolLength: byCategory.get('SWIM_POOL_LENGTH'),
+        swimPoolLengthUnit: byCategory.get('SWIM_POOL_LENGTH_UNIT'),
+        unitSystem: byCategory.get('UNIT_SYSTEM'),
+      });
+    } catch {
+      return resolveUserDefaultSwimPool({});
+    }
   }
 }

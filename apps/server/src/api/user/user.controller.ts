@@ -1,5 +1,6 @@
 import { getAuthConfig, sendOtpEmailInternal } from '../../auth';
 import {
+  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -76,6 +77,12 @@ import {
   isPublicUserSettingCategory,
   publicUserSettingCategories,
 } from './public-user-setting-policy';
+import {
+  normalizeSwimPoolLengthUnit,
+  parseSwimPoolLength,
+  SWIM_POOL_LENGTH_MAX,
+  SWIM_POOL_LENGTH_MIN,
+} from '@shared/swim-pool';
 
 const RUN_CYCLING_PACE_PREDICTION_DISTANCES = [
   { key: '400m', distanceM: 400 },
@@ -921,24 +928,51 @@ export class UsersController {
     @Body() body: { value: string; onlyIfUnset?: boolean },
     @I18n() i18n?: I18nContext,
   ) {
-    if (!body?.value) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: i18n?.t('common.error.query_condition_error'),
-      });
-    }
     const candidate = category?.toString()?.toUpperCase();
     if (!isPublicUserSettingCategory(candidate)) {
+      if (!body?.value) {
+        throw new BusinessException({
+          code: BUSINESS_ERROR_CODE.COMMON,
+          message: i18n?.t('common.error.query_condition_error'),
+        });
+      }
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.ACCESS_FORBIDDEN,
         message: 'This setting is not user-configurable',
       });
     }
     const cat = candidate;
+    let normalizedValue = body?.value;
+    if (cat === 'SWIM_POOL_LENGTH') {
+      const parsedLength = parseSwimPoolLength(body?.value);
+      if (parsedLength === null) {
+        throw new BadRequestException(
+          `SWIM_POOL_LENGTH must be a number between ${SWIM_POOL_LENGTH_MIN} and ${SWIM_POOL_LENGTH_MAX}`,
+        );
+      }
+      normalizedValue = String(parsedLength);
+    } else if (cat === 'SWIM_POOL_LENGTH_UNIT') {
+      const rawUnit = typeof body?.value === 'string' ? body.value.trim() : '';
+      const parsedUnit =
+        rawUnit === 'METER' || rawUnit === 'YARD'
+          ? normalizeSwimPoolLengthUnit(rawUnit)
+          : null;
+      if (parsedUnit === null) {
+        throw new BadRequestException(
+          'SWIM_POOL_LENGTH_UNIT must be METER or YARD',
+        );
+      }
+      normalizedValue = parsedUnit;
+    } else if (!body?.value) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.query_condition_error'),
+      });
+    }
     if (body.onlyIfUnset !== undefined && (typeof body.onlyIfUnset !== 'boolean' || cat !== 'CALENDAR_WEEK_START')) {
       throw new BusinessException({ code: BUSINESS_ERROR_CODE.COMMON, message: i18n?.t('common.error.query_condition_error') });
     }
-    if (cat === 'CALENDAR_WEEK_START' && !['monday', 'sunday'].includes(body.value)) {
+    if (cat === 'CALENDAR_WEEK_START' && !['monday', 'sunday'].includes(normalizedValue)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: i18n?.t('common.error.query_condition_error') ?? 'Expected monday or sunday',
@@ -946,7 +980,7 @@ export class UsersController {
     }
     if (
       cat === 'ATHLETE_STATE_AUTO_ENABLED' &&
-      !['true', 'false'].includes(body.value)
+      !['true', 'false'].includes(normalizedValue)
     ) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -963,7 +997,7 @@ export class UsersController {
     try {
       if (body.onlyIfUnset) {
         await this.users.settings().createMany({
-          data: [{ userId, category: cat, value: body.value }],
+          data: [{ userId, category: cat, value: normalizedValue }],
           skipDuplicates: true,
         });
         return true;
@@ -976,12 +1010,12 @@ export class UsersController {
           },
         },
         update: {
-          value: body.value,
+          value: normalizedValue,
         },
         create: {
           userId,
           category: cat,
-          value: body.value,
+          value: normalizedValue,
         },
       });
     } catch (error) {

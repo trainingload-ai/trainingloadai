@@ -1847,6 +1847,16 @@
         "label": "Umbral de altitud (m)",
         "placeholder": "p.ej. 100",
         "default": "Predeterminado 3m"
+      },
+      "swimPoolLength": {
+        "label": "Longitud de piscina predeterminada",
+        "description": "Se prioriza al planificar natación con el Entrenador IA, al crear nuevas sesiones y en la sincronización automática con el reloj.",
+        "customLabel": "Longitud de piscina personalizada",
+        "unitLabel": "Unidad de longitud de piscina",
+        "defaultTag": "Predeterminado",
+        "invalid": "Introduce un número entre 10 y 1000",
+        "saved": "Longitud de piscina guardada",
+        "saveFailed": "No se pudo guardar la longitud de piscina"
       }
     },
     "calibrateButton": "Calibrar desde actividad",

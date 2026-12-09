@@ -709,6 +709,49 @@ describe('CoachToolsService zone range priorities', () => {
     expect(paceCandidate?.hasZones).toBe(false);
     expect(paceCandidate?.cautions.join('\n')).toContain('DIRTY_ZONE_CONFIG');
   });
+
+  it('passes through configured 50 METER and 25 YARD default swim pools in workout.intensity_strategy', async () => {
+    const metricCtx = createCtx({ activities: [] }) as any;
+    metricCtx.userService.getUnitSystem = jest.fn(async () => 'METRIC');
+    metricCtx.userService.getDefaultSwimPool = jest.fn(async () => ({
+      poolLength: 50,
+      poolLengthUnit: 'METER',
+      isCustomConfigured: true,
+    }));
+
+    const metricResult = await createService().workoutIntensityStrategy(
+      metricCtx,
+      {
+        sportType: 'SWIM',
+        workoutGoal: 'endurance',
+        asOf: '2026-06-29',
+      },
+    );
+
+    expect(metricResult.defaultSwimPoolLength).toBe(50);
+    expect(metricResult.defaultSwimPoolLengthUnit).toBe('METER');
+    expect(metricResult.swimPoolConfigured).toBe(true);
+    expect(metricResult.preferredPaceUnit).toBe('sec/100m');
+
+    const yardCtx = createCtx({ activities: [] }) as any;
+    yardCtx.userService.getUnitSystem = jest.fn(async () => 'IMPERIAL');
+    yardCtx.userService.getDefaultSwimPool = jest.fn(async () => ({
+      poolLength: 25,
+      poolLengthUnit: 'YARD',
+      isCustomConfigured: true,
+    }));
+
+    const yardResult = await createService().workoutIntensityStrategy(yardCtx, {
+      sportType: 'SWIM',
+      workoutGoal: 'threshold',
+      asOf: '2026-06-29',
+    });
+
+    expect(yardResult.defaultSwimPoolLength).toBe(25);
+    expect(yardResult.defaultSwimPoolLengthUnit).toBe('YARD');
+    expect(yardResult.swimPoolConfigured).toBe(true);
+    expect(yardResult.preferredPaceUnit).toBe('sec/100yd');
+  });
 });
 
 describe('CoachToolsService competition event mutations', () => {

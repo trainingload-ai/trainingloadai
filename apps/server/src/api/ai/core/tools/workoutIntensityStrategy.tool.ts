@@ -28,6 +28,9 @@ type Output = {
     | 'sec/100yd'
     | 'km/h'
     | 'mph';
+  defaultSwimPoolLength: number;
+  defaultSwimPoolLengthUnit: 'METER' | 'YARD';
+  swimPoolConfigured: boolean;
   anchorDate: string;
   range: {
     from: string;
@@ -162,6 +165,9 @@ export const workoutIntensityStrategyTool: AiToolDef<Input, Output> =
       workoutGoal: output.workoutGoal,
       unitSystem: output.unitSystem,
       preferredPaceUnit: output.preferredPaceUnit,
+      defaultSwimPoolLength: output.defaultSwimPoolLength,
+      defaultSwimPoolLengthUnit: output.defaultSwimPoolLengthUnit,
+      swimPoolConfigured: output.swimPoolConfigured,
       anchorDate: output.anchorDate,
       range: output.range,
       recentData: output.recentData,

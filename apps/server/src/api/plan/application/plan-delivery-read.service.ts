@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { WorkoutStructure } from '../../../../../../packages/shared/workout-structure';
+import { UserQueryService } from '../../user/user-query.service';
 import { WorkoutService } from '../../workout/workout.service';
 import { WorkoutDefinitionService } from '../../workout/workout-definition.service';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
@@ -33,6 +34,7 @@ export class PlanDeliveryReadService {
     private readonly endurance: WorkoutService,
     private readonly strength: WorkoutPersistenceService,
     private readonly definitions: WorkoutDefinitionService,
+    @Optional() private readonly userQuery?: UserQueryService,
   ) {}
 
   async snapshot(
@@ -107,6 +109,34 @@ export class PlanDeliveryReadService {
       },
       { sportType: row.sportType },
     );
+    const hasExplicitPoolLength =
+      typeof row.poolLength === 'number' &&
+      Number.isFinite(row.poolLength) &&
+      row.poolLength > 0;
+    const hasExplicitPoolUnit =
+      row.poolLengthUnit === 'YARD' || row.poolLengthUnit === 'METER';
+    let resolvedPool:
+      | { poolLength: number; poolLengthUnit: 'METER' | 'YARD' }
+      | undefined;
+    if (hasExplicitPoolLength) {
+      let poolLengthUnit: 'METER' | 'YARD' = 'METER';
+      if (hasExplicitPoolUnit) {
+        poolLengthUnit = row.poolLengthUnit as 'METER' | 'YARD';
+      } else if (row.sportType === 'SWIM' && this.userQuery) {
+        const userDefault = await this.userQuery.getDefaultSwimPool(userId);
+        poolLengthUnit = userDefault.poolLengthUnit;
+      }
+      resolvedPool = {
+        poolLength: row.poolLength as number,
+        poolLengthUnit,
+      };
+    } else if (row.sportType === 'SWIM' && this.userQuery) {
+      const userDefault = await this.userQuery.getDefaultSwimPool(userId);
+      resolvedPool = {
+        poolLength: userDefault.poolLength,
+        poolLengthUnit: userDefault.poolLengthUnit,
+      };
+    }
     const data = {
       id: row.id,
       revision: row.revision,
@@ -116,15 +146,7 @@ export class PlanDeliveryReadService {
       sportType: row.sportType,
       sportDefinitionCode: row.sportDefinitionCode,
       scheduledDate: row.scheduledDate?.toISOString().slice(0, 10) ?? null,
-      ...(typeof row.poolLength === 'number' && Number.isFinite(row.poolLength)
-        ? {
-            poolLength: row.poolLength,
-            poolLengthUnit:
-              row.poolLengthUnit === 'YARD'
-                ? ('YARD' as const)
-                : ('METER' as const),
-          }
-        : {}),
+      ...(resolvedPool ?? {}),
       structure: resolved.structure,
       text: resolved.text,
     };
