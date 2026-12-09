@@ -660,21 +660,50 @@ export function CalendarStage({
 
     const hasAny = completedCount > 0 || plannedCount > 0 || totalLoad > 0;
 
+    /**
+     * Week summary column responsive tiers (driven by `@container/week-summary`
+     * inside an adaptive 104px -> 148px 8th column on `@container/calendar-stage`):
+     * - Full (`>= 112px` content width): `actual / planned` inline on single
+     *   truncated lines (`tabular-nums`, right-aligned) with `linkedOnlyNote`.
+     * - Compact (`< 112px` content width, e.g. 1280/1440px with Coach Side Panel):
+     *   labels stay `shrink-0 whitespace-nowrap`, actual values stay on one
+     *   truncated line while `/ planned` moves into the native `title` tooltip.
+     */
+    const plannedDurationText = formatCalendarSummaryDuration(plannedDurationSec);
+    const plannedDistanceText = formatCalendarSummaryDistance(plannedDistanceMeters);
+    const durationFullText =
+      plannedCount > 0 ? `${durationText} / ${plannedDurationText}` : durationText;
+    const distanceFullText =
+      plannedCount > 0 ? `${distanceText} / ${plannedDistanceText}` : distanceText;
+
     return (
-      <div className="hidden flex-col gap-3 rounded-card bg-card p-3 text-caption shadow-card dark:bg-surface-strong/85 md:flex">
-        <div className="flex flex-col gap-1">
-          <div className="text-caption font-medium tabular-nums text-foreground">
+      <div
+        data-calendar-week-summary=""
+        className="@container/week-summary hidden min-w-0 flex-col gap-2 overflow-hidden rounded-card bg-card p-2 text-caption shadow-card dark:bg-surface-strong/85 md:flex @min-[900px]/calendar-stage:gap-3 @min-[900px]/calendar-stage:p-3"
+      >
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="truncate text-caption font-medium tabular-nums text-foreground">
             {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
           </div>
-          <div className="text-caption text-muted-foreground">
+          <div
+            title={t("linkedOnlyNote")}
+            className="truncate text-caption text-muted-foreground"
+          >
             {t("linkedOnlyNote")}
           </div>
         </div>
-        <div className="flex items-baseline justify-between gap-1">
-          <span className="text-caption font-medium text-muted-foreground">
+        <div
+          title={
+            plannedLoad > 0
+              ? `${Math.round(totalLoad)} / ${Math.round(plannedLoad)}`
+              : `${Math.round(totalLoad)}`
+          }
+          className="flex min-w-0 items-baseline justify-between gap-1"
+        >
+          <span className="shrink-0 whitespace-nowrap text-caption font-medium text-muted-foreground">
             {u("PlanSummary.weekly")}
           </span>
-          <span className="text-body font-semibold tabular-nums text-foreground">
+          <span className="min-w-0 truncate text-right text-body font-semibold tabular-nums text-foreground">
             {Math.round(totalLoad)}
             {plannedLoad > 0 ? (
               <span className="text-caption font-normal text-muted-foreground">
@@ -686,27 +715,43 @@ export function CalendarStage({
 
         {hasAny ? (
           <div className="space-y-1">
-            <div className="flex items-center justify-between gap-1 text-muted-foreground">
-              <span>{u("WeekSummaryCell.duration")}</span>
-              <span className="font-medium tabular-nums text-foreground">
+            <div
+              title={durationFullText}
+              className="flex min-w-0 items-center justify-between gap-1 text-muted-foreground"
+            >
+              <span className="shrink-0 whitespace-nowrap">
+                {u("WeekSummaryCell.duration")}
+              </span>
+              <span className="min-w-0 truncate text-right font-medium tabular-nums text-foreground">
                 {durationText}
-                {plannedCount > 0
-                  ? ` / ${formatCalendarSummaryDuration(plannedDurationSec)}`
-                  : ""}
+                {plannedCount > 0 ? (
+                  <span className="hidden @min-[112px]/week-summary:inline">
+                    {` / ${plannedDurationText}`}
+                  </span>
+                ) : null}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-1 text-muted-foreground">
-              <span>{u("WeekSummaryCell.distance")}</span>
-              <span className="font-medium tabular-nums text-foreground">
+            <div
+              title={distanceFullText}
+              className="flex min-w-0 items-center justify-between gap-1 text-muted-foreground"
+            >
+              <span className="shrink-0 whitespace-nowrap">
+                {u("WeekSummaryCell.distance")}
+              </span>
+              <span className="min-w-0 truncate text-right font-medium tabular-nums text-foreground">
                 {distanceText}
-                {plannedCount > 0
-                  ? ` / ${formatCalendarSummaryDistance(plannedDistanceMeters)}`
-                  : ""}
+                {plannedCount > 0 ? (
+                  <span className="hidden @min-[112px]/week-summary:inline">
+                    {` / ${plannedDistanceText}`}
+                  </span>
+                ) : null}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-1 text-muted-foreground">
-              <span>{u("WeekSummaryCell.count")}</span>
-              <span className="font-medium tabular-nums text-foreground">
+            <div className="flex min-w-0 items-center justify-between gap-1 text-muted-foreground">
+              <span className="shrink-0 whitespace-nowrap">
+                {u("WeekSummaryCell.count")}
+              </span>
+              <span className="min-w-0 truncate text-right font-medium tabular-nums text-foreground">
                 {completedCount}
                 {plannedCount > 0 ? `/${plannedCount}` : ""}
               </span>
@@ -719,12 +764,12 @@ export function CalendarStage({
         )}
 
         {sportChips.length > 0 ? (
-          <div className="mt-2 flex flex-wrap gap-1">
+          <div className="mt-1 flex flex-wrap gap-1 @min-[112px]/week-summary:mt-2">
             {sportChips.map((chip) => (
               <span
                 key={chip.label}
                 className={cn(
-                  "inline-flex items-center rounded-badge px-2 py-1 text-caption font-medium tabular-nums leading-none",
+                  "inline-flex items-center whitespace-nowrap rounded-badge px-1 py-1 text-caption font-medium tabular-nums leading-none @min-[112px]/week-summary:px-2",
                   "text-muted-foreground",
                 )}
               >
@@ -1053,7 +1098,7 @@ export function CalendarStage({
           className={cn(
             "relative",
             showWeekSummary &&
-              "md:grid md:grid-cols-[minmax(0,1fr)_minmax(132px,152px)] md:gap-2",
+              "md:grid md:grid-cols-[minmax(0,1fr)_104px] md:gap-2 @min-[900px]/calendar-stage:grid-cols-[minmax(0,1fr)_148px]",
           )}
         >
           {weekDaysBlock}
@@ -1067,7 +1112,7 @@ export function CalendarStage({
       onDragEnd={onMoveWorkout ? endDrag : undefined}
       data-calendar-dragging={dragged ? "" : undefined}
       className={cn(
-        "overflow-hidden rounded-surface bg-surface p-3 transition-colors dark:bg-background md:p-4",
+        "@container/calendar-stage overflow-hidden rounded-surface bg-surface p-3 transition-colors dark:bg-background md:p-4",
         desktopScroll && "flex min-h-0 flex-1 flex-col",
         className,
       )}
@@ -1082,7 +1127,7 @@ export function CalendarStage({
         className={cn(
           "shrink-0 px-1 pb-2",
           showWeekSummary
-            ? "grid grid-cols-7 gap-1 md:grid-cols-[minmax(0,1fr)_minmax(132px,152px)] md:gap-2"
+            ? "grid grid-cols-7 gap-1 md:grid-cols-[minmax(0,1fr)_104px] md:gap-2 @min-[900px]/calendar-stage:grid-cols-[minmax(0,1fr)_148px]"
             : "grid grid-cols-7 gap-1 md:gap-2",
         )}
       >

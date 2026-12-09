@@ -429,7 +429,7 @@ export function CalendarDayButton({
           mark ? undefined : getPlanWorkoutStatusLabel(tPlan, status)
         }
         className={cn(
-          "group/workout pointer-events-auto flex min-w-0 flex-col gap-1 overflow-hidden rounded-control p-2 text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
+          "group/workout pointer-events-auto flex min-w-0 flex-col gap-1 overflow-hidden rounded-control p-1 text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110 @min-[100px]/calendar-cell:p-2",
           !mark && calendarWorkoutStatusClassName(status),
           presentation?.revealed &&
             "ring-2 ring-primary ring-offset-1 ring-offset-background",
@@ -553,11 +553,11 @@ export function CalendarDayButton({
         onClick={onSelect}
         className="absolute inset-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       />
-      <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-1">
+        <div className="flex min-w-0 items-center gap-1">
           <span
             className={cn(
-              "text-caption font-medium tracking-tight transition-colors duration-200 ease-out md:text-body",
+              "whitespace-nowrap text-caption font-medium tracking-tight transition-colors duration-200 ease-out md:text-body",
               isToday
                 ? "font-semibold text-foreground"
                 : isCurrentMonth || isSelected
@@ -593,7 +593,7 @@ export function CalendarDayButton({
         </div>
       </div>
 
-      <div className="pointer-events-none relative z-10 flex w-full min-w-0 flex-col">
+      <div className="@container/calendar-cell pointer-events-none relative z-10 flex w-full min-w-0 flex-col">
         <div
           className="mt-1 flex flex-1 flex-col gap-1"
           style={
@@ -744,12 +744,15 @@ export function CalendarDayButton({
                     type="button"
                     data-calendar-activity={act.hashId || act.id}
                     onClick={(e) => e.stopPropagation()}
+                    title={[displayTitle, durText, distText, loadText]
+                      .filter(Boolean)
+                      .join(" · ")}
                     className={cn(
-                      "pointer-events-auto flex w-full min-w-0 flex-col gap-1 rounded-control px-2 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "@container/calendar-card pointer-events-auto flex w-full min-w-0 flex-col gap-1 overflow-hidden rounded-control p-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @min-[100px]/calendar-cell:p-2",
                       calendarActivityClassName,
                     )}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex min-w-0 items-center gap-1 @min-[120px]/calendar-card:gap-2">
                       <SportIcon
                         className="size-3.5 shrink-0"
                         aria-hidden="true"
@@ -759,10 +762,42 @@ export function CalendarDayButton({
                       </span>
                     </div>
                     {durText || distText || loadText ? (
-                      <div className="flex flex-wrap items-center gap-x-2 pl-5 text-caption tabular-nums text-muted-foreground">
-                        {durText ? <span>{durText}</span> : null}
-                        {distText ? <span>{distText}</span> : null}
-                        {loadText ? <span>{loadText}</span> : null}
+                      <div className="min-w-0 truncate text-caption leading-5 tabular-nums text-muted-foreground @min-[120px]/calendar-card:pl-5">
+                        {durText ? (
+                          <span className="font-medium text-foreground/85">
+                            {durText}
+                          </span>
+                        ) : null}
+                        {distText ? (
+                          <>
+                            {durText ? (
+                              <span
+                                aria-hidden="true"
+                                className="hidden @min-[120px]/calendar-card:inline"
+                              >
+                                {" · "}
+                              </span>
+                            ) : null}
+                            <span className="hidden @min-[120px]/calendar-card:inline">
+                              {distText}
+                            </span>
+                          </>
+                        ) : null}
+                        {loadText ? (
+                          <>
+                            {durText || distText ? (
+                              <span
+                                aria-hidden="true"
+                                className="hidden @min-[120px]/calendar-card:inline"
+                              >
+                                {" · "}
+                              </span>
+                            ) : null}
+                            <span className="hidden @min-[120px]/calendar-card:inline">
+                              {loadText}
+                            </span>
+                          </>
+                        ) : null}
                       </div>
                     ) : null}
                   </button>
