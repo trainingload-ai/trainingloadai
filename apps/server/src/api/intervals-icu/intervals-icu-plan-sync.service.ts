@@ -1433,13 +1433,20 @@ export class IntervalsIcuPlanSyncService {
     mapping: SyncMapping,
     connection: IntervalsIcuPlanConnection,
   ): boolean {
-    return (
-      (!mapping.connectionId || mapping.connectionId === connection.id) &&
-      (!mapping.externalAthleteId ||
-        !connection.externalAthleteId ||
-        mapping.externalAthleteId.replace(/^i/, '') ===
-          connection.externalAthleteId.replace(/^i/, ''))
-    );
+    if (mapping.connectionId && mapping.connectionId !== connection.id) {
+      return false;
+    }
+    const mappingAthlete = cleanString(mapping.externalAthleteId);
+    const connAthlete = cleanString(connection.externalAthleteId);
+    if (
+      !mappingAthlete ||
+      !connAthlete ||
+      mappingAthlete === '0' ||
+      connAthlete === '0'
+    ) {
+      return true;
+    }
+    return mappingAthlete.replace(/^i/, '') === connAthlete.replace(/^i/, '');
   }
 
   private async markTerminalConnectionBlocked(

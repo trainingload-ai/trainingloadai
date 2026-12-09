@@ -384,4 +384,26 @@ describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
       expect.not.stringContaining('c2VjcmV0'),
     );
   });
+
+  it('treats athlete alias "0" on connection as matching concrete remote athlete_id without mismatch error', async () => {
+    const f = createFixture();
+    f.connection.externalAthleteId = '0';
+    f.locals.set('w-alias', f.makeLocal('w-alias'));
+
+    const first = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+    expect(first.export).toMatchObject({ created: 1, failed: 0 });
+
+    const second = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'scheduled',
+    });
+    expect(second.export).toMatchObject({ unchanged: 1, failed: 0 });
+  });
 });

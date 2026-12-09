@@ -752,8 +752,9 @@ export function mapIntervalsWorkout(
     if (options.planTitle?.trim()) {
       sections.push(`Plan: ${sanitizeStepLabel(options.planTitle)}`);
     }
+    // Single newline keeps all strength exercises in both event.description and workout_doc.description.
     description = normalizeIntervalsDescription(
-      sections.join('\n\n'),
+      sections.join('\n'),
       INTERVALS_MAX_DESCRIPTION_LENGTH,
       () => addIssue('DESCRIPTION_TRUNCATED', 'description', 'WARNING'),
     );
