@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { AlertCircle, Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -37,11 +38,12 @@ type BenchmarkOption = {
 export function ZoneEditorToolbar({
   benchmarks,
   currentBenchmarkLabel,
-  currentBenchmarkVal,
   isCustom,
   isMobile,
+  leadingSlot,
   onBenchmarkChange,
   onSportChange,
+  referenceValueText,
   selectedBenchmark,
   sportOptions,
   benchmarkPickerOpen,
@@ -54,11 +56,12 @@ export function ZoneEditorToolbar({
 }: {
   benchmarks: BenchmarkOption[];
   currentBenchmarkLabel?: string;
-  currentBenchmarkVal: number;
   isCustom: boolean;
   isMobile: boolean;
+  leadingSlot?: ReactNode;
   onBenchmarkChange: (value: BenchmarkType) => void;
   onSportChange: (value: SportType) => void;
+  referenceValueText: string;
   selectedBenchmark: BenchmarkType;
   sportOptions: SportType[];
   benchmarkPickerOpen: boolean;
@@ -70,12 +73,17 @@ export function ZoneEditorToolbar({
   userZoneBenchmark?: BenchmarkType;
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2">
+    <div
+      data-zone-editor-toolbar=""
+      className="flex flex-wrap items-center justify-between gap-2"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        {leadingSlot}
+
         {isMobile ? (
           <AdaptiveDialog open={sportPickerOpen} onOpenChange={setSportPickerOpen}>
             <AdaptiveDialogTrigger asChild>
-              <Button variant="outline" className="w-[140px] justify-between">
+              <Button variant="outline" className="h-9 w-[120px] justify-between">
                 <span className="truncate">
                   {getZoneEditorSportLabel({ sportType, t })}
                 </span>
@@ -125,7 +133,7 @@ export function ZoneEditorToolbar({
           </AdaptiveDialog>
         ) : (
           <Select value={sportType} onValueChange={(value) => onSportChange(value as SportType)}>
-            <SelectTrigger size="default" className="w-[120px]">
+            <SelectTrigger size="default" className="h-9 w-[120px]">
               <SelectValue placeholder={t("selectSport")} />
             </SelectTrigger>
             <SelectContent>
@@ -138,7 +146,7 @@ export function ZoneEditorToolbar({
           </Select>
         )}
 
-        <div className="flex flex-row gap-2 items-center">
+        <div className="flex flex-wrap items-center gap-2">
           {isMobile ? (
             <AdaptiveDialog
               open={benchmarkPickerOpen}
@@ -147,7 +155,7 @@ export function ZoneEditorToolbar({
               <AdaptiveDialogTrigger asChild>
                 <Button
                   variant="outline"
-                  className="w-full min-w-0 sm:min-w-[180px] justify-between"
+                  className="h-9 min-w-[160px] justify-between"
                 >
                   <span className="truncate">
                     {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??
@@ -167,7 +175,6 @@ export function ZoneEditorToolbar({
                     <CommandList>
                       <CommandGroup>
                         {benchmarks.map((benchmark) => {
-                          const isSaved = userZoneBenchmark === benchmark.value;
                           const selected = selectedBenchmark === benchmark.value;
                           return (
                             <CommandItem
@@ -188,7 +195,6 @@ export function ZoneEditorToolbar({
                               />
                               <span className="flex-1 truncate">
                                 {benchmark.label}
-                                {isSaved ? ` ${t("current")}` : ""}
                                 {benchmark.disabled && benchmark.disabledReason
                                   ? ` (${benchmark.disabledReason})`
                                   : ""}
@@ -207,32 +213,28 @@ export function ZoneEditorToolbar({
               value={selectedBenchmark}
               onValueChange={(value) => onBenchmarkChange(value as BenchmarkType)}
             >
-              <SelectTrigger size="default" className="min-w-[200px]">
+              <SelectTrigger size="default" className="h-9 min-w-[180px]">
                 <SelectValue placeholder={t("selectBenchmark")} />
               </SelectTrigger>
               <SelectContent>
-                {benchmarks.map((benchmark) => {
-                  const isSaved = userZoneBenchmark === benchmark.value;
-                  return (
-                    <SelectItem
-                      key={benchmark.value}
-                      value={benchmark.value}
-                      disabled={benchmark.disabled}
-                    >
-                      {benchmark.label}
-                      {isSaved ? ` ${t("current")}` : ""}
-                      {benchmark.disabled && benchmark.disabledReason
-                        ? ` (${benchmark.disabledReason})`
-                        : ""}
-                    </SelectItem>
-                  );
-                })}
+                {benchmarks.map((benchmark) => (
+                  <SelectItem
+                    key={benchmark.value}
+                    value={benchmark.value}
+                    disabled={benchmark.disabled}
+                  >
+                    {benchmark.label}
+                    {benchmark.disabled && benchmark.disabledReason
+                      ? ` (${benchmark.disabledReason})`
+                      : ""}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           )}
 
           {userZoneBenchmark && userZoneBenchmark !== selectedBenchmark && (
-            <div className="flex-shrink-0 flex items-center gap-2 text-caption text-warning px-2 py-2 rounded-control animate-in fade-in slide-in-from-left-2">
+            <div className="flex shrink-0 items-center gap-2 rounded-control px-2 py-2 text-caption text-warning animate-in fade-in slide-in-from-left-2">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span className="font-medium">
                 {t("currentUsed", {
@@ -244,10 +246,15 @@ export function ZoneEditorToolbar({
         </div>
       </div>
 
-      {currentBenchmarkVal > 0 && !isCustom && (
-        <div className="text-sm text-muted-foreground">
-          {t("referenceValue")}:{" "}
-          <span className="font-bold text-foreground">{currentBenchmarkVal}</span>
+      {!isCustom && (
+        <div
+          data-zone-reference-value=""
+          className="flex h-9 items-center gap-1 text-body text-muted-foreground sm:ml-auto"
+        >
+          <span>{t("referenceValue")}:</span>
+          <span className="font-semibold tabular-nums text-foreground">
+            {referenceValueText}
+          </span>
         </div>
       )}
     </div>

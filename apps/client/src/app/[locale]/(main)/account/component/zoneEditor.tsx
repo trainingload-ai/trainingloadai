@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { resolveLthrForCalculation } from "@shared/lthr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { TabsContent } from "@/components/ui/tabs";
 import { ZoneSetting, UserProfile } from "@/api/settings";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useUserZone, useUpdateUserZone } from "@/hooks/useUserZones";
+import { useStore } from "@/lib/store";
 import { toast } from "sonner";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, RotateCcw } from "lucide-react";
 import {
   KeyboardSensor,
   PointerSensor,
@@ -25,6 +27,7 @@ import { BenchmarkType } from "./zoneSettings";
 import {
   calculateZoneAbsoluteValue,
   findValidBenchmark,
+  formatZoneBenchmarkReferenceValue,
   getZoneEditorSportOptions,
   getZoneUnit,
   isZoneListDirty,
@@ -60,6 +63,9 @@ interface ZoneEditorProps {
   benchmarks: Benchmark[];
   onDirtyChange?: (isDirty: boolean) => void;
   onSportChange?: (sport: SportType) => void;
+  tabsList?: ReactNode;
+  onReset?: () => void;
+  resetLabel?: string;
 }
 
 export function ZoneEditor({
@@ -68,11 +74,21 @@ export function ZoneEditor({
   benchmarks,
   onDirtyChange,
   onSportChange,
+  tabsList,
+  onReset,
+  resetLabel,
 }: ZoneEditorProps) {
   const t = useTranslations("ZoneSettings.editor");
   const profileT = useTranslations("UserProfile");
+  const unsavedT = useTranslations("ZoneSettings.unsavedChanges");
   const isMobile = useIsMobile();
-  const [sportType, setSportType] = useState(defaultSport);
+  const { systemUnit } = useStore();
+  const sportOptions = getZoneEditorSportOptions(zoneType);
+  const [sportType, setSportType] = useState<string>(() =>
+    sportOptions.includes(defaultSport as SportType)
+      ? defaultSport
+      : sportOptions[0],
+  );
   const [sportPickerOpen, setSportPickerOpen] = useState(false);
   const [benchmarkPickerOpen, setBenchmarkPickerOpen] = useState(false);
 
@@ -353,19 +369,118 @@ export function ZoneEditor({
       maxHeartRate: localProfile?.maxHeartRate,
     })?.source === "ESTIMATED_MAX_HR";
   const zoneUnit = getZoneUnit({ isCustom, sportType, zoneType });
-  const sportOptions = getZoneEditorSportOptions(zoneType);
+  const referenceValueText = formatZoneBenchmarkReferenceValue({
+    value: currentBenchmarkVal,
+    zoneType,
+    sportType,
+    systemUnit,
+  });
+
+  const editorBody = (
+    <div className="space-y-4">
+      {zoneSourceLabel ? (
+        <div className="flex items-center gap-2 rounded-surface bg-surface px-3 py-2 text-caption text-muted-foreground">
+          <span>{profileT("historyTable.columns.source")}</span>
+          <Badge variant="outline">{zoneSourceLabel}</Badge>
+        </div>
+      ) : null}
+
+      {isZonesLoading ? (
+        <div className="flex min-h-[220px] items-center justify-center p-8">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <ZoneEditorTable
+            duplicateByName={(zoneName) =>
+              zones.filter(
+                (zone) => zone.name.toLowerCase() === zoneName.toLowerCase(),
+              ).length > 1
+            }
+            getAbs={(pct) =>
+              calculateZoneAbsoluteValue({
+                pct,
+                benchmark: selectedBenchmark,
+                benchmarkVal: currentBenchmarkVal,
+                restingHeartRate: localProfile?.restingHeartRate,
+                zoneType,
+                sportType,
+                systemUnit,
+                isCustom,
+              })
+            }
+            isCustom={isCustom}
+            onDragEnd={handleDragEnd}
+            removeZone={removeZone}
+            sensors={sensors}
+            t={t}
+            updateZone={(index, field, value) =>
+              updateZone(index, field as keyof ExtendedZoneSetting, value)
+            }
+            zoneUnit={zoneUnit}
+            zones={zones}
+          />
+
+          {duplicateError ? (
+            <div className="text-body font-medium text-destructive">
+              {t("duplicateError")}
+            </div>
+          ) : null}
+
+          <div
+            data-zone-editor-footer=""
+            className="flex flex-wrap items-center justify-between gap-2"
+          >
+            {onReset && resetLabel ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onReset}
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {resetLabel}
+              </Button>
+            ) : (
+              <div />
+            )}
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={addZone}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t("addZone")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleSave}
+                disabled={isSaving || duplicateError}
+                size="sm"
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    {t("saving")}
+                  </>
+                ) : (
+                  t("saveChanges")
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
       <ConfirmDialog
         open={showConfirmDialog}
         onOpenChange={setShowConfirmDialog}
-        title={useTranslations("ZoneSettings.unsavedChanges")("title")}
-        description={useTranslations("ZoneSettings.unsavedChanges")(
-          "description",
-        )}
-        confirmText={useTranslations("ZoneSettings.unsavedChanges")("discard")}
-        cancelText={useTranslations("ZoneSettings.unsavedChanges")("keep")}
+        title={unsavedT("title")}
+        description={unsavedT("description")}
+        confirmText={unsavedT("discard")}
+        cancelText={unsavedT("keep")}
         confirmButtonVariant="destructive"
         onConfirm={handleConfirmChange}
         onCancel={() => {
@@ -374,6 +489,7 @@ export function ZoneEditor({
         }}
       />
       <ZoneEditorToolbar
+        leadingSlot={tabsList}
         benchmarks={benchmarks.map((benchmark) => ({
           label:
             benchmark.value === BenchmarkType.LTHR && usesEstimatedLthr
@@ -394,11 +510,11 @@ export function ZoneEditor({
             ? `${label} · ${profileT("estimatedLabel")}`
             : label;
         })()}
-        currentBenchmarkVal={currentBenchmarkVal}
         isCustom={isCustom}
         isMobile={isMobile}
         onBenchmarkChange={handleBenchmarkChange}
         onSportChange={handleSportChange}
+        referenceValueText={referenceValueText}
         selectedBenchmark={selectedBenchmark}
         sportOptions={sportOptions}
         sportPickerOpen={sportPickerOpen}
@@ -409,74 +525,12 @@ export function ZoneEditor({
         userZoneBenchmark={userZoneSetting?.benchmark}
       />
 
-      {zoneSourceLabel ? (
-        <div className="flex items-center gap-2 rounded-surface bg-surface px-3 py-2 text-caption text-muted-foreground">
-          <span>{profileT("historyTable.columns.source")}</span>
-          <Badge variant="outline">{zoneSourceLabel}</Badge>
-        </div>
-      ) : null}
-
-      {isZonesLoading ? (
-        <div className="flex justify-center items-center p-8 min-h-[220px]">
-          <Loader2 className="h-6 w-6 animate-spin" />
-        </div>
+      {tabsList ? (
+        <TabsContent value={zoneType} className="mt-0">
+          {editorBody}
+        </TabsContent>
       ) : (
-        <div className="space-y-2">
-          <ZoneEditorTable
-            duplicateByName={(zoneName) =>
-              zones.filter(
-                (zone) => zone.name.toLowerCase() === zoneName.toLowerCase(),
-              ).length > 1
-            }
-            getAbs={(pct) =>
-              calculateZoneAbsoluteValue({
-                pct,
-                benchmark: selectedBenchmark,
-                benchmarkVal: currentBenchmarkVal,
-                restingHeartRate: localProfile?.restingHeartRate,
-                zoneType,
-                sportType,
-                isCustom,
-              })
-            }
-            isCustom={isCustom}
-            onDragEnd={handleDragEnd}
-            removeZone={removeZone}
-            sensors={sensors}
-            t={t}
-            updateZone={(index, field, value) =>
-              updateZone(index, field as keyof ExtendedZoneSetting, value)
-            }
-            zoneUnit={zoneUnit}
-            zones={zones}
-          />
-
-          <div className="flex justify-between items-center">
-            <div className="text-sm text-destructive font-medium h-5">
-              {duplicateError && t("duplicateError")}
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={addZone}>
-                <Plus className="mr-2 h-4 w-4" /> {t("addZone")}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleSave}
-                disabled={isSaving || duplicateError}
-                size="sm"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {t("saving")}
-                  </>
-                ) : (
-                  t("saveChanges")
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
+        editorBody
       )}
     </div>
   );

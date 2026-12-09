@@ -2200,7 +2200,6 @@
       "selectSport": "选择运动类型",
       "selectBenchmark": "选择基准",
       "referenceValue": "参考值",
-      "current": "(当前应用)",
       "currentUsed": "当前实际应用：{benchmark}",
       "columns": {
         "order": "排序",

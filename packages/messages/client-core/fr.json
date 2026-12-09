@@ -1963,7 +1963,6 @@
       "selectSport": "Sélectionnez le sport",
       "selectBenchmark": "Sélectionnez une référence",
       "referenceValue": "Valeur de référence",
-      "current": "(Actuel)",
       "currentUsed": "Actuellement appliqué : {benchmark}",
       "columns": {
         "order": "Commande",

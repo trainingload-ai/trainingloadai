@@ -1962,7 +1962,6 @@
       "selectSport": "競技を選択",
       "selectBenchmark": "基準値を選択",
       "referenceValue": "基準値",
-      "current": "（現在）",
       "currentUsed": "現在適用中: {benchmark}",
       "columns": {
         "order": "順序",

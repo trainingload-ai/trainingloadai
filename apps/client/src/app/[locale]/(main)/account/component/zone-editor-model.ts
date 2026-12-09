@@ -5,6 +5,7 @@ import type {
   ZoneSetting,
   UserProfile,
 } from "@/api/settings";
+import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
 import { BenchmarkType } from "./zoneSettings";
 import { metricSourceLabelKey } from "./user-profile-metric-model";
 
@@ -104,6 +105,48 @@ export function getZoneEditorSportLabel(args: {
   return args.t("selectSport");
 }
 
+function formatSwimPaceFromSpeed(speedMs: number): string {
+  const totalSec = Math.round(100 / speedMs);
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${min}:${sec.toString().padStart(2, "0")}/100m`;
+}
+
+/**
+ * Formats the benchmark reference value shown in the zone editor toolbar with
+ * proper rounding and unit suffix across power, heart rate, and pace/speed.
+ */
+export function formatZoneBenchmarkReferenceValue(args: {
+  value?: number | null;
+  zoneType: string;
+  sportType: string;
+  systemUnit?: "metric" | "imperial";
+}): string {
+  const { value, zoneType, sportType, systemUnit = "metric" } = args;
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    return "—";
+  }
+
+  switch (zoneType) {
+    case "POWER":
+      return `${formatValue(value, "power", systemUnit)} ${getUnit("power", systemUnit)}`;
+    case "HEART_RATE":
+      return `${formatValue(value, "heartRate", systemUnit)} ${getUnit("heartRate", systemUnit)}`;
+    case "PACE": {
+      if (sportType === SportType.SWIM) {
+        return formatSwimPaceFromSpeed(value);
+      }
+      if (sportType === SportType.CYCLING) {
+        return `${formatValue(value, "speed", systemUnit)} ${getUnit("speed", systemUnit)}`;
+      }
+      const paceUnit = systemUnit === "imperial" ? "/mi" : "/km";
+      return `${formatValue(value, "pace", systemUnit)}${paceUnit}`;
+    }
+    default:
+      return String(Math.round(value));
+  }
+}
+
 export function calculateZoneAbsoluteValue(args: {
   benchmark?: BenchmarkType;
   benchmarkVal: number;
@@ -111,29 +154,29 @@ export function calculateZoneAbsoluteValue(args: {
   pct: number;
   restingHeartRate?: number;
   sportType: string;
+  systemUnit?: "metric" | "imperial";
   zoneType: string;
 }): string | number | null {
   if (args.isCustom) return null;
   if (!args.benchmarkVal) return "-";
 
-  if (args.zoneType === "PACE") {
-    if (args.sportType === SportType.SWIM) {
-      if (args.pct <= 0) return "-";
-      const speed = args.benchmarkVal * (args.pct / 100);
-      if (speed <= 0) return "-";
-      const totalSec = Math.round(100 / speed);
-      const min = Math.floor(totalSec / 60);
-      const sec = totalSec % 60;
-      return `${min}:${sec.toString().padStart(2, "0")}/100m`;
-    }
+  const systemUnit = args.systemUnit ?? "metric";
 
+  if (args.zoneType === "PACE") {
     if (args.pct <= 0) return "-";
     const speed = args.benchmarkVal * (args.pct / 100);
     if (speed <= 0) return "-";
-    const totalSec = Math.round(1000 / speed);
-    const min = Math.floor(totalSec / 60);
-    const sec = totalSec % 60;
-    return `${min}:${sec.toString().padStart(2, "0")}/km`;
+
+    if (args.sportType === SportType.SWIM) {
+      return formatSwimPaceFromSpeed(speed);
+    }
+
+    if (args.sportType === SportType.CYCLING) {
+      return `${formatValue(speed, "speed", systemUnit)} ${getUnit("speed", systemUnit)}`;
+    }
+
+    const paceUnit = systemUnit === "imperial" ? "/mi" : "/km";
+    return `${formatValue(speed, "pace", systemUnit)}${paceUnit}`;
   }
 
   if (
