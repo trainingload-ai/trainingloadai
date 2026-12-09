@@ -163,6 +163,13 @@ const SwimOverview = React.memo(() => {
     activityId || "",
   );
   const hasLengthData = Boolean(swimOverview?.lengths?.length) && !isError;
+  const fallbackLapStrokes = React.useMemo(() => {
+    const strokes = (activity?.laps ?? [])
+      .map((lap) => lap.strokes)
+      .filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value > 0);
+    if (strokes.length === 0) return undefined;
+    return strokes.reduce((sum, value) => sum + value, 0) / strokes.length;
+  }, [activity?.laps]);
 
   return (
     <Card>
@@ -185,7 +192,7 @@ const SwimOverview = React.memo(() => {
             id="totalStrokes"
             metric="totalStrokes"
             swimOverview={swimOverview}
-            fallbackValue={activity?.strokes}
+            fallbackValue={fallbackLapStrokes}
             isLoading={isLoading}
             disabled={!hasLengthData}
           />
