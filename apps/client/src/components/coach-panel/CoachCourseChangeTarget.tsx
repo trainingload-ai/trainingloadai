@@ -16,6 +16,7 @@ import {
 import { useTranslations } from "next-intl";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { Link } from "@/i18n/navigation";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import {
   getActivePlan,
   getPlanWorkoutDetail,
@@ -228,7 +229,7 @@ export function CoachCourseChangeTarget({
         ) : (
           <Link
             {...control}
-            href="/calendar"
+            href={buildCalendarDateHref(date)}
             onClick={(event) => {
               coachWorkspaceBridge.setFocusDate(
                 date,

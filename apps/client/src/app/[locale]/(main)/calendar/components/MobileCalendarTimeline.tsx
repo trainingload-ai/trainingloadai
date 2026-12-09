@@ -2,6 +2,8 @@
 
 import { calendarChangeLabel } from "./calendar-change-label";
 import type { CalendarProposalMark } from "./calendar-move-model";
+import { consumeCalendarDateCenter } from "./use-calendar-week-scroll";
+import { useCoachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
 
 import { groupCalendarDaySessions } from "./calendar-workout-session";
 
@@ -218,6 +220,11 @@ export function MobileCalendarTimeline({
     (index: number) => days[index]?.format("YYYY-MM-DD") ?? index,
     [days],
   );
+  const { highlightedDates } = useCoachWorkspaceBridge();
+  const highlightedDateSet = useMemo(
+    () => new Set(highlightedDates),
+    [highlightedDates],
+  );
   const virtualizer = useVirtualizer({
     count: days.length,
     estimateSize: () => TIMELINE_ROW_HEIGHT,
@@ -253,14 +260,16 @@ export function MobileCalendarTimeline({
 
     const selectedTop = selectedIndex * TIMELINE_ROW_HEIGHT;
     const selectedBottom = selectedTop + TIMELINE_ROW_HEIGHT;
+    const forceCenter = consumeCalendarDateCenter(selectedKey);
     const isVisible =
       selectedTop >= scroller.scrollTop &&
       selectedBottom <= scroller.scrollTop + scroller.clientHeight;
-    if (!isVisible) {
-      scroller.scrollTop = Math.max(
-        0,
-        (selectedIndex - TIMELINE_SELECTED_TOP_ROWS) * TIMELINE_ROW_HEIGHT,
-      );
+    if (forceCenter || !isVisible) {
+      const centeredTop =
+        scroller.clientHeight > TIMELINE_ROW_HEIGHT
+          ? selectedTop - (scroller.clientHeight - TIMELINE_ROW_HEIGHT) / 2
+          : (selectedIndex - TIMELINE_SELECTED_TOP_ROWS) * TIMELINE_ROW_HEIGHT;
+      scroller.scrollTop = Math.max(0, centeredTop);
     }
     displayMonthKeyRef.current = selectedDate.format("YYYY-MM");
     setDisplayMonth(selectedDate);
@@ -382,22 +391,28 @@ export function MobileCalendarTimeline({
             const actualLoad = tssByDate[key] ?? 0;
             const plannedLoad = getPlannedWorkoutLoad(workouts.filter((workout) => proposalMarks?.get(workout.id)?.side !== "before"));
             const isToday = key === todayKey;
+            const isHighlighted = highlightedDateSet.has(key);
 
             return (
               <button
                 key={key}
                 data-date={key}
+                data-calendar-highlighted={isHighlighted || undefined}
                 data-index={virtualRow.index}
                 data-tap-feedback="false"
                 type="button"
                 onClick={() => onSelectDate(date)}
                 aria-current={isToday ? "date" : undefined}
+                aria-pressed={key === selectedKey}
                 style={{
                   height: TIMELINE_ROW_HEIGHT,
                   transform: `translateY(${virtualRow.start}px)`,
                   WebkitTapHighlightColor: "transparent",
                 }}
-                className="absolute start-0 top-0 grid h-[90px] min-h-0 w-full touch-manipulation grid-cols-[86px_minmax(0,1fr)] overflow-hidden text-start focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className={cn(
+                  "absolute start-0 top-0 grid h-[90px] min-h-0 w-full touch-manipulation grid-cols-[86px_minmax(0,1fr)] overflow-hidden text-start focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  isHighlighted && "z-10 ring-2 ring-inset ring-brand animate-pulse",
+                )}
               >
                 <span
                   className={cn(

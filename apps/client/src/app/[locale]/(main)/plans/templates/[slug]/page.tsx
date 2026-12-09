@@ -55,6 +55,7 @@ import {
   PlanTemplateCoachReminder,
 } from "@/components/plan/plan-template-coach-reminder";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { workoutDefinitionStepLines } from "@shared/plan-templates/workout-step-display";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
@@ -205,7 +206,7 @@ export default function PlanTemplateDetailPage() {
     onSuccess: async (value) => {
       if (!value?.plan.id) return;
       await invalidateAfterPlanMutation(queryClient, { planId: value.plan.id });
-      router.push("/calendar");
+      router.push(buildCalendarDateHref(startDate));
     },
   });
 

@@ -4,6 +4,7 @@ import React from "react";
 import dayjs from "dayjs";
 import { CalendarRange } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
@@ -25,6 +26,7 @@ import {
 import { useCalendarViewModel } from "./components/useCalendarViewModel";
 import { calendarScrollFetchRange } from "./components/utils";
 import { useCalendarScrollPosition } from "./components/use-calendar-scroll-position";
+import { requestCalendarDateCenter } from "./components/use-calendar-week-scroll";
 import { useCalendarWorkingDraftQuery } from "./components/use-calendar-working-draft";
 import { calendarWorkingProjection } from "./components/calendar-working-draft-model";
 import { projectCalendarEdits } from "./components/calendar-edit-draft";
@@ -123,6 +125,12 @@ export default function PMCPage() {
   const tHeader = useTranslations("CalendarHeader");
   const tMove = useTranslations("CalendarMove");
   const locale = useLocale();
+  const searchParams = useSearchParams();
+  const rawDateParam = searchParams?.get("date") ?? null;
+  const urlDateParam = isCalendarDate(rawDateParam) ? rawDateParam : null;
+  const initialDateRef = React.useRef<dayjs.Dayjs>(
+    urlDateParam ? dayjs(urlDateParam) : dayjs(),
+  );
   const pcViewport = usePcViewport();
   const viewportReady = pcViewport !== undefined;
   const isPc = pcViewport === true;
@@ -134,7 +142,10 @@ export default function PMCPage() {
     showMonth,
     scroll,
     resetScrollAnchor,
-  } = useCalendarScrollPosition(() => dayjs());
+  } = useCalendarScrollPosition(
+    () => initialDateRef.current.startOf("month"),
+    urlDateParam ? initialDateRef.current : undefined,
+  );
   const displayedMonth = isPc ? scrolledMonth : currentMonth;
   const [displayMode, setDisplayMode] = React.useState<"week" | "month">(
     "month",
@@ -154,12 +165,12 @@ export default function PMCPage() {
   const [mobileSheetPage, setMobileSheetPage] =
     React.useState<MobileCalendarSheetPage>({ kind: "day" });
   const [mobileAgendaWindow, setMobileAgendaWindow] = React.useState(() => {
-    const today = dayjs();
+    const anchor = initialDateRef.current;
     return {
-      start: today
+      start: anchor
         .subtract(MOBILE_AGENDA_EXTENSION_MONTHS, "month")
         .startOf("month"),
-      end: today.add(MOBILE_AGENDA_EXTENSION_MONTHS, "month").endOf("month"),
+      end: anchor.add(MOBILE_AGENDA_EXTENSION_MONTHS, "month").endOf("month"),
     };
   });
   const mobileAgendaRange = React.useMemo(
@@ -197,7 +208,7 @@ export default function PMCPage() {
     requestedCalendarRange,
     displayedMonth,
     isPc,
-    undefined,
+    initialDateRef.current,
     viewportReady,
   );
   const workingDraft = useCalendarWorkingDraftQuery(
@@ -394,9 +405,24 @@ export default function PMCPage() {
     side: "before" | "after";
     date: string;
   } | null>(null);
+  const appliedUrlDateRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!urlDateParam) {
+      appliedUrlDateRef.current = null;
+      return;
+    }
+    if (appliedUrlDateRef.current === urlDateParam) return;
+    appliedUrlDateRef.current = urlDateParam;
+    requestCalendarDateCenter(urlDateParam);
+    jumpToDate(dayjs(urlDateParam));
+    coachWorkspaceBridge.highlightDates([urlDateParam], 1200);
+  }, [urlDateParam, jumpToDate]);
+
   React.useEffect(() => {
     if (!isCalendarDate(focusDate)) return;
+    requestCalendarDateCenter(focusDate);
     jumpToDate(dayjs(focusDate));
+    coachWorkspaceBridge.highlightDates([focusDate], 1200);
     setRevealedWorkout(
       focusWorkout ? { ...focusWorkout, date: focusDate } : null,
     );

@@ -110,13 +110,13 @@ export const coachWorkspaceBridge = {
     }
   },
 
-  highlightDates(dates: string[]) {
+  highlightDates(dates: string[], durationMs = 2400) {
     if (highlightTimer) clearTimeout(highlightTimer);
     setState({ highlightedDates: dates });
     highlightTimer = setTimeout(() => {
       setState({ highlightedDates: [] });
       highlightTimer = null;
-    }, 2400);
+    }, durationMs);
   },
 
   setFocusDate(

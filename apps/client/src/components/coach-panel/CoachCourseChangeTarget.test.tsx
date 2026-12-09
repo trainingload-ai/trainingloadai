@@ -82,7 +82,7 @@ describe("course changes open according to the conversation placement", () => {
     const focus = vi.spyOn(coachWorkspaceBridge, "setFocusDate");
     mount("embedded");
     const link = screen.getByRole("link", { name: "Recovery course" });
-    expect(link).toHaveAttribute("href", "/calendar");
+    expect(link).toHaveAttribute("href", "/calendar?date=2026-12-09");
     fireEvent.click(link);
     expect(focus).toHaveBeenCalledWith("2026-12-09", {
       id: "independent-draft:draft",

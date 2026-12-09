@@ -25,6 +25,28 @@ const EDGE_BAND = 32;
 const EDGE_STEP_MS = 540;
 
 type WeekPosition = { week: string; offset: number };
+
+let pendingCenterDate: string | null = null;
+
+/**
+ * Request that the next Calendar scroll alignment vertically center the week
+ * containing `dateKey` (`YYYY-MM-DD`) in the visible scroll viewport.
+ */
+export function requestCalendarDateCenter(dateKey: string | null) {
+  pendingCenterDate = dateKey;
+}
+
+export function peekCalendarDateCenter(): string | null {
+  return pendingCenterDate;
+}
+
+export function consumeCalendarDateCenter(dateKey?: string): boolean {
+  if (!pendingCenterDate) return false;
+  if (dateKey && pendingCenterDate !== dateKey) return false;
+  pendingCenterDate = null;
+  return true;
+}
+
 function getWeekRows(element: HTMLElement) {
   return Array.from(
     element.querySelectorAll<HTMLElement>("[data-calendar-week]"),
@@ -155,14 +177,34 @@ export function useCalendarWeekScroll(
         return;
       }
       rebasing.current = null;
-      const top = next.offsetTop;
+      const weekStart = next.dataset.calendarWeek;
+      const weekEnd = next.dataset.calendarWeekEnd;
+      const shouldCenter = Boolean(
+        pendingCenterDate &&
+          weekStart &&
+          weekEnd &&
+          pendingCenterDate >= weekStart &&
+          pendingCenterDate <= weekEnd,
+      );
+      if (shouldCenter) {
+        pendingCenterDate = null;
+      }
+      const maxScrollTop = Math.max(
+        0,
+        element.scrollHeight - element.clientHeight,
+      );
+      const rawTop = shouldCenter
+        ? next.offsetTop -
+          Math.max(0, (element.clientHeight - next.offsetHeight) / 2)
+        : next.offsetTop;
+      const top = Math.max(0, Math.min(maxScrollTop, rawTop));
       const behavior = scrollBehavior(
         Boolean(start) && Math.abs(top - element.scrollTop) > 1,
       );
       programmaticTop.current = behavior === "smooth" ? top : null;
       element.scrollTo({ top, behavior });
       if (behavior === "instant") {
-        position.current = { week: anchor, offset: 0 };
+        position.current = { week: anchor, offset: top - next.offsetTop };
         publishMonth(element);
       }
     };
