@@ -2457,9 +2457,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "速度",
+    "speed": "平均配速",
     "strokes": "划水次数",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "暂无可展示的逐趟数据，可以查看上方的活动汇总。"
   },
   "ActivityNotFound": {
     "title": "活动未找到",
@@ -4038,6 +4039,36 @@
       "success": "训练已创建",
       "failed": "创建训练失败",
       "missingActivePlan": "当前没有进行中的计划，无法创建计划内训练"
+    },
+    "cardDensity": {
+      "expanded": {
+        "label": "展开",
+        "description": "标题、描述、图表和训练指标"
+      },
+      "medium": {
+        "label": "中",
+        "description": "标题、图表和训练指标，不含描述"
+      },
+      "compact": {
+        "label": "紧凑",
+        "description": "仅标题和训练指标"
+      }
+    },
+    "workoutDetails": "查看详情",
+    "writeComment": "写评论",
+    "sendComment": "发送评论",
+    "interactions": {
+      "markersCleared": "已清除 {count} 天标记",
+      "markersUpdated": "已标记 {count} 天日程状态",
+      "coachRangePrompt": "请结合我当前体能和日历标记，帮我规划或调整 {range} 的训练课表。",
+      "activityFallback": "这次训练",
+      "coachActivityPrompt": "请帮我复盘分析这次活动「{name}」，给出恢复和后续训练建议。",
+      "activityDeleted": "活动已删除",
+      "activityDeleteFailed": "删除活动失败",
+      "noWeekActivity": "本周暂无记录",
+      "selectedDays": "已选 {count} 天（{from} – {to}）",
+      "askCoach": "问 AI 调整",
+      "cancelSelection": "取消选择"
     }
   },
   "NewUserDialog": {
@@ -4145,75 +4176,44 @@
     "relatedDescription": "AI 数据授权与跨对话记忆相互独立管理；记忆功能需要先获得此授权。",
     "memoryAction": "管理跨对话记忆",
     "memoryDescription": "查看、纠正或删除 AI 教练跨对话使用的事实。",
-    "error": "无法保存你的选择，请检查网络后重试。"
+    "error": "无法保存你的选择，请检查网络后重试。",
+    "acceptShort": "同意"
   },
   "AthleteMemory": {
     "title": "运动员记忆",
-    "description": "管理 AI 教练可跨对话使用的事实。设置变更只对新消息生效，不会回溯处理旧对话。",
-    "back": "返回账户",
+    "description": "教练会在每轮对话开始时读取这份文档。你可以查看并直接编辑。",
     "toggleTitle": "跨对话记忆",
-    "toggleDescription": "开启后，AI 教练可以保存近期睡眠、疼痛、时间安排、目标和偏好等有用事实及其发生时间；之后只会使用相关且未过期的事实。",
-    "unavailable": "服务端功能尚未开放，暂时不能启用记忆。",
     "consentRequired": "请先在“隐私与 AI”中开启 AI 数据共享，再启用记忆。",
+    "unavailable": "服务端功能尚未开放，暂时不能启用记忆。",
     "updatedAt": "最近变更：{date}",
-    "savedTitle": "已保存的记忆",
-    "savedDescription": "你可以核对具体事实和发生时间；修改后的内容会标记为用户确认。",
-    "export": "导出 JSON",
+    "edit": "修改记忆",
+    "save": "保存修改",
+    "cancel": "取消",
     "loading": "加载中…",
+    "retry": "重试",
     "loadErrorTitle": "暂时无法读取记忆",
     "loadErrorDescription": "请检查网络后重试。现有记忆不会因此被修改。",
-    "retry": "重试",
-    "unknownTime": "时间未知",
-    "emptyTitle": "还没有保存的记忆",
-    "emptyDescription": "启用后，新对话可能产生记忆；启用前的历史对话不会被自动处理。",
-    "loadMore": "加载更多",
-    "edit": "修改记忆",
-    "delete": "删除记忆",
-    "deleteDescription": "确定删除这条记忆吗？此操作无法撤销，并可能触发一次新的状态评估。",
+    "saveError": "无法保存记忆变更。",
     "updated": "记忆已更新",
-    "deleted": "记忆已删除",
     "preferenceEnabled": "跨对话记忆已开启",
     "preferenceDisabled": "跨对话记忆已关闭",
     "memoriesCleared": "已清除全部跨对话记忆",
-    "saveError": "无法保存记忆变更。",
-    "exportError": "无法导出记忆。",
-    "clearTitle": "删除全部记忆",
-    "clearDescriptionEnabled": "永久删除全部事实及其证据，并停止后续记忆读写。不会删除 AI 教练对话。",
-    "clearDescriptionDisabled": "永久删除全部事实及其证据。不会删除 AI 教练对话。",
     "clearAction": "删除全部记忆",
     "clearConfirmTitle": "清空全部记忆？",
-    "clearConfirmDescription": "此操作无法撤销。再次启用前，AI 教练不会读取或写入记忆。",
-    "disableTitle": "是否同时清除已保存的记忆？",
-    "disableDescription": "跨对话记忆已关闭，现有 {count} 条记忆仍被保留。清除后无法恢复，但不会删除 AI 教练对话。",
-    "disableKeep": "保留已有记忆",
-    "disableClear": "清除全部记忆",
-    "cancel": "取消",
-    "save": "保存修改",
-    "editTitle": "修正记忆",
-    "editDescription": "请保持事实准确、简洁；修改会被记录为用户确认。",
-    "claimLabel": "记忆内容",
-    "categoryLabel": "记忆分类",
-    "categories": {
-      "sleep_quality": "睡眠质量",
-      "sleep_duration": "睡眠时长",
-      "fatigue": "疲劳",
-      "recovery": "恢复",
-      "pain": "疼痛",
-      "illness": "疾病",
-      "stress": "压力",
-      "mood": "情绪",
-      "schedule_constraint": "时间安排",
-      "travel": "出行",
-      "equipment_constraint": "装备限制",
-      "training_preference": "训练偏好",
-      "communication_preference": "沟通偏好",
-      "goal": "目标",
-      "race_goal": "比赛目标",
-      "nutrition": "营养",
-      "hydration": "补水",
-      "subjective_effort": "主观用力感",
-      "general_context": "其他情况"
-    }
+    "exportError": "无法导出记忆。",
+    "documentDescription": "教练会在每轮对话开始时读取这份文档。你可以查看并直接编辑。",
+    "documentLabel": "记忆正文",
+    "documentHelp": "支持 Markdown，最多 {count} 字符。保存空白文档可清空正文。",
+    "documentConflict": "文档已更新，你的编辑已保留。请对照最新内容后再保存。",
+    "latestDocument": "最新文档",
+    "reviewedLatest": "基于此版本继续编辑",
+    "saving": "正在保存…",
+    "clearDescription": "清空文档并关闭跨对话记忆。",
+    "export": "下载 Markdown",
+    "toggleDescription": "持续维护你的训练背景、长期偏好、当前目标和近期情况。",
+    "emptyDescription": "还没有保存记忆。你可以直接补充，也可以让教练从后续对话中整理。",
+    "clearConfirmDescription": "这会清空 athlete.md 并关闭记忆，操作无法撤销。",
+    "back": "返回"
   },
   "OnboardingPage": {
     "hero": {
@@ -4328,7 +4328,8 @@
       },
       "platforms": {
         "title": "连接平台",
-        "description": "连接你常用的训练平台，后续活动可以自动同步。"
+        "description": "连接你常用的训练平台，后续活动可以自动同步。",
+        "empty": "当前暂无可连接的平台，可以稍后在设置中配置。"
       },
       "upload": {
         "title": "上传活动文件",
@@ -4410,6 +4411,13 @@
       "birthMonth": "请输入有效的出生年月。",
       "height": "请输入有效的身高。",
       "save": "保存失败，请稍后再试"
+    },
+    "picker": {
+      "confirm": "确定",
+      "clear": "清空",
+      "notSet": "未填写",
+      "year": "年",
+      "month": "月"
     }
   },
   "WelcomeDialog": {
@@ -6921,7 +6929,11 @@
       "relativeIntensity": "相对强度",
       "estimatedIf": "估算强度（IF）",
       "schematic": "训练结构示意",
-      "time": "时间"
+      "time": "时间",
+      "duration": "时长",
+      "cadence": "踏频",
+      "target": "目标",
+      "targetNotSet": "未设置数值目标"
     },
     "empty": "暂无可视化数据"
   },
@@ -7866,7 +7878,18 @@
       "waitingForCoach": "已保存，等待教练评估",
       "evaluating": "已保存，教练评估中",
       "evaluated": "已保存，教练评估完成",
-      "reviewIncomplete": "已保存，评估未完成"
+      "reviewIncomplete": "已保存，评估未完成",
+      "pendingSummary": "您有 {count} 项变更，请确认",
+      "confirmChanges": "确认变更",
+      "conflictTitle": "目标日期已有日程，仍要调课？",
+      "conflictDescription": "以下日期已标记为休息、疾病、受伤、假期或赛事。请确认是否仍要在这些日期安排训练；原有标记会保留。",
+      "confirmDespiteConflicts": "接受冲突并确认",
+      "partiallyApplied": "已应用 {count} 项变更，其余变更未应用，请重新查看。",
+      "partiallyCancelled": "已取消 {count} 项变更，其余待确认内容仍保留。",
+      "needsReassessment": "课表已更新，请重新评估此项变更。",
+      "reassess": "重新评估",
+      "reassessPrompt": "请根据最新课表重新评估这项课程变更，保留原请求的完整范围，读取相关日期的日历标记和赛事。生成新的变更草稿供我确认，先不要应用。",
+      "pendingAdd": "待新增"
     }
   },
   "RollingPlan": {
@@ -8033,5 +8056,98 @@
     "chooseCourse": "选择课程",
     "skipCourse": "不关联课程",
     "noCourses": "当天没有可关联的力量课程。"
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "赛事",
+      "SICK": "疾病",
+      "INJURED": "受伤",
+      "REST": "休息日",
+      "VACATION": "假期",
+      "NOTE": "备注"
+    },
+    "dialog": {
+      "create": "添加{type}",
+      "edit": "编辑{type}",
+      "view": "{type}",
+      "description": "管理日历中的赛事与日程安排。"
+    },
+    "fields": {
+      "type": "类型",
+      "title": "标题",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "description": "描述（可选）"
+    },
+    "validation": {
+      "rangeTooLong": "日程标记最多支持 60 天。"
+    },
+    "feedback": {
+      "saved": "已保存日程",
+      "removed": "已删除日程"
+    },
+    "actions": {
+      "delete": "删除",
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "importance": {
+      "CRITICAL": "极其重要",
+      "HIGH": "重要",
+      "MEDIUM": "一般",
+      "LOW": "较低"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "训练完成情况",
+    "weeklySessions": "本周完成课次",
+    "completedScheduled": "已完成 / 已安排",
+    "weeklyDaily": "本周每日课次",
+    "date": "日期",
+    "completed": "已完成",
+    "scheduled": "已安排",
+    "throughToday": "截至今日完成率",
+    "completionProgress": "截至今日已安排课次的完成比例",
+    "dueSummary": "本周截至今日 {completed} / {total} 节 · 未来课次不计入",
+    "noDue": "本周截至今日暂无安排",
+    "recent": "近 4 周完成记录",
+    "sessionsUnit": "节",
+    "trainingDays": "{count} 个训练日",
+    "recentDaily": "近 28 天每日完成课次",
+    "rangeByDate": "{from} – {to} · 按课表日期统计",
+    "weekNavigation": "查看训练周",
+    "weekLabel": "训练周",
+    "weekNumber": "第 {week} 周",
+    "intensityLegend": "浅 → 深：完成课次由少到多",
+    "earlier": "加载更早的训练周"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "概览",
+    "workout": "课表",
+    "activity": "活动",
+    "comments": "评论",
+    "comparison": "训练对照",
+    "actual": "实际",
+    "planned": "计划",
+    "duration": "时长",
+    "distance": "距离",
+    "load": "负荷",
+    "recorded": "已记录活动",
+    "doneWithoutRecord": "训练已完成，待补充活动记录",
+    "noActivity": "尚无活动记录",
+    "strengthSummary": "已记录 {exercises} 个动作，完成 {sets} 组",
+    "noStrengthDetails": "活动已关联，尚无动作和组数明细。",
+    "loading": "正在读取活动…",
+    "loadFailed": "无法读取活动，请重试。",
+    "retry": "重试",
+    "linkedActivity": "关联活动",
+    "activityFallback": "活动",
+    "manual": "手动记录",
+    "manageLink": "管理关联",
+    "strengthEmptyHint": "可以补录实际完成的动作和组数，或关联已有的力量活动。",
+    "emptyHint": "关联已有活动后，可以在这里查看实际训练数据。",
+    "logStrength": "补录力量活动",
+    "linkExisting": "关联已有活动",
+    "processing": "活动已保存，正在处理训练数据…"
   }
 }

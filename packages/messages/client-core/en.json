@@ -2500,9 +2500,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "speed",
+    "speed": "Average pace",
     "strokes": "swim strokes",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "No swim length data is available. The activity summary is shown above."
   },
   "ActivityNotFound": {
     "title": "Activity Not Found",
@@ -4057,6 +4058,36 @@
       "success": "Workout created",
       "failed": "Could not create workout",
       "missingActivePlan": "No active plan available for in-plan workouts"
+    },
+    "cardDensity": {
+      "expanded": {
+        "label": "Expanded",
+        "description": "Title, description, chart and training metrics"
+      },
+      "medium": {
+        "label": "Medium",
+        "description": "Title, chart and training metrics; no description"
+      },
+      "compact": {
+        "label": "Compact",
+        "description": "Title and training metrics only"
+      }
+    },
+    "workoutDetails": "View details",
+    "writeComment": "Write a comment",
+    "sendComment": "Send comment",
+    "interactions": {
+      "markersCleared": "Cleared {count} day markers",
+      "markersUpdated": "Updated {count} day markers",
+      "coachRangePrompt": "Please plan or adjust my training schedule for {range} based on my current fitness and calendar markers.",
+      "activityFallback": "this activity",
+      "coachActivityPrompt": "Please analyze my activity \"{name}\" and suggest recovery and next training steps.",
+      "activityDeleted": "Activity deleted",
+      "activityDeleteFailed": "Failed to delete activity",
+      "noWeekActivity": "No activity this week",
+      "selectedDays": "{count} days selected ({from} – {to})",
+      "askCoach": "Ask AI",
+      "cancelSelection": "Cancel selection"
     }
   },
   "NewUserDialog": {
@@ -4164,75 +4195,44 @@
     "relatedDescription": "AI data permission and cross-conversation memory are managed separately. Memory requires this permission.",
     "memoryAction": "Manage cross-conversation memory",
     "memoryDescription": "Review, correct, or delete facts AI Coach may use across conversations.",
-    "error": "We couldn't save your choice. Check your connection and try again."
+    "error": "We couldn't save your choice. Check your connection and try again.",
+    "acceptShort": "Agree"
   },
   "AthleteMemory": {
     "title": "Athlete memory",
-    "description": "Control the facts AI Coach may carry across conversations. Changes apply to new messages and do not process earlier conversations retroactively.",
-    "back": "Back to account",
+    "description": "Your coach reads this document at the start of every conversation turn. You can review and edit it.",
     "toggleTitle": "Cross-conversation memory",
-    "toggleDescription": "When enabled, AI Coach may save useful facts such as recent sleep, pain, schedule constraints, goals, and preferences, including when they happened. Only relevant, unexpired facts are used later.",
-    "unavailable": "Memory is not available while the server feature is disabled.",
     "consentRequired": "Enable AI data sharing in Privacy & AI before turning on memory.",
+    "unavailable": "Memory is not available while the server feature is disabled.",
     "updatedAt": "Last changed: {date}",
-    "savedTitle": "Saved memories",
-    "savedDescription": "Review the exact claim and event time. Corrections become user-confirmed facts.",
-    "export": "Export JSON",
+    "edit": "Edit memory",
+    "save": "Save correction",
+    "cancel": "Cancel",
     "loading": "Loading…",
+    "retry": "Try again",
     "loadErrorTitle": "Memory is temporarily unavailable",
     "loadErrorDescription": "Check your connection and try again. Existing memories have not been changed.",
-    "retry": "Try again",
-    "unknownTime": "Time unknown",
-    "emptyTitle": "No saved memories",
-    "emptyDescription": "New conversations may add memories after the feature is enabled. Earlier conversations are not processed retroactively.",
-    "loadMore": "Load more",
-    "edit": "Edit memory",
-    "delete": "Delete memory",
-    "deleteDescription": "Delete this saved memory? This cannot be undone and may trigger a new state assessment.",
+    "saveError": "We couldn't save the memory change.",
     "updated": "Memory updated",
-    "deleted": "Memory deleted",
     "preferenceEnabled": "Cross-conversation memory is on",
     "preferenceDisabled": "Cross-conversation memory is off",
     "memoriesCleared": "All cross-conversation memories were deleted",
-    "saveError": "We couldn't save the memory change.",
-    "exportError": "We couldn't export your memories.",
-    "clearTitle": "Delete all memories",
-    "clearDescriptionEnabled": "Permanently delete all facts and evidence and stop future memory reads and writes. AI Coach conversations are not deleted.",
-    "clearDescriptionDisabled": "Permanently delete all facts and evidence. AI Coach conversations are not deleted.",
     "clearAction": "Delete all memories",
     "clearConfirmTitle": "Clear every saved memory?",
-    "clearConfirmDescription": "This cannot be undone. AI Coach will stop reading and writing memory until you enable it again.",
-    "disableTitle": "Delete the saved memories too?",
-    "disableDescription": "Cross-conversation memory is now off. Your {count} saved memories are still kept. Deleting them cannot be undone, but it will not delete AI Coach conversations.",
-    "disableKeep": "Keep saved memories",
-    "disableClear": "Delete all memories",
-    "cancel": "Cancel",
-    "save": "Save correction",
-    "editTitle": "Correct memory",
-    "editDescription": "Keep the claim factual and concise. The correction is recorded as user-confirmed.",
-    "claimLabel": "Memory claim",
-    "categoryLabel": "Memory category",
-    "categories": {
-      "sleep_quality": "Sleep quality",
-      "sleep_duration": "Sleep duration",
-      "fatigue": "Fatigue",
-      "recovery": "Recovery",
-      "pain": "Pain",
-      "illness": "Illness",
-      "stress": "Stress",
-      "mood": "Mood",
-      "schedule_constraint": "Schedule constraint",
-      "travel": "Travel",
-      "equipment_constraint": "Equipment constraint",
-      "training_preference": "Training preference",
-      "communication_preference": "Communication preference",
-      "goal": "Goal",
-      "race_goal": "Race goal",
-      "nutrition": "Nutrition",
-      "hydration": "Hydration",
-      "subjective_effort": "Subjective effort",
-      "general_context": "General context"
-    }
+    "exportError": "We couldn't export your memories.",
+    "documentDescription": "Your coach reads this document at the start of every conversation turn. You can review and edit it.",
+    "documentLabel": "Memory document",
+    "documentHelp": "Use Markdown, up to {count} characters. Save an empty document to remove its contents.",
+    "documentConflict": "The document changed. Your edits are preserved. Review the latest content before saving.",
+    "latestDocument": "Latest document",
+    "reviewedLatest": "Continue editing with this version",
+    "saving": "Saving…",
+    "clearDescription": "Clear the document and turn off cross-conversation memory.",
+    "export": "Download Markdown",
+    "toggleDescription": "Maintain one current document with your background, preferences, goals and recent context.",
+    "emptyDescription": "No memory has been saved. You can add information here or let your coach update it from future conversations.",
+    "clearConfirmDescription": "This clears athlete.md and turns off memory. This action cannot be undone.",
+    "back": "Back"
   },
   "OnboardingPage": {
     "hero": {
@@ -4347,7 +4347,8 @@
       },
       "platforms": {
         "title": "Connect a platform",
-        "description": "Connect the training platform you use most. New activities can sync automatically."
+        "description": "Connect the training platform you use most. New activities can sync automatically.",
+        "empty": "No platforms are available yet. You can connect one later in settings."
       },
       "upload": {
         "title": "Upload activity files",
@@ -4429,6 +4430,13 @@
       "birthMonth": "Enter a valid birth month.",
       "height": "Enter a valid height.",
       "save": "Could not save. Please try again."
+    },
+    "picker": {
+      "confirm": "Confirm",
+      "clear": "Clear",
+      "notSet": "Not set",
+      "year": "Year",
+      "month": "Month"
     }
   },
   "WelcomeDialog": {
@@ -6940,7 +6948,11 @@
       "relativeIntensity": "Relative intensity",
       "estimatedIf": "Estimated intensity (IF)",
       "schematic": "Workout structure (schematic)",
-      "time": "Time"
+      "time": "Time",
+      "duration": "Duration",
+      "cadence": "Cadence",
+      "target": "Target",
+      "targetNotSet": "No numeric target set"
     },
     "empty": "No visualization data"
   },
@@ -7867,7 +7879,18 @@
       "waitingForCoach": "Saved · Waiting for coach assessment",
       "evaluating": "Saved · Coach is assessing",
       "evaluated": "Saved · Coach assessment completed",
-      "reviewIncomplete": "Saved · Assessment incomplete"
+      "reviewIncomplete": "Saved · Assessment incomplete",
+      "pendingSummary": "{count} changes to confirm",
+      "confirmChanges": "Confirm changes",
+      "conflictTitle": "Confirm date conflicts",
+      "conflictDescription": "These dates have rest, illness, injury, vacation or competition records. Confirm whether to schedule training anyway. Existing records will be retained.",
+      "confirmDespiteConflicts": "Accept conflicts and confirm",
+      "partiallyApplied": "{count} changes applied. The remaining changes were not applied; please review them.",
+      "partiallyCancelled": "{count} changes cancelled. The remaining pending changes were retained.",
+      "needsReassessment": "The schedule has changed. Reassess this change before confirming.",
+      "reassess": "Reassess",
+      "reassessPrompt": "Reassess this course change against the latest schedule. Preserve the full scope of the original request and read the relevant calendar markers and competitions. Prepare a new draft for my confirmation without applying it.",
+      "pendingAdd": "To add"
     }
   },
   "RollingPlan": {
@@ -8034,5 +8057,98 @@
     "chooseCourse": "Choose a course",
     "skipCourse": "Log without a course",
     "noCourses": "No strength courses are available to link on this date."
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "Race",
+      "SICK": "Sick",
+      "INJURED": "Injured",
+      "REST": "Rest day",
+      "VACATION": "Vacation",
+      "NOTE": "Note"
+    },
+    "dialog": {
+      "create": "Add {type}",
+      "edit": "Edit {type}",
+      "view": "{type}",
+      "description": "Manage races and calendar schedule items."
+    },
+    "fields": {
+      "type": "Type",
+      "title": "Title",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "description": "Description (optional)"
+    },
+    "validation": {
+      "rangeTooLong": "Schedule markers can span up to 60 days."
+    },
+    "feedback": {
+      "saved": "Schedule saved",
+      "removed": "Schedule removed"
+    },
+    "actions": {
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "importance": {
+      "CRITICAL": "Critical",
+      "HIGH": "Important",
+      "MEDIUM": "Moderate",
+      "LOW": "Low priority"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "Training completion",
+    "weeklySessions": "This week's sessions",
+    "completedScheduled": "Done / scheduled",
+    "weeklyDaily": "Daily sessions this week",
+    "date": "Date",
+    "completed": "Completed",
+    "scheduled": "Scheduled",
+    "throughToday": "Completion through today",
+    "completionProgress": "Completion of sessions scheduled through today",
+    "dueSummary": "{completed} / {total} due this week · future sessions excluded",
+    "noDue": "No sessions due this week",
+    "recent": "Last 4 weeks",
+    "sessionsUnit": "sessions",
+    "trainingDays": "{count} training days",
+    "recentDaily": "Daily completions over the last 28 days",
+    "rangeByDate": "{from} – {to} · By scheduled date",
+    "weekNavigation": "Training weeks",
+    "weekLabel": "Week",
+    "weekNumber": "Week {week}",
+    "intensityLegend": "Light → dark: fewer to more completions",
+    "earlier": "Load earlier weeks"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "Overview",
+    "workout": "Workout",
+    "activity": "Activity",
+    "comments": "Comments",
+    "comparison": "Training comparison",
+    "actual": "Actual",
+    "planned": "Planned",
+    "duration": "Duration",
+    "distance": "Distance",
+    "load": "Load",
+    "recorded": "Activity recorded",
+    "doneWithoutRecord": "Workout completed; activity record pending",
+    "noActivity": "No activity recorded yet",
+    "strengthSummary": "{exercises} exercises recorded · {sets} sets completed",
+    "noStrengthDetails": "Activity linked; exercise and set details are unavailable.",
+    "loading": "Loading activity…",
+    "loadFailed": "Unable to load the activity. Please retry.",
+    "retry": "Retry",
+    "linkedActivity": "Linked activity",
+    "activityFallback": "Activity",
+    "manual": "Manual record",
+    "manageLink": "Manage link",
+    "strengthEmptyHint": "Log the exercises and sets you completed, or link an existing strength activity.",
+    "emptyHint": "Link an existing activity to see actual training data here.",
+    "logStrength": "Log strength activity",
+    "linkExisting": "Link existing activity",
+    "processing": "Activity saved. Preparing training data…"
   }
 }

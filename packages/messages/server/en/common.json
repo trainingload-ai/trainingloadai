@@ -40,7 +40,12 @@
     "planScheduleConflictFallback": "Scheduled {completedWeeks} weeks. Week {week} still has a workout planning conflict, so the full draft is not ready. Your progress is retained; retry to continue. There is no question awaiting your confirmation.",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
-    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing.",
+    "calendarEditInProgressFallback": "{count} draft changes are retained. Assessment is not complete and the published schedule is unchanged. These changes can be continued.",
+    "calendarEditUndoFallback": "The selected pending changes were undone. {count} draft changes remain. The published schedule is unchanged.",
+    "pendingCourseAdditionUndoneFallback": "This pending training addition has been cancelled. The published schedule and other pending changes are unchanged.",
+    "calendarConfirmationApplied": "Your confirmed course changes have been applied. The calendar is updated.",
+    "calendarConfirmationNotApplied": "This confirmation did not apply new course changes. The calendar was not changed by this attempt. Review the latest pending changes before continuing."
   },
   "planReplacementRules": {
     "restDays": "Rest days",

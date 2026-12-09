@@ -129,7 +129,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2013
+          "line": 2014
         }
       ]
     },
@@ -998,7 +998,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 891
+          "line": 892
         }
       ]
     },
@@ -1040,11 +1040,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1238
+          "line": 1241
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1400
+          "line": 1403
         }
       ]
     },
@@ -1099,15 +1099,15 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2566
+          "line": 2567
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2627
+          "line": 2628
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2714
+          "line": 2715
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
@@ -1212,7 +1212,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-branching.service.ts",
-          "line": 2159
+          "line": 2234
         }
       ]
     },
@@ -1271,7 +1271,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 368
+          "line": 371
         }
       ]
     },
@@ -1288,7 +1288,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 394
+          "line": 397
         }
       ]
     },
@@ -1718,7 +1718,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 381
+          "line": 384
         }
       ]
     },
@@ -1735,7 +1735,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 406
+          "line": 409
         }
       ]
     },
@@ -2070,10 +2070,6 @@
         "apps"
       ],
       "references": [
-        {
-          "file": "apps/server/src/review/coach-daily-review-runtime.service.ts",
-          "line": 539
-        },
         {
           "file": "apps/server/src/review/coach-period-review-runtime.service.ts",
           "line": 567
@@ -2512,7 +2508,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 374
+          "line": 377
         }
       ]
     },
@@ -2529,7 +2525,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 399
+          "line": 402
         }
       ]
     },
@@ -2588,7 +2584,7 @@
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 86
+          "line": 85
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
@@ -2808,7 +2804,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1364
+          "line": 1366
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
@@ -3378,7 +3374,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 127
+          "line": 118
         }
       ]
     },
@@ -3395,7 +3391,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 38
+          "line": 30
         }
       ]
     },
@@ -3412,7 +3408,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 406
+          "line": 339
         }
       ]
     },
@@ -3429,7 +3425,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 96
+          "line": 87
         }
       ]
     },
@@ -3446,7 +3442,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/memory-judge.service.ts",
-          "line": 136
+          "line": 46
         }
       ]
     },
@@ -3597,7 +3593,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 170
+          "line": 186
         },
         {
           "file": "apps/client/src/lib/tiptap-utils.ts",
@@ -4345,7 +4341,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/onboarding/OnboardingPageClient.tsx",
-          "line": 1156
+          "line": 1255
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
@@ -4859,7 +4855,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 386
+          "line": 389
         }
       ]
     },
@@ -4876,7 +4872,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 412
+          "line": 415
         }
       ]
     },
@@ -5208,41 +5204,7 @@
       ]
     },
     {
-      "name": "REVIEW_CRON_DAILY_CRON",
-      "capability": "ai",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/review/review-cron.service.ts",
-          "line": 59
-        }
-      ]
-    },
-    {
       "name": "REVIEW_CRON_DEBUG",
-      "capability": "ai",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/review/review-cron.service.ts",
-          "line": 95
-        }
-      ]
-    },
-    {
-      "name": "REVIEW_CRON_ENABLED",
       "capability": "ai",
       "mode": "optional",
       "sensitive": false,
@@ -5259,6 +5221,23 @@
       ]
     },
     {
+      "name": "REVIEW_CRON_ENABLED",
+      "capability": "ai",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/review/review-cron.service.ts",
+          "line": 85
+        }
+      ]
+    },
+    {
       "name": "REVIEW_CRON_MONTHLY_CRON",
       "capability": "ai",
       "mode": "optional",
@@ -5271,7 +5250,7 @@
       "references": [
         {
           "file": "apps/server/src/review/review-cron.service.ts",
-          "line": 69
+          "line": 64
         }
       ]
     },
@@ -5288,7 +5267,7 @@
       "references": [
         {
           "file": "apps/server/src/review/review-cron.service.ts",
-          "line": 64
+          "line": 59
         }
       ]
     },
@@ -6095,15 +6074,15 @@
       "references": [
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 82
+          "line": 81
+        },
+        {
+          "file": "apps/server/src/app.module.ts",
+          "line": 91
         },
         {
           "file": "apps/server/src/app.module.ts",
           "line": 92
-        },
-        {
-          "file": "apps/server/src/app.module.ts",
-          "line": 93
         }
       ]
     },

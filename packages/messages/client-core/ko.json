@@ -2219,9 +2219,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "속도",
+    "speed": "평균 페이스",
     "strokes": "수영 영법",
-    "swolf": "스울프"
+    "swolf": "스울프",
+    "noLengthData": "수영 구간 데이터가 없습니다. 위의 활동 요약을 확인하세요."
   },
   "ActivityNotFound": {
     "title": "활동을 찾을 수 없음",
@@ -3689,7 +3690,37 @@
       "strength": "근력",
       "other": "다른"
     },
-    "sportTrainingName": "{sport} 훈련"
+    "sportTrainingName": "{sport} 훈련",
+    "cardDensity": {
+      "expanded": {
+        "label": "펼침",
+        "description": "제목, 설명, 차트 및 훈련 지표"
+      },
+      "medium": {
+        "label": "중간",
+        "description": "제목, 차트 및 훈련 지표, 설명 제외"
+      },
+      "compact": {
+        "label": "간결",
+        "description": "제목과 훈련 지표만 표시"
+      }
+    },
+    "workoutDetails": "상세 보기",
+    "writeComment": "댓글 작성",
+    "sendComment": "댓글 보내기",
+    "interactions": {
+      "markersCleared": "{count}일의 표시를 지웠습니다",
+      "markersUpdated": "{count}일의 표시를 업데이트했습니다",
+      "coachRangePrompt": "현재 체력과 캘린더 표시를 바탕으로 {range}의 훈련을 계획하거나 조정해 주세요.",
+      "activityFallback": "이 활동",
+      "coachActivityPrompt": "활동 「{name}」을 분석하고 회복과 다음 훈련을 제안해 주세요.",
+      "activityDeleted": "활동을 삭제했습니다",
+      "activityDeleteFailed": "활동을 삭제하지 못했습니다",
+      "noWeekActivity": "이번 주 기록 없음",
+      "selectedDays": "{count}일 선택 ({from} – {to})",
+      "askCoach": "AI에 요청",
+      "cancelSelection": "선택 취소"
+    }
   },
   "NewUserDialog": {
     "title": "시작하기 설정",
@@ -3789,7 +3820,8 @@
     "disabled": "꺼짐 — AI 제공업체에 새 데이터가 전송되지 않습니다",
     "privacyPolicy": "개인정보 처리방침 읽기",
     "reviewAction": "공유 내용 검토",
-    "error": "선택을 저장하지 못했습니다. 연결을 확인하고 다시 시도하세요."
+    "error": "선택을 저장하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+    "acceptShort": "동의"
   },
   "OnboardingPage": {
     "hero": {
@@ -3904,7 +3936,8 @@
       },
       "platforms": {
         "title": "플랫폼 연결",
-        "description": "가장 많이 사용하는 교육 플랫폼을 연결하세요. 새로운 활동은 자동으로 동기화될 수 있습니다."
+        "description": "가장 많이 사용하는 교육 플랫폼을 연결하세요. 새로운 활동은 자동으로 동기화될 수 있습니다.",
+        "empty": "현재 연결할 수 있는 플랫폼이 없습니다. 나중에 설정에서 연결할 수 있습니다."
       },
       "upload": {
         "title": "활동 파일 업로드",
@@ -3985,6 +4018,13 @@
       "birthMonth": "올바른 출생 연월을 입력하세요.",
       "height": "올바른 신장을 입력하세요.",
       "save": "저장할 수 없습니다. 다시 시도해 주세요."
+    },
+    "picker": {
+      "confirm": "확인",
+      "clear": "지우기",
+      "notSet": "미설정",
+      "year": "년",
+      "month": "월"
     }
   },
   "WelcomeDialog": {
@@ -6442,7 +6482,11 @@
       "relativeIntensity": "상대 강도",
       "estimatedIf": "예상 강도 (IF)",
       "schematic": "운동 구조 (개략도)",
-      "time": "시간"
+      "time": "시간",
+      "duration": "시간",
+      "cadence": "케이던스",
+      "target": "목표",
+      "targetNotSet": "수치 목표가 없습니다"
     },
     "empty": "시각화 데이터 없음"
   },
@@ -7209,7 +7253,18 @@
       "waitingForCoach": "Saved · Waiting for coach assessment",
       "evaluating": "Saved · Coach is assessing",
       "evaluated": "Saved · Coach assessment completed",
-      "reviewIncomplete": "Saved · Assessment incomplete"
+      "reviewIncomplete": "Saved · Assessment incomplete",
+      "pendingSummary": "{count}개 변경 사항을 확인하세요",
+      "confirmChanges": "변경 확인",
+      "conflictTitle": "날짜 충돌 확인",
+      "conflictDescription": "해당 날짜에 휴식, 질병, 부상, 휴가 또는 대회 기록이 있습니다. 그래도 훈련을 예약하시겠습니까? 기존 기록은 유지됩니다.",
+      "confirmDespiteConflicts": "충돌 수락 및 확인",
+      "partiallyApplied": "{count}개 변경을 적용했습니다. 나머지 변경을 검토하세요.",
+      "partiallyCancelled": "{count}개 변경을 취소했습니다. 나머지는 유지됩니다.",
+      "needsReassessment": "일정이 변경되었습니다. 확인 전에 이 변경을 재검토하세요.",
+      "reassess": "재검토",
+      "reassessPrompt": "최신 일정에 따라 이 변경을 재검토해 주세요. 원래 요청의 전체 범위를 유지하고 관련 날짜의 캘린더 표시와 대회를 확인하세요. 적용하지 말고 확인할 새 초안을 준비해 주세요.",
+      "pendingAdd": "추가 예정"
     }
   },
   "RollingPlan": {
@@ -7376,5 +7431,134 @@
     "chooseCourse": "운동 선택",
     "skipCourse": "연결 없이 기록",
     "noCourses": "이 날짜에 연결할 수 있는 근력 운동이 없습니다."
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "대회",
+      "SICK": "질병",
+      "INJURED": "부상",
+      "REST": "휴식일",
+      "VACATION": "휴가",
+      "NOTE": "메모"
+    },
+    "dialog": {
+      "create": "{type} 추가",
+      "edit": "{type} 수정",
+      "view": "{type}",
+      "description": "대회와 캘린더 일정을 관리합니다."
+    },
+    "fields": {
+      "type": "유형",
+      "title": "제목",
+      "startDate": "시작일",
+      "endDate": "종료일",
+      "description": "설명 (선택)"
+    },
+    "validation": {
+      "rangeTooLong": "일정 표시는 최대 60일까지 지원합니다."
+    },
+    "feedback": {
+      "saved": "일정 저장됨",
+      "removed": "일정 삭제됨"
+    },
+    "actions": {
+      "delete": "삭제",
+      "cancel": "취소",
+      "save": "저장"
+    },
+    "importance": {
+      "CRITICAL": "매우 중요",
+      "HIGH": "중요",
+      "MEDIUM": "보통",
+      "LOW": "낮은 우선순위"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "훈련 완료 현황",
+    "weeklySessions": "이번 주 완료 세션",
+    "completedScheduled": "완료 / 예정",
+    "weeklyDaily": "이번 주 일별 세션",
+    "date": "날짜",
+    "completed": "완료",
+    "scheduled": "예정",
+    "throughToday": "오늘까지 완료율",
+    "completionProgress": "오늘까지 예정된 세션의 완료 비율",
+    "dueSummary": "오늘까지 {completed} / {total}회 · 향후 세션 제외",
+    "noDue": "오늘까지 예정된 세션 없음",
+    "recent": "최근 4주 기록",
+    "sessionsUnit": "회",
+    "trainingDays": "훈련일 {count}일",
+    "recentDaily": "최근 28일 일별 완료 세션",
+    "rangeByDate": "{from} – {to} · 예정 날짜 기준",
+    "weekNavigation": "훈련 주 선택",
+    "weekLabel": "훈련 주",
+    "weekNumber": "{week}주차",
+    "intensityLegend": "연함 → 진함: 완료 세션 적음 → 많음",
+    "earlier": "이전 주 불러오기"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "개요",
+    "workout": "훈련",
+    "activity": "활동",
+    "comments": "댓글",
+    "comparison": "훈련 비교",
+    "actual": "실제",
+    "planned": "계획",
+    "duration": "시간",
+    "distance": "거리",
+    "load": "부하",
+    "recorded": "활동 기록됨",
+    "doneWithoutRecord": "훈련 완료 · 활동 기록 대기",
+    "noActivity": "아직 활동 기록이 없습니다",
+    "strengthSummary": "운동 {exercises}개 기록 · {sets}세트 완료",
+    "noStrengthDetails": "활동이 연결되었지만 운동 및 세트 세부 정보가 없습니다.",
+    "loading": "활동 불러오는 중…",
+    "loadFailed": "활동을 불러올 수 없습니다. 다시 시도하세요.",
+    "retry": "다시 시도",
+    "linkedActivity": "연결된 활동",
+    "activityFallback": "활동",
+    "manual": "수동 기록",
+    "manageLink": "연결 관리",
+    "strengthEmptyHint": "완료한 운동과 세트를 기록하거나 기존 근력 활동을 연결하세요.",
+    "emptyHint": "기존 활동을 연결하면 실제 훈련 데이터를 볼 수 있습니다.",
+    "logStrength": "근력 활동 기록",
+    "linkExisting": "기존 활동 연결",
+    "processing": "활동이 저장되었습니다. 훈련 데이터 처리 중…"
+  },
+  "AthleteMemory": {
+    "title": "Athlete memory",
+    "description": "코치는 매 대화 차례가 시작될 때 이 문서를 읽습니다. 내용을 확인하고 수정할 수 있습니다.",
+    "toggleTitle": "Cross-conversation memory",
+    "consentRequired": "Enable AI data sharing in Privacy & AI before turning on memory.",
+    "unavailable": "Memory is not available while the server feature is disabled.",
+    "updatedAt": "Last changed: {date}",
+    "edit": "Edit memory",
+    "save": "Save correction",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadErrorTitle": "Memory is temporarily unavailable",
+    "loadErrorDescription": "Check your connection and try again. Existing memories have not been changed.",
+    "saveError": "We couldn't save the memory change.",
+    "updated": "Memory updated",
+    "preferenceEnabled": "Cross-conversation memory is on",
+    "preferenceDisabled": "Cross-conversation memory is off",
+    "memoriesCleared": "All cross-conversation memories were deleted",
+    "clearAction": "Delete all memories",
+    "clearConfirmTitle": "Clear every saved memory?",
+    "exportError": "We couldn't export your memories.",
+    "documentDescription": "코치는 매 대화 차례가 시작될 때 이 문서를 읽습니다. 내용을 확인하고 수정할 수 있습니다.",
+    "documentLabel": "기억 문서",
+    "documentHelp": "Markdown 지원, 최대 {count}자. 빈 문서를 저장하면 내용이 지워집니다.",
+    "documentConflict": "문서가 업데이트되었습니다. 작성 중인 내용은 유지됩니다. 최신 내용을 확인한 후 저장하세요.",
+    "latestDocument": "최신 문서",
+    "reviewedLatest": "이 버전으로 계속 편집",
+    "saving": "저장 중…",
+    "clearDescription": "문서를 비우고 대화 간 기억을 끕니다.",
+    "export": "Markdown 다운로드",
+    "toggleDescription": "훈련 배경, 선호, 목표와 최근 상황을 하나의 최신 문서로 관리합니다.",
+    "emptyDescription": "저장된 기억이 없습니다. 직접 내용을 추가하거나 향후 대화에서 코치가 정리하도록 할 수 있습니다.",
+    "clearConfirmDescription": "athlete.md를 비우고 기억을 끕니다. 이 작업은 취소할 수 없습니다.",
+    "back": "뒤로"
   }
 }

@@ -101,7 +101,7 @@ const SURFACE_BY_SOURCE_INDEX: Record<number, PreviewSurface> = {
 
 const APP_PATH_BY_SURFACE: Record<PreviewSurface, string> = {
   home: "",
-  plan: "/plans",
+  plan: "/plan",
   calendar: "/calendar",
   analysis: "/analysis",
   coach: "/ai-coach",

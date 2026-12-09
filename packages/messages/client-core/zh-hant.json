@@ -2312,9 +2312,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "速度",
+    "speed": "平均配速",
     "strokes": "划水次數",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "暫無可顯示的逐趟資料，可以查看上方的活動摘要。"
   },
   "ActivityNotFound": {
     "title": "搵唔到活動",
@@ -3782,7 +3783,37 @@
     "selectedDateLabel": "已選日期",
     "viewDay": "查看當日",
     "planCycleLabel": "計畫週期",
-    "planWorkoutCount": "{count} 個訓練"
+    "planWorkoutCount": "{count} 個訓練",
+    "cardDensity": {
+      "expanded": {
+        "label": "展開",
+        "description": "標題、描述、圖表和訓練指標"
+      },
+      "medium": {
+        "label": "中",
+        "description": "標題、圖表和訓練指標，不含描述"
+      },
+      "compact": {
+        "label": "緊湊",
+        "description": "僅標題和訓練指標"
+      }
+    },
+    "workoutDetails": "檢視詳情",
+    "writeComment": "寫評論",
+    "sendComment": "傳送評論",
+    "interactions": {
+      "markersCleared": "已清除 {count} 天標記",
+      "markersUpdated": "已標記 {count} 天日程狀態",
+      "coachRangePrompt": "請結合我目前體能和日曆標記，幫我規劃或調整 {range} 的訓練課表。",
+      "activityFallback": "這次訓練",
+      "coachActivityPrompt": "請幫我回顧分析這次活動「{name}」，提供恢復和後續訓練建議。",
+      "activityDeleted": "活動已刪除",
+      "activityDeleteFailed": "刪除活動失敗",
+      "noWeekActivity": "本週暫無紀錄",
+      "selectedDays": "已選 {count} 天（{from} – {to}）",
+      "askCoach": "請 AI 調整",
+      "cancelSelection": "取消選取"
+    }
   },
   "NewUserDialog": {
     "title": "首次使用設定",
@@ -3882,7 +3913,8 @@
     "disabled": "已關閉，不會向 AI 服務商傳送新資料",
     "privacyPolicy": "查看隱私權政策",
     "reviewAction": "查看分享說明",
-    "error": "無法儲存你的選擇，請檢查網路後再試一次。"
+    "error": "無法儲存你的選擇，請檢查網路後再試一次。",
+    "acceptShort": "同意"
   },
   "OnboardingPage": {
     "hero": {
@@ -3997,7 +4029,8 @@
       },
       "platforms": {
         "title": "連接平台",
-        "description": "連接你常用嘅訓練平台，後續活動可以自動同步。"
+        "description": "連接你常用嘅訓練平台，後續活動可以自動同步。",
+        "empty": "目前暫無可連接的平台，可以稍後在設定中配置。"
       },
       "upload": {
         "title": "上載活動文件",
@@ -4079,6 +4112,13 @@
       "birthMonth": "請輸入有效的出生年月。",
       "height": "請輸入有效的身高。",
       "save": "保存失敗，請稍後再試"
+    },
+    "picker": {
+      "confirm": "確定",
+      "clear": "清除",
+      "notSet": "未填寫",
+      "year": "年",
+      "month": "月"
     }
   },
   "WelcomeDialog": {
@@ -6497,7 +6537,11 @@
       "relativeIntensity": "相對強度",
       "estimatedIf": "估算強度（IF）",
       "schematic": "訓練結構示意",
-      "time": "時間"
+      "time": "時間",
+      "duration": "時長",
+      "cadence": "踏頻",
+      "target": "目標",
+      "targetNotSet": "未設定數值目標"
     },
     "empty": "暫無視覺化資料"
   },
@@ -7307,7 +7351,18 @@
       "waitingForCoach": "已儲存，等待教練評估",
       "evaluating": "已儲存，教練評估中",
       "evaluated": "已儲存，教練評估完成",
-      "reviewIncomplete": "已儲存，評估未完成"
+      "reviewIncomplete": "已儲存，評估未完成",
+      "pendingSummary": "您有 {count} 項變更，請確認",
+      "confirmChanges": "確認變更",
+      "conflictTitle": "目標日期已有日程，仍要調課？",
+      "conflictDescription": "以下日期已標記為休息、疾病、受傷、假期或賽事。請確認是否仍要安排訓練；原有標記會保留。",
+      "confirmDespiteConflicts": "接受衝突並確認",
+      "partiallyApplied": "已套用 {count} 項變更，其餘未套用，請重新查看。",
+      "partiallyCancelled": "已取消 {count} 項變更，其餘待確認內容仍保留。",
+      "needsReassessment": "課表已更新，請重新評估此項變更。",
+      "reassess": "重新評估",
+      "reassessPrompt": "請根據最新課表重新評估這項課程變更，保留原請求的完整範圍，讀取相關日期的日曆標記和賽事。產生新的變更草稿供我確認，先不要套用。",
+      "pendingAdd": "待新增"
     }
   },
   "RollingPlan": {
@@ -7474,5 +7529,134 @@
     "chooseCourse": "選擇課程",
     "skipCourse": "不關聯課程",
     "noCourses": "當天沒有可關聯的力量課程。"
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "賽事",
+      "SICK": "疾病",
+      "INJURED": "受傷",
+      "REST": "休息日",
+      "VACATION": "假期",
+      "NOTE": "備註"
+    },
+    "dialog": {
+      "create": "新增{type}",
+      "edit": "編輯{type}",
+      "view": "{type}",
+      "description": "管理日曆中的賽事與日程安排。"
+    },
+    "fields": {
+      "type": "類型",
+      "title": "標題",
+      "startDate": "開始日期",
+      "endDate": "結束日期",
+      "description": "描述（選填）"
+    },
+    "validation": {
+      "rangeTooLong": "日程標記最多支援 60 天。"
+    },
+    "feedback": {
+      "saved": "已儲存日程",
+      "removed": "已刪除日程"
+    },
+    "actions": {
+      "delete": "刪除",
+      "cancel": "取消",
+      "save": "儲存"
+    },
+    "importance": {
+      "CRITICAL": "極其重要",
+      "HIGH": "重要",
+      "MEDIUM": "一般",
+      "LOW": "較低"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "訓練完成情況",
+    "weeklySessions": "本週完成課次",
+    "completedScheduled": "已完成 / 已安排",
+    "weeklyDaily": "本週每日課次",
+    "date": "日期",
+    "completed": "已完成",
+    "scheduled": "已安排",
+    "throughToday": "截至今日完成率",
+    "completionProgress": "截至今日已安排課次的完成比例",
+    "dueSummary": "本週截至今日 {completed} / {total} 節 · 未來課次不計入",
+    "noDue": "本週截至今日暫無安排",
+    "recent": "近 4 週完成紀錄",
+    "sessionsUnit": "節",
+    "trainingDays": "{count} 個訓練日",
+    "recentDaily": "近 28 天每日完成課次",
+    "rangeByDate": "{from} – {to} · 按課表日期統計",
+    "weekNavigation": "查看訓練週",
+    "weekLabel": "訓練週",
+    "weekNumber": "第 {week} 週",
+    "intensityLegend": "淺 → 深：完成課次由少到多",
+    "earlier": "載入更早的訓練週"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "概覽",
+    "workout": "課表",
+    "activity": "活動",
+    "comments": "評論",
+    "comparison": "訓練對照",
+    "actual": "實際",
+    "planned": "計劃",
+    "duration": "時長",
+    "distance": "距離",
+    "load": "負荷",
+    "recorded": "已記錄活動",
+    "doneWithoutRecord": "訓練已完成，待補充活動記錄",
+    "noActivity": "尚無活動記錄",
+    "strengthSummary": "已記錄 {exercises} 個動作，完成 {sets} 組",
+    "noStrengthDetails": "活動已關聯，尚無動作和組數明細。",
+    "loading": "正在讀取活動…",
+    "loadFailed": "無法讀取活動，請重試。",
+    "retry": "重試",
+    "linkedActivity": "關聯活動",
+    "activityFallback": "活動",
+    "manual": "手動記錄",
+    "manageLink": "管理關聯",
+    "strengthEmptyHint": "可以補錄實際完成的動作和組數，或關聯已有的力量活動。",
+    "emptyHint": "關聯已有活動後，可以在這裡查看實際訓練資料。",
+    "logStrength": "補錄力量活動",
+    "linkExisting": "關聯已有活動",
+    "processing": "活動已儲存，正在處理訓練資料…"
+  },
+  "AthleteMemory": {
+    "title": "Athlete memory",
+    "description": "教練會在每輪對話開始時讀取這份文件。你可以檢視並直接編輯。",
+    "toggleTitle": "Cross-conversation memory",
+    "consentRequired": "Enable AI data sharing in Privacy & AI before turning on memory.",
+    "unavailable": "Memory is not available while the server feature is disabled.",
+    "updatedAt": "Last changed: {date}",
+    "edit": "Edit memory",
+    "save": "Save correction",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadErrorTitle": "Memory is temporarily unavailable",
+    "loadErrorDescription": "Check your connection and try again. Existing memories have not been changed.",
+    "saveError": "We couldn't save the memory change.",
+    "updated": "Memory updated",
+    "preferenceEnabled": "Cross-conversation memory is on",
+    "preferenceDisabled": "Cross-conversation memory is off",
+    "memoriesCleared": "All cross-conversation memories were deleted",
+    "clearAction": "Delete all memories",
+    "clearConfirmTitle": "Clear every saved memory?",
+    "exportError": "We couldn't export your memories.",
+    "documentDescription": "教練會在每輪對話開始時讀取這份文件。你可以檢視並直接編輯。",
+    "documentLabel": "記憶內文",
+    "documentHelp": "支援 Markdown，最多 {count} 字元。儲存空白文件可清空內文。",
+    "documentConflict": "文件已更新，你的編輯已保留。請對照最新內容後再儲存。",
+    "latestDocument": "最新文件",
+    "reviewedLatest": "以此版本繼續編輯",
+    "saving": "正在儲存…",
+    "clearDescription": "清空文件並關閉跨對話記憶。",
+    "export": "下載 Markdown",
+    "toggleDescription": "持續維護你的訓練背景、長期偏好、目前目標和近期狀況。",
+    "emptyDescription": "尚未儲存記憶。你可以直接補充，也可以讓教練從後續對話中整理。",
+    "clearConfirmDescription": "這會清空 athlete.md 並關閉記憶，此操作無法復原。",
+    "back": "返回"
   }
 }

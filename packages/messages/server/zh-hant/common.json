@@ -35,7 +35,12 @@
     "planScheduleConflictFallback": "計畫已排好 {completedWeeks} 週，第 {week} 週仍有課程安排衝突，完整草稿尚未產生。進度已保留，你可以重試繼續；目前沒有待你確認的問題。",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} 項課程變更已保留在草稿並完成評估，正式課表尚未修改。可以在這段對話中確認，也可以使用日曆的確認按鈕。",
-    "calendarEditAttentionFallback": "已保留 {count} 項草稿變更，正式課表尚未修改。核對發現部分課程或週安排需要調整，請查看右側提示後繼續編輯。"
+    "calendarEditAttentionFallback": "已保留 {count} 項草稿變更，正式課表尚未修改。核對發現部分課程或週安排需要調整，請查看右側提示後繼續編輯。",
+    "calendarEditInProgressFallback": "已保留 {count} 項草稿變更，核對尚未完成，正式課表未修改。可以繼續處理這些變更。",
+    "calendarEditUndoFallback": "已撤銷選定的待確認變更，草稿中還剩 {count} 項。正式課表未修改。",
+    "pendingCourseAdditionUndoneFallback": "已撤銷這筆待新增訓練，正式課表未修改，其他待確認變更保持不變。",
+    "calendarConfirmationApplied": "已套用你確認的課程變更，課表已更新。",
+    "calendarConfirmationNotApplied": "這次確認沒有套用新的課程變更，課表未因此修改。請查看最新的待確認變更後繼續。"
   },
   "planReplacementRules": {
     "restDays": "休息日",

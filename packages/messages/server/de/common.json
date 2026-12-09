@@ -40,7 +40,12 @@
     "planScheduleConflictFallback": "{completedWeeks} Wochen sind geplant. In Woche {week} besteht noch ein Konflikt bei der Trainingsplanung; der vollständige Entwurf ist noch nicht fertig. Dein Fortschritt bleibt erhalten. Versuche es erneut, um fortzufahren. Es wartet keine Frage auf deine Bestätigung.",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
-    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing.",
+    "calendarEditInProgressFallback": "{count} Entwurfsänderungen sind gespeichert. Die Prüfung ist noch nicht abgeschlossen und der veröffentlichte Kalender ist unverändert. Die Bearbeitung kann fortgesetzt werden.",
+    "calendarEditUndoFallback": "Die ausgewählten ausstehenden Änderungen wurden zurückgenommen. {count} Entwurfsänderungen bleiben. Der veröffentlichte Kalender ist unverändert.",
+    "pendingCourseAdditionUndoneFallback": "Diese ausstehende neue Trainingseinheit wurde verworfen. Der veröffentlichte Kalender und andere ausstehende Änderungen bleiben unverändert.",
+    "calendarConfirmationApplied": "Deine bestätigten Trainingseinheiten wurden angepasst. Der Kalender ist aktualisiert.",
+    "calendarConfirmationNotApplied": "Diese Bestätigung hat keine neuen Änderungen übernommen. Der Kalender wurde dadurch nicht geändert. Prüfe die aktuellen ausstehenden Änderungen."
   },
   "planReplacementRules": {
     "restDays": "Ruhetage",

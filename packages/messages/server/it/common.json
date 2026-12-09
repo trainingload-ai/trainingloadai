@@ -40,7 +40,12 @@
     "planScheduleConflictFallback": "Sono state pianificate {completedWeeks} settimane. Nella settimana {week} resta un conflitto tra gli allenamenti, quindi la bozza completa non è pronta. I progressi sono conservati; riprova per continuare. Non ci sono domande in attesa della tua conferma.",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
-    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing.",
+    "calendarEditInProgressFallback": "Sono conservate {count} modifiche nella bozza. La verifica non è completa e il calendario pubblicato è invariato. Puoi continuare con queste modifiche.",
+    "calendarEditUndoFallback": "Le modifiche in attesa selezionate sono state annullate. Restano {count} modifiche nella bozza. Il calendario pubblicato è invariato.",
+    "pendingCourseAdditionUndoneFallback": "Questa sessione in attesa di aggiunta è stata annullata. Il calendario pubblicato e le altre modifiche in attesa restano invariati.",
+    "calendarConfirmationApplied": "Le modifiche alle sessioni che hai confermato sono state applicate. Il calendario è aggiornato.",
+    "calendarConfirmationNotApplied": "Questa conferma non ha applicato nuove modifiche alle sessioni. Il calendario non è stato modificato da questo tentativo. Controlla le ultime modifiche in attesa."
   },
   "planReplacementRules": {
     "restDays": "Giorni di riposo",

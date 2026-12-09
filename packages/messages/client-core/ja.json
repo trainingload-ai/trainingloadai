@@ -2219,9 +2219,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "速度",
+    "speed": "平均ペース",
     "strokes": "スイムストローク数",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "長さごとのデータはありません。上のアクティビティ概要をご覧ください。"
   },
   "ActivityNotFound": {
     "title": "アクティビティが見つかりません",
@@ -3689,7 +3690,37 @@
     "selectedDateLabel": "選択日",
     "viewDay": "日を表示",
     "planCycleLabel": "プラン周期",
-    "planWorkoutCount": "{count} 件のワークアウト"
+    "planWorkoutCount": "{count} 件のワークアウト",
+    "cardDensity": {
+      "expanded": {
+        "label": "展開",
+        "description": "タイトル、説明、グラフ、トレーニング指標"
+      },
+      "medium": {
+        "label": "標準",
+        "description": "タイトル、グラフ、トレーニング指標（説明なし）"
+      },
+      "compact": {
+        "label": "コンパクト",
+        "description": "タイトルとトレーニング指標のみ"
+      }
+    },
+    "workoutDetails": "詳細を表示",
+    "writeComment": "コメントを書く",
+    "sendComment": "コメントを送信",
+    "interactions": {
+      "markersCleared": "{count}日分のマーカーを削除しました",
+      "markersUpdated": "{count}日分のマーカーを更新しました",
+      "coachRangePrompt": "現在の体力とカレンダーのマーカーを踏まえ、{range}のトレーニングを計画または調整してください。",
+      "activityFallback": "このアクティビティ",
+      "coachActivityPrompt": "アクティビティ「{name}」を分析し、回復と今後のトレーニングを提案してください。",
+      "activityDeleted": "アクティビティを削除しました",
+      "activityDeleteFailed": "アクティビティを削除できませんでした",
+      "noWeekActivity": "今週の記録はありません",
+      "selectedDays": "{count}日を選択（{from} – {to}）",
+      "askCoach": "AIに調整を依頼",
+      "cancelSelection": "選択を解除"
+    }
   },
   "NewUserDialog": {
     "title": "Getting Started Setup",
@@ -3789,7 +3820,8 @@
     "disabled": "オフ — AI プロバイダーへ新しいデータは送信されません",
     "privacyPolicy": "プライバシーポリシーを読む",
     "reviewAction": "共有内容を確認",
-    "error": "選択を保存できませんでした。接続を確認してもう一度お試しください。"
+    "error": "選択を保存できませんでした。接続を確認してもう一度お試しください。",
+    "acceptShort": "同意する"
   },
   "OnboardingPage": {
     "hero": {
@@ -3904,7 +3936,8 @@
       },
       "platforms": {
         "title": "プラットフォームを連携",
-        "description": "よく使うトレーニングプラットフォームを連携します。新しいアクティビティを自動同期できます。"
+        "description": "よく使うトレーニングプラットフォームを連携します。新しいアクティビティを自動同期できます。",
+        "empty": "接続できるサービスはまだありません。後で設定から接続できます。"
       },
       "upload": {
         "title": "アクティビティファイルをアップロード",
@@ -3985,6 +4018,13 @@
       "birthMonth": "有効な生年月を入力してください。",
       "height": "有効な身長を入力してください。",
       "save": "保存できませんでした。もう一度お試しください"
+    },
+    "picker": {
+      "confirm": "確定",
+      "clear": "クリア",
+      "notSet": "未設定",
+      "year": "年",
+      "month": "月"
     }
   },
   "WelcomeDialog": {
@@ -6403,7 +6443,11 @@
       "relativeIntensity": "相対強度",
       "estimatedIf": "推定強度（IF）",
       "schematic": "トレーニング構成（概略）",
-      "time": "時間"
+      "time": "時間",
+      "duration": "時間",
+      "cadence": "ケイデンス",
+      "target": "目標",
+      "targetNotSet": "数値目標は未設定"
     },
     "empty": "可視化データはありません"
   },
@@ -7209,7 +7253,18 @@
       "waitingForCoach": "Saved · Waiting for coach assessment",
       "evaluating": "Saved · Coach is assessing",
       "evaluated": "Saved · Coach assessment completed",
-      "reviewIncomplete": "Saved · Assessment incomplete"
+      "reviewIncomplete": "Saved · Assessment incomplete",
+      "pendingSummary": "{count} 件の変更を確認してください",
+      "confirmChanges": "変更を確定",
+      "conflictTitle": "日程の重複を確認",
+      "conflictDescription": "対象日には休養、病気、けが、休暇、または大会の記録があります。それでも練習を設定しますか？既存の記録は保持されます。",
+      "confirmDespiteConflicts": "重複を了承して確定",
+      "partiallyApplied": "{count} 件を適用しました。残りの変更を確認してください。",
+      "partiallyCancelled": "{count} 件を取り消しました。残りの変更は保持されます。",
+      "needsReassessment": "予定が更新されました。この変更を再評価してください。",
+      "reassess": "再評価",
+      "reassessPrompt": "最新の予定に基づいてこの変更を再評価してください。元の依頼の範囲をすべて維持し、関連する日付のカレンダーマーカーと大会を確認してください。適用せず、確認用の新しい下書きを作成してください。",
+      "pendingAdd": "追加予定"
     }
   },
   "RollingPlan": {
@@ -7376,5 +7431,134 @@
     "chooseCourse": "ワークアウトを選択",
     "skipCourse": "関連付けずに記録",
     "noCourses": "この日に関連付けられる筋力トレーニングはありません。"
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "レース",
+      "SICK": "体調不良",
+      "INJURED": "怪我",
+      "REST": "休息日",
+      "VACATION": "休暇",
+      "NOTE": "メモ"
+    },
+    "dialog": {
+      "create": "{type}を追加",
+      "edit": "{type}を編集",
+      "view": "{type}",
+      "description": "レースとカレンダーの予定を管理します。"
+    },
+    "fields": {
+      "type": "種類",
+      "title": "タイトル",
+      "startDate": "開始日",
+      "endDate": "終了日",
+      "description": "説明（任意）"
+    },
+    "validation": {
+      "rangeTooLong": "予定のマークは最大60日までです。"
+    },
+    "feedback": {
+      "saved": "予定を保存しました",
+      "removed": "予定を削除しました"
+    },
+    "actions": {
+      "delete": "削除",
+      "cancel": "キャンセル",
+      "save": "保存"
+    },
+    "importance": {
+      "CRITICAL": "最重要",
+      "HIGH": "重要",
+      "MEDIUM": "通常",
+      "LOW": "優先度低"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "トレーニングの達成状況",
+    "weeklySessions": "今週の完了セッション",
+    "completedScheduled": "完了 / 予定",
+    "weeklyDaily": "今週の日別セッション",
+    "date": "日付",
+    "completed": "完了",
+    "scheduled": "予定",
+    "throughToday": "今日までの達成率",
+    "completionProgress": "今日までに予定されたセッションの達成率",
+    "dueSummary": "今日まで {completed} / {total} 件 · 今後の予定は対象外",
+    "noDue": "今日までの予定はありません",
+    "recent": "直近4週間の記録",
+    "sessionsUnit": "件",
+    "trainingDays": "トレーニング日数 {count} 日",
+    "recentDaily": "直近28日間の日別完了セッション",
+    "rangeByDate": "{from} – {to} · 予定日で集計",
+    "weekNavigation": "トレーニング週の選択",
+    "weekLabel": "トレーニング週",
+    "weekNumber": "第{week}週",
+    "intensityLegend": "薄い → 濃い：完了セッション数が少ない → 多い",
+    "earlier": "以前の週を読み込む"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "概要",
+    "workout": "ワークアウト",
+    "activity": "アクティビティ",
+    "comments": "コメント",
+    "comparison": "トレーニング比較",
+    "actual": "実績",
+    "planned": "予定",
+    "duration": "時間",
+    "distance": "距離",
+    "load": "負荷",
+    "recorded": "アクティビティ記録済み",
+    "doneWithoutRecord": "トレーニング完了・アクティビティ未記録",
+    "noActivity": "アクティビティはまだありません",
+    "strengthSummary": "{exercises} 種目を記録・{sets} セット完了",
+    "noStrengthDetails": "アクティビティは連携済みですが、種目とセットの詳細はありません。",
+    "loading": "アクティビティを読み込み中…",
+    "loadFailed": "アクティビティを読み込めません。再試行してください。",
+    "retry": "再試行",
+    "linkedActivity": "連携アクティビティ",
+    "activityFallback": "アクティビティ",
+    "manual": "手動記録",
+    "manageLink": "連携を管理",
+    "strengthEmptyHint": "実施した種目とセットを記録するか、既存の筋力アクティビティを連携できます。",
+    "emptyHint": "既存のアクティビティを連携すると、実際のトレーニングデータを確認できます。",
+    "logStrength": "筋力アクティビティを記録",
+    "linkExisting": "既存のアクティビティを連携",
+    "processing": "アクティビティを保存しました。トレーニングデータを処理中…"
+  },
+  "AthleteMemory": {
+    "title": "Athlete memory",
+    "description": "コーチは各ターンの開始時にこの文書を読み込みます。内容を確認・編集できます。",
+    "toggleTitle": "Cross-conversation memory",
+    "consentRequired": "Enable AI data sharing in Privacy & AI before turning on memory.",
+    "unavailable": "Memory is not available while the server feature is disabled.",
+    "updatedAt": "Last changed: {date}",
+    "edit": "Edit memory",
+    "save": "Save correction",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadErrorTitle": "Memory is temporarily unavailable",
+    "loadErrorDescription": "Check your connection and try again. Existing memories have not been changed.",
+    "saveError": "We couldn't save the memory change.",
+    "updated": "Memory updated",
+    "preferenceEnabled": "Cross-conversation memory is on",
+    "preferenceDisabled": "Cross-conversation memory is off",
+    "memoriesCleared": "All cross-conversation memories were deleted",
+    "clearAction": "Delete all memories",
+    "clearConfirmTitle": "Clear every saved memory?",
+    "exportError": "We couldn't export your memories.",
+    "documentDescription": "コーチは各ターンの開始時にこの文書を読み込みます。内容を確認・編集できます。",
+    "documentLabel": "記憶ドキュメント",
+    "documentHelp": "Markdown 対応、最大 {count} 文字。空の文書を保存すると内容を消去します。",
+    "documentConflict": "文書が更新されました。編集中の内容は保持されています。最新の内容を確認してから保存してください。",
+    "latestDocument": "最新の文書",
+    "reviewedLatest": "このバージョンで編集を続ける",
+    "saving": "保存中…",
+    "clearDescription": "文書を消去し、会話をまたぐ記憶をオフにします。",
+    "export": "Markdown をダウンロード",
+    "toggleDescription": "トレーニング経験、好み、目標、最近の状況を一つの文書にまとめます。",
+    "emptyDescription": "記憶はまだありません。ここに情報を追加するか、今後の会話からコーチに整理してもらえます。",
+    "clearConfirmDescription": "athlete.md を消去し、記憶をオフにします。この操作は取り消せません。",
+    "back": "戻る"
   }
 }

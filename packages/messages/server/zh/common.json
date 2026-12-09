@@ -40,7 +40,12 @@
     "planScheduleConflictFallback": "计划已排好 {completedWeeks} 周，第 {week} 周仍有课程安排冲突，完整草稿尚未生成。进度已保留，你可以重试继续；目前没有待你确认的问题。",
     "calendarEditAppliedFallback": "已确认并应用 {count} 项课程调整，课表已更新。",
     "calendarEditReadyFallback": "已将 {count} 项课程变更保存在编辑草稿中，并完成核对。正式课表尚未修改，可以在对话中确认这些调整，也可以使用日历的确认按钮。",
-    "calendarEditAttentionFallback": "已保留 {count} 项草稿变更，正式课表尚未修改。核对发现部分课程或周安排需要调整，请查看右侧提示后继续编辑。"
+    "calendarEditAttentionFallback": "已保留 {count} 项草稿变更，正式课表尚未修改。核对发现部分课程或周安排需要调整，请查看右侧提示后继续编辑。",
+    "calendarEditInProgressFallback": "已保留 {count} 项草稿变更，核对尚未完成，正式课表未修改。可以继续处理这些变更。",
+    "calendarEditUndoFallback": "已撤销选定的待确认变更，草稿中还剩 {count} 项。正式课表未修改。",
+    "pendingCourseAdditionUndoneFallback": "已撤销这条待新增训练，正式课表未修改，其他待确认变更保持不变。",
+    "calendarConfirmationApplied": "已应用你确认的课程变更，课表已更新。",
+    "calendarConfirmationNotApplied": "这次确认没有应用新的课程变更，课表未因此修改。请查看最新的待确认变更后继续。"
   },
   "planReplacementRules": {
     "restDays": "休息日",

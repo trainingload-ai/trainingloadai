@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 290 |
+| Environment variables | 289 |
 | External URL literals | 212 |
 | Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 226 |
+| Runtime variables missing from configuration docs | 225 |
 
 ## Undocumented runtime variables
 
@@ -198,7 +198,6 @@
 - `REDIS_TTL` — apps
 - `REVIEW_AI_ENABLED` — apps
 - `REVIEW_AI_MODEL` — apps
-- `REVIEW_CRON_DAILY_CRON` — apps
 - `REVIEW_CRON_DEBUG` — apps
 - `REVIEW_CRON_ENABLED` — apps
 - `REVIEW_CRON_MONTHLY_CRON` — apps

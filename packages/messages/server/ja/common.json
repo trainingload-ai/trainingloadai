@@ -35,7 +35,12 @@
     "planScheduleConflictFallback": "{completedWeeks}週分の予定を作成しました。第{week}週の練習内容に矛盾が残っているため、全体の下書きはまだ完成していません。進捗は保存されています。再試行して続けてください。確認待ちの質問はありません。",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
-    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing.",
+    "calendarEditInProgressFallback": "下書きに {count} 件の変更を保持しています。確認はまだ完了しておらず、公開済みの予定は変更されていません。続けて処理できます。",
+    "calendarEditUndoFallback": "選択した確認待ちの変更を取り消しました。下書きには {count} 件の変更が残っています。公開済みの予定は変更されていません。",
+    "pendingCourseAdditionUndoneFallback": "追加予定のこのトレーニングを取り消しました。公開済みの予定とほかの確認待ちの変更は変更していません。",
+    "calendarConfirmationApplied": "確認したトレーニングの変更を適用し、カレンダーを更新しました。",
+    "calendarConfirmationNotApplied": "今回の確認では新しい変更は適用されず、カレンダーは変更されていません。最新の確認待ちの変更を確認してください。"
   },
   "planReplacementRules": {
     "restDays": "休養日",

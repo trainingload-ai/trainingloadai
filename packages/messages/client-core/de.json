@@ -2220,9 +2220,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "Geschwindigkeit",
+    "speed": "Durchschnittspace",
     "strokes": "Schwimmzüge",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "Keine Daten zu Schwimmbahnen verfügbar. Die Aktivitätsübersicht steht oben."
   },
   "ActivityNotFound": {
     "title": "Aktivität nicht gefunden",
@@ -3690,7 +3691,37 @@
       "strength": "Kraft",
       "other": "Andere"
     },
-    "sportTrainingName": "{sport}-Training"
+    "sportTrainingName": "{sport}-Training",
+    "cardDensity": {
+      "expanded": {
+        "label": "Erweitert",
+        "description": "Titel, Beschreibung, Diagramm und Trainingswerte"
+      },
+      "medium": {
+        "label": "Mittel",
+        "description": "Titel, Diagramm und Trainingswerte; ohne Beschreibung"
+      },
+      "compact": {
+        "label": "Kompakt",
+        "description": "Nur Titel und Trainingswerte"
+      }
+    },
+    "workoutDetails": "Details anzeigen",
+    "writeComment": "Kommentar schreiben",
+    "sendComment": "Kommentar senden",
+    "interactions": {
+      "markersCleared": "Markierungen für {count} Tage entfernt",
+      "markersUpdated": "Markierungen für {count} Tage aktualisiert",
+      "coachRangePrompt": "Bitte plane oder passe mein Training für {range} anhand meiner Fitness und Kalendermarkierungen an.",
+      "activityFallback": "diese Aktivität",
+      "coachActivityPrompt": "Bitte analysiere meine Aktivität „{name}“ und gib Empfehlungen zu Erholung und weiterem Training.",
+      "activityDeleted": "Aktivität gelöscht",
+      "activityDeleteFailed": "Aktivität konnte nicht gelöscht werden",
+      "noWeekActivity": "Keine Aktivität in dieser Woche",
+      "selectedDays": "{count} Tage ausgewählt ({from} – {to})",
+      "askCoach": "KI fragen",
+      "cancelSelection": "Auswahl aufheben"
+    }
   },
   "NewUserDialog": {
     "title": "Erste Schritte mit der Einrichtung",
@@ -3790,7 +3821,8 @@
     "disabled": "Aus – es werden keine neuen Daten an den KI-Anbieter gesendet",
     "privacyPolicy": "Datenschutzrichtlinie lesen",
     "reviewAction": "Freigabe prüfen",
-    "error": "Deine Auswahl konnte nicht gespeichert werden. Prüfe die Verbindung und versuche es erneut."
+    "error": "Deine Auswahl konnte nicht gespeichert werden. Prüfe die Verbindung und versuche es erneut.",
+    "acceptShort": "Zustimmen"
   },
   "OnboardingPage": {
     "hero": {
@@ -3905,7 +3937,8 @@
       },
       "platforms": {
         "title": "Verbinden Sie eine Plattform",
-        "description": "Verbinden Sie die Trainingsplattform, die Sie am häufigsten nutzen. Neue Aktivitäten können automatisch synchronisiert werden."
+        "description": "Verbinden Sie die Trainingsplattform, die Sie am häufigsten nutzen. Neue Aktivitäten können automatisch synchronisiert werden.",
+        "empty": "Derzeit sind keine Plattformen verfügbar. Du kannst sie später in den Einstellungen verbinden."
       },
       "upload": {
         "title": "Aktivitätsdateien hochladen",
@@ -3986,6 +4019,13 @@
       "birthMonth": "Geben Sie einen gültigen Geburtsmonat ein.",
       "height": "Geben Sie eine gültige Größe ein.",
       "save": "Konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+    },
+    "picker": {
+      "confirm": "Bestätigen",
+      "clear": "Leeren",
+      "notSet": "Nicht festgelegt",
+      "year": "Jahr",
+      "month": "Monat"
     }
   },
   "WelcomeDialog": {
@@ -6443,7 +6483,11 @@
       "relativeIntensity": "Relative Intensität",
       "estimatedIf": "Geschätzte Intensität (IF)",
       "schematic": "Schematischer Trainingsablauf",
-      "time": "Zeit"
+      "time": "Zeit",
+      "duration": "Dauer",
+      "cadence": "Trittfrequenz",
+      "target": "Ziel",
+      "targetNotSet": "Kein numerisches Ziel festgelegt"
     },
     "empty": "Keine Visualisierungsdaten"
   },
@@ -7210,7 +7254,18 @@
       "waitingForCoach": "Saved · Waiting for coach assessment",
       "evaluating": "Saved · Coach is assessing",
       "evaluated": "Saved · Coach assessment completed",
-      "reviewIncomplete": "Saved · Assessment incomplete"
+      "reviewIncomplete": "Saved · Assessment incomplete",
+      "pendingSummary": "{count} Änderungen bestätigen",
+      "confirmChanges": "Bestätigen",
+      "conflictTitle": "Terminkonflikte bestätigen",
+      "conflictDescription": "Diese Tage enthalten Ruhe-, Krankheits-, Verletzungs-, Urlaubs- oder Wettkampfeinträge. Trotzdem Training planen? Die Einträge bleiben erhalten.",
+      "confirmDespiteConflicts": "Konflikte akzeptieren",
+      "partiallyApplied": "{count} Änderungen übernommen. Bitte die übrigen Änderungen erneut prüfen.",
+      "partiallyCancelled": "{count} Änderungen verworfen. Die übrigen bleiben gespeichert.",
+      "needsReassessment": "Der Trainingsplan wurde aktualisiert. Bitte diese Änderung neu bewerten.",
+      "reassess": "Neu bewerten",
+      "reassessPrompt": "Bewerte diese Änderung anhand des aktuellen Trainingsplans neu. Behalte den gesamten Umfang der ursprünglichen Anfrage bei und prüfe die Kalendermarkierungen und Wettkämpfe der betroffenen Tage. Erstelle einen neuen Entwurf zur Bestätigung, ohne ihn anzuwenden.",
+      "pendingAdd": "Wird hinzugefügt"
     }
   },
   "RollingPlan": {
@@ -7377,5 +7432,134 @@
     "chooseCourse": "Einheit auswählen",
     "skipCourse": "Ohne Einheit erfassen",
     "noCourses": "Für dieses Datum sind keine Krafttrainingseinheiten zum Verknüpfen verfügbar."
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "Wettkampf",
+      "SICK": "Krank",
+      "INJURED": "Verletzt",
+      "REST": "Ruhetag",
+      "VACATION": "Urlaub",
+      "NOTE": "Notiz"
+    },
+    "dialog": {
+      "create": "{type} hinzufügen",
+      "edit": "{type} bearbeiten",
+      "view": "{type}",
+      "description": "Wettkämpfe und Kalendereinträge verwalten."
+    },
+    "fields": {
+      "type": "Typ",
+      "title": "Titel",
+      "startDate": "Startdatum",
+      "endDate": "Enddatum",
+      "description": "Beschreibung (optional)"
+    },
+    "validation": {
+      "rangeTooLong": "Kalendermarkierungen sind auf 60 Tage begrenzt."
+    },
+    "feedback": {
+      "saved": "Eintrag gespeichert",
+      "removed": "Eintrag entfernt"
+    },
+    "actions": {
+      "delete": "Löschen",
+      "cancel": "Abbrechen",
+      "save": "Speichern"
+    },
+    "importance": {
+      "CRITICAL": "Äußerst wichtig",
+      "HIGH": "Wichtig",
+      "MEDIUM": "Mittel",
+      "LOW": "Geringe Priorität"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "Trainingsabschluss",
+    "weeklySessions": "Einheiten diese Woche",
+    "completedScheduled": "Erledigt / geplant",
+    "weeklyDaily": "Tägliche Einheiten dieser Woche",
+    "date": "Datum",
+    "completed": "Erledigt",
+    "scheduled": "Geplant",
+    "throughToday": "Abschlussquote bis heute",
+    "completionProgress": "Abschluss der bis heute geplanten Einheiten",
+    "dueSummary": "{completed} / {total} bis heute · zukünftige Einheiten ausgenommen",
+    "noDue": "Bis heute keine Einheiten geplant",
+    "recent": "Letzte 4 Wochen",
+    "sessionsUnit": "Einheiten",
+    "trainingDays": "{count} Trainingstage",
+    "recentDaily": "Tägliche Abschlüsse der letzten 28 Tage",
+    "rangeByDate": "{from} – {to} · Nach geplantem Datum",
+    "weekNavigation": "Trainingswochen",
+    "weekLabel": "Woche",
+    "weekNumber": "Woche {week}",
+    "intensityLegend": "Hell → dunkel: weniger bis mehr Abschlüsse",
+    "earlier": "Frühere Wochen laden"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "Übersicht",
+    "workout": "Training",
+    "activity": "Aktivität",
+    "comments": "Kommentare",
+    "comparison": "Trainingsvergleich",
+    "actual": "Ist",
+    "planned": "Geplant",
+    "duration": "Dauer",
+    "distance": "Distanz",
+    "load": "Belastung",
+    "recorded": "Aktivität erfasst",
+    "doneWithoutRecord": "Training abgeschlossen; Aktivitätsaufzeichnung fehlt",
+    "noActivity": "Noch keine Aktivität erfasst",
+    "strengthSummary": "{exercises} Übungen erfasst · {sets} Sätze abgeschlossen",
+    "noStrengthDetails": "Aktivität verknüpft; Übungs- und Satzdetails fehlen.",
+    "loading": "Aktivität wird geladen…",
+    "loadFailed": "Aktivität konnte nicht geladen werden. Bitte erneut versuchen.",
+    "retry": "Erneut versuchen",
+    "linkedActivity": "Verknüpfte Aktivität",
+    "activityFallback": "Aktivität",
+    "manual": "Manuelle Aufzeichnung",
+    "manageLink": "Verknüpfung verwalten",
+    "strengthEmptyHint": "Erfasse absolvierte Übungen und Sätze oder verknüpfe eine vorhandene Kraftaktivität.",
+    "emptyHint": "Verknüpfe eine vorhandene Aktivität, um hier tatsächliche Trainingsdaten zu sehen.",
+    "logStrength": "Kraftaktivität erfassen",
+    "linkExisting": "Vorhandene Aktivität verknüpfen",
+    "processing": "Aktivität gespeichert. Trainingsdaten werden verarbeitet…"
+  },
+  "AthleteMemory": {
+    "title": "Athlete memory",
+    "description": "Dein Coach liest dieses Dokument zu Beginn jeder Gesprächsrunde. Du kannst es ansehen und bearbeiten.",
+    "toggleTitle": "Cross-conversation memory",
+    "consentRequired": "Enable AI data sharing in Privacy & AI before turning on memory.",
+    "unavailable": "Memory is not available while the server feature is disabled.",
+    "updatedAt": "Last changed: {date}",
+    "edit": "Edit memory",
+    "save": "Save correction",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadErrorTitle": "Memory is temporarily unavailable",
+    "loadErrorDescription": "Check your connection and try again. Existing memories have not been changed.",
+    "saveError": "We couldn't save the memory change.",
+    "updated": "Memory updated",
+    "preferenceEnabled": "Cross-conversation memory is on",
+    "preferenceDisabled": "Cross-conversation memory is off",
+    "memoriesCleared": "All cross-conversation memories were deleted",
+    "clearAction": "Delete all memories",
+    "clearConfirmTitle": "Clear every saved memory?",
+    "exportError": "We couldn't export your memories.",
+    "documentDescription": "Dein Coach liest dieses Dokument zu Beginn jeder Gesprächsrunde. Du kannst es ansehen und bearbeiten.",
+    "documentLabel": "Gedächtnisdokument",
+    "documentHelp": "Markdown, bis zu {count} Zeichen. Speichere ein leeres Dokument, um den Inhalt zu löschen.",
+    "documentConflict": "Das Dokument wurde geändert. Deine Änderungen bleiben erhalten. Prüfe vor dem Speichern den neuesten Inhalt.",
+    "latestDocument": "Neuestes Dokument",
+    "reviewedLatest": "Mit dieser Version weiterbearbeiten",
+    "saving": "Wird gespeichert…",
+    "clearDescription": "Dokument leeren und gesprächsübergreifendes Gedächtnis deaktivieren.",
+    "export": "Markdown herunterladen",
+    "toggleDescription": "Ein aktuelles Dokument mit Trainingshintergrund, Vorlieben, Zielen und aktuellem Kontext.",
+    "emptyDescription": "Noch keine Erinnerungen gespeichert. Ergänze Informationen selbst oder lass deinen Coach künftige Gespräche zusammenfassen.",
+    "clearConfirmDescription": "Dies leert athlete.md und deaktiviert das Gedächtnis. Dies kann nicht rückgängig gemacht werden.",
+    "back": "Zurück"
   }
 }

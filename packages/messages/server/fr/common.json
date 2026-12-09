@@ -40,7 +40,12 @@
     "planScheduleConflictFallback": "{completedWeeks} semaines sont planifiées. Un conflit persiste dans les séances de la semaine {week} ; le brouillon complet est donc encore indisponible. Ta progression est conservée ; réessaie pour continuer. Aucune question ne nécessite ta confirmation.",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
-    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing.",
+    "calendarEditInProgressFallback": "{count} modifications sont conservées dans le brouillon. La vérification est incomplète et le calendrier publié est inchangé. Ces modifications peuvent être poursuivies.",
+    "calendarEditUndoFallback": "Les modifications en attente sélectionnées ont été annulées. Il reste {count} modifications dans le brouillon. Le calendrier publié est inchangé.",
+    "pendingCourseAdditionUndoneFallback": "Cet ajout de séance en attente a été annulé. Le calendrier publié et les autres modifications en attente sont inchangés.",
+    "calendarConfirmationApplied": "Les modifications de séances confirmées ont été appliquées. Le calendrier est à jour.",
+    "calendarConfirmationNotApplied": "Cette confirmation n’a appliqué aucune nouvelle modification. Le calendrier n’a pas été modifié par cette tentative. Consulte les dernières modifications en attente."
   },
   "planReplacementRules": {
     "restDays": "Jours de repos",
