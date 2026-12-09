@@ -106,7 +106,6 @@ export default defineConfig({
       "src/components/plan/mobile-plan-detail.test.tsx",
       "src/lib/linked-workout-metrics.test.ts",
       "src/hooks/use-linked-workout-metrics.test.ts",
-      "src/app/[locale]/(main)/plan/plan-overview-model.test.ts",
       "src/app/[locale]/(main)/plan/page.test.tsx",
       "src/components/plan/PlanExecutionAdviceCard.test.tsx",
       "src/components/plan/plan-cycle-progress-chart.test.tsx",
