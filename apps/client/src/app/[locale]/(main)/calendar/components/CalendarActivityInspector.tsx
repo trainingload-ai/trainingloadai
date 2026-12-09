@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { Loader2, Sparkles, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -15,6 +15,7 @@ import {
   invalidateAfterPlanMutation,
 } from "@/lib/query-invalidation";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { cn } from "@/lib/utils";
 import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
 
 export function CalendarActivityInspector({
@@ -36,6 +37,28 @@ export function CalendarActivityInspector({
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const deleteTrigger = useRef<HTMLButtonElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollDown, setCanScrollDown] = useState(false);
+
+  const syncScrollEdge = (element: HTMLDivElement | null) => {
+    if (!element) {
+      setCanScrollDown(false);
+      return;
+    }
+    const nextBottom =
+      element.scrollTop + element.clientHeight < element.scrollHeight - 2;
+    setCanScrollDown((prev) => (prev === nextBottom ? prev : nextBottom));
+  };
+
+  useEffect(() => {
+    const element = scrollRef.current;
+    syncScrollEdge(element);
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => syncScrollEdge(element));
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => observer.disconnect();
+  }, [activity.hashId, activity.id]);
   const changeDeleteOpen = (next: boolean) => {
     setDeleteOpen(next);
     onDetailOpenChange?.(next);
@@ -76,7 +99,11 @@ export function CalendarActivityInspector({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-transparent text-popover-foreground">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={scrollRef}
+        onScroll={(event) => syncScrollEdge(event.currentTarget)}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
+      >
         <MobileActivityDetailSheetContent
           previewActivity={activity}
           embeddedInPopover
@@ -84,7 +111,14 @@ export function CalendarActivityInspector({
       </div>
 
       {/* Bottom Sticky Action Bar */}
-      <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
+      <div
+        className={cn(
+          "relative z-10 flex shrink-0 items-center justify-between gap-2 bg-popover px-3 py-2 transition-shadow duration-150",
+          canScrollDown
+            ? "shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.14)] dark:shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.42)]"
+            : "shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]",
+        )}
+      >
         <Button
           type="button"
           variant="ghost"

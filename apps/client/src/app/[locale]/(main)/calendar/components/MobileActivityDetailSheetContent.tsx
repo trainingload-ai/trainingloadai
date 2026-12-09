@@ -39,21 +39,28 @@ function StatCell({
   label,
   unit,
   value,
+  compact = false,
 }: {
   label: string;
   unit?: string;
   value: string;
   index: number;
   total: number;
+  compact?: boolean;
 }) {
   const separateUnit = Boolean(unit && unit.length > 6);
   return (
-    <div className="flex h-[73px] min-w-0 flex-col justify-center rounded-control bg-surface px-3">
+    <div className="flex min-h-[72px] min-w-0 flex-col justify-center rounded-control bg-surface p-3">
       <div className="w-full truncate text-caption font-medium text-muted-foreground">
         {label}
       </div>
-      <div className="flex min-w-0 items-baseline gap-1">
-        <span className="min-w-0 truncate text-display font-semibold tabular-nums text-foreground">
+      <div className="mt-1 flex min-w-0 items-baseline gap-1">
+        <span
+          className={cn(
+            "min-w-0 truncate font-semibold tabular-nums text-foreground",
+            compact ? "text-subheading" : "text-display",
+          )}
+        >
           {value}
         </span>
         {unit && !separateUnit ? (
@@ -62,7 +69,9 @@ function StatCell({
           </span>
         ) : null}
       </div>
-      {separateUnit ? <span className="text-caption text-muted-foreground">{unit}</span> : null}
+      {separateUnit ? (
+        <span className="text-caption text-muted-foreground">{unit}</span>
+      ) : null}
     </div>
   );
 }
@@ -377,13 +386,19 @@ export function MobileActivityDetailSheetContent({
         compact={embeddedInPopover}
       />
 
-      <div className={cn("relative z-10", embeddedInPopover ? "bg-foreground/[0.03]" : "bg-card")}>
-        <div className="grid grid-cols-3">
+      <div
+        className={cn(
+          "relative z-10 px-3 pt-3",
+          !embeddedInPopover && "bg-card pb-3",
+        )}
+      >
+        <div className="grid grid-cols-3 gap-2">
           {stats.map((stat, index) => (
             <StatCell
               key={`${stat.label}-${index}`}
               index={index}
               total={stats.length}
+              compact={embeddedInPopover}
               {...stat}
             />
           ))}

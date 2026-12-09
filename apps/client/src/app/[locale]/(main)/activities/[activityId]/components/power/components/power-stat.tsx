@@ -34,9 +34,9 @@ const PowerStat: React.FC<PowerStatProps> = ({
 
   return (
     <div
-      className={`flex min-w-0 flex-col rounded-control bg-card ${layoutClasses} ${className || ""}`}
+      className={`flex min-w-0 flex-col rounded-control bg-surface ${layoutClasses} ${className || ""}`}
     >
-      <div className="flex min-w-0 flex-col gap-2 px-3 py-3 md:gap-4 md:px-4">
+      <div className="flex min-w-0 flex-col gap-2 p-3">
         <div className="flex min-w-0 items-center justify-between gap-2 text-left text-mobile-caption pc:text-caption font-medium text-muted-foreground md:text-body">
           <div className="flex min-w-0 items-center gap-1">
             {color && (

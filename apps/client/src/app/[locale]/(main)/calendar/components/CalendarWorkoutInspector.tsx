@@ -94,6 +94,24 @@ export function CalendarWorkoutInspector({
   const editTrigger = useRef<HTMLButtonElement>(null);
   const coachPanel = useCoachPanel();
   const [tab, setTab] = useState<InspectorTab>("general");
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
+  const commentsScrollRef = useRef<HTMLDivElement>(null);
+  const [scrollEdge, setScrollEdge] = useState({ top: false, bottom: false });
+
+  const syncScrollEdge = (element: HTMLDivElement | null) => {
+    if (!element) {
+      setScrollEdge({ top: false, bottom: false });
+      return;
+    }
+    const nextTop = element.scrollTop > 2;
+    const nextBottom =
+      element.scrollTop + element.clientHeight < element.scrollHeight - 2;
+    setScrollEdge((prev) =>
+      prev.top === nextTop && prev.bottom === nextBottom
+        ? prev
+        : { top: nextTop, bottom: nextBottom },
+    );
+  };
   const [editorOpen, setEditorOpen] = useState(false);
   const [inlineEditorReady, setInlineEditorReady] = useState(false);
   const editorId = useId();
@@ -148,6 +166,17 @@ export function CalendarWorkoutInspector({
     useWorkoutComments(readOnly ? null : workout.id);
   const createComment = useCreateWorkoutComment(readOnly ? null : workout.id);
   const deleteComment = useDeleteWorkoutComment(readOnly ? null : workout.id);
+
+  useEffect(() => {
+    const element =
+      tab === "comments" ? commentsScrollRef.current : bodyScrollRef.current;
+    syncScrollEdge(element);
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => syncScrollEdge(element));
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => observer.disconnect();
+  }, [tab, comments.length, activityQuery.activity]);
 
   const title = workout.name?.trim() || (zh ? "训练课" : "Workout");
   const durationSeconds =
@@ -236,8 +265,15 @@ export function CalendarWorkoutInspector({
             "w-[380px] flex-none shrink-0 @max-[50rem]/workout-inspector:hidden",
         )}
       >
-        {/* Header */}
-        <div className="shrink-0 space-y-3 px-4 pb-0 pt-4">
+        {/* Sticky Header */}
+        <div
+          data-inspector-header
+          className={cn(
+            "relative z-10 shrink-0 space-y-3 bg-popover px-4 pb-0 pt-4 transition-shadow duration-150",
+            scrollEdge.top &&
+              "shadow-[0_4px_12px_-4px_hsl(var(--black)/0.12)] dark:shadow-[0_4px_12px_-4px_hsl(var(--black)/0.4)]",
+          )}
+        >
           {onBack ? (
             <button
               type="button"
@@ -318,9 +354,15 @@ export function CalendarWorkoutInspector({
         {/* Body */}
         <TabsContent
           key={tab}
+          ref={bodyScrollRef}
           value={tab}
+          onScroll={
+            tab === "comments"
+              ? undefined
+              : (event) => syncScrollEdge(event.currentTarget)
+          }
           className={cn(
-            "mt-0 min-h-0 flex-1 px-4 py-4",
+            "mt-0 min-h-0 flex-1 px-4 pb-4 pt-3",
             tab === "comments"
               ? "flex flex-col overflow-hidden"
               : "overflow-y-auto overscroll-contain [scrollbar-gutter:stable]",
@@ -328,7 +370,7 @@ export function CalendarWorkoutInspector({
         >
           {tab === "general" ? (
             <div className="space-y-4">
-              <div className="rounded-lg bg-foreground/[0.04] p-3">
+              <div className="rounded-control bg-surface p-3">
                 {!activityQuery.link ? (
                   <p className="mb-3 text-xs text-muted-foreground">
                     {ts(
@@ -348,7 +390,7 @@ export function CalendarWorkoutInspector({
                   <div className="text-caption font-medium text-muted-foreground">
                     {zh ? "训练目标与说明" : "Description"}
                   </div>
-                  <div className="whitespace-pre-wrap rounded-lg bg-foreground/[0.04] p-3 text-xs leading-relaxed text-foreground/90">
+                  <div className="whitespace-pre-wrap rounded-control bg-surface p-3 text-xs leading-relaxed text-foreground/90">
                     {workout.notes}
                   </div>
                 </div>
@@ -364,7 +406,7 @@ export function CalendarWorkoutInspector({
                   <ul role="list" className="flex flex-col gap-2">
                     {strengthExercises.map((ex, idx) => (
                       <li key={ex.id ?? idx}>
-                        <details className="group/exercise rounded-lg bg-foreground/[0.04] text-xs">
+                        <details className="group/exercise rounded-control bg-surface text-xs">
                           <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                             <ChevronRight
                               aria-hidden="true"
@@ -428,7 +470,7 @@ export function CalendarWorkoutInspector({
                 />
               ) : null}
               {workout.structure?.kind === "ENDURANCE" && workout.text ? (
-                <pre className="whitespace-pre-wrap break-words rounded-lg bg-foreground/[0.04] p-3 font-mono text-xs leading-relaxed text-foreground/90">
+                <pre className="whitespace-pre-wrap break-words rounded-control bg-surface p-3 font-mono text-xs leading-relaxed text-foreground/90">
                   {workout.text}
                 </pre>
               ) : null}
@@ -443,17 +485,21 @@ export function CalendarWorkoutInspector({
           ) : (
             /* Comments Tab */
             <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+              <div
+                ref={commentsScrollRef}
+                onScroll={(event) => syncScrollEdge(event.currentTarget)}
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
+              >
                 {commentsLoading ? (
                   <div className="space-y-2">
-                    <div className="h-14 animate-pulse rounded-lg bg-muted/40" />
+                    <div className="h-14 animate-pulse rounded-control bg-surface" />
                   </div>
                 ) : comments.length > 0 ? (
                   <div className="space-y-3">
                     {comments.map((comment) => (
                       <div
                         key={comment.id}
-                        className="group rounded-lg bg-muted/35 p-3"
+                        className="group rounded-control bg-surface p-3"
                       >
                         <div className="flex items-center justify-between gap-2 text-caption">
                           <span className="inline-flex items-center gap-2 font-semibold text-foreground">
@@ -531,7 +577,15 @@ export function CalendarWorkoutInspector({
         </TabsContent>
 
         {/* Bottom Sticky Action Bar */}
-        <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
+        <div
+          data-inspector-footer
+          className={cn(
+            "relative z-10 flex shrink-0 items-center justify-between gap-2 bg-popover px-3 py-2 transition-shadow duration-150",
+            scrollEdge.bottom
+              ? "shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.14)] dark:shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.42)]"
+              : "shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]",
+          )}
+        >
           <div>
             <Button
               type="button"
