@@ -1,7 +1,12 @@
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 import { SportType } from "@/api/activities";
-import type { ZoneSetting, UserProfile } from "@/api/settings";
+import type {
+  TrainingSettingSourceInfo,
+  ZoneSetting,
+  UserProfile,
+} from "@/api/settings";
 import { BenchmarkType } from "./zoneSettings";
+import { metricSourceLabelKey } from "./user-profile-metric-model";
 
 export const DEFAULT_ZONE_COLORS = [
   tokenPalette["slate-400"],
@@ -142,4 +147,18 @@ export function calculateZoneAbsoluteValue(args: {
   }
 
   return Math.round((args.benchmarkVal * args.pct) / 100);
+}
+
+/**
+ * Zone settings are edited manually on this screen, so only display a read-only
+ * provenance badge when zones originated from an external sync/import or auto
+ * calculation. Suppress redundant "manual" / "unknown" source rows.
+ */
+export function resolveExternalZoneSourceKey(
+  sourceInfo: TrainingSettingSourceInfo | null | undefined,
+): string | null {
+  if (!sourceInfo) return null;
+  const key = metricSourceLabelKey(sourceInfo);
+  if (!key || key === "manual" || key === "unknown") return null;
+  return key;
 }

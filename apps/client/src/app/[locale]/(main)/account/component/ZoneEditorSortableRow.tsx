@@ -75,13 +75,7 @@ export function ZoneEditorSortableRow({
       >
         <GripVertical className="h-4 w-4" />
       </div>
-      <div
-        className={
-          isCustom
-            ? "col-span-3 flex items-center gap-2"
-            : "col-span-2 flex items-center gap-2"
-        }
-      >
+      <div className="col-span-4 flex min-w-0 items-center gap-2">
         <ColorPicker
           value={currentColor}
           onChange={(color) => updateZone(index, "color", color)}
@@ -92,13 +86,13 @@ export function ZoneEditorSortableRow({
           onChange={(event) => updateZone(index, "name", event.target.value)}
           placeholder={t("placeholders.name")}
           className={cn(
-            "h-8 bg-transparent font-medium shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring",
+            "h-8 min-w-0 flex-1 bg-transparent px-2 font-medium shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring",
             isDuplicate &&
               "ring-2 ring-destructive text-destructive",
           )}
         />
       </div>
-      <div className="col-span-3">
+      <div className={isCustom ? "col-span-3" : "col-span-2"}>
         <Input
           type="number"
           value={zone.min}
@@ -108,10 +102,10 @@ export function ZoneEditorSortableRow({
           placeholder={
             isCustom ? t("placeholders.min") : t("placeholders.minPercent")
           }
-          className="h-8 bg-transparent tabular-nums shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-8 bg-transparent px-2 tabular-nums shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
-      <div className="col-span-3">
+      <div className={isCustom ? "col-span-3" : "col-span-2"}>
         <Input
           type="number"
           value={zone.max}
@@ -121,7 +115,7 @@ export function ZoneEditorSortableRow({
           placeholder={
             isCustom ? t("placeholders.max") : t("placeholders.maxPercent")
           }
-          className="h-8 bg-transparent tabular-nums shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-8 bg-transparent px-2 tabular-nums shadow-none transition-colors hover:bg-input-surface focus:bg-input-surface focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
       {!isCustom && (
@@ -129,13 +123,7 @@ export function ZoneEditorSortableRow({
           {getAbs(zone.min)} - {getAbs(zone.max)}
         </div>
       )}
-      <div
-        className={
-          isCustom
-            ? "col-span-2 flex justify-end"
-            : "col-span-1 flex justify-end"
-        }
-      >
+      <div className="col-span-1 flex justify-end">
         <Button
           variant="ghost"
           size="icon-sm"

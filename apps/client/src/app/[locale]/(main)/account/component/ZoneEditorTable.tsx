@@ -49,18 +49,16 @@ export function ZoneEditorTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-card bg-card shadow-card">
-      <div className="min-w-[560px]">
+      <div className="min-w-[600px]">
         <div className="grid grid-cols-12 gap-2 sm:gap-4 items-center bg-surface px-2 sm:px-4 py-3 text-caption font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           <div className="col-span-1 text-center">{t("columns.order")}</div>
+          <div className="col-span-4">{t("columns.name")}</div>
           <div className={isCustom ? "col-span-3" : "col-span-2"}>
-            {t("columns.name")}
-          </div>
-          <div className="col-span-3">
             {isCustom
               ? t("columns.minAbsolute", { unit: zoneUnit })
               : t("columns.minPercent")}
           </div>
-          <div className="col-span-3">
+          <div className={isCustom ? "col-span-3" : "col-span-2"}>
             {isCustom
               ? t("columns.maxAbsolute", { unit: zoneUnit })
               : t("columns.maxPercent")}
@@ -68,7 +66,7 @@ export function ZoneEditorTable({
           {!isCustom && (
             <div className="col-span-2 whitespace-nowrap">{t("columns.ref")}</div>
           )}
-          <div className={isCustom ? "col-span-2" : "col-span-1"}></div>
+          <div className="col-span-1"></div>
         </div>
 
         <DndContext

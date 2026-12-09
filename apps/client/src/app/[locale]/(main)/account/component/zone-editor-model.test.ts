@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BenchmarkType } from "./zoneSettings";
-import { calculateZoneAbsoluteValue } from "./zone-editor-model";
+import {
+  calculateZoneAbsoluteValue,
+  resolveExternalZoneSourceKey,
+} from "./zone-editor-model";
 
 describe("calculateZoneAbsoluteValue", () => {
   it("adds resting heart rate when computing Karvonen HRR zone boundaries", () => {
@@ -30,5 +33,30 @@ describe("calculateZoneAbsoluteValue", () => {
         zoneType: "PACE",
       }),
     ).toBe("5:00/km");
+  });
+});
+
+describe("resolveExternalZoneSourceKey", () => {
+  it("hides redundant manual or empty sources on the manual zone editor", () => {
+    expect(resolveExternalZoneSourceKey(null)).toBeNull();
+    expect(resolveExternalZoneSourceKey({})).toBeNull();
+    expect(
+      resolveExternalZoneSourceKey({ changeSource: "USER_MANUAL" }),
+    ).toBeNull();
+  });
+
+  it("retains external provider or system-synced sources when present", () => {
+    expect(
+      resolveExternalZoneSourceKey({
+        changeSource: "SYSTEM_IMPORTED",
+        originProvider: "intervals_icu",
+      }),
+    ).toBe("intervals_icu");
+    expect(
+      resolveExternalZoneSourceKey({ changeSource: "SYSTEM_IMPORTED" }),
+    ).toBe("imported");
+    expect(
+      resolveExternalZoneSourceKey({ changeSource: "SYSTEM_CALCULATED" }),
+    ).toBe("auto");
   });
 });

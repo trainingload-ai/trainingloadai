@@ -29,13 +29,11 @@ import {
   getZoneUnit,
   isZoneListDirty,
   mapLoadedZones,
+  resolveExternalZoneSourceKey,
 } from "./zone-editor-model";
 import { ZoneEditorTable } from "./ZoneEditorTable";
 import { ZoneEditorToolbar } from "./ZoneEditorToolbar";
-import {
-  KNOWN_METRIC_SOURCE_LABEL_KEYS,
-  metricSourceLabelKey,
-} from "./user-profile-metric-model";
+import { KNOWN_METRIC_SOURCE_LABEL_KEYS } from "./user-profile-metric-model";
 
 export enum ZONE_TYPES {
   POWER = "POWER",
@@ -112,17 +110,21 @@ export function ZoneEditor({
   const originalZonesRef = useRef<string>("");
 
   const zoneSourceLabel = (() => {
-    if (!userZoneSetting) return null;
-    const key = metricSourceLabelKey({
-      changeSource: userZoneSetting.changeSource,
-      originProvider: userZoneSetting.originProvider,
-      originExternalId: userZoneSetting.originExternalId,
-      originSyncedAt: userZoneSetting.originSyncedAt,
-    });
+    const key = resolveExternalZoneSourceKey(
+      userZoneSetting
+        ? {
+            changeSource: userZoneSetting.changeSource,
+            originProvider: userZoneSetting.originProvider,
+            originExternalId: userZoneSetting.originExternalId,
+            originSyncedAt: userZoneSetting.originSyncedAt,
+          }
+        : null,
+    );
+    if (!key) return null;
     if (KNOWN_METRIC_SOURCE_LABEL_KEYS.has(key)) {
       return profileT(`historyTable.sourceLabels.${key}`);
     }
-    return key || profileT("historyTable.sourceLabels.unknown");
+    return key;
   })();
   const isDirtyRef = useRef(false);
 
