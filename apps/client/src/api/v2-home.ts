@@ -33,6 +33,11 @@ export type V2HomePlanWorkout = {
   dayIndex: number;
   sessionIndex: number;
   linkedActivityTitle: string | null;
+  links?: Array<{
+    role: "PRIMARY" | "SECONDARY";
+    unlinkedAt: string | null;
+    actualLoad?: number | null;
+  }>;
   estimatedLoad: number | null;
   /** 结构化课次（与计划/日历缩略图同一数据源） */
   structure: WorkoutStructure;
@@ -311,6 +316,11 @@ export function mapWorkoutToHomeWorkout(
     dayIndex: workout.dayIndex,
     sessionIndex: workout.sessionIndex,
     linkedActivityTitle: firstLink ? `#${firstLink.activityId}` : null,
+    links: (workout.links ?? []).map((link) => ({
+      role: link.role,
+      unlinkedAt: link.unlinkedAt,
+      actualLoad: link.actualLoad ?? null,
+    })),
     estimatedLoad: workout.estimatedLoad ?? null,
     structure: workout.structure,
     estimatedLoadInputs: workout.estimatedLoadInputs ?? null,

@@ -34,7 +34,6 @@ import {
   type V2HomeResponse,
   type V2HomePlanWorkout,
 } from "@/api/v2-home";
-import { usePMCData } from "@/api/usePMC";
 import {
   getAiTodaySuggestion,
   readAuthorizedWeatherLocation,
@@ -51,11 +50,11 @@ import { TimezoneProfilePromptDialog } from "./components/timezone-profile-promp
 import { HomeSuggestionCardStack } from "./components/home-suggestion-card-stack";
 import { HomeContinuationProposalCard } from "./components/home-continuation-proposal-card";
 import {
-  buildHomeWeeklyActualSummary,
-  buildHomeWeeklySummary,
   formatHomeMonthDay,
   formatHomeWeekday,
 } from "./home-weekly-summary";
+import { Badge } from "@/components/ui/badge";
+import { useLinkedWorkoutMetrics } from "@/hooks/use-linked-workout-metrics";
 import { ActivityUploadCard } from "@/components/activities/ActivityUploadCard";
 import { DeferredMount } from "@/components/deferred-mount";
 import {
@@ -350,59 +349,43 @@ function LoadComparisonChart({
   const isMobileViewport = useMobileViewport();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const todayKey = String(homeData.today.isoDate).slice(0, 10);
-  const { startDate, endDate, dateKeys } = useMemo(
+  const { dateKeys } = useMemo(
     () => getHomeWeekRange(dayjs(todayKey)),
     [todayKey],
   );
-  const { data: pmcData, isLoading } = usePMCData({ startDate, endDate });
-  const chartPoints = useMemo(() => {
-    const pmcByDate = new Map(
-      (pmcData ?? []).map((item) => [String(item.date).slice(0, 10), item]),
-    );
-    const plannedByDate = new Map<string, number>();
-    for (const workout of plannedWorkouts) {
-      if (!workout.scheduledDate || workout.status === "MOVED") continue;
-      const key = String(workout.scheduledDate).slice(0, 10);
-      const workoutLoad =
-        typeof workout.estimatedLoad === "number" &&
-        Number.isFinite(workout.estimatedLoad)
-          ? Math.max(0, workout.estimatedLoad)
-          : 0;
-      plannedByDate.set(key, (plannedByDate.get(key) ?? 0) + workoutLoad);
-    }
-    return dateKeys.map((key, index) => {
-      const pmc = pmcByDate.get(key);
-      return {
-        key,
-        label: homeData.loadComparison.days[index]?.day ?? key,
-        actual: Number(pmc?.value) || 0,
-        planned: plannedByDate.get(key) ?? 0,
-        activityCount: pmc?.activityCount ?? 0,
-      };
-    });
-  }, [dateKeys, homeData.loadComparison.days, plannedWorkouts, pmcData]);
+  const { metrics: weeklyMetrics } = useLinkedWorkoutMetrics({
+    workouts: plannedWorkouts,
+    dateKeys,
+    todayKey,
+  });
+  const chartPoints = useMemo(
+    () =>
+      weeklyMetrics.days.map((day, index) => ({
+        key: day.dateKey,
+        label: homeData.loadComparison.days[index]?.day ?? day.dateKey,
+        actual: day.actualLoad,
+        planned: day.plannedLoad,
+        activityCount: day.completedCount,
+      })),
+    [weeklyMetrics.days, homeData.loadComparison.days],
+  );
   const hasData = chartPoints.some(
     (point) => point.actual > 0 || point.planned > 0,
   );
-  const weeklySummary = useMemo(
-    () => buildHomeWeeklySummary(plannedWorkouts, dateKeys),
-    [plannedWorkouts, dateKeys],
-  );
-  const weeklyActualSummary = useMemo(
-    () => buildHomeWeeklyActualSummary(chartPoints),
-    [chartPoints],
-  );
+  const plannedLoadRounded = Math.round(weeklyMetrics.plannedLoad);
+  const actualLoadRounded = Math.round(weeklyMetrics.actualLoad);
   const sessionCountScale = Math.max(
     1,
-    ...weeklyActualSummary.activityCountsByDay,
-    ...weeklySummary.sessionBars.map((item) => item.planned),
+    ...weeklyMetrics.days.map((day) =>
+      Math.max(day.completedCount, day.plannedCount),
+    ),
   );
   const loadProgress =
-    weeklySummary.plannedLoad > 0
+    weeklyMetrics.plannedLoad > 0
       ? Math.min(
           100,
           Math.round(
-            (weeklyActualSummary.load / weeklySummary.plannedLoad) * 100,
+            (weeklyMetrics.actualLoad / weeklyMetrics.plannedLoad) * 100,
           ),
         )
       : 0;
@@ -421,7 +404,7 @@ function LoadComparisonChart({
     label: chartDateFormat.format(dayjs(point.key).toDate()),
   }));
   const formatLoad = (value: number | undefined) =>
-    isLoading || value == null
+    value == null
       ? "—"
       : new Intl.NumberFormat(locale, {
           maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 1,
@@ -430,7 +413,16 @@ function LoadComparisonChart({
   return (
         <SoftPanel
           className="flex flex-col gap-3"
-          header={<SectionHeader title={t("load.chartTitle")} />}
+          header={
+            <SectionHeader
+              title={t("load.chartTitle")}
+              action={
+                <Badge variant="outline" className="text-muted-foreground">
+                  {t("load.linkedOnlyNote")}
+                </Badge>
+              }
+            />
+          }
         >
           <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
             <div className="flex h-full min-w-0 flex-col rounded-card bg-card p-4 shadow-card">
@@ -442,17 +434,17 @@ function LoadComparisonChart({
                   data-testid="home-weekly-load"
                   className="shrink-0 text-display font-semibold leading-none tabular-nums text-load"
                 >
-                  {isLoading ? "—" : Math.round(weeklyActualSummary.load)}
+                  {actualLoadRounded}
                 </div>
-                {weeklySummary.plannedLoad > 0 ? (
+                {plannedLoadRounded > 0 ? (
                   <div className="min-w-0 truncate text-right text-caption tabular-nums text-muted-foreground">
-                    {t("load.goal")} {weeklySummary.plannedLoad}
+                    {t("load.goal")} {plannedLoadRounded}
                   </div>
                 ) : null}
               </div>
               <div className="mt-1 flex items-center justify-between gap-2 text-caption text-muted-foreground">
                 <span className="truncate">{t("load.loadUnit")}</span>
-                {weeklySummary.plannedLoad > 0 ? (
+                {plannedLoadRounded > 0 ? (
                   <span className="shrink-0 font-semibold tabular-nums text-success">
                     {loadProgress}%
                   </span>
@@ -462,7 +454,7 @@ function LoadComparisonChart({
                   </span>
                 )}
               </div>
-              {weeklySummary.plannedLoad > 0 ? (
+              {plannedLoadRounded > 0 ? (
                 <div className="mt-auto flex items-end pt-3">
                   <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
                     <div
@@ -486,31 +478,32 @@ function LoadComparisonChart({
               <div className="mt-2 flex items-baseline justify-between gap-2">
                 <div className="flex items-baseline gap-1">
                   <span className="text-display font-semibold leading-none tabular-nums text-foreground">
-                    {weeklyActualSummary.activityCount}
+                    {weeklyMetrics.completedCount}
                   </span>
-                  {weeklySummary.plannedSessions > 0 ? (
+                  {weeklyMetrics.plannedCount > 0 ? (
                     <span className="text-caption tabular-nums text-muted-foreground">
-                      / {weeklySummary.plannedSessions}
+                      / {weeklyMetrics.plannedCount}
                     </span>
                   ) : null}
                 </div>
               </div>
               <div className="mt-1 truncate text-caption text-muted-foreground">
-                {weeklySummary.plannedSessions > 0
+                {weeklyMetrics.plannedCount > 0
                   ? `${t("load.completedLabel")} / ${t("load.goal")}`
                   : t("load.completedLabel")}
               </div>
               <div className="mt-auto flex items-end justify-between gap-1 pt-3">
-                {weeklySummary.sessionBars.map((bar, index) => {
-                  const actual = weeklyActualSummary.activityCountsByDay[index] ?? 0;
+                {weeklyMetrics.days.map((day, index) => {
+                  const actual = day.completedCount;
+                  const planned = day.plannedCount;
                   const plannedHeight = Math.max(
                     6,
-                    Math.round((Math.max(actual, bar.planned) / sessionCountScale) * 28),
+                    Math.round((Math.max(actual, planned) / sessionCountScale) * 28),
                   );
                   const completedRatio =
-                    Math.max(actual, bar.planned) > 0 ? actual / Math.max(actual, bar.planned) : 0;
+                    Math.max(actual, planned) > 0 ? actual / Math.max(actual, planned) : 0;
                   return (
-                    <div key={dateKeys[index]} className="min-w-0 flex-1 text-center">
+                    <div key={day.dateKey} className="min-w-0 flex-1 text-center">
                       <div
                         aria-hidden="true"
                         className="mx-auto flex w-full max-w-3 items-end overflow-hidden rounded-t-sm bg-neutral-200 dark:bg-neutral-700/80"
@@ -586,9 +579,7 @@ function LoadComparisonChart({
                 )}
               </span>
             </div>
-            {isLoading ? (
-              <Skeleton className="h-[130px] w-full md:h-44" />
-            ) : hasData ? (
+            {hasData ? (
               <HomeWeeklyLoadChart
                 compact={isMobileViewport}
                 data={isMobileViewport ? mobileChartPoints : chartPoints}

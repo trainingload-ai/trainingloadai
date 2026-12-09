@@ -1,5 +1,6 @@
 import type { Activity } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
+import { computeLinkedWorkoutMetrics } from "@/lib/linked-workout-metrics";
 import { getWorkoutPlannedDistanceMeters } from "@/lib/workout-display-utils";
 
 function nonnegative(value: unknown) {
@@ -7,26 +8,26 @@ function nonnegative(value: unknown) {
   return Number.isFinite(number) && number > 0 ? number : 0;
 }
 
+/**
+ * Summarize a calendar week. Load (actual/planned) and workout completion
+ * (completedCount/plannedCount) follow the unified linked-only calculation
+ * shared across Plan, Home, and Calendar.
+ */
 export function summarizeCalendarWeek(
   dates: string[],
   activitiesByDate: Record<string, Activity[]>,
   workoutsByDate: Record<string, PlanWorkout[]>,
-  tssByDate?: Record<string, number>,
+  _tssByDate?: Record<string, number>,
 ) {
-  let totalLoad = 0;
   let totalDurationSec = 0;
   let totalDistanceMeters = 0;
-  let completedCount = 0;
-  let plannedCount = 0;
-  let plannedLoad = 0;
   let plannedDurationSec: number | null = 0;
   let plannedDistanceMeters: number | null = 0;
   const sportCounts: Record<string, number> = {};
+  const weekWorkouts: Array<PlanWorkout & { scheduledDate: string }> = [];
 
   for (const date of dates) {
-    totalLoad += nonnegative(tssByDate?.[date]);
     for (const activity of activitiesByDate[date] ?? []) {
-      completedCount += 1;
       const timerTime = (activity as Activity & { timerTime?: number })
         .timerTime;
       totalDurationSec += nonnegative(
@@ -38,9 +39,10 @@ export function summarizeCalendarWeek(
     }
     for (const workout of workoutsByDate[date] ?? []) {
       // Original snapshots explain pending changes; only the projected course counts.
-      if (workout.id?.startsWith("original:")) continue;
-      plannedCount += 1;
-      plannedLoad += nonnegative(workout.estimatedLoad);
+      if (workout.id?.startsWith("original:") || workout.status === "MOVED") {
+        continue;
+      }
+      weekWorkouts.push({ ...workout, scheduledDate: date });
       const duration =
         workout.summary?.durationSeconds ??
         (workout as PlanWorkout & { plannedDurationSeconds?: number | null })
@@ -59,13 +61,19 @@ export function summarizeCalendarWeek(
           : null;
     }
   }
+
+  const linked = computeLinkedWorkoutMetrics({
+    workouts: weekWorkouts,
+    dateKeys: dates,
+  });
+
   return {
-    totalLoad,
+    totalLoad: linked.actualLoad,
     totalDurationSec,
     totalDistanceMeters,
-    completedCount,
-    plannedCount,
-    plannedLoad,
+    completedCount: linked.completedCount,
+    plannedCount: linked.plannedCount,
+    plannedLoad: linked.plannedLoad,
     plannedDurationSec,
     plannedDistanceMeters,
     sportCounts,

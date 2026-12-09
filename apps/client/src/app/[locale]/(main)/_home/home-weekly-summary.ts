@@ -1,4 +1,5 @@
 import type { V2HomePlanWorkout } from "@/api/v2-home";
+import { computeLinkedWorkoutMetrics } from "@/lib/linked-workout-metrics";
 
 export type HomeWeeklySessionBar = {
   completed: number;
@@ -6,6 +7,7 @@ export type HomeWeeklySessionBar = {
 };
 
 export type HomeWeeklySummary = {
+  actualLoad: number;
   completedSessions: number;
   plannedLoad: number;
   plannedSessions: number;
@@ -64,43 +66,30 @@ function homeDate(dateKey: string) {
   return new Date(year, month - 1, day, 12);
 }
 
+/**
+ * Compute weekly sessions and load on Home using the unified linked-only
+ * calculation shared across Plan, Home, and Calendar.
+ */
 export function buildHomeWeeklySummary(
   workouts: V2HomePlanWorkout[] | undefined,
   dateKeys: readonly string[],
+  options?: { timeZone?: string | null; todayKey?: string | null },
 ): HomeWeeklySummary {
-  const sessionBars = dateKeys.map(() => ({
-    completed: 0,
-    planned: 0,
-  }));
-  let completedSessions = 0;
-  let plannedLoad = 0;
-  let plannedSessions = 0;
-
-  for (const workout of workouts ?? []) {
-    if (workout.status === "MOVED" || !workout.scheduledDate) continue;
-    const dateIndex = dateKeys.indexOf(workout.scheduledDate.slice(0, 10));
-    if (dateIndex < 0) continue;
-    const bar = sessionBars[dateIndex];
-
-    plannedSessions += 1;
-    bar.planned += 1;
-    if (
-      typeof workout.estimatedLoad === "number" &&
-      Number.isFinite(workout.estimatedLoad)
-    ) {
-      plannedLoad += Math.max(0, workout.estimatedLoad);
-    }
-
-    if (workout.status === "DONE") {
-      completedSessions += 1;
-      bar.completed += 1;
-    }
-  }
+  const metrics = computeLinkedWorkoutMetrics({
+    workouts,
+    dateKeys,
+    todayKey: options?.todayKey,
+    timeZone: options?.timeZone,
+  });
 
   return {
-    completedSessions,
-    plannedLoad: Math.round(plannedLoad),
-    plannedSessions,
-    sessionBars,
+    actualLoad: metrics.actualLoad,
+    completedSessions: metrics.completedCount,
+    plannedLoad: Math.round(metrics.plannedLoad),
+    plannedSessions: metrics.plannedCount,
+    sessionBars: metrics.days.map((day) => ({
+      completed: day.completedCount,
+      planned: day.plannedCount,
+    })),
   };
 }

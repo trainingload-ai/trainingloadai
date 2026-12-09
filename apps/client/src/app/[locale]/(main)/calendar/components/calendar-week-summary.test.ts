@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Activity } from "@/api/activities";
-import type { PlanWorkout } from "@/api/plans";
+import type { PlanWorkout, PlanWorkoutLink } from "@/api/plans";
 import {
   formatCalendarSummaryDistance,
   formatCalendarSummaryDuration,
@@ -8,12 +8,19 @@ import {
 } from "./calendar-week-summary";
 
 const dates = ["2026-12-07", "2026-12-08"];
-const planned = (durationSeconds: number | null, blocks: unknown[] = []) =>
+const planned = (
+  durationSeconds: number | null,
+  blocks: unknown[] = [],
+  overrides: Partial<PlanWorkout> = {},
+) =>
   ({
     sportType: "RUN",
+    status: "PLANNED",
     estimatedLoad: 60,
     summary: { kind: "ENDURANCE", durationSeconds },
     structure: { kind: "ENDURANCE", version: 1, blocks },
+    links: [],
+    ...overrides,
   }) as PlanWorkout;
 const distanceBlock = (value: number, unit: string) => ({
   type: "work",
@@ -21,7 +28,7 @@ const distanceBlock = (value: number, unit: string) => ({
 });
 
 describe("calendar weekly actual and planned metrics", () => {
-  it("aggregates both sides within the week and counts repeated distance prescriptions", () => {
+  it("aggregates linked-only load and completion within the week while keeping duration/distance totals", () => {
     const summary = summarizeCalendarWeek(
       dates,
       {
@@ -38,21 +45,45 @@ describe("calendar weekly actual and planned metrics", () => {
       },
       {
         [dates[0]]: [
-          planned(3600, [
-            distanceBlock(2, "KILOMETERS"),
+          planned(
+            3600,
+            [
+              distanceBlock(2, "KILOMETERS"),
+              {
+                type: "repeat",
+                count: 3,
+                children: [
+                  distanceBlock(1000, "METERS"),
+                  distanceBlock(200, "METERS"),
+                ],
+              },
+            ],
             {
-              type: "repeat",
-              count: 3,
-              children: [
-                distanceBlock(1000, "METERS"),
-                distanceBlock(200, "METERS"),
+              status: "DONE",
+              links: [
+                {
+                  role: "PRIMARY",
+                  unlinkedAt: null,
+                  actualLoad: 50,
+                } as PlanWorkoutLink,
               ],
             },
-          ]),
+          ),
         ],
-        [dates[1]]: [planned(5460, [distanceBlock(2, "KILOMETERS")])],
+        [dates[1]]: [
+          planned(5460, [distanceBlock(2, "KILOMETERS")], {
+            status: "DONE",
+            links: [
+              {
+                role: "PRIMARY",
+                unlinkedAt: null,
+                actualLoad: 31,
+              } as PlanWorkoutLink,
+            ],
+          }),
+        ],
       },
-      { [dates[0]]: 50, [dates[1]]: 31 },
+      { [dates[0]]: 999, [dates[1]]: 999 },
     );
     expect(summary).toMatchObject({
       totalLoad: 81,
@@ -73,6 +104,25 @@ describe("calendar weekly actual and planned metrics", () => {
     expect(formatCalendarSummaryDistance(summary.plannedDistanceMeters)).toBe(
       "7.6 km",
     );
+  });
+
+  it("does not count unlinked activities or unlinked DONE workouts toward load or completion", () => {
+    const summary = summarizeCalendarWeek(
+      dates,
+      {
+        [dates[0]]: [
+          { sportType: "RUN", duration: 1800, distance: 5000 } as Activity,
+        ],
+      },
+      {
+        [dates[0]]: [planned(1800, [], { status: "DONE", links: [] })],
+      },
+      { [dates[0]]: 88 },
+    );
+    expect(summary.totalLoad).toBe(0);
+    expect(summary.completedCount).toBe(0);
+    expect(summary.plannedCount).toBe(1);
+    expect(summary.plannedLoad).toBe(60);
   });
 
   it("keeps unavailable planned targets unknown instead of presenting partial totals", () => {

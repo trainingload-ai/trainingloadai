@@ -3721,7 +3721,8 @@
       "selectedDays": "{count} Tage ausgewählt ({from} – {to})",
       "askCoach": "KI fragen",
       "cancelSelection": "Auswahl aufheben"
-    }
+    },
+    "linkedOnlyNote": "Linked workouts only"
   },
   "NewUserDialog": {
     "title": "Erste Schritte mit der Einrichtung",
@@ -4909,7 +4910,8 @@
       "activityCount": "{count} Aktivitäten",
       "noPlanTarget": "Kein Planziel",
       "chartAria": "Tatsächliche und geplante Belastung der aktuellen Woche",
-      "noData": "Keine Belastungsdaten für diese Woche"
+      "noData": "Keine Belastungsdaten für diese Woche",
+      "linkedOnlyNote": "Linked workouts only"
     },
     "summary": {
       "title": "Zusammenfassung",

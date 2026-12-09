@@ -4069,7 +4069,8 @@
       "selectedDays": "已选 {count} 天（{from} – {to}）",
       "askCoach": "问 AI 调整",
       "cancelSelection": "取消选择"
-    }
+    },
+    "linkedOnlyNote": "只计已关联课程"
   },
   "NewUserDialog": {
     "title": "首次使用设置",
@@ -5311,7 +5312,8 @@
       "activityCount": "{count} 项活动",
       "noPlanTarget": "暂无计划目标",
       "chartAria": "本周实际负荷与计划负荷",
-      "noData": "本周暂无负荷数据"
+      "noData": "本周暂无负荷数据",
+      "linkedOnlyNote": "只计已关联课程"
     },
     "summary": {
       "title": "摘要",

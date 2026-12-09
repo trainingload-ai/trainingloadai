@@ -3813,7 +3813,8 @@
       "selectedDays": "已選 {count} 天（{from} – {to}）",
       "askCoach": "請 AI 調整",
       "cancelSelection": "取消選取"
-    }
+    },
+    "linkedOnlyNote": "只計已關聯課程"
   },
   "NewUserDialog": {
     "title": "首次使用設定",
@@ -5002,7 +5003,8 @@
       "activityCount": "{count} 項活動",
       "noPlanTarget": "暫無計劃目標",
       "chartAria": "本週實際負荷與計劃負荷",
-      "noData": "本週暫無負荷資料"
+      "noData": "本週暫無負荷資料",
+      "linkedOnlyNote": "只計已關聯課程"
     },
     "summary": {
       "title": "摘要",

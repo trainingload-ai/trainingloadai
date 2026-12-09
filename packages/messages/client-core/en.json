@@ -4088,7 +4088,8 @@
       "selectedDays": "{count} days selected ({from} – {to})",
       "askCoach": "Ask AI",
       "cancelSelection": "Cancel selection"
-    }
+    },
+    "linkedOnlyNote": "Linked workouts only"
   },
   "NewUserDialog": {
     "title": "Getting Started Setup",
@@ -5330,7 +5331,8 @@
       "activityCount": "{count} activities",
       "noPlanTarget": "No plan target",
       "chartAria": "Actual and planned load for the current week",
-      "noData": "No load data for this week"
+      "noData": "No load data for this week",
+      "linkedOnlyNote": "Linked workouts only"
     },
     "summary": {
       "title": "Summary",

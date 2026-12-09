@@ -662,8 +662,13 @@ export function CalendarStage({
 
     return (
       <div className="hidden flex-col gap-3 rounded-card bg-card p-3 text-caption shadow-card dark:bg-surface-strong/85 md:flex">
-        <div className="text-caption font-medium tabular-nums text-foreground">
-          {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
+        <div className="flex flex-col gap-1">
+          <div className="text-caption font-medium tabular-nums text-foreground">
+            {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
+          </div>
+          <div className="text-caption text-muted-foreground">
+            {t("linkedOnlyNote")}
+          </div>
         </div>
         <div className="flex items-baseline justify-between gap-1">
           <span className="text-caption font-medium text-muted-foreground">

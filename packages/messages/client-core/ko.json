@@ -3720,7 +3720,8 @@
       "selectedDays": "{count}일 선택 ({from} – {to})",
       "askCoach": "AI에 요청",
       "cancelSelection": "선택 취소"
-    }
+    },
+    "linkedOnlyNote": "Linked workouts only"
   },
   "NewUserDialog": {
     "title": "시작하기 설정",
@@ -4908,7 +4909,8 @@
       "activityCount": "활동 {count}개",
       "noPlanTarget": "계획 목표 없음",
       "chartAria": "이번 주 실제 및 계획 부하",
-      "noData": "이번 주 부하 데이터가 없습니다"
+      "noData": "이번 주 부하 데이터가 없습니다",
+      "linkedOnlyNote": "Linked workouts only"
     },
     "summary": {
       "title": "요약",

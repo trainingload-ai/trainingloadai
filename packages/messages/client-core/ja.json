@@ -3720,7 +3720,8 @@
       "selectedDays": "{count}日を選択（{from} – {to}）",
       "askCoach": "AIに調整を依頼",
       "cancelSelection": "選択を解除"
-    }
+    },
+    "linkedOnlyNote": "Linked workouts only"
   },
   "NewUserDialog": {
     "title": "Getting Started Setup",
@@ -4908,7 +4909,8 @@
       "activityCount": "{count} 件のアクティビティ",
       "noPlanTarget": "プラン目標なし",
       "chartAria": "今週の実績負荷と計画負荷",
-      "noData": "今週の負荷データはありません"
+      "noData": "今週の負荷データはありません",
+      "linkedOnlyNote": "Linked workouts only"
     },
     "summary": {
       "title": "サマリー",
