@@ -277,25 +277,24 @@ describe('real AI SDK delivery loop', () => {
     expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false, result: mode === 'empty' ? 'common.coachRuntime.calendarEditInProgressFallback' : explanation });
   });
 
-  it('continues from a real EDITING result to REVIEW before delivering its explanation', async () => {
+  it('auto-reviews an EDIT result into READY before delivering its explanation', async () => {
     const edit = { kind: 'DELETE', workoutId: 'course', expectedRevision: 1 };
     const editing = { id: 'draft', planId: 'plan', revision: 2, stage: 'EDITING', edits: [edit], progress: { completed: 1, total: 1 }, workouts: {} };
     const patch = jest.fn(async () => editing);
-    const review = jest.fn(async () => ({ ...editing, stage: 'READY' }));
+    const review = jest.fn(async () => ({ ...editing, revision: 3, stage: 'READY' }));
     const context = { ...ctx(), planService: { getActivePlan: async () => ({ plan: { id: 'plan' } }) },
       calendarDrafts: { patch, current: async () => editing, review },
     } as unknown as AiToolContext;
     let step = 0;
-    const explanation = '已将选定训练的删除建议保留在草稿中并完成核对，正式课表未修改，请确认。';
+    const explanation = '已将选定训练的删除建议保留在草稿中并完成核对，正式课表未修改，请在下方确认框点击确认变更。';
     model = new MockLanguageModelV3({ doStream: async () => {
       const current = step++;
       const parts: StreamChunk[] = [{ type: 'stream-start', warnings: [] }];
-      if (current < 2) parts.push({ type: 'tool-call', toolCallId: `edit-${current}`, toolName: 'plan_calendar_edit',
-        input: JSON.stringify({ action: current === 0 ? 'EDIT' : 'REVIEW', planId: 'plan', draftId: 'draft', revision: current + 1,
-          ...(current === 0 ? { edits: [edit] } : {}) }),
+      if (current === 0) parts.push({ type: 'tool-call', toolCallId: `edit-${current}`, toolName: 'plan_calendar_edit',
+        input: JSON.stringify({ action: 'EDIT', planId: 'plan', draftId: 'draft', revision: 1, edits: [edit] }),
       });
       else parts.push({ type: 'text-start', id: 'answer' }, { type: 'text-delta', id: 'answer', delta: explanation }, { type: 'text-end', id: 'answer' });
-      parts.push({ type: 'finish', finishReason: { unified: current < 2 ? 'tool-calls' : 'stop', raw: undefined }, usage });
+      parts.push({ type: 'finish', finishReason: { unified: current === 0 ? 'tool-calls' : 'stop', raw: undefined }, usage });
       return { stream: convertArrayToReadableStream(parts) };
     } });
     const events: CoachQueryYield[] = [];
@@ -304,9 +303,8 @@ describe('real AI SDK delivery loop', () => {
     })) events.push(event);
     expect(patch).toHaveBeenCalledTimes(1);
     expect(review).toHaveBeenCalledTimes(1);
-    expect(model.doStreamCalls).toHaveLength(3);
-    expect(model.doStreamCalls[1].tools?.map(({ name }) => name)).toContain('plan_calendar_edit');
-    expect(model.doStreamCalls[2].tools ?? []).toHaveLength(0);
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(model.doStreamCalls[1].tools ?? []).toHaveLength(0);
     expect(events.at(-1)).toMatchObject({ type: 'result', result: explanation, is_error: false });
   });
 

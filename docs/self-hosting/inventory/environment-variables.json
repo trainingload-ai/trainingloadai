@@ -129,7 +129,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2014
+          "line": 2013
         }
       ]
     },
@@ -800,7 +800,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 440
+          "line": 439
         }
       ]
     },
@@ -905,7 +905,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 620
+          "line": 619
         }
       ]
     },
@@ -939,7 +939,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1192
+          "line": 1191
         }
       ]
     },
@@ -998,7 +998,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 892
+          "line": 898
         }
       ]
     },
@@ -1040,11 +1040,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1241
+          "line": 1247
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1403
+          "line": 1409
         }
       ]
     },
@@ -1061,7 +1061,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 983
+          "line": 982
         }
       ]
     },
@@ -1078,7 +1078,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 3046
+          "line": 3045
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1099,23 +1099,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2567
+          "line": 2566
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2628
+          "line": 2627
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2715
+          "line": 2714
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2910
+          "line": 2909
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 3030
+          "line": 3029
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1229,11 +1229,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 517
+          "line": 516
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 982
+          "line": 981
         }
       ]
     },
@@ -1271,7 +1271,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 371
+          "line": 377
         }
       ]
     },
@@ -1288,7 +1288,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 397
+          "line": 403
         }
       ]
     },
@@ -1718,7 +1718,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 384
+          "line": 390
         }
       ]
     },
@@ -1735,7 +1735,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 409
+          "line": 415
         }
       ]
     },
@@ -2128,7 +2128,7 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 461
+          "line": 460
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -2162,7 +2162,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 466
+          "line": 465
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -2508,7 +2508,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 377
+          "line": 383
         }
       ]
     },
@@ -2525,7 +2525,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 402
+          "line": 408
         }
       ]
     },
@@ -2804,7 +2804,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1366
+          "line": 1365
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
@@ -4584,7 +4584,7 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 461
+          "line": 460
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -4855,7 +4855,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 389
+          "line": 395
         }
       ]
     },
@@ -4872,7 +4872,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 415
+          "line": 421
         }
       ]
     },
@@ -5758,7 +5758,7 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 452
+          "line": 451
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",

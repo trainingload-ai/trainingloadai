@@ -30,10 +30,20 @@ export function calendarWeekContext(
   date: string,
   preference: CalendarWeekStart = "monday",
 ) {
+  const currentWeek = calendarWeekRange(date, preference);
+  const nextWeek = calendarWeekRange(date, preference, 1);
   return {
     calendarWeekStart: preference,
-    currentWeek: calendarWeekRange(date, preference),
+    currentWeek,
     previousWeek: calendarWeekRange(date, preference, -1),
-    nextWeek: calendarWeekRange(date, preference, 1),
+    nextWeek,
+    defaultPlanningWindow: { from: date, to: nextWeek.to },
   };
+}
+
+export function defaultPlanningWindow(
+  date: string,
+  preference: CalendarWeekStart = "monday",
+) {
+  return calendarWeekContext(date, preference).defaultPlanningWindow;
 }

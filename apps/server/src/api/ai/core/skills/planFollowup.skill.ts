@@ -10,6 +10,8 @@ export const planFollowupSkill: CoachSkillDef = {
     'Adjusting workouts, resolving overlapped template sessions, rescheduling dates, or checking upcoming schedule on the athlete’s single continuous plan.',
   suggestedTools: [
     'plan.calendar_edit',
+    'plan.schedule_view',
+    'plan.day_view',
     'plan.active',
     'plan.by_id',
     'time.current',

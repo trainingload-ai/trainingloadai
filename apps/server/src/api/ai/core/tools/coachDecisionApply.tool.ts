@@ -5,7 +5,6 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { hasCurrentDecisionConfirmation } from '../coach-workout-change';
-import { hasCalendarConflictApproval } from '../calendar-draft-confirmation';
 import type { CoachBranchingService } from '../../coach-branching.service';
 
 type Input = {
@@ -107,10 +106,10 @@ export const coachDecisionApplyTool: AiToolDef<Input, Output> = buildAiTool({
   validateInput: (ctx, input) => {
     if (
       input.conflictAcknowledgement &&
-      !hasCalendarConflictApproval(ctx.currentUserPrompt)
+      ctx.confirmedDecisionId !== input.decisionId
     )
       return aiToolError(
-        'Explicit acceptance of the dated calendar conflicts is required.',
+        'Dated calendar conflicts must be confirmed via the UI confirmation bar.',
         'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED',
       );
     if (!String(input?.decisionId ?? '').trim()) {
@@ -135,10 +134,10 @@ export const coachDecisionApplyTool: AiToolDef<Input, Output> = buildAiTool({
   execute: async (ctx, input) => {
     if (
       input.conflictAcknowledgement &&
-      !hasCalendarConflictApproval(ctx.currentUserPrompt)
+      ctx.confirmedDecisionId !== input.decisionId
     )
       throw new Error(
-        'Explicit acceptance of the dated calendar conflicts is required.',
+        'Dated calendar conflicts must be confirmed via the UI confirmation bar.',
       );
     const userId = ctx.session?.user?.id;
     if (

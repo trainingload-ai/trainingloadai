@@ -14,6 +14,7 @@ export const planWeekReviewSkill: CoachSkillDef = {
     'Missed, moved or completed plan sessions and whether next week can proceed; training-week recaps use week-review.',
   suggestedTools: [
     'plan.calendar_edit',
+    'plan.schedule_view',
     'plan.by_id',
     'workout.intensity_strategy',
     'profile.zones',

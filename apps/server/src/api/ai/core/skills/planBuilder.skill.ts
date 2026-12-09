@@ -31,6 +31,7 @@ export const planBuilderSkill: CoachSkillDef = {
     'competition.events.list',
     'competition.impact.resolve',
     'plan.calendar_edit',
+    'plan.schedule_view',
     'plan.day_view',
     'workout.intensity_strategy',
   ],
@@ -39,9 +40,9 @@ export const planBuilderSkill: CoachSkillDef = {
 
     `1. Default Horizon & Append-Only Rule. Unless the athlete explicitly asks to modify or replace existing sessions, generate workouts for the default window: from today through the end of next ISO week (this week's remaining days + next week). An explicit future start or longer requested range overrides this default; it is not a hard date restriction. Add new workouts via ADD edits without overwriting or deleting existing scheduled sessions. If a template preset context is provided, use it to shape macro direction and prescriptions, while still generating only this week + next week by default.`,
 
-    `2. Intake. Call plan.active and training.plan_context first to inspect the single primary plan's existing sessions, then read other evidence only where it can change the schedule (baseline, readiness, zones, bests, dated Competition events). Collect only genuinely missing material facts in one concise question round (at most ${COACH_QUESTION_MAX_ITEMS}, usually fewer): goal/race date, available days and per-day time, chosen sports, equipment, and recovery limits. Never re-ask settled points.`,
+    `2. Intake. Read athlete.md first, and call plan.active, plan.schedule_view (which merges published workouts, pending draft items, dayMarkers, and competitions), and training.plan_context to inspect the single primary plan's existing sessions. Read other evidence only where it can change the schedule (baseline, readiness, zones, bests, dated Competition events). Collect only genuinely missing material facts in one concise question round (at most ${COACH_QUESTION_MAX_ITEMS}, usually fewer): goal/race date, available days and per-day time, chosen sports, equipment, and recovery limits. Never re-ask settled points.`,
 
-    `3. Schedule Proposal & Confirmation. READ the current shared draft, then use plan.calendar_edit EDIT with stable candidate keys, target dates and complete workout definitions for all requested ADD edits. Preserve unrelated existing courses and pending changes. Read affected dates and their calendarContext, REVIEW the whole change set, and follow the shared confirmation contract. Never apply additions directly or use a separate save/start workflow.`,
+    `3. Schedule Proposal & Confirmation. READ the current shared draft, then use plan.calendar_edit EDIT with stable candidate keys, target dates and complete workout definitions for all requested ADD edits. Preserve unrelated existing courses and pending changes. EDIT automatically validates affected dates and calendarContext (REVIEW is available if needed). Follow the shared UI-only confirmation contract — never apply additions directly, never use a separate save/start workflow, and never ask for a text confirmation phrase.`,
 
     `4. Explicit Full-Scope Requests. If the athlete requests dates or workouts beyond next week (for example, an entire imported multi-week template), support it by expanding the calendar edit scope to the requested future dates while still respecting immutable past/completed/linked workouts.`,
 

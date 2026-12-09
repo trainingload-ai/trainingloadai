@@ -57,6 +57,16 @@ export type CalendarDateContext = {
   }>;
   confirmationToken?: string;
 };
+export type CalendarDraftWarning = {
+  code: "SIMILAR_PENDING_ADD_EXISTS";
+  draftItemId: string;
+  existingDraftItemId: string;
+  existingDate: string;
+  targetDate: string;
+  name: string;
+  sportType: string;
+  message: string;
+};
 export type CalendarWorkingDraft = {
   id: string;
   planId: string;
@@ -95,6 +105,7 @@ export type CalendarWorkingDraft = {
     message?: string;
     target?: import("./plan-quality").PlanRepairTarget;
   }>;
+  warnings?: CalendarDraftWarning[];
   receipt?: CalendarAdjustmentReceipt;
   updatedAt: string;
 };

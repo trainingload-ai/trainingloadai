@@ -1,0 +1,409 @@
+import dayjs = require('dayjs');
+import { addCalendarDays } from '@shared/plan-calendar';
+import type {
+  CalendarDateContext,
+  CalendarWorkingDraft,
+  CalendarWorkingEdit,
+} from '@shared/plan-calendar-draft';
+import { workoutImmutabilityReason } from '@/api/plan/application/plan-workout-mutability.policy';
+import type { AiToolContext } from '../tool.types';
+import {
+  getPlanAnchorDayIndex,
+  normalizePlanDate,
+  summarizePlanWorkoutRow,
+  type PlanWorkoutSummary,
+} from './plan-snapshot.shared';
+
+export type ProjectedWorkoutState =
+  | 'PUBLISHED'
+  | 'PENDING_ADD'
+  | 'PENDING_UPDATE'
+  | 'PENDING_DELETE';
+
+export type ProjectedScheduleWorkout = PlanWorkoutSummary & {
+  state: ProjectedWorkoutState;
+  workoutId: string | null;
+  draftItemId?: string;
+  candidateKey?: string;
+  mutable: boolean;
+  date: string | null;
+  originalDate?: string | null;
+  targetDate?: string | null;
+  durationMinutes: number | null;
+};
+
+export type ProjectedScheduleSnapshot = {
+  from: string;
+  to: string;
+  plan: null | {
+    id: string;
+    title: string;
+    status: string;
+    periodWeeks: number;
+    startDate: string | null;
+  };
+  draft: null | {
+    id: string;
+    revision: number;
+    stage: string;
+    pendingCount: number;
+  };
+  workouts: ProjectedScheduleWorkout[];
+  dayMarkers: CalendarDateContext['markers'];
+  competitions: CalendarDateContext['competitions'];
+  calendarContext?: CalendarDateContext;
+};
+
+type DraftWorkoutPreviewLike = {
+  name?: string | null;
+  sportType?: string | null;
+  notes?: string | null;
+  text?: string | null;
+  scheduledDate?: string | null;
+  structureKind?: string | null;
+  dslVersion?: number | null;
+  structure?: unknown;
+  summary?: { durationSeconds?: number | null } | null;
+  plannedDurationSeconds?: number | null;
+};
+
+export function extractDurationMinutes(input: {
+  plannedDurationSeconds?: number | null;
+  summary?: unknown;
+}): number | null {
+  if (
+    typeof input.plannedDurationSeconds === 'number' &&
+    Number.isFinite(input.plannedDurationSeconds) &&
+    input.plannedDurationSeconds > 0
+  ) {
+    return Math.round(input.plannedDurationSeconds / 60);
+  }
+  const summary = input.summary as { durationSeconds?: unknown } | null | undefined;
+  if (
+    summary &&
+    typeof summary.durationSeconds === 'number' &&
+    Number.isFinite(summary.durationSeconds) &&
+    summary.durationSeconds > 0
+  ) {
+    return Math.round(summary.durationSeconds / 60);
+  }
+  return null;
+}
+
+function enumerateDateRange(from: string, to: string, maxDays = 62): string[] {
+  if (from > to) return [from];
+  const dates: string[] = [];
+  let cursor = from;
+  while (cursor <= to && dates.length < maxDays) {
+    dates.push(cursor);
+    cursor = addCalendarDays(cursor, 1);
+  }
+  if (dates.at(-1) !== to) dates.push(to);
+  return dates;
+}
+
+function activeDraftOrNull(
+  draft: CalendarWorkingDraft | null | undefined,
+): CalendarWorkingDraft | null {
+  if (!draft) return null;
+  if (['APPLIED', 'DISCARDED'].includes(draft.stage)) return null;
+  return draft;
+}
+
+export function buildProjectedScheduleWorkouts(args: {
+  plan: {
+    status: string;
+    startDate: string | null;
+    periodWeeks?: number | null;
+    planningMode?: 'FIXED' | 'ROLLING';
+  };
+  published: PlanWorkoutSummary[];
+  draft: CalendarWorkingDraft | null;
+  from: string;
+  to: string;
+  todayYmd: string;
+}): ProjectedScheduleWorkout[] {
+  const { plan, published, draft, from, to, todayYmd } = args;
+  const editByWorkoutId = new Map<string, CalendarWorkingEdit>();
+  if (draft) {
+    for (const edit of draft.edits) {
+      if (edit.kind !== 'ADD') {
+        editByWorkoutId.set(edit.workoutId, edit);
+      }
+    }
+  }
+
+  const results: ProjectedScheduleWorkout[] = [];
+  const inRange = (date: string | null | undefined) =>
+    Boolean(date && date >= from && date <= to);
+
+  for (const summary of published) {
+    const resolvedDate =
+      summary.scheduledDate ??
+      (plan.startDate ? addCalendarDays(plan.startDate, summary.dayOffset) : null);
+    const edit = editByWorkoutId.get(summary.id);
+
+    if (edit && (edit.kind === 'DELETE' || edit.kind === 'SKIP')) {
+      if (inRange(resolvedDate)) {
+        results.push({
+          ...summary,
+          state: 'PENDING_DELETE',
+          workoutId: summary.id,
+          mutable: true,
+          date: resolvedDate,
+          scheduledDate: resolvedDate,
+          originalDate: resolvedDate,
+          targetDate: null,
+          durationMinutes: extractDurationMinutes(summary),
+        });
+      }
+      continue;
+    }
+
+    if (edit && edit.kind === 'UPDATE') {
+      const targetDate = edit.targetDate;
+      if (inRange(targetDate) || inRange(resolvedDate)) {
+        const after = draft?.afterWorkouts?.[summary.id] as
+          | DraftWorkoutPreviewLike
+          | undefined;
+        const name = edit.workout?.name ?? after?.name ?? summary.name;
+        const sportType =
+          edit.workout?.sportType ?? after?.sportType ?? summary.sportType;
+        const durationMinutes =
+          extractDurationMinutes({
+            plannedDurationSeconds: after?.plannedDurationSeconds,
+            summary: after?.summary,
+          }) ?? extractDurationMinutes(summary);
+        results.push({
+          ...summary,
+          state: 'PENDING_UPDATE',
+          workoutId: summary.id,
+          mutable: true,
+          date: targetDate,
+          scheduledDate: targetDate,
+          originalDate: resolvedDate,
+          targetDate,
+          name: name ?? null,
+          sportType: String(sportType ?? ''),
+          notes: edit.workout?.notes ?? after?.notes ?? summary.notes,
+          text: after?.text ?? summary.text,
+          summary: after?.summary ?? summary.summary,
+          durationMinutes,
+        });
+      }
+      continue;
+    }
+
+    if (inRange(resolvedDate)) {
+      const mutable = !workoutImmutabilityReason({
+        planStatus: plan.status,
+        workoutStatus: summary.status,
+        scheduledDateYmd: resolvedDate,
+        athleteTodayYmd: todayYmd,
+        activeActivityLinkCount: summary.linkedActivityCount,
+      });
+      results.push({
+        ...summary,
+        state: 'PUBLISHED',
+        workoutId: summary.id,
+        mutable,
+        date: resolvedDate,
+        scheduledDate: resolvedDate,
+        originalDate: resolvedDate,
+        targetDate: null,
+        durationMinutes: extractDurationMinutes(summary),
+      });
+    }
+  }
+
+  if (draft) {
+    for (const edit of draft.edits) {
+      if (edit.kind !== 'ADD' || !inRange(edit.targetDate)) continue;
+      const after = draft.afterWorkouts?.[edit.candidateKey] as
+        | DraftWorkoutPreviewLike
+        | undefined;
+      const idx = getPlanAnchorDayIndex(
+        {
+          startDate: plan.startDate,
+          periodWeeks: plan.periodWeeks ?? null,
+          planningMode: plan.planningMode,
+        },
+        dayjs(edit.targetDate).startOf('day'),
+      );
+      const durationMinutes = extractDurationMinutes({
+        plannedDurationSeconds: after?.plannedDurationSeconds,
+        summary: after?.summary,
+      });
+      results.push({
+        id: edit.candidateKey,
+        state: 'PENDING_ADD',
+        workoutId: null,
+        draftItemId: edit.candidateKey,
+        candidateKey: edit.candidateKey,
+        revision: 0,
+        mutable: true,
+        weekIndex: idx.weekIndex ?? 0,
+        dayIndex: idx.dayIndex ?? 0,
+        dayOffset: idx.dayOffset ?? 0,
+        sessionIndex: 1,
+        date: edit.targetDate,
+        scheduledDate: edit.targetDate,
+        originalDate: null,
+        targetDate: edit.targetDate,
+        sportType: String(edit.workout.sportType ?? after?.sportType ?? ''),
+        sportDefinitionCode: edit.workout.sportDefinitionCode ?? null,
+        name: edit.workout.name ?? after?.name ?? null,
+        text: typeof after?.text === 'string' ? after.text : '',
+        notes: edit.workout.notes ?? after?.notes ?? null,
+        structureKind: after?.structureKind ?? edit.workout.definition?.kind ?? null,
+        dslVersion: after?.dslVersion ?? 1,
+        structure: after?.structure ?? null,
+        summary: after?.summary ?? null,
+        blocks: null,
+        plannedDurationSeconds:
+          typeof after?.summary?.durationSeconds === 'number'
+            ? after.summary.durationSeconds
+            : null,
+        plannedSessionRpe: null,
+        estimatedLoad: null,
+        status: 'PENDING_ADD',
+        linkedActivityCount: 0,
+        durationMinutes,
+      });
+    }
+  }
+
+  const stateOrder: Record<ProjectedWorkoutState, number> = {
+    PUBLISHED: 0,
+    PENDING_UPDATE: 1,
+    PENDING_DELETE: 2,
+    PENDING_ADD: 3,
+  };
+  results.sort(
+    (a, b) =>
+      (a.date ?? '').localeCompare(b.date ?? '') ||
+      a.sessionIndex - b.sessionIndex ||
+      stateOrder[a.state] - stateOrder[b.state],
+  );
+  return results;
+}
+
+export async function loadProjectedSchedule(args: {
+  ctx: AiToolContext;
+  from: string;
+  to: string;
+  planId?: string;
+}): Promise<ProjectedScheduleSnapshot> {
+  const { ctx, from, to } = args;
+  const userId = ctx.session?.user?.id;
+  const today = dayjs(ctx.currentTurnCalendar?.date).startOf('day');
+  const todayYmd = (today.isValid() ? today : dayjs().startOf('day')).format(
+    'YYYY-MM-DD',
+  );
+  const planIdRaw = String(args.planId ?? '').trim();
+
+  const plan = await ctx.planQuery.findCoachPlanSnapshot({
+    userId: userId!,
+    ...(planIdRaw ? { planId: planIdRaw } : { status: 'ACTIVE' }),
+    ...(planIdRaw ? {} : { orderBy: { activatedAt: 'desc' } }),
+  });
+
+  const dateList = enumerateDateRange(from, to);
+  const calendarContext = await ctx.calendarDrafts?.dateContext?.(
+    userId!,
+    dateList,
+  );
+  const dayMarkers = (calendarContext?.markers ?? []).filter(
+    (m) => m.date >= from && m.date <= to,
+  );
+  const competitions = (calendarContext?.competitions ?? []).filter(
+    (c) => c.endDate >= from && c.startDate <= to,
+  );
+
+  if (!plan) {
+    return {
+      from,
+      to,
+      plan: null,
+      draft: null,
+      workouts: [],
+      dayMarkers,
+      competitions,
+      calendarContext,
+    };
+  }
+
+  const [detail, rawDraft] = await Promise.all([
+    ctx.planService.getPlanDetail(userId!, plan.id),
+    ctx.calendarDrafts?.current?.(userId!, plan.id) ?? Promise.resolve(null),
+  ]);
+  const activeDraft = activeDraftOrNull(rawDraft);
+  const workoutsRaw = Array.isArray(detail.plan?.workouts)
+    ? detail.plan.workouts
+    : Array.isArray(plan.workouts)
+      ? plan.workouts
+      : [];
+  const published = workoutsRaw.map(summarizePlanWorkoutRow);
+  const startDate = normalizePlanDate(plan.startDate);
+  const projected = buildProjectedScheduleWorkouts({
+    plan: {
+      status: String(plan.status ?? ''),
+      startDate,
+      periodWeeks: plan.periodWeeks ?? null,
+      planningMode: plan.planningMode,
+    },
+    published,
+    draft: activeDraft,
+    from,
+    to,
+    todayYmd,
+  });
+
+  return {
+    from,
+    to,
+    plan: {
+      id: plan.id,
+      title: plan.title,
+      status: String(plan.status ?? ''),
+      periodWeeks: plan.periodWeeks ?? 0,
+      startDate,
+    },
+    draft: activeDraft
+      ? {
+          id: activeDraft.id,
+          revision: activeDraft.revision,
+          stage: activeDraft.stage,
+          pendingCount: activeDraft.edits.length,
+        }
+      : null,
+    workouts: projected,
+    dayMarkers,
+    competitions,
+    calendarContext,
+  };
+}
+
+export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
+  return {
+    state: w.state,
+    ...(w.state === 'PENDING_ADD'
+      ? { draftItemId: w.draftItemId ?? w.id }
+      : { workoutId: w.workoutId ?? w.id, revision: w.revision }),
+    mutable: w.mutable,
+    date: w.date,
+    ...(w.originalDate && w.originalDate !== w.date
+      ? { originalDate: w.originalDate }
+      : {}),
+    ...(w.targetDate ? { targetDate: w.targetDate } : {}),
+    name: w.name,
+    sportType: w.sportType,
+    durationMinutes: w.durationMinutes,
+    status: w.status,
+    ...(w.linkedActivityCount > 0
+      ? { linkedActivityCount: w.linkedActivityCount }
+      : {}),
+    ...(w.text ? { text: w.text } : {}),
+    ...(w.notes ? { notes: w.notes } : {}),
+  };
+}

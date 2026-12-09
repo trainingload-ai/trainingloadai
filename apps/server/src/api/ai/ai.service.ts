@@ -73,7 +73,6 @@ import {
   ATHLETE_STATE_TOOLS,
 } from './core/skills/athleteState.skill';
 import { streamCoachAnswer } from './core/tool-loop-agent.runtime';
-import { streamPlanBuilderCoach } from './agents/plan-builder-agent';
 import { readPlanScheduleEvidence } from './core/plan-schedule-evidence';
 import { runMainCoachAgent } from './agents/main-coach-agent';
 import {
@@ -1803,7 +1802,7 @@ export class AiService {
                 `Use the Workout operation decision guide to choose evidence and form one coherent proposal for the athlete's agreed scope.`,
                 `Every course read, addition, deletion or update (single or batch) belongs to the athlete's single current plan. Read plan.active, then use plan.calendar_edit and its current shared draft/revision for local changes. Never offer an inside/outside-plan choice, independent draft, or legacy PLAN_WORKOUT decision.`,
                 `Historical server-owned proposals can be confirmed only when the athlete explicitly approves that existing proposal and its exact current version. Do not create separate plan-start, successor-plan or course decision workflows; all new single or batch course edits use the current shared calendar draft.`,
-                'Only an existing historical proposal can be applied with coach_decision_apply when the current user input confirms that exact proposal. For all new single or batch course changes, REVIEW the shared plan.calendar_edit draft, explain it, then CONFIRM only on explicit later-turn approval.',
+                'All new single or batch course changes are staged in the shared plan.calendar_edit draft and confirmed ONLY when the athlete clicks the confirmation button in the UI confirmation bar.',
                 `If apply reports a conflict or skipped proposal, no change was committed. Reassess against current state before presenting a replacement.`,
               ]),
           `Keep decision, branch, context, commit, and event identifiers inside tool arguments.`,
@@ -1842,7 +1841,7 @@ export class AiService {
       ? streamTrainingAdjustment(turn, params.calendarEdit)
       : canDelegate
         ? runMainCoachAgent(turn, reviewEvidence)
-        : background ? streamCoachAnswer(turn) : streamPlanBuilderCoach(turn);
+        : streamCoachAnswer(turn);
     const answer =
       !background &&
       !params.branchId &&

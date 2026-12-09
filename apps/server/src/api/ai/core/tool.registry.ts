@@ -47,6 +47,7 @@ import { planActiveTool } from './tools/planActive.tool';
 import { planByIdTool } from './tools/planById.tool';
 import { planRecentTool } from './tools/planRecent.tool';
 import { planDayViewTool } from './tools/planDayView.tool';
+import { planScheduleViewTool } from './tools/planScheduleView.tool';
 import { planExecutionContextTool } from './tools/planExecutionContext.tool';
 import { activityDayViewTool } from './tools/activityDayView.tool';
 import { activityDescriptionMutationTool } from './tools/mutationActivityDescription.tool';
@@ -166,6 +167,7 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   planByIdTool,
   planRecentTool,
   planDayViewTool,
+  planScheduleViewTool,
   planExecutionContextTool,
   competitionEventsListTool,
   competitionImpactResolveTool,

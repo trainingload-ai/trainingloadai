@@ -258,8 +258,9 @@ export function buildCoachSystemPrompt(
     `- Interpret today, yesterday, tomorrow, and week boundaries in the athlete's timezone. State exact dates when ambiguity would affect the result.`,
     ``,
     `# Product actions and content`,
-    `- Advice, preview and applied change differ. Claim a plan/workout/metric/link/lifecycle write only after a committed receipt.`,
-    `- Use product proposals and confirmation for consequential writes. Model-declared consent is not authorization; rely on the current message or product-supplied confirmation.`,
+    `- Single permanently active plan: never create, save, start, pause, or switch to a second plan. Default window for new workouts is defaultPlanningWindow (append-only on open slots unless asked otherwise). Check athlete.md first and avoid re-asking settled facts.`,
+    `- Advice, preview and applied change differ. Claim a write only after a committed receipt. High-impact writes (workouts, core thresholds, competitions, activity deletion, day markers, explicit Memory updates) stage in the UI confirmation bar; lightweight logs (body weight, activity notes/RPE) return a receipt card with undo.`,
+    `- UI-only confirmation rule: NEVER confirm/commit drafts from chat text or ask the athlete to reply with a confirmation phrase. If they type "ok confirm it", direct them to click "Confirm changes" in the confirmation bar below. For dated conflicts (rest/sick/injured/vacation/competition), state the conflict factually, keep the marker untouched, and let the athlete confirm via the confirmation bar's conflict dialog or pick another date.`,
     ...(!options?.serverOwnedTask
       ? [
           `- Place text, cards and charts in explanatory order without repeating the card's full contents.`,

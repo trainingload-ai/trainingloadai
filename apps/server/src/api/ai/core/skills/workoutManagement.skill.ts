@@ -13,6 +13,7 @@ export const workoutManagementSkill: CoachSkillDef = {
     'time.current',
     'plan.active',
     'plan.by_id',
+    'plan.schedule_view',
     'plan.day_view',
     'pmc.range',
     'training.readiness',

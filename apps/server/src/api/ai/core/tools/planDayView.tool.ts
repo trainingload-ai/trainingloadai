@@ -5,13 +5,14 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
-import {
-  getPlanAnchorDayIndex,
-  summarizePlanWorkoutRow,
-  type PlanWorkoutSummary,
-} from './plan-snapshot.shared';
+import { getPlanAnchorDayIndex } from './plan-snapshot.shared';
 import { PLAN_REVIEW_SKILLS } from '../tool-skill-scopes';
 import type { CalendarDateContext } from '@shared/plan-calendar-draft';
+import {
+  loadProjectedSchedule,
+  summarizeProjectedWorkoutForModel,
+  type ProjectedScheduleWorkout,
+} from './plan-schedule-view.shared';
 
 type Input = {
   /** 视图锚点日期 YYYY-MM-DD（默认今日） */
@@ -30,12 +31,20 @@ export type PlanDayViewToolOutput = {
     periodWeeks: number;
     startDate: string | null;
   };
+  draft: null | {
+    id: string;
+    revision: number;
+    stage: string;
+    pendingCount: number;
+  };
   weekIndex: number | null;
   dayIndex: number | null;
   dayOffset: number | null;
   /** 所选日期落在计划起止范围之外 */
   outsidePlanRange: boolean;
-  workouts: PlanWorkoutSummary[];
+  workouts: ProjectedScheduleWorkout[];
+  dayMarkers: CalendarDateContext['markers'];
+  competitions: CalendarDateContext['competitions'];
   calendarContext?: CalendarDateContext;
 };
 
@@ -44,10 +53,10 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
     name: 'plan.day_view',
     aliases: ['plan_day_view', 'plan_day', 'tomorrow_plan_day'],
     description:
-      'Single-calendar-day slice of a training plan: scheduled workouts for **one** date (default today). Uses ACTIVE plan unless planId is provided. Call when the user asks “what is tomorrow / next Monday / this Friday’s sessions”.',
+      'Single-calendar-day unified projected view of the athlete’s primary training plan (default today). Merges PUBLISHED workouts and current shared draft items (PENDING_ADD with draftItemId, PENDING_UPDATE, PENDING_DELETE) plus dayMarkers and competitions. For multi-day ranges or default 2-week planning, use plan.schedule_view.',
     cost: 'low',
     searchHint:
-      'plan day tomorrow schedule workouts calendar single day active plan',
+      'plan day tomorrow schedule workouts calendar single day active plan pending draft',
     applicableSkills: [...PLAN_REVIEW_SKILLS, 'workout-management', 'plan-builder'],
     isEnabled: async (ctx) => hasSignedInUser(ctx),
     maxResultChars: 14_000,
@@ -71,75 +80,67 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
     summarizeForModel: ({ output }) => ({
       date: output.date,
       planTitle: output.plan?.title,
+      planId: output.plan?.id ?? null,
+      draft: output.draft,
       weekIndex: output.weekIndex,
       dayIndex: output.dayIndex,
       outsidePlanRange: output.outsidePlanRange,
-      workouts: output.workouts,
+      workouts: output.workouts.map(summarizeProjectedWorkoutForModel),
+      dayMarkers: output.dayMarkers,
+      competitions: output.competitions,
       calendarContext: output.calendarContext,
     }),
     execute: async (ctx, input) => {
-      const userId = ctx.session?.user?.id;
       const today = dayjs(ctx.currentTurnCalendar?.date).startOf('day');
       const anchor = input.date ? dayjs(input.date).startOf('day') : today;
       const safeAnchor = anchor.isValid() ? anchor : today;
       const dateStr = safeAnchor.format('YYYY-MM-DD');
-      const planIdRaw = String(input.planId ?? '').trim();
 
-      const plan = await ctx.planQuery.findCoachPlanSnapshot({
-        userId: userId!,
-        ...(planIdRaw ? { planId: planIdRaw } : { status: 'ACTIVE' }),
-        ...(planIdRaw ? {} : { orderBy: { activatedAt: 'desc' } }),
+      const snapshot = await loadProjectedSchedule({
+        ctx,
+        from: dateStr,
+        to: dateStr,
+        planId: input.planId,
       });
 
-      if (!plan) {
+      if (!snapshot.plan) {
         return {
           kind: 'plan_day_view',
           date: dateStr,
           plan: null,
+          draft: null,
           weekIndex: null,
           dayIndex: null,
           dayOffset: null,
           outsidePlanRange: true,
           workouts: [],
+          dayMarkers: snapshot.dayMarkers,
+          competitions: snapshot.competitions,
+          calendarContext: snapshot.calendarContext,
         };
       }
 
-      const idx = getPlanAnchorDayIndex(plan, safeAnchor);
-      // The lightweight snapshot is enough for model reasoning, but the UI card
-      // needs the canonical parsed structure. Reuse the same normalized plan
-      // representation as the calendar instead of exposing internal workout DSL.
-      const detail = await ctx.planService.getPlanDetail(userId!, plan.id);
-      const workoutsRaw = Array.isArray(detail.plan?.workouts)
-        ? detail.plan.workouts
-        : Array.isArray(plan.workouts)
-          ? plan.workouts
-          : [];
-      const summaries = workoutsRaw.map(summarizePlanWorkoutRow);
-      const dayWorkouts =
-        idx.dayOffset == null
-          ? []
-          : summaries.filter((w) => w.dayOffset === idx.dayOffset);
+      const idx = getPlanAnchorDayIndex(
+        {
+          startDate: snapshot.plan.startDate,
+          periodWeeks: snapshot.plan.periodWeeks,
+        },
+        safeAnchor,
+      );
 
       return {
         kind: 'plan_day_view',
         date: dateStr,
-        plan: {
-          id: plan.id,
-          title: plan.title,
-          status: String(plan.status ?? ''),
-          periodWeeks: plan.periodWeeks ?? 0,
-          startDate: plan.startDate
-            ? dayjs(plan.startDate).format('YYYY-MM-DD')
-            : null,
-        },
+        plan: snapshot.plan,
+        draft: snapshot.draft,
         weekIndex: idx.weekIndex,
         dayIndex: idx.dayIndex,
         dayOffset: idx.dayOffset,
         outsidePlanRange: idx.dayOffset == null,
-        workouts: dayWorkouts,
-        calendarContext: await ctx.calendarDrafts?.dateContext(userId!, [
-          dateStr,
-        ]),
+        workouts: snapshot.workouts,
+        dayMarkers: snapshot.dayMarkers,
+        competitions: snapshot.competitions,
+        calendarContext: snapshot.calendarContext,
       };
     },
   });

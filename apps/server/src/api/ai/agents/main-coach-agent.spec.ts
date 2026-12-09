@@ -111,8 +111,11 @@ describe('Main Agent metric delegation', () => {
     expect(stream).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps an ordinary reply on a single run', async () => {
-    stream.mockImplementationOnce(async function* () {
+  it('keeps an ordinary reply on a single run and never injects legacy plan.build_schedule', async () => {
+    stream.mockImplementationOnce(async function* (main) {
+      expect(main.tools.map((tool) => tool.name)).not.toContain(
+        'plan.build_schedule',
+      );
       yield finished;
     });
     const events: CoachQueryYield[] = [];

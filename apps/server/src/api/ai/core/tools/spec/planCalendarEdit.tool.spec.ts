@@ -1,25 +1,36 @@
 import { planCalendarEditTool } from '../planCalendarEdit.tool';
-import {
-  hasCalendarConflictApproval,
-  hasCurrentCalendarConfirmation,
-} from '../../calendar-draft-confirmation';
 import type { AiToolContext } from '../../tool.types';
+import type { CalendarWorkingDraft } from '@shared/plan-calendar-draft';
 
-const ready = {
+const ready: CalendarWorkingDraft = {
   id: 'draft',
   planId: 'plan',
   title: 'Plan',
   revision: 5,
   stage: 'READY',
-  updatedAt: '2026-11-30T00:00:00Z',
+  updatedAt: '2026-12-09T00:00:00Z',
   edits: [{ kind: 'DELETE', workoutId: 'course', expectedRevision: 1 }],
   progress: { completed: 1, total: 1 },
-  workouts: {},
+  workouts: {
+    course: {
+      id: 'course',
+      name: 'Tempo Run',
+      sportType: 'RUN',
+      scheduledDate: '2026-12-10',
+      summary: { durationSeconds: 2700 },
+    },
+  },
 };
-function setup(stage = 'READY') {
+
+function setup(stage: CalendarWorkingDraft['stage'] = 'READY') {
   const drafts = {
     current: jest.fn().mockResolvedValue({ ...ready, stage }),
-    review: jest.fn(),
+    begin: jest.fn().mockResolvedValue({ ...ready, stage: 'EDITING', edits: [] }),
+    patch: jest.fn().mockResolvedValue({ ...ready, stage: 'EDITING', revision: 6 }),
+    operate: jest.fn().mockResolvedValue({ ...ready, stage: 'EDITING', revision: 6 }),
+    undo: jest.fn().mockResolvedValue({ ...ready, stage: 'EDITING', revision: 6, edits: [] }),
+    review: jest.fn().mockResolvedValue({ ...ready, stage: 'READY', revision: 7 }),
+    resume: jest.fn().mockResolvedValue({ ...ready, stage: 'EDITING', revision: 6 }),
     confirm: jest.fn().mockResolvedValue({ ...ready, stage: 'APPLIED' }),
   };
   const ctx = {
@@ -28,72 +39,52 @@ function setup(stage = 'READY') {
     planService: {
       getActivePlan: jest.fn().mockResolvedValue({ plan: { id: 'plan' } }),
     },
-    currentUserPrompt: '你不能帮我确认吗？',
-    currentTurnStartedAt: new Date('2026-11-30T01:00:00Z'),
+    currentUserPrompt: '好的，帮我确认吧',
+    currentTurnStartedAt: new Date('2026-12-09T01:00:00Z'),
   } as unknown as AiToolContext;
-  const input = {
-    action: 'CONFIRM' as const,
-    planId: 'plan',
-    draftId: 'draft',
-    revision: 5,
-    userConfirmation: ctx.currentUserPrompt,
-  };
-  return { ctx, input, drafts };
+  return { ctx, drafts };
 }
-describe('calendar confirmation in the current conversation', () => {
-  it('rejects the removed skipped-course operation before any draft write', () => {
-    const { ctx } = setup();
-    expect(planCalendarEditTool.validateInput!(ctx, {
-      action: 'EDIT', planId: 'plan', draftId: 'draft', revision: 5,
-      operation: { kind: 'SKIP', selection: { workoutIds: ['course'] } },
-    })).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+
+describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
+  it('rejects the removed CONFIRM action in both validateInput and execute (E12)', async () => {
+    const { ctx, drafts } = setup();
+    const confirmInput = {
+      action: 'CONFIRM',
+      planId: 'plan',
+      draftId: 'draft',
+      revision: 5,
+    } as never;
+
+    expect(planCalendarEditTool.validateInput!(ctx, confirmInput)).toMatchObject({
+      ok: false,
+      code: 'UI_CONFIRMATION_ONLY',
+    });
+    await expect(
+      planCalendarEditTool.execute(ctx, confirmInput),
+    ).rejects.toMatchObject({
+      response: { code: 'UI_CONFIRMATION_ONLY' },
+    });
+    expect(drafts.confirm).not.toHaveBeenCalled();
   });
 
-  it.each([
-    '我知道有休息日冲突，为什么要确认？',
-    '我了解休息日冲突，不要确认',
-    '我知道有休息日冲突，但我不想确认',
-    '我了解休息日冲突，确认是什么意思',
-    'Explain why I should confirm the rest-day conflict',
-    'I understand the rest-day conflict, but wait before applying',
-  ])(
-    'does not treat questions or objections as conflict approval: %s',
-    (text) => {
-      expect(hasCalendarConflictApproval(text)).toBe(false);
-      expect(hasCurrentCalendarConfirmation(text, text)).toBe(false);
-    },
-  );
-  it.each([
-    '你不能帮我确认吗？',
-    '帮我确认吧',
-    '确认这些调整',
-    'Confirm these changes',
-    'Apply these changes',
-    'Can you apply these changes for me?',
-  ])('accepts an explicit request: %s', (text) =>
-    expect(hasCurrentCalendarConfirmation(text, text)).toBe(true),
-  );
-  it.each([
-    '行吧，那就周三吧',
-    '周三可以',
-    '周三就可以',
-    '不可以',
-    '不能确认这些调整',
-    '不能帮我确认',
-    '先保存，等我确认再应用',
-    '不要确认',
-    '不确认',
-    '如果合适就确认',
-    '确认以后会怎么样？',
-    'Can you save these changes?',
-  ])('does not mistake another intent for approval: %s', (text) =>
-    expect(hasCurrentCalendarConfirmation(text, text)).toBe(false),
-  );
+  it('rejects the removed skipped-course operation before any draft write', () => {
+    const { ctx } = setup();
+    expect(
+      planCalendarEditTool.validateInput!(ctx, {
+        action: 'EDIT',
+        planId: 'plan',
+        draftId: 'draft',
+        revision: 5,
+        operation: { kind: 'SKIP', selection: { workoutIds: ['course'] } } as never,
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+  });
+
   it('reads the current canonical coaching completion rather than a stored incomplete snapshot', async () => {
     const { ctx, drafts } = setup();
     drafts.current.mockResolvedValue({
       ...ready,
-      review: { coachAssessmentComplete: true },
+      review: { adjustmentId: 'a', versionId: 'v', revision: 5, coachAssessmentComplete: true },
     });
     const result = await planCalendarEditTool.execute(ctx, {
       action: 'READ',
@@ -102,96 +93,15 @@ describe('calendar confirmation in the current conversation', () => {
     expect(result.requestedAction).toBe('READ');
     expect(result.review?.coachAssessmentComplete).toBe(true);
   });
-  it('uses the same canonical confirmation service for an assessed existing draft', async () => {
-    const { ctx, input, drafts } = setup();
-    expect((await planCalendarEditTool.execute(ctx, input)).stage).toBe(
-      'APPLIED',
-    );
-    expect(drafts.confirm).toHaveBeenCalledWith(
-      'athlete',
-      'plan',
-      'draft',
-      5,
-      undefined,
-    );
-    expect(drafts.review).not.toHaveBeenCalled();
-  });
-  it('does not treat generic approval as acceptance of real calendar conflicts', async () => {
-    const { ctx, input, drafts } = setup();
-    drafts.current.mockResolvedValue({
-      ...ready,
-      calendarContext: {
-        conflicts: [{ date: '2026-12-10', kind: 'REST' }],
-        confirmationToken: 'a'.repeat(64),
-      },
-    });
-    await expect(
-      planCalendarEditTool.execute(ctx, {
-        ...input,
-        conflictAcknowledgement: 'a'.repeat(64),
-      }),
-    ).rejects.toMatchObject({
-      response: { code: 'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED' },
-    });
-    expect(drafts.confirm).not.toHaveBeenCalled();
-    ctx.currentUserPrompt = '我已了解休息日冲突，仍然确认这些调整';
-    await planCalendarEditTool.execute(ctx, {
-      ...input,
-      userConfirmation: ctx.currentUserPrompt,
-      conflictAcknowledgement: 'a'.repeat(64),
-    });
-    expect(drafts.confirm).toHaveBeenCalledWith(
-      'athlete',
-      'plan',
-      'draft',
-      5,
-      'a'.repeat(64),
-    );
-  });
-  it.each(['EDITING', 'NEEDS_ATTENTION', 'ARRANGING', 'CHECKING'])(
-    'does not apply before the saved draft has been assessed: %s',
-    async (stage) => {
-      const { ctx, input, drafts } = setup(stage);
-      await expect(planCalendarEditTool.execute(ctx, input)).rejects.toThrow();
-      expect(drafts.confirm).not.toHaveBeenCalled();
-    },
-  );
-  it('rejects a quote from an earlier turn even if validation was bypassed', async () => {
-    const { ctx, input, drafts } = setup();
-    ctx.currentUserPrompt = '那就周三吧';
-    await expect(planCalendarEditTool.execute(ctx, input)).rejects.toThrow();
-    expect(drafts.confirm).not.toHaveBeenCalled();
-  });
-  it('requires new approval if the draft changed during the confirmation turn', async () => {
-    const { ctx, input, drafts } = setup();
-    drafts.current.mockResolvedValue({
-      ...ready,
-      updatedAt: '2026-11-30T01:01:00Z',
-    });
-    await expect(planCalendarEditTool.execute(ctx, input)).rejects.toThrow();
-    expect(drafts.confirm).not.toHaveBeenCalled();
-  });
-  it('keeps canonical application idempotent when the current draft has already closed', async () => {
-    const { ctx, input, drafts } = setup();
-    drafts.current.mockResolvedValue(null);
-    expect((await planCalendarEditTool.execute(ctx, input)).stage).toBe(
-      'APPLIED',
-    );
-    expect(drafts.confirm).toHaveBeenCalledTimes(1);
-  });
-});
 
-describe('one shared current-plan draft for all course changes', () => {
-  const definition = {
-    kind: 'ENDURANCE' as const,
-    version: 1 as const,
-    source: 'TEXT' as const,
-    text: 'work 15m',
-  };
-  it('merges a mixed batch of additions, edits and deletions without applying any course', async () => {
+  it('auto-reviews after EDIT so the draft enters READY instead of lingering in EDITING', async () => {
     const { ctx, drafts } = setup();
-    const patch = jest.fn().mockResolvedValue({ ...ready, stage: 'EDITING' });
-    Object.assign(drafts, { patch });
+    const definition = {
+      kind: 'ENDURANCE' as const,
+      version: 1 as const,
+      source: 'TEXT' as const,
+      text: 'work 15m',
+    };
     const edits = [
       {
         kind: 'ADD' as const,
@@ -200,11 +110,10 @@ describe('one shared current-plan draft for all course changes', () => {
         workout: { sportType: 'RUN', name: 'Recovery', definition },
       },
       {
-        kind: 'UPDATE' as const,
+        kind: 'MOVE' as const,
         workoutId: 'course',
         expectedRevision: 1,
         targetDate: '2026-12-11',
-        workout: { sportType: 'RUN', definition },
       },
       {
         kind: 'DELETE' as const,
@@ -212,21 +121,137 @@ describe('one shared current-plan draft for all course changes', () => {
         expectedRevision: 2,
       },
     ];
-    await planCalendarEditTool.execute(ctx, {
+    const result = await planCalendarEditTool.execute(ctx, {
       action: 'EDIT',
       planId: 'plan',
       draftId: 'draft',
       revision: 5,
       edits,
     });
-    expect(patch).toHaveBeenCalledWith('athlete', 'plan', 'draft', 5, edits);
+    expect(drafts.patch).toHaveBeenCalledTimes(1);
+    expect(drafts.review).toHaveBeenCalledWith('athlete', 'plan', 'draft', 6, undefined);
     expect(drafts.confirm).not.toHaveBeenCalled();
-    expect(drafts.review).not.toHaveBeenCalled();
+    expect(result.stage).toBe('READY');
   });
+
+  it('supports CANCEL_DRAFT_ITEM by draftItemId and auto-reviews remaining pending items (E02)', async () => {
+    const { ctx, drafts } = setup();
+    const remainingEdit = {
+      kind: 'ADD' as const,
+      candidateKey: '11111111-1111-4111-8111-111111111111',
+      targetDate: '2026-12-12',
+      workout: {
+        sportType: 'RUN',
+        name: 'Long Run',
+        definition: { kind: 'ENDURANCE' as const, version: 1 as const, source: 'TEXT' as const, text: 'work 60m' },
+      },
+    };
+    drafts.undo.mockResolvedValue({
+      ...ready,
+      stage: 'EDITING',
+      revision: 6,
+      edits: [remainingEdit],
+    });
+    drafts.review.mockResolvedValue({
+      ...ready,
+      stage: 'READY',
+      revision: 7,
+      edits: [remainingEdit],
+    });
+
+    const result = await planCalendarEditTool.execute(ctx, {
+      action: 'CANCEL_DRAFT_ITEM',
+      planId: 'plan',
+      draftId: 'draft',
+      revision: 5,
+      draftItemId: '22222222-2222-4222-8222-222222222222',
+    });
+    expect(drafts.undo).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'draft',
+      5,
+      ['22222222-2222-4222-8222-222222222222'],
+    );
+    expect(drafts.review).toHaveBeenCalledWith('athlete', 'plan', 'draft', 6, undefined);
+    expect(result.stage).toBe('READY');
+    expect(result.edits).toHaveLength(1);
+  });
+
+  it('returns complete human-readable fields and UI-only conflict instructions in summarizeForModel', () => {
+    const candidateKey = 'a84c14f5-1098-49bf-afeb-15db12c175b3';
+    const draftWithConflict: CalendarWorkingDraft = {
+      id: 'draft',
+      planId: 'plan',
+      title: 'Primary Plan',
+      revision: 7,
+      stage: 'READY',
+      updatedAt: '2026-12-09T00:00:00Z',
+      edits: [
+        {
+          kind: 'ADD',
+          candidateKey,
+          targetDate: '2026-12-12',
+          workout: {
+            sportType: 'STRETCHING',
+            name: '足底恢复活动',
+            definition: { kind: 'ENDURANCE', version: 1, source: 'TEXT', text: 'work 15m' },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        [candidateKey]: {
+          id: candidateKey,
+          name: '足底恢复活动',
+          sportType: 'STRETCHING',
+          scheduledDate: '2026-12-12',
+          summary: { durationSeconds: 900 },
+        },
+      },
+      calendarContext: {
+        markers: [{ id: 'm1', date: '2026-12-12', type: 'REST', note: null, updatedAt: '2026-12-01T00:00:00Z' }],
+        competitions: [],
+        conflicts: [{ date: '2026-12-12', kind: 'REST' }],
+        confirmationToken: 'a'.repeat(64),
+      },
+      progress: { completed: 1, total: 1 },
+    };
+
+    const summary = planCalendarEditTool.summarizeForModel!({
+      ctx: {} as AiToolContext,
+      input: { action: 'READ', planId: 'plan' },
+      output: draftWithConflict,
+      maxChars: 10_000,
+    }) as Record<string, unknown>;
+
+    expect(summary.edits).toEqual([
+      {
+        itemId: candidateKey,
+        draftItemId: candidateKey,
+        candidateKey,
+        kind: 'ADD',
+        name: '足底恢复活动',
+        sportType: 'STRETCHING',
+        originalDate: null,
+        targetDate: '2026-12-12',
+        durationMinutes: 15,
+        conflicts: [{ date: '2026-12-12', kind: 'REST' }],
+      },
+    ]);
+    expect(String(summary.instruction)).toContain('Confirm changes');
+    expect(String(summary.instruction)).toContain('Never ask the athlete to reply with a text confirmation phrase');
+    expect(String(summary.instruction)).not.toContain('separate explicit conflict approval');
+  });
+
   it('rejects another plan and malformed edits before writing', async () => {
     const { ctx, drafts } = setup();
-    const patch = jest.fn();
-    Object.assign(drafts, { patch });
+    const definition = {
+      kind: 'ENDURANCE' as const,
+      version: 1 as const,
+      source: 'TEXT' as const,
+      text: 'work 15m',
+    };
     await expect(
       planCalendarEditTool.execute(ctx, {
         action: 'READ',
@@ -249,22 +274,23 @@ describe('one shared current-plan draft for all course changes', () => {
         ],
       }),
     ).rejects.toThrow('valid course');
-    expect(patch).not.toHaveBeenCalled();
+    expect(drafts.patch).not.toHaveBeenCalled();
   });
-});
 
-it('offers only the shared plan workflow for new local course proposals', async () => {
-  const { COACH_TOOL_DEFINITIONS } = await import('../../tool.registry');
-  const { coachDecisionDraftTool } = await import('../coachDecisionDraft.tool');
-  const names = COACH_TOOL_DEFINITIONS.map((tool) => tool.name);
-  expect(names).toContain('plan.calendar_edit');
-  expect(names).not.toContain('present_independent_workout_draft');
-  expect(names).not.toContain('present_plan_workout_adjustment_draft');
-  const { ctx } = setup();
-  expect(
-    await coachDecisionDraftTool.validateInput!(ctx, {
-      decisionType: 'PLAN_WORKOUT_ADD',
-      payload: { planId: 'plan' },
-    }),
-  ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+  it('offers only the shared plan workflow and schedule_view for course management', async () => {
+    const { COACH_TOOL_DEFINITIONS } = await import('../../tool.registry');
+    const { coachDecisionDraftTool } = await import('../coachDecisionDraft.tool');
+    const names = COACH_TOOL_DEFINITIONS.map((tool) => tool.name);
+    expect(names).toContain('plan.calendar_edit');
+    expect(names).toContain('plan.schedule_view');
+    expect(names).not.toContain('present_independent_workout_draft');
+    expect(names).not.toContain('present_plan_workout_adjustment_draft');
+    const { ctx } = setup();
+    expect(
+      await coachDecisionDraftTool.validateInput!(ctx, {
+        decisionType: 'PLAN_WORKOUT_ADD',
+        payload: { planId: 'plan' },
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+  });
 });

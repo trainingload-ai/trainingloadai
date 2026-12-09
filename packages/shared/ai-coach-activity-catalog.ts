@@ -65,6 +65,7 @@ export const COACH_TOOL_LABELS = {
   "plan.stage_phase": "planDraft",
   "plan.build_schedule": "planDraft",
   "plan.day_view": "planDay",
+  "plan.schedule_view": "planRead",
   "plan.execution_context": "planExecution",
   "plan.proposal_preview": "planPreview",
   "plan.calendar_edit": "calendarEdit",

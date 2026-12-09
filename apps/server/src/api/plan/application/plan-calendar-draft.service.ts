@@ -29,6 +29,7 @@ import {
 } from '@shared/plan-calendar';
 import type {
   CalendarDraftOperation,
+  CalendarDraftWarning,
   CalendarWorkingDraft,
   CalendarWorkingEdit,
   CalendarDateContext,
@@ -463,6 +464,12 @@ export class PlanCalendarDraftService {
       const plan = await this.storage.source(planId, tx);
       if (!plan || plan.userId !== userId)
         throw new NotFoundException('Plan not found');
+      const normalizeName = (name?: string | null) =>
+        (name ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const existingAddKeys = new Set(
+        draft.edits.flatMap((e) => (e.kind === 'ADD' ? [e.candidateKey] : [])),
+      );
+      const warnings: CalendarDraftWarning[] = [];
       const incoming: CalendarWorkingEdit[] = [];
       for (const edit of edits) {
         const id = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
@@ -472,13 +479,14 @@ export class PlanCalendarDraftService {
         if (added?.kind === 'ADD' && edit.kind === 'DELETE') {
           draft.edits = draft.edits.filter((e) => e !== added);
           delete draft.afterWorkouts?.[id];
+          existingAddKeys.delete(id);
           continue;
         }
-        const normalized: CalendarWorkingEdit =
+        let normalized: CalendarWorkingEdit =
           added?.kind === 'ADD' && edit.kind === 'UPDATE'
             ? {
                 ...added,
-                targetDate: edit.targetDate,
+                targetDate: edit.targetDate || added.targetDate,
                 workout: edit.workout ?? added.workout,
               }
             : edit;
@@ -486,11 +494,63 @@ export class PlanCalendarDraftService {
           const course = plan.workouts.find((w) => w.id === id);
           if (!course)
             throw new UnprocessableEntityException('Calendar course not found');
-          if (course.revision !== normalized.expectedRevision)
+          if (
+            typeof normalized.expectedRevision === 'number' &&
+            course.revision !== normalized.expectedRevision
+          )
             throw new ConflictException(
               'The course changed; refresh the calendar',
             );
+          const resolvedRevision =
+            typeof normalized.expectedRevision === 'number'
+              ? normalized.expectedRevision
+              : course.revision;
+          const priorEdit = draft.edits.find(
+            (e) => e.kind === 'UPDATE' && e.workoutId === id,
+          );
+          const fallbackDate =
+            (priorEdit?.kind === 'UPDATE' ? priorEdit.targetDate : undefined) ??
+            course.scheduledDate?.toISOString().slice(0, 10);
+          normalized =
+            normalized.kind === 'UPDATE'
+              ? {
+                  ...normalized,
+                  expectedRevision: resolvedRevision,
+                  targetDate: normalized.targetDate || fallbackDate || '',
+                }
+              : {
+                  ...normalized,
+                  expectedRevision: resolvedRevision,
+                };
           draft.workouts[id] ??= normalizePlanWorkoutRow(course, this.mapper);
+        }
+        if (
+          normalized.kind === 'ADD' &&
+          !existingAddKeys.has(normalized.candidateKey)
+        ) {
+          const incomingName = normalizeName(normalized.workout.name);
+          if (incomingName) {
+            const candidatePool = [...draft.edits, ...incoming];
+            const duplicate = candidatePool.find(
+              (existing) =>
+                existing.kind === 'ADD' &&
+                existing.candidateKey !== normalized.candidateKey &&
+                existing.workout.sportType === normalized.workout.sportType &&
+                normalizeName(existing.workout.name) === incomingName,
+            );
+            if (duplicate?.kind === 'ADD') {
+              warnings.push({
+                code: 'SIMILAR_PENDING_ADD_EXISTS',
+                draftItemId: normalized.candidateKey,
+                existingDraftItemId: duplicate.candidateKey,
+                existingDate: duplicate.targetDate,
+                targetDate: normalized.targetDate,
+                name: normalized.workout.name ?? '',
+                sportType: normalized.workout.sportType,
+                message: `A similar pending ADD "${duplicate.workout.name}" (${duplicate.workout.sportType}) already exists on ${duplicate.targetDate} with draftItemId "${duplicate.candidateKey}". If you intended to reschedule it, cancel the duplicate and use MOVE with draftItemId "${duplicate.candidateKey}".`,
+              });
+            }
+          }
         }
         if (
           normalized.kind !== 'DELETE' &&
@@ -541,6 +601,7 @@ export class PlanCalendarDraftService {
       draft.stage = 'EDITING';
       draft.review = undefined;
       draft.issues = undefined;
+      draft.warnings = warnings.length ? warnings : undefined;
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
@@ -904,6 +965,12 @@ export class PlanCalendarDraftService {
       draft.edits = draft.edits.filter(
         (e) => !ids.has(e.kind === 'ADD' ? e.candidateKey : e.workoutId),
       );
+      if (draft.warnings?.length) {
+        const remaining = draft.warnings.filter(
+          (w) => !ids.has(w.draftItemId) && !ids.has(w.existingDraftItemId),
+        );
+        draft.warnings = remaining.length ? remaining : undefined;
+      }
       await this.invalidateReview(draft, tx);
       draft.stage = 'EDITING';
       draft.issues = undefined;
