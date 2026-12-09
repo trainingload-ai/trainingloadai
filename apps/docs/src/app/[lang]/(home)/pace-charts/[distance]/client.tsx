@@ -354,14 +354,16 @@ export function RacePaceChartClient({
           <tbody>
             {rows.map((row) => {
               const isOpen = expandedId === row.id;
-              const marathonTargetHref =
+              const targetPageHref =
                 slug === "marathon" && row.timeSec === 180 * 60
                   ? "/pace-charts/marathon/3-00"
                   : slug === "marathon" && row.timeSec === 210 * 60
                     ? "/pace-charts/marathon/3-30"
                     : slug === "marathon" && row.timeSec === 240 * 60
                       ? "/pace-charts/marathon/4-00"
-                      : null;
+                      : slug === "half-marathon" && row.timeSec === 120 * 60
+                        ? "/pace-charts/half-marathon/2-00"
+                        : null;
               const rawSplits = isOpen
                 ? buildSplitChart({
                     distanceKm,
@@ -383,9 +385,9 @@ export function RacePaceChartClient({
                   >
                     <th scope="row">
                       <span className={styles.finishCell}>
-                        {marathonTargetHref ? (
+                        {targetPageHref ? (
                           <Link
-                            href={marathonTargetHref}
+                            href={targetPageHref}
                             className="underline decoration-border underline-offset-4 hover:decoration-foreground"
                           >
                             {row.finishTime}

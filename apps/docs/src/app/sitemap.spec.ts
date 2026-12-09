@@ -177,6 +177,10 @@ describe("sitemap", () => {
       ]);
     }
 
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/pace-charts/half-marathon/2-00",
+    );
+
     for (const path of ENGLISH_ONLY_INDEXED_PATHS) {
       expect(urls).toContain(`https://www.trainingload.ai${path}`);
       for (const locale of ["zh", "ja", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"]) {
@@ -195,5 +199,50 @@ describe("sitemap", () => {
       en: "https://www.trainingload.ai/pace-charts/marathon/4-00",
       "x-default": "https://www.trainingload.ai/pace-charts/marathon/4-00",
     });
+
+    const walkingEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/walking-calorie-calculator",
+    );
+    expect(walkingEntry).toBeDefined();
+    expect(Object.keys(walkingEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+
+    const oneMileEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/1-mile",
+    );
+    expect(oneMileEntry).toBeDefined();
+    expect(Object.keys(oneMileEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+
+    const fiveKEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/running-times/5k",
+    );
+    expect(fiveKEntry).toBeDefined();
+    expect(Object.keys(fiveKEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/5k")),
+    ).toBe(false);
+
+    const tenKEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/running-times/10k",
+    );
+    expect(tenKEntry).toBeDefined();
+    expect(Object.keys(tenKEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/10k")),
+    ).toBe(false);
   });
 });

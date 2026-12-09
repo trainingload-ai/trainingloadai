@@ -226,13 +226,27 @@ export default async function VdotCalculatorPage({
     ["#faq", tPage("jump.faq")],
   ] as const;
 
-  const related = [
+  const tRunningStandards =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        })
+      : null;
+
+  const related: Array<readonly [string, string]> = [
     [`${prefix}/race-time-predictor`, tPage("relatedTools.raceTime")],
     [`${prefix}/daniels-running-formula`, tPage("relatedTools.daniels")],
     [`${prefix}/running-pace-calculator`, tPage("relatedTools.pace")],
     [`${prefix}/lactate-threshold-calculator`, tPage("relatedTools.lactate")],
     [`${prefix}/vo2-max-calculator`, tPage("relatedTools.vo2")],
-  ] as const;
+    ...(tRunningStandards
+      ? ([
+          ["/running-times/1-mile", tRunningStandards("reciprocalMileLabel")],
+          ["/running-times/10k", tRunningStandards("reciprocal10kLabel")],
+        ] as const)
+      : []),
+  ];
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",

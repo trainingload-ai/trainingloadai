@@ -16636,7 +16636,7 @@
         "tools": "Tools"
       },
       "title": "FIT to CSV Converter",
-      "subtitle": "Decode Garmin, Wahoo, Coros, and Zwift .FIT activity files into clean CSV spreadsheets directly in your browser. Preview the first 20 rows, pick Records, Laps, or Session tables, choose speed or pace units, and download Excel-ready UTF-8 CSV.",
+      "subtitle": "Convert Garmin FIT to CSV and decode Wahoo, Coros, and Zwift .FIT activity files into clean spreadsheets directly in your browser. Preview the first 20 rows, pick Records, Laps, or Session tables, choose speed or pace units, and download Excel-ready UTF-8 CSV.",
       "privacyBadge": "Runs locally in your browser — your Garmin/Strava files never leave your device",
       "exportedFields": {
         "title": "What Data Is Exported From a Garmin .FIT File?",
@@ -16705,12 +16705,12 @@
         ]
       },
       "howTo": {
-        "title": "How to Convert FIT to CSV for Excel, Google Sheets, or Python",
-        "lead": "Choose the table granularity and units that fit your downstream workflow—from quick Excel lap splits to multi-file pandas analysis in Python.",
+        "title": "How to Convert Garmin FIT to CSV for Excel, Google Sheets, or Python",
+        "lead": "Choose the table granularity and units that fit your downstream workflow—whether you want to open a FIT file in Excel for quick lap splits or run multi-file pandas analysis in Python.",
         "cards": [
           {
-            "title": "1. Open directly in Microsoft Excel",
-            "body": "Every CSV download includes a UTF-8 BOM prefix (\\uFEFF) and RFC 4180 quoting. Double-click the downloaded .csv file in Excel on Windows or macOS to open timestamps, heart rate, power, and pace columns without running the text import wizard."
+            "title": "1. Open a FIT file in Excel cleanly",
+            "body": "Every CSV download includes a UTF-8 BOM prefix (\\uFEFF) and RFC 4180 quoting. Double-click the downloaded .csv file in Excel on Windows or macOS to inspect timestamps, heart rate, power, and pace columns without running the text import wizard."
           },
           {
             "title": "2. Import into Google Sheets",
@@ -16736,8 +16736,8 @@
           "answer": "No. Parsing and CSV generation run 100% locally in your browser using the official Garmin FIT JavaScript SDK. Your raw .fit files, GPS coordinates, and biometric streams never leave your device."
         },
         {
-          "question": "Will the exported CSV open cleanly in Microsoft Excel and Google Sheets?",
-          "answer": "Yes. Every exported CSV uses RFC 4180 quoting, standard CRLF line endings, spreadsheet formula-injection protection on text fields, and a UTF-8 BOM prefix so Microsoft Excel on Windows and macOS opens columns and symbols cleanly without garbled characters."
+          "question": "How do I open a FIT file in Excel or Google Sheets cleanly?",
+          "answer": "Convert the file above and download the CSV—every export uses RFC 4180 quoting, standard CRLF line endings, spreadsheet formula-injection protection on text fields, and a UTF-8 BOM prefix so you can open a FIT file in Excel on Windows or macOS without garbled characters."
         },
         {
           "question": "How can I analyze an exported FIT CSV in Python with pandas?",
@@ -16753,6 +16753,10 @@
         {
           "href": "/fit-file-viewer",
           "label": "FIT File Viewer"
+        },
+        {
+          "href": "/combine-fit-files",
+          "label": "Combine FIT Files Online"
         },
         {
           "href": "/tcx-to-fit",
@@ -16985,6 +16989,7 @@
         "title": "Related Pace Tools & Plans",
         "links": {
           "marathonChart": "Full Marathon Pace Chart (2:30 – 5:45)",
+          "halfMarathon200": "2-Hour Half Marathon Pace Chart (Same 9:09/mi Pace)",
           "vdotCalculator": "VDOT Training Pace Calculator",
           "raceTimePredictor": "Race Time Predictor",
           "marathonTrainingPlan": "Marathon Training Plan",
@@ -17316,7 +17321,7 @@
           },
           {
             "question": "What pace is a sub-4 hour marathon?",
-            "answer": "To break 4 hours (3:59:59 or faster), average under 9:09/mile or 5:41/km. Running 9:08/mile finishes in 3:59:27 (33-second cushion), while holding 5:40/km finishes in 3:59:06 (54-second cushion for GPS drift and water stops)."
+            "answer": "For a sub 4 hour marathon pace (3:59:59 or faster), average under 9:09/mile or 5:41/km. Running 9:08/mile finishes in 3:59:27 (33-second cushion), while holding 5:40/km finishes in 3:59:06 (54-second cushion for GPS drift and water stops)."
           },
           {
             "question": "Should I run even splits or a negative split for sub-4?",
@@ -17341,6 +17346,2205 @@
         ],
         "siblingLabels": {
           "3-30": "← 3:30 Marathon Pace Chart"
+        }
+      }
+    }
+  },
+  "combineFitFiles": {
+    "metadata": {
+      "title": "Combine FIT Files Online (Free Garmin & Strava FIT Merger)",
+      "description": "Merge two or more Garmin, Wahoo, or Zwift .FIT files into one seamless activity for Strava or Garmin Connect. 100% browser-based—recalculates totals & CRC.",
+      "ogImageAlt": "Combine FIT Files Online — browser-based Garmin & Strava FIT merger",
+      "keywords": [
+        "combine fit files",
+        "fit file combiner",
+        "merge fit files",
+        "combine garmin fit files",
+        "combine fit files strava",
+        "combine two fit files"
+      ]
+    },
+    "jsonLd": {
+      "name": "Combine FIT Files Online",
+      "description": "Merge two or more Garmin, Wahoo, or Zwift .FIT files into one seamless activity for Strava or Garmin Connect. 100% browser-based—recalculates totals & CRC.",
+      "category": "UtilitiesApplication",
+      "browserRequirements": "A current web browser with JavaScript enabled",
+      "features": [
+        "Combine two or more Garmin, Wahoo, Zwift, or COROS .FIT activity files locally in the browser",
+        "Automatic chronological timestamp sorting with manual reordering and overlap detection",
+        "Recalculate cumulative distance and merged session totals (elapsed time, timer time, HR, power, elevation)",
+        "Preserve original laps or insert automatic lap markers at file boundaries",
+        "Export valid standard .FIT binary with recomputed Header CRC and File CRC for Strava and Garmin Connect"
+      ]
+    },
+    "hub": {
+      "title": "Combine FIT Files Online",
+      "description": "Merge two or more Garmin, Wahoo, or Zwift .FIT recordings locally in the browser with recalculated cumulative distance, session totals, laps, and valid CRCs.",
+      "bestFor": "Split rides, dead watch battery, or warm-up + race files",
+      "question": "Need to merge two .FIT files without resetting distance?",
+      "output": "Combined .FIT",
+      "signal": "FIT MERGE",
+      "docsLabel": "FIT protocol"
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "home": "Home",
+      "tools": "Tools",
+      "title": "Combine FIT Files Online",
+      "subtitle": "Free browser-based FIT file combiner to merge FIT files from Garmin, Wahoo, Zwift, COROS, and Strava. Combine Garmin FIT files or split recordings into one continuous activity with recalculated cumulative distance, session totals, laps, and valid Header + File CRCs.",
+      "privacyBadge": "100% browser-based · Files never leave your device",
+      "useCasesTitle": "When to Combine Garmin FIT Files or Merge Strava FIT Files",
+      "useCasesLead": "Endurance workouts often split into separate recordings at the worst possible moment. When you merge FIT files into a single standard .FIT binary, you preserve your full training load, map, and totals.",
+      "useCases": [
+        {
+          "title": "Watch or bike computer battery died mid-activity",
+          "body": "You charged your Garmin Edge or switched to a backup watch partway through a century ride or marathon. Keep original timestamps so the brief restart gap stays accurate while total distance and elevation remain continuous."
+        },
+        {
+          "title": "Accidental stop and save mid-ride or mid-run",
+          "body": "Paused at a café or water stop and accidentally tapped Save instead of Resume. Combine the two .FIT parts into one seamless activity before uploading to Strava or Garmin Connect."
+        },
+        {
+          "title": "Warm-up, race, and cool-down recorded separately",
+          "body": "Recorded your warm-up jog and race effort as distinct files but want one combined daily session for training load tracking. Toggle file-boundary laps to keep each phase cleanly marked inside one activity."
+        },
+        {
+          "title": "Multisport, brick workouts, and indoor-to-outdoor splits",
+          "body": "Merge consecutive brick segments or combine a Zwift warm-up with an outdoor session into one timeline. Reorder segments manually or sort chronologically, then export one verified .FIT binary."
+        }
+      ],
+      "howItWorksTitle": "How Our Browser-Based FIT File Combiner Works",
+      "howItWorksLead": "Unlike simple text-file concatenators, Garmin .FIT is a strict binary protocol with scaled fields, cumulative distance streams, and 16-bit checksums. Here is how our local merger produces upload-ready files:",
+      "howItWorksSteps": [
+        {
+          "title": "Chronological timestamp sorting & overlap detection",
+          "body": "Every uploaded .FIT file is decoded locally using the official Garmin FIT JavaScript SDK. Segments are sorted by start timestamp ascending, and any pause gaps or overlapping timestamps between consecutive files are highlighted immediately."
+        },
+        {
+          "title": "Cumulative distance offsetting & session recalculation",
+          "body": "Standard .FIT records store cumulative distance from 0 m. When merging file #2 onto file #1, we offset every subsequent record's distance so Strava and Garmin Connect never reset distance to zero or double-count totals, then recompute elapsed time, timer time, average/max heart rate, power, cadence, speed, and elevation gain."
+        },
+        {
+          "title": "Lap preservation & timer event normalization",
+          "body": "Keep all original laps from each source file with sequential message indices, or generate clean lap markers at every file boundary. Timer start and stop events are aligned across segment transitions so moving time stays accurate."
+        },
+        {
+          "title": "Standard FIT encoding with Header CRC & File CRC",
+          "body": "The merged FILE_ID, EVENT, RECORD, LAP, SESSION, and ACTIVITY messages are encoded back into a standards-compliant 14-byte-header .FIT binary with freshly calculated Header CRC and File CRC, then verified by round-trip integrity check before download."
+        }
+      ],
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "How do I combine two Garmin .FIT files into one activity?",
+          "answer": "Drop two or more .FIT files into the combiner above (or select them from your computer). The tool automatically sorts them chronologically, displays any time gap or overlap between segments, recalculates cumulative distance and session totals, and exports one combined .FIT file you can upload directly to Garmin Connect or Strava."
+        },
+        {
+          "question": "Will a merged .FIT file upload cleanly to Strava and Garmin Connect?",
+          "answer": "Yes. Both Strava and Garmin Connect validate FIT header signatures, strictly monotonic timestamps, continuous cumulative distance, session summary fields, and 16-bit Header + File CRCs. Our combiner encodes the merged activity with the official Garmin FIT SDK and verifies both CRCs locally before download."
+        },
+        {
+          "question": "How does the combiner prevent cumulative distance from resetting to zero?",
+          "answer": "Each standalone .FIT file starts its record distance counter at 0 meters. With Recalculate cumulative distance enabled (the default), we compute the exact distance offset from the end of each preceding segment and apply it to every record in the following file so charts, splits, and session distance totals remain continuous."
+        },
+        {
+          "question": "What happens if two .FIT files have overlapping timestamps?",
+          "answer": "When two files overlap—for example, if a watch and head unit recorded part of the same effort simultaneously—the combiner flags the exact overlap duration. By default, overlapping records in the later file are trimmed to preserve strictly increasing timestamps, or you can switch to shifting the overlapping segment forward so no data points are dropped."
+        },
+        {
+          "question": "Should I keep original timestamps or stitch segments back-to-back?",
+          "answer": "Keep original timestamps (the default) whenever both files come from the same real-world workout, such as after a watch battery restart or accidental save—timer stop/start events keep moving time accurate while preserving real clock times. Choose sequential stitching only if you want to remove a long break or combine sessions from different times into a continuous elapsed timeline."
+        },
+        {
+          "question": "Are my .FIT files uploaded to a server?",
+          "answer": "No. All FIT decoding, timestamp alignment, distance recalculation, CRC generation, and binary export happen 100% inside your web browser. Your GPS tracks, heart rate, and power files never leave your device."
+        }
+      ],
+      "relatedTitle": "Related FIT & Activity File Tools",
+      "related": {
+        "fitFileViewer": "FIT File Viewer — Inspect decoded FIT records, laps & CRC integrity",
+        "fitToCsv": "FIT to CSV Converter — Export Garmin .FIT records, laps & session data to CSV",
+        "tcxToFit": "TCX to FIT Converter — Convert Garmin TCX files to binary FIT",
+        "gpxToFit": "GPX to FIT Converter — Convert GPX GPS tracks into FIT format",
+        "fitToTcx": "FIT to TCX Converter — Export binary FIT workouts to XML TCX",
+        "fitToGpx": "FIT to GPX Converter — Extract GPS route tracks from FIT files",
+        "converter": "All Activity File Converters (GPX, FIT & TCX Hub)",
+        "tools": "Browse All Free Endurance Training Tools"
+      }
+    },
+    "client": {
+      "filesSectionTitle": "1. Add & Order .FIT Files",
+      "filesSectionMeta": "Drop 2 or more Garmin, Wahoo, Zwift, or COROS .FIT files (up to 25 MB each)",
+      "trySample": "Try Sample Split FIT Files",
+      "dropzoneAria": "Choose or drop two or more .FIT activity files",
+      "chooseFiles": "Choose .FIT files",
+      "dropRest": "or drag and drop 2+ recordings here",
+      "dropHint": "Processed locally in your browser · Automatically sorted by start timestamp",
+      "queuedCount": "{count, plural, one {# file queued} other {# files queued}}",
+      "addMoreHint": " — add at least 1 more .FIT file to merge",
+      "sortChronologically": "Sort Chronologically",
+      "clearAll": "Clear All",
+      "segmentListAria": "Ordered FIT activity segments",
+      "dragHandleTitle": "Drag to reorder",
+      "inputCrcWarning": "Input CRC warning (will re-encode)",
+      "recordsCount": "{count} records",
+      "lapsCount": "{count, plural, one {# lap} other {# laps}}",
+      "moveUpAria": "Move {fileName} up",
+      "moveDownAria": "Move {fileName} down",
+      "removeAria": "Remove {fileName}",
+      "overlapPrefix": "Timestamp overlap detected: ",
+      "overlapWillTrim": " — overlapping records in the next file will be trimmed.",
+      "overlapWillShift": " — the next file will shift forward by 1 s.",
+      "overlapSequentialShift": " — sequential stitching will shift the next file forward.",
+      "contiguousTransition": "Contiguous transition ({duration} between segments)",
+      "gapPrefix": "Gap between segments: ",
+      "emptyStateBefore": "Add at least two ",
+      "emptyStateCode": ".fit",
+      "emptyStateMiddle": " activity files above, or click ",
+      "emptyStateStrong": "Try Sample Split FIT Files",
+      "emptyStateAfter": " to preview merging a two-part ride with a 3-minute battery-restart gap.",
+      "optionsSectionTitle": "2. Merge Options & Export",
+      "optionsSectionMeta": "Configure timestamps, cumulative distance, and lap structure",
+      "timestampsLegend": "Timestamps",
+      "keepTimestampsTitle": "Keep original timestamps",
+      "keepTimestampsDesc": "Recommended for battery restart or accidental stop/save mid-activity. Uncheck to stitch segments back-to-back without gaps.",
+      "trimOverlapTitle": "Trim overlapping records",
+      "trimOverlapDesc": "Skip duplicate timestamps in later files to keep strictly monotonic timestamps.",
+      "shiftOverlapTitle": "Shift overlapping segment forward",
+      "shiftOverlapDesc": "Keep every record by shifting an overlapping file to start 1 second after the previous segment ends.",
+      "distanceLegend": "Distance & Session Totals",
+      "recalcTotalsTitle": "Recalculate cumulative distance & totals",
+      "recalcTotalsDesc": "Offsets subsequent segment distances so Strava & Garmin Connect never reset to 0 or double-count totals, and recomputes HR, power, speed, and elevation.",
+      "lapsLegend": "Laps & Events",
+      "preserveLapsTitle": "Preserve existing laps",
+      "preserveLapsDesc": "Keep all lap splits recorded inside each input .FIT file.",
+      "boundaryLapsTitle": "Auto-lap at file boundaries",
+      "boundaryLapsDesc": "Insert one clean lap marker per source file (ideal for warm-up + race or multisport splits).",
+      "includeEventsTitle": "Normalize timer start/stop events",
+      "includeEventsDesc": "Marks stop/start transitions at segment gaps so moving time stays accurate.",
+      "previewTitle": "Merged .FIT Preview",
+      "crcOk": "Header & File CRC OK",
+      "crcPending": "CRC Pending",
+      "metricDistance": "Total Distance",
+      "metricTime": "Timer / Elapsed Time",
+      "metricHr": "Avg / Max HR",
+      "metricPower": "Avg / Max Power",
+      "metricSpeed": "Avg Speed",
+      "metricElevation": "Ascent / Descent",
+      "trimmedSummary": " · {count, plural, one {# overlapping record trimmed} other {# overlapping records trimmed}}",
+      "shiftedSummary": " · {count, plural, one {# segment time-shifted} other {# segments time-shifted}}",
+      "downloadButton": "Download Combined .FIT File",
+      "addMoreButton": "Add 2+ .FIT Files to Combine",
+      "errors": {
+        "maxFiles": "You can combine up to {max} .FIT files at once. Remove a file before adding another.",
+        "parseFallback": "Could not parse \"{fileName}\".",
+        "loadParserFallback": "Could not load the browser FIT parser.",
+        "sampleFallback": "Could not generate sample FIT files.",
+        "combineFallback": "Could not combine the selected FIT files."
+      },
+      "announcements": {
+        "replacedFiles": "Replaced sample files with {count, plural, one {# FIT file} other {# FIT files}} and sorted chronologically.",
+        "addedFiles": "Added {count, plural, one {# FIT file} other {# FIT files}} and sorted chronologically.",
+        "loadedSample": "Loaded 2 sample split FIT files with a 3-minute restart gap, ready to combine.",
+        "movedSegment": "Moved {fileName} to position {position} of {total}.",
+        "sortedChronologically": "Sorted all segments chronologically by start timestamp.",
+        "removedFile": "Removed {fileName}.",
+        "clearedAll": "Cleared all FIT files.",
+        "downloadedFile": "Downloaded {fileName} ({records} records, verified Header and File CRC)."
+      }
+    }
+  },
+  "paceChartTargets": {
+    "breadcrumb": {
+      "ariaLabel": "Breadcrumb",
+      "home": "Home",
+      "paceCharts": "Pace Charts"
+    },
+    "summary": {
+      "ariaLabel": "Target pace summary",
+      "avgPacePerMile": "Average pace · per mile",
+      "avgPacePerKm": "Average pace · per km",
+      "perMileSuffix": "/mi",
+      "perKmSuffix": "/km",
+      "speedAndVdot": "· {speedMph} mph / {speedKph} km/h · VDOT {vdot}"
+    },
+    "checkpoints": {
+      "ariaLabel": "{shortLabel} key checkpoint comparison",
+      "caption": "{shortLabel} key checkpoints for even split, negative split, and GPS buffer pacing",
+      "colCheckpoint": "Checkpoint",
+      "colEven": "Even ({time})",
+      "colNegative": "Negative ({time})",
+      "colBuffer": "GPS Buffer ({time})",
+      "labels": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "20k": "20K",
+        "half21k": "Half (21.1K)",
+        "30k": "30K",
+        "40k": "40K",
+        "finish21k": "Finish (21.1K)",
+        "finish42k": "Finish (42.2K)"
+      }
+    },
+    "splits": {
+      "sectionTitle": "{shortLabel} Split Chart (Even vs. Negative Split)",
+      "unitLabel": "Split unit",
+      "strategyLabel": "Pacing strategy",
+      "strategyEvenChip": "Even ({time})",
+      "strategyNegativeChip": "Negative ({first} / {second})",
+      "strategyBufferChip": "GPS Buffer ({time})",
+      "strategyEvenLabel": "Even split",
+      "strategyNegativeLabel": "Negative split ({first} / {second})",
+      "strategyBufferLabel": "Buffer preset ({time})",
+      "tableAriaMile": "{shortLabel} mile split chart",
+      "tableAriaKm": "{shortLabel} kilometer split chart",
+      "tableCaptionMile": "{shortLabel} {strategyLabel} splits by mile",
+      "tableCaptionKm": "{shortLabel} {strategyLabel} splits by kilometer",
+      "colMile": "Mile",
+      "colKilometer": "Kilometer",
+      "colSegmentPace": "Segment Pace",
+      "colSegmentTime": "Segment Time",
+      "colCumulativeElapsed": "Cumulative Elapsed",
+      "colCheckpoint": "Checkpoint",
+      "mileRowLabel": "Mile {step}",
+      "kmRowLabel": "{step} km",
+      "finishMileRowLabel": "{distance} mi (Finish)",
+      "finishKmRowLabel": "{distance} km (Finish)",
+      "pacePerMileUnit": "/mi",
+      "pacePerKmUnit": "/km",
+      "avgPacePerMile": "{pace} min/mile",
+      "avgPacePerKm": "{pace} min/km",
+      "unitMiles": "Miles",
+      "unitKilometers": "Kilometers",
+      "emptyCell": "—",
+      "tags": {
+        "finish": "Finish",
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "20k": "20K",
+        "halfwayKm": "Halfway (~21.1K)",
+        "30k": "30K",
+        "40k": "40K",
+        "5mi": "5 mi",
+        "10mi": "10 mi",
+        "halfwayMi": "Halfway (~13.1 mi)",
+        "20mi": "20 mi"
+      }
+    },
+    "paceBand": {
+      "sectionTitle": "Printable {bandLabel} Pace Band (PNG & PDF)",
+      "sectionLead": "Export a wrist-ready pace band matching your selected unit ({unitName}) and strategy ({strategyLabel}) to wear on race day.",
+      "metaSummary": "{bandLabel}: {finishTime} — {avgPaceLabel} · {strategyLabel}",
+      "downloadPng": "Download {bandLabel} Band PNG",
+      "printBand": "Print {bandLabel} Wristband",
+      "bandTitle": "{bandLabel} ({finishTime})",
+      "checkpointMile": "Mile",
+      "checkpointKm": "KM",
+      "split": "Split",
+      "elapsed": "Elapsed",
+      "finish": "Finish",
+      "cutLine": "Cut along dashed line",
+      "checkpointCardCaption": "{shortLabel} Checkpoint Card — Save to Phone or Share (PNG)",
+      "pngButton": "PNG"
+    },
+    "readiness": {
+      "sectionTitle": "Are You Ready for {shortLabel}? Equivalent Race Times & VDOT Training Paces",
+      "leadBeforeVdot": "Most runners who hit {shortLabel} show the following benchmark race times and train near VDOT {vdot}. Fine-tune your exact zones with the",
+      "vdotLinkText": "VDOT calculator",
+      "leadBetweenLinks": "or follow a structured",
+      "leadAfterPlan": ".",
+      "benchmarksAria": "{shortLabel} equivalent race benchmarks",
+      "benchmarksCaption": "Equivalent race benchmarks for {shortLabel}",
+      "colRaceDistance": "Race Distance",
+      "colBenchmarkRange": "Benchmark Range",
+      "colWhatItSignals": "What It Signals",
+      "trainingPacesAria": "{shortLabel} VDOT training paces",
+      "trainingPacesCaption": "VDOT {vdot} training paces for {shortLabel}",
+      "colTrainingZone": "Training Zone",
+      "colPacePerMile": "Pace / Mile",
+      "colPacePerKm": "Pace / KM",
+      "colTrainingPurpose": "Training Purpose"
+    },
+    "strategy": {
+      "sectionTitle": "Race-Day Pacing Strategy for {shortLabel}"
+    },
+    "faq": {
+      "sectionTitle": "{shortLabel} Pace FAQ"
+    },
+    "related": {
+      "sectionTitle": "Related Pace Tools & Plans"
+    }
+  },
+  "paceChartHalfMarathon200": {
+    "metadata": {
+      "title": "2-Hour Half Marathon Pace Chart — 9:09/mi & 5:41/km Splits",
+      "description": "To run a sub-2 hour half marathon (1:59:59), average 9:09/mile or 5:41/km. Get full mile & km splits, negative split plan, VDOT training paces & printable band.",
+      "keywords": [
+        "2 hour half marathon pace",
+        "sub 2 hour half marathon pace",
+        "half marathon 2 hour pace",
+        "pace for 2 hour half marathon",
+        "what pace is a 2 hour half marathon",
+        "2 hour half marathon mile pace",
+        "2 hour half marathon pace in km"
+      ],
+      "openGraph": {
+        "title": "2-Hour Half Marathon Pace Chart — 9:09/mi & 5:41/km Splits",
+        "description": "To run a sub-2 hour half marathon (1:59:59), average 9:09/mile or 5:41/km. Get full mile & km splits, negative split plan, VDOT training paces & printable band."
+      }
+    },
+    "jsonLd": {
+      "calculatorName": "2-Hour Half Marathon split chart and pace band generator",
+      "featureList": [
+        "Exact 13.1-mile and 21.1-kilometer splits for a 2-hour half marathon",
+        "Even split (2:00:00), negative split (57:30 / 1:02:29), and GPS buffer (1:59:33) pacing presets",
+        "Printable PNG and PDF Sub-2 Half wristband exporter"
+      ]
+    },
+    "page": {
+      "title": "2-Hour Half Marathon Pace Chart (Sub-2 Splits)",
+      "subtitle": "Exact 13.1-mile and 21.1-kilometer splits to break 2 hours in the half marathon (9:09.2/mi or 5:41.3/km), with a 57:30 / 1:02:29 negative split plan, 5:40/km GPS buffer, VDOT ~35.6 training paces, and a printable Sub-2 Half pace band.",
+      "shortLabel": "2-Hour Half Marathon",
+      "bandLabel": "Sub-2 Half",
+      "breadcrumbLabel": "2:00 Half Marathon",
+      "parentBreadcrumbLabel": "Half Marathon",
+      "parentPlanLabel": "half marathon training plan",
+      "milesToggleLabel": "Miles (1–13.1)",
+      "kmToggleLabel": "Kilometers (1–21.1)",
+      "splitSectionLead": "Switch between miles (1–13.11) and kilometers (1–21.10), or compare even pacing against a 57:30 / 1:02:29 negative split and a 5:40/km GPS buffer.",
+      "summaryThirdLabel": "10K split & speed · VDOT",
+      "quickChartAlt": "2-Hour Half Marathon pace chart showing 5K, 10K, 15K, 20K, and 21.1K finish splits",
+      "roundingNoteTitle": "Sub-2 pacing buffer: why 5:40/km and 9:08/mi protect your goal",
+      "roundingNoteBody": "A 2:00:00 half marathon averages 5:41.3/km (9:09.2/mile), and breaking 2 hours (1:59:59) requires 5:41.2/km (9:09.1/mile). Course tangents and crowded aid stations commonly add 100–250 m to your GPS total—so targeting 5:40/km finishes in 1:59:33 (a 27-second cushion) and 9:08/mile finishes in ~1:59:44.",
+      "benchmarks": [
+        {
+          "distance": "5K",
+          "targetRange": "26:30 – 27:00",
+          "note": "Speed reserve benchmark (~5:21/km or 8:37/mi)"
+        },
+        {
+          "distance": "10K",
+          "targetRange": "55:00 – 56:00",
+          "note": "Aerobic endurance indicator (~5:33/km or 8:56/mi)"
+        },
+        {
+          "distance": "Marathon",
+          "targetRange": "4:10:00 – 4:15:00",
+          "note": "Equivalent marathon range with dedicated long-run volume"
+        }
+      ],
+      "trainingPaces": [
+        {
+          "zone": "Easy / Recovery (E)",
+          "pacePerMile": "10:20 – 11:30 /mi",
+          "pacePerKm": "6:25 – 7:10 /km",
+          "purpose": "Build aerobic volume and capillary density while staying fresh"
+        },
+        {
+          "zone": "Half Marathon Pace (HMP)",
+          "pacePerMile": "9:08 – 9:09 /mi",
+          "pacePerKm": "5:40 – 5:41 /km",
+          "purpose": "Lock in sub-2 rhythm, cadence, and race-day fueling"
+        },
+        {
+          "zone": "Lactate Threshold (T)",
+          "pacePerMile": "8:55 – 9:05 /mi",
+          "pacePerKm": "5:32 – 5:39 /km",
+          "purpose": "20-minute tempo runs and cruise intervals to raise sustainable pace"
+        },
+        {
+          "zone": "VO2max Intervals (I)",
+          "pacePerMile": "8:05 – 8:25 /mi",
+          "pacePerKm": "5:02 – 5:14 /km",
+          "purpose": "800m–1000m repeats to lift aerobic ceiling and running economy"
+        }
+      ],
+      "tips": [
+        {
+          "title": "Bank patience, not speed, in the first 10K",
+          "body": "Start around 5:45/km (9:15/mi) to cross 10K in 57:30 instead of surging on race-day adrenaline. Accelerating slightly to 5:38/km (9:04/mi) over the final 11.1K brings you home in 1:59:59 with a strong finish."
+        },
+        {
+          "title": "Use 5:40/km (9:08/mi) to beat GPS drift",
+          "body": "Because wide turns and weaving through start-line crowds add extra distance to your watch, running 5:40/km (1:59:33) builds a 27-second cushion. Cross-check your elapsed clock at 5K (28:26), 10K (56:53), 15K (1:25:19), and 20K (1:53:45)."
+        },
+        {
+          "title": "Fuel early for a 2-hour effort",
+          "body": "A 2-hour half marathon burns deep into muscle glycogen. Eat a familiar high-carb breakfast 2–3 hours before the start and take 1–2 energy gels (around 40–45 min and 80–85 min) with water.",
+          "link": {
+            "label": "Read our pre-run fueling & carb timing guide",
+            "href": "/blog/what-to-eat-before-running"
+          }
+        }
+      ],
+      "faqs": [
+        {
+          "question": "What pace is a 2 hour half marathon?",
+          "answer": "A 2:00:00 half marathon (21.0975 km / 13.11 miles) requires an exact average pace of 9:09.2 per mile or 5:41.3 per kilometer (6.55 mph / 10.55 km/h). On even splits, you pass 5K in 28:26, 10K in 56:53, 15K in 1:25:19, and 20K in 1:53:45.",
+          "link": {
+            "label": "Compare with the 4-hour marathon pace chart (same 9:09/mi pace)",
+            "href": "/pace-charts/marathon/4-00"
+          }
+        },
+        {
+          "question": "What pace is a sub-2 hour half marathon?",
+          "answer": "A sub 2 hour half marathon pace (1:59:59 or faster) requires averaging at least 9:09.1 per mile or 5:41.2 per kilometer. To allow for aid stations and course tangents, aim for 5:40/km (1:59:33 finish, 27-second cushion) or 9:08/mile (~1:59:44 finish)."
+        },
+        {
+          "question": "Should I run an even split or negative split for a 2-hour half marathon?",
+          "answer": "A mild negative split is the safest way to break 2 hours. Passing 10K in 57:30 (5:45/km) and running the final 11.1K in 1:02:29 (5:38/km) finishes in 1:59:59 while avoiding early fatigue in the final 5 kilometers."
+        },
+        {
+          "question": "What 5K, 10K, and VDOT fitness do I need for a sub-2 half marathon?",
+          "answer": "A 2:00:00 half marathon corresponds to roughly VDOT 35.6. Most runners ready for sub-2 can run a 5K in 26:30–27:00 or a 10K in 55:00–56:00 alongside consistent weekly mileage and long runs up to 16–19 km (10–12 miles).",
+          "link": {
+            "label": "Calculate your VDOT training paces",
+            "href": "/vdot-calculator"
+          }
+        },
+        {
+          "question": "How much GPS buffer should I leave to break 2 hours?",
+          "answer": "GPS watches often measure 13.15–13.25 miles (21.2–21.3 km) on road courses due to wide turns and weaving. Holding 5:40/km or 9:07–9:08/mile builds a 16–27 second cushion, and comparing your elapsed clock against official mile or km markers keeps your finish on track.",
+          "link": {
+            "label": "Build a structured half marathon training plan",
+            "href": "/half-marathon-training-plan"
+          }
+        }
+      ],
+      "relatedLinks": [
+        {
+          "href": "/pace-charts/half-marathon",
+          "label": "Full Half Marathon Pace Chart (1:10 – 3:15)"
+        },
+        {
+          "href": "/half-marathon-training-plan",
+          "label": "Half Marathon Training Plan"
+        },
+        {
+          "href": "/vdot-calculator",
+          "label": "VDOT Training Pace Calculator"
+        },
+        {
+          "href": "/running-pace-calculator",
+          "label": "Running Pace Calculator"
+        },
+        {
+          "href": "/race-time-predictor",
+          "label": "Race Time Predictor"
+        },
+        {
+          "href": "/pace-charts/marathon/4-00",
+          "label": "4-Hour Marathon Pace Chart (Same 9:09/mi Pace)"
+        },
+        {
+          "href": "/pace-charts/marathon",
+          "label": "Marathon Pace Chart (2:30 – 5:45)"
+        },
+        {
+          "href": "/blog/what-to-eat-before-running",
+          "label": "What to Eat Before a Run"
+        }
+      ]
+    }
+  },
+  "treadmillCalorieCalculator": {
+    "metadata": {
+      "title": "Treadmill Calorie Calculator (With Incline, Walk & Run)",
+      "description": "Calculate exact calories burned on a treadmill by speed, incline %, time, and body weight (ACSM formula). Includes 12-3-30 preset, gross vs. net burn & chart.",
+      "keywords": [
+        "treadmill calorie calculator",
+        "treadmill calorie burned calculator",
+        "treadmill incline calorie calculator",
+        "treadmill running calorie calculator",
+        "12-3-30 workout calories burned",
+        "ACSM treadmill calorie formula"
+      ],
+      "openGraph": {
+        "title": "Treadmill Calorie Calculator (With Incline, Walk & Run)",
+        "description": "Calculate exact calories burned on a treadmill by speed, incline %, time, and body weight (ACSM formula). Includes 12-3-30 preset, gross vs. net burn & chart.",
+        "imageAlt": "Treadmill Calorie Calculator showing 12-3-30 workout burn: 304 gross kcal and 267 net kcal at 70 kg"
+      }
+    },
+    "schema": {
+      "featureList": [
+        "Official ACSM incline metabolic equations for walking and running",
+        "One-click presets for 12-3-30 Workout, Incline Power Walk, and Easy 5K Run",
+        "Gross vs. net calories burned breakdown with resting BMR separated",
+        "Manual Walk / Run mode override with automatic 3.7 mph (5.95 km/h) transition",
+        "Full mph / km/h and lbs / kg unit toggles with shareable URL parameters",
+        "30-minute incline calorie reference chart and downloadable PNG"
+      ]
+    },
+    "page": {
+      "title": "Treadmill Calorie Calculator (Speed & Incline)",
+      "subtitle": "Calculate exact calories burned on a treadmill using the official ACSM incline metabolic equations. Adjust speed, incline %, duration, and body weight to compare gross vs. net calories burned for walking and running.",
+      "breadcrumb": {
+        "ariaLabel": "Breadcrumb",
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Treadmill Calorie Calculator"
+      },
+      "chart": {
+        "title": "Treadmill Calories Burned Chart by Speed & Incline",
+        "lead": "Estimated gross calories burned on a treadmill in 30 minutes for a 70 kg (154 lb) athlete walking or running hands-free across 0% to 12% incline, computed directly from the ACSM metabolic equations. Subtract ~37 kcal of resting BMR for net exercise calories.",
+        "caption": "Treadmill calories burned in 30 minutes at 70 kg across 0%, 1%, 5%, 10%, and 12% incline",
+        "colSpeed": "Treadmill Speed",
+        "colMode": "Mode",
+        "colIncline": "{incline}% Incline",
+        "modeWalk": "Walk",
+        "modeRun": "Run",
+        "badge12330": "12-3-30",
+        "kcalSuffix": "kcal",
+        "speedPair": "{mph} mph ({kph} km/h)",
+        "pngAlt": "Treadmill calories burned chart by speed and incline percentage for walking and running",
+        "pngCaption": "30-minute treadmill incline calorie reference chart (70 kg / 154 lb, hands-free ACSM equations).",
+        "downloadPng": "Download Chart PNG",
+        "printChart": "Print / Save PDF",
+        "rowLabels": {
+          "walk_2_5": "Easy Walk",
+          "walk_3_0": "Moderate Walk",
+          "walk_3_5": "Brisk Walk",
+          "walk_4_0": "Power Walk",
+          "run_4_5": "Easy Jog",
+          "run_5_0": "Steady Jog",
+          "run_6_0": "Moderate Run",
+          "run_7_0": "Aerobic Run",
+          "run_8_0": "Tempo Run",
+          "run_9_0": "Fast Run"
+        }
+      },
+      "formula": {
+        "title": "How Incline Affects Treadmill Calorie Burn (ACSM Formula)",
+        "lead": "Unlike flat-table estimates, this treadmill incline calorie calculator computes oxygen uptake (VO2 in ml/kg/min) directly from belt speed in meters per minute (v) and decimal grade (e.g., 12% = 0.12), then converts oxygen consumption to energy using 5.0 kcal per liter of O2.",
+        "walkTitle": "ACSM Walking Equation (Default < 3.7 mph / 5.95 km/h)",
+        "walkEquation": "VO2 = 3.5 + (0.1 × v) + (1.8 × v × grade)",
+        "walkBody": "Because the walking vertical coefficient (1.8) is twice the running vertical coefficient (0.9), steep grades dramatically raise oxygen demand without requiring flight-phase impact. At 3.0 mph and 12% incline (the 12-3-30 workout), vertical climbing accounts for more than half of total oxygen uptake.",
+        "runTitle": "ACSM Running Equation (Default ≥ 3.7 mph / 5.95 km/h)",
+        "runEquation": "VO2 = 3.5 + (0.2 × v) + (0.9 × v × grade)",
+        "runBody": "Running doubles the horizontal cost per meter (0.2 vs. 0.1) because of the airborne stride phase, while adding half the incremental grade multiplier per unit speed. That is why a 3.0 mph walk at 12% incline (~304 gross kcal in 30 min at 70 kg) approaches the burn of a flat 5.0 mph jog (~318 kcal).",
+        "conversionTitle": "From VO2 to Gross & Net Calories",
+        "conversionEquation": "Gross kcal/min = (VO2 × kg / 1000) × 5.0  ·  Net kcal/min = ((VO2 − 3.5) × kg / 1000) × 5.0",
+        "conversionBody": "Speed converts as v = mph × 26.8224 or v = km/h × 16.6667. Use the manual Walk or Run override whenever your biomechanics differ from the 3.7 mph auto threshold, such as a slow 3.5 mph shuffle-jog or a 4.0 mph race-walk."
+      },
+      "displayAccuracy": {
+        "title": "Why Treadmill Displays Overestimate Calories Burned (Gross vs. Net)",
+        "lead": "Commercial gym treadmill consoles commonly read 15% to 25% higher than true active calorie expenditure. Three factors explain almost the entire gap:",
+        "items": [
+          {
+            "title": "1. Gross calories include resting BMR (3.5 ml/kg/min)",
+            "body": "Almost every treadmill screen displays gross calories—the sum of your exercise effort plus the resting metabolic rate you would burn sitting still. For a 70 kg athlete, resting BMR adds about 37 kcal every 30 minutes. Net calories strip out that baseline so you see only the extra energy created by the workout."
+          },
+          {
+            "title": "2. Default machine body weight (usually 70–75 kg / 155–165 lbs)",
+            "body": "If you tap Quick Start without entering your weight, the console calculates oxygen consumption against an assumed default user—typically 155 to 170 lbs. Lighter athletes can see readings inflated by 20% or more, while heavier athletes may see underestimates."
+          },
+          {
+            "title": "3. Holding handrails cuts actual incline work by 20%–35%",
+            "body": "The ACSM incline term assumes your legs lift your full body weight against gravity on every step. Gripping the side rails or front console offloads body weight through your arms and reduces real incline calorie burn by roughly 20% to 35% even though the treadmill screen still credits the full grade."
+          }
+        ]
+      },
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "How many calories does the 12-3-30 treadmill workout burn?",
+          "answer": "Using the official ACSM walking equation without holding handrails, the 12-3-30 workout (12% incline, 3.0 mph, 30 minutes) produces a VO2 of about 28.9 ml/kg/min (8.3 METs). For a 70 kg (154 lb) person, that burns approximately 304 gross calories and 267 net calories above rest. Heavier bodies burn proportionally more and lighter bodies burn proportionally less."
+        },
+        {
+          "question": "Why does my treadmill display show more calories than this calculator (Gross vs. Net)?",
+          "answer": "Most gym treadmills report gross calories (including resting BMR of 3.5 ml/kg/min), assume a default 155–165 lb weight if you hit Quick Start, and cannot detect whether you are leaning on the handrails. Comparing your console against net calories—and entering your real body weight—explains why displays often look 15% to 25% higher."
+        },
+        {
+          "question": "Does a 1% treadmill incline match outdoor running calorie burn?",
+          "answer": "For moderate-to-fast running speeds, setting a 1% treadmill incline closely offsets the lack of outdoor air resistance so total energy cost matches flat road running. At slower walking speeds below 4.0 mph, aerodynamic drag outdoors is tiny, so 0% to 0.5% incline already approximates flat outdoor walking."
+        },
+        {
+          "question": "Why does steep incline walking burn nearly as many calories as jogging?",
+          "answer": "In the ACSM equations, walking carries a vertical grade multiplier of 1.8 versus 0.9 for running, because each walking step lifts your center of mass with less elastic tendon recoil. At 10% to 12% incline, walking at 3.0–3.5 mph reaches 8 to 9.5 METs—comparable to an easy flat 5.0–5.5 mph jog."
+        },
+        {
+          "question": "How much does holding the treadmill handrails reduce calories burned?",
+          "answer": "Supporting your upper body on the handrails or console during incline walking can lower actual energy expenditure by roughly 20% to 35% because your arms carry part of your weight instead of your legs lifting it up the grade. If you need to hold on to keep up, lowering the incline or speed slightly so you can walk hands-free usually yields a more honest and effective workout."
+        }
+      ],
+      "related": {
+        "title": "Related Treadmill & Running Calculators",
+        "items": {
+          "treadmillPace": "Treadmill Pace Chart & Calculator",
+          "walkingCalorie": "Walking Calorie Calculator",
+          "cyclingCalorie": "Cycling Calorie Calculator",
+          "runningPace": "Running Pace Calculator",
+          "stepsToMiles": "Steps to Miles Calculator",
+          "paceConversion": "Race Pace Conversion Chart",
+          "zone2": "Zone 2 Heart Rate Calculator",
+          "vo2Max": "VO2 Max Calculator",
+          "allTools": "All Free Training Tools"
+        }
+      },
+      "promo": {
+        "title": "Track real training load beyond treadmill calories.",
+        "lead": "Pair indoor incline walks and treadmill runs with heart rate, pace, and weekly fatigue in one adaptive training log.",
+        "actionTitle": "Turn treadmill sessions into consistent fitness",
+        "actionBody": "Import Garmin, Apple Health, or FIT workouts into Trainingload.ai to track aerobic load, recovery, and plan adjustments.",
+        "steps": [
+          {
+            "title": "Estimate session energy",
+            "body": "Use the ACSM calculator to verify incline work and compare gross vs. net calorie burn."
+          },
+          {
+            "title": "Convert indoor pace",
+            "body": "Translate treadmill speed and grade into equivalent outdoor road pace for pacing consistency."
+          },
+          {
+            "title": "Review weekly training load",
+            "body": "Combine treadmill runs, incline walks, and outdoor sessions to guide recovery and progression."
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "Treadmill Inputs",
+      "presetsLabel": "Quick workout presets",
+      "presets": {
+        "12-3-30": {
+          "name": "12-3-30 Workout",
+          "meta": "12% · 3.0 mph · 30 min · Walk"
+        },
+        "incline-power-walk": {
+          "name": "Incline Power Walk",
+          "meta": "8% · 3.5 mph · 45 min · Walk"
+        },
+        "easy-5k-run": {
+          "name": "Easy 5K Run",
+          "meta": "1% · 6.0 mph · 31 min · Run"
+        }
+      },
+      "fields": {
+        "weightLabel": "Body weight",
+        "weightUnitAria": "Weight unit",
+        "kg": "kg",
+        "lbs": "lbs",
+        "speedLabel": "Treadmill speed",
+        "speedUnitAria": "Speed unit",
+        "mph": "mph",
+        "kph": "km/h",
+        "inclineLabel": "Incline grade",
+        "inclineSliderAria": "Treadmill incline percentage slider",
+        "inclineNumberAria": "Treadmill incline percentage value",
+        "inclineValueText": "{incline}% incline",
+        "durationLabel": "Duration (minutes)",
+        "gaitLabel": "Biomechanics equation",
+        "gaitUnitAria": "Walk or run equation mode",
+        "gaitAuto": "Auto",
+        "gaitWalk": "Walk",
+        "gaitRun": "Run",
+        "gaitAutoWalkHint": "Auto uses the ACSM Walking equation below 3.7 mph (5.95 km/h).",
+        "gaitAutoRunHint": "Auto uses the ACSM Running equation at or above 3.7 mph (5.95 km/h).",
+        "gaitManualWalkHint": "Manual override: ACSM Walking equation active.",
+        "gaitManualRunHint": "Manual override: ACSM Running equation active."
+      },
+      "errors": {
+        "weight": "Enter a body weight between 30 and 250 kg (67 to 551 lbs).",
+        "speed": "Enter a treadmill speed between 0.5 and 15.5 mph (0.9 to 24.9 km/h).",
+        "incline": "Enter an incline grade between 0% and 30%.",
+        "duration": "Enter a workout duration between 1 and 600 minutes."
+      },
+      "results": {
+        "grossLabel": "Gross Calories Burned",
+        "grossSub": "{perMin} kcal/min · Total incl. resting BMR",
+        "netLabel": "Net Calories Burned",
+        "netSub": "{perMin} kcal/min · Active burn above rest",
+        "vo2Label": "Estimated VO2 & METs",
+        "vo2Value": "{vo2} ml/kg/min",
+        "vo2Sub": "{mets} METs · {equation}",
+        "equationWalk": "ACSM Walk",
+        "equationRun": "ACSM Run",
+        "distanceLabel": "Distance & Belt Pace",
+        "distanceValue": "{miles} mi / {km} km",
+        "distanceSub": "{paceMile} /mi · {paceKm} /km",
+        "bmrLabel": "Resting BMR Included",
+        "bmrValue": "{kcal} kcal",
+        "bmrSub": "3.5 ml/kg/min baseline",
+        "perUnitLabel": "Energy per Distance",
+        "perUnitValue": "{perMile} kcal/mi",
+        "perUnitSub": "{perKm} kcal/km (gross)",
+        "kcalUnit": "kcal",
+        "empty": "—"
+      },
+      "handrail": {
+        "title": "Handrail accuracy note",
+        "body": "Holding treadmill handrails or leaning on the console reduces actual incline calorie burn by roughly 20%–35%.",
+        "adjustedRange": "Estimated hands-on gross range for this workout: ~{min}–{max} kcal."
+      },
+      "paceCta": {
+        "title": "Need equivalent outdoor road pace?",
+        "body": "Convert treadmill speed & incline to equivalent outdoor running pace",
+        "action": "Open Treadmill Pace Calculator"
+      },
+      "actions": {
+        "copyLink": "Copy Share Link",
+        "copied": "Link Copied",
+        "copyError": "Copy failed"
+      }
+    }
+  },
+  "cyclingCalorieCalculator": {
+    "metadata": {
+      "title": "Cycling Calorie Calculator — Bike, Stationary & Watts (kJ)",
+      "description": "Calculate calories burned cycling by speed, distance, stationary bike, or power meter watts (kJ). Includes gross vs. net calories, charts by weight & pace.",
+      "keywords": [
+        "cycling calorie calculator",
+        "bike calorie calculator",
+        "bicycle calorie calculator",
+        "stationary cycling calorie calculator",
+        "calories burned cycling watts kj",
+        "cycling calories burned chart"
+      ],
+      "openGraph": {
+        "title": "Cycling Calorie Calculator — Bike, Stationary & Watts (kJ)",
+        "description": "Calculate calories burned cycling by speed, distance, stationary bike, or power meter watts (kJ). Includes gross vs. net calories, charts by weight & pace.",
+        "imageAlt": "Cycling Calorie Calculator — speed METs, stationary bike intensity, and power meter watts (kJ)"
+      }
+    },
+    "jsonLd": {
+      "name": "Cycling Calorie Calculator",
+      "applicationCategory": "HealthApplication",
+      "description": "Calculate calories burned cycling by speed, distance, stationary bike, or power meter watts (kJ). Includes gross vs. net calories, charts by weight & pace.",
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Cycling Calorie Calculator"
+      },
+      "featureList": [
+        "Calculate calories burned cycling by road speed, MTB trail, or stationary bike intensity using Compendium MET values",
+        "Gold-standard power meter watts to kilojoules (kJ) and kcal conversion with adjustable 22%–25% gross mechanical efficiency",
+        "Instant gross calories, net calories above rest, kcal/hour, kcal/mile, and kcal/km readouts",
+        "Estimated carbohydrate burn (grams) and practical on-bike fueling guidance",
+        "Printable cycling calories burned chart by speed and body weight (PNG & PDF)"
+      ],
+      "howTo": {
+        "name": "How to calculate calories burned cycling",
+        "description": "Estimate cycling calorie expenditure using speed-based MET bands or direct power meter watts (kJ).",
+        "steps": [
+          {
+            "name": "Choose speed/METs or power meter watts",
+            "text": "Select By Speed & Bike Type for road, mountain, or stationary bike estimates, or switch to By Power Meter (Watts) if you have average power data."
+          },
+          {
+            "name": "Enter your ride inputs",
+            "text": "In Speed mode, enter body weight (lbs or kg), ride duration, and road speed or stationary intensity. In Power mode, enter average watts, duration, and mechanical efficiency (22%–25%, default 24%)."
+          },
+          {
+            "name": "Review gross, net calories, and carbohydrate fueling",
+            "text": "Compare total gross kcal, net exercise kcal above resting metabolism, hourly burn rate, mechanical work (kJ), and estimated grams of carbohydrate burned with on-bike gel guidance."
+          }
+        ]
+      }
+    },
+    "page": {
+      "breadcrumbLabel": "Breadcrumb",
+      "jumpLinksLabel": "On this page",
+      "title": "Cycling Calorie Calculator (Road, MTB & Stationary Bike)",
+      "subtitleBefore": "Free bike calorie calculator and bicycle calorie calculator for road, mountain, and stationary rides. Estimate calories burned biking using Compendium MET values—or switch to ",
+      "subtitleHighlight": "Power Meter Watts (kJ)",
+      "subtitleAfter": " to convert kJ to calories with the gold-standard mechanical work formula, complete with gross vs. net calories and carbohydrate fueling guidance.",
+      "jumpLinks": {
+        "calculator": "Calculator",
+        "chart": "Calorie chart",
+        "formulas": "METs vs. Watts",
+        "printable": "Printable PNG",
+        "faq": "FAQ"
+      },
+      "chart": {
+        "title": "Calories Burned Cycling Chart (By Speed & Body Weight)",
+        "leadBefore": "Estimated ",
+        "leadHighlight": "gross calories burned per hour (kcal/hr)",
+        "leadAfter": " across outdoor road speeds and indoor stationary bike intensities, computed with the same Compendium of Physical Activities MET engine used in the calculator above.",
+        "caption": "Cycling calories burned per hour by speed, stationary bike intensity, MET value, and body weight (120, 150, 180, and 210 lbs)",
+        "columns": {
+          "intensity": "Speed / Intensity",
+          "met": "MET",
+          "weight": "{lbs} lbs ({kg} kg)",
+          "weightShort": "{lbs} lbs"
+        },
+        "cellKcal": "{kcal} kcal",
+        "rows": {
+          "road_10": {
+            "label": "10 mph (16 km/h)",
+            "detail": "Road · Light"
+          },
+          "road_12": {
+            "label": "12 mph (19 km/h)",
+            "detail": "Road · Moderate"
+          },
+          "road_14": {
+            "label": "14 mph (23 km/h)",
+            "detail": "Road · Vigorous"
+          },
+          "road_16": {
+            "label": "16 mph (26 km/h)",
+            "detail": "Road · Fast"
+          },
+          "road_18": {
+            "label": "18 mph (29 km/h)",
+            "detail": "Road · Racing"
+          },
+          "road_20": {
+            "label": "20 mph (32 km/h)",
+            "detail": "Road · Pro / TT"
+          },
+          "stationary_moderate": {
+            "label": "Stationary · Moderate",
+            "detail": "Indoor · Steady"
+          },
+          "stationary_vigorous": {
+            "label": "Stationary · Vigorous",
+            "detail": "Indoor · Hard / Spin"
+          }
+        },
+        "noteBefore": "Values represent gross kcal/hour (MET × weight in kg × 1 hr). Note that 16 mph and 18 mph share the 16–19.9 mph Compendium speed band (12.0 MET); real-world outdoor burn varies with wind, elevation gain, drafting, and tire rolling resistance. Use ",
+        "noteLink": "Power Meter mode",
+        "noteAfter": " when wattage data is available."
+      },
+      "formulas": {
+        "title": "How to Calculate Calories Burned Cycling (METs vs. Power Meter Watts)",
+        "lead": "Whether you use a speed-based bicycle calorie calculator or convert power meter watts directly, aerodynamics, hills, headwinds, and trainer resistance mean two rides at 15 mph can require vastly different effort. Comparing both formulas shows when speed estimates work and why a power meter is the gold standard.",
+        "metCard": {
+          "title": "Speed-Based METs Formula",
+          "intro": "Without a power meter, sports science estimates energy cost from Compendium of Physical Activities MET (Metabolic Equivalent of Task) bands:",
+          "grossFormula": "Gross kcal = MET × weight (kg) × (minutes / 60)",
+          "netFormula": "Net kcal = (MET − 1.0) × weight (kg) × (minutes / 60)",
+          "metValue": "{met} MET",
+          "roadBands": {
+            "leisure": "Road · Leisure (< 10 mph)",
+            "light": "Road · Light (10–11.9 mph)",
+            "moderate": "Road · Moderate (12–13.9 mph)",
+            "vigorous": "Road · Vigorous (14–15.9 mph)",
+            "racing": "Road · Racing / Fast (16–19.9 mph)",
+            "pro": "Road · Pro / Time Trial (≥ 20 mph)"
+          },
+          "mtbRow": "Mountain Bike (General Trail)",
+          "stationaryRow": "Stationary Bike (Light / Moderate / Vigorous)",
+          "stationaryValues": "{light} / {moderate} / {vigorous} MET"
+        },
+        "powerCard": {
+          "title": "Power Meter Formula: kJ to Calories (Why 1 kJ ≈ 1 kcal)",
+          "intro": "A power meter measures mechanical work directly at the pedals or smart trainer in kilojoules (kJ), removing wind, gradient, and body-weight estimation error:",
+          "kjFormula": "kJ = Average Watts × Duration (seconds) ÷ 1,000",
+          "kcalFormula": "kcal = kJ ÷ (4.184 × Gross Efficiency)",
+          "explanationBefore": "Because ",
+          "explanationUnit": "1 kcal = 4.184 kJ",
+          "explanationMid1": " and human cycling gross mechanical efficiency averages ",
+          "explanationEff": "~23.9% (22%–25% range)",
+          "explanationMid2": ", the denominator ",
+          "explanationMath": "4.184 × 0.24 = 1.004",
+          "explanationMid3": " cancels out almost 1:1. That is why ",
+          "explanationRule": "1 kJ of mechanical work ≈ 1 kcal burned",
+          "explanationAfter": " (for example, 180 W for 60 minutes = 648 kJ ≈ 645 kcal, or 620–704 kcal across 22%–25% efficiency).",
+          "ctaBefore": "Want to structure intervals around your wattage? ",
+          "ctaFtp": "Estimate your FTP",
+          "ctaMid": " or map out your ",
+          "ctaZones": "7 power zones",
+          "ctaAfter": "."
+        }
+      },
+      "printable": {
+        "title": "Printable Cycling Calorie Chart (PNG)",
+        "downloadPng": "Download PNG ↓",
+        "lead": "Save the high-resolution reference chart for your indoor trainer setup or print a clean one-page PDF table covering road speeds from 10 to 20 mph plus moderate and vigorous stationary bike sessions.",
+        "imageAlt": "Cycling calories burned per hour chart by speed, stationary bike intensity, and body weight",
+        "figcaption": "Gross calories burned per hour (kcal/hr) by cycling speed, stationary bike effort, and body weight, plus the 1 kJ ≈ 1 kcal power meter reference.",
+        "png": {
+          "kicker": "Cycling Energy Expenditure Reference · Compendium METs & Power (kJ)",
+          "title": "Calories Burned Cycling Chart (kcal/hour)",
+          "subtitle": "Gross kcal/hour by speed, stationary bike intensity, and body weight (120–210 lbs)",
+          "colIntensity": "SPEED / INTENSITY",
+          "colMet": "MET",
+          "colWeight": "{lbs} LBS",
+          "powerBannerTitle": "POWER METER GOLD STANDARD (1 kJ ≈ 1 kcal)",
+          "powerBannerDetail": "150 W: 538 kcal/hr (540 kJ) · 180 W: 645 kcal/hr (648 kJ) · 200 W: 717 kcal/hr (720 kJ) · 250 W: 896 kcal/hr (900 kJ)",
+          "footerPath": "trainingload.ai/cycling-calorie-calculator",
+          "footerNote": "24% gross efficiency · Gross kcal = MET × kg × hr"
+        },
+        "printSheet": {
+          "ariaLabel": "Printable cycling calorie chart",
+          "title": "Cycling Calories Burned Per Hour Chart",
+          "subtitle": "Gross kcal/hr by road speed, stationary bike intensity, and body weight · Compendium MET formula & 1 kJ ≈ 1 kcal power meter rule",
+          "footerLine1": "Speed formula: Gross kcal = MET × kg × hours · Net kcal = (MET − 1.0) × kg × hours",
+          "footerLine2": "Power formula: kJ = Watts × seconds ÷ 1,000 · kcal = kJ ÷ (4.184 × 0.24) ≈ 1.00 × kJ",
+          "footerLine3": "trainingload.ai/cycling-calorie-calculator"
+        }
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How do you calculate calories burned while cycling?",
+            "answer": "This bike calorie calculator estimates calories burned biking in two ways. Without a power meter, use the Compendium of Physical Activities MET formula: Gross kcal = MET × body weight (kg) × hours, and subtract 1.0 MET to get net exercise calories. With a power meter or smart trainer, multiply average watts by ride seconds divided by 1,000 to get kilojoules (kJ), then divide by 4.184 × gross mechanical efficiency (typically 24%, so 1 kJ ≈ 1 kcal)."
+          },
+          {
+            "question": "Can I burn 1,000 calories by cycling?",
+            "answer": "Yes. A 75 kg (165 lb) rider cycling at 15 mph (10.0 MET) burns about 750 gross kcal per hour, reaching 1,000 calories in roughly 80 minutes. Using a power meter at 200 W average power produces 720 kJ per hour (~717 kcal/hr at 24% efficiency), which reaches 1,000 calories in about 83 minutes regardless of body weight."
+          },
+          {
+            "question": "How long on a bike to burn 100 calories?",
+            "answer": "For a 165 lb (75 kg) cyclist riding at a moderate 12–13.9 mph road pace (8.0 MET, ~600 kcal/hr) or moderate stationary bike intensity (7.0 MET, ~525 kcal/hr), burning 100 gross calories takes roughly 10 to 12 minutes. Faster riding at 15 mph (10.0 MET) reaches 100 calories in about 8 minutes."
+          },
+          {
+            "question": "What is the 80% (80/20) rule in cycling?",
+            "answer": "The 80/20 polarized training guideline recommends spending roughly 80% of weekly riding time at low aerobic intensity (Zone 2, conversational pace) and about 20% at hard threshold or VO2 max efforts. Riding easy days in Zone 2 builds mitochondrial density and fat oxidation so you can sustain higher weekly calorie burn and training load without burnout.",
+            "linkHref": "/zone-2-heart-rate-calculator",
+            "linkLabel": "Calculate your Zone 2 heart rate range"
+          },
+          {
+            "question": "How accurate are indoor / stationary bike calorie counters?",
+            "answer": "Console displays on gym spin bikes and basic stationary bikes without a direct-force power meter commonly overestimate calorie burn by 20% to 40% because they infer output from flywheel speed and generic resistance tables. Smart trainers and dual-sided power meters measure mechanical work directly in watts and kJ, typically staying within ~5% to 10% of laboratory indirect calorimetry."
+          },
+          {
+            "question": "Why is 1 kJ roughly equal to 1 kcal in cycling?",
+            "answer": "One kilocalorie equals 4.184 kilojoules of heat energy, but human cycling muscles operate at roughly 22% to 25% gross mechanical efficiency (averaging ~23.9%)—the rest is released as heat. Because 4.184 × 0.239 ≈ 1.00, dividing mechanical work (kJ) by 4.184 × efficiency cancels out almost cleanly to 1 kJ ≈ 1 kcal."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Cycling & Training Calculators",
+        "items": [
+          {
+            "href": "/ftp-calculator",
+            "label": "FTP Calculator (20-min, Ramp & eFTP)"
+          },
+          {
+            "href": "/power-zones-calculator",
+            "label": "Cycling Power Zones Calculator"
+          },
+          {
+            "href": "/critical-power-calculator",
+            "label": "Critical Power & W′ Calculator"
+          },
+          {
+            "href": "/zone-2-heart-rate-calculator",
+            "label": "Zone 2 Heart Rate Calculator"
+          },
+          {
+            "href": "/tss-calculator",
+            "label": "Cycling TSS & Intensity Factor Calculator"
+          },
+          {
+            "href": "/cycling-training-plan",
+            "label": "Cycling Training Plan Hub"
+          },
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator (Speed & Incline)"
+          },
+          {
+            "href": "/walking-calorie-calculator",
+            "label": "Walking Calorie Calculator (Time, Distance & Steps)"
+          }
+        ]
+      }
+    },
+    "client": {
+      "regionLabel": "Cycling calorie calculator",
+      "tablistLabel": "Calculation method",
+      "tabs": {
+        "speed": "By Speed & Bike Type",
+        "power": "By Power Meter (Watts)",
+        "powerBadge": "Gold Standard"
+      },
+      "actions": {
+        "copyLink": "Copy link",
+        "linkCopied": "Link copied",
+        "reset": "Reset",
+        "printPdf": "Print / Save PDF"
+      },
+      "bikeTypes": {
+        "label": "Bike type",
+        "road": "Road Bike",
+        "mtb": "Mountain Bike (MTB)",
+        "stationary": "Stationary / Indoor Bike"
+      },
+      "stationary": {
+        "label": "Indoor effort intensity",
+        "groupLabel": "Stationary bike intensity",
+        "options": {
+          "light": "Light ({met} MET)",
+          "moderate": "Moderate ({met} MET)",
+          "vigorous": "Vigorous ({met} MET)"
+        },
+        "details": {
+          "light": "Easy spin · ~50–100 W",
+          "moderate": "Steady aerobic · ~101–160 W",
+          "vigorous": "Hard intervals / spin class · ~161–200+ W"
+        }
+      },
+      "effortBands": {
+        "road_leisure": "Road Bike · Leisure (< 10 mph)",
+        "road_light": "Road Bike · Light (10–11.9 mph)",
+        "road_moderate": "Road Bike · Moderate (12–13.9 mph)",
+        "road_vigorous": "Road Bike · Vigorous (14–15.9 mph)",
+        "road_racing": "Road Bike · Racing / Fast (16–19.9 mph)",
+        "road_pro": "Road Bike · Pro / Time Trial (≥ 20 mph)",
+        "stationary_light": "Stationary Bike · Light",
+        "stationary_moderate": "Stationary Bike · Moderate",
+        "stationary_vigorous": "Stationary Bike · Vigorous",
+        "mtb_general": "Mountain Bike · General Trail"
+      },
+      "fields": {
+        "weight": {
+          "label": "Body weight",
+          "unitGroupLabel": "Weight unit",
+          "unitLbs": "lbs",
+          "unitKg": "kg",
+          "rangeLbs": "60–450 lbs",
+          "rangeKg": "27–205 kg",
+          "equivKg": " ({value} kg)",
+          "equivLbs": " ({value} lbs)",
+          "errorLbs": "Enter a valid body weight between 60 and 450 lbs.",
+          "errorKg": "Enter a valid body weight between 27 and 205 kg."
+        },
+        "duration": {
+          "label": "Ride duration (minutes)",
+          "hint": "1–1,440 min (e.g. 45, 60, 90)",
+          "error": "Enter a valid duration between 1 and 1,440 minutes."
+        },
+        "speed": {
+          "label": "Average speed",
+          "labelOptional": "Average speed (optional)",
+          "unitGroupLabel": "Speed unit",
+          "unitMph": "mph",
+          "unitKmh": "km/h",
+          "mtbHint": "Used for kcal/mile; trail effort uses 8.5 MET",
+          "rangeMph": "3–35 mph",
+          "rangeKmh": "5–56 km/h",
+          "equivKmh": " ({value} km/h)",
+          "equivMph": " ({value} mph)",
+          "errorMph": "Enter a valid average speed between 3 and 35 mph.",
+          "errorKmh": "Enter a valid average speed between 5 and 56 km/h."
+        },
+        "watts": {
+          "label": "Average power (Watts)",
+          "hint": "30–600 W from a power meter or smart trainer (independent of weight)",
+          "error": "Enter a valid average power between 30 and 600 watts."
+        },
+        "powerDuration": {
+          "label": "Ride duration (minutes)",
+          "hint": "1–1,440 min (e.g. 60 min at 180 W = 648 kJ)",
+          "error": "Enter a valid ride duration between 1 and 1,440 minutes."
+        },
+        "efficiency": {
+          "label": "Gross mechanical efficiency",
+          "hint": "Trained cyclists typically convert 22%–25% of metabolic energy into pedal work (24% is standard: 1 kJ ≈ 1.00 kcal).",
+          "option": "{pct}%",
+          "optionDefault": "{pct}% (Default)"
+        }
+      },
+      "meta": {
+        "metBadge": "{met} MET",
+        "distanceMph": "Distance: {miles} mi ({km} km)",
+        "distanceKmh": "Distance: {km} km ({miles} mi)"
+      },
+      "results": {
+        "speedTitle": "Estimated calories burned",
+        "speedContext": "{effort} · {minutes} min · {weightKg} kg",
+        "powerTitle": "Power meter calorie expenditure",
+        "powerContext": "{watts} W × {minutes} min at {efficiencyPct}% gross efficiency",
+        "grossLabel": "Gross Calories",
+        "grossSub": "Total burn including rest",
+        "netLabel": "Net Calories",
+        "netSub": "Exercise burn above BMR",
+        "rateLabel": "Burn Rate",
+        "rateMetSub": "At {met} MET",
+        "ratePowerSub": "Direct physics — no weight needed",
+        "perMileLabel": "Calories / Mile",
+        "perKmLabel": "Calories / KM",
+        "stationaryDistanceSub": "Distance not tracked indoors",
+        "addSpeedSub": "Add speed for per-distance burn",
+        "powerCaloriesLabel": "Calories Burned",
+        "powerCaloriesSub": "At {efficiencyPct}% efficiency ({kcalPerKj} kcal/kJ)",
+        "workLabel": "Mechanical Work",
+        "workSub": "1 kJ ≈ 1 kcal rule of thumb",
+        "rangeLabel": "22%–25% Efficiency Range",
+        "rangeSub": "Accounts for individual efficiency",
+        "kcalValue": "{value} kcal",
+        "kcalPerHourValue": "{value} kcal/hr",
+        "kcalPerMileValue": "{value} kcal/mi",
+        "kcalPerKmValue": "{value} kcal/km",
+        "kjValue": "{value} kJ",
+        "kcalRangeValue": "{low}–{high} kcal",
+        "dash": "—",
+        "carbsLabel": "Estimated Carbs Burned",
+        "carbsValue": "~{grams} g",
+        "carbsShareMet": "({pct}% of energy from glycogen)",
+        "carbsSharePower": "({pct}% carbohydrate share)",
+        "fuelingPrefix": "Fueling guide: {summary}",
+        "fuelingShort": "Water & electrolytes (gels optional under 45 min)",
+        "fuelingOneGel": "~{gramsPerHour} g/hr (1 gel, 25 g each)",
+        "fuelingMultiGels": "~{gramsPerHour} g/hr ({gels} gels, 25 g each)",
+        "invalidSpeedRoad": "Enter valid body weight, ride duration, and speed to see your cycling calorie estimate.",
+        "invalidSpeedOther": "Enter valid body weight and ride duration to see your cycling calorie estimate.",
+        "invalidPower": "Enter valid average power (30–600 W) and duration (1–1,440 min) to calculate mechanical work (kJ) and calories burned."
+      },
+      "ctas": {
+        "powerZones": "Calculate Your Cycling Power Zones",
+        "ftp": "Estimate Your FTP",
+        "criticalPower": "Calculate Critical Power"
+      }
+    }
+  },
+  "walkingCalorieCalculator": {
+    "metadata": {
+      "title": "Walking Calorie Calculator — Time, Distance, Steps & Grade",
+      "description": "Calculate calories burned walking by time, miles/km, or steps. Adjust for speed, incline, and backpack weight (rucking) with gross vs. net calorie charts.",
+      "ogAlt": "Walking calorie calculator chart showing gross and net calories by time, distance, steps, incline, and rucking load",
+      "keywords": [
+        "walking calorie calculator",
+        "calorie calculator walking",
+        "walking calorie burn calculator",
+        "calories burned walking",
+        "calories burned walking by distance",
+        "calories burned 10000 steps",
+        "rucking calorie calculator",
+        "incline walking calories"
+      ]
+    },
+    "page": {
+      "breadcrumb": {
+        "ariaLabel": "Breadcrumb",
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Walking Calorie Calculator"
+      },
+      "h1": "Walking Calorie Calculator (Time, Distance & Steps)",
+      "subtitle": "Walking calorie burn calculator using the ACSM metabolic walking equation. Calculate gross and net calories by distance, duration, or steps—with incline grade and backpack weight (rucking) adjustments.",
+      "jumpLinks": {
+        "ariaLabel": "On this page",
+        "calculator": "Calculator",
+        "chart": "Calorie chart",
+        "factors": "Speed, incline & rucking",
+        "comparison": "Walking vs. running",
+        "faq": "FAQ"
+      },
+      "reciprocalLinkLabel": "Walking Calorie Calculator — Time, Distance, Steps & Grade",
+      "chartSection": {
+        "title": "Calories Burned Walking Chart (By Distance, Speed & Body Weight)",
+        "lead": "Reference estimates for a brisk 3.2 mph (5.1 km/h) walk on flat ground (0% grade, no backpack) using the ACSM walking equation and a 0.72 m (28.3 in) average step length. Each cell shows gross (total) calories with net activity calories underneath.",
+        "tableAriaLabel": "Calories burned walking chart by distance, duration, steps, and body weight",
+        "tableCaption": "Brisk walking at 3.2 mph, 0% incline, 0 lb pack (gross / net kcal)",
+        "colActivity": "Walk target",
+        "colDetail": "Time & distance",
+        "colWeight": "{weight} lbs ({kg} kg)",
+        "cellGross": "{gross} kcal",
+        "cellNet": "{net} net",
+        "detailFormat": "{duration} · {miles} mi ({km} km)",
+        "rows": {
+          "dist_1mi": "1 mile",
+          "dist_2mi": "2 miles",
+          "dist_3mi": "3 miles",
+          "dist_5mi": "5 miles",
+          "time_30m": "30 minutes",
+          "time_60m": "60 minutes",
+          "steps_5k": "5,000 steps",
+          "steps_10k": "10,000 steps"
+        },
+        "pngHeading": "Printable walking calories burned chart (PNG)",
+        "pngAlt": "Walking calories burned chart by distance, steps, and body weight",
+        "pngCaption": "1200 × 900 px reference chart computed from the same ACSM walking model (3.2 mph, 0% grade, 0.72 m stride).",
+        "downloadPng": "Download chart PNG",
+        "printChart": "Print / Save PDF"
+      },
+      "factorsSection": {
+        "title": "How Walking Speed, Incline & Weight Affect Calorie Burn",
+        "lead": "Walking calorie burn depends on total carried mass, walking speed, vertical climb, and duration. Adding hills or a weighted backpack raises metabolic demand much faster than simply walking slightly quicker on flat ground.",
+        "cards": [
+          {
+            "title": "Walking speed & calorie loss",
+            "body": "At flat grades, net calorie cost per mile rises only modestly between 2.5 and 3.5 mph because faster walking covers the mile in fewer minutes. However, brisk walking burns significantly more calories per hour—making it more efficient when time is limited."
+          },
+          {
+            "title": "Incline multiplier (hills & treadmill grade)",
+            "body": "In the ACSM equation, the vertical grade term (1.8 × speed × grade) dominates quickly. On a 3-mile walk at 3.2 mph, moving from 0% flat to a 3% rolling grade increases gross calorie burn by 38%, and an 8% steep uphill more than doubles it (+102%)."
+          },
+          {
+            "title": "Body weight & rucking backpack load",
+            "body": "Both body mass and external pack weight move horizontally and vertically against gravity. Carrying a 20 lb ruck on a 155 lb walker raises effective carried weight from 155 to 175 lbs (+13% calories on flat ground, and +128% when paired with an 8% incline)."
+          }
+        ],
+        "formulaHeading": "ACSM walking & rucking equation",
+        "formulaCode": "VO2 = 3.5 + (0.1 × v) + (1.8 × v × grade)   |   Gross kcal = (VO2 × effective_kg / 1000) × 5.0 × min",
+        "formulaBody": "Here v is walking speed in meters per minute (mph × 26.8224), grade is incline as a decimal (e.g., 0.05 for 5%), and effective_kg equals body weight plus backpack weight. Net calories subtract the 3.5 mL/kg/min resting oxygen uptake so you see energy burned above sitting still.",
+        "comparisonHeading": "3-mile brisk walk (155 lbs, 3.2 mph): incline & rucking impact",
+        "comparisonTableAriaLabel": "Comparison of calories burned across incline grades and rucking backpack loads",
+        "colScenario": "Terrain & pack load",
+        "colGross": "Gross kcal",
+        "colNet": "Net kcal",
+        "colVsFlat": "vs. Flat (0 lb)",
+        "baselineLabel": "Baseline",
+        "deltaFormat": "+{percent}%",
+        "scenarios": {
+          "flat_no_pack": "Flat (0%) · No pack",
+          "rolling_no_pack": "Rolling hills (3%) · No pack",
+          "steep_no_pack": "Steep uphill (8%) · No pack",
+          "flat_ruck_20": "Flat (0%) · 20 lb ruck",
+          "rolling_ruck_20": "Rolling hills (3%) · 20 lb ruck",
+          "steep_ruck_20": "Steep uphill (8%) · 20 lb ruck"
+        }
+      },
+      "vsRunningSection": {
+        "title": "Walking vs. Running: Calories Burned per Mile",
+        "lead": "Walking and running cover the same distance with different biomechanics. Because running adds an airborne phase and lifts your center of mass higher on every stride, running burns about 58% more gross calories—and nearly double the net calories—per mile on level ground.",
+        "tableAriaLabel": "Walking versus running calories burned per mile by body weight",
+        "tableCaption": "Per-mile comparison on flat ground: brisk walk (3.2 mph, 18:45/mi) vs. easy run (6.0 mph, 10:00/mi)",
+        "colWeight": "Body weight",
+        "colWalkGross": "Walk gross / mi",
+        "colWalkNet": "Walk net / mi",
+        "colRunGross": "Run gross / mi",
+        "colRunNet": "Run net / mi",
+        "colRatio": "Run / Walk",
+        "ratioFormat": "{ratio}×",
+        "summary": "Walking remains far lower impact and easier to repeat daily—and adding a 5% to 8% incline or a 15–25 lb backpack closes most of the per-mile calorie gap without running impact.",
+        "paceLinkLabel": "Compare target paces in the Running Pace Calculator"
+      },
+      "faqSection": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many calories do you burn walking 10,000 steps?",
+            "answer": "Using the ACSM walking equation at a brisk 3.2 mph pace on flat ground (0.72 m step length, about 4.47 miles / 7.2 km), 10,000 steps burns roughly 276 gross calories (196 net) at 120 lbs, 345 gross (245 net) at 150 lbs, 414 gross (294 net) at 180 lbs, and 483 gross (343 net) at 210 lbs. Hills, longer steps, or carrying a backpack increase the total."
+          },
+          {
+            "question": "How many calories do you burn walking 1 mile?",
+            "answer": "On level ground at 3.2 mph, walking one mile burns roughly 62 gross calories (44 net) for a 120 lb walker, 77 gross (55 net) at 150 lbs, 92 gross (66 net) at 180 lbs, and 108 gross (77 net) at 210 lbs. Because net calorie cost scales closely with body weight and distance, heavier walkers or loaded ruckers burn proportionally more per mile."
+          },
+          {
+            "question": "Does walking faster burn significantly more calories than walking slowly?",
+            "answer": "Walking faster burns noticeably more calories per minute and per hour—for example, a 155 lb walker burns about 187 gross kcal/hour at 2.0 mph versus 255 kcal/hour at 3.2 mph and 300 kcal/hour at 4.0 mph. Over the same fixed distance on flat ground, total gross calories are closer because faster walks finish sooner, while net calories per mile rise modestly with speed."
+          },
+          {
+            "question": "How many extra calories do incline walking and rucking add?",
+            "answer": "Incline and backpack load compound quickly. On a 3-mile walk at 3.2 mph for a 155 lb adult, adding a 3% grade lifts gross burn from 239 to 331 kcal (+38%), and an 8% uphill lifts it to 483 kcal (+102%). Adding a 20 lb ruck backpack raises flat 3-mile burn to 270 kcal (+13%), and combining a 20 lb pack with an 8% incline reaches 546 kcal (+128%)."
+          },
+          {
+            "question": "What is the difference between gross and net calories burned walking?",
+            "answer": "Gross calories include both the energy cost of walking and your resting metabolic rate (3.5 mL/kg/min of oxygen) that you would burn even while sitting still. Net calories subtract that resting baseline so you see only the extra calories created by the walk—which is the better figure when estimating a daily calorie deficit."
+          }
+        ]
+      },
+      "relatedSection": {
+        "title": "Related Walking & Pace Tools",
+        "allTools": "Browse all free training tools",
+        "links": [
+          {
+            "href": "/steps-to-miles-calculator",
+            "label": "Steps to Miles Calculator — Convert steps by height & stride"
+          },
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator — Speed, Incline & 12-3-30 Burn"
+          },
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Cycling Calorie Calculator — Bike, Stationary & Watts (kJ)"
+          },
+          {
+            "href": "/blog/how-many-miles-is-10000-steps",
+            "label": "How Many Miles Is 10,000 Steps? Distance, Time & Calories"
+          },
+          {
+            "href": "/blog/how-many-miles-is-5000-steps",
+            "label": "How Many Miles Is 5,000 Steps? Full Walking Guide"
+          },
+          {
+            "href": "/blog/how-many-steps-in-a-mile",
+            "label": "How Many Steps Are in a Mile? Height & Pace Charts"
+          },
+          {
+            "href": "/running-pace-calculator",
+            "label": "Running Pace Calculator — Pace, Splits & Race Charts"
+          },
+          {
+            "href": "/treadmill-pace-calculator",
+            "label": "Treadmill Pace Calculator — mph/kph & Incline Equivalents"
+          }
+        ]
+      },
+      "schema": {
+        "featureList": [
+          "Calculate walking calories burned by distance, duration, or step count",
+          "ACSM metabolic walking equation with 0% to 15% incline grade adjustment",
+          "Rucking backpack load support from 0 to 40 lbs (0 to 18 kg)",
+          "Instant gross vs. net calories, kcal per mile/km, kcal per hour, duration, and estimated steps",
+          "Reference walking calorie table and printable 1200x900 PNG chart"
+        ]
+      },
+      "promo": {
+        "title": "Turn daily walks into lasting aerobic fitness.",
+        "lead": "Track walks, hikes, and runs alongside weekly training load and adaptive plans in Trainingload.ai.",
+        "actionTitle": "Review your activities and load trends",
+        "actionBody": "Import FIT, GPX, or smartwatch workouts to see how consistent aerobic volume builds fitness over time.",
+        "steps": [
+          {
+            "title": "Log walks and runs together",
+            "body": "Keep outdoor walks, treadmill sessions, and runs in one training calendar."
+          },
+          {
+            "title": "Monitor weekly volume",
+            "body": "Track duration, distance, and aerobic load without guessing when to step up."
+          },
+          {
+            "title": "Progress safely",
+            "body": "Build from brisk walking into structured 5K or endurance plans when ready."
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "Walk settings",
+      "reset": "Reset",
+      "modeLabel": "Calculation mode",
+      "modes": {
+        "distance": "Distance",
+        "time": "Time",
+        "steps": "Steps"
+      },
+      "weightLabel": "Body weight",
+      "weightUnitsLabel": "Body weight unit",
+      "weightUnits": {
+        "lbs": "lbs",
+        "kg": "kg"
+      },
+      "distanceLabel": "Walking distance",
+      "distanceUnitsLabel": "Distance unit",
+      "distanceUnits": {
+        "mi": "mi",
+        "km": "km"
+      },
+      "distancePresetUnitMi": "{value} mi",
+      "distancePresetUnitKm": "{value} km",
+      "durationLabel": "Walking duration",
+      "durationUnit": "min",
+      "durationPresetLabel": "{value} min",
+      "stepsLabel": "Step count",
+      "stepsPresetLabel": "{value}",
+      "strideHeading": "Step length (optional)",
+      "strideModesLabel": "Step length source",
+      "strideModes": {
+        "default": "Average (28.3 in / 0.72 m)",
+        "height": "By height",
+        "custom": "Custom"
+      },
+      "strideDefaultNote": "Uses 0.72 m (28.3 in) per step—switch to Height or Custom for a personal stride.",
+      "heightLabel": "Height",
+      "heightUnitsLabel": "Height unit",
+      "heightUnits": {
+        "imperial": "ft / in",
+        "metric": "cm"
+      },
+      "feetLabel": "Feet",
+      "inchesLabel": "Inches",
+      "cmLabel": "Centimeters",
+      "customStrideLabel": "Step length",
+      "strideUnitsLabel": "Step length unit",
+      "strideUnits": {
+        "in": "in",
+        "m": "m"
+      },
+      "effectiveStrideNote": "Active step length: {meters} m ({inches} in)",
+      "speedLabel": "Walking speed",
+      "speedUnitsLabel": "Speed unit",
+      "speedUnits": {
+        "mph": "mph",
+        "kph": "km/h"
+      },
+      "speedPresetsLabel": "Walking speed presets",
+      "speedPresets": {
+        "leisure": "Leisure",
+        "casual": "Easy",
+        "moderate": "Moderate",
+        "brisk": "Brisk",
+        "power": "Power"
+      },
+      "terrainLabel": "Terrain / Incline grade",
+      "terrainPresetsLabel": "Terrain incline presets",
+      "terrainPresets": {
+        "flat": "Flat 0%",
+        "rolling": "Rolling Hills 3%",
+        "steep": "Steep Uphill 8%"
+      },
+      "inclineLabel": "Custom incline (%)",
+      "inclineUnit": "%",
+      "packLabel": "Backpack weight (Rucking)",
+      "packHint": "Optional extra load: 0–{max} {unit}.",
+      "packPresetLabel": "{value} {unit}",
+      "resultsHeading": "Estimated calorie burn",
+      "grossLabel": "Gross calories",
+      "grossSub": "Total energy including rest",
+      "netLabel": "Net calories",
+      "netSub": "Active calories above rest",
+      "kcalUnit": "kcal",
+      "perMileLabel": "Calories / mile",
+      "perKmLabel": "Calories / km",
+      "perHourLabel": "Calories / hour",
+      "perUnitNetSub": "{net} kcal net",
+      "durationResultLabel": "Estimated duration",
+      "distanceResultLabel": "Estimated distance",
+      "stepsResultLabel": "Estimated steps",
+      "effectiveLoadLabel": "Effective load",
+      "metLabel": "Intensity (MET)",
+      "durationHoursMinutes": "{hours} hr {minutes} min",
+      "durationHoursOnly": "{hours} hr",
+      "durationMinutesOnly": "{minutes} min",
+      "durationUnderMinute": "<1 min",
+      "distanceSummaryValue": "{miles} mi ({km} km)",
+      "effectiveLoadValue": "{total} {unit}",
+      "effectiveLoadWithPack": "{body} + {pack} {unit} pack",
+      "metValue": "{met} MET",
+      "acsmNote": "ACSM walking equation: VO2 = 3.5 + 0.1v + 1.8v × grade using total carried mass ({effectiveKg} kg).",
+      "invalidPrompt": "Fix the highlighted inputs to recalculate your walking calorie burn.",
+      "copySummary": "Copy summary",
+      "copied": "Summary copied",
+      "copyError": "Could not copy to clipboard",
+      "shareLink": "Copy link",
+      "linkCopied": "Link copied",
+      "printButton": "Print",
+      "summaryClipboard": "Walking Calorie Calculator — {gross} kcal gross ({net} kcal net) | {distance} in {duration} (~{steps} steps) at {speed} {speedUnit}, {grade}% grade, {pack} {weightUnit} pack.",
+      "stepsCalloutPrompt": "Need a height- and pace-adjusted step conversion?",
+      "stepsCalloutLink": "Open Steps to Miles Calculator",
+      "errors": {
+        "weight": "Enter a body weight between {min} and {max} {unit}.",
+        "distance": "Enter a distance between {min} and {max} {unit}.",
+        "duration": "Enter a duration between {min} and {max} minutes.",
+        "steps": "Enter between {min} and {max} steps.",
+        "speed": "Enter a walking speed between {min} and {max} {unit}.",
+        "incline": "Enter an incline grade between {min}% and {max}%.",
+        "pack": "Enter a backpack weight between 0 and {max} {unit}.",
+        "heightMetric": "Enter a height between 120 and 240 cm.",
+        "heightImperial": "Enter a height between 4'0\" and 7'10\".",
+        "stride": "Enter a step length between {min} and {max} {unit}."
+      }
+    }
+  },
+  "runningStandards": {
+    "common": {
+      "breadcrumbAria": "Breadcrumb",
+      "breadcrumbHome": "Home",
+      "breadcrumbTools": "Tools",
+      "onThisPageAria": "On this page",
+      "reciprocalMileLabel": "Average Mile Time by Age",
+      "reciprocalFiveKLabel": "Average 5K Time by Age",
+      "reciprocalFiveKDescription": "Compare your 5K time by age and gender from Beginner to Elite, plus pace, percentile, and VDOT.",
+      "reciprocal10kLabel": "Average 10K Time by Age",
+      "calculatorLead": "Enter your gender, age, and all-out time to see your fitness tier, pace, age-graded score, Daniels VDOT, and predicted race times.",
+      "genderLabel": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "ageLabel": "Age",
+      "ageHint": "Enter an age between {min} and {max}.",
+      "ageSliderAria": "Select age between {min} and {max}",
+      "ageError": "Enter a whole age between {min} and {max}.",
+      "errorPrefix": "Error",
+      "resultTitle": "Your performance profile",
+      "tierLabel": "Fitness tier",
+      "tierProgression": "{current} → {next}",
+      "nextTierGap": "{gap} away from {next} ({target})",
+      "nextTierPaceNote": " — target pace {paceKm}/km ({paceMi}/mi)",
+      "eliteStatus": "At or faster than the Elite standard ({target}) for your age group.",
+      "paceLabel": "Average pace",
+      "pacePerKm": "{pace}/km",
+      "pacePerMi": "{pace}/mi",
+      "ageGradedLabel": "Age-graded score",
+      "ageGradedMeta": "Age factor {factor}×",
+      "percentileLabel": "Estimated peer percentile",
+      "percentileValue": "{percentile, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} percentile",
+      "percentileMeta": "Top {topPercent}% of {gender} runners age {age}",
+      "vdotLabel": "Equivalent VDOT",
+      "vdotUnavailable": "Outside 20–85 range",
+      "vdotMeta": "Daniels-Gilbert model",
+      "predictionsHeading": "Riegel race time predictions",
+      "predictionsNote": "Projected with Riegel's exponent (1.06) assuming specific endurance preparation for each distance.",
+      "race5k": "5K",
+      "race10k": "10K",
+      "raceHalf": "Half Marathon",
+      "raceMarathon": "Marathon",
+      "ctaVdot": "Open in VDOT Calculator",
+      "ctaPredictor": "Open in Race Time Predictor",
+      "invalidPrompt": "Fix the highlighted inputs above to recalculate your tier, VDOT, and race predictions.",
+      "tableAgeHeader": "Age",
+      "tableAgePlus": "{age}+",
+      "selectedRowBadge": "Your bracket",
+      "highlightedNote": "Highlighted row reflects your selected age bracket ({ageLabel}) in the {gender} standards table.",
+      "tiers": {
+        "below_beginner": "Building Base",
+        "beginner": "Beginner",
+        "novice": "Novice",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced",
+        "elite": "Elite"
+      }
+    },
+    "distances": {
+      "1-mile": {
+        "metadata": {
+          "title": "Average Mile Time by Age & Gender (Good 1-Mile Standards)",
+          "description": "What is an average or good mile time? Check 1-mile running standards by age, gender & fitness level (Beginner to Elite), plus instant percentile & VDOT score.",
+          "ogAlt": "Average 1-mile running time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "average mile time",
+            "how long does it take to run a mile",
+            "good mile time",
+            "good mile time by age",
+            "average mile time for men",
+            "average mile time for women",
+            "mile time standards",
+            "beginner mile time"
+          ]
+        },
+        "breadcrumbCurrent": "1-Mile Running Times",
+        "calculator": {
+          "heading": "Check your 1-mile standard",
+          "timeLabel": "1-mile time (MM:SS)",
+          "timeHint": "Format: MM:SS (for example 07:30).",
+          "timeError": "Enter a valid MM:SS time between {min} and {max}."
+        },
+        "jump": {
+          "calculator": "Self-test calculator",
+          "tables": "Age & gender charts",
+          "comparison": "All-out vs. jogging pace",
+          "improve": "4-week tips",
+          "faq": "FAQ"
+        },
+        "hero": {
+          "h1": "Average Mile Time: 1-Mile Standards by Age & Gender",
+          "subtitle": "How long does it take to run a mile? Compare your all-out 1-mile time against age- and gender-graded standards from Beginner to Elite, then convert it into an equivalent Daniels VDOT score and race time predictions.",
+          "quickAnswerTitle": "Quick answer: average mile time",
+          "quickAnswerItems": [
+            {
+              "label": "Average mile time for men (all-out)",
+              "value": "~6:38",
+              "detail": "Intermediate adult (20–35 prime baseline) max effort"
+            },
+            {
+              "label": "Average mile time for women (all-out)",
+              "value": "~7:44",
+              "detail": "Intermediate adult (20–35 prime baseline) max effort"
+            },
+            {
+              "label": "Everyday jogging pace",
+              "value": "9:00–11:00 /mi",
+              "detail": "Conversational aerobic training pace"
+            }
+          ]
+        },
+        "standardsSection": {
+          "h2": "Average Mile Time by Age & Gender (1-Mile Standards Chart)",
+          "intro": "These standards benchmark an all-out 1-mile (1,609.344 m) time trial on flat ground or a 400 m track. Adult prime baselines apply across ages 20–35 and adjust smoothly by age using WMA-style endurance progression factors.",
+          "maleHeading": "Male 1-Mile Time Standards by Age (15–70+)",
+          "maleCaption": "Male 1-mile running time standards in minutes and seconds by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
+          "femaleHeading": "Female 1-Mile Time Standards by Age (15–70+)",
+          "femaleCaption": "Female 1-mile running time standards in minutes and seconds by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
+          "tableFootnote": "Beginner reflects newer runners completing a steady mile; Novice represents regular recreational runners; Intermediate marks solid club-level fitness; Advanced indicates competitive local racers; Elite reflects high-level regional or collegiate speed.",
+          "chartHeading": "Printable 1-mile standards chart",
+          "chartAlt": "Average 1-mile running time chart by age and gender from beginner to elite",
+          "chartCaption": "Full male and female 1-mile running standards from age 15 to 70+ across all five ability tiers.",
+          "chartDownload": "Download 1-mile standards chart PNG (1200 × 900)"
+        },
+        "comparisonSection": {
+          "h2": "All-Out Mile Test vs. Everyday Per-Mile Running Pace",
+          "intro": "A common reason runners misjudge their mile time is confusing an all-out 1-mile time trial with the per-mile pace they hold during an easy 3- to 5-mile jog. Your true 1-mile test is typically 1:30 to 2:30 per mile faster than your conversational training pace.",
+          "colContext": "Run type",
+          "colTypicalMale": "Typical male range",
+          "colTypicalFemale": "Typical female range",
+          "colEffort": "Effort & physiology",
+          "rows": [
+            {
+              "context": "All-out 1-mile time trial",
+              "male": "5:45 – 7:50",
+              "female": "6:45 – 9:00",
+              "effort": "Near-maximal VO2max effort (RPE 9–10); sustainable for 5–10 minutes."
+            },
+            {
+              "context": "5K race pace (per mile)",
+              "male": "6:30 – 8:30",
+              "female": "7:30 – 9:45",
+              "effort": "Hard aerobic threshold to VO2max pace (RPE 8–9), roughly 30–50 s/mi slower than 1-mile PR."
+            },
+            {
+              "context": "Everyday easy jogging pace",
+              "male": "8:30 – 10:30 /mi",
+              "female": "9:30 – 11:30 /mi",
+              "effort": "Conversational Zone 2 aerobic pace (RPE 3–4); builds mitochondrial density without excess fatigue."
+            },
+            {
+              "context": "Brisk fitness walk",
+              "male": "15:00 – 18:00 /mi",
+              "female": "15:30 – 19:00 /mi",
+              "effort": "Low-impact aerobic movement at roughly 3.3–4.0 mph."
+            }
+          ],
+          "paceToolPrompt": "Looking to convert per-mile training paces to min/km or map splits for longer races?",
+          "paceToolLink": "Use the Running Pace Calculator"
+        },
+        "improveSection": {
+          "h2": "How to Improve Your 1-Mile Time (4-Week Training Tips)",
+          "intro": "A faster mile blends aerobic capacity (VO2max), lactate tolerance, and neuromuscular leg speed. This simple 4-week structure works for runners who already complete 3–4 easy runs per week.",
+          "weeks": [
+            {
+              "label": "Week 1 · Baseline & Rhythm",
+              "title": "Run 6 × 200 m strides after easy runs",
+              "body": "Keep 80% of mileage easy and add relaxed 200 m strides twice a week at goal mile pace with full walk recovery to sharpen turnover without accumulating fatigue."
+            },
+            {
+              "label": "Week 2 · Goal-Pace Repeats",
+              "title": "6–8 × 400 m at target 1-mile pace",
+              "body": "Run each 400 m lap right at your target mile split with 90 seconds to 2 minutes of easy jogging between reps so you learn even-split pacing from lap one."
+            },
+            {
+              "label": "Week 3 · Threshold & Strength",
+              "title": "15–20 min tempo + 4 × 600 m intervals",
+              "body": "Pair one comfortably hard lactate-threshold run with a track session of 600 m repeats slightly slower than mile pace to resist third-lap slowdown."
+            },
+            {
+              "label": "Week 4 · Sharpen & Retest",
+              "title": "Taper volume 25% and run an even-split time trial",
+              "body": "Cut total mileage early in week 4, include 3 × 200 m crisp openers two days prior, and start your retest controlled so lap three stays on target."
+            }
+          ],
+          "planPrompt": "Want a structured multi-week progression that builds both mile speed and 5K endurance?",
+          "planLink": "Follow the 8-Week 5K Training Plan"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "How long does it take to run a mile on average?",
+              "answer": "For an all-out 1-mile effort, the average intermediate adult time is roughly 6:38 for men and 7:44 for women (ages 20–39). During everyday recreational jogging rather than a max time trial, most runners average 9:00 to 11:00 per mile."
+            },
+            {
+              "question": "What is a good mile time for a beginner?",
+              "answer": "A solid beginner 1-mile time is around 9:00 to 10:00 for adult men and 10:00 to 11:00 for adult women. Running a continuous mile without stopping at a conversational pace is the primary milestone before chasing faster track splits."
+            },
+            {
+              "question": "Is an 8-minute mile good?",
+              "answer": "Yes—an 8:00 mile is a strong benchmark for many recreational runners. For a 30-year-old woman it sits comfortably in the Intermediate range; for a 30-year-old man it lands just behind the Novice standard (7:48) and predicts roughly a 26:36 5K."
+            },
+            {
+              "question": "How fast is a sub-6 minute mile?",
+              "answer": "Breaking 6:00 for a single mile requires averaging faster than 90 seconds per 400 m lap (10+ mph). For adult men it approaches the Advanced tier (5:46), while for adult women a sub-6 mile exceeds the Elite benchmark (6:06)."
+            },
+            {
+              "question": "How does age affect average mile time?",
+              "answer": "Maximal aerobic capacity (VO2max) and muscle power remain close to peak through ages 20–35 and then decline naturally by roughly 0.5% to 1% per year after age 35. Age-graded standards scale benchmark times upward so a 55-year-old running 7:34 achieves the same relative tier as a 30-year-old running 6:38."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Tools & Guides",
+          "items": [
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 1-Mile Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Estimate 5K, 10K & Marathon Times"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Splits & min/km to min/mi"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Build Speed & Endurance"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender (6.21 Miles)"
+            },
+            {
+              "href": "/blog/how-many-steps-in-a-mile",
+              "label": "How Many Steps in a Mile? Walking & Running Charts"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "1-Mile Running Time Standards Calculator",
+          "featureList": [
+            "Check 1-mile ability tier by age and gender from Beginner to Elite",
+            "Compute WMA-style age-graded score and next-tier gap in seconds",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a 1-mile time",
+            "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel",
+            "Browse full SSR Male and Female 1-mile time tables from age 15 to 70+"
+          ]
+        }
+      },
+      "5k": {
+        "metadata": {
+          "title": "Average 5K Time by Age & Gender — What Is a Good 5K Time?",
+          "description": "How long does it take to run a 5K? Check average, good, and fast 5K times by age & gender (Beginner to Elite), plus instant percentile, pace & VDOT calculator.",
+          "ogAlt": "Average 5K running time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "average 5k time",
+            "how long does it take to run a 5k",
+            "how long to run 5k",
+            "good 5k time",
+            "fast 5k time",
+            "average 5k time by age and gender",
+            "5k running standards",
+            "average 5k time for men",
+            "average 5k time for women"
+          ]
+        },
+        "breadcrumbCurrent": "Average 5K Time",
+        "calculator": {
+          "heading": "Check your 5K time standard",
+          "timeLabel": "5K time (MM:SS or H:MM:SS)",
+          "timeHint": "Format: MM:SS or H:MM:SS (for example 25:00).",
+          "timeError": "Enter a valid MM:SS or H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "Open 5K Pace Chart",
+          "ctaTrainingPlan": "Start 5K Training Plan"
+        },
+        "hero": {
+          "h1": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",
+          "subtitle": "See how your 5K finish time compares against both regular-runner benchmarks and general recreational race averages, with live per-km and per-mile pace, age-graded score, Daniels VDOT, and 10K to marathon race predictions.",
+          "quickAnswerTitle": "Quick answer — two ways to read the average 5K time",
+          "quickAnswerItems": [
+            {
+              "label": "Regular runners (Men 20–35)",
+              "value": "22:41",
+              "detail": "4:32/km (7:18/mi) prime adult intermediate benchmark (ages 36–39 interpolate smoothly toward 40)"
+            },
+            {
+              "label": "Regular runners (Women 20–35)",
+              "value": "27:19",
+              "detail": "5:28/km (8:48/mi) prime adult intermediate benchmark (ages 36–39 interpolate smoothly toward 40)"
+            },
+            {
+              "label": "Recreational race average",
+              "value": "30–38 min",
+              "detail": "Mass-participation 5Ks average ~30–35 min (men) and ~35–41 min (women)"
+            }
+          ]
+        },
+        "jump": {
+          "calculator": "5K calculator",
+          "duration": "Walk vs. jog vs. race",
+          "tables": "Age & gender tables",
+          "milestones": "Good & fast milestones",
+          "nextStep": "Pace & training plan",
+          "faq": "FAQ"
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run a 5K? (Walk vs. Jog vs. Race)",
+          "intro": "A 5K is 5 kilometers (3.11 miles). How long it takes depends on whether you are walking for fitness, jogging your first community 5K, or racing after consistent weekly training.",
+          "cards": [
+            {
+              "badge": "Walk a 5K",
+              "range": "45–60 min",
+              "pace": "9:00–12:00/km · 14:30–19:20/mi",
+              "body": "Covers relaxed to brisk walking (3.1–4.1 mph). Ideal for charity 5Ks, active recovery, or building your first consistent movement habit."
+            },
+            {
+              "badge": "Jog / Recreational 5K",
+              "range": "30–40 min",
+              "pace": "6:00–8:00/km · 9:40–12:50/mi",
+              "body": "Matches conversational aerobic jogging and run-walk pacing—where most first-time finishers and mass-participation road 5K participants finish."
+            },
+            {
+              "badge": "Competitive Race 5K",
+              "range": "20–25 min",
+              "pace": "4:00–5:00/km · 6:26–8:03/mi",
+              "body": "Reflects structured 3–5 day/week running with tempo and interval work, spanning the Novice-to-Advanced bands for most adult runners."
+            }
+          ],
+          "dualBenchmarkNote": "Why do published 5K averages disagree? Timing-chip results from mass-participation charity races include walkers and first-timers (averaging 30–38 min), while running-standards databases track trained runners racing for time (22:41 men / 27:19 women)."
+        },
+        "standardsSection": {
+          "h2": "5K Time Standards by Age & Gender",
+          "intro": "Every row below is rendered directly for ages 15 through 70+ using WMA-style age progression from the prime adult (20–35) benchmark. Update your gender and age above to highlight your exact row.",
+          "maleHeading": "Male 5K Times by Age (15–70+)",
+          "maleCaption": "Male 5K running time standards (MM:SS) by age bracket from Beginner to Elite",
+          "femaleHeading": "Female 5K Times by Age (15–70+)",
+          "femaleCaption": "Female 5K running time standards (MM:SS) by age bracket from Beginner to Elite",
+          "tableFootnote": "Standards reflect regular-runner race benchmarks scaled by age factor (1.00 for ages 20–35; progressive adjustment from age 40 onward and age 15 youth baseline). Recreational first-time race finishes typically sit near or slightly above the Beginner column.",
+          "chartHeading": "Printable 5K Time Standards Chart (15–70+)",
+          "chartAlt": "Average 5K run time chart by age and gender from beginner to elite",
+          "chartCaption": "Side-by-side Male and Female 5K standards (Beginner to Elite) across ages 15–70+.",
+          "chartDownload": "Download Chart PNG"
+        },
+        "milestonesSection": {
+          "h2": "What Is Considered a Good or Fast 5K Time? (Sub-30, Sub-25, Sub-20)",
+          "intro": "For most adult recreational runners, finishing under 30 minutes is a strong first benchmark, breaking 25 minutes puts you solidly into intermediate fitness, and going sub-20 is widely considered fast. Here are the exact even-split paces required for the five biggest 5K milestones.",
+          "tableCaption": "5K milestone finish times with required min/km pace, min/mile pace, equivalent VDOT, and runner level",
+          "colMilestone": "5K Milestone",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mi)",
+          "colVdot": "VDOT",
+          "colLevel": "What It Represents",
+          "colSplits": "Splits",
+          "splitsLinkLabel": "View splits",
+          "rows": {
+            "sub30": {
+              "label": "Sub-30:00",
+              "level": "Strong beginner milestone; faster than the general mass-race average."
+            },
+            "sub25": {
+              "label": "Sub-25:00",
+              "level": "Solid fitness goal; Novice-to-Intermediate for men, Intermediate-to-Advanced for women."
+            },
+            "sub22": {
+              "label": "Sub-22:00",
+              "level": "Consistent club-level runner; beats the adult male Intermediate standard (22:41)."
+            },
+            "sub20": {
+              "label": "Sub-20:00",
+              "level": "Fast recreational benchmark; right near Advanced (19:46) for adult men and faster than Elite (20:42) for adult women."
+            },
+            "sub18": {
+              "label": "Sub-18:00",
+              "level": "High-performance regional/club standard; approaches Elite for men and surpasses Elite for women."
+            }
+          },
+          "paceChartPrompt": "Need kilometer-by-kilometer or mile-by-mile splits and a printable wristband for your goal?",
+          "paceChartLink": "Open the 5K Pace Chart"
+        },
+        "nextStepSection": {
+          "h2": "Next Step: Target Pace & 5K Training Plan",
+          "intro": "Once you know your current tier and next-level gap, turn that target into even race splits and a realistic weekly schedule instead of running every workout at race pace.",
+          "cards": [
+            {
+              "badge": "Step 1 · Race Splits",
+              "title": "Lock in your target 5K splits",
+              "body": "Check exact 1K–4K and Mile 1–3 splits for sub-30, sub-25, sub-22, or sub-20 goals and print a free race-day pace band.",
+              "href": "/pace-charts/5k",
+              "cta": "Explore the 5K Pace Chart"
+            },
+            {
+              "badge": "Step 2 · 8-Week Schedule",
+              "title": "Build toward your next 5K tier",
+              "body": "Follow a balanced 8-week schedule combining easy aerobic runs, threshold intervals, and smart recovery weeks to drop minutes safely.",
+              "href": "/5k-training-plan",
+              "cta": "Follow the 8-Week 5K Training Plan"
+            },
+            {
+              "badge": "First-Time 5K",
+              "title": "Start from walking to continuous 5K",
+              "body": "If you are aiming for your first nonstop 5K or working toward sub-35 / sub-30, use a gradual run-walk progression.",
+              "href": "/couch-to-5k-training-plan",
+              "cta": "Start the Couch to 5K Plan"
+            },
+            {
+              "badge": "Training Zones",
+              "title": "Convert your 5K into daily training paces",
+              "body": "Plug your recent 5K result into the Daniels-Gilbert model to get personalized Easy, Marathon, Threshold, Interval, and Repetition paces.",
+              "href": "/vdot-calculator",
+              "cta": "Calculate VDOT Training Paces"
+            }
+          ]
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is the average 5K time for men and women?",
+              "answer": "Among regular runners, the prime adult (ages 20–35) intermediate 5K standard is 22:41 for men (4:32/km) and 27:19 for women (5:28/km), with ages 36–39 interpolating smoothly toward the age-40 bracket. Across broader mass-participation road 5Ks that include casual joggers and first-timers, average finish times are roughly 30–35 minutes for men and 35–41 minutes for women."
+            },
+            {
+              "question": "How long does it take to run or walk a 5K?",
+              "answer": "Walking a 5K typically takes 45 to 60 minutes (9:00–12:00/km). Jogging a 5K at a comfortable conversational pace takes most beginners 30 to 40 minutes, while trained runners racing a 5K generally finish in 20 to 25 minutes."
+            },
+            {
+              "question": "What is a good 5K time for a beginner?",
+              "answer": "Finishing a 5K nonstop in 30 to 35 minutes for men or 35 to 40 minutes for women is a strong beginner benchmark. Breaking 30 minutes (6:00/km or 9:39/mi) is one of the most popular first time milestones for new runners."
+            },
+            {
+              "question": "Is a 25-minute or sub-20-minute 5K considered fast?",
+              "answer": "A 25:00 5K (5:00/km or 8:03/mi, VDOT 38.3) is a solid fit benchmark—Novice-to-Intermediate for adult men and Intermediate-to-Advanced for adult women. Breaking 20:00 (4:00/km or 6:26/mi, VDOT 49.8) is genuinely fast: right at the doorstep of Advanced (19:46) for men and faster than the Elite standard (20:42) for women."
+            },
+            {
+              "question": "How much does age slow down your 5K time?",
+              "answer": "Peak 5K speed usually holds through ages 20–35 and then shifts gradually by roughly 0.5% to 1% per year after 35 due to natural changes in VO2max and muscular power. Using age-graded standards, a 55-year-old man running 25:52 achieves the same Intermediate tier as a 30-year-old man running 22:41."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related 5K Tools, Pace Charts & Training Plans",
+          "items": [
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender — 10K Standards"
+            },
+            {
+              "href": "/pace-charts/5k",
+              "label": "5K Pace Chart — Splits by Mile & Kilometer"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Free Beginner & Race Schedule"
+            },
+            {
+              "href": "/couch-to-5k-training-plan",
+              "label": "Couch to 5K Training Plan — Run-Walk Progression"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 5K Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Predict 10K, Half & Marathon from 5K"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Pace, Splits & Unit Converter"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "5K Running Time Standards Calculator",
+          "featureList": [
+            "Compare 5K finish time by age and gender from Beginner to Elite",
+            "Calculate instant per-km and per-mile pace and next-tier target pace",
+            "Compute WMA-style age-graded percentage and peer percentile",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a 5K finish time",
+            "Project 10K, half marathon, and marathon times with Riegel's formula",
+            "Browse full SSR Male and Female 5K standards tables for ages 15 to 70+"
+          ]
+        }
+      },
+      "10k": {
+        "metadata": {
+          "title": "Average 10K Time by Age & Gender (Good 10K Run Standards)",
+          "description": "A 10K is 6.21 miles and takes an average runner 48–56 minutes. Check good 10K run times by age & gender (Beginner to Elite), plus instant percentile & VDOT.",
+          "ogAlt": "Average 10K running time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "average 10k time",
+            "average 10k run time",
+            "how long is a 10k",
+            "how long is a 10k run",
+            "10k to miles",
+            "good 10k time",
+            "good 10k time by age",
+            "beginner 10k time"
+          ]
+        },
+        "breadcrumbCurrent": "10K Running Times",
+        "calculator": {
+          "heading": "Check your 10K time standard",
+          "timeLabel": "10K time (MM:SS or H:MM:SS)",
+          "timeHint": "Format: MM:SS or H:MM:SS (for example 50:00 or 1:05:16).",
+          "timeError": "Enter a valid MM:SS or H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "View 10K Pace Chart & Splits"
+        },
+        "jump": {
+          "calculator": "Self-test calculator",
+          "distance": "10K in miles & time",
+          "tables": "Age & gender charts",
+          "benchmarks": "Sub-60 to Sub-40",
+          "faq": "FAQ"
+        },
+        "hero": {
+          "h1": "Average 10K Time by Age & Gender (How Long Is a 10K Run?)",
+          "subtitle": "A 10K is 6.2 miles (6.21 miles exact, or 10,000 meters)—and if you are asking how long does it take to run a 10K, the average adult runner finishes in roughly 48 to 56 minutes. Enter your age, gender, and finish time below to see your ability tier, pace, equivalent Daniels VDOT, and predicted 5K, half marathon, and marathon times.",
+          "quickAnswerTitle": "Quick facts: 10K distance & average time",
+          "quickAnswerItems": [
+            {
+              "label": "10K distance",
+              "value": "6.2 miles",
+              "detail": "6.21 miles exact (10,000 m) · 25 laps on a 400 m track"
+            },
+            {
+              "label": "Average 10K time (men)",
+              "value": "48:28",
+              "detail": "Intermediate adult (20–35) · 4:51/km · 7:48/mi"
+            },
+            {
+              "label": "Average 10K time (women)",
+              "value": "56:14",
+              "detail": "Intermediate adult (20–35) · 5:37/km · 9:03/mi"
+            },
+            {
+              "label": "Beginner 10K range",
+              "value": "1:05–1:15",
+              "detail": "Men 1:05:16 · Women 1:15:40 first-race target"
+            }
+          ]
+        },
+        "distanceSection": {
+          "h2": "How Long Is a 10K in Miles & How Long Does It Take to Run a 10K?",
+          "intro": "A 10K race covers 6.2 miles (6.21 miles exact, or 10,000 meters)—twice the distance of a 5K and just under half of a 13.1-mile half marathon. How long does it take to run a 10K? That depends on whether you are walking, jogging your first race, or racing near lactate threshold.",
+          "colContext": "Effort & runner profile",
+          "colTypicalTime": "Typical 10K time",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mile)",
+          "rows": [
+            {
+              "context": "Brisk walk (3.5–4.0 mph)",
+              "time": "1:33:00 – 1:46:00",
+              "paceKm": "9:18 – 10:36",
+              "paceMi": "15:00 – 17:04"
+            },
+            {
+              "context": "Beginner / first-time 10K jog",
+              "time": "1:05:00 – 1:16:00",
+              "paceKm": "6:30 – 7:36",
+              "paceMi": "10:28 – 12:14"
+            },
+            {
+              "context": "Average recreational runner",
+              "time": "48:28 – 56:14",
+              "paceKm": "4:51 – 5:37",
+              "paceMi": "7:48 – 9:03"
+            },
+            {
+              "context": "Competitive club / Advanced",
+              "time": "42:05 – 49:04",
+              "paceKm": "4:13 – 4:54",
+              "paceMi": "6:46 – 7:54"
+            },
+            {
+              "context": "Elite road racer",
+              "time": "37:00 – 43:26",
+              "paceKm": "3:42 – 4:21",
+              "paceMi": "5:57 – 7:00"
+            }
+          ],
+          "paceToolPrompt": "Want to convert any 10K finish time into custom kilometer and mile splits?",
+          "paceToolLink": "Use the Running Pace Calculator"
+        },
+        "standardsSection": {
+          "h2": "10K Running Time Standards by Age & Gender",
+          "intro": "These road 10K standards span five performance levels from Beginner to Elite across ages 15 to 70+. Prime adult baselines apply through ages 20–35 and adjust upward using WMA-style age-grading factors.",
+          "maleHeading": "Male 10K Times by Age (15–70+)",
+          "maleCaption": "Male 10K running time standards in H:MM:SS and MM:SS by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
+          "femaleHeading": "Female 10K Times by Age (15–70+)",
+          "femaleCaption": "Female 10K running time standards in H:MM:SS and MM:SS by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
+          "tableFootnote": "Beginner benchmarks runners completing a steady first 10K; Novice reflects regular recreational runners; Intermediate marks consistent multi-day training; Advanced represents competitive age-group racers; Elite reflects strong regional road-race standards.",
+          "chartHeading": "Printable 10K standards chart",
+          "chartAlt": "Average 10K running time chart by age and gender from beginner to elite",
+          "chartCaption": "Complete male and female 10K running time standards from age 15 to 70+ across Beginner, Novice, Intermediate, Advanced, and Elite tiers.",
+          "chartDownload": "Download 10K standards chart PNG (1200 × 900)"
+        },
+        "benchmarksSection": {
+          "h2": "Popular 10K Benchmarks: Sub-60, Sub-50, Sub-45 & Sub-40",
+          "intro": "Most 10K runners organize their training around round-number time goals. Use this quick reference to match each milestone with its even-split pace per kilometer, pace per mile, and equivalent Daniels VDOT.",
+          "colMilestone": "10K milestone",
+          "colPaceKm": "Target pace (/km)",
+          "colPaceMi": "Target pace (/mile)",
+          "colVdot": "VDOT",
+          "colContext": "Typical adult tier",
+          "rows": [
+            {
+              "milestone": "Sub-60 10K",
+              "paceKm": "6:00 /km",
+              "paceMi": "9:39 /mi",
+              "vdot": "32.3",
+              "context": "Strong first-race goal · Beginner to Novice"
+            },
+            {
+              "milestone": "Sub-50 10K",
+              "paceKm": "5:00 /km",
+              "paceMi": "8:03 /mi",
+              "vdot": "40.0",
+              "context": "Men Novice → Intermediate · Women near Advanced (49:04)"
+            },
+            {
+              "milestone": "Sub-45 10K",
+              "paceKm": "4:30 /km",
+              "paceMi": "7:15 /mi",
+              "vdot": "45.3",
+              "context": "Men Intermediate → Advanced · Women Advanced → Elite"
+            },
+            {
+              "milestone": "Sub-40 10K",
+              "paceKm": "4:00 /km",
+              "paceMi": "6:26 /mi",
+              "vdot": "51.9",
+              "context": "Men Advanced → Elite · Women beyond Elite (43:26)"
+            }
+          ],
+          "paceChartPrompt": "Need exact kilometer splits and a printable wristband for your target 10K goal?",
+          "paceChartLink": "Open the 10K Pace Chart",
+          "planPrompt": "Building toward your next 10K milestone with structured threshold and interval weeks?",
+          "planLink": "Follow the 10K Training Plan"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "How long is a 10K in miles?",
+              "answer": "A 10K is 10 kilometers, commonly rounded to 6.2 miles (6.21 miles exact, 10,000 meters, or 25 full laps on a standard 400-meter track). It is exactly twice the distance of a 5K race and just under half of a 13.1-mile half marathon."
+            },
+            {
+              "question": "How long does it take to run a 10K on average?",
+              "answer": "Among adult recreational runners aged 20–35, the average Intermediate 10K time is 48:28 for men (4:51/km or 7:48/mi) and 56:14 for women (5:37/km or 9:03/mi), with ages 36–39 adjusting smoothly toward age 40. Across large road races that include first-time finishers and run-walk participants, median finishing times typically fall between 55 minutes and 1:05."
+            },
+            {
+              "question": "What is a good 10K time for a beginner?",
+              "answer": "A realistic beginner 10K time for an adult runner is around 1:05:16 for men (6:32/km or 10:30/mi) and 1:15:40 for women (7:34/km or 12:11/mi). Completing all 6.21 miles steadily without burning out in the first two miles is the primary goal before chasing faster time targets."
+            },
+            {
+              "question": "What pace do you need for a sub-50 vs. sub-60 10K?",
+              "answer": "Breaking 60 minutes in a 10K requires averaging faster than 6:00/km (9:39/mi, VDOT 32.3). Breaking 50 minutes requires 5:00/km (8:03/mi, VDOT 40.0), which places a 30-year-old man between Novice (56:14) and Intermediate (48:28) and puts a 30-year-old woman just shy of the Advanced standard (49:04)."
+            },
+            {
+              "question": "How does age affect 10K running times?",
+              "answer": "Aerobic capacity (VO2max) remains near peak from ages 20 to 35 and declines gradually by roughly 0.5% to 1% per year afterward. Age-graded 10K standards adjust benchmarks upward with age—for example, a 55-year-old man running 55:15 achieves the same Intermediate standard as a 30-year-old running 48:28."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Tools & Guides",
+          "items": [
+            {
+              "href": "/pace-charts/10k",
+              "label": "10K Pace Chart — Even Splits in min/km & min/mile"
+            },
+            {
+              "href": "/10k-training-plan",
+              "label": "10K Training Plan — Structured Weekly Workouts"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)"
+            },
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 10K Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Project 5K, Half & Marathon Times"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Splits & min/km to min/mi"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "10K Running Time Standards Calculator",
+          "featureList": [
+            "Check 10K ability tier by age and gender from Beginner to Elite",
+            "Calculate average 10K pace in min/km and min/mile with HH:MM:SS support",
+            "Compute WMA-style age-graded score, peer percentile, and next-tier gap",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a 10K finish time",
+            "Project equivalent 5K, half marathon, and marathon times with Riegel",
+            "Browse full SSR Male and Female 10K time tables from age 15 to 70+"
+          ]
         }
       }
     }

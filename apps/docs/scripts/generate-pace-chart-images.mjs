@@ -137,6 +137,549 @@ async function writePng(fileName, svg) {
   console.log(`Generated ${path.relative(process.cwd(), target)}`);
 }
 
+if (process.argv.includes("--treadmill-calorie")) {
+  const {
+    TREADMILL_CALORIE_CHART_INCLINES,
+    buildTreadmillCalorieChartRows,
+  } = await import("../src/lib/treadmill-calorie.ts");
+  const rows = buildTreadmillCalorieChartRows(70, 30);
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableW = width - padX * 2;
+  const headerH = 148;
+  const tableHeadH = 48;
+  const rowH = 54;
+  const tableH = tableHeadH + rows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const colXs = [68, 306, 560, 702, 844, 986, 1126];
+  const columns = [
+    "SPEED (MPH / KM/H)",
+    "MODE",
+    ...TREADMILL_CALORIE_CHART_INCLINES.map((inc) => `${inc}% INCLINE`),
+  ];
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="treadmillCalorieClip"><rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="48" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="2" fill="#71717A">ACSM INCLINE METABOLIC REFERENCE · 30 MINUTES · 70 KG (154 LB)</text>`,
+    `<text x="${padX}" y="92" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Treadmill Calories Burned Chart</text>`,
+    `<text x="${padX}" y="124" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">Gross kcal burned in 30 min across 0%–12% incline (hands-free; holding handrails cuts burn ~20–35%)</text>`,
+    `<g transform="translate(${width - padX - 204} 36) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="60" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#treadmillCalorieClip)">`,
+    `  <rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableHeadH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${headerH + tableHeadH}" x2="${padX + tableW}" y2="${headerH + tableHeadH}" stroke="#D4D4D8" stroke-width="1"/>`,
+  ];
+
+  columns.forEach((col, i) => {
+    const align = i <= 1 ? "start" : "end";
+    lines.push(
+      `  <text x="${colXs[i]}" y="${headerH + 30}" text-anchor="${align}" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(col)}</text>`,
+    );
+  });
+
+  rows.forEach((row, idx) => {
+    const y = headerH + tableHeadH + idx * rowH;
+    const isHighlight = row.isTwelveThreeThirtyRow;
+    const bg = isHighlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+    lines.push(
+      `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+      `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+    );
+    if (isHighlight) {
+      lines.push(
+        `  <rect x="${padX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`,
+      );
+    }
+    const speedCell = `${row.speedMph.toFixed(1)} mph (${row.speedKph.toFixed(1)} km/h)`;
+    const modeCell = row.gait === "walk" ? "Walk" : "Run";
+    const textY = y + 33;
+    lines.push(
+      `  <text x="${colXs[0]}" y="${textY}" text-anchor="start" font-family="${mono}" font-size="16" font-weight="700" fill="#09090B">${escapeXml(speedCell)}</text>`,
+      `  <text x="${colXs[1]}" y="${textY}" text-anchor="start" font-family="${sans}" font-size="15" font-weight="${isHighlight ? "700" : "600"}" fill="${row.gait === "walk" ? "#3F3F46" : "#09090B"}">${escapeXml(modeCell)}${isHighlight ? " · 12-3-30" : ""}</text>`,
+    );
+    row.caloriesByIncline.forEach((cell, cIdx) => {
+      const x = colXs[cIdx + 2];
+      const weight = cell.isTwelveThreeThirtyCell || isHighlight ? "800" : "600";
+      const fill = cell.isTwelveThreeThirtyCell ? "#09090B" : "#27272A";
+      lines.push(
+        `  <text x="${x}" y="${textY}" text-anchor="end" font-family="${mono}" font-size="16.5" font-weight="${weight}" fill="${fill}">${cell.grossKcal} kcal</text>`,
+      );
+    });
+  });
+
+  const noteY = headerH + tableH + 42;
+  lines.push(
+    `</g>`,
+    `<rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<text x="${padX}" y="${noteY}" font-family="${sans}" font-size="14.5" font-weight="600" fill="#27272A">12-3-30 Benchmark (70 kg): 304 gross kcal / 267 net kcal (VO2 28.9 ml/kg/min) · Subtract ~37 kcal resting BMR for 30-min net burn.</text>`,
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="14" font-weight="600" fill="#52525B">trainingload.ai/treadmill-calorie-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="14" font-weight="500" fill="#71717A">ACSM Walking &amp; Running Equations · Free printable chart</text>`,
+    `</svg>`,
+  );
+
+  await writePng("treadmill-incline-calorie-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
+if (process.argv.includes("--cycling-calories")) {
+  const { buildCyclingCalorieChartRows, REFERENCE_WEIGHTS_LBS } = await import(
+    "../src/lib/cycling-calories.ts"
+  );
+  const enMessages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), "../../packages/messages/docs/en.json"),
+      "utf8",
+    ),
+  );
+  const copy = enMessages.cyclingCalorieCalculator.page;
+  const pngCopy = copy.printable.png;
+  const rows = buildCyclingCalorieChartRows();
+
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableTop = 166;
+  const tableHeadH = 48;
+  const rowH = 62;
+  const tableW = width - padX * 2;
+  const tableH = tableHeadH + rows.length * rowH;
+  const bannerY = tableTop + tableH + 22;
+  const bannerH = 92;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const colXs = [74, 492, 650, 810, 970, 1126];
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="cyclingTableClip"><rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1.6" fill="#71717A">${escapeXml(pngCopy.kicker.toUpperCase())}</text>`,
+    `<text x="${padX}" y="98" font-family="${sans}" font-size="36" font-weight="800" letter-spacing="-0.8" fill="#09090B">${escapeXml(pngCopy.title)}</text>`,
+    `<text x="${padX}" y="132" font-family="${sans}" font-size="17" font-weight="500" fill="#52525B">${escapeXml(pngCopy.subtitle)}</text>`,
+    `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#cyclingTableClip)">`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableHeadH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${tableTop + tableHeadH}" x2="${padX + tableW}" y2="${tableTop + tableHeadH}" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `  <text x="${colXs[0]}" y="${tableTop + 30}" text-anchor="start" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colIntensity)}</text>`,
+    `  <text x="${colXs[1]}" y="${tableTop + 30}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colMet)}</text>`,
+    ...REFERENCE_WEIGHTS_LBS.map((lbs, index) =>
+      `  <text x="${colXs[index + 2]}" y="${tableTop + 30}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colWeight.replace("{lbs}", String(lbs)))}</text>`,
+    ),
+    ...rows.flatMap((row, idx) => {
+      const y = tableTop + tableHeadH + idx * rowH;
+      const rowCopy = copy.chart.rows[row.id];
+      const bg = row.highlight
+        ? "#F4F4F5"
+        : idx % 2 === 1
+          ? "#FAFAFA"
+          : "#FFFFFF";
+      return [
+        `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+        ...(row.highlight
+          ? [`  <rect x="${padX}" y="${y}" width="5" height="${rowH}" fill="#18181B"/>`]
+          : []),
+        `  <text x="${colXs[0]}" y="${y + 28}" text-anchor="start" font-family="${sans}" font-size="17" font-weight="700" fill="#09090B">${escapeXml(rowCopy.label)}</text>`,
+        `  <text x="${colXs[0]}" y="${y + 48}" text-anchor="start" font-family="${sans}" font-size="12.5" font-weight="500" fill="#71717A">${escapeXml(rowCopy.detail)}</text>`,
+        `  <text x="${colXs[1]}" y="${y + 38}" text-anchor="end" font-family="${mono}" font-size="16" font-weight="600" fill="#52525B">${row.met.toFixed(1)}</text>`,
+        ...REFERENCE_WEIGHTS_LBS.map(
+          (lbs, weightIdx) =>
+            `  <text x="${colXs[weightIdx + 2]}" y="${y + 38}" text-anchor="end" font-family="${mono}" font-size="18.5" font-weight="${row.highlight ? "800" : "600"}" fill="#09090B">${escapeXml(row.kcalByWeightLbs[lbs].toLocaleString("en-US"))}</text>`,
+        ),
+      ];
+    }),
+    `</g>`,
+    `<rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<rect x="${padX}" y="${bannerY}" width="${tableW}" height="${bannerH}" rx="12" fill="#18181B"/>`,
+    `<text x="${padX + 24}" y="${bannerY + 36}" font-family="${sans}" font-size="13.5" font-weight="800" letter-spacing="1.2" fill="#34D399">${escapeXml(pngCopy.powerBannerTitle)}</text>`,
+    `<text x="${padX + 24}" y="${bannerY + 66}" font-family="${mono}" font-size="13.5" font-weight="600" fill="#F4F4F5">${escapeXml(pngCopy.powerBannerDetail)}</text>`,
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="14" font-weight="700" fill="#3F3F46">${escapeXml(pngCopy.footerPath)}</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(pngCopy.footerNote)}</text>`,
+    `</svg>`,
+  ];
+
+  await writePng("cycling-calorie-burned-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
+if (process.argv.includes("--walking-calories")) {
+  const {
+    buildWalkingCalorieReferenceTable,
+    buildInclineRuckingComparison,
+    REFERENCE_WEIGHTS_LBS,
+    lbsToKg,
+  } = await import("../src/lib/walking-calories.ts");
+  const rows = buildWalkingCalorieReferenceTable();
+  const scenarios = buildInclineRuckingComparison();
+  const rowLabels = {
+    dist_1mi: "1 mile",
+    dist_2mi: "2 miles",
+    dist_3mi: "3 miles",
+    dist_5mi: "5 miles",
+    time_30m: "30 minutes",
+    time_60m: "60 minutes",
+    steps_5k: "5,000 steps",
+    steps_10k: "10,000 steps",
+  };
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableW = width - padX * 2;
+  const tableTop = 166;
+  const headH = 48;
+  const rowH = 58;
+  const tableH = headH + rows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const colXs = [72, 235, 625, 790, 955, 1120];
+
+  const formatDur = (min) => {
+    const r = Math.round(min);
+    if (r < 60) return `${r} min`;
+    const h = Math.floor(r / 60);
+    const m = r % 60;
+    return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+  };
+
+  const steepNoPack = scenarios.find((s) => s.id === "steep_no_pack");
+  const flatRuck = scenarios.find((s) => s.id === "flat_ruck_20");
+  const steepRuck = scenarios.find((s) => s.id === "steep_ruck_20");
+  const flatBase = scenarios.find((s) => s.id === "flat_no_pack");
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="walkTableClip"><rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="50" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1.8" fill="#71717A">ACSM WALKING CALORIE REFERENCE · 3.2 MPH (5.1 KM/H) · 0% GRADE</text>`,
+    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Calories Burned Walking Chart</text>`,
+    `<text x="${padX}" y="130" font-family="${sans}" font-size="17" font-weight="500" fill="#52525B">Gross (total) and net activity calories by distance, time, steps (0.72 m stride), and body weight</text>`,
+    `<g transform="translate(${width - padX - 204} 34) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="58" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#walkTableClip)">`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${headH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${tableTop + headH}" x2="${padX + tableW}" y2="${tableTop + headH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    `  <text x="${colXs[0]}" y="${tableTop + 30}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">WALK TARGET</text>`,
+    `  <text x="${colXs[1]}" y="${tableTop + 30}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">TIME &amp; DISTANCE</text>`,
+    ...REFERENCE_WEIGHTS_LBS.map(
+      (lbs, i) =>
+        `  <text x="${colXs[i + 2]}" y="${tableTop + 30}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">${lbs} LBS (${Math.round(lbsToKg(lbs))} KG)</text>`,
+    ),
+    ...rows.flatMap((row, idx) => {
+      const y = tableTop + headH + idx * rowH;
+      const bg = row.highlight
+        ? "#F4F4F5"
+        : idx % 2 === 1
+          ? "#FAFAFA"
+          : "#FFFFFF";
+      const detail = `${formatDur(row.durationMinutes)} · ${row.distanceMiles.toFixed(1)} mi (${row.distanceKm.toFixed(1)} km)`;
+      return [
+        `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+        ...(row.highlight
+          ? [`  <rect x="${padX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`]
+          : []),
+        `  <text x="${colXs[0]}" y="${y + 35}" text-anchor="start" font-family="${sans}" font-size="16" font-weight="${row.highlight ? "700" : "600"}" fill="#09090B">${escapeXml(rowLabels[row.id])}</text>`,
+        `  <text x="${colXs[1]}" y="${y + 35}" text-anchor="start" font-family="${sans}" font-size="14.5" font-weight="500" fill="#52525B">${escapeXml(detail)}</text>`,
+        ...row.cells.flatMap((cell, i) => [
+          `  <text x="${colXs[i + 2]}" y="${y + 27}" text-anchor="end" font-family="${mono}" font-size="16.5" font-weight="${row.highlight ? "700" : "600"}" fill="#09090B">${cell.grossKcal} kcal</text>`,
+          `  <text x="${colXs[i + 2]}" y="${y + 46}" text-anchor="end" font-family="${sans}" font-size="12.5" font-weight="500" fill="#71717A">${cell.netKcal} net</text>`,
+        ]),
+      ];
+    }),
+    `</g>`,
+    `<rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<rect x="${padX}" y="${tableTop + tableH + 24}" width="${tableW}" height="104" rx="12" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 56}" font-family="${sans}" font-size="14" font-weight="700" fill="#09090B">INCLINE &amp; RUCKING IMPACT (3.0 MILES AT 3.2 MPH · 155 LBS BODY WEIGHT)</text>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 86}" font-family="${mono}" font-size="15" font-weight="600" fill="#27272A">${escapeXml(`Flat 0%: ${flatBase.grossKcal} kcal   |   20 lb Ruck (0%): ${flatRuck.grossKcal} kcal (+${flatRuck.percentDeltaVsFlat}%)   |   8% Uphill: ${steepNoPack.grossKcal} kcal (+${steepNoPack.percentDeltaVsFlat}%)   |   8% + 20 lb: ${steepRuck.grossKcal} kcal (+${steepRuck.percentDeltaVsFlat}%)`)}</text>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 112}" font-family="${sans}" font-size="13" font-weight="500" fill="#52525B">ACSM Walking Equation: VO2 = 3.5 + 0.1v + 1.8v × grade · Gross = (VO2 × effective_kg / 1000) × 5 × min · Net subtracts resting 3.5 mL/kg/min</text>`,
+    `<text x="${padX}" y="${height - 30}" font-family="${sans}" font-size="14" font-weight="700" fill="#18181B">trainingload.ai/walking-calorie-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 30}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">Free interactive calculator with Time, Distance, Steps, Incline &amp; Rucking</text>`,
+    `</svg>`,
+  ];
+  await writePng("walking-calorie-burned-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
+if (
+  process.argv.includes("--running-standards-mile") ||
+  process.argv.includes("--running-standards-5k")
+) {
+  const { buildStandardsTableRows, formatTimeMMSS, RUNNING_STANDARDS_TIERS } =
+    await import("../src/lib/running-standards-data.ts");
+  const isFiveK = process.argv.includes("--running-standards-5k");
+  const distanceId = isFiveK ? "5k" : "1-mile";
+  const chartSpec = isFiveK
+    ? {
+        fileName: "average-5k-time-by-age-chart.png",
+        kicker: "5K · 5 KILOMETERS (3.11 MILES) · RUNNING TIME STANDARDS",
+        title: "Average 5K Time by Age & Gender",
+        subtitle:
+          "Regular-runner 5K standards (MM:SS) from Beginner to Elite · Mass-participation races average 30–38 min",
+        banner:
+          "Adult 20–35 intermediate average: Men 22:41 (4:32/km) · Women 27:19 (5:28/km)   |   WMA-style age progression 15–70+",
+        maleTitle: "MALE 5K STANDARDS (MM:SS)",
+        femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
+        footerPath: "trainingload.ai/running-times/5k",
+      }
+    : {
+        fileName: "average-mile-time-by-age-chart.png",
+        kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
+        title: "Average Mile Time by Age & Gender",
+        subtitle:
+          "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
+        banner:
+          "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
+        maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
+        femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
+        footerPath: "trainingload.ai/running-times/1-mile",
+      };
+  const maleRows = buildStandardsTableRows(distanceId, "male");
+  const femaleRows = buildStandardsTableRows(distanceId, "female");
+  const width = 1200;
+  const height = 900;
+  const padX = 44;
+  const gap = 24;
+  const panelW = (width - padX * 2 - gap) / 2;
+  const panelTop = 196;
+  const panelHeadH = 44;
+  const colHeadH = 38;
+  const rowH = 45;
+  const panelH = panelHeadH + colHeadH + maleRows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const headers = ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
+  const colOffsets = [20, 146, 232, 318, 404, 524];
+
+  const renderPanel = (title, rows, startX, clipId) => {
+    const out = [
+      `<g clip-path="url(#${clipId})">`,
+      `  <rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelH}" fill="#FFFFFF"/>`,
+      `  <rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelHeadH}" fill="#18181B"/>`,
+      `  <text x="${startX + 20}" y="${panelTop + 28}" font-family="${sans}" font-size="15.5" font-weight="800" letter-spacing="0.4" fill="#FFFFFF">${escapeXml(title)}</text>`,
+      `  <rect x="${startX}" y="${panelTop + panelHeadH}" width="${panelW}" height="${colHeadH}" fill="#F4F4F5"/>`,
+      `  <line x1="${startX}" y1="${panelTop + panelHeadH + colHeadH}" x2="${startX + panelW}" y2="${panelTop + panelHeadH + colHeadH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    ];
+    headers.forEach((col, i) => {
+      const align = i === 0 ? "start" : "end";
+      out.push(
+        `  <text x="${startX + colOffsets[i]}" y="${panelTop + panelHeadH + 24}" text-anchor="${align}" font-family="${sans}" font-size="11.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${col}</text>`,
+      );
+    });
+    rows.forEach((row, idx) => {
+      const y = panelTop + panelHeadH + colHeadH + idx * rowH;
+      const highlight = row.age === 30;
+      const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+      out.push(
+        `  <rect x="${startX}" y="${y}" width="${panelW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${startX}" y1="${y + rowH}" x2="${startX + panelW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+      );
+      if (highlight) {
+        out.push(
+          `  <rect x="${startX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`,
+        );
+      }
+      const ageLabel = row.isPlusBracket ? `${row.age}+` : String(row.age);
+      const cells = [
+        ageLabel,
+        ...RUNNING_STANDARDS_TIERS.map((tier) =>
+          formatTimeMMSS(row.benchmarks[tier]),
+        ),
+      ];
+      cells.forEach((cell, i) => {
+        const align = i === 0 ? "start" : "end";
+        const weight = highlight || i === 0 || i === 3 ? "700" : "500";
+        const fill = highlight || i === 0 ? "#09090B" : "#3F3F46";
+        out.push(
+          `  <text x="${startX + colOffsets[i]}" y="${y + 28}" text-anchor="${align}" font-family="${mono}" font-size="14.5" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+        );
+      });
+    });
+    out.push(
+      `</g>`,
+      `<rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    );
+    return out.join("\n");
+  };
+
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="maleClip"><rect x="${padX}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="femaleClip"><rect x="${padX + panelW + gap}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">${escapeXml(chartSpec.kicker)}</text>`,
+    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">${escapeXml(chartSpec.title)}</text>`,
+    `<text x="${padX}" y="128" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">${escapeXml(chartSpec.subtitle)}</text>`,
+    `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<rect x="${padX}" y="148" width="${width - padX * 2}" height="32" rx="8" fill="#F4F4F5"/>`,
+    `<text x="${padX + 16}" y="169" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">${escapeXml(chartSpec.banner)}</text>`,
+    renderPanel(chartSpec.maleTitle, maleRows, padX, "maleClip"),
+    renderPanel(
+      chartSpec.femaleTitle,
+      femaleRows,
+      padX + panelW + gap,
+      "femaleClip",
+    ),
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">${escapeXml(chartSpec.footerPath)}</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
+    `</svg>`,
+  ].join("\n");
+
+  await writePng(chartSpec.fileName, svg);
+  process.exit(0);
+}
+
+if (process.argv.includes("--running-standards-10k")) {
+  const {
+    buildStandardsTableRows,
+    formatDurationClock,
+    RUNNING_STANDARDS_TIERS,
+  } = await import("../src/lib/running-standards-data.ts");
+  const maleRows = buildStandardsTableRows("10k", "male");
+  const femaleRows = buildStandardsTableRows("10k", "female");
+  const width = 1200;
+  const height = 900;
+  const padX = 44;
+  const gap = 24;
+  const panelW = (width - padX * 2 - gap) / 2;
+  const panelTop = 196;
+  const panelHeadH = 44;
+  const colHeadH = 38;
+  const rowH = 45;
+  const panelH = panelHeadH + colHeadH + maleRows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const headers = ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
+  const colOffsets = [18, 152, 245, 338, 431, 526];
+
+  const renderPanel = (title, rows, startX, clipId) => {
+    const out = [
+      `<g clip-path="url(#${clipId})">`,
+      `  <rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelH}" fill="#FFFFFF"/>`,
+      `  <rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelHeadH}" fill="#18181B"/>`,
+      `  <text x="${startX + 18}" y="${panelTop + 28}" font-family="${sans}" font-size="15" font-weight="800" letter-spacing="0.4" fill="#FFFFFF">${escapeXml(title)}</text>`,
+      `  <rect x="${startX}" y="${panelTop + panelHeadH}" width="${panelW}" height="${colHeadH}" fill="#F4F4F5"/>`,
+      `  <line x1="${startX}" y1="${panelTop + panelHeadH + colHeadH}" x2="${startX + panelW}" y2="${panelTop + panelHeadH + colHeadH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    ];
+    headers.forEach((col, i) => {
+      const align = i === 0 ? "start" : "end";
+      out.push(
+        `  <text x="${startX + colOffsets[i]}" y="${panelTop + panelHeadH + 24}" text-anchor="${align}" font-family="${sans}" font-size="11.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${col}</text>`,
+      );
+    });
+    rows.forEach((row, idx) => {
+      const y = panelTop + panelHeadH + colHeadH + idx * rowH;
+      const highlight = row.age === 30;
+      const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+      out.push(
+        `  <rect x="${startX}" y="${y}" width="${panelW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${startX}" y1="${y + rowH}" x2="${startX + panelW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+      );
+      if (highlight) {
+        out.push(
+          `  <rect x="${startX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`,
+        );
+      }
+      const ageLabel = row.isPlusBracket ? `${row.age}+` : String(row.age);
+      const cells = [
+        ageLabel,
+        ...RUNNING_STANDARDS_TIERS.map((tier) =>
+          formatDurationClock(row.benchmarks[tier]),
+        ),
+      ];
+      cells.forEach((cell, i) => {
+        const align = i === 0 ? "start" : "end";
+        const weight = highlight || i === 0 || i === 3 ? "700" : "500";
+        const fill = highlight || i === 0 ? "#09090B" : "#3F3F46";
+        out.push(
+          `  <text x="${startX + colOffsets[i]}" y="${y + 28}" text-anchor="${align}" font-family="${mono}" font-size="13.5" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+        );
+      });
+    });
+    out.push(
+      `</g>`,
+      `<rect x="${startX}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    );
+    return out.join("\n");
+  };
+
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="male10kClip"><rect x="${padX}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="female10kClip"><rect x="${padX + panelW + gap}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">10K RUN · 6.21 MILES (10,000 METERS) · AGE-GRADED STANDARDS</text>`,
+    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Average 10K Time by Age &amp; Gender</text>`,
+    `<text x="${padX}" y="128" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">Good 10K run times (H:MM:SS / MM:SS) from Beginner to Elite · Sub-50 = 5:00/km (8:03/mi) · VDOT 40.0</text>`,
+    `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<rect x="${padX}" y="148" width="${width - padX * 2}" height="32" rx="8" fill="#F4F4F5"/>`,
+    `<text x="${padX + 16}" y="169" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">Adult 20–35 intermediate average: Men 48:28 · Women 56:14   |   Beginner: Men 1:05:16 · Women 1:15:40   |   Ages 15–70+</text>`,
+    renderPanel(
+      "MALE 10K STANDARDS (H:MM:SS / MM:SS)",
+      maleRows,
+      padX,
+      "male10kClip",
+    ),
+    renderPanel(
+      "FEMALE 10K STANDARDS (H:MM:SS / MM:SS)",
+      femaleRows,
+      padX + panelW + gap,
+      "female10kClip",
+    ),
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">trainingload.ai/running-times/10k</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
+    `</svg>`,
+  ].join("\n");
+
+  await writePng("average-10k-time-by-age-chart.png", svg);
+  process.exit(0);
+}
+
 if (process.argv.includes("--15k")) {
   const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
   const rows = buildRaceChartRows("15k");
@@ -451,6 +994,91 @@ if (process.argv.includes("--marathon-targets")) {
 
       <text x="52" y="772" font-family="${sans}" font-size="20" font-weight="700" fill="#E4E4E7">trainingload.ai/pace-charts/marathon/${escapeXml(item.slug)}</text>
       <text x="1148" y="772" text-anchor="end" font-family="${sans}" font-size="20" font-weight="600" fill="#A1A1AA">Full 26.2 mi / 42.2 km splits &amp; wristband →</text>
+    </svg>`;
+
+    await writePng(item.file, svg);
+  }
+  process.exit(0);
+}
+
+if (process.argv.includes("--half-marathon-targets")) {
+  const {
+    HALF_MARATHON_TARGET_CONFIGS,
+    getHalfMarathonElapsedAtKm,
+    getHalfMarathonTargetMetrics,
+  } = await import("../src/lib/half-marathon-target-paces.ts");
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const targets = [
+    {
+      slug: "2-00",
+      file: "2-hour-half-marathon-pace-chart-quick.png",
+      title: "2-HOUR HALF MARATHON",
+    },
+  ];
+
+  for (const item of targets) {
+    const cfg = HALF_MARATHON_TARGET_CONFIGS[item.slug];
+    const even = getHalfMarathonTargetMetrics(cfg.targetSeconds);
+
+    const checkpoints = [
+      { label: "5K", km: 5, hl: false },
+      { label: "10K", km: 10, hl: true },
+      { label: "15K", km: 15, hl: false },
+      { label: "20K", km: 20, hl: false },
+      { label: "Finish (21.1K)", km: HALF_KM, hl: true },
+    ];
+
+    const rowHeight = 96;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none">
+      <rect width="1200" height="800" fill="#09090B"/>
+      <rect x="1" y="1" width="1198" height="798" stroke="#27272A" stroke-width="2"/>
+      <rect width="1200" height="10" fill="#10B981"/>
+      <text x="52" y="98" font-family="${sans}" font-size="60" font-weight="900" letter-spacing="-1.8" fill="#FFFFFF">${escapeXml(item.title)}</text>
+      <text x="54" y="146" font-family="${sans}" font-size="25" font-weight="600" fill="#34D399">${escapeXml(even.finishClock)}  ·  ${escapeXml(even.exactPacePerMile)} /MILE  ·  ${escapeXml(even.exactPacePerKm)} /KM  ·  VDOT ${escapeXml(cfg.vdotApprox)}</text>
+      <g transform="translate(900 48) scale(0.4)">
+        <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#FFFFFF"/>
+        <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#FFFFFF"/>
+      </g>
+      <text x="1148" y="78" text-anchor="end" font-family="${sans}" font-size="24" font-weight="800" fill="#FFFFFF">TrainingLoad.ai</text>
+
+      <rect x="48" y="182" width="1104" height="546" rx="16" fill="#18181B" stroke="#27272A" stroke-width="2"/>
+      <rect x="48" y="182" width="1104" height="62" rx="16" fill="#27272A"/>
+      <rect x="48" y="220" width="1104" height="24" fill="#27272A"/>
+      <text x="92" y="222" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">CHECKPOINT</text>
+      <text x="580" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">EVEN SPLIT</text>
+      <text x="850" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">NEG SPLIT</text>
+      <text x="1108" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">GPS BUFFER</text>
+
+      ${checkpoints
+        .map((cp, idx) => {
+          const y = 248 + idx * rowHeight;
+          const evenT = formatClock(
+            getHalfMarathonElapsedAtKm(cfg, "even", cp.km),
+          );
+          const negT = formatClock(
+            getHalfMarathonElapsedAtKm(cfg, "negative", cp.km),
+          );
+          const bufT = formatClock(
+            getHalfMarathonElapsedAtKm(cfg, "buffer", cp.km),
+          );
+          return `
+            ${idx > 0 ? `<line x1="48" y1="${y}" x2="1152" y2="${y}" stroke="#27272A" stroke-width="1.5"/>` : ""}
+            ${cp.hl ? `<rect x="48" y="${y}" width="1104" height="${rowHeight}" fill="#10B981" fill-opacity="0.11"/>` : ""}
+            ${cp.hl ? `<rect x="48" y="${y}" width="8" height="${rowHeight}" fill="#10B981"/>` : ""}
+            <text x="92" y="${y + 60}" font-family="${sans}" font-size="30" font-weight="800" fill="${cp.hl ? "#34D399" : "#FFFFFF"}">${escapeXml(cp.label)}</text>
+            <text x="580" y="${y + 60}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="800" fill="#FFFFFF">${escapeXml(evenT)}</text>
+            <text x="850" y="${y + 60}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="700" fill="#E4E4E7">${escapeXml(negT)}</text>
+            <text x="1108" y="${y + 60}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="600" fill="#A1A1AA">${escapeXml(bufT)}</text>
+          `;
+        })
+        .join("")}
+
+      <text x="52" y="772" font-family="${sans}" font-size="20" font-weight="700" fill="#E4E4E7">trainingload.ai/pace-charts/half-marathon/${escapeXml(item.slug)}</text>
+      <text x="1148" y="772" text-anchor="end" font-family="${sans}" font-size="20" font-weight="600" fill="#A1A1AA">Full 13.1 mi / 21.1 km splits &amp; wristband →</text>
     </svg>`;
 
     await writePng(item.file, svg);

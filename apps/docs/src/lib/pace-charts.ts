@@ -430,6 +430,10 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
         question: "What pace do I need for a 2-hour half marathon?",
         answer:
           "To finish a half marathon (21.0975 km / 13.11 miles) in 2:00:00, you need an average pace of 5:41 min/km or 9:09 min/mile, passing 5K in 28:26 and 10K in 56:53.",
+        link: {
+          label: "View full 2-hour half marathon split chart",
+          href: "/pace-charts/half-marathon/2-00",
+        },
       },
       {
         question: "What pace do I need for a 1:45 half marathon?",

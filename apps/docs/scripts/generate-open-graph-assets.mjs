@@ -194,6 +194,39 @@ const assets = {
     preview: "conversion",
     tabs: ["KM", "MILES", "PNG / PDF"],
   },
+  "running-times-1-mile": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average Mile Time", "By Age & Gender"],
+    description: "Good 1-mile standards, age-graded % & VDOT",
+    screenTitle: "1-mile standards · Beginner to Elite",
+    metric: "6:38",
+    unit: "AVG MILE",
+    detail: "Men 6:38 · Women 7:44 · Ages 15–70+",
+    preview: "pace",
+    tabs: ["STANDARDS", "VDOT", "5K PRED"],
+  },
+  "running-times-5k": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average 5K Time", "By Age & Gender"],
+    description: "Good & fast 5K standards, pace & VDOT",
+    screenTitle: "5K standards · Beginner to Elite",
+    metric: "22:41",
+    unit: "AVG 5K",
+    detail: "Men 22:41 · Women 27:19 · Ages 15–70+",
+    preview: "pace",
+    tabs: ["STANDARDS", "PACE", "VDOT"],
+  },
+  "running-times-10k": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average 10K Time", "By Age & Gender"],
+    description: "6.21 miles · Good 10K times, pace & VDOT",
+    screenTitle: "10K standards · Beginner to Elite",
+    metric: "48:28",
+    unit: "AVG 10K",
+    detail: "Men 48:28 · Women 56:14 · Ages 15–70+",
+    preview: "pace",
+    tabs: ["STANDARDS", "SUB-50", "VDOT"],
+  },
   "15k-pace-chart": {
     kicker: "RUNNING REFERENCE",
     title: ["15K Pace Chart", "9.32 Miles"],
@@ -215,6 +248,17 @@ const assets = {
     detail: "6.4–8.0 km · Personalize by height & pace",
     preview: "steps",
     tabs: ["DISTANCE", "TIME", "CALORIES"],
+  },
+  "walking-calorie-calculator": {
+    kicker: "WALKING TOOL",
+    title: ["Walking Calorie", "Calculator"],
+    description: "Burn by time, distance, steps, incline & rucking",
+    screenTitle: "ACSM gross & net calorie burn",
+    metric: "239",
+    unit: "KCAL · 3 MI",
+    detail: "170 net kcal · 3.2 mph · Incline & pack load",
+    preview: "walking-calories",
+    tabs: ["DISTANCE", "TIME", "STEPS"],
   },
   "race-time-predictor": {
     kicker: "RUNNING TOOL",
@@ -326,6 +370,17 @@ const assets = {
     preview: "pace",
     tabs: ["EVEN", "NEG SPLIT", "BAND"],
   },
+  "2-hour-half-marathon-pace-chart": {
+    kicker: "HALF MARATHON GOAL",
+    title: ["2-Hour Half", "Marathon Pace"],
+    description: "Sub-2 exact mile & km splits, VDOT & wristband",
+    screenTitle: "2-hour half marathon splits",
+    metric: "9:09.2",
+    unit: "/MILE",
+    detail: "5:41.3 /km · 10K 56:53 · VDOT ~35.6",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "BAND"],
+  },
   "how-many-steps-in-a-mile": {
     kicker: "RUNNING & WALKING",
     title: ["How Many Steps", "in a Mile?"],
@@ -347,6 +402,28 @@ const assets = {
     detail: "3–4h meal · 1–2h snack · 15–30m quick fuel",
     preview: "zones",
     tabs: ["3–4H", "1–2H", "15–30M"],
+  },
+  "treadmill-calorie-calculator": {
+    kicker: "TREADMILL TOOL",
+    title: ["Treadmill Calorie", "Calculator"],
+    description: "ACSM incline walk & run burn, 12-3-30 preset & chart",
+    screenTitle: "12-3-30 workout · 70 kg",
+    metric: "304",
+    unit: "GROSS KCAL",
+    detail: "267 net kcal · 12% incline · 3.0 mph · 30 min",
+    preview: "zones",
+    tabs: ["12-3-30", "WALK", "RUN"],
+  },
+  "cycling-calorie-calculator": {
+    kicker: "CYCLING TOOL",
+    title: ["Cycling Calorie", "Calculator"],
+    description: "Road, MTB, stationary bike & power meter watts (kJ)",
+    screenTitle: "Cycling energy burn",
+    metric: "645",
+    unit: "KCAL / HR",
+    detail: "180 W = 648 kJ · Gross, Net & Carbs",
+    preview: "power",
+    tabs: ["SPEED", "STATIONARY", "WATTS (KJ)"],
   },
 };
 
@@ -403,6 +480,12 @@ function barsPreview(type) {
 }
 
 function mainVisualization(asset) {
+  if (asset.preview === "walking-calories") {
+    return `<rect x="28" y="116" width="430" height="144" rx="6" fill="#F1F5F4"/>
+      ${text("3.0 miles · 3.2 mph · 155 lbs", 48, 149, { size: 17, weight: 800 })}
+      ${text("Flat (0%): 239 kcal gross · 170 net", 48, 192, { size: 17, weight: 600 })}
+      ${text("8% + 20 lb ruck: 546 kcal (+128%)", 48, 232, { size: 17, weight: 600 })}`;
+  }
   if (asset.preview === "steps") {
     return `<rect x="28" y="116" width="430" height="144" rx="6" fill="#F1F5F4"/>
       ${text("10,000 steps · 170 cm example", 48, 149, { size: 17, weight: 800 })}

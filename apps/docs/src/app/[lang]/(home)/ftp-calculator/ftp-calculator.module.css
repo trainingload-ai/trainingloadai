@@ -190,7 +190,7 @@
   border-radius: 1.15rem;
 }
 
-.heroProductCopy h2 {
+.heroProductTitle {
   margin-top: 0.75rem;
   font-size: clamp(1.15rem, 1.6vw, 1.45rem);
   font-weight: 650;
@@ -768,7 +768,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.zoneHeading h3 {
+.zoneHeadingTitle {
   font-size: 0.8rem;
   font-weight: 800;
 }
@@ -917,7 +917,7 @@
   color: var(--ftp-accent-foreground);
 }
 
-.footerCta h2 {
+.footerCtaTitle {
   margin-top: 1rem;
   font-size: clamp(1.8rem, 3vw, 2.8rem);
   font-weight: 800;
@@ -1017,7 +1017,7 @@
 .tableWrap {
   margin-top: 1.75rem;
   overflow-x: auto;
-  border: 1px solid var(--ftp-line);
+  border: 0;
   border-radius: var(--ftp-radius);
   background: var(--ftp-surface);
 }
@@ -1027,6 +1027,7 @@
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 
 .tableWide {
@@ -1041,9 +1042,20 @@
 .table td {
   padding: 0.95rem 1.05rem;
   vertical-align: top;
-  border-bottom: 1px solid var(--ftp-line);
+  border-bottom: 1px solid color-mix(in srgb, var(--ftp-line) 48%, transparent);
   font-size: 0.95rem;
   line-height: 1.55;
+  background: var(--ftp-surface);
+}
+
+.table tbody tr:nth-child(even):not(:global(.isMatch)) th,
+.table tbody tr:nth-child(even):not(:global(.isMatch)) td {
+  background: color-mix(in srgb, var(--secondary) 42%, var(--ftp-surface));
+}
+
+.table tbody tr:not(:global(.isMatch)):hover th,
+.table tbody tr:not(:global(.isMatch)):hover td {
+  background: color-mix(in srgb, var(--secondary) 82%, var(--ftp-surface));
 }
 
 .table tr:last-child th,
@@ -1055,12 +1067,13 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-  background: color-mix(in srgb, var(--ftp-canvas) 70%, var(--ftp-surface));
-  color: var(--ftp-muted);
-  font-size: 0.7rem;
-  font-weight: 650;
+  background: var(--secondary);
+  color: var(--ftp-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .table tbody th {
@@ -1090,17 +1103,17 @@
   line-height: 1.6;
 }
 
-.table :global(tr.isMatch) th,
-.table :global(tr.isMatch) td {
+.table tbody :global(tr.isMatch) th,
+.table tbody :global(tr.isMatch) td {
   background: var(--ftp-accent-soft);
   color: var(--ftp-ink);
 }
 
-.table :global(tr.isMatch) th {
+.table tbody :global(tr.isMatch) th {
   box-shadow: inset 3px 0 0 var(--ftp-accent);
 }
 
-.table :global(tr.isMatch) :global(td.isMatchCell) {
+.table tbody :global(tr.isMatch) :global(td.isMatchCell) {
   background: color-mix(in srgb, var(--ftp-accent) 22%, var(--ftp-surface));
   color: var(--ftp-ink);
   font-weight: 700;
@@ -1412,9 +1425,14 @@
 
 .relatedLink {
   justify-content: flex-start;
-  border-radius: var(--tl-radius-surface);
+  border-radius: var(--tl-radius-control);
   background: var(--secondary);
   border: 0;
+  transition: background-color 150ms ease;
+}
+
+.relatedLink:hover {
+  background: var(--muted);
 }
 
 .fileResults {

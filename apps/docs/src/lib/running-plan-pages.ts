@@ -194,6 +194,7 @@ function createFiveKTrainingPlan(
   basePlan: RunningPlan,
   lang: string,
   messages: PlanMessages,
+  englishOnlyExtras: Array<[string, string, string]> = [],
 ): RunningPlan {
   const copy = messages.fiveK;
   const templateLocale = normalizePlanTemplateLocale(lang);
@@ -215,6 +216,7 @@ function createFiveKTrainingPlan(
       [
         ...(firstRelated ? [firstRelated] : []),
         messages.intermediateLink,
+        ...englishOnlyExtras,
         ...restRelated,
       ],
       messages.productLoopRelatedLinks,
@@ -327,8 +329,26 @@ export async function getRunningPlan(
   switch (slug) {
     case "couch-to-5k-training-plan":
       return createCouchTo5kPlan(basePlan, messages);
-    case "5k-training-plan":
-      return createFiveKTrainingPlan(basePlan, locale, messages);
+    case "5k-training-plan": {
+      const englishOnlyExtras: Array<[string, string, string]> = [];
+      if (locale === "en") {
+        const tStandards = await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        });
+        englishOnlyExtras.push([
+          tStandards("reciprocalFiveKLabel"),
+          "/running-times/5k",
+          tStandards("reciprocalFiveKDescription"),
+        ]);
+      }
+      return createFiveKTrainingPlan(
+        basePlan,
+        locale,
+        messages,
+        englishOnlyExtras,
+      );
+    }
     case "5k-training-plan-intermediate":
       return createIntermediateFiveKPlan(basePlan, locale, messages);
     case "10k-training-plan":

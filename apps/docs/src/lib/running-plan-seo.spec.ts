@@ -197,4 +197,28 @@ describe("running plan SEO ownership", () => {
     expect(facts).not.toContain("metaTitle");
     expect(facts).not.toContain("metaDescription");
   });
+
+  it("links /5k-training-plan to /running-times/5k only in English and guards non-English routes against prefixed English-only links", async () => {
+    const enPlan = await getRunningPlan("5k-training-plan", "en");
+    const enStandardsLink = enPlan.relatedLinks?.find(
+      ([, href]) => href === "/running-times/5k",
+    );
+    expect(enStandardsLink).toBeDefined();
+    expect(enStandardsLink?.[0]).toBe("Average 5K Time by Age");
+
+    for (const locale of ["zh", "zh-hant", "ja"]) {
+      const localizedPlan = await getRunningPlan("5k-training-plan", locale);
+      const hrefs = localizedPlan.relatedLinks?.map(([, href]) => href) ?? [];
+      expect(hrefs).not.toContain("/running-times/5k");
+      expect(hrefs.some((href) => href.includes("running-times/5k"))).toBe(
+        false,
+      );
+    }
+
+    const experienceSource = readFileSync(
+      new URL("../components/DistancePlanExperience.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(experienceSource).toContain("isEnglishOnlyIndexedPath");
+  });
 });

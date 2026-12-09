@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import "@/i18n/mock-server-translations";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/components/calculators/app-promo", () => ({
+  CalculatorPromo: () => null,
+}));
+
 import Page, { generateMetadata } from "./page";
 
 describe("pace chart route validation", () => {
@@ -10,4 +17,29 @@ describe("pace chart route validation", () => {
       await expect(generateMetadata(props)).resolves.toEqual({});
     },
   );
+
+  it("links the 2:00:00 half marathon row back to /pace-charts/half-marathon/2-00", async () => {
+    const element = await Page({
+      params: Promise.resolve({ lang: "en", distance: "half-marathon" }),
+    });
+    const html = renderToStaticMarkup(element);
+    expect(html).toContain('href="/pace-charts/half-marathon/2-00"');
+    expect(html).toContain(">2:00:00</a>");
+  });
+
+  it("renders a reciprocal link to /running-times/5k on English /pace-charts/5k and never emits non-EN prefixed /running-times/5k links", async () => {
+    const enElement = await Page({
+      params: Promise.resolve({ lang: "en", distance: "5k" }),
+    });
+    const enHtml = renderToStaticMarkup(enElement);
+    expect(enHtml).toContain('href="/running-times/5k"');
+    expect(enHtml).toContain("Average 5K Time by Age");
+
+    const zhElement = await Page({
+      params: Promise.resolve({ lang: "zh", distance: "5k" }),
+    });
+    const zhHtml = renderToStaticMarkup(zhElement);
+    expect(zhHtml).not.toContain("/zh/running-times/5k");
+    expect(zhHtml).not.toContain("/running-times/5k");
+  });
 });

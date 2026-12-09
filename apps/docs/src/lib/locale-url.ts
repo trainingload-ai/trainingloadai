@@ -28,26 +28,37 @@ function normalizeSitePath(path: string) {
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/fit-to-csv",
+  "/combine-fit-files",
+  "/cycling-calorie-calculator",
   "/race-pace-conversion-chart",
   "/steps-to-miles-calculator",
   "/treadmill-pace-calculator",
+  "/treadmill-calorie-calculator",
+  "/walking-calorie-calculator",
   "/pace-charts",
   "/pace-charts/5k",
   "/pace-charts/10k",
   "/pace-charts/15k",
   "/pace-charts/10-miles",
   "/pace-charts/half-marathon",
+  "/pace-charts/half-marathon/2-00",
   "/pace-charts/marathon",
   "/pace-charts/marathon/3-00",
   "/pace-charts/marathon/3-30",
   "/pace-charts/marathon/4-00",
+  "/running-times/1-mile",
+  "/running-times/5k",
+  "/running-times/10k",
 ] as const;
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);
 
+export function isEnglishOnlyIndexedPath(path: string): boolean {
+  return englishOnlyIndexedPaths.has(normalizeSitePath(path));
+}
+
 export function seoIndexedLanguagesForPath(path: string): readonly string[] {
-  const normalized = normalizeSitePath(path);
-  if (englishOnlyIndexedPaths.has(normalized)) {
+  if (isEnglishOnlyIndexedPath(path)) {
     return [i18n.defaultLanguage];
   }
   return SEO_INDEXED_LANGUAGES;

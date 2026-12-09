@@ -135,12 +135,20 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         preferredLocale &&
         preferredLocale !== DEFAULT_LOCALE &&
         pathname !== "/fit-to-csv" &&
+        pathname !== "/combine-fit-files" &&
+        pathname !== "/cycling-calorie-calculator" &&
         pathname !== "/race-pace-conversion-chart" &&
+        pathname !== "/treadmill-calorie-calculator" &&
+        pathname !== "/walking-calorie-calculator" &&
         pathname !== "/pace-charts/15k" &&
         pathname !== "/pace-charts/10-miles" &&
+        pathname !== "/pace-charts/half-marathon/2-00" &&
         pathname !== "/pace-charts/marathon/3-00" &&
         pathname !== "/pace-charts/marathon/3-30" &&
         pathname !== "/pace-charts/marathon/4-00" &&
+        pathname !== "/running-times/1-mile" &&
+        pathname !== "/running-times/5k" &&
+        pathname !== "/running-times/10k" &&
         pathname !== "/blog/how-many-miles-is-10000-steps" &&
         pathname !== "/blog/how-many-steps-in-a-mile" &&
         pathname !== "/blog/what-to-eat-before-running" &&

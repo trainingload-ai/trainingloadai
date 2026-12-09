@@ -1,0 +1,473 @@
+import { describe, expect, it } from "vitest";
+import {
+  AGE_FACTOR_ANCHORS,
+  TABLE_AGES,
+  buildMilestonePaceRows,
+  buildPaceChartHrefForStandard,
+  buildRacePredictorHrefForStandard,
+  buildStandardsTableRows,
+  buildTrainingPlanHrefForStandard,
+  buildVdotHrefForStandard,
+  evaluateRunningStandard,
+  formatDurationClock,
+  formatTimeMMSS,
+  getAgeFactor,
+  getAgeTierBenchmarks,
+  nearestTableAge,
+  parseTimeToSeconds,
+  predictRiegelRaceTimes,
+  predictRiegelSeconds,
+  runningStandardsToolId,
+} from "./running-standards";
+
+describe("running-standards math engine", () => {
+  it("evaluates the default Male / Age 30 / 07:30 1-mile profile accurately", () => {
+    const result = evaluateRunningStandard({
+      distanceId: "1-mile",
+      gender: "male",
+      age: 30,
+      timeSeconds: 450,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.tier).toBe("novice");
+    expect(result!.nextTier).toBe("intermediate");
+    expect(result!.nextTierTargetSeconds).toBe(398);
+    expect(result!.secondsToNextTier).toBe(52);
+    expect(result!.ageFactor).toBe(1);
+    expect(result!.ageGradedPercent).toBe(49.6);
+    expect(result!.percentile).toBe(45);
+    expect(result!.topPercent).toBe(55);
+    expect(result!.vdot).toBe(37.7);
+    expect(result!.highlightedTableAge).toBe(30);
+
+    const byKey = Object.fromEntries(
+      result!.riegelPredictions.map((row) => [
+        row.key,
+        formatDurationClock(row.timeSeconds),
+      ]),
+    );
+    expect(byKey).toEqual({
+      "5k": "24:56",
+      "10k": "52:00",
+      half: "1:54:44",
+      marathon: "3:59:13",
+    });
+
+    expect(result!.vdotHref).toBe("/vdot-calculator?d=1609.344&t=450&unit=mi");
+    expect(result!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=custom&unit=mi&d=1&m=7&s=30",
+    );
+  });
+
+  it("matches adult 20-39 baseline 1-mile standards for male and female", () => {
+    const male30 = getAgeTierBenchmarks("1-mile", "male", 30);
+    expect({
+      beginner: formatTimeMMSS(male30.beginner),
+      novice: formatTimeMMSS(male30.novice),
+      intermediate: formatTimeMMSS(male30.intermediate),
+      advanced: formatTimeMMSS(male30.advanced),
+      elite: formatTimeMMSS(male30.elite),
+    }).toEqual({
+      beginner: "9:25",
+      novice: "7:48",
+      intermediate: "6:38",
+      advanced: "5:46",
+      elite: "5:08",
+    });
+
+    const female30 = getAgeTierBenchmarks("1-mile", "female", 30);
+    expect({
+      beginner: formatTimeMMSS(female30.beginner),
+      novice: formatTimeMMSS(female30.novice),
+      intermediate: formatTimeMMSS(female30.intermediate),
+      advanced: formatTimeMMSS(female30.advanced),
+      elite: formatTimeMMSS(female30.elite),
+    }).toEqual({
+      beginner: "10:40",
+      novice: "9:00",
+      intermediate: "7:44",
+      advanced: "6:48",
+      elite: "6:06",
+    });
+  });
+
+  it("interpolates WMA-style age factors smoothly across 5-year brackets", () => {
+    for (const anchor of AGE_FACTOR_ANCHORS) {
+      expect(getAgeFactor(anchor.age)).toBe(anchor.factor);
+    }
+    expect(getAgeFactor(17)).toBe(1.036);
+    expect(getAgeFactor(37)).toBe(1.008);
+    expect(getAgeFactor(42)).toBe(1.032);
+    expect(getAgeFactor(52)).toBe(1.11);
+    expect(getAgeFactor(63)).toBe(1.242);
+    expect(getAgeFactor(72)).toBe(1.404);
+  });
+
+  it("classifies every tier boundary and handles Elite and below-beginner cleanly", () => {
+    const elite = evaluateRunningStandard({
+      distanceId: "1-mile",
+      gender: "male",
+      age: 28,
+      timeSeconds: 300,
+    });
+    expect(elite?.tier).toBe("elite");
+    expect(elite?.nextTier).toBeNull();
+    expect(elite?.secondsToNextTier).toBeNull();
+
+    const advanced = evaluateRunningStandard({
+      distanceId: "1-mile",
+      gender: "female",
+      age: 30,
+      timeSeconds: 390,
+    });
+    expect(advanced?.tier).toBe("advanced");
+    expect(advanced?.nextTier).toBe("elite");
+    expect(advanced?.secondsToNextTier).toBe(24);
+
+    const sub6Female = evaluateRunningStandard({
+      distanceId: "1-mile",
+      gender: "female",
+      age: 30,
+      timeSeconds: 359,
+    });
+    expect(sub6Female?.tier).toBe("elite");
+
+    const belowBeginner = evaluateRunningStandard({
+      distanceId: "1-mile",
+      gender: "male",
+      age: 30,
+      timeSeconds: 660,
+    });
+    expect(belowBeginner?.tier).toBe("below_beginner");
+    expect(belowBeginner?.nextTier).toBe("beginner");
+    expect(belowBeginner?.secondsToNextTier).toBe(95);
+  });
+
+  it("builds 12 SSR table rows for each gender with 70+ marker and maps ages to nearest row", () => {
+    const maleRows = buildStandardsTableRows("1-mile", "male");
+    const femaleRows = buildStandardsTableRows("1-mile", "female");
+    expect(maleRows).toHaveLength(TABLE_AGES.length);
+    expect(femaleRows).toHaveLength(12);
+    expect(maleRows.map((row) => row.age)).toEqual([...TABLE_AGES]);
+    expect(maleRows[maleRows.length - 1].isPlusBracket).toBe(true);
+    expect(maleRows[0].isPlusBracket).toBe(false);
+
+    expect(nearestTableAge(15)).toBe(15);
+    expect(nearestTableAge(17)).toBe(15);
+    expect(nearestTableAge(18)).toBe(20);
+    expect(nearestTableAge(32)).toBe(30);
+    expect(nearestTableAge(33)).toBe(35);
+    expect(nearestTableAge(78)).toBe(70);
+  });
+
+  it("parses MM:SS and HH:MM:SS strictly and rejects invalid clock inputs", () => {
+    expect(parseTimeToSeconds("7:30")).toBe(450);
+    expect(parseTimeToSeconds("07:30")).toBe(450);
+    expect(parseTimeToSeconds("10:05")).toBe(605);
+    expect(parseTimeToSeconds("0:45")).toBe(45);
+    expect(parseTimeToSeconds("1:05:16")).toBe(3916);
+    expect(parseTimeToSeconds("03:59:13")).toBe(14353);
+    expect(parseTimeToSeconds("0:07:30")).toBe(450);
+    expect(parseTimeToSeconds("7:60")).toBeNull();
+    expect(parseTimeToSeconds("1:60:00")).toBeNull();
+    expect(parseTimeToSeconds("1:05:60")).toBeNull();
+    expect(parseTimeToSeconds("0:00:00")).toBeNull();
+    expect(parseTimeToSeconds("7.5")).toBeNull();
+    expect(parseTimeToSeconds("-5:00")).toBeNull();
+    expect(parseTimeToSeconds("0:00")).toBeNull();
+    expect(parseTimeToSeconds("")).toBeNull();
+    expect(parseTimeToSeconds("abc")).toBeNull();
+  });
+
+  it("computes Riegel predictions, tool IDs, and deep-link helpers (with optional hours)", () => {
+    const fiveK = predictRiegelSeconds(1609.344, 360, 5000);
+    expect(Math.round(fiveK!)).toBe(1197); // 19:57
+    const rows = predictRiegelRaceTimes(1609.344, 360);
+    expect(rows.map((r) => r.key)).toEqual(["5k", "10k", "half", "marathon"]);
+    expect(runningStandardsToolId("1-mile")).toBe("running_standards_1_mile");
+    expect(buildVdotHrefForStandard("1-mile", 360)).toBe(
+      "/vdot-calculator?d=1609.344&t=360&unit=mi",
+    );
+    expect(buildRacePredictorHrefForStandard("1-mile", 365)).toBe(
+      "/race-time-predictor?mode=race&race=custom&unit=mi&d=1&m=6&s=5",
+    );
+    expect(buildRacePredictorHrefForStandard("1-mile", 3916)).toBe(
+      "/race-time-predictor?mode=race&race=custom&unit=mi&d=1&h=1&m=5&s=16",
+    );
+  });
+
+  it("returns null for out-of-range ages or times", () => {
+    expect(
+      evaluateRunningStandard({
+        distanceId: "1-mile",
+        gender: "male",
+        age: 14,
+        timeSeconds: 450,
+      }),
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "1-mile",
+        gender: "male",
+        age: 81,
+        timeSeconds: 450,
+      }),
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "1-mile",
+        gender: "male",
+        age: 30,
+        timeSeconds: 180,
+      }),
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "1-mile",
+        gender: "male",
+        age: 30,
+        timeSeconds: 2000,
+      }),
+    ).toBeNull();
+  });
+
+  it("evaluates the default Male / Age 30 / 50:00 10K profile accurately", () => {
+    const result = evaluateRunningStandard({
+      distanceId: "10k",
+      gender: "male",
+      age: 30,
+      timeSeconds: 3000,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.tier).toBe("novice");
+    expect(result!.nextTier).toBe("intermediate");
+    expect(result!.nextTierTargetSeconds).toBe(2908);
+    expect(result!.secondsToNextTier).toBe(92);
+    expect(formatDurationClock(result!.paceSecPerKm)).toBe("5:00");
+    expect(formatDurationClock(result!.paceSecPerMile)).toBe("8:03");
+    expect(result!.ageFactor).toBe(1);
+    expect(result!.ageGradedPercent).toBe(52.8);
+    expect(result!.percentile).toBe(56);
+    expect(result!.topPercent).toBe(44);
+    expect(result!.vdot).toBe(40);
+    expect(result!.highlightedTableAge).toBe(30);
+
+    expect(result!.riegelPredictions.map((row) => row.key)).toEqual([
+      "5k",
+      "half",
+      "marathon",
+    ]);
+    const byKey = Object.fromEntries(
+      result!.riegelPredictions.map((row) => [
+        row.key,
+        formatDurationClock(row.timeSeconds),
+      ]),
+    );
+    expect(byKey).toEqual({
+      "5k": "23:59",
+      half: "1:50:19",
+      marathon: "3:50:01",
+    });
+
+    expect(result!.paceChartHref).toBe("/pace-charts/10k");
+    expect(result!.vdotHref).toBe("/vdot-calculator?d=10000&t=3000&unit=km");
+    expect(result!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=10k&unit=km&m=50&s=0",
+    );
+  });
+
+  it("matches adult 20-39 baseline 10K standards with HH:MM:SS and MM:SS formatting", () => {
+    const male30 = getAgeTierBenchmarks("10k", "male", 30);
+    expect(male30).toEqual({
+      beginner: 3916,
+      novice: 3374,
+      intermediate: 2908,
+      advanced: 2525,
+      elite: 2220,
+    });
+    expect({
+      beginner: formatDurationClock(male30.beginner),
+      novice: formatDurationClock(male30.novice),
+      intermediate: formatDurationClock(male30.intermediate),
+      advanced: formatDurationClock(male30.advanced),
+      elite: formatDurationClock(male30.elite),
+    }).toEqual({
+      beginner: "1:05:16",
+      novice: "56:14",
+      intermediate: "48:28",
+      advanced: "42:05",
+      elite: "37:00",
+    });
+
+    const female30 = getAgeTierBenchmarks("10k", "female", 30);
+    expect(female30).toEqual({
+      beginner: 4540,
+      novice: 3906,
+      intermediate: 3374,
+      advanced: 2944,
+      elite: 2606,
+    });
+    expect({
+      beginner: formatDurationClock(female30.beginner),
+      novice: formatDurationClock(female30.novice),
+      intermediate: formatDurationClock(female30.intermediate),
+      advanced: formatDurationClock(female30.advanced),
+      elite: formatDurationClock(female30.elite),
+    }).toEqual({
+      beginner: "1:15:40",
+      novice: "1:05:06",
+      intermediate: "56:14",
+      advanced: "49:04",
+      elite: "43:26",
+    });
+
+    const female70 = getAgeTierBenchmarks("10k", "female", 70);
+    expect(formatDurationClock(female70.beginner)).toBe("1:42:54");
+    expect(runningStandardsToolId("10k")).toBe("running_standards_10k");
+  });
+
+  it("supports HH:MM:SS 10K inputs, predictor hour params, and range bounds", () => {
+    const beginnerMale = evaluateRunningStandard({
+      distanceId: "10k",
+      gender: "male",
+      age: 30,
+      timeSeconds: parseTimeToSeconds("1:05:16")!,
+    });
+    expect(beginnerMale).not.toBeNull();
+    expect(beginnerMale!.tier).toBe("beginner");
+    expect(beginnerMale!.nextTier).toBe("novice");
+    expect(beginnerMale!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=10k&unit=km&h=1&m=5&s=16",
+    );
+
+    const seniorBeginner = evaluateRunningStandard({
+      distanceId: "10k",
+      gender: "female",
+      age: 75,
+      timeSeconds: parseTimeToSeconds("2:00:00")!,
+    });
+    expect(seniorBeginner).not.toBeNull();
+
+    expect(
+      evaluateRunningStandard({
+        distanceId: "10k",
+        gender: "male",
+        age: 30,
+        timeSeconds: 1200,
+      }),
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "10k",
+        gender: "male",
+        age: 30,
+        timeSeconds: 12000,
+      }),
+    ).toBeNull();
+  });
+
+  it("evaluates the default Male / Age 30 / 25:00 5K profile with pace, VDOT, Riegel predictions, and parameterized CTAs", () => {
+    const result = evaluateRunningStandard({
+      distanceId: "5k",
+      gender: "male",
+      age: 30,
+      timeSeconds: 1500,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.tier).toBe("novice");
+    expect(result!.nextTier).toBe("intermediate");
+    expect(result!.nextTierTargetSeconds).toBe(1361);
+    expect(result!.secondsToNextTier).toBe(139);
+    expect(formatDurationClock(result!.paceSecPerKm)).toBe("5:00");
+    expect(formatDurationClock(result!.paceSecPerMile)).toBe("8:03");
+    expect(formatDurationClock(result!.nextTierPaceSecPerKm!)).toBe("4:32");
+    expect(formatDurationClock(result!.nextTierPaceSecPerMile!)).toBe("7:18");
+    expect(result!.ageFactor).toBe(1);
+    expect(result!.ageGradedPercent).toBe(50.4);
+    expect(result!.vdot).toBe(38.3);
+    expect(result!.highlightedTableAge).toBe(30);
+
+    const byKey = Object.fromEntries(
+      result!.riegelPredictions.map((row) => [
+        row.key,
+        formatDurationClock(row.timeSeconds),
+      ]),
+    );
+    expect(byKey).toEqual({
+      "10k": "52:07",
+      half: "1:55:00",
+      marathon: "3:59:47",
+    });
+    expect(result!.riegelPredictions.map((row) => row.key)).not.toContain("5k");
+
+    expect(runningStandardsToolId("5k")).toBe("running_standards_5k");
+    expect(result!.vdotHref).toBe("/vdot-calculator?d=5000&t=1500&unit=km");
+    expect(result!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=5k&unit=km&m=25&s=0",
+    );
+    expect(result!.paceChartHref).toBe("/pace-charts/5k?target=1361");
+    expect(result!.trainingPlanHref).toBe(
+      "/5k-training-plan?source=running-times-5k&tier=novice&target=1361",
+    );
+    expect(buildPaceChartHrefForStandard("1-mile", 398)).toBeNull();
+    expect(buildTrainingPlanHrefForStandard("1-mile", "novice", 398)).toBeNull();
+  });
+
+  it("matches adult 20-39 baseline 5K standards for male and female and scales across ages", () => {
+    const male30 = getAgeTierBenchmarks("5k", "male", 30);
+    expect({
+      beginner: formatTimeMMSS(male30.beginner),
+      novice: formatTimeMMSS(male30.novice),
+      intermediate: formatTimeMMSS(male30.intermediate),
+      advanced: formatTimeMMSS(male30.advanced),
+      elite: formatTimeMMSS(male30.elite),
+    }).toEqual({
+      beginner: "30:38",
+      novice: "26:18",
+      intermediate: "22:41",
+      advanced: "19:46",
+      elite: "17:30",
+    });
+
+    const female30 = getAgeTierBenchmarks("5k", "female", 30);
+    expect({
+      beginner: formatTimeMMSS(female30.beginner),
+      novice: formatTimeMMSS(female30.novice),
+      intermediate: formatTimeMMSS(female30.intermediate),
+      advanced: formatTimeMMSS(female30.advanced),
+      elite: formatTimeMMSS(female30.elite),
+    }).toEqual({
+      beginner: "37:03",
+      novice: "31:48",
+      intermediate: "27:19",
+      advanced: "23:38",
+      elite: "20:42",
+    });
+
+    const male55 = getAgeTierBenchmarks("5k", "male", 55);
+    expect(formatTimeMMSS(male55.intermediate)).toBe("25:52");
+    expect(buildStandardsTableRows("5k", "male")).toHaveLength(12);
+    expect(buildStandardsTableRows("5k", "female")).toHaveLength(12);
+  });
+
+  it("computes 5K milestone pace rows accurately for Sub-30 through Sub-18", () => {
+    const rows = buildMilestonePaceRows("5k");
+    expect(
+      rows.map((row) => ({
+        id: row.id,
+        paceKm: formatDurationClock(row.paceSecPerKm),
+        paceMi: formatDurationClock(row.paceSecPerMile),
+        vdot: row.vdot,
+      })),
+    ).toEqual([
+      { id: "sub30", paceKm: "6:00", paceMi: "9:39", vdot: 30.8 },
+      { id: "sub25", paceKm: "5:00", paceMi: "8:03", vdot: 38.3 },
+      { id: "sub22", paceKm: "4:24", paceMi: "7:05", vdot: 44.5 },
+      { id: "sub20", paceKm: "4:00", paceMi: "6:26", vdot: 49.8 },
+      { id: "sub18", paceKm: "3:36", paceMi: "5:48", vdot: 56.3 },
+    ]);
+  });
+});

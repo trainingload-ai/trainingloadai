@@ -244,14 +244,41 @@ export default async function RunningPaceCalculatorPage({
     }),
   ]);
 
-  const related = [
+  const tWalking =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "walkingCalorieCalculator.page",
+        })
+      : null;
+
+  const tRunningStandards =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        })
+      : null;
+
+  const related: readonly (readonly [string, string])[] = [
     [`${prefix}/5k-training-plan`, tPage("related.fiveK")],
     [`${prefix}/10k-training-plan`, tPage("related.tenK")],
     [`${prefix}/half-marathon-training-plan`, tPage("related.half")],
     [`${prefix}/marathon-training-plan`, tPage("related.marathon")],
     [`${prefix}/vdot-calculator`, tPage("related.vdot")],
     [`${prefix}/race-time-predictor`, tPage("related.predictor")],
-  ] as const;
+    ...(tWalking
+      ? ([
+          ["/walking-calorie-calculator", tWalking("reciprocalLinkLabel")],
+        ] as const)
+      : []),
+    ...(tRunningStandards
+      ? ([
+          ["/running-times/1-mile", tRunningStandards("reciprocalMileLabel")],
+          ["/running-times/10k", tRunningStandards("reciprocal10kLabel")],
+        ] as const)
+      : []),
+  ];
 
   const method: ReactNode = (
     <div key="pace-method" className={styles.methodBlock}>

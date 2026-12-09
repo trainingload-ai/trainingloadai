@@ -374,6 +374,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Convert Garmin, Wahoo, Coros, and Zwift .FIT files to clean CSV spreadsheets locally in the browser with zero upload. Preview the first 20 rows, select Records, Laps, or Session tables, customize speed/pace and metric/imperial units, and download Excel-ready UTF-8 BOM CSV.",
   },
   {
+    title: "Combine FIT Files Online",
+    path: "/combine-fit-files",
+    description:
+      "Combine two or more Garmin, Wahoo, Zwift, or COROS .FIT activity files into one continuous .FIT recording in the browser. Automatically sorts segments chronologically, recalculates cumulative distance and session totals, preserves or inserts boundary laps, and writes verified Header + File CRCs.",
+  },
+  {
     title: "FTP Calculator: Calculate Cycling FTP, eFTP & 7 Power Zones",
     path: "/ftp-calculator",
     description:
@@ -404,10 +410,40 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate VDOT from a recent race or local activity file, then generate Daniels-style E, M, T, I and R training paces and equivalent race times while keeping VDOT distinct from measured VO2max.",
   },
   {
+    title: "Average Mile Time by Age & Gender (1-Mile Running Standards)",
+    path: "/running-times/1-mile",
+    description:
+      "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
+  },
+  {
+    title: "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",
+    path: "/running-times/5k",
+    description:
+      "Check average, good, and fast 5K running time standards by age (15–70+) and gender from Beginner to Elite, contrasting regular-runner benchmarks against recreational race averages with live min/km and min/mi pace, Daniels VDOT, and Riegel 10K/half/marathon predictions.",
+  },
+  {
+    title: "Average 10K Time by Age & Gender (Good 10K Run Standards)",
+    path: "/running-times/10k",
+    description:
+      "Learn how long a 10K is in miles (6.21 miles / 10,000 meters) and check 10K running time standards by age (15–70+) and gender across Beginner to Elite levels, with average pace, age-graded score, equivalent Daniels VDOT, Sub-60 to Sub-40 benchmarks, and Riegel 5K/half/marathon predictions.",
+  },
+  {
     title: "Running Pace Calculator",
     path: "/running-pace-calculator",
     description:
       "Calculate running pace, time, or distance; convert min/km, min/mile, km/h, and mph; and use goal-time pace charts and even splits for 5K, 10K, half marathon, and marathon. Times at the same pace are arithmetic conversions, not fitness-based race predictions. Includes formulas, examples, and print/share results.",
+  },
+  {
+    title: "Treadmill Calorie Calculator (With Incline, Walk & Run)",
+    path: "/treadmill-calorie-calculator",
+    description:
+      "Calculate exact calories burned on a treadmill using ACSM incline walking and running metabolic equations across speed (mph or km/h), incline (0–30%), duration, and body weight (kg or lbs). Includes 12-3-30, Incline Power Walk, and Easy 5K Run presets, gross vs. net calorie burn, handrail accuracy disclaimer, and a 30-minute reference chart.",
+  },
+  {
+    title: "Walking Calorie Calculator",
+    path: "/walking-calorie-calculator",
+    description:
+      "Calculate gross and net calories burned walking by distance, duration, or steps using the ACSM metabolic walking equation. Adjusts for walking speed, 0%–15% incline grade, and 0–40 lbs (0–18 kg) rucking backpack weight, with an 8-row body-weight chart and printable PNG.",
   },
   {
     title: "Race Time Predictor",
@@ -426,6 +462,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/vo2-max-calculator",
     description:
       "Estimate VO2 max from distance, time, pace, resting heart rate, or fitness data.",
+  },
+  {
+    title: "Cycling Calorie Calculator",
+    path: "/cycling-calorie-calculator",
+    description:
+      "Calculate calories burned cycling by road speed, MTB trail, stationary bike intensity (Compendium METs), or power meter watts (kJ with 22%–25% gross mechanical efficiency). Includes gross vs. net calories, carbohydrate fueling guidance, and a printable weight-by-speed chart.",
   },
   {
     title: "Cycling Power Zone Calculator",

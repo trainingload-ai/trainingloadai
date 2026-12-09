@@ -3751,6 +3751,10 @@
           "line": 37
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
+          "line": 38
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
           "line": 29
         },
@@ -3797,6 +3801,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/custom-zones/page.tsx",
           "line": 11
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/cycling-calorie-calculator/page.tsx",
+          "line": 56
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/cycling-training-plan/page.tsx",
@@ -3896,19 +3904,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 99
+          "line": 125
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 163
+          "line": 331
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 51
+          "line": 52
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 108
+          "line": 109
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
@@ -3991,12 +3999,24 @@
           "line": 90
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 99
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
+          "line": 37
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
+          "line": 37
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 153
+          "line": 104
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
+          "line": 158
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -4012,11 +4032,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 73
+          "line": 74
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 127
+          "line": 128
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
@@ -4035,12 +4055,16 @@
           "line": 31
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 172
+          "file": "apps/docs/src/app/[lang]/(home)/treadmill-calorie-calculator/page.tsx",
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 226
+          "line": 177
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
+          "line": 231
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
@@ -4065,6 +4089,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
           "line": 275
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/walking-calorie-calculator/page.tsx",
+          "line": 55
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",

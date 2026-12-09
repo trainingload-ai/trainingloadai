@@ -398,9 +398,9 @@ function FtpShareCard({
       <section id="result" aria-live="polite" className={styles.poster}>
         <div className={styles.posterSheet}>
           <div className={styles.posterBrand}>
-            <h2 className={styles.posterHeading}>
+            <p className={styles.posterHeading}>
               {t("fieldResult.summaryTitle")}
-            </h2>
+            </p>
             <p className={styles.posterMark}>Trainingload.ai</p>
           </div>
           <div className={styles.posterMain}>
@@ -455,9 +455,9 @@ function FtpShareCard({
           {zones ? (
             <div className={styles.posterZones}>
               <div className={styles.zoneHeading}>
-                <h3>
+                <p className={styles.zoneHeadingTitle}>
                   {t("fieldResult.modelZonesTitle", { model: modelName })}
-                </h3>
+                </p>
                 <span>{t("fieldResult.wattsCol")} · W</span>
               </div>
               <ol className={styles.zoneStrip} data-count={zones.length}>
@@ -1088,7 +1088,7 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
         {hero}
         <section id="calculator" className={styles.board}>
         <div className={styles.boardHead}>
-          <h2 className={styles.boardLabel}>{t("boardTitle")}</h2>
+          <p className={styles.boardLabel}>{t("boardTitle")}</p>
           <ToolChoiceGroup
             value={units}
             onValueChange={selectUnits}
@@ -1567,7 +1567,7 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
 
       {results?.length ? (
         <section className={styles.fileResults} aria-live="polite">
-          <h2 className={styles.boardTitle}>{t("fileOption.resultsTitle")}</h2>
+          <p className={styles.boardTitle}>{t("fileOption.resultsTitle")}</p>
           {results.map((result, idx) => {
             return (
               <div key={`${result.fileName}-${idx}`} className={styles.fileCard}>

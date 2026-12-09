@@ -3,6 +3,7 @@
 import {
   FileChartColumn,
   FileSpreadsheet,
+  GitMerge,
   Map as MapIcon,
   RefreshCw,
 } from "lucide-react";
@@ -26,6 +27,7 @@ export function ConverterRelatedTools({
 }) {
   const tTools = useTranslations("tools.page");
   const tViewer = useTranslations("fitFileViewer");
+  const tCombineHub = useTranslations("combineFitFiles.hub");
   const tCommon = useTranslations("commonLinks");
   const ui = (currentDirection ?? directions[0])?.ui;
   if (!ui) return null;
@@ -93,6 +95,21 @@ export function ConverterRelatedTools({
       signal: currentDirection ? ui.relatedOtherTitle : "FIT VIEW",
       output: { label: outputLabel, value: tViewer("hub.output") },
     },
+    ...(lang === "en"
+      ? [
+          {
+            href: "/combine-fit-files",
+            toolKey: "combineFitFiles",
+            title: tCombineHub("title"),
+            description: tCombineHub("description"),
+            icon: GitMerge,
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tCombineHub("signal"),
+            output: { label: outputLabel, value: tCombineHub("output") },
+          },
+        ]
+      : []),
     {
       href: withLocalePath(lang, "/fit-course-converter"),
       toolKey: "fitCourseConverter",

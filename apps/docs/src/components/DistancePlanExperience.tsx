@@ -13,7 +13,7 @@ import {
 import { RunningPlanSchedule } from "@/components/RunningPlanSchedule";
 import { RunningPlanIntentGuide } from "@/components/RunningPlanIntentGuide";
 import { TrackedLink } from "@/components/TrackedLink";
-import { localePrefix } from "@/lib/locale-url";
+import { isEnglishOnlyIndexedPath, localePrefix } from "@/lib/locale-url";
 import { formatNewUserGiftCredits, newUserGiftValues } from "@/lib/offer-content";
 import {
   breadcrumbSchema,
@@ -44,7 +44,9 @@ function getSiteUrl() {
 function withLocalePath(prefix: string, href: string) {
   if (href.startsWith("http")) return href;
   if (href === "/") return `${prefix}/`;
-  return `${prefix}${href.startsWith("/") ? href : `/${href}`}`;
+  const normalized = href.startsWith("/") ? href : `/${href}`;
+  if (isEnglishOnlyIndexedPath(normalized)) return normalized;
+  return `${prefix}${normalized}`;
 }
 
 const WORKFLOW_ICONS = [Goal, Footprints, BarChart3, ShieldCheck] as const;
