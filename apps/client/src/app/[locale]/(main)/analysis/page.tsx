@@ -4,6 +4,7 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import type { ComponentType } from "react";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { Link } from "@/i18n/navigation";
@@ -128,7 +129,18 @@ function ToolCard({
 
 export default function AnalysisPage() {
   const t = useTranslations("AnalysisHubPage");
-  const [query, setQuery] = useState("");
+  const searchParams = useSearchParams();
+  const [query, setQuery] = useState(
+    () => searchParams?.get("q") ?? searchParams?.get("metric") ?? "",
+  );
+  const forwardedParams = useMemo(() => {
+    const next = new URLSearchParams();
+    for (const key of ["from", "to", "sport", "metric", "date", "tab"]) {
+      const value = searchParams?.get(key);
+      if (value) next.set(key, value);
+    }
+    return next.size > 0 ? `?${next.toString()}` : "";
+  }, [searchParams]);
   useSetPageTitle(t("title"));
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -187,7 +199,7 @@ export default function AnalysisPage() {
                   key={tool.key}
                   title={t(`tools.${tool.key}.title`)}
                   description={t(`tools.${tool.key}.description`)}
-                  href={tool.href}
+                  href={tool.href ? `${tool.href}${forwardedParams}` : null}
                   icon={tool.icon}
                   status={"status" in tool ? tool.status : undefined}
                   soonLabel={t("soon")}

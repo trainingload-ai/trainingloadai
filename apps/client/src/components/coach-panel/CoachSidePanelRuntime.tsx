@@ -24,6 +24,7 @@ import type {
   CoachActivityView,
   CoachEntityView,
 } from "@shared/ai-coach-schema";
+import type { CoachMetricCardDeepLink } from "@shared/coach-metric-card";
 import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { usePcViewport } from "@/hooks/use-mobile";
@@ -98,6 +99,58 @@ export function resolveSidePanelChartHref(view: {
   return "/analysis";
 }
 
+export function resolveSidePanelMetricCardHref(
+  deepLink: CoachMetricCardDeepLink,
+): { href: string; focusDate?: string } {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(deepLink.params ?? {})) {
+    if (typeof value === "string" && value.trim()) {
+      params.set(key, value.trim());
+    }
+  }
+  const suffix = params.size > 0 ? `?${params.toString()}` : "";
+
+  switch (deepLink.target) {
+    case "pmc":
+      return { href: `/metrics/pmc${suffix}` };
+    case "pace":
+      return { href: `/metrics/pace${suffix}` };
+    case "power":
+      return { href: `/metrics/power${suffix}` };
+    case "hr":
+      return { href: `/metrics/hr${suffix}` };
+    case "best_distance":
+      return { href: `/metrics/pace/best-distance${suffix}` };
+    case "activities_stats":
+      return { href: `/activities/stats${suffix}` };
+    case "health":
+      return { href: `/health${suffix}` };
+    case "fitness_metric":
+      return { href: `/dashboard/fitness-metric${suffix}` };
+    case "analysis":
+      return { href: `/analysis${suffix}` };
+    case "competitions":
+      return { href: `/competitions${suffix}` };
+    case "activity": {
+      const hashId = deepLink.params?.hashId;
+      if (hashId) {
+        const rest = new URLSearchParams(params);
+        rest.delete("hashId");
+        const actSuffix = rest.size > 0 ? `?${rest.toString()}` : "";
+        return { href: `/activities/${encodeURIComponent(hashId)}${actSuffix}` };
+      }
+      return { href: `/activities${suffix}` };
+    }
+    case "calendar": {
+      const date = deepLink.params?.date;
+      return {
+        href: buildCalendarDateHref(date),
+        focusDate: isCalendarDate(date) ? date : undefined,
+      };
+    }
+  }
+}
+
 export function resolveSidePanelLocalHref(
   target?: CoachLocalPreviewTarget,
 ): { href: string; focusDate?: string } {
@@ -105,6 +158,8 @@ export function resolveSidePanelLocalHref(
     return { href: "/analysis" };
   }
   switch (target.kind) {
+    case "metric_card":
+      return resolveSidePanelMetricCardHref(target.deepLink);
     case "chart":
       return {
         href: resolveSidePanelChartHref({

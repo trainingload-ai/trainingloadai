@@ -13,10 +13,7 @@ import {
 import {
   formatHealthHrvLabel,
   formatHealthProviderLabel,
-  getComparableHealthIntraday,
 } from "@shared/health-overview";
-import { useHealthIntraday } from "@/api/health-data";
-import { LoadErrorState } from "@/components/ui/load-error-state";
 import { Button } from "@/components/ui/button";
 import { HealthMetricMiniChart } from "@/components/health/HealthMetricMiniChart";
 import { CoachCard } from "./cards/CoachCard";
@@ -51,35 +48,8 @@ function HealthChart({
         ? result.date
         : null,
   );
-  const intradayKey =
-    chart.key === "sleep" ||
-    chart.key === "hrv" ||
-    chart.key === "restingHeartRate"
-      ? chart.key
-      : null;
-  const detailAvailable = Boolean(
-    intradayKey &&
-    result.scope.metric !== "sleepHeartRate" &&
-    (chart.key !== "sleep" || chart.sleepValueKind !== "timeInBed"),
-  );
-  const intraday = useHealthIntraday(
-    intradayKey ?? "sleep",
-    Boolean(day && detailAvailable),
-    day ?? chart.latestDate,
-    chart.hrvType,
-  );
-  const detailFailed = Boolean(day && detailAvailable && intraday.isError);
-  const comparison = day
-    ? getComparableHealthIntraday(chart, intraday.data, day)
-    : undefined;
-  const samples =
-    comparison?.current.filter(
-      (point) => point.provider === chart.provider && !point.summaryOnly,
-    ) ?? [];
-  const timeline =
-    comparison && samples.length > 0
-      ? { ...comparison, current: samples, previous: [] }
-      : undefined;
+  // Zero-live-fetch snapshot discipline: render persisted daily summary points
+  // without issuing live intraday requests when scrolling historical messages.
   return (
     <div className="space-y-2">
       {day && result.scope.from !== result.scope.to ? (
@@ -87,41 +57,28 @@ function HealthChart({
           {t("allDays")} · {result.scope.from} – {result.scope.to}
         </Button>
       ) : null}
-      {detailFailed ? (
-        <LoadErrorState
-          compact
-          retrying={intraday.isFetching}
-          onRetry={() => void intraday.refetch({ cancelRefetch: false })}
+      <div className="@container/sleep h-52 min-w-0">
+        <HealthMetricMiniChart
+          card={chart}
+          locale={locale}
+          rangeDays={day ? "latest" : "7"}
+          currentPoints={
+            day
+              ? chart.points.filter((point) => point.date === day)
+              : chart.points
+          }
+          previousPoints={
+            day
+              ? chart.points.filter(
+                  (point) => point.date === previousDate(day),
+                )
+              : (result.comparison?.points ?? [])
+          }
+          baseline={result.baseline}
+          sleepByDay
         />
-      ) : (
-        <div className="@container/sleep h-52 min-w-0">
-          <HealthMetricMiniChart
-            card={chart}
-            locale={locale}
-            rangeDays={day ? "latest" : "7"}
-            currentPoints={
-              day
-                ? chart.points.filter((point) => point.date === day)
-                : chart.points
-            }
-            previousPoints={
-              day
-                ? chart.points.filter(
-                    (point) => point.date === previousDate(day),
-                  )
-                : (result.comparison?.points ?? [])
-            }
-            baseline={result.baseline}
-            intraday={timeline}
-            sleepByDay
-          />
-        </div>
-      )}
-      {day && detailAvailable && intraday.isFetching && !detailFailed ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {t("loadingDetails")}
-        </p>
-      ) : day && detailAvailable && !detailFailed && !timeline ? (
+      </div>
+      {day ? (
         <p role="status" className="text-xs text-muted-foreground">
           {t("dailySummaryOnly")}
         </p>
@@ -192,7 +149,7 @@ function HealthChart({
                 "grid w-full grid-cols-[minmax(0,1fr)_auto_5.5rem] items-center gap-3 rounded-control px-2 py-3 text-start";
               return (
                 <li key={point.date}>
-                  {point.value != null && detailAvailable ? (
+                  {point.value != null ? (
                     <button
                       type="button"
                       aria-pressed={day === point.date}

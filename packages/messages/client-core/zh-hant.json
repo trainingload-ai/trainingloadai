@@ -1182,6 +1182,43 @@
       "pauseMotion": "暫停動畫",
       "resumeMotion": "播放動畫",
       "latest": "回到最新排課"
+    },
+    "metricCard": {
+      "expandDetails": "展開詳情",
+      "openFullAnalysis": "完整分析",
+      "showSnapshotData": "檢視快照資料明細",
+      "granularity": {
+        "DAY": "按日",
+        "WEEK": "按週彙整",
+        "MONTH": "按月彙整",
+        "QUARTER": "按季彙整",
+        "YEAR": "按年彙整"
+      },
+      "pmc": {
+        "ctl": "體能 CTL",
+        "atl": "疲勞 ATL",
+        "tsb": "狀態 TSB",
+        "load": "負荷",
+        "tsbPanelTitle": "狀態 TSB",
+        "optimalBand": "-30 ~ -10 最佳訓練"
+      },
+      "zones": {
+        "zone": "區間",
+        "distribution": "占比分布",
+        "time": "時長",
+        "range": "範圍"
+      },
+      "curve": {
+        "profile": "維度",
+        "level": "水準",
+        "value": "數值"
+      },
+      "comparison": {
+        "effective": "生效中"
+      },
+      "table": {
+        "period": "週期"
+      }
     }
   },
   "login": {

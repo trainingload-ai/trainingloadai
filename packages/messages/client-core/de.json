@@ -1182,6 +1182,43 @@
       "pauseMotion": "Animationen pausieren",
       "resumeMotion": "Animationen abspielen",
       "latest": "Zur neuesten Woche"
+    },
+    "metricCard": {
+      "expandDetails": "Erweitern",
+      "openFullAnalysis": "Vollanalyse",
+      "showSnapshotData": "Snapshot-Daten anzeigen",
+      "granularity": {
+        "DAY": "Täglich",
+        "WEEK": "Wöchentlich",
+        "MONTH": "Monatlich",
+        "QUARTER": "Quartalsweise",
+        "YEAR": "Jährlich"
+      },
+      "pmc": {
+        "ctl": "Fitness CTL",
+        "atl": "Ermüdung ATL",
+        "tsb": "Form TSB",
+        "load": "Belastung",
+        "tsbPanelTitle": "Form TSB",
+        "optimalBand": "-30 bis -10 optimal"
+      },
+      "zones": {
+        "zone": "Zone",
+        "distribution": "Verteilung",
+        "time": "Zeit",
+        "range": "Bereich"
+      },
+      "curve": {
+        "profile": "Profil",
+        "level": "Niveau",
+        "value": "Wert"
+      },
+      "comparison": {
+        "effective": "Aktiv"
+      },
+      "table": {
+        "period": "Zeitraum"
+      }
     }
   },
   "login": {

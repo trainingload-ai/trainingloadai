@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { SectionHeader, sectionStackClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useHealthOverview, useHealthObservations } from "@/api/health-data";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
@@ -21,9 +22,27 @@ const metrics = [
 ] as const;
 export function HealthRecordsPage() {
   const t = useTranslations("HealthRecords"),
-    locale = useLocale();
+    locale = useLocale(),
+    searchParams = useSearchParams();
   useSetPageTitle(t("title"));
-  const [days, setDays] = useState(7),
+  const initialDays = useMemo(() => {
+    const fromParam = searchParams?.get("from") ?? null;
+    const toParam = searchParams?.get("to") ?? null;
+    const dateParam = searchParams?.get("date") ?? null;
+    if (fromParam && toParam) {
+      const span =
+        Math.round((Date.parse(toParam) - Date.parse(fromParam)) / 86_400_000) +
+        1;
+      if (Number.isFinite(span)) {
+        if (span <= 1) return 1;
+        if (span <= 7) return 7;
+        return 30;
+      }
+    }
+    if (dateParam && !fromParam) return 1;
+    return 7;
+  }, [searchParams]);
+  const [days, setDays] = useState(initialDays),
     [expanded, setExpanded] = useState(false),
     daily = useHealthOverview(30),
     demo = usePublicDemo();

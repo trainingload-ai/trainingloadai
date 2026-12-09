@@ -1182,6 +1182,43 @@
       "pauseMotion": "Pausar animações",
       "resumeMotion": "Reproduzir animações",
       "latest": "Voltar à semana mais recente"
+    },
+    "metricCard": {
+      "expandDetails": "Expandir",
+      "openFullAnalysis": "Análise completa",
+      "showSnapshotData": "Mostrar dados do snapshot",
+      "granularity": {
+        "DAY": "Diário",
+        "WEEK": "Semanal",
+        "MONTH": "Mensal",
+        "QUARTER": "Trimestral",
+        "YEAR": "Anual"
+      },
+      "pmc": {
+        "ctl": "Condicionamento CTL",
+        "atl": "Fadiga ATL",
+        "tsb": "Forma TSB",
+        "load": "Carga",
+        "tsbPanelTitle": "Forma TSB",
+        "optimalBand": "-30 a -10 ideal"
+      },
+      "zones": {
+        "zone": "Zona",
+        "distribution": "Distribuição",
+        "time": "Tempo",
+        "range": "Faixa"
+      },
+      "curve": {
+        "profile": "Perfil",
+        "level": "Nível",
+        "value": "Valor"
+      },
+      "comparison": {
+        "effective": "Ativo"
+      },
+      "table": {
+        "period": "Período"
+      }
     }
   },
   "login": {

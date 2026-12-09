@@ -4,16 +4,9 @@ import { useId, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useLocale } from "next-intl";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  ComposedChart,
-  Line,
-  ReferenceArea,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -31,17 +24,14 @@ import { usePaceDistanceCurve } from "@/api/use-pace";
 import { useHeartRateDurationCurve } from "@/api/use-heart-rate";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useChartPalette } from "@/hooks/useChartPalette";
-import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
+import { MinimalTooltipCard } from "@/components/metric-cards/MetricCardShell";
+import { PurePmcDualPanelChart } from "@/components/metric-cards/PurePmcDualPanelChart";
+import { PureCurveProfileChart } from "@/components/metric-cards/PureCurveProfileChart";
 import {
   formatMetricValue,
   getMetricDisplayName,
 } from "@/lib/metric-display";
-import {
-  computePmcLoadBarAxisMax,
-  computeTsbPanelDomain,
-  resolveTsbBarColor,
-  type PmcDualPanelPoint,
-} from "./pmc-dual-panel-model";
+import type { PmcDualPanelPoint } from "./pmc-dual-panel-model";
 import {
   ChartSkeleton,
   SmoothChartFrame,
@@ -137,50 +127,6 @@ interface SummaryItem {
   label: string;
   value: string;
   dotColor?: string;
-}
-
-interface TooltipRow {
-  label: string;
-  value: string;
-  color?: string;
-}
-
-function MinimalTooltipCard({
-  header,
-  rows,
-}: {
-  header: string;
-  rows: TooltipRow[];
-}) {
-  if (rows.length === 0) return null;
-  return (
-    <div className="min-w-[132px] rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
-      <div className="mb-2 text-caption font-medium text-muted-foreground">
-        {header}
-      </div>
-      <div className="space-y-1">
-        {rows.map((row) => (
-          <div
-            key={row.label}
-            className="flex items-center justify-between gap-4"
-          >
-            <span className="flex items-center gap-2 text-muted-foreground">
-              {row.color ? (
-                <span
-                  className="inline-block h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: row.color }}
-                />
-              ) : null}
-              <span>{row.label}</span>
-            </span>
-            <span className="font-semibold tabular-nums text-foreground">
-              {row.value}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function AnalyticsCardShell({
@@ -279,13 +225,7 @@ function AnalyticsCardShell({
 
 function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
   const [range, setRange] = useState<AnalyticsRange>("30d");
-  const [hoveredPanel, setHoveredPanel] = useState<"top" | "bottom" | null>(
-    null,
-  );
   const { colors } = useChartPalette();
-  const uid = useId().replace(/:/g, "");
-  const syncId = `home-pmc-dual-${uid}`;
-  const ctlGradientId = `tlPmcCtlArea-${uid}`;
 
   const { startDate, endDate } = useMemo(() => {
     const end = dayjs().endOf("day");
@@ -312,15 +252,6 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
     }));
   }, [data]);
   const chartData = useRetainedData(rawChartData, rawChartData.length === 0);
-
-  const tsbDomain = useMemo(
-    () => computeTsbPanelDomain(chartData.map((row) => row.tsb)),
-    [chartData],
-  );
-  const loadAxisMax = useMemo(
-    () => computePmcLoadBarAxisMax(chartData.map((row) => row.tss)),
-    [chartData],
-  );
 
   const latest = chartData[chartData.length - 1];
   const localeKey = zh ? "zh" : "en";
@@ -349,44 +280,18 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
       ]
     : undefined;
 
-  const renderUnifiedTooltip = ({
-    active,
-    payload,
-  }: {
-    active?: boolean;
-    payload?: ReadonlyArray<{ payload?: PmcDualPanelPoint }>;
-  }) => {
-    if (!active || !payload?.length) return null;
-    const point = payload[0]?.payload;
-    if (!point) return null;
-    return (
-      <MinimalTooltipCard
-        header={point.fullDate}
-        rows={[
-          {
-            label: getMetricDisplayName("ctl", localeKey),
-            value: formatMetricValue("ctl", point.ctl),
-            color: colors.fitness,
-          },
-          {
-            label: getMetricDisplayName("atl", localeKey),
-            value: formatMetricValue("atl", point.atl),
-            color: colors.fatigue,
-          },
-          {
-            label: getMetricDisplayName("tsb", localeKey),
-            value: formatMetricValue("tsb", point.tsb),
-            color: colors.form,
-          },
-          {
-            label: zh ? "当日负荷" : "Daily load",
-            value: `${formatMetricValue("tss", point.tss)} TSS`,
-            color: colors.actual,
-          },
-        ]}
-      />
-    );
-  };
+  const purePoints = useMemo(
+    () =>
+      chartData.map((row) => ({
+        key: row.fullDate,
+        label: row.date,
+        ctl: row.ctl,
+        atl: row.atl,
+        tsb: row.tsb,
+        load: row.tss,
+      })),
+    [chartData],
+  );
 
   return (
     <AnalyticsCardShell
@@ -400,212 +305,19 @@ function PmcCombinedWidget({ title, zh }: { title: string; zh: boolean }) {
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="h-[360px]"
     >
-      <div
-        className="flex h-full flex-col gap-1"
-        onMouseLeave={() => setHoveredPanel(null)}
-      >
-        {/* Top panel: daily TSS bars + CTL/ATL curves */}
-        <div
-          className="min-h-0 flex-[3]"
-          onMouseEnter={() => setHoveredPanel("top")}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart
-              data={chartData}
-              syncId={syncId}
-              margin={{ top: 6, right: 4, bottom: 0, left: 4 }}
-            >
-              <defs>
-                <linearGradient id={ctlGradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor={colors.fitness}
-                    stopOpacity={0.18}
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor={colors.fitness}
-                    stopOpacity={0.0}
-                  />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                vertical={false}
-                stroke="currentColor"
-                strokeOpacity={0.05}
-              />
-              <XAxis dataKey="date" hide />
-              <YAxis
-                yAxisId="fitness"
-                mirror
-                width={1}
-                tick={INNER_Y_TICK_STYLE}
-                tickLine={false}
-                axisLine={false}
-                tickMargin={4}
-                tickCount={4}
-              />
-              <YAxis
-                yAxisId="load"
-                orientation="right"
-                hide
-                domain={[0, loadAxisMax]}
-              />
-              <Tooltip
-                cursor={CURSOR_STYLE}
-                wrapperStyle={
-                  hoveredPanel === "bottom"
-                    ? { visibility: "hidden", pointerEvents: "none" }
-                    : undefined
-                }
-                content={(props) =>
-                  hoveredPanel === "bottom"
-                    ? null
-                    : renderUnifiedTooltip(props)
-                }
-              />
-              <Bar
-                yAxisId="load"
-                dataKey="tss"
-                fill={colors.actual}
-                fillOpacity={0.18}
-                radius={[2, 2, 0, 0]}
-                maxBarSize={10}
-              />
-              <Area
-                yAxisId="fitness"
-                type="monotone"
-                dataKey="ctl"
-                stroke={colors.fitness}
-                strokeWidth={2}
-                fill={`url(#${ctlGradientId})`}
-                dot={false}
-                activeDot={{
-                  r: 3.5,
-                  fill: colors.fitness,
-                  strokeWidth: 2,
-                  stroke: "var(--card)",
-                }}
-              />
-              <Line
-                yAxisId="fitness"
-                type="monotone"
-                dataKey="atl"
-                stroke={colors.fatigue}
-                strokeWidth={1.75}
-                dot={false}
-                activeDot={{
-                  r: 3.5,
-                  fill: colors.fatigue,
-                  strokeWidth: 2,
-                  stroke: "var(--card)",
-                }}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Bottom panel: independent TSB axis with zero line and optimal zone band */}
-        <div
-          className="flex min-h-0 flex-[2] flex-col"
-          onMouseEnter={() => setHoveredPanel("bottom")}
-        >
-          <div className="flex items-center justify-between px-1 text-caption leading-none text-muted-foreground">
-            <span>{zh ? "状态 TSB" : "Form TSB"}</span>
-            <span>{zh ? "-30 ~ -10 最佳训练" : "-30 to -10 optimal"}</span>
-          </div>
-          <div className="min-h-0 flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart
-                data={chartData}
-                syncId={syncId}
-                margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
-              >
-                <CartesianGrid
-                  vertical={false}
-                  stroke="currentColor"
-                  strokeOpacity={0.05}
-                />
-                <XAxis
-                  dataKey="date"
-                  tick={AXIS_TICK_STYLE}
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={6}
-                  minTickGap={28}
-                />
-                <YAxis
-                  mirror
-                  width={1}
-                  domain={tsbDomain}
-                  ticks={[-30, -10, 0, 10]}
-                  tick={INNER_Y_TICK_STYLE}
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={4}
-                />
-                <ReferenceArea
-                  y1={-30}
-                  y2={-10}
-                  fill={colors.recovery}
-                  fillOpacity={0.12}
-                  ifOverflow="extendDomain"
-                />
-                {tsbDomain[0] < -30 ? (
-                  <ReferenceArea
-                    y1={tsbDomain[0]}
-                    y2={-30}
-                    fill={colors.danger}
-                    fillOpacity={0.08}
-                    ifOverflow="extendDomain"
-                  />
-                ) : null}
-                <ReferenceLine
-                  y={0}
-                  stroke="currentColor"
-                  strokeOpacity={0.3}
-                  strokeDasharray="3 3"
-                />
-                <Tooltip
-                  cursor={CURSOR_STYLE}
-                  wrapperStyle={
-                    hoveredPanel !== "bottom"
-                      ? { visibility: "hidden", pointerEvents: "none" }
-                      : undefined
-                  }
-                  content={(props) =>
-                    hoveredPanel === "bottom"
-                      ? renderUnifiedTooltip(props)
-                      : null
-                  }
-                />
-                <Bar dataKey="tsb" maxBarSize={8} radius={[2, 2, 2, 2]}>
-                  {chartData.map((entry) => (
-                    <Cell
-                      key={entry.fullDate}
-                      fill={resolveTsbBarColor(entry.tsb, colors)}
-                      fillOpacity={0.45}
-                    />
-                  ))}
-                </Bar>
-                <Line
-                  type="monotone"
-                  dataKey="tsb"
-                  stroke={colors.form}
-                  strokeWidth={1.5}
-                  dot={false}
-                  activeDot={{
-                    r: 3,
-                    fill: colors.form,
-                    strokeWidth: 2,
-                    stroke: "var(--card)",
-                  }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
+      <PurePmcDualPanelChart
+        points={purePoints}
+        density="page"
+        heightPx={276}
+        labels={{
+          ctl: getMetricDisplayName("ctl", localeKey),
+          atl: getMetricDisplayName("atl", localeKey),
+          tsb: getMetricDisplayName("tsb", localeKey),
+          load: zh ? "当日负荷" : "Daily load",
+          tsbPanelTitle: zh ? "状态 TSB" : "Form TSB",
+          optimalBandLabel: zh ? "-30 ~ -10 最佳训练" : "-30 to -10 optimal",
+        }}
+      />
     </AnalyticsCardShell>
   );
 }
@@ -630,12 +342,8 @@ function PowerCurveWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
-  const uid = useId().replace(/:/g, "");
-  const fillGradId = `tlPowerCurveFill-${uid}`;
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
-  const { getMetricColor } = useChartPalette();
-  const strokeColor = getMetricColor("power");
 
   const row = data?.[0] as Record<string, unknown> | undefined;
   const rawChartData = useMemo(() => {
@@ -669,73 +377,28 @@ function PowerCurveWidget({
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={CHART_MARGIN}>
-          <defs>
-            <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={strokeColor} stopOpacity={0.2} />
-              <stop offset="100%" stopColor={strokeColor} stopOpacity={0.0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            vertical={false}
-            stroke="currentColor"
-            strokeOpacity={0.05}
-          />
-          <XAxis
-            dataKey="label"
-            tick={AXIS_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-          />
-          <YAxis
-            mirror
-            width={1}
-            tick={INNER_Y_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={4}
-            tickCount={4}
-          />
-          <Tooltip
-            cursor={CURSOR_STYLE}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const pt = payload[0]?.payload as
-                | { label: string; watts: number }
-                | undefined;
-              if (!pt) return null;
-              return (
-                <MinimalTooltipCard
-                  header={pt.label}
-                  rows={[
-                    {
-                      label: zh ? "峰值功率" : "Peak Power",
-                      value: `${pt.watts} W`,
-                      color: strokeColor,
-                    },
-                  ]}
-                />
-              );
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="watts"
-            stroke={strokeColor}
-            strokeWidth={2}
-            fill={`url(#${fillGradId})`}
-            dot={false}
-            activeDot={{
-              r: 3.5,
-              fill: strokeColor,
-              strokeWidth: 2,
-              stroke: "var(--card)",
-            }}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      <PureCurveProfileChart
+        density="page"
+        heightPx={204}
+        body={{
+          curveVariant: "area",
+          valueUnit: "W",
+          valueFormat: "number",
+          segments: chartData.map((d) => ({
+            key: d.label,
+            label: d.label,
+            value: d.watts,
+            displayValue: `${d.watts} W`,
+            colorToken: "power",
+          })),
+        }}
+        labels={{
+          profile: zh ? "维度" : "Profile",
+          level: zh ? "能力" : "Level",
+          value: zh ? "功率" : "Power",
+          primary: zh ? "峰值功率" : "Peak Power",
+        }}
+      />
     </AnalyticsCardShell>
   );
 }
@@ -979,60 +642,46 @@ function PowerProfileWidget({
           </div>
         }
       >
-        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="grid shrink-0 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_60px] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
-            <div>{zh ? "维度" : "Profile"}</div>
-            <div>{hasWeight ? (zh ? "推重比" : "W/kg") : (zh ? "能力分布" : "Level")}</div>
-            <div className="text-right">{zh ? "功率" : "Power"}</div>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col">
-            {profileBars.map((item) => {
-              const safePercent = Math.min(100, Math.max(0, item.pct));
-              const barText =
+        <PureCurveProfileChart
+          density="page"
+          body={{
+            curveVariant: "profile_bars",
+            valueUnit: "W",
+            valueFormat: "number",
+            segments: profileBars.map((item) => ({
+              key: item.key,
+              label: item.duration,
+              subtitle: item.subtitle,
+              value: item.watts,
+              displayValue: `${item.watts}W`,
+              percentOfMax: item.pct,
+              accessoryText:
                 item.wkg != null
                   ? `${item.wkg.toFixed(2)} W/kg`
-                  : `${Math.round(safePercent)}%`;
-              return (
-                <div
-                  key={item.key}
-                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_60px] items-center bg-card px-2 py-1 text-caption"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-medium leading-tight text-foreground">
-                        {item.duration}
-                      </div>
-                      <div className="truncate text-caption leading-tight text-muted-foreground">
-                        {item.subtitle}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="relative z-[1] pr-2">
-                    <ZoneProgressBar
-                      percent={safePercent}
-                      color={item.color}
-                      ariaLabel={`${item.duration} ${barText}`}
-                      valueLabel={barText}
-                    />
-                  </div>
-                  <div className="relative z-[1] text-right text-caption font-medium tabular-nums text-foreground">
-                    {`${item.watts}W`}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                  : `${Math.round(item.pct)}%`,
+              colorToken:
+                item.key === "5s"
+                  ? "danger"
+                  : item.key === "1m"
+                    ? "warning"
+                    : item.key === "5m"
+                      ? "optimal"
+                      : "fitness",
+            })),
+          }}
+          labels={{
+            profile: zh ? "维度" : "Profile",
+            level: hasWeight
+              ? zh
+                ? "推重比"
+                : "W/kg"
+              : zh
+                ? "能力分布"
+                : "Level",
+            value: zh ? "功率" : "Power",
+            primary: zh ? "功率" : "Power",
+          }}
+        />
       </SmoothChartFrame>
     </div>
   );
@@ -1048,13 +697,9 @@ function PaceCurveWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
-  const uid = useId().replace(/:/g, "");
-  const fillGradId = `tlPaceCurveFill-${uid}`;
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const resolvedSport: SportType = sportType === "all" ? "RUN" : sportType;
   const { data, isLoading } = usePaceDistanceCurve(timeRanges, resolvedSport);
-  const { getMetricColor } = useChartPalette();
-  const strokeColor = getMetricColor("speed");
 
   const row = data?.[0] as Record<string, unknown> | undefined;
   const keys =
@@ -1112,76 +757,29 @@ function PaceCurveWidget({
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={CHART_MARGIN}>
-          <defs>
-            <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={strokeColor} stopOpacity={0.2} />
-              <stop offset="100%" stopColor={strokeColor} stopOpacity={0.0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            vertical={false}
-            stroke="currentColor"
-            strokeOpacity={0.05}
-          />
-          <XAxis
-            dataKey="label"
-            tick={AXIS_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-          />
-          <YAxis
-            mirror
-            width={1}
-            reversed
-            domain={["dataMin - 15", "dataMax + 15"]}
-            tickFormatter={(v) => formatPaceSec(Number(v))}
-            tick={INNER_Y_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={4}
-            tickCount={4}
-          />
-          <Tooltip
-            cursor={CURSOR_STYLE}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const pt = payload[0]?.payload as
-                | { label: string; paceSec: number }
-                | undefined;
-              if (!pt) return null;
-              return (
-                <MinimalTooltipCard
-                  header={pt.label}
-                  rows={[
-                    {
-                      label: zh ? "最佳配速" : "Best Pace",
-                      value: `${formatPaceSec(pt.paceSec)} ${unit}`,
-                      color: strokeColor,
-                    },
-                  ]}
-                />
-              );
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="paceSec"
-            stroke={strokeColor}
-            strokeWidth={2}
-            fill={`url(#${fillGradId})`}
-            dot={false}
-            activeDot={{
-              r: 3.5,
-              fill: strokeColor,
-              strokeWidth: 2,
-              stroke: "var(--card)",
-            }}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      <PureCurveProfileChart
+        density="page"
+        heightPx={204}
+        body={{
+          curveVariant: "area",
+          yAxisReversed: true,
+          valueUnit: unit,
+          valueFormat: "pace_sec",
+          segments: chartData.map((d) => ({
+            key: d.label,
+            label: d.label,
+            value: d.paceSec,
+            displayValue: `${formatPaceSec(d.paceSec)} ${unit}`,
+            colorToken: "speed",
+          })),
+        }}
+        labels={{
+          profile: zh ? "距离" : "Distance",
+          level: zh ? "配速" : "Pace",
+          value: unit,
+          primary: zh ? "最佳配速" : "Best Pace",
+        }}
+      />
     </AnalyticsCardShell>
   );
 }
@@ -1205,12 +803,8 @@ function HeartRateCurveWidget({
   zh: boolean;
 }) {
   const [range, setRange] = useState<AnalyticsRange>("90d");
-  const uid = useId().replace(/:/g, "");
-  const fillGradId = `tlHrCurveFill-${uid}`;
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const { data, isLoading } = useHeartRateDurationCurve(timeRanges, sportType);
-  const { getMetricColor } = useChartPalette();
-  const strokeColor = getMetricColor("heartRate");
 
   const row = data?.[0] as Record<string, unknown> | undefined;
   const rawChartData = useMemo(() => {
@@ -1244,74 +838,28 @@ function HeartRateCurveWidget({
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={CHART_MARGIN}>
-          <defs>
-            <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={strokeColor} stopOpacity={0.2} />
-              <stop offset="100%" stopColor={strokeColor} stopOpacity={0.0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            vertical={false}
-            stroke="currentColor"
-            strokeOpacity={0.05}
-          />
-          <XAxis
-            dataKey="label"
-            tick={AXIS_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-          />
-          <YAxis
-            mirror
-            width={1}
-            domain={["dataMin - 10", "dataMax + 5"]}
-            tick={INNER_Y_TICK_STYLE}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={4}
-            tickCount={4}
-          />
-          <Tooltip
-            cursor={CURSOR_STYLE}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const pt = payload[0]?.payload as
-                | { label: string; bpm: number }
-                | undefined;
-              if (!pt) return null;
-              return (
-                <MinimalTooltipCard
-                  header={pt.label}
-                  rows={[
-                    {
-                      label: zh ? "峰值心率" : "Peak HR",
-                      value: `${pt.bpm} bpm`,
-                      color: strokeColor,
-                    },
-                  ]}
-                />
-              );
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="bpm"
-            stroke={strokeColor}
-            strokeWidth={2}
-            fill={`url(#${fillGradId})`}
-            dot={false}
-            activeDot={{
-              r: 3.5,
-              fill: strokeColor,
-              strokeWidth: 2,
-              stroke: "var(--card)",
-            }}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      <PureCurveProfileChart
+        density="page"
+        heightPx={204}
+        body={{
+          curveVariant: "area",
+          valueUnit: "bpm",
+          valueFormat: "number",
+          segments: chartData.map((d) => ({
+            key: d.label,
+            label: d.label,
+            value: d.bpm,
+            displayValue: `${d.bpm} bpm`,
+            colorToken: "heartRate",
+          })),
+        }}
+        labels={{
+          profile: zh ? "时长" : "Duration",
+          level: zh ? "心率" : "HR",
+          value: "bpm",
+          primary: zh ? "峰值心率" : "Peak HR",
+        }}
+      />
     </AnalyticsCardShell>
   );
 }

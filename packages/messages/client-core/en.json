@@ -1298,6 +1298,43 @@
       "pauseMotion": "Pause animations",
       "resumeMotion": "Play animations",
       "latest": "Back to latest week"
+    },
+    "metricCard": {
+      "expandDetails": "Expand",
+      "openFullAnalysis": "Full analysis",
+      "showSnapshotData": "Show snapshot data",
+      "granularity": {
+        "DAY": "Daily",
+        "WEEK": "Weekly",
+        "MONTH": "Monthly",
+        "QUARTER": "Quarterly",
+        "YEAR": "Yearly"
+      },
+      "pmc": {
+        "ctl": "Fitness CTL",
+        "atl": "Fatigue ATL",
+        "tsb": "Form TSB",
+        "load": "Load",
+        "tsbPanelTitle": "Form TSB",
+        "optimalBand": "-30 to -10 optimal"
+      },
+      "zones": {
+        "zone": "Zone",
+        "distribution": "Distribution",
+        "time": "Time",
+        "range": "Range"
+      },
+      "curve": {
+        "profile": "Profile",
+        "level": "Level",
+        "value": "Value"
+      },
+      "comparison": {
+        "effective": "Effective"
+      },
+      "table": {
+        "period": "Period"
+      }
     }
   },
   "AuthError": {

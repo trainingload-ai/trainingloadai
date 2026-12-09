@@ -35,7 +35,6 @@ import {
 } from "@/components/ui/chart";
 import { getMetricColor, getMetricColorRule } from "@/lib/chart-data-utils";
 import { CoachCard } from "./cards/CoachCard";
-import { CoachChartActivityFeed } from "./coach-chart-activity-feed";
 import { isTrainingVisualizationV2 } from "@shared/training-exploration";
 import { TrainingExplorationCard } from "./training-exploration-card";
 import { CoachPreviewCard, CoachPreviewMetrics } from "./cards/coach-preview-card";
@@ -626,14 +625,12 @@ export function TrainingVisualizationContent({
           })}
         </p>
       ) : null}
-      {value.provenance.source === "ACTIVITIES" || value.provenance.source === "PMC" ? (
-        <CoachChartActivityFeed scope={value.provenance} />
-      ) : <details className="pt-1 text-xs text-muted-foreground">
+      <details className="pt-1 text-xs text-muted-foreground">
         <summary className="cursor-pointer select-none py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {t("showData")}
         </summary>
         <TrainingVisualizationTable value={value} series={series} />
-      </details>}
+      </details>
     </motion.div>
   );
 }

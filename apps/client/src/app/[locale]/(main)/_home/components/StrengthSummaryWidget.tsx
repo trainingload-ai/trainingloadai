@@ -1,23 +1,15 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useLocale } from "next-intl";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { useStrengthSummary } from "@/api/charts";
 import {
   ChartSkeleton,
   SmoothChartFrame,
   useRetainedData,
 } from "@/components/charts/ChartSkeleton";
+import { PureTimeSeriesChart } from "@/components/metric-cards/PureTimeSeriesChart";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import { cn } from "@/lib/utils";
 
@@ -31,33 +23,12 @@ interface StrengthChartColors {
   sessions: string;
 }
 
-const AXIS_TICK_STYLE = {
-  fontSize: 10,
-  fill: "currentColor",
-  opacity: 0.45,
-};
-
-const INNER_Y_TICK_STYLE = {
-  ...AXIS_TICK_STYLE,
-  dy: -6,
-  textAnchor: "start" as const,
-};
-
 function formatCompactDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return "0m";
   const mins = Math.round(seconds / 60);
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
-
-function formatCompactKg(val: number): string {
-  if (!Number.isFinite(val) || val <= 0) return "0";
-  if (val >= 1000) {
-    const k = val / 1000;
-    return Number.isInteger(k) ? `${k}k` : `${k.toFixed(1)}k`;
-  }
-  return String(Math.round(val));
 }
 
 function computeDeltaBadge(
@@ -94,117 +65,11 @@ interface StrengthChartPoint {
   durationSeconds: number;
 }
 
-function StrengthTooltip({
-  active,
-  payload,
-  resolvedKey,
-  zh,
-  chartColors,
-}: {
-  active?: boolean;
-  payload?: Array<{ payload?: StrengthChartPoint }>;
-  resolvedKey: "sessions" | "totalSets" | "totalVolumeKg";
-  zh: boolean;
-  chartColors: StrengthChartColors;
-}) {
-  const pt = payload?.[0]?.payload;
-  if (!active || !pt) return null;
-
-  const rows: Array<{ label: string; value: string; color?: string }> = [];
-  if (resolvedKey === "totalSets") {
-    if (pt.warmupSets > 0) {
-      rows.push({
-        label: zh ? "热身组" : "Warmup",
-        value: `${pt.warmupSets} ${zh ? "组" : "sets"}`,
-        color: chartColors.warmup,
-      });
-    }
-    if (pt.workingSets > 0) {
-      rows.push({
-        label: zh ? "正式组" : "Working",
-        value: `${pt.workingSets} ${zh ? "组" : "sets"}`,
-        color: chartColors.working,
-      });
-    }
-    if (pt.failureSets > 0) {
-      rows.push({
-        label: zh ? "力竭组" : "Failure",
-        value: `${pt.failureSets} ${zh ? "组" : "sets"}`,
-        color: chartColors.failure,
-      });
-    }
-    rows.push({
-      label: zh ? "合计" : "Total",
-      value: `${pt.totalSets} ${zh ? "组" : "sets"}`,
-    });
-  } else if (resolvedKey === "sessions") {
-    rows.push({
-      label: zh ? "训练次数" : "Sessions",
-      value: `${pt.sessions} ${zh ? "次" : ""}`.trim(),
-      color: chartColors.sessions,
-    });
-    if (pt.durationSeconds > 0) {
-      rows.push({
-        label: zh ? "训练时长" : "Duration",
-        value: formatCompactDuration(pt.durationSeconds),
-      });
-    }
-    if (pt.totalVolumeKg > 0) {
-      rows.push({
-        label: zh ? "当日容量" : "Volume",
-        value: `${Math.round(pt.totalVolumeKg).toLocaleString()} kg`,
-      });
-    }
-  } else {
-    rows.push({
-      label: zh ? "当日容量" : "Volume",
-      value: `${Math.round(pt.totalVolumeKg).toLocaleString()} kg`,
-      color: chartColors.totalVolumeKg,
-    });
-    if (pt.totalSets > 0) {
-      rows.push({
-        label: zh ? "组数 / 次数" : "Sets / Reps",
-        value: `${pt.totalSets} ${zh ? "组" : "sets"} · ${pt.totalReps}`,
-      });
-    }
-  }
-
-  return (
-    <div className="min-w-[138px] rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover">
-      <div className="mb-2 text-caption font-medium text-muted-foreground">
-        {pt.date}
-      </div>
-      <div className="space-y-1">
-        {rows.map((r) => (
-          <div
-            key={r.label}
-            className="flex items-center justify-between gap-4"
-          >
-            <span className="flex items-center gap-2 text-muted-foreground">
-              {r.color ? (
-                <span
-                  className="inline-block h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: r.color }}
-                />
-              ) : null}
-              <span>{r.label}</span>
-            </span>
-            <span className="font-semibold tabular-nums text-foreground">
-              {r.value}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function StrengthSummaryWidget({
   metricKey = "totalVolumeKg",
 }: {
   metricKey?: string;
 }) {
-  const uid = useId().replace(/:/g, "");
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const { colors } = useChartPalette();
@@ -327,9 +192,6 @@ export function StrengthSummaryWidget({
     current.failureSets ??
     chartData.reduce((acc, d) => acc + d.failureSets, 0);
 
-  const volGradId = `tlStrVol-${uid}`;
-  const sesGradId = `tlStrSes-${uid}`;
-
   return (
     <div className="flex h-[288px] flex-col rounded-card bg-card p-3 shadow-card">
       {/* Header */}
@@ -448,141 +310,72 @@ export function StrengthSummaryWidget({
             </div>
           }
         >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={chartData}
-              margin={{ top: 14, right: 6, left: 2, bottom: 0 }}
-              barCategoryGap="32%"
-            >
-              <defs>
-                <linearGradient id={volGradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor={chartColors.totalVolumeKg}
-                    stopOpacity={0.92}
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor={chartColors.totalVolumeKg}
-                    stopOpacity={0.42}
-                  />
-                </linearGradient>
-                <linearGradient id={sesGradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor={chartColors.sessions}
-                    stopOpacity={0.92}
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor={chartColors.sessions}
-                    stopOpacity={0.42}
-                  />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                vertical={false}
-                stroke="currentColor"
-                strokeOpacity={0.05}
-              />
-              <XAxis
-                dataKey="label"
-                axisLine={false}
-                tickLine={false}
-                tickMargin={6}
-                height={22}
-                interval="preserveStartEnd"
-                minTickGap={18}
-                tick={AXIS_TICK_STYLE}
-              />
-              <YAxis
-                mirror
-                width={1}
-                axisLine={false}
-                tickLine={false}
-                tickMargin={4}
-                allowDecimals={false}
-                tickCount={4}
-                tickFormatter={(v: number) =>
-                  resolvedKey === "totalVolumeKg"
-                    ? formatCompactKg(v)
-                    : String(Math.round(v))
-                }
-                tick={INNER_Y_TICK_STYLE}
-              />
-              <Tooltip
-                cursor={{ fill: "currentColor", fillOpacity: 0.04 }}
-                content={({ active, payload }) => (
-                  <StrengthTooltip
-                    active={active}
-                    payload={
-                      payload as Array<{ payload?: StrengthChartPoint }>
-                    }
-                    resolvedKey={resolvedKey}
-                    zh={zh}
-                    chartColors={chartColors}
-                  />
-                )}
-              />
-              {/* Keep stacked Bars as direct BarChart children (Recharts 2.x ignores React 19 Fragments). */}
-              {resolvedKey === "totalSets" ? (
-                <Bar
-                  dataKey="warmupSets"
-                  stackId="sets"
-                  fill={chartColors.warmup}
-                  fillOpacity={0.85}
-                  maxBarSize={18}
-                  radius={[0, 0, 2, 2]}
-                  animationDuration={300}
-                  animationEasing="ease-out"
-                />
-              ) : null}
-              {resolvedKey === "totalSets" ? (
-                <Bar
-                  dataKey="workingSets"
-                  stackId="sets"
-                  fill={chartColors.working}
-                  fillOpacity={0.88}
-                  maxBarSize={18}
-                  radius={[2, 2, 0, 0]}
-                  animationDuration={300}
-                  animationEasing="ease-out"
-                />
-              ) : null}
-              {resolvedKey === "totalSets" ? (
-                <Bar
-                  dataKey="failureSets"
-                  stackId="sets"
-                  fill={chartColors.failure}
-                  fillOpacity={0.92}
-                  maxBarSize={18}
-                  radius={[3, 3, 0, 0]}
-                  animationDuration={300}
-                  animationEasing="ease-out"
-                />
-              ) : null}
-              {resolvedKey === "sessions" ? (
-                <Bar
-                  dataKey="sessions"
-                  fill={`url(#${sesGradId})`}
-                  maxBarSize={18}
-                  radius={[4, 4, 2, 2]}
-                  animationDuration={300}
-                  animationEasing="ease-out"
-                />
-              ) : null}
-              {resolvedKey === "totalVolumeKg" ? (
-                <Bar
-                  dataKey="totalVolumeKg"
-                  fill={`url(#${volGradId})`}
-                  maxBarSize={18}
-                  radius={[4, 4, 2, 2]}
-                  animationDuration={300}
-                  animationEasing="ease-out"
-                />
-              ) : null}
-            </BarChart>
-          </ResponsiveContainer>
+          <PureTimeSeriesChart
+            density="page"
+            heightPx={192}
+            body={{
+              chartVariant:
+                resolvedKey === "totalSets" ? "stacked_bar" : "bar",
+              valueUnit:
+                resolvedKey === "totalSets"
+                  ? zh
+                    ? "组"
+                    : "sets"
+                  : resolvedKey === "sessions"
+                    ? ""
+                    : "kg",
+              valueFormat: "number",
+              zeroBaseline: true,
+              series:
+                resolvedKey === "totalSets"
+                  ? [
+                      {
+                        key: "warmupSets",
+                        label: zh ? "热身组" : "Warmup",
+                        colorToken: "fitness",
+                        role: "stack",
+                      },
+                      {
+                        key: "workingSets",
+                        label: zh ? "正式组" : "Working",
+                        colorToken: "fatigue",
+                        role: "stack",
+                      },
+                      {
+                        key: "failureSets",
+                        label: zh ? "力竭组" : "Failure",
+                        colorToken: "warning",
+                        role: "stack",
+                      },
+                    ]
+                  : [
+                      {
+                        key: resolvedKey,
+                        label: meta.title,
+                        colorToken:
+                          resolvedKey === "sessions" ? "recovery" : "warning",
+                        role: "primary",
+                      },
+                    ],
+              buckets: chartData.map((d) => ({
+                key: d.date,
+                label: d.label,
+                values:
+                  resolvedKey === "totalSets"
+                    ? {
+                        warmupSets: d.warmupSets,
+                        workingSets: d.workingSets,
+                        failureSets: d.failureSets,
+                      }
+                    : {
+                        [resolvedKey]:
+                          resolvedKey === "sessions"
+                            ? d.sessions
+                            : d.totalVolumeKg,
+                      },
+              })),
+            }}
+          />
         </SmoothChartFrame>
       </div>
     </div>

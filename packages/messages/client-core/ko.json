@@ -1182,6 +1182,43 @@
       "pauseMotion": "애니메이션 일시 정지",
       "resumeMotion": "애니메이션 재생",
       "latest": "최신 주로 돌아가기"
+    },
+    "metricCard": {
+      "expandDetails": "자세히 보기",
+      "openFullAnalysis": "전체 분석",
+      "showSnapshotData": "스냅샷 데이터 보기",
+      "granularity": {
+        "DAY": "일간",
+        "WEEK": "주간 집계",
+        "MONTH": "월간 집계",
+        "QUARTER": "분기 집계",
+        "YEAR": "연간 집계"
+      },
+      "pmc": {
+        "ctl": "체력 CTL",
+        "atl": "피로 ATL",
+        "tsb": "컨디션 TSB",
+        "load": "부하",
+        "tsbPanelTitle": "컨디션 TSB",
+        "optimalBand": "-30 ~ -10 최적"
+      },
+      "zones": {
+        "zone": "구간",
+        "distribution": "분포",
+        "time": "시간",
+        "range": "범위"
+      },
+      "curve": {
+        "profile": "항목",
+        "level": "수준",
+        "value": "값"
+      },
+      "comparison": {
+        "effective": "적용 중"
+      },
+      "table": {
+        "period": "기간"
+      }
     }
   },
   "login": {

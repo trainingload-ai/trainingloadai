@@ -4,6 +4,7 @@ import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/s
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useActivityMetricSummary } from "@/api/charts";
@@ -254,12 +255,56 @@ function getHeatmapRange(year: number, currentYear: number) {
 
 export function ActivitiesStatsPageClient() {
   const t = useTranslations("V2ActivitiesStatsPage");
-  const [year, setYear] = React.useState(() => dayjs().year());
+  const searchParams = useSearchParams();
+  const initialYear = React.useMemo(() => {
+    const toParam = searchParams?.get("to") ?? searchParams?.get("from");
+    if (toParam && /^\d{4}-\d{2}-\d{2}$/.test(toParam)) {
+      const parsed = Number(toParam.slice(0, 4));
+      if (Number.isFinite(parsed) && parsed >= 2000 && parsed <= 2100) {
+        return parsed;
+      }
+    }
+    return dayjs().year();
+  }, [searchParams]);
+  const initialMetric = React.useMemo<SupportedMetricKey>(() => {
+    const raw = (searchParams?.get("metric") ?? "").trim().toLowerCase();
+    if (raw === "duration" || raw === "duration_min") return "duration";
+    if (raw === "heartrate" || raw === "avg_heart_rate") return "heartRate";
+    if (raw === "count" || raw === "activity_count" || raw === "sessions") return "count";
+    if (raw === "calories") return "calories";
+    return "distance";
+  }, [searchParams]);
+  const initialGranularity = React.useMemo<ChartGranularity>(() => {
+    const fromParam = searchParams?.get("from");
+    const toParam = searchParams?.get("to");
+    if (fromParam && toParam) {
+      const span =
+        Math.round((Date.parse(toParam) - Date.parse(fromParam)) / 86_400_000) +
+        1;
+      if (Number.isFinite(span)) {
+        if (span <= 30) return "day";
+        if (span <= 180) return "week";
+      }
+    }
+    return "month";
+  }, [searchParams]);
+  const [year, setYear] = React.useState(initialYear);
   const [metricKey, setMetricKey] =
-    React.useState<SupportedMetricKey>("distance");
+    React.useState<SupportedMetricKey>(initialMetric);
   const [chartGranularity, setChartGranularity] =
-    React.useState<ChartGranularity>("month");
-  const { activitiesFilters } = useStore();
+    React.useState<ChartGranularity>(initialGranularity);
+  const { activitiesFilters, setActivitiesSportType } = useStore();
+  React.useEffect(() => {
+    const sportParam = (searchParams?.get("sport") ?? "").trim().toUpperCase();
+    if (
+      sportParam === "RUN" ||
+      sportParam === "CYCLING" ||
+      sportParam === "SWIM" ||
+      sportParam === "STRENGTH"
+    ) {
+      setActivitiesSportType(sportParam as SportType);
+    }
+  }, [searchParams, setActivitiesSportType]);
   const selectedSportType = activitiesFilters.selectedSportType;
   useSetPageTitle(t("title"));
 

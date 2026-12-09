@@ -77,11 +77,14 @@ flowchart TB
 - **精简暴露 Schema + 静默兼容**：对模型暴露的 `parameters` 收口为 `edits[]`（`ADD`/`MOVE`/`UPDATE`/`DELETE`/`CANCEL_DRAFT_ITEM`，使用 `workoutId`/`draftItemId`），`operation` 仅限大批量整段移动/删除/顺延并移除废弃 `fixedRestWeekdays`；Schema 描述不再宣传 `candidateKey` 与 `UNDO`，同时通过 `validationParameters` 与 `validateInput`/`execute` 静默兼容偶发旧别名入参。
 - `EDIT` 执行后由服务端自动衔接校验直接进入 `READY` 或 `NEEDS_ATTENTION`，避免草稿停在 `EDITING` 造成确认按钮不可点；若新增了与既有 `PENDING_ADD` 同名同运动的课程，服务端返回 `warning: "SIMILAR_PENDING_ADD_EXISTS"` 提醒模型核实。
 
-### 4.1.1 何时出卡：静默查数 vs 显式出卡（Card Restraint）
-- **显式展示工具（调用即出卡）**：`present_training_visualization`、`present_coach_health`、`plan.active(showCalendar:true / showDetail:true)`、`profile.current(showOverview:true)`、`activity.byHashId(section)` 本身代表显式展示意图，调用即向前端推送对应卡片。
-- **双用途读工具（默认静默，按需出卡）**：`plan.day_view`、`activity.recent`、`activity.day_view`、`pmc.range`、`profile.zones`、`profile.zone_ranges`、`competition.events.list` 均新增显式布尔参数 `presentCard?: boolean`。
-  - 在排课、调课、恢复评估或分析推理的后台查数中，**默认不推送读卡片**（`presentCard` 省略或为 `false` 时 `tool-loop-agent.runtime.ts` 仅保留内部工具调用，不投影为前端卡片）；
-  - **仅当用户明确要求查看该对象/列表/图表/区间/赛事并由模型显式传 `presentCard: true`（或 `activity.day_view` 显式带目标 `section` 导航参数）时**，才向前端推送读卡片，彻底杜绝排课对话刷屏各类无关卡片。
+### 4.1.1 何时出卡：静默查数、统一指标卡契约与超长跨度治理（Card Restraint & Horizon Policy）
+- **显式展示工具（调用即出卡）**：`present_training_visualization`、`present_coach_health`（支持全量 7+1 项 24×7 健康：`sleep`/`hrv`/`restingHeartRate`/`sleepHeartRate`/`stress`/`bodyBattery`/`spo2`/`steps`）、`plan.active(showCalendar:true / showDetail:true)`、`profile.current(showOverview:true)`、`activity.byHashId(section)` 本身代表显式展示意图；新出卡统一由服务端一次性聚合打包为 `CoachMetricCardPayload`（`kind: "coach_metric_card"`，单卡 JSON ≤ 12 KB，历史消息滚动 **0 次 live API 请求**）。
+- **双用途读工具（默认静默，按需出卡）**：`plan.day_view`、`activity.recent`、`activity.day_view`、`pmc.range`、`pmc.projection`、`compare.blocks`、`bests.summary`、`metric.history`、`metric.compare`、`metric.forecast`、`training.weekSummary`、`training.readiness`、`strength.summary`、`profile.zones`、`profile.zone_ranges`、`competition.events.list` 均纳入 `OPT_IN_READ_CARD_TOOLS`，默认静默查数，仅模型显式传 `presentCard: true` 时投影前端卡片；Runtime 对单轮指标卡实施硬上限 **最多 3 张**（Prompt 引导常规 1–2 张）。
+- **超长跨度不抛错、不刻意渲染卡片（`metric-card-policy.ts`）**：
+  - `dual_panel_pmc`：`≤ 90d` 按 `DAY`（≤90 点），`91–365d` 按 `WEEK`（周总 TSS + 周末 CTL/ATL/TSB）；**`> 365 天` 不抛错、不刻意出卡**（`cardSuppressedReason: "RANGE_EXCEEDS_VISUAL_LIMIT"`），返回年度宏观摘要供文字作答。
+  - `time_series_metric`（流量/力量/均强/阈值/体重）：合理跨度内自动升档 `DAY → WEEK → MONTH`，**`> 365 天` 不抛错、不刻意出卡**；7 项健康 `≤ 30d` 按日（睡眠 4 分期堆叠仅 `≤ 14d`），`31–90d` 按周均，**`> 90 天` 不抛错、不刻意出卡**。
+  - `curve_profile` 恒定 4–10 锚点天然支持长跨度；`zone_distribution` `91–365d` 附跨期阈值变动提醒，**`> 365 天` 不抛错、不刻意出卡**。
+  - `summarizeForModel` 显式透出 `cardPresented`、`cardSuppressedReason`、`resolvedRange`、`granularity`、`aggregationMethod`、`downsampled`、`truncationNote`，L0 Prompt 强制正文与卡片/摘要口径完全一致。
 
 ### 4.2 分级确认与 UI 唯一确认闭环
 1. **一级：提交前显式 UI 确认（统一聚合进紧贴操作区的分组确认框）**

@@ -1256,6 +1256,43 @@
       "pauseMotion": "暂停动画",
       "resumeMotion": "播放动画",
       "latest": "回到最新排课"
+    },
+    "metricCard": {
+      "expandDetails": "展开详情",
+      "openFullAnalysis": "完整分析",
+      "showSnapshotData": "查看快照数据明细",
+      "granularity": {
+        "DAY": "按日",
+        "WEEK": "按周聚合",
+        "MONTH": "按月聚合",
+        "QUARTER": "按季聚合",
+        "YEAR": "按年聚合"
+      },
+      "pmc": {
+        "ctl": "体能 CTL",
+        "atl": "疲劳 ATL",
+        "tsb": "状态 TSB",
+        "load": "负荷",
+        "tsbPanelTitle": "状态 TSB",
+        "optimalBand": "-30 ~ -10 最佳训练"
+      },
+      "zones": {
+        "zone": "区间",
+        "distribution": "占比分布",
+        "time": "时长",
+        "range": "范围"
+      },
+      "curve": {
+        "profile": "维度",
+        "level": "水平",
+        "value": "数值"
+      },
+      "comparison": {
+        "effective": "生效中"
+      },
+      "table": {
+        "period": "周期"
+      }
     }
   },
   "AuthError": {

@@ -17,7 +17,7 @@ import {
   SmoothChartFrame,
   useRetainedData,
 } from "@/components/charts/ChartSkeleton";
-import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
+import { PureZoneDistributionList } from "@/components/metric-cards/PureZoneDistributionList";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { cn, formatter } from "@/lib/utils";
 
@@ -317,58 +317,24 @@ export function SportZonesWidget({
           </div>
         }
       >
-        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="grid shrink-0 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
-            <div>{zh ? "区间" : "Zone"}</div>
-            <div>{zh ? "占比分布" : "Distribution"}</div>
-            <div className="text-right">{zh ? "时长" : "Time"}</div>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col">
-            {displayRows.map((row) => {
-              const safePercent = Math.min(100, Math.max(0, row.percent));
-              return (
-                <div
-                  key={row.name}
-                  className="relative grid min-h-0 flex-1 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] items-center bg-card px-2 py-1 text-caption"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
-                    style={{ backgroundColor: row.color }}
-                  />
-                  <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 shrink-0"
-                      style={{ backgroundColor: row.color }}
-                    />
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-medium leading-tight text-foreground">
-                        {row.name}
-                      </div>
-                      {row.range ? (
-                        <div className="truncate text-caption tabular-nums leading-tight text-muted-foreground">
-                          {row.range}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="relative z-[1] pr-2">
-                    <ZoneProgressBar
-                      percent={safePercent}
-                      color={row.color}
-                      ariaLabel={`${row.name} ${safePercent.toFixed(1)}%`}
-                      valueLabel={`${safePercent.toFixed(1)}%`}
-                    />
-                  </div>
-                  <div className="relative z-[1] text-right text-caption tabular-nums text-foreground">
-                    {row.durationSec > 0 ? formatDurationShort(row.durationSec) : "–"}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <PureZoneDistributionList
+          mode="distribution"
+          density="page"
+          rows={displayRows.map((row) => ({
+            key: row.name,
+            name: row.name,
+            rangeLabel: row.range,
+            color: row.color,
+            durationSec: row.durationSec,
+            percent: row.percent,
+          }))}
+          labels={{
+            zone: zh ? "区间" : "Zone",
+            distribution: zh ? "占比分布" : "Distribution",
+            time: zh ? "时长" : "Time",
+            range: zh ? "范围" : "Range",
+          }}
+        />
       </SmoothChartFrame>
     </div>
   );

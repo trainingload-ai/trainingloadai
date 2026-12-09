@@ -1182,6 +1182,43 @@
       "pauseMotion": "Mettre les animations en pause",
       "resumeMotion": "Lire les animations",
       "latest": "Revenir à la dernière semaine"
+    },
+    "metricCard": {
+      "expandDetails": "Développer",
+      "openFullAnalysis": "Analyse complète",
+      "showSnapshotData": "Afficher les données figées",
+      "granularity": {
+        "DAY": "Quotidien",
+        "WEEK": "Hebdomadaire",
+        "MONTH": "Mensuel",
+        "QUARTER": "Trimestriel",
+        "YEAR": "Annuel"
+      },
+      "pmc": {
+        "ctl": "Forme CTL",
+        "atl": "Fatigue ATL",
+        "tsb": "Fraîcheur TSB",
+        "load": "Charge",
+        "tsbPanelTitle": "Fraîcheur TSB",
+        "optimalBand": "-30 à -10 optimal"
+      },
+      "zones": {
+        "zone": "Zone",
+        "distribution": "Répartition",
+        "time": "Durée",
+        "range": "Plage"
+      },
+      "curve": {
+        "profile": "Profil",
+        "level": "Niveau",
+        "value": "Valeur"
+      },
+      "comparison": {
+        "effective": "Actif"
+      },
+      "table": {
+        "period": "Période"
+      }
     }
   },
   "login": {

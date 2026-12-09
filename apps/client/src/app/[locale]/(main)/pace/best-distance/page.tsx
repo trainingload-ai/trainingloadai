@@ -11,6 +11,7 @@ import duration from "dayjs/plugin/duration";
 import { DistanceTabs } from "./components/DistanceTabs";
 import { BestPerformanceTable } from "./components/BestPerformanceTable";
 import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { DISTANCE_OPTIONS, TIME_OPTIONS } from "./components/DistanceSelector";
 import { getTimeLabel } from "@/components/DateSelector/DateSelector";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,30 @@ const BestDistancePage = () => {
     setBestDistanceTimes,
     setBestDistanceSportType,
   } = useStore();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const sportParam = (searchParams?.get("sport") ?? "").trim().toUpperCase();
+    if (BEST_DISTANCE_SPORT_TYPES.includes(sportParam as SportType)) {
+      setBestDistanceSportType(sportParam as SportType);
+    }
+    const fromParam = searchParams?.get("from");
+    const toParam = searchParams?.get("to");
+    if (
+      fromParam &&
+      toParam &&
+      /^\d{4}-\d{2}-\d{2}$/.test(fromParam) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(toParam)
+    ) {
+      setBestDistanceTimes([
+        {
+          mode: "range",
+          startDate: dayjs(fromParam).startOf("day").toISOString(),
+          endDate: dayjs(toParam).endOf("day").toISOString(),
+        },
+      ]);
+    }
+  }, [searchParams, setBestDistanceSportType, setBestDistanceTimes]);
 
   const [mode, setMode] = useState<"distance" | "time">("distance");
   const [activeTab, setActiveTab] = useState<string | null>(null);

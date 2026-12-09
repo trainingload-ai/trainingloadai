@@ -5,7 +5,6 @@ import {
   FitnessTrackingCard,
 } from "./fitness-assessment-card";
 import type { UIMessage } from "ai";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   Activity,
@@ -25,11 +24,8 @@ import {
 } from "lucide-react";
 import { useContext, useId, useState } from "react";
 import { getSportDisplayName } from "@/api/sports";
-import { getActivityCards } from "@/api/v2-activities";
-import { usePlanDetail } from "@/api/usePlans";
 import { getPlanStatusLabel } from "@/components/plan/detail/plan-detail-utils";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
-import { ActivityCardFooter } from "@/components/activities/activity-card-footer";
 import { ActivitySummaryCard } from "@/components/activities/activity-summary-card";
 import { CoachCourseChangeTarget } from "@/components/coach-panel/CoachCourseChangeTarget";
 import { Pagination } from "@/components/ui/Pagination";
@@ -39,7 +35,6 @@ import {
 } from "@/components/workout/WorkoutRenderer";
 import { cn } from "@/lib/utils";
 import { clockIntlOptions } from "@/lib/time-format";
-import { queryKeys } from "@/lib/query-keys";
 import { useStore } from "@/lib/store";
 import {
   COACH_READ_TOOL_CARD_NAMES,
@@ -63,9 +58,9 @@ import {
   CoachLocalPreviewContext,
 } from "./coach-preview-panel";
 import { CoachHealthCard } from "./coach-health-card";
+import { CoachMetricCard } from "./cards/CoachMetricCard";
 import { CoachNavigationCard } from "./cards/coach-navigation-card";
 import { CoachPreviewCard, CoachPreviewMetrics } from "./cards/coach-preview-card";
-import { isRollingPlan } from "@/lib/rolling-plan";
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
@@ -173,6 +168,7 @@ export function CoachReadToolCard({
   onAction?: (text: string, content: unknown) => void | Promise<void>;
 }) {
   const expectedKind: Record<string, string> = {
+    CoachMetricCard: "coach_metric_card",
     PlanDayView: "plan_day_view",
     ActivityRecent: "activity_recent",
     ActivityDayView: "activity_day_view",
@@ -188,6 +184,8 @@ export function CoachReadToolCard({
     return <CoachInvalidStructuredCard />;
   }
   switch (name) {
+    case "CoachMetricCard":
+      return <CoachMetricCard payload={input} />;
     case "FitnessTracking":
       return (
         <FitnessTrackingCard
@@ -247,22 +245,44 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
   const t = useTranslations();
   const planText = useTranslations("V2PlanDetailPage");
   const open = useContext(CoachActivityPreviewContext);
-  const { data: plan } = usePlanDetail(view.planId, true, { errorSurface: "inline" });
-  const title = plan?.title || view.title;
-  const dates = [plan?.startDate?.slice(0, 10), plan?.endDate?.slice(0, 10)].filter(Boolean).join(" – ");
-  const subtitle = plan ? [getPlanStatusLabel(planText, plan.status), dates].filter(Boolean).join(" · ") : undefined;
-  if (!open) return <CoachNavigationCard icon={ClipboardList} title={title} subtitle={subtitle} href={buildCalendarDateHref(plan?.startDate)} />;
-  const count = plan?.workouts?.length ?? 0;
+  const title = view.title;
+  const dates = [view.startDate?.slice(0, 10), view.endDate?.slice(0, 10)].filter(Boolean).join(" – ");
+  const subtitle = [
+    view.status
+      ? getPlanStatusLabel(
+          planText,
+          view.status as Parameters<typeof getPlanStatusLabel>[1],
+        )
+      : null,
+    dates || null,
+  ].filter(Boolean).join(" · ") || undefined;
+  if (!open) {
+    return (
+      <CoachNavigationCard
+        icon={ClipboardList}
+        title={title}
+        subtitle={subtitle}
+        href={buildCalendarDateHref(view.startDate ?? undefined)}
+      />
+    );
+  }
+  const hasStats =
+    view.currentWeekIndex != null ||
+    view.completedCount != null ||
+    view.plannedCount != null;
   return (
     <CoachPreviewCard icon={ClipboardList} title={title} subtitle={subtitle} onOpen={() => open(view, title)}>
-      {plan?.goal ? <p className="line-clamp-2 text-sm text-muted-foreground">{plan.goal}</p> : null}
-      {plan ? (
+      {view.goal ? <p className="line-clamp-2 text-sm text-muted-foreground">{view.goal}</p> : null}
+      {hasStats ? (
         <CoachPreviewMetrics items={[
-          { label: t("V2PlanDetailPage.mobile.currentWeek"), value: isRollingPlan(plan)
-            ? plan.currentWeekIndex ?? "—"
-            : [plan.currentWeekIndex, plan.periodWeeks].filter((week) => week != null).join(" / ") || "—" },
-          { label: t("V2PlansPage.stats.completed"), value: plan.workouts?.filter(({ status }) => status === "DONE").length ?? "—" },
-          { label: t("V2PlansPage.stats.plannedSessions"), value: count },
+          {
+            label: t("V2PlanDetailPage.mobile.currentWeek"),
+            value: view.planningMode === "ROLLING"
+              ? view.currentWeekIndex ?? "—"
+              : [view.currentWeekIndex, view.periodWeeks].filter((week) => week != null).join(" / ") || "—",
+          },
+          { label: t("V2PlansPage.stats.completed"), value: view.completedCount ?? "—" },
+          { label: t("V2PlansPage.stats.plannedSessions"), value: view.plannedCount ?? "—" },
         ]} />
       ) : null}
     </CoachPreviewCard>
@@ -609,32 +629,23 @@ function ActivitySummaryList({
     });
     return [{ item, activityView }];
   });
-  const hashIds = [...new Set(activities.flatMap(({ activityView }) =>
-    activityView ? [activityView.hashId] : [],
-  ))].sort().slice(0, 20);
-  const { data: cardsByHashId } = useQuery({
-    queryKey: queryKeys.activity.cards(hashIds),
-    queryFn: () => getActivityCards(hashIds),
-    enabled: hashIds.length > 0,
-    staleTime: 30_000,
-    retry: false,
-  });
 
   return (
     <div className="space-y-2">
       {activities.map(({ item, activityView }, idx) => {
-        const card = activityView ? cardsByHashId?.get(activityView.hashId) : undefined;
-        const sportType = typeof item.sportType === "string" ? item.sportType : card?.sportType ?? "UNKNOWN";
-        const subSportType = card?.subSportType ?? (
-          typeof item.subSportType === "string" ? item.subSportType
-            : typeof item.sportDefinitionCode === "string" ? item.sportDefinitionCode : undefined
-        );
+        const sportType = typeof item.sportType === "string" ? item.sportType : "UNKNOWN";
+        const subSportType =
+          typeof item.subSportType === "string"
+            ? item.subSportType
+            : typeof item.sportDefinitionCode === "string"
+              ? item.sportDefinitionCode
+              : undefined;
         const title = getLocalizedActivityTitle(
           {
-            title: card?.title || String(item.title ?? ""),
+            title: String(item.title ?? item.activityName ?? ""),
             sportType,
-            startTime: card?.startTime,
-            timezone: card?.timezone,
+            startTime: typeof item.startTime === "string" ? item.startTime : undefined,
+            timezone: typeof item.timezone === "string" ? item.timezone : undefined,
           },
           tActivityTitle,
           tActivityCommon("untitledActivity"),
@@ -650,21 +661,18 @@ function ActivitySummaryList({
             sportType={sportType}
             subSportType={subSportType}
             sportLabel={getSportDisplayName([], { sportType, subSportType }, tSports)}
-            startLabel={formatActivityStart(item.startTime ?? card?.startTime, timeFormat)}
-            distanceMeters={typeof item.distanceKm === "number" ? item.distanceKm * 1000 : card?.distance}
-            durationSeconds={typeof item.durationMin === "number" ? item.durationMin * 60 : card?.duration}
-            load={resolveCoachActivityLoad(item) ?? card?.load}
+            startLabel={formatActivityStart(item.startTime, timeFormat)}
+            distanceMeters={typeof item.distanceKm === "number" ? item.distanceKm * 1000 : undefined}
+            durationSeconds={typeof item.durationMin === "number" ? item.durationMin * 60 : undefined}
+            load={resolveCoachActivityLoad(item)}
             loadLabel={tActivityCommon("load")}
             mapThumbnailUrl={
-              card?.mapThumbnailUrl ??
-              (typeof item.mapThumbnailUrl === "string" ? item.mapThumbnailUrl : null)
+              typeof item.mapThumbnailUrl === "string" ? item.mapThumbnailUrl : null
             }
             mapThumbnailDarkUrl={
-              card?.mapThumbnailDarkUrl ??
-              (typeof item.mapThumbnailDarkUrl === "string" ? item.mapThumbnailDarkUrl : null)
+              typeof item.mapThumbnailDarkUrl === "string" ? item.mapThumbnailDarkUrl : null
             }
             {...destination}
-            footer={card ? <ActivityCardFooter activity={card} /> : null}
           />
         );
       })}

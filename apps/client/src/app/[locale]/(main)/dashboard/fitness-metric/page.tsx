@@ -47,9 +47,33 @@ export default function FitnessMetricPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const metricKeyParam = searchParams.get("metricKey");
-  const metricKey: MetricKey = METRIC_KEYS.includes(metricKeyParam as MetricKey)
-    ? (metricKeyParam as MetricKey)
+  const rawMetricParam =
+    searchParams?.get("metricKey") ?? searchParams?.get("metric") ?? "";
+  const normalizedMetricParam = (() => {
+    const clean = rawMetricParam.trim().toLowerCase().replace(/[_-]+/g, "");
+    switch (clean) {
+      case "atl":
+        return "atl" as const;
+      case "ctl":
+        return "ctl" as const;
+      case "tsb":
+        return "tsb" as const;
+      case "vo2max":
+      case "vdot":
+        return "vo2Max" as const;
+      case "acratio":
+      case "acwr":
+        return "acRatio" as const;
+      case "monotony":
+        return "monotony" as const;
+      case "intensity":
+        return "intensity" as const;
+      default:
+        return rawMetricParam as MetricKey;
+    }
+  })();
+  const metricKey: MetricKey = METRIC_KEYS.includes(normalizedMetricParam)
+    ? normalizedMetricParam
     : "vo2Max";
 
   const { data: fitnessData } = useSimpleApiQuery(["fitness-status"], () =>

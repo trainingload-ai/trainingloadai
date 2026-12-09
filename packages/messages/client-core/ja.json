@@ -1182,6 +1182,43 @@
       "pauseMotion": "アニメーションを停止",
       "resumeMotion": "アニメーションを再生",
       "latest": "最新の週に戻る"
+    },
+    "metricCard": {
+      "expandDetails": "詳細を展開",
+      "openFullAnalysis": "詳細分析",
+      "showSnapshotData": "スナップショットデータを表示",
+      "granularity": {
+        "DAY": "日別",
+        "WEEK": "週次集計",
+        "MONTH": "月次集計",
+        "QUARTER": "四半期集計",
+        "YEAR": "年次集計"
+      },
+      "pmc": {
+        "ctl": "フィットネス CTL",
+        "atl": "疲労 ATL",
+        "tsb": "フォーム TSB",
+        "load": "負荷",
+        "tsbPanelTitle": "フォーム TSB",
+        "optimalBand": "-30 〜 -10 最適"
+      },
+      "zones": {
+        "zone": "ゾーン",
+        "distribution": "割合",
+        "time": "時間",
+        "range": "範囲"
+      },
+      "curve": {
+        "profile": "指標",
+        "level": "レベル",
+        "value": "値"
+      },
+      "comparison": {
+        "effective": "適用中"
+      },
+      "table": {
+        "period": "期間"
+      }
     }
   },
   "login": {

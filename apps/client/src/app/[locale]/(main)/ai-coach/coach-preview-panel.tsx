@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import type { PlanCalendarMoveImpact } from "@shared/plan-proposal";
 import type { CoachActivityView, CoachEntityView } from "@shared/ai-coach-schema";
+import type { CoachMetricCardDeepLink } from "@shared/coach-metric-card";
 import type { TrainingAnalysisMeasure } from "@shared/training-visualization";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,6 +66,7 @@ export type CoachChartView = {
 };
 
 export type CoachLocalPreviewTarget =
+  | { kind: "metric_card"; deepLink: CoachMetricCardDeepLink }
   | { kind: "chart"; measure?: string; source?: string; date?: string }
   | { kind: "health"; date?: string }
   | { kind: "fitness_metrics" }
