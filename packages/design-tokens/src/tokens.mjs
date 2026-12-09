@@ -107,12 +107,12 @@ export const colors = {
 
 export const shadows = {
   light: {
-    card: "0 1px 2px rgba(9, 9, 11, 0.06), 0 6px 18px rgba(9, 9, 11, 0.05)",
-    popover: "0 4px 12px rgba(9, 9, 11, 0.08), 0 18px 38px rgba(9, 9, 11, 0.14)",
+    card: "0 1px 2px rgba(9, 9, 11, 0.04)",
+    popover: "0 4px 16px rgba(9, 9, 11, 0.08), 0 1px 3px rgba(9, 9, 11, 0.04)",
   },
   dark: {
-    card: "0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 22px rgba(0, 0, 0, 0.34)",
-    popover: "0 12px 32px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45)",
+    card: "none",
+    popover: "0 6px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.25)",
   },
 };
 
@@ -133,13 +133,13 @@ export const spacing = {
 export const semanticSpacing = {
   page: 32,
   section: 24,
-  surface: 20,
-  card: 20,
+  surface: 16,
+  card: 16,
   grid: 16,
-  rowY: 12,
-  rowX: 16,
+  rowY: 8,
+  rowX: 12,
   rowGap: 8,
-  rowMinHeight: 56,
+  rowMinHeight: 36,
   controlHeight: 36,
   controlPadX: 16,
   inputPadX: 12,
