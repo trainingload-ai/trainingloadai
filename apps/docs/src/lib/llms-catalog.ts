@@ -368,6 +368,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Open Garmin FIT files entirely in the browser to inspect file identity, activity summaries, CRC integrity, developer fields, and decoded FIT messages. Files are never uploaded; JSON and per-message CSV exports are generated locally.",
   },
   {
+    title: "FIT to CSV Converter",
+    path: "/fit-to-csv",
+    description:
+      "Convert Garmin, Wahoo, Coros, and Zwift .FIT files to clean CSV spreadsheets locally in the browser with zero upload. Preview the first 20 rows, select Records, Laps, or Session tables, customize speed/pace and metric/imperial units, and download Excel-ready UTF-8 BOM CSV.",
+  },
+  {
     title: "FTP Calculator: Calculate Cycling FTP, eFTP & 7 Power Zones",
     path: "/ftp-calculator",
     description:

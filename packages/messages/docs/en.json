@@ -1144,6 +1144,12 @@
       "cssCalculator": {
         "title": "CSS Calculator",
         "description": "Calculate critical swim speed and training paces from two timed distances."
+      },
+      "fitToCsv": {
+        "title": "FIT to CSV Converter",
+        "description": "Convert Garmin, Wahoo, or Zwift .FIT files to Excel-ready Records, Laps, and Session CSV spreadsheets locally in your browser.",
+        "signal": "FIT → CSV",
+        "output": "CSV"
       }
     }
   },
@@ -12940,7 +12946,8 @@
         "gpxToFit": "GPX to FIT Converter",
         "fitToTcx": "FIT to TCX Converter",
         "tcxToFit": "TCX to FIT Converter",
-        "allTools": "Explore all training tools"
+        "allTools": "Explore all training tools",
+        "fitToCsv": "FIT to CSV Converter"
       }
     }
   },
@@ -16593,5 +16600,274 @@
     "health": "{count, plural, one {# health record} other {# health records}}",
     "network": "Could not connect to the file service. Please try again.",
     "failed": "Could not read the file ({status})."
+  },
+  "fitToCsv": {
+    "metadata": {
+      "title": "FIT to CSV Converter (Free, Browser-Based Garmin FIT Tool)",
+      "description": "Convert Garmin, Wahoo, or Zwift .FIT files to clean CSV spreadsheets instantly in your browser. Export second-by-second HR, power, pace, GPS & laps—no upload.",
+      "ogImageAlt": "FIT to CSV Converter — Browser-based Garmin FIT to CSV spreadsheet tool",
+      "keywords": [
+        "fit to csv",
+        "fit to csv converter",
+        "convert fit file to csv",
+        "convert fit to csv",
+        "fit file to csv",
+        "garmin fit to csv",
+        "fit to csv python"
+      ]
+    },
+    "jsonLd": {
+      "name": "FIT to CSV Converter",
+      "description": "Convert Garmin, Wahoo, or Zwift .FIT files to clean CSV spreadsheets instantly in your browser. Export second-by-second HR, power, pace, GPS & laps—no upload.",
+      "category": "UtilitiesApplication",
+      "browserRequirements": "A modern web browser with JavaScript enabled",
+      "features": [
+        "100% browser-based Garmin, Wahoo, Coros, and Zwift .FIT to CSV conversion with zero upload",
+        "Export Records (second-by-second), Laps, and Session summary CSV tables",
+        "Preview the first 20 rows and toggle columns, speed/pace units, and metric/imperial outputs",
+        "RFC 4180 CSV escaping with UTF-8 BOM for clean Microsoft Excel and pandas imports",
+        "Built-in sample FIT activity for instant testing without uploading a file"
+      ]
+    },
+    "page": {
+      "breadcrumb": {
+        "aria": "Breadcrumb",
+        "home": "Home",
+        "tools": "Tools"
+      },
+      "title": "FIT to CSV Converter",
+      "subtitle": "Decode Garmin, Wahoo, Coros, and Zwift .FIT activity files into clean CSV spreadsheets directly in your browser. Preview the first 20 rows, pick Records, Laps, or Session tables, choose speed or pace units, and download Excel-ready UTF-8 CSV.",
+      "privacyBadge": "Runs locally in your browser — your Garmin/Strava files never leave your device",
+      "exportedFields": {
+        "title": "What Data Is Exported From a Garmin .FIT File?",
+        "lead": "Binary .FIT activity files from Garmin, Wahoo, Coros, and Zwift store telemetry across separate message tables. This converter decodes high-resolution enhanced fields, converts 32-bit GPS semicircles into decimal degrees, and exports clean tabular columns ready for spreadsheets and data notebooks.",
+        "columns": {
+          "field": "CSV Field",
+          "fitSource": "FIT Source",
+          "unit": "Export Unit",
+          "notes": "Notes"
+        },
+        "items": [
+          {
+            "field": "timestamp",
+            "fitMessage": "record / lap / session",
+            "unit": "ISO 8601 UTC",
+            "notes": "Decoded from Garmin's 1989-12-31 FIT epoch into standard ISO-8601 strings (e.g. 2026-11-15T07:30:00.000Z) that Excel, Google Sheets, and pandas parse cleanly."
+          },
+          {
+            "field": "heart_rate",
+            "fitMessage": "record (avg/max in lap & session)",
+            "unit": "bpm",
+            "notes": "Second-by-second optical or chest-strap heart rate in beats per minute; blank when no heart-rate sensor was active."
+          },
+          {
+            "field": "power",
+            "fitMessage": "record (avg/max/NP in session)",
+            "unit": "W (watts)",
+            "notes": "Cycling power meter or running power stream in watts, plus average, max, and normalized power in Session exports."
+          },
+          {
+            "field": "cadence",
+            "fitMessage": "record / lap / session",
+            "unit": "rpm (or strides/min)",
+            "notes": "Combines whole cadence with fractional cadence when recorded by Garmin, Wahoo, or Stryd sensors."
+          },
+          {
+            "field": "speed",
+            "fitMessage": "record (enhanced_speed fallback to speed)",
+            "unit": "m/s, km/h, min/km, or min/mi",
+            "notes": "Reads Garmin's high-resolution enhanced_speed field first and converts on export to m/s, km/h, min/km, or min/mi."
+          },
+          {
+            "field": "distance",
+            "fitMessage": "record / lap / session",
+            "unit": "m, km, or mi",
+            "notes": "Cumulative activity distance in Records and per-split distance in Laps and Session exports."
+          },
+          {
+            "field": "altitude",
+            "fitMessage": "record (enhanced_altitude fallback to altitude)",
+            "unit": "m or ft",
+            "notes": "Prefers barometric/GPS enhanced_altitude over legacy 16-bit altitude to preserve elevation precision."
+          },
+          {
+            "field": "position_lat / position_long",
+            "fitMessage": "record",
+            "unit": "decimal degrees (WGS84)",
+            "notes": "Automatically converted from Garmin 32-bit semicircles (semicircles × 180 / 2^31) into standard decimal latitude and longitude."
+          },
+          {
+            "field": "temperature",
+            "fitMessage": "record",
+            "unit": "°C",
+            "notes": "Ambient device or Tempe sensor reading in degrees Celsius whenever recorded in the .FIT stream."
+          }
+        ]
+      },
+      "howTo": {
+        "title": "How to Convert FIT to CSV for Excel, Google Sheets, or Python",
+        "lead": "Choose the table granularity and units that fit your downstream workflow—from quick Excel lap splits to multi-file pandas analysis in Python.",
+        "cards": [
+          {
+            "title": "1. Open directly in Microsoft Excel",
+            "body": "Every CSV download includes a UTF-8 BOM prefix (\\uFEFF) and RFC 4180 quoting. Double-click the downloaded .csv file in Excel on Windows or macOS to open timestamps, heart rate, power, and pace columns without running the text import wizard."
+          },
+          {
+            "title": "2. Import into Google Sheets",
+            "body": "In Google Sheets, use File → Import → Upload and keep automatic separator detection. Select min/km or min/mi if you want human-readable pace splits, or km/h / m/s for numeric charts and formulas."
+          },
+          {
+            "title": "3. Analyze in Python (pandas)",
+            "body": "Keep speed in m/s and distance in metric units for clean numeric columns, or load multiple .fit files at once and click Download Combined CSV to get a single DataFrame tagged by source_file."
+          }
+        ],
+        "pythonHeader": "Python — pandas.read_csv() quick start",
+        "pythonBadge": "UTF-8 CSV",
+        "pythonSnippet": "import pandas as pd\n\n# Read the exported Records CSV (UTF-8 with BOM supported automatically)\ndf = pd.read_csv(\"activity.records.csv\", parse_dates=[\"timestamp\"])\n\n# Quick summary stats for heart rate, power, and speed\nprint(df[[\"heart_rate\", \"power\", \"speed_m_s\"]].describe())\n\n# Example: compute 30-second rolling power average\ndf[\"power_30s\"] = df[\"power\"].rolling(window=30, min_periods=1).mean()"
+      },
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "How do I convert a Garmin .FIT file to CSV?",
+          "answer": "Drop one or more .fit files from Garmin Connect, Wahoo, Coros, or Zwift into the converter above—or click Try Sample FIT File to test immediately. Select whether you want Records (second-by-second data), Laps, or Session summary rows, pick your columns and speed/pace units, preview the first 20 rows, and click Download CSV."
+        },
+        {
+          "question": "Are my Garmin, Wahoo, or Strava .FIT files uploaded to a server?",
+          "answer": "No. Parsing and CSV generation run 100% locally in your browser using the official Garmin FIT JavaScript SDK. Your raw .fit files, GPS coordinates, and biometric streams never leave your device."
+        },
+        {
+          "question": "Will the exported CSV open cleanly in Microsoft Excel and Google Sheets?",
+          "answer": "Yes. Every exported CSV uses RFC 4180 quoting, standard CRLF line endings, spreadsheet formula-injection protection on text fields, and a UTF-8 BOM prefix so Microsoft Excel on Windows and macOS opens columns and symbols cleanly without garbled characters."
+        },
+        {
+          "question": "How can I analyze an exported FIT CSV in Python with pandas?",
+          "answer": "Export the Records CSV in raw m/s and metric units, then load it directly with pd.read_csv('activity.records.csv', parse_dates=['timestamp']). Because GPS semicircles are pre-converted to decimal degrees and timestamps use ISO 8601 UTC, you can immediately plot heart rate, power, pace, and route tracks without writing binary FIT decoders."
+        },
+        {
+          "question": "What is the difference between Records, Laps, and Session CSV tables?",
+          "answer": "Records CSV contains the full second-by-second sensor stream (timestamp, heart rate, power, cadence, speed/pace, distance, altitude, GPS latitude/longitude, and temperature). Laps CSV exports one row per manual or auto-lap split. Session CSV exports high-level activity totals such as sport, duration, total distance, normalized power, and average heart rate."
+        }
+      ],
+      "relatedTitle": "Related FIT & Activity File Tools",
+      "related": [
+        {
+          "href": "/fit-file-viewer",
+          "label": "FIT File Viewer"
+        },
+        {
+          "href": "/tcx-to-fit",
+          "label": "TCX to FIT Converter"
+        },
+        {
+          "href": "/gpx-to-fit",
+          "label": "GPX to FIT Converter"
+        },
+        {
+          "href": "/fit-to-gpx",
+          "label": "FIT to GPX Converter"
+        },
+        {
+          "href": "/fit-to-tcx",
+          "label": "FIT to TCX Converter"
+        },
+        {
+          "href": "/converter",
+          "label": "GPX / FIT / TCX Converter Hub"
+        },
+        {
+          "href": "/free-ai-workout-review",
+          "label": "Free AI Workout Review"
+        },
+        {
+          "href": "/tools",
+          "label": "All Free Training Tools"
+        }
+      ]
+    },
+    "client": {
+      "sectionAria": "FIT to CSV Converter Tool",
+      "fileInputAria": "Choose one or more .fit files",
+      "dropzone": {
+        "decoding": "Decoding .FIT file locally...",
+        "prompt": "Drop Garmin, Wahoo, Coros, or Zwift .FIT files here — or click to browse",
+        "hint": "Select one or multiple .fit files (up to 50 MB each). Instant client-side conversion to Records, Laps, and Session CSV with UTF-8 BOM for Excel."
+      },
+      "actions": {
+        "chooseFiles": "Choose .FIT File(s)",
+        "trySample": "Try Sample FIT File",
+        "clear": "Clear",
+        "populatedOnly": "Populated only",
+        "selectAll": "Select all",
+        "downloadCurrent": "Download {dataset} CSV",
+        "downloadCombined": "Download Combined ({count} files)"
+      },
+      "datasets": {
+        "records": "Records",
+        "laps": "Laps",
+        "session": "Session",
+        "tablistAria": "Choose FIT table to preview and export",
+        "tabLabel": "{dataset} CSV"
+      },
+      "units": {
+        "speedLabel": "Speed / Pace Unit",
+        "speedAria": "Speed or pace unit",
+        "mps": "m/s",
+        "kmh": "km/h",
+        "min_km": "min/km",
+        "min_mi": "min/mi",
+        "distanceLabel": "Distance & Elevation",
+        "distanceAria": "Distance and elevation unit system",
+        "metric": "Metric (m / km)",
+        "imperial": "Imperial (mi / ft)"
+      },
+      "columns": {
+        "heading": "Exported Columns ({selected} / {total})",
+        "noneSelected": "Select at least one column to preview and export CSV."
+      },
+      "summary": {
+        "aria": "Decoded FIT summary",
+        "sport": "Sport",
+        "sportUnknown": "Unknown",
+        "records": "Records",
+        "laps": "Laps",
+        "fileSize": "File Size",
+        "crc": "CRC Check",
+        "crcValid": "Valid",
+        "crcWarning": "Warning"
+      },
+      "files": {
+        "aria": "Loaded FIT files",
+        "chipLabel": "{fileName} ({rows} rows)",
+        "removeAria": "Remove {fileName}"
+      },
+      "table": {
+        "caption": "Showing first {shown} of {total} {dataset} rows from {fileName} (UTF-8 BOM CSV ready for Excel & Python).",
+        "empty": "No {dataset} rows found in {fileName} (or no columns selected)."
+      },
+      "status": {
+        "decodedSingle": "Decoded {fileName} locally ({records} records, {laps} laps).",
+        "decodedBatch": "Decoded {count} FIT files locally. Ready to preview and export.",
+        "loadedSample": "Loaded sample Garmin activity ({records} records, {laps} laps, 1 session).",
+        "downloadedSingle": "Downloaded {fileName} ({rows} rows, UTF-8 BOM for Excel).",
+        "downloadedCombined": "Downloaded {fileName} ({rows} combined rows across {count} files)."
+      },
+      "errors": {
+        "emptyFile": "{fileName}: File is empty. Choose a valid Garmin, Wahoo, or Zwift .fit activity file.",
+        "fileTooLarge": "{fileName}: File exceeds the {maxMb} MB browser limit.",
+        "invalidFit": "{fileName}: Not a valid .FIT binary file. Check that you selected an uncompressed .fit file (not .zip, .gpx, or .tcx).",
+        "decodeFailed": "{fileName}: Could not decode this .FIT file. The file may be truncated or corrupted."
+      },
+      "emptyHint": {
+        "before": "No file handy? Click ",
+        "strong": "Try Sample FIT File",
+        "after": " above to inspect a 30-row Garmin activity preview and test Excel-ready CSV export."
+      },
+      "postParseCta": {
+        "title": "Want charts & training load instead of raw CSV?",
+        "description": "Inspect interactive heart-rate, power, elevation, and 3D route charts or run an instant AI workout review on your .FIT file.",
+        "viewerLabel": "Open in FIT File Viewer",
+        "reviewLabel": "Free AI Workout Review"
+      }
+    }
   }
 }

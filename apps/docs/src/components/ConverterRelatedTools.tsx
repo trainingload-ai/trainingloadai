@@ -1,6 +1,11 @@
 "use client";
 
-import { FileChartColumn, Map as MapIcon, RefreshCw } from "lucide-react";
+import {
+  FileChartColumn,
+  FileSpreadsheet,
+  Map as MapIcon,
+  RefreshCw,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ToolRelatedCards } from "@/components/ToolPageLayout";
 import type { ToolCatalogCardProps } from "@/components/ToolCatalogCard";
@@ -64,6 +69,21 @@ export function ConverterRelatedTools({
     items.push(...directions.map((item) => directionCard(item)));
   }
   items.push(
+    ...(lang === "en"
+      ? [
+          {
+            href: "/fit-to-csv",
+            toolKey: "fitToCsv",
+            title: tTools("fitToCsv.title"),
+            description: tTools("fitToCsv.description"),
+            icon: FileSpreadsheet,
+            signal: currentDirection
+              ? ui.relatedOtherTitle
+              : tTools("fitToCsv.signal"),
+            output: { label: outputLabel, value: tTools("fitToCsv.output") },
+          } satisfies ToolCatalogCardProps,
+        ]
+      : []),
     {
       href: withLocalePath(lang, "/fit-file-viewer"),
       toolKey: "fitFileViewer",
