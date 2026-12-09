@@ -374,6 +374,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Convert Garmin, Wahoo, Coros, and Zwift .FIT files to clean CSV spreadsheets locally in the browser with zero upload. Preview the first 20 rows, select Records, Laps, or Session tables, customize speed/pace and metric/imperial units, and download Excel-ready UTF-8 BOM CSV.",
   },
   {
+    title: "Combine FIT Files Online",
+    path: "/combine-fit-files",
+    description:
+      "Combine two or more Garmin, Wahoo, Zwift, or COROS .FIT activity files into one continuous .FIT recording in the browser. Automatically sorts segments chronologically, recalculates cumulative distance and session totals, preserves or inserts boundary laps, and writes verified Header + File CRCs.",
+  },
+  {
     title: "FTP Calculator: Calculate Cycling FTP, eFTP & 7 Power Zones",
     path: "/ftp-calculator",
     description:

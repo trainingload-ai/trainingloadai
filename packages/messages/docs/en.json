@@ -17344,5 +17344,208 @@
         }
       }
     }
+  },
+  "combineFitFiles": {
+    "metadata": {
+      "title": "Combine FIT Files Online (Free Garmin & Strava FIT Merger)",
+      "description": "Merge two or more Garmin, Wahoo, or Zwift .FIT files into one seamless activity for Strava or Garmin Connect. 100% browser-based—recalculates totals & CRC.",
+      "ogImageAlt": "Combine FIT Files Online — browser-based Garmin & Strava FIT merger",
+      "keywords": [
+        "combine fit files",
+        "fit file combiner",
+        "merge fit files",
+        "combine garmin fit files",
+        "combine fit files strava",
+        "combine two fit files"
+      ]
+    },
+    "jsonLd": {
+      "name": "Combine FIT Files Online",
+      "description": "Merge two or more Garmin, Wahoo, or Zwift .FIT files into one seamless activity for Strava or Garmin Connect. 100% browser-based—recalculates totals & CRC.",
+      "category": "UtilitiesApplication",
+      "browserRequirements": "A current web browser with JavaScript enabled",
+      "features": [
+        "Combine two or more Garmin, Wahoo, Zwift, or COROS .FIT activity files locally in the browser",
+        "Automatic chronological timestamp sorting with manual reordering and overlap detection",
+        "Recalculate cumulative distance and merged session totals (elapsed time, timer time, HR, power, elevation)",
+        "Preserve original laps or insert automatic lap markers at file boundaries",
+        "Export valid standard .FIT binary with recomputed Header CRC and File CRC for Strava and Garmin Connect"
+      ]
+    },
+    "hub": {
+      "title": "Combine FIT Files Online",
+      "description": "Merge two or more Garmin, Wahoo, or Zwift .FIT recordings locally in the browser with recalculated cumulative distance, session totals, laps, and valid CRCs.",
+      "bestFor": "Split rides, dead watch battery, or warm-up + race files",
+      "question": "Need to merge two .FIT files without resetting distance?",
+      "output": "Combined .FIT",
+      "signal": "FIT MERGE",
+      "docsLabel": "FIT protocol"
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "home": "Home",
+      "tools": "Tools",
+      "title": "Combine FIT Files Online",
+      "subtitle": "Free browser-based FIT file combiner for Garmin, Wahoo, Zwift, COROS, and Strava. Merge split .FIT recordings into one continuous activity with recalculated cumulative distance, session totals, laps, and valid Header + File CRCs.",
+      "privacyBadge": "100% browser-based · Files never leave your device",
+      "useCasesTitle": "When to Combine Garmin or Strava .FIT Files",
+      "useCasesLead": "Endurance workouts often split into separate recordings at the worst possible moment. Merging them into a single standard .FIT file preserves your full training load, map, and totals.",
+      "useCases": [
+        {
+          "title": "Watch or bike computer battery died mid-activity",
+          "body": "You charged your Garmin Edge or switched to a backup watch partway through a century ride or marathon. Keep original timestamps so the brief restart gap stays accurate while total distance and elevation remain continuous."
+        },
+        {
+          "title": "Accidental stop and save mid-ride or mid-run",
+          "body": "Paused at a café or water stop and accidentally tapped Save instead of Resume. Combine the two .FIT parts into one seamless activity before uploading to Strava or Garmin Connect."
+        },
+        {
+          "title": "Warm-up, race, and cool-down recorded separately",
+          "body": "Recorded your warm-up jog and race effort as distinct files but want one combined daily session for training load tracking. Toggle file-boundary laps to keep each phase cleanly marked inside one activity."
+        },
+        {
+          "title": "Multisport, brick workouts, and indoor-to-outdoor splits",
+          "body": "Merge consecutive brick segments or combine a Zwift warm-up with an outdoor session into one timeline. Reorder segments manually or sort chronologically, then export one verified .FIT binary."
+        }
+      ],
+      "howItWorksTitle": "How Our Browser-Based FIT File Combiner Works",
+      "howItWorksLead": "Unlike simple text-file concatenators, Garmin .FIT is a strict binary protocol with scaled fields, cumulative distance streams, and 16-bit checksums. Here is how our local merger produces upload-ready files:",
+      "howItWorksSteps": [
+        {
+          "title": "Chronological timestamp sorting & overlap detection",
+          "body": "Every uploaded .FIT file is decoded locally using the official Garmin FIT JavaScript SDK. Segments are sorted by start timestamp ascending, and any pause gaps or overlapping timestamps between consecutive files are highlighted immediately."
+        },
+        {
+          "title": "Cumulative distance offsetting & session recalculation",
+          "body": "Standard .FIT records store cumulative distance from 0 m. When merging file #2 onto file #1, we offset every subsequent record's distance so Strava and Garmin Connect never reset distance to zero or double-count totals, then recompute elapsed time, timer time, average/max heart rate, power, cadence, speed, and elevation gain."
+        },
+        {
+          "title": "Lap preservation & timer event normalization",
+          "body": "Keep all original laps from each source file with sequential message indices, or generate clean lap markers at every file boundary. Timer start and stop events are aligned across segment transitions so moving time stays accurate."
+        },
+        {
+          "title": "Standard FIT encoding with Header CRC & File CRC",
+          "body": "The merged FILE_ID, EVENT, RECORD, LAP, SESSION, and ACTIVITY messages are encoded back into a standards-compliant 14-byte-header .FIT binary with freshly calculated Header CRC and File CRC, then verified by round-trip integrity check before download."
+        }
+      ],
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "How do I combine two Garmin .FIT files into one activity?",
+          "answer": "Drop two or more .FIT files into the combiner above (or select them from your computer). The tool automatically sorts them chronologically, displays any time gap or overlap between segments, recalculates cumulative distance and session totals, and exports one combined .FIT file you can upload directly to Garmin Connect or Strava."
+        },
+        {
+          "question": "Will a merged .FIT file upload cleanly to Strava and Garmin Connect?",
+          "answer": "Yes. Both Strava and Garmin Connect validate FIT header signatures, strictly monotonic timestamps, continuous cumulative distance, session summary fields, and 16-bit Header + File CRCs. Our combiner encodes the merged activity with the official Garmin FIT SDK and verifies both CRCs locally before download."
+        },
+        {
+          "question": "How does the combiner prevent cumulative distance from resetting to zero?",
+          "answer": "Each standalone .FIT file starts its record distance counter at 0 meters. With Recalculate cumulative distance enabled (the default), we compute the exact distance offset from the end of each preceding segment and apply it to every record in the following file so charts, splits, and session distance totals remain continuous."
+        },
+        {
+          "question": "What happens if two .FIT files have overlapping timestamps?",
+          "answer": "When two files overlap—for example, if a watch and head unit recorded part of the same effort simultaneously—the combiner flags the exact overlap duration. By default, overlapping records in the later file are trimmed to preserve strictly increasing timestamps, or you can switch to shifting the overlapping segment forward so no data points are dropped."
+        },
+        {
+          "question": "Should I keep original timestamps or stitch segments back-to-back?",
+          "answer": "Keep original timestamps (the default) whenever both files come from the same real-world workout, such as after a watch battery restart or accidental save—timer stop/start events keep moving time accurate while preserving real clock times. Choose sequential stitching only if you want to remove a long break or combine sessions from different times into a continuous elapsed timeline."
+        },
+        {
+          "question": "Are my .FIT files uploaded to a server?",
+          "answer": "No. All FIT decoding, timestamp alignment, distance recalculation, CRC generation, and binary export happen 100% inside your web browser. Your GPS tracks, heart rate, and power files never leave your device."
+        }
+      ],
+      "relatedTitle": "Related FIT & Activity File Tools",
+      "related": {
+        "fitFileViewer": "FIT File Viewer — Inspect decoded FIT records, laps & CRC integrity",
+        "tcxToFit": "TCX to FIT Converter — Convert Garmin TCX files to binary FIT",
+        "gpxToFit": "GPX to FIT Converter — Convert GPX GPS tracks into FIT format",
+        "fitToTcx": "FIT to TCX Converter — Export binary FIT workouts to XML TCX",
+        "fitToGpx": "FIT to GPX Converter — Extract GPS route tracks from FIT files",
+        "converter": "All Activity File Converters (GPX, FIT & TCX Hub)",
+        "tools": "Browse All Free Endurance Training Tools"
+      }
+    },
+    "client": {
+      "filesSectionTitle": "1. Add & Order .FIT Files",
+      "filesSectionMeta": "Drop 2 or more Garmin, Wahoo, Zwift, or COROS .FIT files (up to 25 MB each)",
+      "trySample": "Try Sample Split FIT Files",
+      "dropzoneAria": "Choose or drop two or more .FIT activity files",
+      "chooseFiles": "Choose .FIT files",
+      "dropRest": "or drag and drop 2+ recordings here",
+      "dropHint": "Processed locally in your browser · Automatically sorted by start timestamp",
+      "queuedCount": "{count, plural, one {# file queued} other {# files queued}}",
+      "addMoreHint": " — add at least 1 more .FIT file to merge",
+      "sortChronologically": "Sort Chronologically",
+      "clearAll": "Clear All",
+      "segmentListAria": "Ordered FIT activity segments",
+      "dragHandleTitle": "Drag to reorder",
+      "inputCrcWarning": "Input CRC warning (will re-encode)",
+      "recordsCount": "{count} records",
+      "lapsCount": "{count, plural, one {# lap} other {# laps}}",
+      "moveUpAria": "Move {fileName} up",
+      "moveDownAria": "Move {fileName} down",
+      "removeAria": "Remove {fileName}",
+      "overlapPrefix": "Timestamp overlap detected: ",
+      "overlapWillTrim": " — overlapping records in the next file will be trimmed.",
+      "overlapWillShift": " — the next file will shift forward by 1 s.",
+      "overlapSequentialShift": " — sequential stitching will shift the next file forward.",
+      "contiguousTransition": "Contiguous transition ({duration} between segments)",
+      "gapPrefix": "Gap between segments: ",
+      "emptyStateBefore": "Add at least two ",
+      "emptyStateCode": ".fit",
+      "emptyStateMiddle": " activity files above, or click ",
+      "emptyStateStrong": "Try Sample Split FIT Files",
+      "emptyStateAfter": " to preview merging a two-part ride with a 3-minute battery-restart gap.",
+      "optionsSectionTitle": "2. Merge Options & Export",
+      "optionsSectionMeta": "Configure timestamps, cumulative distance, and lap structure",
+      "timestampsLegend": "Timestamps",
+      "keepTimestampsTitle": "Keep original timestamps",
+      "keepTimestampsDesc": "Recommended for battery restart or accidental stop/save mid-activity. Uncheck to stitch segments back-to-back without gaps.",
+      "trimOverlapTitle": "Trim overlapping records",
+      "trimOverlapDesc": "Skip duplicate timestamps in later files to keep strictly monotonic timestamps.",
+      "shiftOverlapTitle": "Shift overlapping segment forward",
+      "shiftOverlapDesc": "Keep every record by shifting an overlapping file to start 1 second after the previous segment ends.",
+      "distanceLegend": "Distance & Session Totals",
+      "recalcTotalsTitle": "Recalculate cumulative distance & totals",
+      "recalcTotalsDesc": "Offsets subsequent segment distances so Strava & Garmin Connect never reset to 0 or double-count totals, and recomputes HR, power, speed, and elevation.",
+      "lapsLegend": "Laps & Events",
+      "preserveLapsTitle": "Preserve existing laps",
+      "preserveLapsDesc": "Keep all lap splits recorded inside each input .FIT file.",
+      "boundaryLapsTitle": "Auto-lap at file boundaries",
+      "boundaryLapsDesc": "Insert one clean lap marker per source file (ideal for warm-up + race or multisport splits).",
+      "includeEventsTitle": "Normalize timer start/stop events",
+      "includeEventsDesc": "Marks stop/start transitions at segment gaps so moving time stays accurate.",
+      "previewTitle": "Merged .FIT Preview",
+      "crcOk": "Header & File CRC OK",
+      "crcPending": "CRC Pending",
+      "metricDistance": "Total Distance",
+      "metricTime": "Timer / Elapsed Time",
+      "metricHr": "Avg / Max HR",
+      "metricPower": "Avg / Max Power",
+      "metricSpeed": "Avg Speed",
+      "metricElevation": "Ascent / Descent",
+      "trimmedSummary": " · {count, plural, one {# overlapping record trimmed} other {# overlapping records trimmed}}",
+      "shiftedSummary": " · {count, plural, one {# segment time-shifted} other {# segments time-shifted}}",
+      "downloadButton": "Download Combined .FIT File",
+      "addMoreButton": "Add 2+ .FIT Files to Combine",
+      "errors": {
+        "maxFiles": "You can combine up to {max} .FIT files at once. Remove a file before adding another.",
+        "parseFallback": "Could not parse \"{fileName}\".",
+        "loadParserFallback": "Could not load the browser FIT parser.",
+        "sampleFallback": "Could not generate sample FIT files.",
+        "combineFallback": "Could not combine the selected FIT files."
+      },
+      "announcements": {
+        "replacedFiles": "Replaced sample files with {count, plural, one {# FIT file} other {# FIT files}} and sorted chronologically.",
+        "addedFiles": "Added {count, plural, one {# FIT file} other {# FIT files}} and sorted chronologically.",
+        "loadedSample": "Loaded 2 sample split FIT files with a 3-minute restart gap, ready to combine.",
+        "movedSegment": "Moved {fileName} to position {position} of {total}.",
+        "sortedChronologically": "Sorted all segments chronologically by start timestamp.",
+        "removedFile": "Removed {fileName}.",
+        "clearedAll": "Cleared all FIT files.",
+        "downloadedFile": "Downloaded {fileName} ({records} records, verified Header and File CRC)."
+      }
+    }
   }
 }

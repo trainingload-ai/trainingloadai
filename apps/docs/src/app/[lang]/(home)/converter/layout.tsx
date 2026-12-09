@@ -8,5 +8,6 @@ export default createClientMessagesLayout([
   "fileInspection",
   "conversionQuality",
   "fitFileViewer",
+  "combineFitFiles.hub",
   "tools.page",
 ]);

@@ -713,8 +713,12 @@
       "url": "https://developer.garmin.com/fit/",
       "references": [
         {
+          "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
+          "line": 145
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 589
+          "line": 590
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -726,7 +730,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 484
+          "line": 489
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
+          "line": 507
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1144,8 +1152,12 @@
       "url": "https://github.com/garmin/fit-javascript-sdk",
       "references": [
         {
+          "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
+          "line": 144
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 576
+          "line": 577
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -3239,6 +3251,10 @@
           "line": 37
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
+          "line": 38
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
           "line": 29
         },
@@ -3500,11 +3516,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 73
+          "line": 74
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 127
+          "line": 128
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
