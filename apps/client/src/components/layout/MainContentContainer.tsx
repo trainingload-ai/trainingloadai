@@ -32,7 +32,7 @@ export function MainContentContainer({
         isFullCanvas
           ? "flex h-full min-h-0 w-full flex-col overflow-hidden p-0"
           : isCalendar
-            ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden p-0 pc:px-2 pc:py-2"
+            ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden p-0 pc:px-2 pc:pb-2 pc:pt-0"
             : isMetricSubpage
               ? "mx-auto flex min-h-0 w-full flex-1 flex-col px-safe-or-4 py-3 pc:max-w-[1100px] pc:px-safe-or-2"
               : isActivityDetail

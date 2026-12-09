@@ -503,9 +503,9 @@ export default function PMCPage() {
   return (
     <div
       data-testid="calendar-page"
-      className="relative grid h-full min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 overflow-hidden"
+      className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
-      <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 pc:overflow-hidden">
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col pc:overflow-hidden">
         {pcViewport === undefined ? (
           <CalendarSurfaceFallback />
         ) : isPc ? (
@@ -552,6 +552,7 @@ export default function PMCPage() {
               navigationDirection,
               onSelectDate: handlePcSelectDate,
               showWeekSummary: true,
+              scrollMaxHeight: "100%",
               onSelectCompetition: setSelectedCompetitionEvent,
               onSelectWorkout: (workout, date) => {
                 setSelectedActivity(null);

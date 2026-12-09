@@ -37,7 +37,14 @@ export function CalendarMonthView({
   }, [portalHeaderToToolbar]);
 
   return (
-    <div inert={inert} className={cn("@container flex min-h-0 min-w-0 flex-1 flex-col gap-2", className)}>
+    <div
+      inert={inert}
+      className={cn(
+        "@container flex min-h-0 min-w-0 flex-1 flex-col",
+        !portalHeaderToToolbar && "gap-2",
+        className,
+      )}
+    >
       {portalHeaderToToolbar ? (
         slotEl ? (
           createPortal(<CalendarHeader {...header} variant="toolbar" />, slotEl)

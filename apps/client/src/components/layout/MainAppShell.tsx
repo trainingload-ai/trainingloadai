@@ -167,6 +167,8 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
   const [contentScrolled, setContentScrolled] = useState(false);
   const mainContentRef = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
+  const isCalendar =
+    pathname === "/calendar" || pathname?.startsWith("/calendar/");
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
   const locale = useLocale();
@@ -174,12 +176,30 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const mainEl = mainContentRef.current;
     if (!mainEl) return;
-    const syncScroll = () => {
-      setContentScrolled(mainEl.scrollTop > 0);
+    const syncScroll = (event?: Event) => {
+      const target = event?.target;
+      if (
+        target instanceof HTMLElement &&
+        target !== mainEl &&
+        !target.hasAttribute("data-calendar-scroll")
+      ) {
+        return;
+      }
+      const calendarScroll = mainEl.querySelector<HTMLElement>(
+        "[data-calendar-scroll]",
+      );
+      const scrollTop =
+        mainEl.scrollTop > 0
+          ? mainEl.scrollTop
+          : (calendarScroll?.scrollTop ?? 0);
+      setContentScrolled(scrollTop > 0);
     };
     syncScroll();
-    mainEl.addEventListener("scroll", syncScroll, { passive: true });
-    return () => mainEl.removeEventListener("scroll", syncScroll);
+    mainEl.addEventListener("scroll", syncScroll, {
+      passive: true,
+      capture: true,
+    });
+    return () => mainEl.removeEventListener("scroll", syncScroll, true);
   }, [pathname]);
 
   useEffect(() => {
@@ -283,7 +303,10 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
                     ref={mainContentRef}
                     id="main-content"
                     tabIndex={-1}
-                    className={publicDemo.active ? "overscroll-y-auto" : undefined}
+                    className={cn(
+                      publicDemo.active && "overscroll-y-auto",
+                      isCalendar && "pc:overflow-hidden",
+                    )}
                   >
                     <MobileRouteTransition>
                       <MainContentContainer>{children}</MainContentContainer>

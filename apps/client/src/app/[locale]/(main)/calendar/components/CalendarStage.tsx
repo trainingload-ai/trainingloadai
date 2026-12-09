@@ -679,7 +679,7 @@ export function CalendarStage({
     return (
       <div
         data-calendar-week-summary=""
-        className="@container/week-summary hidden min-w-0 flex-col gap-2 overflow-hidden rounded-card bg-card p-2 text-caption shadow-card dark:bg-surface-strong/85 md:flex @min-[900px]/calendar-stage:gap-3 @min-[900px]/calendar-stage:p-3"
+        className="@container/week-summary hidden min-w-0 flex-col gap-2 overflow-hidden rounded-card bg-card p-2 text-caption shadow-card md:flex @min-[900px]/calendar-stage:gap-3 @min-[900px]/calendar-stage:p-3"
       >
         <div className="truncate text-caption font-medium tabular-nums text-foreground">
           {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
@@ -1104,8 +1104,8 @@ export function CalendarStage({
       onDragEnd={onMoveWorkout ? endDrag : undefined}
       data-calendar-dragging={dragged ? "" : undefined}
       className={cn(
-        "@container/calendar-stage overflow-hidden rounded-surface bg-surface p-3 transition-colors dark:bg-background md:p-4",
-        desktopScroll && "flex min-h-0 flex-1 flex-col",
+        "@container/calendar-stage overflow-hidden rounded-surface bg-surface px-3 pb-3 transition-colors md:px-3 md:pb-3",
+        desktopScroll ? "flex min-h-0 flex-1 flex-col pt-0" : "pt-1",
         className,
       )}
     >
@@ -1116,8 +1116,9 @@ export function CalendarStage({
       ) : null}
 
       <div
+        data-calendar-weekday-header=""
         className={cn(
-          "shrink-0 px-1 pb-2",
+          "mb-1 h-6 shrink-0 items-center px-1 py-1",
           showWeekSummary
             ? "grid grid-cols-7 gap-1 md:grid-cols-[minmax(0,1fr)_104px] md:gap-2 @min-[900px]/calendar-stage:grid-cols-[minmax(0,1fr)_148px]"
             : "grid grid-cols-7 gap-1 md:gap-2",
@@ -1129,13 +1130,13 @@ export function CalendarStage({
               {weekdayLabels.map((label) => (
                 <div
                   key={label}
-                  className="pb-1 text-center text-caption font-medium uppercase tracking-[0.14em] text-muted-foreground"
+                  className="text-center text-caption font-medium leading-4 uppercase tracking-[0.14em] text-muted-foreground"
                 >
                   {label}
                 </div>
               ))}
             </div>
-            <div className="hidden pb-1 text-center text-caption font-medium uppercase tracking-[0.14em] text-muted-foreground md:block">
+            <div className="hidden text-center text-caption font-medium leading-4 uppercase tracking-[0.14em] text-muted-foreground md:block">
               {u("dashboard.overview.groups.weeklySummary")}
             </div>
           </>
@@ -1143,7 +1144,7 @@ export function CalendarStage({
           weekdayLabels.map((label) => (
             <div
               key={label}
-              className="pb-1 text-center text-caption font-medium uppercase tracking-[0.14em] text-muted-foreground"
+              className="text-center text-caption font-medium leading-4 uppercase tracking-[0.14em] text-muted-foreground"
             >
               {label}
             </div>

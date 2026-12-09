@@ -549,8 +549,8 @@ export function CalendarDayButton({
           : isToday
             ? todayColumnBgClassName
             : isCurrentMonth
-              ? "bg-card hover:bg-muted/60 dark:bg-surface-strong/85 dark:hover:bg-surface-pressed/80"
-              : "bg-background hover:bg-muted/45 dark:bg-surface dark:hover:bg-card",
+              ? "bg-card hover:bg-muted/60 dark:hover:bg-surface-pressed/75"
+              : "bg-background hover:bg-muted/45 dark:bg-card/55 dark:hover:bg-card/85",
         isHighlighted && "ring-2 ring-brand animate-pulse",
         dropClass,
       )}

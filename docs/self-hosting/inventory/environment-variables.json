@@ -3593,7 +3593,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 229
+          "line": 249
         },
         {
           "file": "apps/client/src/lib/tiptap-utils.ts",
