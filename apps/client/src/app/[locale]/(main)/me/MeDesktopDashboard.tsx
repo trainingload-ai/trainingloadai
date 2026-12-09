@@ -269,7 +269,7 @@ export function MeDesktopDashboard() {
             <SectionTitle
               title={t("goal.title")}
               action={t("goal.edit")}
-              actionHref={activePlan?.plan ? "/plan" : "/plans"}
+              actionHref="/calendar"
             />
             <div className="rounded-control-lg bg-background/70 p-4">
               <div className="flex items-start gap-3">

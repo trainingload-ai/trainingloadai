@@ -1,4 +1,4 @@
-export type MobileTabId = "today" | "plan" | "coach" | "calendar" | "me";
+export type MobileTabId = "today" | "coach" | "calendar" | "me";
 
 const ME_ROUTES = new Set([
   "me",
@@ -25,8 +25,8 @@ export function getRouteRoot(pathname: string) {
 export function getActiveMobileTab(pathname: string): MobileTabId | null {
   const route = getRouteRoot(pathname);
   if (!route) return "today";
-  if (route === "metrics") return "today";
-  if (route === "plan" || route === "plans") return "plan";
+  if (route === "metrics" || route === "plan") return "today";
+  if (route === "plans") return "calendar";
   if (route === "ai-coach" || route === "coach") return "coach";
   if (route === "calendar") return "calendar";
   return ME_ROUTES.has(route) ? "me" : null;
@@ -34,5 +34,5 @@ export function getActiveMobileTab(pathname: string): MobileTabId | null {
 
 export function isMobileTabRoot(pathname: string) {
   const normalized = `/${pathname.split("?")[0]?.split("/").filter(Boolean).join("/") ?? ""}`;
-  return ["/", "/plan", "/ai-coach", "/calendar", "/me"].includes(normalized);
+  return ["/", "/ai-coach", "/calendar", "/me"].includes(normalized);
 }

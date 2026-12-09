@@ -46,7 +46,7 @@ export function resolveSidePanelEntityHref(
       : base;
   }
   if (view.kind === "plan_detail") {
-    return "/plan";
+    return buildCalendarDateHref();
   }
   if (view.kind === "athlete_overview") {
     return "/dashboard";
@@ -190,7 +190,7 @@ export default function CoachSidePanelRuntime({
 
   const openPlanPage = useCallback(() => {
     closePanelIfNarrow();
-    router.push("/plan");
+    router.push(buildCalendarDateHref());
   }, [closePanelIfNarrow, router]);
 
   const schedulePreviewValue = useMemo(

@@ -14,6 +14,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import {
   getVdotPlanImportPreview,
   importVdotPlanDraft,
@@ -61,7 +62,7 @@ export default function VdotPlanImportPage() {
     try {
       const plan = await importVdotPlanDraft(params.token);
       if (!plan) throw new Error("empty_plan");
-      router.replace("/plan");
+      router.replace(buildCalendarDateHref(plan.startDate));
     } catch {
       setImportError(copy.importError);
       setConfirming(false);
@@ -100,7 +101,7 @@ export default function VdotPlanImportPage() {
               {copy.retry}
             </button>
             <Link
-              href="/plan"
+              href="/calendar"
               className="inline-flex h-9 items-center rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground hover:bg-muted"
             >
               {copy.back}
@@ -116,7 +117,7 @@ export default function VdotPlanImportPage() {
   return (
     <main className="mx-auto max-w-6xl p-4 pb-24 pt-8 sm:p-6 sm:pt-10">
       <Link
-        href="/plan"
+        href="/calendar"
         className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground tablet:hidden"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -262,7 +263,7 @@ export default function VdotPlanImportPage() {
         </p>
         <div className="mt-5 flex shrink-0 flex-wrap gap-3 sm:mt-0">
           <Link
-            href="/plans"
+            href="/calendar"
             className="inline-flex h-9 items-center rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground hover:bg-muted"
           >
             {copy.cancel}

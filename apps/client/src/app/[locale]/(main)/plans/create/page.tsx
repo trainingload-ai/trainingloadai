@@ -8,7 +8,7 @@ import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 
 /**
  * Legacy `/plans/create` questionnaire route retired under the single-primary-plan
- * architecture (G11). Desktop redirects to `/plan` and opens the AI Coach side panel;
+ * architecture (G11). Desktop redirects to `/calendar` and opens the AI Coach side panel;
  * mobile routes directly into the `/ai-coach` conversation flow.
  */
 export default function RetiredPlanCreateRedirectPage() {
@@ -30,7 +30,7 @@ export default function RetiredPlanCreateRedirectPage() {
       intent: "plan_builder",
       prompt,
     });
-    router.replace("/plan");
+    router.replace("/calendar");
   }, [coachPanel, isMobile, locale, router]);
 
   return null;

@@ -162,7 +162,7 @@ describe("workspace sidebar", () => {
       });
       expect(
         [...navigation.querySelectorAll("a")].map((link) => link.textContent),
-      ).toEqual(["Home", "Plan", "Calendar", "Activities"]);
+      ).toEqual(["Home", "Calendar", "Activities"]);
       expect(screen.getByTestId("sidebar-account-menu")).toBeInTheDocument();
       expect(screen.getByTestId("coach-history")).toBeInTheDocument();
     },
@@ -204,12 +204,13 @@ describe("workspace sidebar", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps Plan selected throughout the official-plan route tree", () => {
+  it("omits the retired Plan navigation entry and highlights Calendar on template routes", () => {
     mocks.pathname = "/plans/templates/finish-5k";
 
     render(<Sidebar />);
 
-    expect(screen.getByRole("link", { name: "Plan" })).toHaveAttribute(
+    expect(screen.queryByRole("link", { name: "Plan" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute(
       "aria-current",
       "page",
     );

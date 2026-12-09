@@ -241,7 +241,7 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
         planId: "p1",
         title: "Primary",
       }),
-    ).toBe("/plan");
+    ).toBe("/calendar");
 
     expect(resolveSidePanelEntityHref({ kind: "athlete_overview" })).toBe(
       "/dashboard",
@@ -369,7 +369,7 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     setPanelOpen.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Open plan page" }));
     expect(setPanelOpen).toHaveBeenCalledWith(false);
-    expect(routerPush).toHaveBeenCalledWith("/plan");
+    expect(routerPush).toHaveBeenCalledWith("/calendar");
   });
 
   it("routes PlanDayViewCard to /calendar in side panel (embedded) and opens workout Dialog in /ai-coach (page)", async () => {
@@ -454,7 +454,7 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     expect(embeddedGrid?.className).not.toContain("@[460px]:grid-cols-2");
     expect(screen.getByRole("link", { name: /Primary/ })).toHaveAttribute(
       "href",
-      "/plan",
+      "/calendar",
     );
 
     rerender(

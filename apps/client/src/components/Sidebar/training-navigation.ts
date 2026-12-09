@@ -1,14 +1,13 @@
-import { CalendarDays, House, ListChecks, NotebookText } from "lucide-react";
+import { CalendarDays, House, ListChecks } from "lucide-react";
 
 export const TRAINING_LINKS = [
   { key: "home", href: "/", Icon: House },
-  { key: "plan", href: "/plan", Icon: NotebookText },
   { key: "calendar", href: "/calendar", Icon: CalendarDays },
   { key: "activities", href: "/activities", Icon: ListChecks },
 ] as const;
 
 export function getTrainingSection(route: string) {
   return TRAINING_LINKS.find(({ href }) =>
-    href.slice(1) === (route === "plans" ? "plan" : route),
+    href.slice(1) === (route === "plans" ? "calendar" : route),
   )?.key;
 }

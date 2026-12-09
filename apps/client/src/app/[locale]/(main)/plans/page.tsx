@@ -7,7 +7,7 @@ export default function PlansPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace("/plan");
+    router.replace("/calendar");
   }, [router]);
 
   return null;

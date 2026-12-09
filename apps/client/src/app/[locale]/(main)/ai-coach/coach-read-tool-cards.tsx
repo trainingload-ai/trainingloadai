@@ -28,6 +28,7 @@ import { getSportDisplayName } from "@/api/sports";
 import { getActivityCards } from "@/api/v2-activities";
 import { usePlanDetail } from "@/api/usePlans";
 import { getPlanStatusLabel } from "@/components/plan/detail/plan-detail-utils";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { ActivityCardFooter } from "@/components/activities/activity-card-footer";
 import { ActivitySummaryCard } from "@/components/activities/activity-summary-card";
 import { CoachCourseChangeTarget } from "@/components/coach-panel/CoachCourseChangeTarget";
@@ -250,7 +251,7 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
   const title = plan?.title || view.title;
   const dates = [plan?.startDate?.slice(0, 10), plan?.endDate?.slice(0, 10)].filter(Boolean).join(" – ");
   const subtitle = plan ? [getPlanStatusLabel(planText, plan.status), dates].filter(Boolean).join(" · ") : undefined;
-  if (!open) return <CoachNavigationCard icon={ClipboardList} title={title} subtitle={subtitle} href="/plan" />;
+  if (!open) return <CoachNavigationCard icon={ClipboardList} title={title} subtitle={subtitle} href={buildCalendarDateHref(plan?.startDate)} />;
   const count = plan?.workouts?.length ?? 0;
   return (
     <CoachPreviewCard icon={ClipboardList} title={title} subtitle={subtitle} onOpen={() => open(view, title)}>

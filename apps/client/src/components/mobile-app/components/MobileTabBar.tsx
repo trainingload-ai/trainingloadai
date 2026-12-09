@@ -3,7 +3,6 @@
 import {
   CalendarDays,
   House,
-  NotebookText,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -23,11 +22,10 @@ import {
 
 const TABS: Array<{
   id: MobileTabId;
-  href: "/" | "/plan" | "/ai-coach" | "/calendar" | "/me";
+  href: "/" | "/ai-coach" | "/calendar" | "/me";
   icon: typeof House;
 }> = [
   { id: "today", href: "/", icon: House },
-  { id: "plan", href: "/plan", icon: NotebookText },
   { id: "coach", href: "/ai-coach", icon: Sparkles },
   { id: "calendar", href: "/calendar", icon: CalendarDays },
   { id: "me", href: "/me", icon: UserRound },

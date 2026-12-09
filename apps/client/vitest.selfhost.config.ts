@@ -219,6 +219,8 @@ export default defineConfig({
       "src/components/layout/MainScrollPageShell.test.tsx",
       "src/components/mobile-app/components/MobileTopBar.test.tsx",
       "src/components/mobile-app/components/MobileNavigationHeader.test.tsx",
+      "src/components/mobile-app/components/MobileTabBar.test.tsx",
+      "src/components/mobile-app/models/mobile-route-model.test.ts",
       "src/components/mobile-app/components/MobilePushSidePage.test.tsx",
       "src/components/mobile-app/components/MobileSidePage.test.tsx",
       "src/components/mobile-app/components/MobileSheet.test.tsx",

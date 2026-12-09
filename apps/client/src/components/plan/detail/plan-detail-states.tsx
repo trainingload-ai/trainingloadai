@@ -27,7 +27,7 @@ export function PlanDetailNotFoundState({
   backHref,
 }: {
   t: TranslateFn;
-  backHref: "/plans" | "/plan?openLibrary=1";
+  backHref: "/calendar" | "/plans";
 }) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 pb-3">

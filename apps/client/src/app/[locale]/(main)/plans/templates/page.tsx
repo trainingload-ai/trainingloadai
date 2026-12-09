@@ -197,7 +197,7 @@ export default function PlanTemplatesPage() {
     <main className={cn("mx-auto w-full max-w-6xl space-y-6 pb-12", sectionStackClassName)}>
       <div>
         <Button asChild variant="ghost" size="sm" className="-ml-3 tablet:hidden">
-          <Link href="/plans">
+          <Link href="/calendar">
             <ArrowLeft className="mr-2 size-4" />
             {zh ? "返回计划库" : "Back to plans"}
           </Link>

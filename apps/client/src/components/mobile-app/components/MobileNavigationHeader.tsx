@@ -1,12 +1,11 @@
 "use client";
 
-import { Bell, ChevronLeft, Library } from "lucide-react";
+import { Bell, ChevronLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { getRouteRoot, isMobileTabRoot } from "../models/mobile-route-model";
 import { useRegisteredMobileNavigation } from "./MobileNavigationProvider";
 import { useUnreadNotificationCount } from "../hooks/use-unread-notification-count";
-import { MOBILE_PLAN_LIBRARY_HREF } from "@/lib/plan-navigation";
 import ThemeLogo from "@/components/ui/ThemeLogo";
 import { MobileTopBar, MobileTopBarAction } from "./MobileTopBar";
 
@@ -38,7 +37,7 @@ function fallback(root: string) {
   return root === "day"
     ? "/"
     : root === "plans"
-      ? "/plan"
+      ? "/calendar"
       : root === "ai-coach"
         ? "/ai-coach"
         : "/me";
@@ -73,17 +72,6 @@ export function MobileNavigationHeader() {
       </MobileTopBarAction>
     ) : null);
   let trailing = registered?.trailing;
-  if (!trailing && root === "plan")
-    trailing = (
-      <MobileTopBarAction asChild edge="trailing">
-        <Link
-          href={MOBILE_PLAN_LIBRARY_HREF}
-          aria-label={t("actions.openPlanLibrary")}
-        >
-          <Library className="h-5 w-5" aria-hidden="true" />
-        </Link>
-      </MobileTopBarAction>
-    );
   if (!trailing && root === "me")
     trailing = (
       <MobileTopBarAction asChild edge="trailing">

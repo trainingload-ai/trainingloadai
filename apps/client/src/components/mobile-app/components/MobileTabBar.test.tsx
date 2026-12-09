@@ -51,14 +51,14 @@ describe("MobileTabBar", () => {
     render(<MobileTabBar />);
     expect(
       screen.getAllByRole("link").map((link) => link.getAttribute("href")),
-    ).toEqual(["/", "/plan", "/calendar", "/me"]);
+    ).toEqual(["/", "/calendar", "/me"]);
   });
 
-  it("renders the five mobile destinations in product order", () => {
+  it("renders the four mobile destinations without the retired Plan tab", () => {
     render(<MobileTabBar />);
     expect(
       screen.getAllByRole("link").map((link) => link.getAttribute("href")),
-    ).toEqual(["/", "/plan", "/ai-coach", "/calendar", "/me"]);
+    ).toEqual(["/", "/ai-coach", "/calendar", "/me"]);
   });
 
   it("maps secondary routes to Me and caps the unread badge", () => {
@@ -74,7 +74,7 @@ describe("MobileTabBar", () => {
   it("keeps the tab bar on metric subpages and marks Today active", () => {
     pathname = "/metrics/power";
     render(<MobileTabBar />);
-    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getAllByRole("link")).toHaveLength(4);
     expect(screen.getByRole("link", { name: /today/ })).toHaveAttribute(
       "aria-current",
       "page",
