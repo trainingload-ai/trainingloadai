@@ -252,6 +252,14 @@ export default async function RunningPaceCalculatorPage({
         })
       : null;
 
+  const tRunningStandards =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        })
+      : null;
+
   const related: readonly (readonly [string, string])[] = [
     [`${prefix}/5k-training-plan`, tPage("related.fiveK")],
     [`${prefix}/10k-training-plan`, tPage("related.tenK")],
@@ -262,6 +270,11 @@ export default async function RunningPaceCalculatorPage({
     ...(tWalking
       ? ([
           ["/walking-calorie-calculator", tWalking("reciprocalLinkLabel")],
+        ] as const)
+      : []),
+    ...(tRunningStandards
+      ? ([
+          ["/running-times/1-mile", tRunningStandards("reciprocalMileLabel")],
         ] as const)
       : []),
   ];

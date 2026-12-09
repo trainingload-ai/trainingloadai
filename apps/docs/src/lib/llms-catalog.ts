@@ -410,6 +410,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate VDOT from a recent race or local activity file, then generate Daniels-style E, M, T, I and R training paces and equivalent race times while keeping VDOT distinct from measured VO2max.",
   },
   {
+    title: "Average Mile Time by Age & Gender (1-Mile Running Standards)",
+    path: "/running-times/1-mile",
+    description:
+      "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
+  },
+  {
     title: "Running Pace Calculator",
     path: "/running-pace-calculator",
     description:

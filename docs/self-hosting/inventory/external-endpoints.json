@@ -2691,7 +2691,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 291
+          "line": 304
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2719,7 +2719,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 283
+          "line": 296
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
@@ -3497,6 +3497,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
           "line": 90
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
+          "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
