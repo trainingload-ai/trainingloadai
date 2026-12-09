@@ -228,12 +228,26 @@ export function ftpWkgBand(wattsPerKg: number): FtpWkgBand | null {
  * Power Meter). Zone 1 is below 55%. Zone 7 is above 150%. Watts are rounded
  * from those percents, so a 1 W gap can appear between zones.
  */
+export type FtpCalculatorTab = "field" | "eftp" | "file";
+export type FtpEftpMode = "single" | "twoPoint";
+
 export type FtpFieldQuery = {
   protocol: FtpFieldProtocol | null;
   power: string | null;
   /** Always kilograms, even when the field is showing pounds. */
   weight: string | null;
   units: FtpUnitSystem;
+};
+
+export type FtpEftpQuery = {
+  tab: "eftp" | null;
+  mode: FtpEftpMode;
+  duration: string | null;
+  power: string | null;
+  shortDuration: string | null;
+  shortPower: string | null;
+  longDuration: string | null;
+  longPower: string | null;
 };
 
 export function kilogramsToPounds(kg: number): number {
@@ -312,6 +326,35 @@ export function parseFtpFieldQuery(search: string): FtpFieldQuery {
   };
 }
 
+export function parseFtpEftpQuery(search: string): FtpEftpQuery {
+  const params = searchParamsFrom(search);
+  const tab =
+    params.get("tab")?.trim().toLowerCase() === "eftp" ? "eftp" : null;
+  const modeRaw = params.get("eftpMode")?.trim().toLowerCase();
+  const mode: FtpEftpMode = modeRaw === "cp" ? "twoPoint" : "single";
+  return {
+    tab,
+    mode,
+    duration: readTypedDecimal(params.get("eftpMin")),
+    power: readTypedDecimal(params.get("eftpPower")),
+    shortDuration: readTypedDecimal(params.get("cpT1")),
+    shortPower: readTypedDecimal(params.get("cpP1")),
+    longDuration: readTypedDecimal(params.get("cpT2")),
+    longPower: readTypedDecimal(params.get("cpP2")),
+  };
+}
+
+const EFTP_QUERY_KEYS = [
+  "tab",
+  "eftpMode",
+  "eftpMin",
+  "eftpPower",
+  "cpT1",
+  "cpP1",
+  "cpT2",
+  "cpP2",
+] as const;
+
 /**
  * Merge the typed field test into the current query.
  * Default 20-minute protocol is omitted so a blank calculator stays a clean URL.
@@ -330,10 +373,72 @@ export function buildFtpFieldSearch(
   params.delete("power");
   params.delete("weight");
   params.delete("units");
+  for (const key of EFTP_QUERY_KEYS) params.delete(key);
   const power = state.power.trim();
   const weight = state.weight.trim();
   if (state.protocol !== "20MIN") params.set("protocol", state.protocol);
   if (power) params.set("power", power);
+  if (weight) params.set("weight", weight);
+  if (state.units === "imperial") params.set("units", "imperial");
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+/**
+ * Serialize either the field-test tab or the eFTP tab into the current URL query
+ * while preserving unrelated params (e.g. zone model, UTM tags) and keeping
+ * field-tab URLs backward-compatible.
+ */
+export function buildFtpCalculatorSearch(
+  currentSearch: string,
+  state: {
+    tab: FtpCalculatorTab;
+    protocol: FtpFieldProtocol;
+    power: string;
+    weight: string;
+    units?: FtpUnitSystem;
+    eftpMode: FtpEftpMode;
+    eftpDuration: string;
+    eftpPower: string;
+    cpShortDuration: string;
+    cpShortPower: string;
+    cpLongDuration: string;
+    cpLongPower: string;
+  },
+) {
+  if (state.tab !== "eftp") {
+    return buildFtpFieldSearch(currentSearch, {
+      protocol: state.protocol,
+      power: state.power,
+      weight: state.weight,
+      units: state.units,
+    });
+  }
+  const params = searchParamsFrom(currentSearch);
+  params.delete("protocol");
+  params.delete("power");
+  params.delete("weight");
+  params.delete("units");
+  for (const key of EFTP_QUERY_KEYS) params.delete(key);
+
+  params.set("tab", "eftp");
+  if (state.eftpMode === "twoPoint") {
+    params.set("eftpMode", "cp");
+    const t1 = state.cpShortDuration.trim();
+    const p1 = state.cpShortPower.trim();
+    const t2 = state.cpLongDuration.trim();
+    const p2 = state.cpLongPower.trim();
+    if (t1) params.set("cpT1", t1);
+    if (p1) params.set("cpP1", p1);
+    if (t2) params.set("cpT2", t2);
+    if (p2) params.set("cpP2", p2);
+  } else {
+    const duration = state.eftpDuration.trim();
+    const power = state.eftpPower.trim();
+    if (duration) params.set("eftpMin", duration);
+    if (power) params.set("eftpPower", power);
+  }
+  const weight = state.weight.trim();
   if (weight) params.set("weight", weight);
   if (state.units === "imperial") params.set("units", "imperial");
   const query = params.toString();

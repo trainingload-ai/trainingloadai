@@ -4,6 +4,7 @@ import {
   allenCogganCategoryForWkg,
   bodyMassLimits,
   bodyMassToKilograms,
+  buildFtpCalculatorSearch,
   buildFtpFieldSearch,
   cogganZones,
   eftpDurationMultiplier,
@@ -15,6 +16,7 @@ import {
   ftpWattsPerKg,
   ftpWkgBand,
   kilogramsToPounds,
+  parseFtpEftpQuery,
   parseFtpFieldQuery,
   poundsToKilograms,
 } from "./ftp-field";
@@ -115,6 +117,94 @@ describe("ftp field query", () => {
       weight: null,
       units: "metric",
     });
+  });
+
+  it("round-trips eFTP single-effort state while preserving unrelated params", () => {
+    const search = buildFtpCalculatorSearch("?model=friel&protocol=RAMP&power=300", {
+      tab: "eftp",
+      protocol: "RAMP",
+      power: "300",
+      weight: "70",
+      units: "metric",
+      eftpMode: "single",
+      eftpDuration: "20",
+      eftpPower: "260",
+      cpShortDuration: "3",
+      cpShortPower: "360",
+      cpLongDuration: "12",
+      cpLongPower: "275",
+    });
+    expect(search).toBe("?model=friel&tab=eftp&eftpMin=20&eftpPower=260&weight=70");
+    expect(parseFtpEftpQuery(search)).toEqual({
+      tab: "eftp",
+      mode: "single",
+      duration: "20",
+      power: "260",
+      shortDuration: null,
+      shortPower: null,
+      longDuration: null,
+      longPower: null,
+    });
+    expect(parseFtpFieldQuery(search)).toEqual({
+      protocol: null,
+      power: null,
+      weight: "70",
+      units: "metric",
+    });
+  });
+
+  it("round-trips eFTP 2-point CP state and imperial units", () => {
+    const search = buildFtpCalculatorSearch("?tab=eftp&eftpMin=12&eftpPower=275", {
+      tab: "eftp",
+      protocol: "20MIN",
+      power: "",
+      weight: "70",
+      units: "imperial",
+      eftpMode: "twoPoint",
+      eftpDuration: "12",
+      eftpPower: "275",
+      cpShortDuration: "3",
+      cpShortPower: "380",
+      cpLongDuration: "15",
+      cpLongPower: "280",
+    });
+    expect(search).toBe(
+      "?tab=eftp&eftpMode=cp&cpT1=3&cpP1=380&cpT2=15&cpP2=280&weight=70&units=imperial",
+    );
+    expect(parseFtpEftpQuery(search)).toEqual({
+      tab: "eftp",
+      mode: "twoPoint",
+      duration: null,
+      power: null,
+      shortDuration: "3",
+      shortPower: "380",
+      longDuration: "15",
+      longPower: "280",
+    });
+    expect(parseFtpFieldQuery(search).units).toBe("imperial");
+    expect(parseFtpFieldQuery(search).weight).toBe("70");
+  });
+
+  it("clears eFTP params and keeps field-tab URLs backward-compatible", () => {
+    const search = buildFtpCalculatorSearch(
+      "?utm=1&tab=eftp&eftpMode=cp&cpT1=3&cpP1=380&cpT2=15&cpP2=280&weight=70",
+      {
+        tab: "field",
+        protocol: "RAMP",
+        power: "300",
+        weight: "70",
+        units: "metric",
+        eftpMode: "twoPoint",
+        eftpDuration: "12",
+        eftpPower: "275",
+        cpShortDuration: "3",
+        cpShortPower: "380",
+        cpLongDuration: "15",
+        cpLongPower: "280",
+      },
+    );
+    expect(search).toBe("?utm=1&protocol=RAMP&power=300&weight=70");
+    expect(parseFtpEftpQuery(search).tab).toBeNull();
   });
 });
 

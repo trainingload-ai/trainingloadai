@@ -41,7 +41,7 @@ import { cn } from "@/lib/cn";
 import {
   bodyMassLimits,
   bodyMassToKilograms,
-  buildFtpFieldSearch,
+  buildFtpCalculatorSearch,
   cogganZones,
   EFTP_CP_DURATION_MAX_MINUTES,
   EFTP_CP_DURATION_MIN_MINUTES,
@@ -63,6 +63,7 @@ import {
   ftpWattsPerKg,
   ftpWkgBand,
   kilogramsToPounds,
+  parseFtpEftpQuery,
   parseFtpFieldQuery,
   type CogganZoneWatts,
   type FtpFieldProtocol,
@@ -540,7 +541,9 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
   const [units, setUnits] = useState<FtpUnitSystem>("metric");
   const [fieldReady, setFieldReady] = useState(false);
 
+  const [inputTab, setInputTab] = useState<"field" | "eftp" | "file">("field");
   const [eftpMode, setEftpMode] = useState<"single" | "twoPoint">("single");
+  const [cpEditingField, setCpEditingField] = useState<string | null>(null);
   const [eftpDurationText, setEftpDurationText] = useState(
     String(EFTP_DEFAULT_DURATION_MINUTES),
   );
@@ -565,6 +568,7 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
   // so the server HTML does not depend on window.location.
   useLayoutEffect(() => {
     const query = parseFtpFieldQuery(window.location.search);
+    const eftpQuery = parseFtpEftpQuery(window.location.search);
     const model = parsePowerZonesPrefill(window.location.search).model;
     /* eslint-disable react-hooks/set-state-in-effect -- restore the shared URL after SSR */
     if (model) setZoneModel(model);
@@ -578,30 +582,60 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
         query.units === "imperial" ? formatDisplayMass(kilogramsToPounds(kg)) : query.weight,
       );
     }
+    if (eftpQuery.tab === "eftp") {
+      setInputTab("eftp");
+      setEftpMode(eftpQuery.mode);
+      if (eftpQuery.duration) setEftpDurationText(eftpQuery.duration);
+      if (eftpQuery.power) setEftpPowerText(eftpQuery.power);
+      if (eftpQuery.shortDuration) setCpShortMinText(eftpQuery.shortDuration);
+      if (eftpQuery.shortPower) setCpShortPowerText(eftpQuery.shortPower);
+      if (eftpQuery.longDuration) setCpLongMinText(eftpQuery.longDuration);
+      if (eftpQuery.longPower) setCpLongPowerText(eftpQuery.longPower);
+    }
     setFieldReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
     if (!fieldReady) return;
-    const nextSearch = buildFtpFieldSearch(window.location.search, {
+    const nextSearch = buildFtpCalculatorSearch(window.location.search, {
+      tab: inputTab,
       protocol,
       power: powerText,
       weight: weightKgText,
       units,
+      eftpMode,
+      eftpDuration: eftpDurationText,
+      eftpPower: eftpPowerText,
+      cpShortDuration: cpShortMinText,
+      cpShortPower: cpShortPowerText,
+      cpLongDuration: cpLongMinText,
+      cpLongPower: cpLongPowerText,
     });
     const nextUrl = `${window.location.pathname}${nextSearch}`;
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     if (nextUrl !== currentUrl) {
       window.history.replaceState(window.history.state, "", nextUrl);
     }
-    window.dispatchEvent(new Event("ftp-field-updated"));
-  }, [fieldReady, powerText, protocol, units, weightKgText]);
+  }, [
+    cpLongMinText,
+    cpLongPowerText,
+    cpShortMinText,
+    cpShortPowerText,
+    eftpDurationText,
+    eftpMode,
+    eftpPowerText,
+    fieldReady,
+    inputTab,
+    powerText,
+    protocol,
+    units,
+    weightKgText,
+  ]);
 
   const [testType, setTestType] = useState<EstimateCpTestType>("thirty_min");
   const [fileWeightText, setFileWeightText] = useState("");
   const [fileWeightKgText, setFileWeightKgText] = useState("");
-  const [inputTab, setInputTab] = useState<"field" | "eftp" | "file">("field");
 
   const [file, setFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -755,39 +789,98 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
     eftpPowerInvalid && fields.isCommitted("eftpPower", eftpPowerText);
   const eftpPowerError = showEftpPowerError ? t("manual.invalidPower") : "";
 
-  const cpValidationError = useMemo(() => {
-    if (eftpMode !== "twoPoint") return "";
+  const cpShortMinErrorShown =
+    cpShortMinInvalid && fields.isCommitted("cpShortMin", cpShortMinText);
+  const cpLongMinErrorShown =
+    cpLongMinInvalid && fields.isCommitted("cpLongMin", cpLongMinText);
+  const cpShortPowerErrorShown =
+    cpShortPowerInvalid && fields.isCommitted("cpShortPower", cpShortPowerText);
+  const cpLongPowerErrorShown =
+    cpLongPowerInvalid && fields.isCommitted("cpLongPower", cpLongPowerText);
+
+  const hasCpFieldRangeError =
+    cpShortMinErrorShown ||
+    cpLongMinErrorShown ||
+    cpShortPowerErrorShown ||
+    cpLongPowerErrorShown;
+
+  const cpCrossError = useMemo(() => {
     if (
-      (cpShortMinInvalid && fields.isCommitted("cpShortMin", cpShortMinText)) ||
-      (cpLongMinInvalid && fields.isCommitted("cpLongMin", cpLongMinText))
+      eftpMode !== "twoPoint" ||
+      hasCpFieldRangeError ||
+      cpEditingField !== null ||
+      !twoPointCp ||
+      twoPointCp.ok
     ) {
-      return t("eftp.errors.invalidCpDuration");
+      return null;
     }
     if (
-      (cpShortPowerInvalid &&
-        fields.isCommitted("cpShortPower", cpShortPowerText)) ||
-      (cpLongPowerInvalid && fields.isCommitted("cpLongPower", cpLongPowerText))
+      twoPointCp.error === "duration_order" &&
+      (fields.isCommitted("cpShortMin", cpShortMinText) ||
+        fields.isCommitted("cpLongMin", cpLongMinText))
     ) {
-      return t("manual.invalidPower");
+      return twoPointCp.error;
     }
-    if (twoPointCp && !twoPointCp.ok) {
-      return t(`eftp.errors.${twoPointCp.error}`);
+    if (
+      twoPointCp.error === "power_order" &&
+      (fields.isCommitted("cpShortPower", cpShortPowerText) ||
+        fields.isCommitted("cpLongPower", cpLongPowerText))
+    ) {
+      return twoPointCp.error;
     }
-    return "";
+    if (
+      twoPointCp.error === "non_positive_cp" &&
+      (fields.isCommitted("cpShortMin", cpShortMinText) ||
+        fields.isCommitted("cpLongMin", cpLongMinText) ||
+        fields.isCommitted("cpShortPower", cpShortPowerText) ||
+        fields.isCommitted("cpLongPower", cpLongPowerText))
+    ) {
+      return twoPointCp.error;
+    }
+    return null;
   }, [
-    cpLongMinInvalid,
+    cpEditingField,
     cpLongMinText,
-    cpLongPowerInvalid,
     cpLongPowerText,
-    cpShortMinInvalid,
     cpShortMinText,
-    cpShortPowerInvalid,
     cpShortPowerText,
     eftpMode,
     fields,
-    t,
+    hasCpFieldRangeError,
     twoPointCp,
   ]);
+
+  const cpValidationError =
+    eftpMode !== "twoPoint"
+      ? ""
+      : cpShortMinErrorShown || cpLongMinErrorShown
+        ? t("eftp.errors.invalid_duration")
+        : cpShortPowerErrorShown || cpLongPowerErrorShown
+          ? t("eftp.errors.invalid_power")
+          : cpCrossError
+            ? t(`eftp.errors.${cpCrossError}`)
+            : "";
+
+  const cpShortMinAriaInvalid =
+    Boolean(cpValidationError) &&
+    (cpShortMinErrorShown ||
+      cpCrossError === "duration_order" ||
+      cpCrossError === "non_positive_cp");
+  const cpLongMinAriaInvalid =
+    Boolean(cpValidationError) &&
+    (cpLongMinErrorShown ||
+      cpCrossError === "duration_order" ||
+      cpCrossError === "non_positive_cp");
+  const cpShortPowerAriaInvalid =
+    Boolean(cpValidationError) &&
+    (cpShortPowerErrorShown ||
+      cpCrossError === "power_order" ||
+      cpCrossError === "non_positive_cp");
+  const cpLongPowerAriaInvalid =
+    Boolean(cpValidationError) &&
+    (cpLongPowerErrorShown ||
+      cpCrossError === "power_order" ||
+      cpCrossError === "non_positive_cp");
 
   const eftpWatts =
     eftpMode === "single"
@@ -1116,7 +1209,10 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
         <TabsContent value="eftp" className={styles.formStack}>
           <ToolChoiceGroup
             value={eftpMode}
-            onValueChange={setEftpMode}
+            onValueChange={(next) => {
+              setEftpMode(next);
+              setCpEditingField(null);
+            }}
             label={t("eftp.modeLabel")}
             presentation="segmented"
             fullWidth
@@ -1231,16 +1327,18 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
                     inputMode="decimal"
                     value={cpShortMinText}
                     placeholder={String(EFTP_DEFAULT_SHORT_MINUTES)}
-                    onChange={(event) => setCpShortMinText(event.target.value)}
-                    aria-invalid={
-                      cpShortMinInvalid ||
-                      twoPointCp?.ok === false &&
-                        twoPointCp.error === "duration_order"
-                    }
+                    onChange={(event) => {
+                      setCpEditingField("cpShortMin");
+                      setCpShortMinText(event.target.value);
+                    }}
+                    aria-invalid={cpShortMinAriaInvalid}
                     aria-describedby={
-                      cpValidationError ? "eftp-cp-error" : undefined
+                      cpShortMinAriaInvalid ? "eftp-cp-error" : undefined
                     }
-                    onBlur={() => fields.commit("cpShortMin", cpShortMinText)}
+                    onBlur={() => {
+                      setCpEditingField(null);
+                      fields.commit("cpShortMin", cpShortMinText);
+                    }}
                   />
                 </div>
                 <div className={styles.field}>
@@ -1253,19 +1351,18 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
                     inputMode="decimal"
                     value={cpShortPowerText}
                     placeholder={String(EFTP_DEFAULT_SHORT_POWER_W)}
-                    onChange={(event) => setCpShortPowerText(event.target.value)}
-                    aria-invalid={
-                      cpShortPowerInvalid ||
-                      (twoPointCp?.ok === false &&
-                        (twoPointCp.error === "power_order" ||
-                          twoPointCp.error === "non_positive_cp"))
-                    }
+                    onChange={(event) => {
+                      setCpEditingField("cpShortPower");
+                      setCpShortPowerText(event.target.value);
+                    }}
+                    aria-invalid={cpShortPowerAriaInvalid}
                     aria-describedby={
-                      cpValidationError ? "eftp-cp-error" : undefined
+                      cpShortPowerAriaInvalid ? "eftp-cp-error" : undefined
                     }
-                    onBlur={() =>
-                      fields.commit("cpShortPower", cpShortPowerText)
-                    }
+                    onBlur={() => {
+                      setCpEditingField(null);
+                      fields.commit("cpShortPower", cpShortPowerText);
+                    }}
                   />
                 </div>
               </div>
@@ -1280,16 +1377,18 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
                     inputMode="decimal"
                     value={cpLongMinText}
                     placeholder={String(EFTP_DEFAULT_LONG_MINUTES)}
-                    onChange={(event) => setCpLongMinText(event.target.value)}
-                    aria-invalid={
-                      cpLongMinInvalid ||
-                      (twoPointCp?.ok === false &&
-                        twoPointCp.error === "duration_order")
-                    }
+                    onChange={(event) => {
+                      setCpEditingField("cpLongMin");
+                      setCpLongMinText(event.target.value);
+                    }}
+                    aria-invalid={cpLongMinAriaInvalid}
                     aria-describedby={
-                      cpValidationError ? "eftp-cp-error" : undefined
+                      cpLongMinAriaInvalid ? "eftp-cp-error" : undefined
                     }
-                    onBlur={() => fields.commit("cpLongMin", cpLongMinText)}
+                    onBlur={() => {
+                      setCpEditingField(null);
+                      fields.commit("cpLongMin", cpLongMinText);
+                    }}
                   />
                 </div>
                 <div className={styles.field}>
@@ -1302,17 +1401,18 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
                     inputMode="decimal"
                     value={cpLongPowerText}
                     placeholder={String(EFTP_DEFAULT_LONG_POWER_W)}
-                    onChange={(event) => setCpLongPowerText(event.target.value)}
-                    aria-invalid={
-                      cpLongPowerInvalid ||
-                      (twoPointCp?.ok === false &&
-                        (twoPointCp.error === "power_order" ||
-                          twoPointCp.error === "non_positive_cp"))
-                    }
+                    onChange={(event) => {
+                      setCpEditingField("cpLongPower");
+                      setCpLongPowerText(event.target.value);
+                    }}
+                    aria-invalid={cpLongPowerAriaInvalid}
                     aria-describedby={
-                      cpValidationError ? "eftp-cp-error" : undefined
+                      cpLongPowerAriaInvalid ? "eftp-cp-error" : undefined
                     }
-                    onBlur={() => fields.commit("cpLongPower", cpLongPowerText)}
+                    onBlur={() => {
+                      setCpEditingField(null);
+                      fields.commit("cpLongPower", cpLongPowerText);
+                    }}
                   />
                 </div>
               </div>
