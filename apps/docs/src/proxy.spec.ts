@@ -108,6 +108,23 @@ describe("locale proxy", () => {
       "https://www.trainingload.ai/en/treadmill-calorie-calculator",
     );
   });
+
+  it("serves the English cycling calorie calculator despite a saved language preference", () => {
+    const response = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/cycling-calorie-calculator",
+        {
+          headers: { cookie: "NEXT_LOCALE=zh" },
+        },
+      ),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/cycling-calorie-calculator",
+    );
+  });
   it("suggests browser languages on the client without redirecting an English URL", () => {
     const response = proxy(
       new NextRequest("https://www.trainingload.ai/docs", {

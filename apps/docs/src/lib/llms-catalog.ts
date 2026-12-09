@@ -440,6 +440,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Estimate VO2 max from distance, time, pace, resting heart rate, or fitness data.",
   },
   {
+    title: "Cycling Calorie Calculator",
+    path: "/cycling-calorie-calculator",
+    description:
+      "Calculate calories burned cycling by road speed, MTB trail, stationary bike intensity (Compendium METs), or power meter watts (kJ with 22%–25% gross mechanical efficiency). Includes gross vs. net calories, carbohydrate fueling guidance, and a printable weight-by-speed chart.",
+  },
+  {
     title: "Cycling Power Zone Calculator",
     path: "/power-zones-calculator",
     description:

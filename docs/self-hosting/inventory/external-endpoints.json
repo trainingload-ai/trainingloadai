@@ -3303,6 +3303,10 @@
           "line": 11
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/cycling-calorie-calculator/page.tsx",
+          "line": 56
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/cycling-training-plan/page.tsx",
           "line": 14
         },

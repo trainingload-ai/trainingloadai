@@ -234,6 +234,96 @@ if (process.argv.includes("--treadmill-calorie")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--cycling-calories")) {
+  const { buildCyclingCalorieChartRows, REFERENCE_WEIGHTS_LBS } = await import(
+    "../src/lib/cycling-calories.ts"
+  );
+  const enMessages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), "../../packages/messages/docs/en.json"),
+      "utf8",
+    ),
+  );
+  const copy = enMessages.cyclingCalorieCalculator.page;
+  const pngCopy = copy.printable.png;
+  const rows = buildCyclingCalorieChartRows();
+
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableTop = 166;
+  const tableHeadH = 48;
+  const rowH = 62;
+  const tableW = width - padX * 2;
+  const tableH = tableHeadH + rows.length * rowH;
+  const bannerY = tableTop + tableH + 22;
+  const bannerH = 92;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const colXs = [74, 492, 650, 810, 970, 1126];
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="cyclingTableClip"><rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1.6" fill="#71717A">${escapeXml(pngCopy.kicker.toUpperCase())}</text>`,
+    `<text x="${padX}" y="98" font-family="${sans}" font-size="36" font-weight="800" letter-spacing="-0.8" fill="#09090B">${escapeXml(pngCopy.title)}</text>`,
+    `<text x="${padX}" y="132" font-family="${sans}" font-size="17" font-weight="500" fill="#52525B">${escapeXml(pngCopy.subtitle)}</text>`,
+    `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#cyclingTableClip)">`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableHeadH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${tableTop + tableHeadH}" x2="${padX + tableW}" y2="${tableTop + tableHeadH}" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `  <text x="${colXs[0]}" y="${tableTop + 30}" text-anchor="start" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colIntensity)}</text>`,
+    `  <text x="${colXs[1]}" y="${tableTop + 30}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colMet)}</text>`,
+    ...REFERENCE_WEIGHTS_LBS.map((lbs, index) =>
+      `  <text x="${colXs[index + 2]}" y="${tableTop + 30}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colWeight.replace("{lbs}", String(lbs)))}</text>`,
+    ),
+    ...rows.flatMap((row, idx) => {
+      const y = tableTop + tableHeadH + idx * rowH;
+      const rowCopy = copy.chart.rows[row.id];
+      const bg = row.highlight
+        ? "#F4F4F5"
+        : idx % 2 === 1
+          ? "#FAFAFA"
+          : "#FFFFFF";
+      return [
+        `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+        ...(row.highlight
+          ? [`  <rect x="${padX}" y="${y}" width="5" height="${rowH}" fill="#18181B"/>`]
+          : []),
+        `  <text x="${colXs[0]}" y="${y + 28}" text-anchor="start" font-family="${sans}" font-size="17" font-weight="700" fill="#09090B">${escapeXml(rowCopy.label)}</text>`,
+        `  <text x="${colXs[0]}" y="${y + 48}" text-anchor="start" font-family="${sans}" font-size="12.5" font-weight="500" fill="#71717A">${escapeXml(rowCopy.detail)}</text>`,
+        `  <text x="${colXs[1]}" y="${y + 38}" text-anchor="end" font-family="${mono}" font-size="16" font-weight="600" fill="#52525B">${row.met.toFixed(1)}</text>`,
+        ...REFERENCE_WEIGHTS_LBS.map(
+          (lbs, weightIdx) =>
+            `  <text x="${colXs[weightIdx + 2]}" y="${y + 38}" text-anchor="end" font-family="${mono}" font-size="18.5" font-weight="${row.highlight ? "800" : "600"}" fill="#09090B">${escapeXml(row.kcalByWeightLbs[lbs].toLocaleString("en-US"))}</text>`,
+        ),
+      ];
+    }),
+    `</g>`,
+    `<rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<rect x="${padX}" y="${bannerY}" width="${tableW}" height="${bannerH}" rx="12" fill="#18181B"/>`,
+    `<text x="${padX + 24}" y="${bannerY + 36}" font-family="${sans}" font-size="13.5" font-weight="800" letter-spacing="1.2" fill="#34D399">${escapeXml(pngCopy.powerBannerTitle)}</text>`,
+    `<text x="${padX + 24}" y="${bannerY + 66}" font-family="${mono}" font-size="13.5" font-weight="600" fill="#F4F4F5">${escapeXml(pngCopy.powerBannerDetail)}</text>`,
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="14" font-weight="700" fill="#3F3F46">${escapeXml(pngCopy.footerPath)}</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(pngCopy.footerNote)}</text>`,
+    `</svg>`,
+  ];
+
+  await writePng("cycling-calorie-burned-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--15k")) {
   const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
   const rows = buildRaceChartRows("15k");
