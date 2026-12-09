@@ -13,6 +13,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { Link } from "@/i18n/navigation";
@@ -26,6 +27,7 @@ import {
 import { fetchPendingCourseChanges } from "@/api/ai-coach";
 import { queryKeys } from "@/lib/query-keys";
 import { usePcViewport } from "@/hooks/use-mobile";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { LoadErrorState } from "@/components/ui/load-error-state";
 import { CalendarWorkoutInspector } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector";
@@ -126,6 +128,7 @@ export function CoachCourseDetailProvider({
   const [target, setTarget] = useState<CourseTarget | null>(null);
   const client = useQueryClient();
   const t = useTranslations("CalendarExperience");
+  const tWorkspace = useTranslations("AiCoachPage.workspace");
   const query = useQuery({
     queryKey: ["coach-course-detail", target?.id, target?.side, target?.date],
     queryFn: () => resolveCoachCourseDetail(client, target!),
@@ -133,6 +136,10 @@ export function CoachCourseDetailProvider({
     retry: false,
     meta: { errorSurface: "inline" },
   });
+  const calendarHref =
+    target?.date && isCalendarDate(target.date)
+      ? buildCalendarDateHref(target.date)
+      : null;
   return (
     <CourseDetailContext.Provider value={mode === "page" ? setTarget : null}>
       {children}
@@ -144,29 +151,65 @@ export function CoachCourseDetailProvider({
           }}
         >
           <DialogContent
+            desktopLayout="workspace"
             showFallbackTitle={false}
             showCloseButton={!query.data?.readOnly}
             aria-describedby={undefined}
-            className="@container/workout-inspector flex h-[46rem] max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 pc:w-[380px] pc:max-w-[calc(100vw-2rem)] pc:p-0"
+            className="@container/workout-inspector flex h-[46rem] max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 shadow-popover pc:w-[400px] pc:max-w-[calc(100vw-2rem)] pc:p-0"
           >
             <DialogTitle className="sr-only">
               {query.data?.workout.name || t("workoutDetails")}
             </DialogTitle>
             {query.data ? (
-              query.data.readOnly ? (
-                <CalendarWorkoutPreviewDetails
-                  workout={query.data.workout}
-                  onAskCoach={onAskCoach}
-                  onClose={() => setTarget(null)}
-                />
-              ) : (
-                <CalendarWorkoutInspector
-                  workout={query.data.workout}
-                  onAskCoach={onAskCoach}
-                  onClose={() => setTarget(null)}
-                  onDeleted={() => setTarget(null)}
-                />
-              )
+              <>
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                  {query.data.readOnly ? (
+                    <CalendarWorkoutPreviewDetails
+                      workout={query.data.workout}
+                      onAskCoach={onAskCoach}
+                      onClose={() => setTarget(null)}
+                    />
+                  ) : (
+                    <CalendarWorkoutInspector
+                      workout={query.data.workout}
+                      onAskCoach={onAskCoach}
+                      onClose={() => setTarget(null)}
+                      onDeleted={() => setTarget(null)}
+                    />
+                  )}
+                </div>
+                {calendarHref ? (
+                  <div
+                    data-coach-course-detail-footer=""
+                    className="flex shrink-0 items-center justify-end bg-popover px-4 py-3 shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]"
+                  >
+                    <Button
+                      asChild
+                      type="button"
+                      variant="secondary"
+                      className="h-9 w-full gap-2 rounded-control px-4 text-body font-medium"
+                    >
+                      <Link
+                        href={calendarHref}
+                        onClick={() => {
+                          if (target?.date) {
+                            coachWorkspaceBridge.setFocusDate(
+                              target.date,
+                              target.id
+                                ? { id: target.id, side: target.side }
+                                : undefined,
+                            );
+                          }
+                          setTarget(null);
+                        }}
+                      >
+                        <CalendarDays aria-hidden="true" className="size-4" />
+                        <span>{tWorkspace("openCalendar")}</span>
+                      </Link>
+                    </Button>
+                  </div>
+                ) : null}
+              </>
             ) : query.isError ? (
               <div className="p-4">
                 <LoadErrorState
@@ -178,7 +221,7 @@ export function CoachCourseDetailProvider({
             ) : (
               <div
                 role="status"
-                className="m-4 h-24 animate-pulse rounded-md bg-muted"
+                className="m-4 h-24 animate-pulse rounded-card bg-surface"
               />
             )}
           </DialogContent>

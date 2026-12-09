@@ -79,7 +79,7 @@ export function PlanWorkoutAdjustmentDraftCard({
   const applyButton = (
     <Button
       type="button"
-      size="sm"
+      className="h-9 gap-2 rounded-control px-4 text-body font-medium"
       disabled={disabled || applying || applied}
       onClick={() => {
         void applyDraft();
@@ -91,7 +91,7 @@ export function PlanWorkoutAdjustmentDraftCard({
         t("applying")
       ) : (
         <>
-          <CheckCircle2 className="mr-2 h-4 w-4" />
+          <CheckCircle2 className="h-4 w-4" />
           {t("apply")}
         </>
       )}
@@ -111,15 +111,15 @@ export function PlanWorkoutAdjustmentDraftCard({
         renderWorkout={(workout) => <CoachWorkoutPreview text={workout.text} sportType={normalizeAdjustmentSportType(workout.sportType)} />}
       />
 
-      <div className="pt-1">
+      <div className="space-y-2">
         <header className={sectionHeaderInsetClassName}>
-          <h3 className="text-sm font-semibold">{t("changes")}</h3>
+          <h3 className="text-caption font-medium text-muted-foreground">{t("changes")}</h3>
         </header>
-        <div className="space-y-2">
+        <div className="space-y-2 rounded-card bg-surface p-4">
           {draft.changes.map((change, index) => (
             <div
               key={`${change.field}-${index}`}
-              className="text-mobile-caption pc:text-xs leading-5"
+              className="text-body leading-5"
             >
               <span className="font-medium text-foreground">
                 {t.has(`fields.${change.field}`)

@@ -104,6 +104,9 @@ describe("course changes open according to the conversation placement", () => {
     fireEvent.click(screen.getByRole("button", { name: "Recovery course" }));
     await screen.findByRole("region", { name: "Shared course inspector" });
     expect(screen.getByRole("dialog")).toHaveTextContent("Pending snapshot");
+    expect(screen.getByRole("dialog")).toHaveClass("rounded-overlay");
+    const calendarLink = screen.getByRole("link", { name: "openCalendar" });
+    expect(calendarLink).toHaveAttribute("href", "/calendar?date=2026-12-09");
     expect(screen.queryByText(/scopeIndependent|计划外/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

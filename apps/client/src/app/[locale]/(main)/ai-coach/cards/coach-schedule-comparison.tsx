@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { ArrowUpRight, CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type {
@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 import { CoachPlanChangeComparison } from "./coach-plan-change-comparison";
 import { CoachPlanProposalContext } from "./coach-plan-proposal-context";
@@ -56,7 +57,16 @@ export function CoachScheduleComparison({
   const workspace = useTranslations("AiCoachPage.workspace");
   const titleId = useId();
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [scrollEdge, setScrollEdge] = useState({ top: false, bottom: false });
   const invoker = useRef<HTMLButtonElement | null>(null);
+  const syncScrollEdge = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const top = el.scrollTop > 2;
+    const bottom = el.scrollHeight - el.clientHeight - el.scrollTop > 2;
+    setScrollEdge((prev) =>
+      prev.top === top && prev.bottom === bottom ? prev : { top, bottom },
+    );
+  }, []);
   const changes = proposal.rows.filter(
     (row) => row.changeKind && row.changeKind !== "PRESERVED",
   );
@@ -139,25 +149,60 @@ export function CoachScheduleComparison({
       ) : null}
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
         <DialogContent
+          desktopLayout="workspace"
           aria-labelledby={titleId}
-          className="max-h-[85dvh] max-w-3xl overflow-y-auto"
+          className="flex max-h-[85dvh] max-w-3xl flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 pc:p-0"
           onCloseAutoFocus={(event) => {
             if (!invoker.current?.isConnected) return;
             event.preventDefault();
             invoker.current.focus();
           }}
         >
-          <DialogHeader>
-            <DialogTitle id={titleId}>{t("changeDetails")}</DialogTitle>
-            <DialogDescription>{proposal.title}</DialogDescription>
+          <DialogHeader
+            className={cn(
+              "relative z-10 shrink-0 bg-popover px-6 pb-4 pt-5 pe-14 text-start transition-shadow duration-150",
+              scrollEdge.top &&
+                "shadow-[0_4px_12px_-4px_hsl(var(--black)/0.12)] dark:shadow-[0_4px_12px_-4px_hsl(var(--black)/0.4)]",
+            )}
+          >
+            <div className="flex items-start gap-3">
+              <div className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand">
+                <CalendarDays aria-hidden className="size-4" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <DialogTitle id={titleId} className="text-subheading font-semibold">
+                  {t("changeDetails")}
+                </DialogTitle>
+                <DialogDescription className="text-caption text-muted-foreground">
+                  {proposal.title}
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <CoachScheduleReview proposal={proposal} initialMove={initialMove} />
+          <div
+            onScroll={(event) => syncScrollEdge(event.currentTarget)}
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-4"
+          >
+            <CoachScheduleReview proposal={proposal} initialMove={initialMove} />
+          </div>
           {onOpenPreview ? (
-            <DialogFooter className="flex-row flex-wrap items-center gap-2">
-              <Button type="button" size="sm" variant="secondary" onClick={() => {
-                setDetailsOpen(false);
-                onOpenPreview();
-              }}>
+            <DialogFooter
+              className={cn(
+                "relative z-10 shrink-0 flex-row flex-wrap items-center justify-end gap-2 bg-popover px-6 py-4 transition-shadow duration-150",
+                scrollEdge.bottom &&
+                  "shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.14)] dark:shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.42)]",
+              )}
+            >
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-9 gap-2 rounded-control px-4 text-body font-medium"
+                onClick={() => {
+                  setDetailsOpen(false);
+                  onOpenPreview();
+                }}
+              >
+                <CalendarDays aria-hidden className="size-4" />
                 {workspace("openCalendar")}
               </Button>
             </DialogFooter>
