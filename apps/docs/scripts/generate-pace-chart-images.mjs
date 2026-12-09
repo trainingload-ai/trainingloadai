@@ -416,7 +416,7 @@ if (process.argv.includes("--marathon-targets")) {
       <rect x="1" y="1" width="1198" height="798" stroke="#27272A" stroke-width="2"/>
       <rect width="1200" height="10" fill="#10B981"/>
       <text x="52" y="102" font-family="${sans}" font-size="80" font-weight="900" letter-spacing="-2.4" fill="#FFFFFF">${escapeXml(item.title)}</text>
-      <text x="54" y="148" font-family="${sans}" font-size="25" font-weight="600" fill="#34D399">${escapeXml(even.finishClock)}  ·  ${escapeXml(even.exactPacePerMile)} /MILE  ·  ${escapeXml(even.exactPacePerKm)} /KM  ·  VDOT ${escapeXml(cfg.vdotApprox)}</text>
+      <text x="54" y="148" font-family="${sans}" font-size="25" font-weight="600" fill="#34D399">${escapeXml(even.finishClock)}  ·  ${escapeXml(even.exactPacePerMile)} /MILE  ·  ${escapeXml(even.exactPacePerKm)} /KM  ·  VDOT ${escapeXml(`~${cfg.vdotApprox.toFixed(1)}`)}</text>
       <g transform="translate(900 48) scale(0.4)">
         <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#FFFFFF"/>
         <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#FFFFFF"/>

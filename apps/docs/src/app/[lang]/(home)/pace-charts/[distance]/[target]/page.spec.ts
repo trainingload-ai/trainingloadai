@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import enMessages from "@trainingloadai/messages/docs/en.json";
 import {
   ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForPath,
@@ -21,6 +22,14 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     new URL("./page.tsx", import.meta.url),
     "utf8",
   );
+  const clientSource = readFileSync(
+    new URL("./client.tsx", import.meta.url),
+    "utf8",
+  );
+  const libSource = readFileSync(
+    new URL("../../../../../../lib/marathon-target-paces.ts", import.meta.url),
+    "utf8",
+  );
   const parentClientSource = readFileSync(
     new URL("../client.tsx", import.meta.url),
     "utf8",
@@ -31,15 +40,29 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/4-00");
   });
 
+  it("keeps display copy in packages/messages/docs/en.json and lib strictly numeric/math", () => {
+    expect(pageSource).toContain('namespace: "marathonTargetPace"');
+    expect(pageSource).toContain("getTranslations");
+    expect(clientSource).toContain("getMarathonTargetHalfwaySeconds");
+
+    // Ensure marathon-target-paces.ts holds pure numeric/config/math data with zero display copy
+    expect(libSource).not.toContain("roundingNoteBody");
+    expect(libSource).not.toContain("benchmarks:");
+    expect(libSource).not.toContain("trainingPaces:");
+    expect(libSource).not.toContain("faqs:");
+    expect(libSource).not.toContain("metadata:");
+  });
+
   it("produces canonical English-only metadata within SEO length limits for 4-00", () => {
     const cfg = MARATHON_TARGET_CONFIGS["4-00"];
+    const targetCopy = enMessages.marathonTargetPace.targets["4-00"];
     const routePath = `/pace-charts/marathon/${cfg.slug}`;
     const siteUrl = "https://www.trainingload.ai";
     const seo = optimizeSeoText({
       locale: "en",
       context: "calculator",
-      title: cfg.metadata.title,
-      description: cfg.metadata.description,
+      title: targetCopy.metadata.title,
+      description: targetCopy.metadata.description,
     });
 
     expect(seo.title).toBe(
