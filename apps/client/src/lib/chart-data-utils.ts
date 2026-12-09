@@ -369,3 +369,68 @@ export const calculateYAxisRange = (
     max: newMax,
   };
 };
+
+const computeSortedQuantile = (sorted: number[], q: number): number => {
+  if (sorted.length === 1) return sorted[0];
+  const pos = (sorted.length - 1) * q;
+  const base = Math.floor(pos);
+  const rest = pos - base;
+  const lower = sorted[base];
+  const upper = sorted[Math.min(base + 1, sorted.length - 1)];
+  return lower + rest * (upper - lower);
+};
+
+/**
+ * Compute a robust pace Y-axis domain using P2-P98 percentiles so isolated slow
+ * stops or GPS spikes do not squash normal running pace into a flat line.
+ */
+export const calculatePercentilePaceYRange = (
+  values: Array<number | null | undefined>,
+  options?: {
+    lowerQuantile?: number;
+    upperQuantile?: number;
+    maxClamp?: number;
+  },
+): { min: number; max: number } => {
+  const lowerQ = options?.lowerQuantile ?? 0.02;
+  const upperQ = options?.upperQuantile ?? 0.98;
+  const maxClamp = options?.maxClamp ?? 20;
+
+  const valid = values
+    .filter(
+      (value): value is number =>
+        typeof value === "number" && Number.isFinite(value) && value > 0,
+    )
+    .sort((a, b) => a - b);
+
+  if (valid.length === 0) {
+    return { min: 0, max: Math.min(10, maxClamp) };
+  }
+
+  const pLow = computeSortedQuantile(valid, lowerQ);
+  const pHigh = computeSortedQuantile(valid, upperQ);
+  const span = Math.max(pHigh - pLow, 0.5);
+  const padding = Math.max(span * 0.12, 0.25);
+
+  const min = Math.max(0, Number((pLow - padding).toFixed(2)));
+  const max = Math.min(
+    maxClamp,
+    Number(Math.max(min + 0.5, pHigh + padding).toFixed(2)),
+  );
+
+  return { min, max };
+};
+
+/**
+ * Resolve the area fill baseline for inverted pace charts (dir: -1).
+ * Filling to the maximum (slowest) scale value keeps the shaded area below the curve.
+ */
+export const resolvePaceAreaFillBaseline = (
+  scaleMax: number | null | undefined,
+  fallbackMax: number,
+): number => {
+  if (typeof scaleMax === "number" && Number.isFinite(scaleMax)) {
+    return scaleMax;
+  }
+  return fallbackMax;
+};

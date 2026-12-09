@@ -32,4 +32,25 @@ describe("activity lap column groups", () => {
     expect(formatStrideLength(958.3)).toBe("0.96 m");
     expect(formatStrideLength(undefined)).toBe("-");
   });
+
+  it("formats running lap GAP and summary GAP as pace instead of km/h", () => {
+    render(
+      createElement(ActivityLaps, {
+        sportType: "RUN",
+        laps: [
+          {
+            id: 1,
+            index: 1,
+            timerTime: 300,
+            distance: 1000,
+            avgSpeed: 10 / 3,
+            avgGradeAdjustedSpeed: 1000 / 285,
+          },
+        ],
+      }),
+    );
+
+    expect(screen.getAllByText("4:45 min/km", { exact: true })).toHaveLength(2);
+    expect(screen.queryByText(/km\/h/)).toBeNull();
+  });
 });

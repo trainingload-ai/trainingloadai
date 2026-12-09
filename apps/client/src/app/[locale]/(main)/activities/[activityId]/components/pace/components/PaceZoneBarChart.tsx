@@ -49,7 +49,7 @@ const PaceZoneBarChart: React.FC<PaceZoneBarChartProps> = ({
         })();
         const percentage = Number(item.percent ?? 0);
         const duration = Number(item.duration ?? 0);
-        const color = getPowerZoneColorByZone(item.color, i);
+        const color = getPowerZoneColorByZone(item.color, i + 1);
         const description = t.has(`zones.${zoneKey}`)
           ? t(`zones.${zoneKey}`)
           : "";

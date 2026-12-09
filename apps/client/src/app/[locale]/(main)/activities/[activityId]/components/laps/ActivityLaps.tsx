@@ -210,11 +210,13 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
   const paceDifference = (lap: ActivityLap) => {
     const lapSpeed = lap.avgSpeed || 0;
     if (!lapSpeed || !summary.avgSpeed) return "-";
-    const difference = 1000 / lapSpeed - 1000 / summary.avgSpeed;
-    const absolute = Math.abs(difference);
-    return `${difference > 0 ? "+" : "-"}${Math.floor(absolute / 60)}:${Math.round(
-      absolute % 60,
-    )
+    const unitDistance = systemUnit === "imperial" ? 1609.344 : 1000;
+    const difference = unitDistance / lapSpeed - unitDistance / summary.avgSpeed;
+    const totalSeconds = Math.round(Math.abs(difference));
+    if (totalSeconds === 0) return "0:00";
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${difference > 0 ? "+" : "-"}${mins}:${secs
       .toString()
       .padStart(2, "0")}`;
   };
@@ -281,9 +283,9 @@ export const ActivityLaps = ({ laps, sportType }: ActivityLapsProps) => {
             label: "GAP",
             muted: true,
             renderLap: (lap: DerivedLap) =>
-              metricCell(lap.avgGradeAdjustedSpeed, "speed"),
+              formatLapSpeed(lap.avgGradeAdjustedSpeed),
             renderSummary: (value: LapSummary) =>
-              metricCell(value.avgGradeAdjustedSpeed, "speed"),
+              formatLapSpeed(value.avgGradeAdjustedSpeed),
           },
         ]
       : []),

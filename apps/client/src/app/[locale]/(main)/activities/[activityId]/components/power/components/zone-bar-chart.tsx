@@ -49,7 +49,7 @@ const PowerZoneBarChart: React.FC<PowerZoneBarChartProps> = ({
         const percentage = Number(item.percent ?? 0);
         const duration = Number(item.duration ?? 0);
         const averagePower = Number(item.avg ?? 0);
-        const color = getPowerZoneColorByZone(item.color, i);
+        const color = getPowerZoneColorByZone(item.color, i + 1);
 
         return {
           type: item.name,

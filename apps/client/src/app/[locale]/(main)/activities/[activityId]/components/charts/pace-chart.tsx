@@ -26,8 +26,9 @@ import { formatTimeToElapsed } from "@/utils/downsample";
 import { useStore } from "@/lib/store";
 import {
   aggregateMetricData,
-  calculateYAxisRange,
+  calculatePercentilePaceYRange,
   getMetricColor,
+  resolvePaceAreaFillBaseline,
 } from "@/lib/chart-data-utils";
 import { calculateSmoothedPace } from "@/lib/chartUtils";
 import ChartToolContainer from "./chart-tool-container";
@@ -93,6 +94,10 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
     );
   }, [data]);
 
+  const isImperial = systemUnit === "imperial";
+  const paceUnit = isImperial ? "/mi" : "/km";
+  const paceScaleFactor = isImperial ? 1.609344 : 1;
+
   const uplotData = useMemo((): uPlot.AlignedData => {
     if (chartData.length === 0) return [[], []];
 
@@ -100,8 +105,21 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
       chartXaxis === "distance" ? Number(d.distance || 0) : Number(d.time),
     );
 
-    return [xVals, chartData.map((d) => d.avg)];
-  }, [chartData, chartXaxis]);
+    return [
+      xVals,
+      chartData.map((d) =>
+        d.avg != null ? d.avg * paceScaleFactor : null,
+      ),
+    ];
+  }, [chartData, chartXaxis, paceScaleFactor]);
+
+  const paceYRange = useMemo(
+    () =>
+      calculatePercentilePaceYRange(uplotData[1] ?? [], {
+        maxClamp: isImperial ? 32 : 20,
+      }),
+    [uplotData, isImperial],
+  );
 
   const formatPace = (val: number | null | undefined) => {
     if (val === null || val === undefined) return "-";
@@ -128,39 +146,44 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
 
       const title =
         chartXaxis === "distance"
-          ? (Number(xVal) / 1000).toFixed(2) + " km"
+          ? isImperial
+            ? `${(Number(xVal) / 1609.344).toFixed(2)} mi`
+            : `${(Number(xVal) / 1000).toFixed(2)} km`
           : formatSecondsToTime(xVal, { showHours: true });
 
-      const safeVal = avgPace ?? 0;
       const barColor = getMetricColor("pace");
 
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-2">
-            <div className="flex w-full flex-wrap gap-2 items-center">
+          <div className="mt-1 flex w-full items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
               <div
-                className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
-                style={{ "--color-bg": barColor } as React.CSSProperties}
+                className="h-2 w-2 shrink-0 rounded-micro"
+                style={{ backgroundColor: barColor }}
               />
-              <div className="flex flex-col">
-                <div className="flex flex-1 justify-between leading-none items-center gap-4">
-                  <span className="text-foreground font-mono font-medium tabular-nums">
-                    {formatPace(safeVal)} /km
-                  </span>
-                </div>
-              </div>
+              <span className="text-mobile-caption text-muted-foreground pc:text-xs">
+                {t("title")}
+              </span>
             </div>
-            <div className="text-mobile-caption pc:text-xs text-muted-foreground mt-1">
-              {t("title")}: {formatPace(avgPace)} /km
-            </div>
+            <span className="font-mono font-medium tabular-nums text-foreground">
+              {formatPace(avgPace)} {paceUnit}
+            </span>
           </div>
         </>
       );
 
       contentEl.innerHTML = renderToStaticMarkup(content);
     },
-    [uplotData, chartXaxis, t, chartData, setHoveredDistanceM],
+    [
+      uplotData,
+      chartXaxis,
+      isImperial,
+      paceUnit,
+      t,
+      chartData,
+      setHoveredDistanceM,
+    ],
   );
 
   const { plugin: tooltipPlugin, tooltip } = useUplotDomTooltip({
@@ -196,14 +219,7 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
         y: {
           dir: -1,
           auto: false,
-          range: (_u, min, max) => {
-            const { min: newMin, max: newMax } = calculateYAxisRange(
-              min,
-              max,
-              "pace",
-            );
-            return [Math.max(0, newMin), newMax];
-          },
+          range: () => [paceYRange.min, paceYRange.max],
         },
       },
       axes: createAxes({
@@ -218,6 +234,9 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
           label: t("title"),
           stroke: barColor,
           fill: `${barColor}16`,
+          // With inverted pace scale (dir: -1), fill downward to the slowest pace baseline.
+          fillTo: (u) =>
+            resolvePaceAreaFillBaseline(u.scales.y.max, paceYRange.max),
           width: 1.5,
           points: { show: false },
         },
@@ -232,6 +251,7 @@ const OverviewPaceChart: React.FC<OverviewPaceChartProps> = ({
     systemUnit,
     t,
     selectedRange,
+    paceYRange,
   ]);
 
   if (!data?.rows || data.rows.length === 0) {
