@@ -1830,7 +1830,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 240
+          "line": 241
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -1848,7 +1848,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 239
+          "line": 240
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -3500,11 +3500,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 103
+          "line": 104
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 157
+          "line": 158
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",

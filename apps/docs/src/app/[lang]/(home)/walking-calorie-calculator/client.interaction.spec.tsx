@@ -157,11 +157,19 @@ describe("WalkingCalorieClient interactions", () => {
     expect(window.location.search).toContain("pk=20");
   });
 
-  it("hydrates query params and converts units when toggling lbs/kg", async () => {
+  it("hydrates query params without clearing window.location.search on frame 1 and converts lbs/kg", async () => {
+    const replaceSpy = vi.spyOn(window.history, "replaceState");
     await renderCalculator("?mode=distance&w=150&d=3.0&sp=3.2&g=0&pk=0");
     expect(
       container.querySelector('[data-testid="gross-kcal"]')?.textContent,
     ).toContain("231");
+
+    // Initial hydration must never flash-clear the shared query URL to bare path
+    const callsAfterMount = replaceSpy.mock.calls.slice(1);
+    for (const [, , url] of callsAfterMount) {
+      expect(String(url)).not.toBe("/walking-calorie-calculator");
+    }
+    replaceSpy.mockRestore();
 
     const kgButton = container.querySelector<HTMLButtonElement>(
       "#walking-weight-unit-kg",

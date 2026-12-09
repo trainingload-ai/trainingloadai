@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, Link2, Printer, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -101,31 +101,31 @@ export function WalkingCalorieClient({
   const [state, setState] = useState<WalkingQueryState>(() =>
     createDefaultWalkingQueryState(),
   );
-  const hydratedRef = useRef(false);
+  const [urlReady, setUrlReady] = useState(false);
   const committed = useCommittedFields();
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">(
     "idle",
   );
   const [linkCopied, setLinkCopied] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const search = window.location.search;
+    /* eslint-disable react-hooks/set-state-in-effect -- restore shared URL query after SSR */
     if (search) {
-      /* eslint-disable react-hooks/set-state-in-effect -- restore shared URL query after SSR */
       setState(parseWalkingQuery(search));
-      /* eslint-enable react-hooks/set-state-in-effect */
     }
-    hydratedRef.current = true;
+    setUrlReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!urlReady) return;
     const nextSearch = serializeWalkingQuery(state);
     if (window.location.search !== nextSearch) {
       const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
       window.history.replaceState(window.history.state, "", nextUrl);
     }
-  }, [state]);
+  }, [state, urlReady]);
 
   const weightMin =
     state.weightUnit === "kg" ? MIN_WEIGHT_KG : MIN_WEIGHT_LBS;
