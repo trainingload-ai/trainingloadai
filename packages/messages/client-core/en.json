@@ -5468,7 +5468,8 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "Let's review today's coach advice and decide what I should do next.",
       "trainingWindowClosed": "It's too late to add a new workout for today",
-      "workoutAlreadyExists": "Today's workout already exists"
+      "workoutAlreadyExists": "Today's workout already exists",
+      "askTrainingloadAi": "Ask Trainingload AI"
     },
     "workoutMatching": {
       "title": "Check workout association",

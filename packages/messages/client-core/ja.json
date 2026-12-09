@@ -5046,7 +5046,8 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "今日のコーチ提案を確認し、次に何をするか一緒に判断してください。",
       "trainingWindowClosed": "今日は新しいトレーニングを追加する時間ではありません",
-      "workoutAlreadyExists": "今日のトレーニングはすでに登録されています"
+      "workoutAlreadyExists": "今日のトレーニングはすでに登録されています",
+      "askTrainingloadAi": "Trainingload AI に聞く"
     },
     "workoutMatching": {
       "title": "トレーニングの関連を確認",

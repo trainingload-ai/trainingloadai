@@ -5,21 +5,8 @@ import { TodaySuggestionOrchestratorService } from './today-suggestion-orchestra
 import type { TodaySuggestionConstraintProjection } from './today-suggestion.types';
 
 describe('TodaySuggestionOrchestratorService', () => {
-  const originalSecret = process.env.SELF_HOST_AUTH_SECRET;
-
-  beforeAll(() => {
-    process.env.SELF_HOST_AUTH_SECRET =
-      'test-secret-with-at-least-thirty-two-characters';
-  });
-
-  afterAll(() => {
-    if (originalSecret) process.env.SELF_HOST_AUTH_SECRET = originalSecret;
-    else delete process.env.SELF_HOST_AUTH_SECRET;
-  });
-
   it('uses local time only as a late-day decision signal', () => {
     const service = new TodaySuggestionOrchestratorService(
-      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -33,6 +20,7 @@ describe('TodaySuggestionOrchestratorService', () => {
           headline: string;
           summary: string;
           preferredIntent: string;
+          secondaryIntents: string[];
         };
       }
     ).factFallback({
@@ -50,7 +38,52 @@ describe('TodaySuggestionOrchestratorService', () => {
     expect(draft.summary).not.toContain('23:13');
     expect(draft.summary).not.toContain('20:00');
     expect(draft.preferredIntent).toBe('ASK_COACH');
+    expect(draft.secondaryIntents).toEqual([]);
   });
+
+  it.each([
+    ['TODAY_DAY_MARKER_SICK', '生病期间以休养恢复为主'],
+    ['TODAY_DAY_MARKER_INJURED', '受伤期间优先保护与恢复'],
+    ['TODAY_DAY_MARKER_REST', '今天按日历标记好好休息'],
+    ['TODAY_DAY_MARKER_VACATION', '休假期间轻松放松'],
+  ] as const)(
+    'serves a conservative REST fallback when today has %s marker',
+    (constraint, expectedHeadline) => {
+      const service = new TodaySuggestionOrchestratorService(
+        {} as never,
+        {} as never,
+        {} as never,
+        new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+        {} as never,
+        {} as never,
+      );
+      const draft = (
+        service as unknown as {
+          factFallback: (projection: TodaySuggestionConstraintProjection) => {
+            headline: string;
+            recommendation: { kind: string };
+            evidenceCodes: string[];
+            preferredIntent: string;
+            secondaryIntents: string[];
+          };
+        }
+      ).factFallback({
+        locale: 'zh',
+        localTime: '10:00',
+        tomorrowWorkouts: [],
+        todayWorkouts: [],
+        activePlan: null,
+        pendingInquiry: null,
+        constraints: [constraint],
+      } as unknown as TodaySuggestionConstraintProjection);
+
+      expect(draft.headline).toBe(expectedHeadline);
+      expect(draft.recommendation.kind).toBe('REST');
+      expect(draft.evidenceCodes).toEqual([constraint]);
+      expect(draft.preferredIntent).toBe('ASK_COACH');
+      expect(draft.secondaryIntents).toEqual([]);
+    },
+  );
 
   it.each([
     [undefined, 'Keep today conservative'],
@@ -92,7 +125,6 @@ describe('TodaySuggestionOrchestratorService', () => {
       prisma as never,
       { project: async () => projection } as never,
       {} as never,
-      {} as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
       { rollover: async () => ({}) } as never,
       uncontendedGeneration(prisma),
@@ -107,6 +139,8 @@ describe('TodaySuggestionOrchestratorService', () => {
       headline,
       recommendation: { kind: 'REST' },
       delivery: { reasonCode: 'AI_DISABLED' },
+      primaryIntent: null,
+      secondaryIntents: [],
     });
   });
 
@@ -169,8 +203,8 @@ describe('TodaySuggestionOrchestratorService', () => {
           recommendation: { kind: 'SYNC_DATA' },
           confidence: 'LOW',
           evidenceCodes: ['NO_ACTIVE_PLAN'],
-          preferredIntent: 'OPEN_IMPORT',
-          secondaryIntents: ['ASK_COACH'],
+          preferredIntent: 'ASK_COACH',
+          secondaryIntents: [],
           tags: ['More data needed'],
         },
         provider: 'test',
@@ -183,12 +217,10 @@ describe('TodaySuggestionOrchestratorService', () => {
     const engagement = {
       rollover: jest.fn(async () => ({})),
     };
-    const workoutGenerator = { generate: jest.fn() };
     const service = new TodaySuggestionOrchestratorService(
       prisma as never,
       projector as never,
       agent as never,
-      workoutGenerator as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
       engagement as never,
       uncontendedGeneration(prisma),
@@ -204,11 +236,17 @@ describe('TodaySuggestionOrchestratorService', () => {
     expect(first.delivery.state).toBe('GENERATED');
     expect(second.delivery.state).toBe('CACHED');
     expect(second.headline).toBe('Import your first activity');
+    expect(first.primaryIntent).toEqual({
+      type: 'ASK_COACH',
+      label: 'Ask Trainingload AI',
+      starterCode: 'today-suggestion',
+    });
+    expect(first.secondaryIntents).toEqual([]);
     expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
     expect(stored?.keyContext).toMatchObject({ timezone: 'Asia/Shanghai' });
   });
 
-  it('composes a daily judgment with exactly one Workout from the dedicated generator', async () => {
+  it('delivers pure text guidance with a single ASK_COACH action without generating workouts', async () => {
     let stored: Record<string, any> | null = null;
     const prisma = {
       $transaction: jest.fn(async (fn) => fn(prisma)),
@@ -261,29 +299,13 @@ describe('TodaySuggestionOrchestratorService', () => {
       },
       confidence: 'MEDIUM' as const,
       evidenceCodes: ['NO_ACTIVE_PLAN'],
-      preferredIntent: 'CREATE_TODAY_WORKOUT' as const,
-      secondaryIntents: ['ASK_COACH' as const],
+      preferredIntent: 'ASK_COACH' as const,
+      secondaryIntents: [],
+      trainingBasis: {
+        kind: 'ADDITIONAL' as const,
+        reason: '适合进行一次短时间、低强度训练。',
+      },
       tags: ['轻松'],
-    };
-    const workout = {
-      sportType: 'RUN' as const,
-      sportDefinitionCode: 'ROAD_RUNNING',
-      name: '轻松跑走恢复',
-      notes: '先走跑热身，再轻松跑，最后步行放松。',
-      structureKind: 'ENDURANCE' as const,
-      dslVersion: 1 as const,
-      text: 'warmup 3m\nwork 12m\ncooldown 5m',
-      structure: {
-        kind: 'ENDURANCE' as const,
-        version: 1 as const,
-        blocks: [],
-      },
-      summary: {
-        kind: 'ENDURANCE' as const,
-        durationSeconds: 1_200,
-        stepCount: 3,
-        hardSession: false,
-      },
     };
     const agent = {
       run: jest.fn(async () => ({
@@ -295,15 +317,6 @@ describe('TodaySuggestionOrchestratorService', () => {
         replayed: false,
       })),
     };
-    const workoutGenerator = {
-      generate: jest.fn(async () => ({
-        workout,
-        provider: 'test',
-        model: 'workout-model',
-        runId: 'workout-run',
-        replayed: false,
-      })),
-    };
     const engagement = {
       rollover: jest.fn(async () => ({})),
     };
@@ -311,7 +324,6 @@ describe('TodaySuggestionOrchestratorService', () => {
       prisma as never,
       { project: jest.fn(async () => projection) } as never,
       agent as never,
-      workoutGenerator as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
       engagement as never,
       uncontendedGeneration(prisma),
@@ -324,20 +336,22 @@ describe('TodaySuggestionOrchestratorService', () => {
     });
 
     expect(agent.run).toHaveBeenCalledTimes(1);
-    expect(workoutGenerator.generate).toHaveBeenCalledTimes(1);
-    expect(workoutGenerator.generate).toHaveBeenCalledWith(
-      expect.objectContaining({ projection, draft: dailyDraft }),
-    );
-    expect(result.primaryIntent).toMatchObject({
-      type: 'CREATE_TODAY_WORKOUT',
-      preview: workout,
+    expect(result.primaryIntent).toEqual({
+      type: 'ASK_COACH',
+      label: '问 Trainingload AI',
+      starterCode: 'today-suggestion',
     });
+    expect(result.secondaryIntents).toEqual([]);
     expect(stored?.structuredResult).toMatchObject({
-      primaryIntent: { preview: workout },
+      primaryIntent: {
+        type: 'ASK_COACH',
+        label: '问 Trainingload AI',
+      },
+      secondaryIntents: [],
     });
   });
 
-  it('localizes legacy cached labels while backfilling its timezone', async () => {
+  it('normalizes legacy cached intents to a single localized ASK_COACH while backfilling timezone', async () => {
     const generatedAt = new Date();
     const validUntil = new Date(Date.now() + 60 * 60_000);
     const cachedResult = {
@@ -345,7 +359,7 @@ describe('TodaySuggestionOrchestratorService', () => {
       suggestionId: 'suggestion-1',
       headline: 'Keep today easy',
       summary: 'Use a short recovery session.',
-      recommendation: { kind: 'RECOVERY' },
+      recommendation: { kind: 'RECOVER' },
       confidence: 'MEDIUM',
       evidence: [
         {
@@ -403,7 +417,6 @@ describe('TodaySuggestionOrchestratorService', () => {
       prisma as never,
       { project: jest.fn(async () => projection) } as never,
       {} as never,
-      {} as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
       engagement as never,
       uncontendedGeneration(prisma),
@@ -420,11 +433,11 @@ describe('TodaySuggestionOrchestratorService', () => {
       suggestionId: cachedResult.suggestionId,
       validUntil: cachedResult.validUntil,
       delivery: { state: 'CACHED' },
-      primaryIntent: { label: 'Datenverbindung prüfen' },
-      secondaryIntents: [
-        { label: 'Aktivität importieren' },
-        { label: 'Coach fragen', starterCode: 'unchanged' },
-      ],
+      primaryIntent: {
+        type: 'ASK_COACH',
+        label: 'Trainingload AI fragen',
+      },
+      secondaryIntents: [],
       evidence: [
         {
           label: 'Noch keine Aktivitäten erfasst',
@@ -432,7 +445,6 @@ describe('TodaySuggestionOrchestratorService', () => {
         },
       ],
     });
-    expect(cachedResult.primaryIntent.label).toBe('Check data connection');
     expect(prisma.aiTodaySuggestion.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
       data: {

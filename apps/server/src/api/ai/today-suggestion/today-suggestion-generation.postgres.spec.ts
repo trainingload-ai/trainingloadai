@@ -738,7 +738,6 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
         client as never,
         { project } as never,
         agent as never,
-        {} as never,
         new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
         { rollover: async () => undefined } as never,
         generation,

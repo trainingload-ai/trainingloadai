@@ -53,4 +53,45 @@ describe("side-panel conversation persistence", () => {
     act(() => result.current.setSid("restricted-session"));
     expect(result.current.sid).toBe("restricted-session");
   });
+
+  it("opens the side panel with today suggestion context, sessionId, and openReason", () => {
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "Review today's advice",
+        intent: "today-suggestion",
+        sessionId: "fact-guidance-session-1",
+        resumeExisting: false,
+        todaySuggestionId: "suggestion-token-1",
+        openReason: "today_suggestion",
+      }),
+    );
+
+    expect(result.current.open).toBe(true);
+    expect(result.current.sid).toBe("fact-guidance-session-1");
+    expect(result.current.entry).toMatchObject({
+      intent: "today-suggestion",
+      resumeExisting: false,
+      branchContext: { openReason: "today_suggestion" },
+      firstMessage: {
+        role: "user",
+        parts: [
+          { type: "text", text: "Review today's advice" },
+          {
+            type: "data-coach-user-tool-result",
+            data: {
+              toolUseId: "client:today_suggestion_context",
+              content: {
+                kind: "today_suggestion_context",
+                version: 2,
+                suggestionId: "suggestion-token-1",
+              },
+            },
+          },
+        ],
+      },
+    });
+  });
 });

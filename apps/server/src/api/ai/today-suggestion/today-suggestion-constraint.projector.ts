@@ -7,7 +7,10 @@ import {
 } from '@/access/feature-access-policy.port';
 import { featureAllowed } from '@/access/feature-access.types';
 import { PlanExecutionContextService } from '@/api/plan/plan-execution-context.service';
+import { PlanCalendarDraftService } from '@/api/plan/application/plan-calendar-draft.service';
 import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repository';
+import { PrismaService } from '@/prisma/prisma.service';
+import type { CalendarWorkingDraft } from '@shared/plan-calendar-draft';
 import { sha256Hex, stableJson } from '../core/ai-common.util';
 import { CoachAssessmentCaseQueryService } from '../athlete-state/coach-assessment-case-query.service';
 import { CoachStateContextService } from '../coach-state-context.service';
@@ -26,6 +29,9 @@ import {
 import type {
   TodaySuggestionConstraintCode,
   TodaySuggestionConstraintProjection,
+  TodaySuggestionDayMarkerFact,
+  TodaySuggestionPendingDraftFact,
+  TodaySuggestionPendingDraftItemFact,
   TodaySuggestionWorkoutFact,
 } from './today-suggestion.types';
 
@@ -58,6 +64,133 @@ function workoutFact(
   };
 }
 
+function snapshotRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function snapshotDate(snapshot: Record<string, unknown> | null): string | null {
+  const raw = snapshot?.scheduledDate;
+  if (typeof raw === 'string' && raw.trim()) return raw.trim().slice(0, 10);
+  if (raw instanceof Date) return raw.toISOString().slice(0, 10);
+  return null;
+}
+
+function snapshotDurationMinutes(
+  snapshot: Record<string, unknown> | null,
+): number | null {
+  if (!snapshot) return null;
+  const direct = Number(snapshot.plannedDurationSeconds);
+  if (Number.isFinite(direct) && direct > 0) return Math.round(direct / 60);
+  const summary = snapshotRecord(snapshot.summary);
+  const summarySec = Number(summary?.durationSeconds);
+  if (Number.isFinite(summarySec) && summarySec > 0) {
+    return Math.round(summarySec / 60);
+  }
+  return null;
+}
+
+function projectPendingCalendarDraft(
+  draft: CalendarWorkingDraft | null,
+  todayDate: string,
+  tomorrowDate: string,
+): TodaySuggestionPendingDraftFact | null {
+  if (!draft || !Array.isArray(draft.edits) || draft.edits.length === 0) {
+    return null;
+  }
+  const windowDates = new Set([todayDate, tomorrowDate]);
+  const workouts = draft.workouts ?? {};
+  const afterWorkouts = draft.afterWorkouts ?? {};
+  const affectingTodayOrTomorrow: TodaySuggestionPendingDraftItemFact[] = [];
+  for (const edit of draft.edits) {
+    if (edit.kind === 'ADD') {
+      const targetDate = edit.targetDate?.slice(0, 10) ?? null;
+      if (!targetDate || !windowDates.has(targetDate)) continue;
+      const after = snapshotRecord(afterWorkouts[edit.candidateKey]);
+      affectingTodayOrTomorrow.push({
+        kind: 'ADD',
+        id: edit.candidateKey,
+        name:
+          String(edit.workout?.name ?? '').trim() ||
+          String(after?.name ?? '').trim() ||
+          null,
+        sportType:
+          String(edit.workout?.sportType ?? after?.sportType ?? '')
+            .trim()
+            .toUpperCase() || null,
+        originalDate: null,
+        targetDate,
+        durationMinutes: snapshotDurationMinutes(after),
+      });
+    } else if (edit.kind === 'UPDATE') {
+      const before = snapshotRecord(workouts[edit.workoutId]);
+      const after = snapshotRecord(afterWorkouts[edit.workoutId]);
+      const originalDate = snapshotDate(before);
+      const targetDate = edit.targetDate?.slice(0, 10) ?? originalDate;
+      if (
+        !(originalDate && windowDates.has(originalDate)) &&
+        !(targetDate && windowDates.has(targetDate))
+      ) {
+        continue;
+      }
+      affectingTodayOrTomorrow.push({
+        kind: 'UPDATE',
+        id: edit.workoutId,
+        name:
+          String(edit.workout?.name ?? '').trim() ||
+          String(after?.name ?? before?.name ?? '').trim() ||
+          null,
+        sportType:
+          String(
+            edit.workout?.sportType ??
+              after?.sportType ??
+              before?.sportType ??
+              '',
+          )
+            .trim()
+            .toUpperCase() || null,
+        originalDate,
+        targetDate,
+        durationMinutes:
+          snapshotDurationMinutes(after) ?? snapshotDurationMinutes(before),
+      });
+    } else {
+      const before = snapshotRecord(workouts[edit.workoutId]);
+      const originalDate = snapshotDate(before);
+      if (!originalDate || !windowDates.has(originalDate)) continue;
+      affectingTodayOrTomorrow.push({
+        kind: edit.kind,
+        id: edit.workoutId,
+        name: String(before?.name ?? '').trim() || null,
+        sportType:
+          String(before?.sportType ?? '')
+            .trim()
+            .toUpperCase() || null,
+        originalDate,
+        targetDate: null,
+        durationMinutes: snapshotDurationMinutes(before),
+      });
+    }
+  }
+  return {
+    draftId: draft.id,
+    revision: draft.revision,
+    stage: draft.stage,
+    totalEditCount: draft.edits.length,
+    affectingTodayOrTomorrow,
+  };
+}
+
+const DAY_MARKER_CONSTRAINT_BY_TYPE: Partial<
+  Record<TodaySuggestionDayMarkerFact['type'], TodaySuggestionConstraintCode>
+> = {
+  REST: 'TODAY_DAY_MARKER_REST',
+  SICK: 'TODAY_DAY_MARKER_SICK',
+  INJURED: 'TODAY_DAY_MARKER_INJURED',
+  VACATION: 'TODAY_DAY_MARKER_VACATION',
+};
+
 @Injectable()
 export class TodaySuggestionConstraintProjector {
   constructor(
@@ -72,6 +205,8 @@ export class TodaySuggestionConstraintProjector {
     private readonly engagement: TodaySuggestionEngagementService,
     private readonly workouts: PlanWorkoutRepository,
     @Optional() private readonly facts?: CoachFactContextService,
+    @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly calendarDrafts?: PlanCalendarDraftService,
   ) {}
 
   async project(args: {
@@ -89,6 +224,7 @@ export class TodaySuggestionConstraintProjector {
       timezone: args.timezone,
     });
     const date = execution.anchor.anchorDate;
+    const tomorrowDate = nextDate(date);
     const [
       rawCoachState,
       pendingInquiry,
@@ -97,6 +233,8 @@ export class TodaySuggestionConstraintProjector {
       userFeedback,
       independent,
       recentActivities,
+      rawDayMarkers,
+      rawPendingDraft,
     ] = await Promise.all([
       this.coachState.build({
         userId: args.userId,
@@ -117,7 +255,7 @@ export class TodaySuggestionConstraintProjector {
           planId: null,
           scheduledDate: {
             gte: new Date(`${date}T00:00:00Z`),
-            lte: new Date(`${nextDate(date)}T00:00:00Z`),
+            lte: new Date(`${tomorrowDate}T00:00:00Z`),
           },
         },
         orderBy: [{ scheduledDate: 'asc' }, { sessionIndex: 'asc' }],
@@ -140,7 +278,46 @@ export class TodaySuggestionConstraintProjector {
         args.userId,
         new Date(Date.parse(`${date}T00:00:00Z`) - 35 * 86_400_000),
       ),
+      this.prisma?.calendarDayMarker?.findMany
+        ? this.prisma.calendarDayMarker.findMany({
+            where: {
+              userId: args.userId,
+              date: {
+                gte: new Date(`${date}T00:00:00Z`),
+                lte: new Date(`${tomorrowDate}T00:00:00Z`),
+              },
+            },
+            orderBy: [{ date: 'asc' }, { type: 'asc' }],
+            select: { date: true, type: true, note: true, updatedAt: true },
+          })
+        : Promise.resolve([]),
+      execution.plan?.id && this.calendarDrafts?.current
+        ? this.calendarDrafts
+            .current(args.userId, execution.plan.id)
+            .catch(() => null)
+        : Promise.resolve(null),
     ]);
+    const dayMarkers: TodaySuggestionDayMarkerFact[] = (rawDayMarkers ?? []).map(
+      (marker) => ({
+        date:
+          marker.date instanceof Date
+            ? marker.date.toISOString().slice(0, 10)
+            : String(marker.date).slice(0, 10),
+        type: String(marker.type).toUpperCase() as TodaySuggestionDayMarkerFact['type'],
+        note: marker.note?.trim() || null,
+        updatedAt:
+          marker.updatedAt instanceof Date
+            ? marker.updatedAt.toISOString()
+            : marker.updatedAt
+              ? String(marker.updatedAt)
+              : null,
+      }),
+    );
+    const pendingCalendarDraft = projectPendingCalendarDraft(
+      rawPendingDraft,
+      date,
+      tomorrowDate,
+    );
     const featureAllowedForUser = featureAllowed(access, 'ai.todaySuggestion');
     const runtime = this.runtimeCapabilities.snapshot();
     const aiCapability = runtime.capabilities.ai;
@@ -238,6 +415,13 @@ export class TodaySuggestionConstraintProjector {
     ) {
       constraints.push('TODAY_WORKOUT_AVAILABLE');
     }
+    for (const marker of dayMarkers) {
+      if (marker.date !== date) continue;
+      const code = DAY_MARKER_CONSTRAINT_BY_TYPE[marker.type];
+      if (code && !constraints.includes(code)) {
+        constraints.push(code);
+      }
+    }
     if (pendingInquiry) constraints.push('WAITING_FOR_USER');
     if (coverageDiagnosis?.signals.syncInProgress)
       constraints.push('WAITING_FOR_DATA');
@@ -305,6 +489,13 @@ export class TodaySuggestionConstraintProjector {
         revision: workout.revision,
         updatedAt: workout.updatedAt,
       })),
+      dayMarkers: dayMarkers.map((marker) => ({
+        date: marker.date,
+        type: marker.type,
+        note: marker.note,
+        updatedAt: marker.updatedAt,
+      })),
+      pendingCalendarDraft,
       coachState: coachingSemanticValue(coachState.athleteState),
       decisions: relevantDecisions.map((decision) => ({
         id: decision.id,
@@ -353,6 +544,21 @@ export class TodaySuggestionConstraintProjector {
       constraints: [...constraints].sort(),
       athleteState: coachingSemanticValue(coachState.athleteState),
       pendingQuestionId: pendingInquiry?.questionId ?? null,
+      dayMarkers: dayMarkers.map((marker) => ({
+        date: marker.date,
+        type: marker.type,
+        note: marker.note,
+      })),
+      pendingCalendarDraft: pendingCalendarDraft
+        ? {
+            draftId: pendingCalendarDraft.draftId,
+            revision: pendingCalendarDraft.revision,
+            stage: pendingCalendarDraft.stage,
+            totalEditCount: pendingCalendarDraft.totalEditCount,
+            affectingTodayOrTomorrow:
+              pendingCalendarDraft.affectingTodayOrTomorrow,
+          }
+        : null,
     };
     const continuityProjection = {
       constraints: [...constraints].sort(),
@@ -363,6 +569,12 @@ export class TodaySuggestionConstraintProjector {
         status: workout.status,
         linkedActivityCount: workout.linkedActivityCount,
       })),
+      dayMarkers: dayMarkers.map((marker) => ({
+        date: marker.date,
+        type: marker.type,
+        note: marker.note,
+      })),
+      pendingCalendarDraftRevision: pendingCalendarDraft?.revision ?? null,
       latestReadyAt,
       coachState: coachingSemanticValue(coachState.athleteState),
       activeDecisionId: activeDecision?.id ?? null,
@@ -415,6 +627,8 @@ export class TodaySuggestionConstraintProjector {
         : null,
       todayWorkouts,
       tomorrowWorkouts,
+      dayMarkers,
+      pendingCalendarDraft,
       matchingActivityId:
         execution.workoutMatching?.[0]?.activityHashId ?? null,
       latestActivityId:
@@ -461,6 +675,12 @@ export class TodaySuggestionConstraintProjector {
           : null,
         todayWorkouts,
         tomorrowWorkouts,
+        dayMarkers: dayMarkers.map(({ date: markerDate, type, note }) => ({
+          date: markerDate,
+          type,
+          note,
+        })),
+        pendingCalendarDraft,
         planCompletionState: execution.day.completionState,
         todayExecution: {
           remainingWorkoutIds: scheduledToday

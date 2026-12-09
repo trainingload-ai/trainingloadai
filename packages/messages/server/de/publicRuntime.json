@@ -55,7 +55,15 @@
     "staleActivity": "Hier liegen keine neuen Aktivitäten vor. Importiere bei Bedarf eine aktuelle Aktivität, damit die Empfehlung dein Training berücksichtigt.",
     "moreContext": "Mehr Informationen nötig",
     "continueSchedule": "Setze anschließend den bestehenden Plan fort.",
-    "unknownHistory": "Die vorhandenen Aufzeichnungen reichen zur Einschätzung der langfristigen Form nicht aus."
+    "unknownHistory": "Die vorhandenen Aufzeichnungen reichen zur Einschätzung der langfristigen Form nicht aus.",
+    "dayMarkerRest": "Heutigen Ruhetag einhalten",
+    "dayMarkerRestBody": "Heute ist in deinem Kalender als Ruhetag markiert. Konzentriere dich auf Schlaf, Flüssigkeit und Erholung statt auf zusätzliches Training.",
+    "dayMarkerSick": "Bei Krankheit vollständig auskurieren",
+    "dayMarkerSickBody": "Heute ist in deinem Kalender als krank markiert. Verzichte auf Training, ruhe dich aus und passe kommende Einheiten später mit Trainingload AI an.",
+    "dayMarkerInjured": "Erholung bei Verletzung schützen",
+    "dayMarkerInjuredBody": "Heute ist in deinem Kalender als verletzt markiert. Vermeide belastendes Training und frag Trainingload AI, wenn du kommende Einheiten anpassen möchtest.",
+    "dayMarkerVacation": "Urlaubstag entspannt nutzen",
+    "dayMarkerVacationBody": "Heute ist in deinem Kalender als Urlaub markiert. Gönne dir Erholung ohne Trainingsdruck und passe den Plan bei Bedarf mit Trainingload AI an."
   },
   "reviewDemoVerdict": "Wie geplant erholen",
   "reviewDemoSummary": "Tatsächliche Belastung {load}, im aktuellen Trainingszyklus berücksichtigt."

@@ -5047,7 +5047,8 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "Rivediamo il consiglio del coach di oggi e decidiamo insieme cosa fare dopo.",
       "trainingWindowClosed": "È troppo tardi per aggiungere un nuovo allenamento oggi",
-      "workoutAlreadyExists": "Oggi è già previsto un allenamento"
+      "workoutAlreadyExists": "Oggi è già previsto un allenamento",
+      "askTrainingloadAi": "Chiedi a Trainingload AI"
     },
     "workoutMatching": {
       "title": "Verifica associazione",

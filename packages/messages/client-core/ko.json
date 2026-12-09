@@ -5046,7 +5046,8 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "오늘의 코치 조언을 검토하고 다음에 무엇을 할지 함께 판단해 주세요.",
       "trainingWindowClosed": "오늘은 새 훈련을 추가하기에 너무 늦었습니다",
-      "workoutAlreadyExists": "오늘 훈련이 이미 등록되어 있습니다"
+      "workoutAlreadyExists": "오늘 훈련이 이미 등록되어 있습니다",
+      "askTrainingloadAi": "Trainingload AI에 물어보기"
     },
     "workoutMatching": {
       "title": "훈련 연결 확인",

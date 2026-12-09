@@ -5449,7 +5449,8 @@
       "actionFailed": "无法更新今日建议",
       "coachPrompt": "请基于今天的教练建议，和我一起判断接下来怎么做。",
       "trainingWindowClosed": "今天已不再适合安排新的训练",
-      "workoutAlreadyExists": "今天已有计划课次，无需重复添加"
+      "workoutAlreadyExists": "今天已有计划课次，无需重复添加",
+      "askTrainingloadAi": "问 Trainingload AI"
     },
     "workoutMatching": {
       "title": "确认训练关联",

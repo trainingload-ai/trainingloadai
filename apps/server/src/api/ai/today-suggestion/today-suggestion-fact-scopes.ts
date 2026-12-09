@@ -41,6 +41,8 @@ export function todayCoachingFactScopes(
           factReadStatus: shared?.status,
           today: projection.todayWorkouts,
           tomorrow: projection.tomorrowWorkouts,
+          dayMarkers: projection.dayMarkers ?? [],
+          pendingCalendarDraft: projection.pendingCalendarDraft ?? null,
           load: projection.lightContext.load,
           activities: projection.lightContext.recentActivities,
           allowAi: projection.allowAi,

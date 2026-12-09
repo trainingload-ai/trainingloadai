@@ -24,7 +24,6 @@ import { TodaySuggestionConstraintProjector } from './today-suggestion-constrain
 import { TodaySuggestionDeliveryPolicy } from './today-suggestion-delivery-policy';
 import { todaySuggestionHasExpectedScript } from './today-suggestion-draft.validator';
 import { TodaySuggestionEngagementService } from './today-suggestion-engagement.service';
-import { TodaySuggestionWorkoutGeneratorService } from './today-suggestion-workout-generator.service';
 import type {
   TodaySuggestionConstraintProjection,
   TodaySuggestionDraft,
@@ -150,7 +149,6 @@ export class TodaySuggestionOrchestratorService {
     private readonly prisma: PrismaService,
     private readonly projector: TodaySuggestionConstraintProjector,
     private readonly agent: TodaySuggestionAgentService,
-    private readonly workoutGenerator: TodaySuggestionWorkoutGeneratorService,
     private readonly delivery: TodaySuggestionDeliveryPolicy,
     private readonly engagement: TodaySuggestionEngagementService,
     private readonly generations: TodaySuggestionGenerationService,
@@ -333,7 +331,6 @@ export class TodaySuggestionOrchestratorService {
     let model: string | null = null;
     let runId: string | null = null;
     let attempt: TodaySuggestionAttempt | undefined;
-    let workoutRunId: string | null = null;
     let generatedAt: Date | null = null;
 
     if (!projection.allowAi || !projection.featureAllowed) {
@@ -374,25 +371,13 @@ export class TodaySuggestionOrchestratorService {
           attempt = { runId: run.runId };
           trace.attempts.push(attempt);
         }
-        draft = run.draft;
+        draft = {
+          ...run.draft,
+          preferredIntent: 'ASK_COACH',
+          secondaryIntents: [],
+          generatedWorkout: undefined,
+        };
         lease.failure = undefined;
-        // Today suggestion is strictly status analysis & guidance; never auto-generate standalone workouts.
-        if (
-          draft.preferredIntent === 'CREATE_TODAY_WORKOUT' ||
-          draft.secondaryIntents.includes('CREATE_TODAY_WORKOUT')
-        ) {
-          draft = {
-            ...draft,
-            preferredIntent:
-              draft.preferredIntent === 'CREATE_TODAY_WORKOUT'
-                ? 'ASK_COACH'
-                : draft.preferredIntent,
-            secondaryIntents: draft.secondaryIntents.filter(
-              (intent) => intent !== 'CREATE_TODAY_WORKOUT',
-            ),
-            generatedWorkout: undefined,
-          };
-        }
         provider = run.provider;
         model = run.model;
         runId = run.runId;
@@ -441,7 +426,6 @@ export class TodaySuggestionOrchestratorService {
       lease.failure ??= 'FACTS_CHANGED';
       generatedAt = null;
       runId = null;
-      workoutRunId = null;
       provider = null;
       model = null;
     }
@@ -469,7 +453,6 @@ export class TodaySuggestionOrchestratorService {
       state,
       reasonCode,
       runId ?? 'no-run',
-      workoutRunId ?? 'no-workout-run',
     ]);
     const delivered = this.delivery.build({
       projection,
@@ -634,11 +617,58 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'REST' },
         confidence: 'MEDIUM',
         evidenceCodes: ['HIGH_CONCERN'],
-        preferredIntent: projection.activeDecisionId
-          ? 'OPEN_DECISION'
-          : 'ASK_COACH',
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [t('today.needRecovery')],
+      };
+    }
+    const constraints = projection.constraints ?? [];
+    if (constraints.includes('TODAY_DAY_MARKER_SICK')) {
+      return {
+        headline: t('today.dayMarkerSick'),
+        summary: t('today.dayMarkerSickBody'),
+        recommendation: { kind: 'REST' },
+        confidence: 'HIGH',
+        evidenceCodes: ['TODAY_DAY_MARKER_SICK'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [t('today.needRecovery')],
+      };
+    }
+    if (constraints.includes('TODAY_DAY_MARKER_INJURED')) {
+      return {
+        headline: t('today.dayMarkerInjured'),
+        summary: t('today.dayMarkerInjuredBody'),
+        recommendation: { kind: 'REST' },
+        confidence: 'HIGH',
+        evidenceCodes: ['TODAY_DAY_MARKER_INJURED'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [t('today.needRecovery')],
+      };
+    }
+    if (constraints.includes('TODAY_DAY_MARKER_REST')) {
+      return {
+        headline: t('today.dayMarkerRest'),
+        summary: t('today.dayMarkerRestBody'),
+        recommendation: { kind: 'REST' },
+        confidence: 'HIGH',
+        evidenceCodes: ['TODAY_DAY_MARKER_REST'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [t('today.rest')],
+      };
+    }
+    if (constraints.includes('TODAY_DAY_MARKER_VACATION')) {
+      return {
+        headline: t('today.dayMarkerVacation'),
+        summary: t('today.dayMarkerVacationBody'),
+        recommendation: { kind: 'REST' },
+        confidence: 'HIGH',
+        evidenceCodes: ['TODAY_DAY_MARKER_VACATION'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [t('today.rest')],
       };
     }
     if (projection.userFeedback?.feedback === 'REST_TODAY') {
@@ -648,9 +678,7 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'REST' },
         confidence: 'HIGH',
         evidenceCodes: [],
-        preferredIntent: projection.tomorrowWorkouts.length
-          ? 'VIEW_TOMORROW'
-          : null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [t('today.rest')],
       };
@@ -666,9 +694,7 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'MEDIUM',
         evidenceCodes: [],
-        preferredIntent: projection.tomorrowWorkouts.length
-          ? 'VIEW_TOMORROW'
-          : null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [t('today.recovery')],
       };
@@ -680,7 +706,7 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: [],
-        preferredIntent: projection.activePlan ? 'OPEN_PLAN' : null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [],
       };
@@ -705,7 +731,7 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: [],
-        preferredIntent: null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [],
       };
@@ -733,8 +759,8 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: ['RECENT_ACTIVITY'],
-        preferredIntent: 'OPEN_ACTIVITY_REVIEW',
-        secondaryIntents: ['ASK_COACH'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: [],
       };
     }
@@ -748,8 +774,8 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'ADJUST_PLAN' },
         confidence: 'MEDIUM',
         evidenceCodes: projection.activePlan ? ['PLAN_CONTEXT'] : [],
-        preferredIntent: projection.activePlan ? 'OPEN_PLAN' : null,
-        secondaryIntents: ['OPEN_DECISION'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: [],
       };
     }
@@ -772,14 +798,14 @@ export class TodaySuggestionOrchestratorService {
         },
         confidence: 'MEDIUM',
         evidenceCodes: ['TODAY_WORKOUT_AVAILABLE'],
-        preferredIntent: 'OPEN_TODAY_WORKOUT',
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [t('today.scheduled')],
       };
     }
     if (
       (projection.todayActivityCount ?? 0) > 0 ||
-      projection.constraints.includes('TODAY_WORKOUT_COMPLETED')
+      constraints.includes('TODAY_WORKOUT_COMPLETED')
     ) {
       const recent =
         (projection.todayActivityCount ?? 0) > 0 &&
@@ -822,10 +848,8 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'MEDIUM',
         evidenceCodes: ['RECENT_ACTIVITY'],
-        preferredIntent: null,
-        secondaryIntents: projection.latestActivityId
-          ? ['OPEN_ACTIVITY_REVIEW']
-          : [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: [],
       };
     }
@@ -838,14 +862,14 @@ export class TodaySuggestionOrchestratorService {
         evidenceCodes: hasRecentTrainingActivity(projection)
           ? ['RECENT_ACTIVITY']
           : [],
-        preferredIntent: null,
-        secondaryIntents: projection.activePlan ? ['OPEN_PLAN'] : [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: [],
       };
     }
     if (
-      projection.constraints.includes('ACTIVITY_PROCESSING_PENDING') ||
-      projection.constraints.includes('WAITING_FOR_DATA')
+      constraints.includes('ACTIVITY_PROCESSING_PENDING') ||
+      constraints.includes('WAITING_FOR_DATA')
     ) {
       return {
         headline: t('today.processing'),
@@ -853,14 +877,12 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: ['ACTIVITY_PROCESSING_PENDING'],
-        preferredIntent: null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [],
       };
     }
-    const noActivity = projection.constraints.includes(
-      'NEVER_RECORDED_ACTIVITY',
-    );
+    const noActivity = constraints.includes('NEVER_RECORDED_ACTIVITY');
     const coachAvailable = todaySuggestionCoachAvailable(projection);
     return {
       headline: t('today.missingActivity'),
@@ -871,19 +893,9 @@ export class TodaySuggestionOrchestratorService {
         : t('today.staleActivity'),
       recommendation: { kind: noActivity ? 'SYNC_DATA' : 'CHECK_IN' },
       confidence: 'LOW',
-      evidenceCodes: projection.constraints,
-      preferredIntent: noActivity
-        ? 'OPEN_IMPORT'
-        : coachAvailable
-          ? 'ASK_COACH'
-          : null,
-      secondaryIntents: projection.activePlan
-        ? coachAvailable
-          ? ['OPEN_PLAN', 'ASK_COACH']
-          : ['OPEN_PLAN']
-        : coachAvailable
-          ? ['ASK_COACH']
-          : [],
+      evidenceCodes: constraints,
+      preferredIntent: coachAvailable ? 'ASK_COACH' : null,
+      secondaryIntents: [],
       tags: [t('today.moreContext')],
     };
   }

@@ -131,7 +131,12 @@
       "RECENT_ACTIVITY": "Ultima attività",
       "PLAN_CONTEXT": "Piano di allenamento attuale",
       "COMPETITION_CONTEXT": "Prossima gara",
-      "LOAD_ZERO_28D": "Il carico calcolato degli ultimi 28 giorni è zero"
+      "LOAD_ZERO_28D": "Il carico calcolato degli ultimi 28 giorni è zero",
+      "TODAY_DAY_MARKER_REST": "Oggi è segnato come giorno di riposo",
+      "TODAY_DAY_MARKER_SICK": "Oggi è segnato come malattia",
+      "TODAY_DAY_MARKER_INJURED": "Oggi è segnato come infortunio",
+      "TODAY_DAY_MARKER_VACATION": "Oggi è segnato come vacanza",
+      "PENDING_CALENDAR_DRAFT": "Modifiche al calendario in sospeso"
     },
     "intents": {
       "OPEN_TODAY_WORKOUT": "Apri l’allenamento di oggi",
@@ -142,7 +147,7 @@
       "OPEN_ACTIVITY_REVIEW": "Analizza attività",
       "CHECK_ACTIVITY_ASSOCIATION": "Verifica l’associazione dell’attività",
       "OPEN_DECISION": "Visualizza la decisione del coach",
-      "ASK_COACH": "Chiedi al coach",
+      "ASK_COACH": "Chiedi a Trainingload AI",
       "VIEW_TOMORROW": "Visualizza l’allenamento di domani",
       "CREATE_TODAY_WORKOUT": "Aggiungi come allenamento di oggi",
       "SCHEDULE_REMINDER": "Ricordamelo più tardi"

@@ -10,6 +10,8 @@ import {
 import { usePathname } from "@/i18n/navigation";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
+import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
+import { TODAY_SUGGESTION_CONTEXT_TOOL_USE_ID } from "@/lib/today-suggestion-coach-context";
 
 const STORAGE_KEY = "trainingload-coach-side-panel-open-v1";
 const SESSION_KEY = "trainingload-coach-side-panel-session-v1";
@@ -20,6 +22,8 @@ export type CoachPanelPromptRequest = {
   intent?: string;
   sessionId?: string;
   resumeExisting?: boolean;
+  todaySuggestionId?: string;
+  openReason?: string;
   branchContext?: CoachRuntimeEntry["branchContext"];
 };
 
@@ -126,18 +130,42 @@ function openPanelNewChat() {
 function openPanelWithPrompt(request: CoachPanelPromptRequest) {
   const nextSid = request.sessionId?.trim() || createSidePanelSid();
   const key = `${nextSid}:${Date.now()}`;
+  const todaySuggestionId = request.todaySuggestionId?.trim();
+  const parts: CoachUiMessage["parts"] = [
+    { type: "text", text: request.prompt },
+    ...(todaySuggestionId
+      ? [
+          {
+            type: "data-coach-user-tool-result" as const,
+            id: TODAY_SUGGESTION_CONTEXT_TOOL_USE_ID,
+            data: {
+              toolUseId: TODAY_SUGGESTION_CONTEXT_TOOL_USE_ID,
+              content: {
+                kind: "today_suggestion_context",
+                version: 2,
+                suggestionId: todaySuggestionId,
+              },
+            },
+          },
+        ]
+      : []),
+  ];
+  const branchContext: CoachRuntimeEntry["branchContext"] = {
+    ...(request.branchContext ?? {}),
+    ...(request.openReason ? { openReason: request.openReason } : {}),
+  };
   storeState = {
     open: true,
     sid: nextSid,
     entry: {
       key,
       intent: request.intent ?? "general",
-      branchContext: request.branchContext ?? {},
+      branchContext,
       resumeExisting: request.resumeExisting,
       firstMessage: {
         id: `side-entry-${Date.now()}`,
         role: "user",
-        parts: [{ type: "text", text: request.prompt }],
+        parts,
       },
     },
   };

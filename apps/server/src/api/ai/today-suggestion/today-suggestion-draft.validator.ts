@@ -79,6 +79,13 @@ const LOW_RECORDED_LOAD =
 const CONDITIONAL_READINESS =
   /\bif you feel (?:well|recovered|fresh|rested)\b|\bwenn du dich .{0,24}(?:erholt|fit) fühlst\b|(?:如果|若|假如).{0,28}(?:感觉|感覺|体感|體感|自觉|自覺).{0,16}(?:良好|不错|不錯|恢复|恢復|轻松|輕鬆)/iu;
 
+const TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS = new Set([
+  'TODAY_DAY_MARKER_REST',
+  'TODAY_DAY_MARKER_SICK',
+  'TODAY_DAY_MARKER_INJURED',
+  'TODAY_DAY_MARKER_VACATION',
+]);
+
 const TRAINING_BASIS_CORRECTIONS = {
   TRAINING_BASIS_REQUIRED:
     'Provide trainingBasis for the scheduled workout or optional additional training, or reassess whether TRAIN is supported.',
@@ -88,10 +95,6 @@ const TRAINING_BASIS_CORRECTIONS = {
     'Include the reason for optional additional training in summary and use the same wording in trainingBasis.reason.',
   TRAINING_BASIS_SPARSE_LOAD:
     'Sparse activity history cannot establish readiness for extra training. In summary state the coverage limitation; make any easy extra session optional and conditional on how the athlete feels, or choose a non-training recommendation.',
-  TRAINING_BASIS_CREATE_WORKOUT_REQUIRED:
-    'Use CREATE_TODAY_WORKOUT as preferredIntent for ADDITIONAL training.',
-  TRAINING_BASIS_OPEN_WORKOUT_CONFLICT:
-    'Remove OPEN_TODAY_WORKOUT from secondaryIntents for ADDITIONAL training.',
   TRAINING_BASIS_UNEXPECTED:
     'Omit trainingBasis when recommendation.kind is not TRAIN.',
 } as const;
@@ -393,13 +396,28 @@ export function validateTodaySuggestionDraftForProjection(
       if (!draft.summary.includes(basis.reason)) {
         rejectTrainingBasis('TRAINING_BASIS_REASON_NOT_IN_SUMMARY');
       }
-      if (draft.preferredIntent !== 'CREATE_TODAY_WORKOUT') {
-        rejectTrainingBasis('TRAINING_BASIS_CREATE_WORKOUT_REQUIRED');
-      }
-      if (draft.secondaryIntents.includes('OPEN_TODAY_WORKOUT')) {
-        rejectTrainingBasis('TRAINING_BASIS_OPEN_WORKOUT_CONFLICT');
-      }
     }
+  }
+  if (
+    draft.preferredIntent === 'CREATE_TODAY_WORKOUT' ||
+    draft.secondaryIntents.includes('CREATE_TODAY_WORKOUT')
+  ) {
+    rejectUnsupportedRecommendation(
+      'WORKOUT_CREATION_DISABLED',
+      'Today suggestion provides guidance only and does not create workouts directly. Use ASK_COACH as preferredIntent and leave secondaryIntents empty.',
+    );
+  }
+  if (
+    (projection.constraints ?? []).some((code) =>
+      TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS.has(code),
+    ) &&
+    (draft.recommendation.kind === 'TRAIN' ||
+      draft.recommendation.intensity === 'HARD')
+  ) {
+    rejectUnsupportedRecommendation(
+      'DAY_MARKER_CONFLICT',
+      'Today is marked as a rest, sick, injured, or vacation day. Recommend REST or RECOVER without prescribing training or hard intensity.',
+    );
   }
   if (
     draft.recommendation.kind === 'TRAIN' &&
@@ -436,11 +454,9 @@ export function validateTodaySuggestionDraftForProjection(
       projection.userFeedback?.feedback ?? '',
     ) &&
     (draft.recommendation.kind === 'TRAIN' ||
-      [
-        'CREATE_TODAY_WORKOUT',
-        'OPEN_TODAY_WORKOUT',
-        'SCHEDULE_REMINDER',
-      ].includes(draft.preferredIntent))
+      ['OPEN_TODAY_WORKOUT', 'SCHEDULE_REMINDER'].includes(
+        draft.preferredIntent ?? '',
+      ))
   ) {
     rejectUnsupportedRecommendation(
       'EXPLICIT_FEEDBACK',
@@ -450,31 +466,27 @@ export function validateTodaySuggestionDraftForProjection(
   if (
     projection.highConcern &&
     (draft.recommendation.kind === 'TRAIN' ||
-      draft.recommendation.intensity === 'HARD' ||
-      draft.preferredIntent === 'CREATE_TODAY_WORKOUT')
+      draft.recommendation.intensity === 'HARD')
   ) {
     rejectUnsupportedRecommendation(
       'HIGH_CONCERN',
-      'Account for the high-concern evidence without recommending training, hard intensity or workout creation.',
+      'Account for the high-concern evidence without recommending training or hard intensity.',
     );
   }
   if (
     projection.todayWorkouts.some((workout) =>
       ['PLANNED', 'IN_PROGRESS'].includes(workout.status),
     ) &&
-    draft.preferredIntent === 'CREATE_TODAY_WORKOUT'
+    draft.trainingBasis?.kind === 'ADDITIONAL'
   ) {
     rejectUnsupportedRecommendation(
       'DUPLICATE_WORKOUT',
-      'Use the existing scheduled workout or omit the workout action. Do not create a duplicate.',
+      'Use the existing scheduled workout as trainingBasis instead of proposing additional training beside it.',
     );
   }
   if (
     draft.recommendation.kind === 'TRAIN' &&
-    !(
-      draft.preferredIntent === 'OPEN_TODAY_WORKOUT' &&
-      scheduledWorkout?.status === 'IN_PROGRESS'
-    ) &&
+    scheduledWorkout?.status !== 'IN_PROGRESS' &&
     Number.isFinite(projection.minutesUntilDayEnd) &&
     (draft.recommendation.durationMinutes ??
       (scheduledWorkout?.plannedDurationSeconds ?? 1_800) / 60) >
@@ -531,6 +543,9 @@ export function validateTodaySuggestionDraftForProjection(
   if (hasRecentTrainingActivity(projection))
     factualEvidence.add('RECENT_ACTIVITY');
   if (projection.activePlan) factualEvidence.add('PLAN_CONTEXT');
+  if (projection.pendingCalendarDraft?.affectingTodayOrTomorrow.length) {
+    factualEvidence.add('PENDING_CALENDAR_DRAFT');
+  }
   const load = record(projection.lightContext?.load);
   if (load && Object.values(load).some((value) => typeof value === 'number'))
     factualEvidence.add('RECENT_LOAD');

@@ -5047,7 +5047,8 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "Revisemos el consejo de hoy y decidamos juntos qué hacer a continuación.",
       "trainingWindowClosed": "Ya es demasiado tarde para añadir un entrenamiento hoy",
-      "workoutAlreadyExists": "Ya existe un entrenamiento para hoy"
+      "workoutAlreadyExists": "Ya existe un entrenamiento para hoy",
+      "askTrainingloadAi": "Preguntar a Trainingload AI"
     },
     "workoutMatching": {
       "title": "Confirmar entrenamiento",

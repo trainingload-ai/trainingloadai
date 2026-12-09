@@ -5,11 +5,9 @@ import { createHmac } from 'crypto';
 import type {
   TodaySuggestionEvidence,
   TodaySuggestionIntent,
-  TodaySuggestionIntentType,
   TodaySuggestionV2,
   TodaySuggestionWorkout,
 } from '@shared/ai-today-suggestion-contract';
-import { isTodaySuggestionWorkout } from '@shared/ai-today-suggestion-contract';
 import { stableJson } from '../core/ai-common.util';
 import { aiFallbackText } from '../core/ai-fallback-copy';
 import type {
@@ -66,6 +64,11 @@ const EVIDENCE_CODES = new Set([
   'ACTIVITY_PROCESSING_PENDING',
   'TODAY_WORKOUT_COMPLETED',
   'TODAY_WORKOUT_AVAILABLE',
+  'TODAY_DAY_MARKER_REST',
+  'TODAY_DAY_MARKER_SICK',
+  'TODAY_DAY_MARKER_INJURED',
+  'TODAY_DAY_MARKER_VACATION',
+  'PENDING_CALENDAR_DRAFT',
   'NO_ACTIVE_PLAN',
   'WAITING_FOR_USER',
   'WAITING_FOR_DATA',
@@ -87,14 +90,11 @@ export class TodaySuggestionDeliveryPolicy {
 
   localize(
     result: TodaySuggestionV2,
-    projection: Pick<
-      TodaySuggestionConstraintProjection,
-      'locale' | 'matchingActivityId'
-    > &
+    projection: Pick<TodaySuggestionConstraintProjection, 'locale'> &
       Partial<
         Pick<
           TodaySuggestionConstraintProjection,
-          'allowAi' | 'featureAllowed' | 'aiState'
+          'allowAi' | 'featureAllowed' | 'aiState' | 'highConcern'
         >
       >,
   ): TodaySuggestionV2 {
@@ -103,15 +103,20 @@ export class TodaySuggestionDeliveryPolicy {
       !['ACCESS_DENIED', 'AI_DISABLED', 'AI_NOT_CONFIGURED'].includes(
         result.delivery.reasonCode ?? '',
       );
-    const available = (value: TodaySuggestionIntent) =>
-      value.type !== 'ASK_COACH' || coachAvailable;
-    const intent = (value: TodaySuggestionIntent): TodaySuggestionIntent => ({
-      ...value,
-      label: this.text(
-        projection.locale,
-        `intents.${value.type === 'OPEN_ACTIVITY_REVIEW' && projection.matchingActivityId === value.activityId ? 'CHECK_ACTIVITY_ASSOCIATION' : value.type}`,
-      ),
-    });
+    const starterCode =
+      result.primaryIntent?.type === 'ASK_COACH' &&
+      result.primaryIntent.starterCode
+        ? result.primaryIntent.starterCode
+        : projection.highConcern
+          ? 'today-high-concern'
+          : 'today-suggestion';
+    const primaryIntent: TodaySuggestionIntent | null = coachAvailable
+      ? {
+          type: 'ASK_COACH',
+          label: this.text(projection.locale, 'intents.ASK_COACH'),
+          starterCode,
+        }
+      : null;
     return {
       ...result,
       evidence: result.evidence.map((value) =>
@@ -122,11 +127,8 @@ export class TodaySuggestionDeliveryPolicy {
             }
           : value,
       ),
-      primaryIntent:
-        result.primaryIntent && available(result.primaryIntent)
-          ? intent(result.primaryIntent)
-          : null,
-      secondaryIntents: result.secondaryIntents.filter(available).map(intent),
+      primaryIntent,
+      secondaryIntents: [],
     };
   }
 
@@ -139,12 +141,6 @@ export class TodaySuggestionDeliveryPolicy {
     generatedAt: Date | null;
   }): TodaySuggestionV2 {
     const { projection, draft } = args;
-    if (
-      draft.trainingBasis?.kind === 'ADDITIONAL' &&
-      (draft.preferredIntent !== 'CREATE_TODAY_WORKOUT' ||
-        !isTodaySuggestionWorkout(draft.generatedWorkout))
-    )
-      throw new Error('TODAY_SUGGESTION_OUTPUT_REJECTED_ADDITIONAL_WORKOUT');
     const evidenceCodes = [
       ...draft.evidenceCodes,
       ...projection.constraints.filter((code) => EVIDENCE_CODES.has(code)),
@@ -164,24 +160,13 @@ export class TodaySuggestionDeliveryPolicy {
           ],
         };
       });
-    const preferred = this.resolveIntent(
-      draft.preferredIntent,
-      projection,
-      draft,
-      args.generationToken,
-    );
-    const candidates = draft.secondaryIntents;
-    const secondaryIntents = candidates
-      .filter((intent, index) => candidates.indexOf(intent) === index)
-      .map((intent) =>
-        this.resolveIntent(intent, projection, draft, args.generationToken),
-      )
-      .filter((intent): intent is TodaySuggestionIntent => Boolean(intent))
-      .filter((intent) => intent.type !== preferred?.type)
-      .slice(0, 2);
-
-    const forced = this.forcedSafetyIntent(projection);
-    const primaryIntent = forced ?? preferred;
+    const primaryIntent: TodaySuggestionIntent = {
+      type: 'ASK_COACH',
+      label: this.text(projection.locale, 'intents.ASK_COACH'),
+      starterCode: projection.highConcern
+        ? 'today-high-concern'
+        : 'today-suggestion',
+    };
     let validUntil = projection.validUntil.getTime();
     if (
       args.state === 'FACT_FALLBACK' ||
@@ -197,12 +182,10 @@ export class TodaySuggestionDeliveryPolicy {
       validUntil = Math.min(validUntil, Date.now() + 30_000);
     }
     if (draft.recommendation.kind === 'TRAIN') {
-      const duration =
-        draft.generatedWorkout?.summary.durationSeconds ??
-        (draft.recommendation.durationMinutes
-          ? draft.recommendation.durationMinutes * 60
-          : (todaySuggestionScheduledWorkout(projection, draft)
-              ?.plannedDurationSeconds ?? 1_800));
+      const duration = draft.recommendation.durationMinutes
+        ? draft.recommendation.durationMinutes * 60
+        : (todaySuggestionScheduledWorkout(projection, draft)
+            ?.plannedDurationSeconds ?? 1_800);
       const latestStart = projection.validUntil.getTime() - duration * 1_000;
       if (latestStart > Date.now())
         validUntil = Math.min(validUntil, latestStart);
@@ -224,14 +207,7 @@ export class TodaySuggestionDeliveryPolicy {
         ...(draft.uncertainty ? { uncertainty: draft.uncertainty } : {}),
         evidence,
         primaryIntent,
-        secondaryIntents: forced
-          ? secondaryIntents.filter(
-              (intent) =>
-                !['CREATE_TODAY_WORKOUT', 'SCHEDULE_REMINDER'].includes(
-                  intent.type,
-                ),
-            )
-          : secondaryIntents,
+        secondaryIntents: [],
         ...(projection.pendingInquiry
           ? { assessmentCaseRef: projection.pendingInquiry }
           : {}),
@@ -242,152 +218,5 @@ export class TodaySuggestionDeliveryPolicy {
       },
       projection,
     );
-  }
-
-  private forcedSafetyIntent(
-    projection: TodaySuggestionConstraintProjection,
-  ): TodaySuggestionIntent | null {
-    if (projection.highConcern && projection.pendingInquiry) {
-      return {
-        type: 'OPEN_ASSESSMENT',
-        label: this.text(projection.locale, 'intents.OPEN_ASSESSMENT'),
-        caseId: projection.pendingInquiry.caseId,
-      };
-    }
-    if (projection.activeDecisionId && projection.highConcern) {
-      return {
-        type: 'OPEN_DECISION',
-        label: this.text(projection.locale, 'intents.OPEN_DECISION'),
-        decisionId: projection.activeDecisionId,
-      };
-    }
-    if (projection.highConcern) {
-      return {
-        type: 'ASK_COACH',
-        label: this.text(projection.locale, 'intents.ASK_COACH'),
-        starterCode: 'today-high-concern',
-      };
-    }
-    return null;
-  }
-
-  private resolveIntent(
-    type: TodaySuggestionIntentType | null,
-    projection: TodaySuggestionConstraintProjection,
-    draft: TodaySuggestionDraft,
-    generationToken: string,
-  ): TodaySuggestionIntent | null {
-    if (!type) return null;
-    if (
-      ['REST_TODAY', 'TRAINED_ELSEWHERE', 'DATA_PENDING'].includes(
-        projection.userFeedback?.feedback ?? '',
-      ) &&
-      [
-        'CREATE_TODAY_WORKOUT',
-        'OPEN_TODAY_WORKOUT',
-        'SCHEDULE_REMINDER',
-      ].includes(type)
-    ) {
-      return null;
-    }
-    const todayWorkout = todaySuggestionScheduledWorkout(projection, draft);
-    switch (type) {
-      case 'OPEN_TODAY_WORKOUT':
-        return todayWorkout
-          ? {
-              type,
-              label: this.text(projection.locale, 'intents.OPEN_TODAY_WORKOUT'),
-              workoutId: todayWorkout.id,
-              scheduledDate: todayWorkout.scheduledDate ?? projection.date,
-              planId: todayWorkout.planId,
-            }
-          : null;
-      case 'OPEN_PLAN':
-        return projection.activePlan
-          ? {
-              type,
-              label: this.text(projection.locale, 'intents.OPEN_PLAN'),
-              planId: projection.activePlan.id,
-            }
-          : null;
-      case 'OPEN_ASSESSMENT':
-        return projection.pendingInquiry
-          ? {
-              type,
-              label: this.text(projection.locale, 'intents.OPEN_ASSESSMENT'),
-              caseId: projection.pendingInquiry.caseId,
-            }
-          : null;
-      case 'OPEN_PROVIDER_SETTINGS':
-        return {
-          type,
-          label: this.text(projection.locale, 'intents.OPEN_PROVIDER_SETTINGS'),
-        };
-      case 'OPEN_IMPORT':
-        return {
-          type,
-          label: this.text(projection.locale, 'intents.OPEN_IMPORT'),
-        };
-      case 'OPEN_ACTIVITY_REVIEW':
-        return projection.matchingActivityId || projection.latestActivityId
-          ? {
-              type,
-              label: this.text(
-                projection.locale,
-                projection.matchingActivityId
-                  ? 'intents.CHECK_ACTIVITY_ASSOCIATION'
-                  : 'intents.OPEN_ACTIVITY_REVIEW',
-              ),
-              activityId:
-                projection.matchingActivityId ?? projection.latestActivityId,
-            }
-          : null;
-      case 'OPEN_DECISION':
-        return projection.activeDecisionId
-          ? {
-              type,
-              label: this.text(projection.locale, 'intents.OPEN_DECISION'),
-              decisionId: projection.activeDecisionId,
-            }
-          : null;
-      case 'ASK_COACH':
-        return {
-          type,
-          label: this.text(projection.locale, 'intents.ASK_COACH'),
-          starterCode: 'today-suggestion',
-        };
-      case 'VIEW_TOMORROW':
-        return projection.tomorrowWorkouts.length
-          ? {
-              type,
-              label: this.text(projection.locale, 'intents.VIEW_TOMORROW'),
-              date: projection.tomorrowWorkouts[0].scheduledDate ?? '',
-            }
-          : null;
-      case 'CREATE_TODAY_WORKOUT':
-        if (todayWorkout || projection.highConcern || !draft.generatedWorkout) {
-          return null;
-        }
-        return {
-          type,
-          label: this.text(projection.locale, 'intents.CREATE_TODAY_WORKOUT'),
-          proposalToken: todaySuggestionProposalToken({
-            generationToken,
-            constraintHash: projection.constraintHash,
-            proposal: draft.generatedWorkout,
-          }),
-          preview: draft.generatedWorkout,
-        };
-      case 'SCHEDULE_REMINDER': {
-        const earliest = new Date(Date.now() + 5 * 60_000);
-        if (earliest.getTime() >= projection.validUntil.getTime()) return null;
-        return {
-          type,
-          label: this.text(projection.locale, 'intents.SCHEDULE_REMINDER'),
-          earliestAt: earliest.toISOString(),
-          latestAt: projection.validUntil.toISOString(),
-        };
-      }
-    }
   }
 }

@@ -131,7 +131,12 @@
       "RECENT_ACTIVITY": "최근 활동",
       "PLAN_CONTEXT": "현재 훈련 계획",
       "COMPETITION_CONTEXT": "다가오는 대회",
-      "LOAD_ZERO_28D": "최근 28일간 계산된 훈련 부하는 0입니다"
+      "LOAD_ZERO_28D": "최근 28일간 계산된 훈련 부하는 0입니다",
+      "TODAY_DAY_MARKER_REST": "오늘이 휴식일로 표시됨",
+      "TODAY_DAY_MARKER_SICK": "오늘이 컨디션 저하/질병으로 표시됨",
+      "TODAY_DAY_MARKER_INJURED": "오늘이 부상으로 표시됨",
+      "TODAY_DAY_MARKER_VACATION": "오늘이 휴가로 표시됨",
+      "PENDING_CALENDAR_DRAFT": "확정 대기 중인 일정 변경"
     },
     "intents": {
       "OPEN_TODAY_WORKOUT": "오늘의 훈련 열기",
@@ -142,7 +147,7 @@
       "OPEN_ACTIVITY_REVIEW": "활동 분석 보기",
       "CHECK_ACTIVITY_ASSOCIATION": "활동 연결 확인",
       "OPEN_DECISION": "코치 판단 보기",
-      "ASK_COACH": "코치에게 질문",
+      "ASK_COACH": "Trainingload AI에 물어보기",
       "VIEW_TOMORROW": "내일 일정 보기",
       "CREATE_TODAY_WORKOUT": "오늘의 훈련으로 추가",
       "SCHEDULE_REMINDER": "나중에 알림"

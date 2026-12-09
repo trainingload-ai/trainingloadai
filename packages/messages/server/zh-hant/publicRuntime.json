@@ -55,7 +55,15 @@
     "staleActivity": "近期沒有新的活動記錄，暫不據此推斷你停止了訓練。已有歷史記錄可以保留；如需基於最近訓練生成建議，可以導入近期活動。",
     "moreContext": "事實不足",
     "continueSchedule": "後續訓練繼續銜接已有課表。",
-    "unknownHistory": "現有記錄不足以判斷長期訓練水平，不據此認定停訓或要求補練。"
+    "unknownHistory": "現有記錄不足以判斷長期訓練水平，不據此認定停訓或要求補練。",
+    "dayMarkerRest": "今天依行事曆標記好好休息",
+    "dayMarkerRestBody": "你在行事曆中將今天標記為休息日。今天以恢復、補水與睡眠為主，不建議額外加練。",
+    "dayMarkerSick": "生病期間以休養恢復為主",
+    "dayMarkerSickBody": "你在行事曆中將今天標記為生病。今天先暫停訓練、充分休息並注意補水；身體好轉後可問 Trainingload AI 調整後續課表。",
+    "dayMarkerInjured": "受傷期間優先保護與恢復",
+    "dayMarkerInjuredBody": "你在行事曆中將今天標記為受傷。今天避免加重負荷或勉強訓練；如需調整接下來幾天的課表，可隨時問 Trainingload AI。",
+    "dayMarkerVacation": "休假期間輕鬆放鬆",
+    "dayMarkerVacationBody": "你在行事曆中將今天標記為休假。今天先以休息和放鬆為主，不必為了趕課加練；準備恢復訓練時可問 Trainingload AI 銜接安排。"
   },
   "reviewDemoVerdict": "按計畫恢復",
   "reviewDemoSummary": "實際負荷 {load}，已計入目前訓練週期。"

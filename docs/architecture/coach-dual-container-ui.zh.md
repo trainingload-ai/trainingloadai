@@ -80,3 +80,14 @@
 
 - **前置表单与多计划选择下线**：下线 `/plans/create` 问卷表单页、移动端 `MobileAiPlanCreateSheet` 与四模式 `CreatePlanModeDialog`。所有“AI 安排训练”入口统一直接拉起侧栏或 `/ai-coach` 对话流。
 - **官方计划模板库（`/plans/templates/*`）**：保留为**纯轻量导入入口**——用户选定模板与起始日期后，直接将模板课程批量写入当前唯一的激活主计划中，**不做冲突预判、不做复杂校验或 AI 改写**；导入完成后跳转 `/calendar` 展示结果，后续如需个性化微调可直接在右侧栏与教练对话调整。
+
+## 5. 今日建议卡片与唯一「问 Trainingload AI」侧栏唤起规范
+
+- **纯建议卡片 + 唯一行动按钮**：
+  - 首页今日建议卡片（Web `HomeSuggestionCardStack`、Mobile `TodayHero` + `buildTodaySuggestionPreview`）仅保留标题、摘要、依据标签与天气归因等必要信息展示；**彻底移除所有杂项意图按钮**（查看计划、创建今日课程、查看活动、导入、连接设置、提醒、评估等）与独立课创建流程。
+  - 卡片与详情视图**仅保留唯一行动按钮：「问 Trainingload AI」**（英文 `Ask Trainingload AI`，Web `V2HomePage.todaySuggestionActions.askTrainingloadAi`、Mobile `today.askTrainingloadAi` 及服务端 `todayDelivery.intents.ASK_COACH` 全 10 语言同步）。当 AI 处于不可用状态且无 `primaryIntent` 时隐藏该按钮。
+- **Web 桌面端直接唤起右侧侧栏（不跳离首页）**：
+  - `CoachPanelProvider.openWithPrompt` 支持 `{ sessionId?, resumeExisting?, todaySuggestionId?, openReason?, intent?, prompt }`；携带 `todaySuggestionId` 时在首条消息中附带标准 `data-coach-user-tool-result`（`client:today_suggestion_context`），由服务端解析当前今日建议上下文。
+  - 点击「问 Trainingload AI」先调用 `resolveTodaySuggestionContext(suggestionId)` 获取/复用 `sessionId`，再直接弹出当前页右侧 `CoachSidePanel`（`resumeExisting: true` 时无缝续聊，`false` 时自动带上下文发出首轮引导；若解析不可用则降级带摘要打开侧栏），**不再 `router.push('/ai-coach?...')` 离开首页**。
+- **Web 窄屏与 Mobile 对话流**：
+  - Web 窄屏通过 `CoachSidePanel` 全屏抽屉承载同一侧栏运行时；Mobile 通过 `useTodaySuggestionIntent` 统一携带 `todaySuggestionId` / `sid` / 上下文草稿打开 `/coach` 对话流。

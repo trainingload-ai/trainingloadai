@@ -5047,7 +5047,8 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "Lass uns die heutige Coach-Empfehlung prüfen und gemeinsam den nächsten Schritt festlegen.",
       "trainingWindowClosed": "Für heute sollte kein neues Training mehr geplant werden",
-      "workoutAlreadyExists": "Für heute ist bereits eine Trainingseinheit geplant"
+      "workoutAlreadyExists": "Für heute ist bereits eine Trainingseinheit geplant",
+      "askTrainingloadAi": "Trainingload AI fragen"
     },
     "workoutMatching": {
       "title": "Training zuordnen",

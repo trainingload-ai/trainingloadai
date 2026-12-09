@@ -18,8 +18,8 @@ describe('validateTodaySuggestionDraft', () => {
     },
     confidence: 'MEDIUM',
     evidenceCodes: ['NO_ACTIVE_PLAN'],
-    preferredIntent: 'CREATE_TODAY_WORKOUT',
-    secondaryIntents: ['ASK_COACH', 'SCHEDULE_REMINDER'],
+    preferredIntent: 'ASK_COACH',
+    secondaryIntents: [],
     tags: ['Easy', '30 min'],
     trainingBasis: {
       kind: 'ADDITIONAL',
@@ -480,7 +480,7 @@ describe('validateTodaySuggestionDraft', () => {
     ).toEqual({ kind: 'SCHEDULED', workoutId: 'remaining-course' });
   });
 
-  it('allows explicit additional training with its explanation visible to the athlete', () => {
+  it('allows explicit additional training as text-only guidance with its explanation visible to the athlete', () => {
     const reason =
       'An optional extra easy ride fits your available time and recent load.';
     expect(
@@ -488,7 +488,7 @@ describe('validateTodaySuggestionDraft', () => {
         {
           ...valid,
           summary: reason,
-          preferredIntent: 'CREATE_TODAY_WORKOUT',
+          preferredIntent: 'ASK_COACH',
           trainingBasis: { kind: 'ADDITIONAL', reason },
         },
         movedProjection,
@@ -498,7 +498,8 @@ describe('validateTodaySuggestionDraft', () => {
       validateTodaySuggestionDraftForProjection(
         {
           ...valid,
-          preferredIntent: null,
+          summary: 'Different summary text.',
+          preferredIntent: 'ASK_COACH',
           trainingBasis: { kind: 'ADDITIONAL', reason },
         },
         movedProjection,
@@ -506,21 +507,59 @@ describe('validateTodaySuggestionDraft', () => {
     ).toThrow('TRAINING_BASIS');
   });
 
-  it('requires an explicit new-workout preview for additional training, rather than reviving moved-course prose', () => {
-    const summary =
-      'Complete the moved endurance ride tonight as originally scheduled.';
+  it('rejects CREATE_TODAY_WORKOUT because today suggestion never creates standalone workouts', () => {
     expect(() =>
       validateTodaySuggestionDraftForProjection(
         {
           ...valid,
-          summary,
-          preferredIntent: null,
-          trainingBasis: { kind: 'ADDITIONAL', reason: summary },
+          preferredIntent: 'CREATE_TODAY_WORKOUT',
         },
-        movedProjection,
+        projection,
       ),
-    ).toThrow('TRAINING_BASIS');
+    ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_WORKOUT_CREATION_DISABLED');
   });
+
+  it.each([
+    'TODAY_DAY_MARKER_REST',
+    'TODAY_DAY_MARKER_SICK',
+    'TODAY_DAY_MARKER_INJURED',
+    'TODAY_DAY_MARKER_VACATION',
+  ] as const)(
+    'rejects TRAIN or HARD intensity when today has %s day marker and allows REST/RECOVER',
+    (constraint) => {
+      const markedProjection = {
+        ...projection,
+        constraints: [constraint],
+      } as unknown as TodaySuggestionConstraintProjection;
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(valid, markedProjection),
+      ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_DAY_MARKER_CONFLICT');
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(
+          {
+            ...valid,
+            recommendation: { kind: 'RECOVER', intensity: 'HARD' },
+            trainingBasis: undefined,
+          },
+          markedProjection,
+        ),
+      ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_DAY_MARKER_CONFLICT');
+      expect(
+        validateTodaySuggestionDraftForProjection(
+          {
+            ...valid,
+            recommendation: { kind: 'REST' },
+            trainingBasis: undefined,
+            evidenceCodes: [constraint],
+          },
+          markedProjection,
+        ),
+      ).toMatchObject({
+        recommendation: { kind: 'REST' },
+        evidenceCodes: [constraint],
+      });
+    },
+  );
 
   it('requires the chosen course identity when more than one course remains today', () => {
     expect(() =>

@@ -131,7 +131,12 @@
       "RECENT_ACTIVITY": "Latest activity",
       "PLAN_CONTEXT": "Current training plan",
       "COMPETITION_CONTEXT": "Upcoming competition",
-      "LOAD_ZERO_28D": "Calculated training load is zero over 28 days"
+      "LOAD_ZERO_28D": "Calculated training load is zero over 28 days",
+      "TODAY_DAY_MARKER_REST": "Today is marked as a rest day",
+      "TODAY_DAY_MARKER_SICK": "Today is marked as sick",
+      "TODAY_DAY_MARKER_INJURED": "Today is marked as injured",
+      "TODAY_DAY_MARKER_VACATION": "Today is marked as vacation",
+      "PENDING_CALENDAR_DRAFT": "Pending schedule changes"
     },
     "intents": {
       "OPEN_TODAY_WORKOUT": "Open today's workout",
@@ -142,7 +147,7 @@
       "OPEN_ACTIVITY_REVIEW": "Review activity",
       "CHECK_ACTIVITY_ASSOCIATION": "Check activity association",
       "OPEN_DECISION": "Review coach decision",
-      "ASK_COACH": "Ask coach",
+      "ASK_COACH": "Ask Trainingload AI",
       "VIEW_TOMORROW": "View tomorrow's plan",
       "CREATE_TODAY_WORKOUT": "Add as today's workout",
       "SCHEDULE_REMINDER": "Remind me later"

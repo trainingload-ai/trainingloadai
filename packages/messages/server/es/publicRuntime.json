@@ -55,7 +55,15 @@
     "staleActivity": "Aquí no se han registrado actividades recientes. Importa alguna para que la recomendación tenga en cuenta tu entrenamiento más reciente.",
     "moreContext": "Se necesita más contexto",
     "continueSchedule": "Después, continúa con el programa existente.",
-    "unknownHistory": "Los registros actuales no bastan para valorar el nivel de entrenamiento a largo plazo."
+    "unknownHistory": "Los registros actuales no bastan para valorar el nivel de entrenamiento a largo plazo.",
+    "dayMarkerRest": "Respeta el día de descanso de hoy",
+    "dayMarkerRestBody": "Hoy está marcado como día de descanso en tu calendario. Prioriza sueño, hidratación y recuperación en lugar de añadir entrenamiento.",
+    "dayMarkerSick": "Descansa y recupérate mientras estés enfermo",
+    "dayMarkerSickBody": "Hoy está marcado como enfermedad en tu calendario. Evita entrenar, prioriza el descanso y ajusta tus próximas sesiones con Trainingload AI cuando te recuperes.",
+    "dayMarkerInjured": "Protege la recuperación ante la lesión",
+    "dayMarkerInjuredBody": "Hoy está marcado como lesión en tu calendario. Evita cargas que puedan agravarla y consulta a Trainingload AI si quieres adaptar las próximas sesiones.",
+    "dayMarkerVacation": "Disfruta tu día de vacaciones",
+    "dayMarkerVacationBody": "Hoy está marcado como vacaciones en tu calendario. Tómalo como recuperación sin presión por entrenar y ajusta tu plan con Trainingload AI cuando quieras."
   },
   "reviewDemoVerdict": "Recupérate según lo previsto",
   "reviewDemoSummary": "Carga real {load}, incluida en el ciclo de entrenamiento actual."

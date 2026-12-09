@@ -47,8 +47,8 @@ describe('TodaySuggestionAgentService', () => {
         recommendation: { kind: 'SYNC_DATA' },
         confidence: 'LOW',
         evidenceCodes: ['NEVER_RECORDED_ACTIVITY'],
-        preferredIntent: 'OPEN_PROVIDER_SETTINGS',
-        secondaryIntents: ['OPEN_IMPORT'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: ['Data needed'],
       }),
       provider: 'test',
@@ -94,30 +94,23 @@ describe('TodaySuggestionAgentService', () => {
         ),
       }),
     );
-    expect(runBackgroundCoachTask.mock.calls[0][0].instructions).toContain(
-      'Allowed intent names: OPEN_TODAY_WORKOUT',
+    const { instructions, allowedToolNames } = runBackgroundCoachTask.mock.calls[0][0];
+    expect(allowedToolNames).not.toContain('plan.recent');
+    expect(instructions).toContain(
+      'Today suggestion exposes a single follow-up action: ASK_COACH',
     );
-    expect(runBackgroundCoachTask.mock.calls[0][0].instructions).toContain(
-      'actual activities, remaining workouts and recent training load',
+    expect(instructions).toContain(
+      'actual activities, remaining workouts, calendar day markers, pending calendar draft changes and recent training load',
     );
-    expect(runBackgroundCoachTask.mock.calls[0][0].instructions).toContain(
-      'Evening training is valid',
-    );
-    expect(runBackgroundCoachTask.mock.calls[0][0].instructions).toContain(
-      'Every TRAIN recommendation requires trainingBasis',
-    );
-    expect(runBackgroundCoachTask.mock.calls[0][0].instructions).toContain(
-      'copy that exact sentence into reason',
-    );
-    expect(runBackgroundCoachTask.mock.calls[0][0].instructions).toContain(
-      'use todayExecution and individual statuses',
-    );
-    expect(runBackgroundCoachTask.mock.calls[0][0].instructions).toContain(
-      'dedicated workout-generator skill',
-    );
-    expect(runBackgroundCoachTask.mock.calls[0][0].instructions).not.toContain(
-      '"workoutProposal"',
-    );
+    expect(instructions).toContain('Evening training is valid');
+    expect(instructions).toContain('Every TRAIN recommendation requires trainingBasis');
+    expect(instructions).toContain('copy that exact sentence into reason');
+    expect(instructions).toContain('use todayExecution and individual statuses');
+    expect(instructions).toContain('dayMarkers');
+    expect(instructions).toContain('pendingCalendarDraft');
+    expect(instructions).not.toContain('DRAFT plan');
+    expect(instructions).not.toContain('dedicated workout-generator skill');
+    expect(instructions).not.toContain('"workoutProposal"');
   });
   it('states the limits and training-basis rules the result validator enforces', async () => {
     const runBackgroundCoachTask = jest.fn(
@@ -144,7 +137,7 @@ describe('TodaySuggestionAgentService', () => {
       `activityCoverage.readyCount is ${TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT} or fewer`,
       '{"kind":"SCHEDULED","workoutId":"<that id>"}',
       '{"kind":"ADDITIONAL","reason":"<sentence>"}',
-      'without OPEN_TODAY_WORKOUT in secondaryIntents',
+      'TODAY_DAY_MARKER_INJURED',
       'character for character',
     ]) {
       expect(instructions).toContain(expected);
@@ -196,7 +189,7 @@ describe('TodaySuggestionAgentService', () => {
       recommendation: { kind: 'TRAIN', durationMinutes: 30, intensity: 'EASY' },
       confidence: 'LOW',
       evidenceCodes: [],
-      preferredIntent: 'CREATE_TODAY_WORKOUT',
+      preferredIntent: 'ASK_COACH',
       secondaryIntents: [],
       tags: [],
       trainingBasis: { kind: 'ADDITIONAL', reason },
