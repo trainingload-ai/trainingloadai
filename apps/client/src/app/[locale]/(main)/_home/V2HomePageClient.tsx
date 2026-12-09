@@ -1,7 +1,12 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { SectionHeader, sectionActionClassName } from "@/components/ui/section-header";
+import {
+  SectionCard,
+  SectionHeader,
+  SectionSurfaceBlock,
+  sectionActionClassName,
+} from "@/components/ui/section-header";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -411,21 +416,22 @@ function LoadComparisonChart({
         }).format(value);
 
   return (
-        <SoftPanel
-          className="flex flex-col gap-3"
-          header={
-            <SectionHeader
-              title={t("load.chartTitle")}
-              action={
-                <Badge variant="outline" className="text-muted-foreground">
-                  {t("load.linkedOnlyNote")}
-                </Badge>
-              }
-            />
+    <SectionCard
+      contentClassName="flex flex-col gap-3"
+      header={
+        <SectionHeader
+          inset
+          title={t("load.chartTitle")}
+          action={
+            <Badge variant="outline" className="text-muted-foreground">
+              {t("load.linkedOnlyNote")}
+            </Badge>
           }
-        >
-          <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
-            <div className="flex h-full min-w-0 flex-col rounded-card bg-card p-4 shadow-card">
+        />
+      }
+    >
+      <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
+        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col">
               <div className="truncate text-caption font-medium text-muted-foreground">
                 {t("load.weeklyTrainingLoad")}
               </div>
@@ -469,9 +475,9 @@ function LoadComparisonChart({
                   </div>
                 </div>
               ) : null}
-            </div>
+        </SectionSurfaceBlock>
 
-            <div className="flex h-full min-w-0 flex-col rounded-card bg-card p-4 shadow-card">
+        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col">
               <div className="truncate text-caption font-medium text-muted-foreground">
                 {t("load.weeklySessionCount")}
               </div>
@@ -521,9 +527,9 @@ function LoadComparisonChart({
                   );
                 })}
               </div>
-            </div>
-          </div>
-          <div className="rounded-card bg-card px-3 pb-3 pt-4 shadow-card md:px-2 md:pt-4">
+        </SectionSurfaceBlock>
+      </div>
+      <SectionSurfaceBlock className="px-3 pb-3 pt-4 md:px-2 md:pt-4">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-caption text-muted-foreground md:mb-2 md:gap-3 md:px-4">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex items-center gap-2">
@@ -597,8 +603,8 @@ function LoadComparisonChart({
                 {t("load.noData")}
               </div>
             )}
-          </div>
-        </SoftPanel>
+      </SectionSurfaceBlock>
+    </SectionCard>
   );
 }
 /**

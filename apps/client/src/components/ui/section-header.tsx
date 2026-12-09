@@ -61,3 +61,52 @@ export function SectionHeader({
     </header>
   );
 }
+
+/**
+ * Container grouping rule (Plan A):
+ * - Composite thematic sections (e.g. Home "Weekly Load", Plan "Why train" /
+ *   "This week's execution") wrap their inset header and sub-blocks inside a
+ *   single `SectionCard` (`bg-card shadow-card`), with inner KPI/chart blocks
+ *   rendered as `SectionSurfaceBlock` (`bg-surface rounded-control`).
+ * - Narrow right-column state lists (`FitnessStateMiniCards`) and standalone
+ *   large analytics charts (`DeepAnalyticsWidget`) remain standalone `bg-card`
+ *   cards without an outer wrapper so chart width and vertical rhythm stay clean.
+ */
+export const sectionCardClassName =
+  "rounded-card bg-card p-4 shadow-card";
+
+export const sectionSurfaceBlockClassName =
+  "rounded-control bg-surface p-4";
+
+export function SectionCard({
+  header,
+  children,
+  className,
+  contentClassName,
+}: {
+  header?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  contentClassName?: string;
+}) {
+  return (
+    <section className={cn(sectionCardClassName, className)}>
+      {header}
+      <div className={contentClassName}>{children}</div>
+    </section>
+  );
+}
+
+export function SectionSurfaceBlock({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn(sectionSurfaceBlockClassName, className)}>
+      {children}
+    </div>
+  );
+}
