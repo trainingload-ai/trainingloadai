@@ -145,6 +145,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/tcx-to-fit" ||
     pathname === "/fit-course-converter" ||
     pathname === "/fit-file-viewer" ||
+    pathname === "/fit-to-csv" ||
     pathname === "/max-heart-rate-calculator" ||
     pathname === "/heart-rate-zones-calculator" ||
     pathname === "/zone-2-heart-rate-calculator" ||
@@ -223,6 +224,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/pace-charts/15k": "2026-12-05",
   "/pace-charts/half-marathon": "2026-12-04",
   "/pace-charts/marathon": "2026-12-04",
+  "/fit-to-csv": "2026-12-09",
 };
 
 async function safeStatMtimeMs(filePath: string) {

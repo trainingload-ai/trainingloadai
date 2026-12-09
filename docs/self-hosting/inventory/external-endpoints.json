@@ -721,6 +721,10 @@
           "line": 141
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
+          "line": 123
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
           "line": 484
         }
@@ -1146,6 +1150,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
           "line": 140
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
+          "line": 122
         }
       ],
       "capability": "auth",
@@ -3309,6 +3317,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
           "line": 24
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
+          "line": 34
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fitness-fatigue-form/page.tsx",

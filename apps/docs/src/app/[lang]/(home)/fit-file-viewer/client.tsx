@@ -608,6 +608,14 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
         <ToolRelatedLinks
           title={copy.related.title}
           links={[
+            ...(lang === "en"
+              ? [
+                  {
+                    href: "/fit-to-csv",
+                    label: "FIT to CSV Converter",
+                  },
+                ]
+              : []),
             {
               href: withLocalePath(lang, "/converter"),
               label: copy.related.converter,
