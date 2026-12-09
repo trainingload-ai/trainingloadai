@@ -173,6 +173,11 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
       { id: "0052_sport_type_strength_enum", source: "baseline" },
       { id: "0053_sport_type_strength_backfill", source: "baseline" },
       { id: "0054_strength_exercise_library", source: "baseline" },
+      { id: "0055_single_primary_plan", source: "baseline" },
+      { id: "0056_home_workbench_layout", source: "baseline" },
+      { id: "0057_calendar_day_markers_and_workout_comments", source: "baseline" },
+      { id: "0058_athlete_memory_document", source: "baseline" },
+      { id: "0059_athlete_memory_english_headings", source: "baseline" },
     ]);
     const relation = await query(
       databaseUrl,

@@ -373,7 +373,8 @@ export type CalendarAdjustment = {
   decisionId?: string | null;
   isVersioned: boolean;
   state: CalendarAdjustmentState;
-  expiresAt: string;
+  /** Current durable working reviews are governed by calendar dates, not a preview TTL. */
+  expiresAt: string | null;
   presentation: PlanProposalPresentation;
   conflicts: Array<{ key: string; reason: string }>;
   operationKeys: string[];

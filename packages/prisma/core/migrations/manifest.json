@@ -270,7 +270,32 @@
       "id": "0054_strength_exercise_library",
       "file": "0054_strength_exercise_library/migration.sql",
       "sha256": "2f39460e9920545621d0f3934d99fe8bc84dc4c827371796ef9b347efdc207a7"
+    },
+    {
+      "id": "0055_single_primary_plan",
+      "file": "0055_single_primary_plan/migration.sql",
+      "sha256": "a99ac15e5214858b6a4cb88426adca7e88ce0267aaf5070bd704f61b77209084"
+    },
+    {
+      "id": "0056_home_workbench_layout",
+      "file": "0056_home_workbench_layout/migration.sql",
+      "sha256": "820845a62a8d67f11eefb4f5a480dd458a3cf1aaac03846a936a85aed52259d5"
+    },
+    {
+      "id": "0057_calendar_day_markers_and_workout_comments",
+      "file": "0057_calendar_day_markers_and_workout_comments/migration.sql",
+      "sha256": "e09adf758f1bf8a327ff553af10d894b8023e77a02fe92e47ffcc89c1e2533c1"
+    },
+    {
+      "id": "0058_athlete_memory_document",
+      "file": "0058_athlete_memory_document/migration.sql",
+      "sha256": "e221060639c6671d50a8a7e4bb93a92ec882437acef097884ca4b27b3c059e55"
+    },
+    {
+      "id": "0059_athlete_memory_english_headings",
+      "file": "0059_athlete_memory_english_headings/migration.sql",
+      "sha256": "6f1491d4d053945f8d5beda7ad4c1632f073c999b036d5c86dcb38b5a3addf56"
     }
   ],
-  "schemaChecksum": "63684fa95daa60025e36670d49f3b04671aca354d49124cd317a8644ac80515d"
+  "schemaChecksum": "eb8b7c780aadf77af682462978522309e138c791d439dd7a7a015104335762eb"
 }

@@ -76,6 +76,7 @@
     "./rolling-plan": "./rolling-plan.ts",
     "./coach-plan-generation": "./coach-plan-generation.ts",
     "./plan-calendar-draft": "./plan-calendar-draft.ts",
-    "./strength-exercise-library-view": "./strength-exercise-library-view.ts"
+    "./strength-exercise-library-view": "./strength-exercise-library-view.ts",
+    "./home-workbench": "./home-workbench.ts"
   }
 }

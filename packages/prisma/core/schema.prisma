@@ -316,6 +316,8 @@ enum SettingCategory {
   TIME_FORMAT // Clock format (24h/12h)
   CALENDAR_WEEK_START // Athlete calendar and Coach week boundary
   FITNESS_STATUS_LAYOUT
+  /// Configurable two-column home workbench layout & sport preset JSON
+  HOME_WORKBENCH_LAYOUT
   /// AI 复盘模式开关（0/1 or false/true）
   AI_REVIEW_MODE
   /// Automatic Athlete State assessments; unset means enabled.
@@ -577,9 +579,9 @@ enum PlanProposalMode {
   START
   ADAPT
   SUPERSEDE
+  SCHEDULE
 
   @@map("enum_plan_proposal_mode")
-  SCHEDULE
 }
 
 enum CompetitionImportance {
@@ -642,27 +644,6 @@ enum PlanSourceType {
   TEMPLATE
 
   @@map("enum_plan_source_type")
-}
-
-enum PlanShareVisibility {
-  UNLISTED
-  CATALOG
-
-  @@map("enum_plan_share_visibility")
-}
-
-enum PlanShareStatus {
-  ACTIVE
-  REVOKED
-
-  @@map("enum_plan_share_status")
-}
-
-enum PlanShareOrigin {
-  USER_SHARE
-  OFFICIAL
-
-  @@map("enum_plan_share_origin")
 }
 
 enum PlanWorkoutExternalOrigin {
@@ -1209,11 +1190,10 @@ model T_user {
   pmcData                           PMCData[]
   plans                             Plan[]
   planWorkoutChangeRevision         PlanWorkoutChangeRevision?
-  calendarWorkingDrafts PlanCalendarDraft[]
+  calendarWorkingDrafts             PlanCalendarDraft[]
   planProposalPreviews              PlanProposalPreview[]
   independentWorkoutCreations       IndependentWorkoutCreation[]
   planTemplatePreviews              PlanTemplatePreview[]
-  planShareLineages                 PlanShareLineage[]
   competitionEvents                 CompetitionEvent[]
   competitionImpactAssessments      CompetitionImpactAssessment[]
   isNewUser                         Boolean                            @default(true) @map("is_new_user")
@@ -1238,9 +1218,7 @@ model T_user {
   userBestTTs                       UserBestTT[]
   userZoneSettings                  UserZoneSetting[]
   aiCoachSessions                   AiCoachSession[]
-  athleteMemoryFacts                AthleteMemoryFact[]
-  athleteMemoryEvidence             AthleteMemoryEvidence[]
-  athleteMemoryEvents               AthleteMemoryEvent[]
+  athleteMemoryDocument             AthleteMemoryDocument?
   aiCoachMemoryExtractionJobs       AiCoachMemoryExtractionJob[]
   athleteStateUpdates               AthleteStateUpdate?
   athleteStateAssessments           AthleteStateAssessment[]
@@ -1279,6 +1257,8 @@ model T_user {
   externalProviderConnections       ExternalProviderConnection[]
   externalOAuthStates               ExternalOAuthState[]
   planWorkouts                      PlanWorkout[]
+  calendarDayMarkers                CalendarDayMarker[]
+  planWorkoutComments               PlanWorkoutComment[]
   workoutMatchStates                PlanActivityMatchState[]
   planWorkoutExternalMappings       PlanWorkoutExternalMapping[]
   accountDeletionJob                AccountDeletionJob?
@@ -1286,7 +1266,8 @@ model T_user {
   selfHostOwnership                 SelfHostInstance?
 
   /// 非空表示账户已进入不可逆异步删除流程；此时必须拒绝创建新会话和业务写入。
-  accountDeletionRequestedAt DateTime? @map("account_deletion_requested_at")
+  accountDeletionRequestedAt       DateTime?                         @map("account_deletion_requested_at")
+  todaySuggestionContextReferences TodaySuggestionContextReference[]
 
   @@unique([email])
   @@index([lastLoginAt])
@@ -1294,8 +1275,6 @@ model T_user {
   @@index([registrationMethod, createdAt])
   @@index([acquisitionSource, createdAt])
   @@map("t_user")
-  todaySuggestionContextReferences TodaySuggestionContextReference[]
-
 }
 
 /// Durable singleton for self-host ownership and repeatable local reinitialization.
@@ -1460,9 +1439,9 @@ model ExternalProviderConnection {
   lastError String? @map("last_error") @db.Text
   metadata  Json?   @map("metadata")
 
-  planWorkoutMappings PlanWorkoutExternalMapping[]
-  routeMappings       RouteExternalMapping[]
-  personalJobs        PersonalProviderJob[]
+  planWorkoutMappings  PlanWorkoutExternalMapping[]
+  routeMappings        RouteExternalMapping[]
+  personalJobs         PersonalProviderJob[]
   personalOAuthRefresh PersonalOAuthRefresh?
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -1594,74 +1573,6 @@ enum AiCoachReviewScope {
   MONTHLY
 
   @@map("enum_ai_coach_review_scope")
-}
-
-enum AthleteMemoryKind {
-  OBSERVATION
-  PREFERENCE
-  GOAL
-  CONSTRAINT
-  EVENT
-  PROFILE
-
-  @@map("enum_athlete_memory_kind")
-}
-
-enum AthleteMemoryStatus {
-  ACTIVE
-  SUPERSEDED
-  RESOLVED
-  RETRACTED
-
-  @@map("enum_athlete_memory_status")
-}
-
-enum AthleteMemoryEpistemicStatus {
-  USER_ASSERTED
-  USER_CONFIRMED
-  MODEL_INFERRED
-  SYSTEM_DERIVED
-
-  @@map("enum_athlete_memory_epistemic_status")
-}
-
-enum AthleteMemoryTimePrecision {
-  EXACT
-  DAY
-  APPROXIMATE
-  UNKNOWN
-
-  @@map("enum_athlete_memory_time_precision")
-}
-
-enum AthleteMemoryDecayProfile {
-  ACUTE_RECOVERY
-  TRANSIENT_CONTEXT
-  UNTIL_RESOLVED
-  UNTIL_DATE
-  STABLE
-  EPISODIC
-
-  @@map("enum_athlete_memory_decay_profile")
-}
-
-enum AthleteMemorySourceType {
-  AI_COACH_MESSAGE
-
-  @@map("enum_athlete_memory_source_type")
-}
-
-enum AthleteMemoryEventOperation {
-  CREATE
-  REFINE
-  CORROBORATE
-  SUPERSEDE
-  REACTIVATE
-  RESOLVE
-  RETRACT
-  USER_CORRECT
-
-  @@map("enum_athlete_memory_event_operation")
 }
 
 enum AiCoachMemoryExtractionJobStatus {
@@ -2097,10 +2008,10 @@ model AiCoachSession {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  messages             AiCoachMessage[]
-  runs                 CoachRun[]
-  memoryExtractionJobs AiCoachMemoryExtractionJob[]
-  assessmentCases      CoachAssessmentCase[]
+  messages                 AiCoachMessage[]
+  runs                     CoachRun[]
+  memoryExtractionJobs     AiCoachMemoryExtractionJob[]
+  assessmentCases          CoachAssessmentCase[]
   independentWorkoutDrafts IndependentWorkoutDraft[]
 
   @@id([userId, id])
@@ -2128,104 +2039,12 @@ model AiCoachMessage {
   createdAt DateTime @default(now()) @map("created_at")
 
   runAttempt           CoachRunAttempt?
-  memoryEvidence       AthleteMemoryEvidence[]
   memoryExtractionJobs AiCoachMemoryExtractionJob[]
   assessmentPrompts    CoachAssessmentQuestion[]    @relation("CoachAssessmentPromptMessage")
   assessmentAnswers    CoachAssessmentQuestion[]    @relation("CoachAssessmentAnswerMessage")
 
   @@unique([userId, sessionId, sequence])
   @@map("t_ai_coach_message")
-}
-
-/// 用户级跨对话记忆的当前可查询投影；HealthData 等结构化事实不复制到这里。
-model AthleteMemoryFact {
-  id     String @id @default(cuid())
-  userId String @map("user_id")
-  user   T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  kind            AthleteMemoryKind
-  category        String
-  claim           String                       @db.Text
-  value           Json?
-  status          AthleteMemoryStatus          @default(ACTIVE)
-  epistemicStatus AthleteMemoryEpistemicStatus @map("epistemic_status")
-  confidence      Float
-
-  eventStart        DateTime?                  @map("event_start") @db.Timestamptz(3)
-  eventEnd          DateTime?                  @map("event_end") @db.Timestamptz(3)
-  timeText          String?                    @map("time_text") @db.Text
-  timePrecision     AthleteMemoryTimePrecision @map("time_precision")
-  timezone          String
-  validFrom         DateTime?                  @map("valid_from") @db.Timestamptz(3)
-  validUntil        DateTime?                  @map("valid_until") @db.Timestamptz(3)
-  decayProfile      AthleteMemoryDecayProfile  @map("decay_profile")
-  relevanceAnchorAt DateTime                   @map("relevance_anchor_at") @db.Timestamptz(3)
-  reviewAfter       DateTime?                  @map("review_after") @db.Timestamptz(3)
-
-  supersededById String?             @map("superseded_by_id")
-  supersededBy   AthleteMemoryFact?  @relation("AthleteMemorySupersession", fields: [supersededById], references: [id], onDelete: SetNull)
-  supersedes     AthleteMemoryFact[] @relation("AthleteMemorySupersession")
-  version        Int                 @default(1)
-  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  evidence AthleteMemoryEvidence[]
-  events   AthleteMemoryEvent[]
-
-  @@index([userId, status, category])
-  @@index([userId, eventStart(sort: Desc)])
-  @@index([userId, relevanceAnchorAt(sort: Desc)])
-  @@index([userId, kind, status])
-  @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "idx_memory_fact_user_created")
-  @@index([supersededById], map: "idx_memory_fact_superseded_by")
-  @@map("t_athlete_memory_fact")
-}
-
-/// 原始用户消息只保留引用和哈希；聊天全文仍由 AiCoachMessage 持有。
-model AthleteMemoryEvidence {
-  id              String                  @id @default(cuid())
-  userId          String                  @map("user_id")
-  user            T_user                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  factId          String                  @map("fact_id")
-  fact            AthleteMemoryFact       @relation(fields: [factId], references: [id], onDelete: Cascade)
-  sourceType      AthleteMemorySourceType @map("source_type")
-  sourceMessageId String                  @map("source_message_id")
-  sourceMessage   AiCoachMessage          @relation(fields: [sourceMessageId], references: [id], onDelete: Cascade)
-  assertedAt      DateTime                @map("asserted_at") @db.Timestamptz(3)
-  sourceHash      String                  @map("source_hash") @db.Char(64)
-  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  events AthleteMemoryEvent[]
-
-  @@unique([factId, sourceMessageId, sourceHash], map: "uq_memory_evidence_source")
-  @@index([userId, sourceMessageId])
-  @@map("t_athlete_memory_evidence")
-}
-
-/// 不可变的记忆事实演变审计；不保存模型私有推理。
-model AthleteMemoryEvent {
-  id             String                      @id @default(cuid())
-  userId         String                      @map("user_id")
-  user           T_user                      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  factId         String                      @map("fact_id")
-  fact           AthleteMemoryFact           @relation(fields: [factId], references: [id], onDelete: Cascade)
-  evidenceId     String?                     @map("evidence_id")
-  evidence       AthleteMemoryEvidence?      @relation(fields: [evidenceId], references: [id], onDelete: SetNull)
-  jobId          String?                     @map("job_id")
-  job            AiCoachMemoryExtractionJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
-  operation      AthleteMemoryEventOperation
-  beforeJson     Json?                       @map("before_json")
-  afterJson      Json?                       @map("after_json")
-  reasonCode     String                      @map("reason_code")
-  model          String?
-  policyVersion  String                      @map("policy_version")
-  idempotencyKey String                      @unique @map("idempotency_key")
-  createdAt      DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  @@index([userId, factId, createdAt])
-  @@index([factId], map: "idx_memory_event_fact")
-  @@index([jobId], map: "idx_memory_event_job")
-  @@map("t_athlete_memory_event")
 }
 
 /// AI Coach 用户消息的持久化 Memory Judge 任务。
@@ -2249,8 +2068,6 @@ model AiCoachMemoryExtractionJob {
   createdAt       DateTime                         @default(now()) @map("created_at") @db.Timestamptz(3)
   startedAt       DateTime?                        @map("started_at") @db.Timestamptz(3)
   finishedAt      DateTime?                        @map("finished_at") @db.Timestamptz(3)
-
-  events AthleteMemoryEvent[]
 
   @@unique([sourceMessageId, policyVersion], map: "uq_memory_job_source_policy")
   @@index([status, nextRetryAt])
@@ -2408,32 +2225,32 @@ model CoachRun {
 
 /// One request / continuation. Failed attempts are retained rather than replaced.
 model CoachRunAttempt {
-  id                String         @id
-  runId             String         @map("run_id")
-  run               CoachRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
-  userId            String         @map("user_id")
-  requestId         String         @map("request_id")
-  requestHash       String         @map("request_hash")
-  messageId         String         @unique @map("message_id")
-  message           AiCoachMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  inputMessageId    String         @map("input_message_id")
-  parentAttemptId   String?        @map("parent_attempt_id")
-  interactionId     String?        @unique @map("interaction_id")
-  submissionId      String?        @map("submission_id")
-  answersHash       String?        @map("answers_hash")
+  id                String                         @id
+  runId             String                         @map("run_id")
+  run               CoachRun                       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  userId            String                         @map("user_id")
+  requestId         String                         @map("request_id")
+  requestHash       String                         @map("request_hash")
+  messageId         String                         @unique @map("message_id")
+  message           AiCoachMessage                 @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  inputMessageId    String                         @map("input_message_id")
+  parentAttemptId   String?                        @map("parent_attempt_id")
+  interactionId     String?                        @unique @map("interaction_id")
+  submissionId      String?                        @map("submission_id")
+  answersHash       String?                        @map("answers_hash")
   trigger           String
-  status            String         @default("running")
-  completionReason  String?        @map("completion_reason")
-  revision          Int            @default(0)
-  operationId       String         @map("operation_id")
-  cancelRequestedAt DateTime?      @map("cancel_requested_at")
-  ownerId           String         @map("owner_id")
-  heartbeatAt       DateTime       @default(now()) @map("heartbeat_at")
-  startedAt         DateTime       @default(now()) @map("started_at")
-  endedAt           DateTime?      @map("ended_at")
+  status            String                         @default("running")
+  completionReason  String?                        @map("completion_reason")
+  revision          Int                            @default(0)
+  operationId       String                         @map("operation_id")
+  cancelRequestedAt DateTime?                      @map("cancel_requested_at")
+  ownerId           String                         @map("owner_id")
+  heartbeatAt       DateTime                       @default(now()) @map("heartbeat_at")
+  startedAt         DateTime                       @default(now()) @map("started_at")
+  endedAt           DateTime?                      @map("ended_at")
   /// Prevent automatic replay after a side effect; pending IDs also fence recovery.
-  mutationStarted   Boolean        @default(false) @map("mutation_started")
-  unresolvedTools   Json           @default("[]") @map("unresolved_tools")
+  mutationStarted   Boolean                        @default(false) @map("mutation_started")
+  unresolvedTools   Json                           @default("[]") @map("unresolved_tools")
   planRejections    CoachPlanValidationRejection[]
 
   @@unique([userId, requestId])
@@ -2519,11 +2336,11 @@ model ImportSourceObject {
   rawPayload    Json?   @map("raw_payload")
 
   /// Latest accepted discovery revision, separate from the downloaded file hash.
-  importRevision String? @map("import_revision")
-  completedImportRevision String? @map("completed_import_revision")
-  importRevokedAt DateTime? @map("import_revoked_at")
-  importRequest  Json?   @map("import_request")
-  metadata      Json?   @map("metadata")
+  importRevision          String?   @map("import_revision")
+  completedImportRevision String?   @map("completed_import_revision")
+  importRevokedAt         DateTime? @map("import_revoked_at")
+  importRequest           Json?     @map("import_request")
+  metadata                Json?     @map("metadata")
 
   /// 查询层使用的活动时间线标题；从远端摘要标准化而来，不代表正式 Activity。
   timelineTitle     String?   @map("timeline_title")
@@ -4543,9 +4360,9 @@ model AiTodaySuggestion {
 
 /// Opaque, user-owned references retain the calendar timezone across devices.
 model TodaySuggestionContextReference {
-  id String @id @default(uuid())
-  userId String @map("user_id")
-  user T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id       String @id @default(uuid())
+  userId   String @map("user_id")
+  user     T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
   timezone String
 
   @@unique([userId, timezone])
@@ -4554,19 +4371,19 @@ model TodaySuggestionContextReference {
 
 /// User-level generation coordination; content remains in its locale/date cache slot.
 model TodaySuggestionGeneration {
-  userId String @id @map("user_id")
-  user T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
-  contextToken String @unique @default(uuid()) @map("context_token")
-  token String?
-  fence Int @default(0)
-  locale String?
-  date String?
-  inputHash String? @map("input_hash")
+  userId         String    @id @map("user_id")
+  user           T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contextToken   String    @unique @default(uuid()) @map("context_token")
+  token          String?
+  fence          Int       @default(0)
+  locale         String?
+  date           String?
+  inputHash      String?   @map("input_hash")
   leaseExpiresAt DateTime? @map("lease_expires_at") @db.Timestamptz(3)
-  retryAfter DateTime? @map("retry_after") @db.Timestamptz(3)
-  failures Int @default(0)
-  lastErrorCode String? @map("last_error_code")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  retryAfter     DateTime? @map("retry_after") @db.Timestamptz(3)
+  failures       Int       @default(0)
+  lastErrorCode  String?   @map("last_error_code")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
   @@map("t_today_suggestion_generation")
 }
@@ -5357,18 +5174,18 @@ model Plan {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  userId String @map("user_id")
+  userId String @unique @map("user_id")
   user   T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   title       String
   description String?
   goal        String?
 
-  sourceType         PlanSourceType @default(MANUAL) @map("source_type")
-  status             PlanStatus     @default(DRAFT)
+  sourceType         PlanSourceType @default(AI) @map("source_type")
+  status             PlanStatus     @default(ACTIVE)
   generationMetadata Json?          @map("generation_metadata")
 
-  planningMode     PlanPlanningMode @default(FIXED) @map("planning_mode")
+  planningMode     PlanPlanningMode @default(ROLLING) @map("planning_mode")
   periodWeeks      Int?             @map("period_weeks")
   generatedThrough DateTime?        @map("generated_through") @db.Date
 
@@ -5394,40 +5211,21 @@ model Plan {
   currentWeekIndex Int? @map("current_week_index")
   currentDayIndex  Int? @map("current_day_index")
 
-  derivedFromShareId   String? @map("derived_from_share_id")
-  derivedFromLineageId String? @map("derived_from_lineage_id")
-  rootLineageId        String? @map("root_lineage_id")
-
-  automationPolicies PlanAutomationPolicy[]
-  monthStrategies    RollingMonthStrategy[]
-  weekGenerations    RollingWeekGeneration[]
-  automationJobs     RollingPlanJob[]
-
-  workouts            PlanWorkout[]
-  links               PlanWorkoutActivityLink[]
-  coachContext        CoachContext?
-  coachSummary        CoachSummary?
-  shareVersions       PlanShare[]
-  templatePreview     PlanTemplatePreview?
+  workouts              PlanWorkout[]
+  links                 PlanWorkoutActivityLink[]
+  coachContext          CoachContext?
+  coachSummary          CoachSummary?
+  templatePreviews      PlanTemplatePreview[]
   calendarWorkingDrafts PlanCalendarDraft[]
-  proposalPreviews    PlanProposalPreview[]     @relation("PlanProposalSource")
-  createdFromProposal PlanProposalPreview?      @relation("PlanProposalCreatedPlan")
+  proposalPreviews      PlanProposalPreview[]     @relation("PlanProposalSource")
+  createdFromProposal   PlanProposalPreview?      @relation("PlanProposalCreatedPlan")
 
-  @@index([derivedFromShareId])
-  @@index([derivedFromLineageId])
   @@index([userId, status])
   @@index([userId, updatedAt])
   @@index([status, startDate])
   @@index([userId, status, scheduledActivationAt])
   @@index([supersedesPlanId])
   @@map("t_plan")
-}
-
-model PlanFixedCompletionPolicy {
-  id          Int      @id
-  enabledFrom DateTime @map("enabled_from") @db.Timestamptz(3)
-
-  @@map("t_plan_fixed_completion_policy")
 }
 
 /// Latest committed workout change per athlete. The outbound counter ignores Garmin imports.
@@ -5447,16 +5245,17 @@ model PlanWorkoutChangeRevision {
 
 /// A durable, conversation-independent calendar workspace. Null current allows closed history.
 model PlanCalendarDraft {
-  id String @id @default(uuid())
-  userId String @map("user_id")
-  user T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planId String @map("plan_id")
-  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  current Boolean? @default(true)
-  revision Int @default(1)
-  data Json
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      T_user   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId    String   @map("plan_id")
+  plan      Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  current   Boolean? @default(true)
+  revision  Int      @default(1)
+  data      Json
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+
   @@unique([userId, planId, current])
   @@map("t_plan_calendar_draft")
 }
@@ -5483,10 +5282,10 @@ model PlanProposalPreview {
   expiresAt DateTime  @map("expires_at")
   appliedAt DateTime? @map("applied_at")
 
-  calendarAdjustmentId String?   @map("calendar_adjustment_id")
-  calendarVersion      Int?      @map("calendar_version")
-  discardedAt          DateTime? @map("discarded_at")
-  calendarReceipt      Json?     @map("calendar_receipt")
+  calendarAdjustmentId  String?   @map("calendar_adjustment_id")
+  calendarVersion       Int?      @map("calendar_version")
+  discardedAt           DateTime? @map("discarded_at")
+  calendarReceipt       Json?     @map("calendar_receipt")
   calendarSyncClaimedAt DateTime? @map("calendar_sync_claimed_at")
   calendarSyncSentAt    DateTime? @map("calendar_sync_sent_at")
 
@@ -5541,92 +5340,12 @@ model PlanTemplatePreview {
   expiresAt           DateTime @map("expires_at")
 
   consumedAt    DateTime? @map("consumed_at")
-  createdPlanId String?   @unique @map("created_plan_id")
+  createdPlanId String?   @map("created_plan_id")
   createdPlan   Plan?     @relation(fields: [createdPlanId], references: [id], onDelete: SetNull)
 
   @@index([userId, expiresAt])
   @@index([expiresAt])
   @@map("t_plan_template_preview")
-}
-
-model PlanShareLineage {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  publicId String @unique @map("public_id") @db.Char(12)
-
-  ownerUserId String? @map("owner_user_id")
-  owner       T_user? @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
-
-  parentLineageId String?            @map("parent_lineage_id")
-  parentLineage   PlanShareLineage?  @relation("PlanShareLineageFork", fields: [parentLineageId], references: [id], onDelete: SetNull)
-  childLineages   PlanShareLineage[] @relation("PlanShareLineageFork")
-  rootLineageId   String             @map("root_lineage_id")
-
-  visibility PlanShareVisibility
-  status     PlanShareStatus     @default(ACTIVE)
-  origin     PlanShareOrigin
-
-  title       String
-  description String?
-  goal        String?
-  sportTypes  SportType[] @map("sport_types")
-  locale      String      @default("en")
-
-  headShareId String? @unique @map("head_share_id")
-  headPlanId  String? @map("head_plan_id")
-
-  catalogSlug String?   @unique @map("catalog_slug")
-  catalogTags String[]  @map("catalog_tags")
-  publishedAt DateTime? @map("published_at")
-  revokedAt   DateTime? @map("revoked_at")
-
-  shares PlanShare[]
-
-  @@index([ownerUserId, status])
-  @@index([visibility, status, origin])
-  @@index([parentLineageId])
-  @@index([rootLineageId])
-  @@map("t_plan_share_lineage")
-}
-
-model PlanShare {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  publicId String @unique @map("public_id") @db.Char(12)
-
-  lineageId String           @map("lineage_id")
-  lineage   PlanShareLineage @relation(fields: [lineageId], references: [id], onDelete: Cascade)
-  version   Int
-
-  sourcePlanId String? @map("source_plan_id")
-  sourcePlan   Plan?   @relation(fields: [sourcePlanId], references: [id], onDelete: SetNull)
-
-  status PlanShareStatus @default(ACTIVE)
-
-  title       String
-  description String?
-  goal        String?
-  periodWeeks Int         @map("period_weeks")
-  sportTypes  SportType[] @map("sport_types")
-
-  workoutCount        Int    @map("workout_count")
-  trainingDaysPerWeek Int?   @map("training_days_per_week")
-  locale              String @default("en")
-
-  payloadHash    String @map("payload_hash")
-  payloadVersion String @map("payload_version")
-  payload        Json
-  payloadBytes   Int    @map("payload_bytes")
-
-  revokedAt DateTime? @map("revoked_at")
-
-  @@unique([lineageId, version])
-  @@index([sourcePlanId])
-  @@map("t_plan_share")
 }
 
 /// 教练计划上下文（一个计划周期一个容器）
@@ -5667,14 +5386,14 @@ model CoachContext {
 }
 
 model CoachCycleReviewJob {
-  contextId      String    @id @map("context_id")
+  contextId      String       @id @map("context_id")
   context        CoachContext @relation(fields: [contextId], references: [id], onDelete: Cascade)
-  availableAt    DateTime  @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)")) @map("available_at")
-  claimToken     String?   @map("claim_token")
-  leaseExpiresAt DateTime? @map("lease_expires_at")
-  completedAt    DateTime? @map("completed_at")
-  attempts       Int       @default(0)
-  lastError      String?   @map("last_error")
+  availableAt    DateTime     @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC'::text)")) @map("available_at")
+  claimToken     String?      @map("claim_token")
+  leaseExpiresAt DateTime?    @map("lease_expires_at")
+  completedAt    DateTime?    @map("completed_at")
+  attempts       Int          @default(0)
+  lastError      String?      @map("last_error")
 
   @@index([completedAt, availableAt])
   @@map("t_coach_cycle_review_job")
@@ -5945,27 +5664,24 @@ model IndependentWorkoutCreation {
 }
 
 model IndependentWorkoutDraft {
-  id              String   @id @default(cuid())
-  userId          String   @map("user_id")
+  id              String         @id @default(cuid())
+  userId          String         @map("user_id")
   sid             String
-  originMessageId String   @map("origin_message_id")
+  originMessageId String         @map("origin_message_id")
   session         AiCoachSession @relation(fields: [userId, sid], references: [userId, id], onDelete: Cascade, map: "t_independent_workout_draft_session_fkey")
   workout         Json
-  revision        Int      @default(1)
-  workoutId       String?  @map("workout_id")
-  discardedAt     DateTime? @map("discarded_at")
+  revision        Int            @default(1)
+  workoutId       String?        @map("workout_id")
+  discardedAt     DateTime?      @map("discarded_at")
 
   @@unique([userId, sid, originMessageId], map: "t_independent_workout_draft_origin_key")
   @@map("t_independent_workout_draft")
 }
 
 model PlanWorkout {
-  generationId        String?                @map("generation_id")
-  generation          RollingWeekGeneration? @relation(fields: [generationId], references: [id], onDelete: SetNull)
-  automationProtected Boolean                @default(false) @map("automation_protected")
-  id                  String                 @id @default(cuid())
-  createdAt           DateTime               @default(now()) @map("created_at")
-  updatedAt           DateTime               @updatedAt @map("updated_at")
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   userId String @map("user_id")
   user   T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -6014,6 +5730,7 @@ model PlanWorkout {
   strengthExercises PlanWorkoutExercise[]
   links             PlanWorkoutActivityLink[]
   externalMappings  PlanWorkoutExternalMapping[]
+  comments          PlanWorkoutComment[]
 
   @@unique([planId, dayOffset, sessionIndex])
   @@index([userId, scheduledDate])
@@ -6173,15 +5890,15 @@ model PlanWorkoutStep {
 }
 
 model PlanActivityMatchState {
-  activityId Int @id @map("activity_id")
-  userId String @map("user_id")
-  outcome String
-  reason String
-  candidateWorkoutIds String[] @default([]) @map("candidate_workout_ids")
-  suppressedAt DateTime? @map("suppressed_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
-  user T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityId          Int       @id @map("activity_id")
+  userId              String    @map("user_id")
+  outcome             String
+  reason              String
+  candidateWorkoutIds String[]  @default([]) @map("candidate_workout_ids")
+  suppressedAt        DateTime? @map("suppressed_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  activity            Activity  @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user                T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, outcome, updatedAt])
   @@map("t_plan_activity_match_state")
@@ -6586,105 +6303,67 @@ enum PlanPlanningMode {
   @@map("enum_plan_planning_mode")
 }
 
-/// Versioned user authorization; only one non-revoked policy per plan is effective.
-model PlanAutomationPolicy {
-  id                  String                  @id @default(cuid())
-  planId              String                  @map("plan_id")
-  plan                Plan                    @relation(fields: [planId], references: [id], onDelete: Cascade)
-  userId              String                  @map("user_id")
-  revision            Int
-  settings            Json
-  confirmedDecisionId String                  @map("confirmed_decision_id")
-  effectiveFrom       DateTime                @map("effective_from") @db.Date
-  revokedAt           DateTime?               @map("revoked_at")
-  createdAt           DateTime                @default(now()) @map("created_at")
-  monthStrategies     RollingMonthStrategy[]
-  weekGenerations     RollingWeekGeneration[]
-  jobs                RollingPlanJob[]
+enum CalendarDayMarkerType {
+  REST
+  SICK
+  INJURED
+  VACATION
+  AVAILABILITY
+  NOTE
 
-  @@unique([planId, revision])
-  @@index([userId, revokedAt])
-  @@map("t_plan_automation_policy")
+  @@map("enum_calendar_day_marker_type")
 }
 
-/// A calendar month direction; targets are forecasts, never unpaid training debt.
-model RollingMonthStrategy {
-  id               String                     @id @default(cuid())
-  planId           String                     @map("plan_id")
-  plan             Plan                       @relation(fields: [planId], references: [id], onDelete: Cascade)
-  policyId         String                     @map("policy_id")
-  policy           PlanAutomationPolicy       @relation(fields: [policyId], references: [id], onDelete: Cascade)
-  monthStart       DateTime                   @map("month_start") @db.Date
-  monthEnd         DateTime                   @map("month_end") @db.Date
-  effectiveFrom    DateTime                   @map("effective_from") @db.Date
-  revision         Int
-  strategy         Json
-  evidenceRevision String                     @map("evidence_revision")
-  appliedAt        DateTime?                  @map("applied_at")
-  supersededAt     DateTime?                  @map("superseded_at")
-  createdAt        DateTime                   @default(now()) @map("created_at")
-  weekDependencies RollingWeekMonthStrategy[]
+model CalendarDayMarker {
+  id        String                @id @default(cuid())
+  userId    String                @map("user_id")
+  user      T_user                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime              @db.Date
+  type      CalendarDayMarkerType
+  note      String?               @db.Text
+  source    String                @default("MANUAL")
+  createdAt DateTime              @default(now()) @map("created_at")
+  updatedAt DateTime              @updatedAt @map("updated_at")
 
-  @@unique([planId, monthStart, revision])
-  @@map("t_rolling_month_strategy")
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@map("t_calendar_day_marker")
 }
 
-/// One ISO calendar week, including explicit generated rest days and partial starts.
-model RollingWeekGeneration {
-  id               String                     @id @default(cuid())
-  planId           String                     @map("plan_id")
-  plan             Plan                       @relation(fields: [planId], references: [id], onDelete: Cascade)
-  policyId         String                     @map("policy_id")
-  policy           PlanAutomationPolicy       @relation(fields: [policyId], references: [id], onDelete: Cascade)
-  weekStart        DateTime                   @map("week_start") @db.Date
-  weekEnd          DateTime                   @map("week_end") @db.Date
-  generatedFrom    DateTime                   @map("generated_from") @db.Date
-  generatedThrough DateTime                   @map("generated_through") @db.Date
-  revision         Int
-  evidenceRevision String                     @map("evidence_revision")
-  receipt          Json
-  appliedAt        DateTime?                  @map("applied_at")
-  supersededAt     DateTime?                  @map("superseded_at")
-  createdAt        DateTime                   @default(now()) @map("created_at")
-  workouts         PlanWorkout[]
-  monthStrategies  RollingWeekMonthStrategy[]
+enum PlanWorkoutCommentAuthorRole {
+  USER
+  COACH
 
-  @@unique([planId, weekStart, revision])
-  @@map("t_rolling_week_generation")
+  @@map("enum_plan_workout_comment_author_role")
 }
 
-model RollingWeekMonthStrategy {
-  generationId String                @map("generation_id")
-  generation   RollingWeekGeneration @relation(fields: [generationId], references: [id], onDelete: Cascade)
-  strategyId   String                @map("strategy_id")
-  strategy     RollingMonthStrategy  @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+model PlanWorkoutComment {
+  id         String                       @id @default(cuid())
+  workoutId  String                       @map("workout_id")
+  workout    PlanWorkout                  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  userId     String                       @map("user_id")
+  user       T_user                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorRole PlanWorkoutCommentAuthorRole @default(USER) @map("author_role")
+  content    String                       @db.Text
+  createdAt  DateTime                     @default(now()) @map("created_at")
+  updatedAt  DateTime                     @updatedAt @map("updated_at")
 
-  @@id([generationId, strategyId])
-  @@map("t_rolling_week_month_strategy")
+  @@index([workoutId, createdAt])
+  @@index([userId, createdAt])
+  @@map("t_plan_workout_comment")
 }
 
-/// Durable execution identity and fenced lease. Only server workers may consume it.
-model RollingPlanJob {
-  id            String               @id @default(cuid())
-  planId        String               @map("plan_id")
-  plan          Plan                 @relation(fields: [planId], references: [id], onDelete: Cascade)
-  policyId      String               @map("policy_id")
-  policy        PlanAutomationPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
-  kind          String
-  windowStart   DateTime             @map("window_start") @db.Date
-  inputRevision String               @map("input_revision")
-  state         String               @default("PENDING")
-  previewId     String?              @map("preview_id")
-  availableAt   DateTime             @default(now()) @map("available_at")
-  attempts      Int                  @default(0)
-  claimToken    String?              @map("claim_token")
-  leaseUntil    DateTime?            @map("lease_until")
-  lastError     String?              @map("last_error")
-  receipt       Json?
-  createdAt     DateTime             @default(now()) @map("created_at")
-  updatedAt     DateTime             @updatedAt @map("updated_at")
+/// The single current athlete.md document. No memory revision history is retained.
+model AthleteMemoryDocument {
+  userId       String    @id @map("user_id")
+  user         T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  markdown     String    @db.Text
+  timing       Json      @default("[]")
+  provenance   Json      @default("[]")
+  version      Int       @default(1)
+  userEditedAt DateTime? @map("user_edited_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  @@unique([planId, kind, windowStart, policyId, inputRevision])
-  @@index([state, availableAt, leaseUntil])
-  @@map("t_rolling_plan_job")
+  @@map("t_athlete_memory_document")
 }

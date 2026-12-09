@@ -34,12 +34,39 @@ export type CalendarDraftRules = Pick<
   PlanSchedulePreviewRequest,
   "scheduleConstraints" | "qualityContractTransition"
 >;
+export type CalendarDateContext = {
+  markers: Array<{
+    id: string;
+    date: string;
+    type: string;
+    note: string | null;
+    updatedAt: string;
+  }>;
+  competitions: Array<{
+    id: string;
+    title: string;
+    startDate: string;
+    endDate: string;
+    importance: string;
+    version: number;
+  }>;
+  conflicts: Array<{
+    date: string;
+    kind: "REST" | "SICK" | "INJURED" | "VACATION" | "COMPETITION";
+    title?: string;
+  }>;
+  confirmationToken?: string;
+};
 export type CalendarWorkingDraft = {
   id: string;
   planId: string;
   title: string;
   revision: number;
   stage: CalendarDraftStage;
+  timeContext?: { date: string; timeZone: string; refreshAt: string };
+  /** The last automatic removal of pending changes whose calendar dates passed. */
+  rollover?: { date: string; removedChanges: number; previousRevision: number };
+  calendarContext?: CalendarDateContext;
   edits: CalendarWorkingEdit[];
   /** Transport snapshots of the original courses, using the calendar workout mapper. */
   workouts: Record<string, unknown>;
