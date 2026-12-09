@@ -1,6 +1,25 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ENGLISH_ONLY_INDEXED_PATHS } from "@/lib/locale-url";
 import { isIndexableSitemapUrl } from "@/lib/public-html-url";
+
+vi.mock("@/lib/source", () => ({
+  source: {
+    getPage: () => undefined,
+    generateParams: () => [],
+  },
+}));
+
+vi.mock("@/lib/blog-source", () => ({
+  blogSource: { getPage: () => undefined },
+  blogAlternatesForSlug: () => ({}),
+  blogIndexAlternates: () => ({}),
+  generateNativeBlogParams: () => [],
+  getNativeBlogLanguages: () => [],
+  getNativeBlogPages: () => [],
+}));
+
+import sitemap from "./sitemap";
 
 describe("sitemap", () => {
   it("is regenerated daily and includes the reported RPE route", async () => {
@@ -117,5 +136,54 @@ describe("sitemap", () => {
         "https://www.trainingload.ai/blog/what-are-ctl-atl-tsb",
       ),
     ).toBe(true);
+  });
+
+  it("excludes secondary locales and keeps primary and English-only paths", async () => {
+    const entries = await sitemap();
+    const urls = entries.map((entry) => entry.url);
+    const secondaryLocalePattern =
+      /^https:\/\/www\.trainingload\.ai\/(?:ko|de|fr|es|it|pt-BR)(?:\/|$)/;
+
+    expect(urls.filter((url) => secondaryLocalePattern.test(url))).toEqual([]);
+
+    for (const path of [
+      "/",
+      "/tools",
+      "/converter",
+      "/tcx-to-fit",
+      "/gpx-to-fit",
+      "/fit-to-tcx",
+      "/fit-course-converter",
+      "/fit-file-viewer",
+    ]) {
+      const normalized = path === "/" ? "" : path;
+      expect(urls).toContain(`https://www.trainingload.ai${normalized || "/"}`);
+      expect(urls).toContain(`https://www.trainingload.ai/zh${normalized}`);
+      expect(urls).toContain(`https://www.trainingload.ai/ja${normalized}`);
+      expect(urls).toContain(
+        `https://www.trainingload.ai/zh-hant${normalized}`,
+      );
+
+      const enEntry = entries.find(
+        (entry) =>
+          entry.url === `https://www.trainingload.ai${normalized || "/"}`,
+      );
+      expect(Object.keys(enEntry?.alternates?.languages ?? {})).toEqual([
+        "en",
+        "zh-Hans",
+        "ja",
+        "zh-Hant",
+        "x-default",
+      ]);
+    }
+
+    for (const path of ENGLISH_ONLY_INDEXED_PATHS) {
+      expect(urls).toContain(`https://www.trainingload.ai${path}`);
+      for (const locale of ["zh", "ja", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"]) {
+        expect(urls).not.toContain(
+          `https://www.trainingload.ai/${locale}${path}`,
+        );
+      }
+    }
   });
 });

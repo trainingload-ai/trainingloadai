@@ -37,4 +37,20 @@ describe("Converter direction page", () => {
     expect(client).toContain('"/fit-course-converter"');
     expect(client).not.toContain("ToolRelatedLinks");
   });
+
+  it("links FIT course converter to dedicated directional converters with exact anchors", () => {
+    const coursePage = readFileSync(
+      new URL("./fit-course-converter/page.tsx", import.meta.url),
+      "utf8",
+    );
+    const courseClient = readFileSync(
+      new URL("./fit-course-converter/client.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(coursePage).toContain('"tcx-to-fit"');
+    expect(coursePage).toContain('"gpx-to-fit"');
+    expect(coursePage).toContain('"fit-to-tcx"');
+    expect(coursePage).toContain("item.ui.linkLabel");
+    expect(courseClient).toContain("...directionLinks");
+  });
 });
