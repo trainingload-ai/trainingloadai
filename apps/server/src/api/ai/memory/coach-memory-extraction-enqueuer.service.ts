@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { CoachUserMessageBody } from '../core/coach-query-yield';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
-import { MEMORY_POLICY_VERSION } from '@/athlete-memory/domain/memory-operation';
+import { MEMORY_POLICY_VERSION } from '@/athlete-memory/domain/memory-document';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
 
 @Injectable()

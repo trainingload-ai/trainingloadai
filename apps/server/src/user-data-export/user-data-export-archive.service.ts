@@ -611,7 +611,7 @@ export class UserDataExportArchiveService {
       fitnessMetrics,
       zoneSettings,
       zoneSettingVersions,
-      athleteMemoryFacts,
+      athleteMemoryDocuments,
     ] = await Promise.all([
       this.users.settings().findMany({
         where: {
@@ -645,12 +645,12 @@ export class UserDataExportArchiveService {
           { createdAt: 'asc' },
         ],
       }),
-      this.prisma.athleteMemoryFact.findMany({
+      this.prisma.athleteMemoryDocument.findMany({
         where: {
           userId: job.userId,
           createdAt: { lte: job.dataCutoffAt },
         },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        orderBy: { createdAt: 'asc' },
       }),
     ]);
 
@@ -678,28 +678,13 @@ export class UserDataExportArchiveService {
       path: '02_PROFILE/athlete-memory.jsonl',
       schemaId: 'athlete-memory',
       description:
-        'User-visible cross-conversation memory facts, including event time and lifecycle state. Source conversation text and model reasoning are excluded.',
-      primaryKey: ['id'],
+        'The current athlete.md document. No memory history is retained.',
+      primaryKey: ['name'],
       redactions: [
         'Source message identifiers, raw conversation text, extraction jobs, and model reasoning are excluded.',
       ],
-      rows: athleteMemoryFacts.map((item) => ({
-        id: item.id,
-        kind: item.kind,
-        category: item.category,
-        claim: item.claim,
-        status: item.status,
-        epistemicStatus: item.epistemicStatus,
-        confidence: item.confidence,
-        eventStart: iso(item.eventStart),
-        eventEnd: iso(item.eventEnd),
-        timeText: item.timeText,
-        timezone: item.timezone,
-        validFrom: iso(item.validFrom),
-        validUntil: iso(item.validUntil),
-        decayProfile: item.decayProfile,
-        version: item.version,
-        createdAt: item.createdAt.toISOString(),
+      rows: athleteMemoryDocuments.map((item) => ({
+        name: 'athlete.md', markdown: item.markdown, version: item.version,
         updatedAt: item.updatedAt.toISOString(),
       })),
     });
@@ -1602,9 +1587,6 @@ export class UserDataExportArchiveService {
           planSportTypes.get(plan.id)?.size === 1
             ? [...planSportTypes.get(plan.id)!][0]
             : null,
-        automationPolicies: plan.automationPolicies ?? [],
-        monthStrategies: plan.monthStrategies ?? [],
-        weekGenerations: plan.weekGenerations ?? [],
         planningMode: plan.planningMode,
         generatedThrough: date(plan.generatedThrough),
         periodWeeks: plan.periodWeeks,

@@ -5,19 +5,17 @@ import {
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
-import { ApplyMemoryOperationsService } from '@/athlete-memory/application/apply-memory-operations.service';
-import { AthleteMemoryQueryService } from '@/athlete-memory/application/athlete-memory-query.service';
+import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
 import {
   formatLocalDateTime,
   MemoryIsolationError,
   MemoryValidationError,
 } from '@/athlete-memory/domain/memory-time';
-import type { MemoryOperation } from '@/athlete-memory/domain/memory-operation';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
 import { MemoryJudgeService } from './memory-judge.service';
 import { getStoredCoachLegacyMessage } from '../core/coach-history-messages';
@@ -25,12 +23,6 @@ import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capabil
 
 const json = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value));
-
-function sourceHash(content: string) {
-  return createHash('sha256')
-    .update(content.trim().replace(/\s+/g, ' '))
-    .digest('hex');
-}
 
 function leaseDurationMs() {
   return Math.min(
@@ -58,7 +50,7 @@ function memorySourceText(message: { content: string; message: unknown }) {
 
 /**
  * 异步提取 worker：领取短租约、调用 Judge、校验结果，再交给 Memory
- * 应用服务原子写入。它不直接改 Fact，因此模型失败与数据库一致性解耦。
+ * 应用服务原子写入。它不直接改文档，因此模型失败与数据库一致性解耦。
  */
 @Injectable()
 export class AiCoachMemoryExtractionWorker
@@ -73,8 +65,7 @@ export class AiCoachMemoryExtractionWorker
   constructor(
     private readonly prisma: PrismaService,
     private readonly userService: UserService,
-    private readonly commands: ApplyMemoryOperationsService,
-    private readonly queries: AthleteMemoryQueryService,
+    private readonly documents: AthleteMemoryDocumentService,
     private readonly preferences: AthleteMemoryPreferenceService,
     private readonly judge: MemoryJudgeService,
     private readonly consent: AiDataConsentService,
@@ -213,132 +204,74 @@ export class AiCoachMemoryExtractionWorker
         orderBy: { sequence: 'desc' },
         take: 8,
       });
-      const memoryIndex = await this.queries.findJudgeCandidates({
-        userId: job.userId,
-        intent: 'Reconcile the current user assertion with existing memory',
-        query: sourceText.slice(0, 200),
-        limit: 20,
-        asOf: message.createdAt,
-      });
-      const baseInput = {
-        sourceMessage: {
-          id: message.id,
-          content: judgeText(sourceText, 4_000),
-          createdAt: message.createdAt.toISOString(),
-        },
-        conversationClock: {
-          timezone,
-          localDateTime: formatLocalDateTime(message.createdAt, timezone),
-        },
-        recentConversation: recent.reverse().map((row) => ({
-          role:
-            row.role === 'USER' ? ('user' as const) : ('assistant' as const),
-          // Recent context exists only to resolve references such as “that
-          // issue”. It is deliberately bounded and never becomes Evidence.
-          content: judgeText(row.content, 1_500),
-          createdAt: row.createdAt.toISOString(),
-          evidenceAuthority:
-            row.role === 'USER' ? ('user' as const) : ('context_only' as const),
-        })),
-        activeMemoryIndex: memoryIndex.items,
-      };
-      // Lookup and validation repair share one additional call per attempt.
-      // SDK transport retries remain bounded separately by the Judge client.
-      let input: Parameters<MemoryJudgeService['judge']>[0] = baseInput;
-      let judged: Awaited<ReturnType<MemoryJudgeService['judge']>>;
-      let operations: MemoryOperation[];
-      for (let call = 1; call <= 2; call++) {
-        if (call > 1) {
-          // A user may revoke consent or edit/delete the source during a call.
-          await this.extendLease(job.id, job.userId);
-          if (await this.completeIfIneligible(job.id, job.userId)) return;
+      let validationFeedback: string | undefined;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await this.extendLease(job.id, job.userId);
+        if (await this.completeIfIneligible(job.id, job.userId)) return;
+        const document = await this.documents.read(job.userId);
+        if (
+          document.userEditedAt &&
+          message.createdAt <= document.userEditedAt
+        ) {
+          await this.completeWithoutApply(job.id, job.userId, {
+            operation: 'OBSOLETE_SOURCE',
+          });
+          return;
         }
         try {
-          judged = await this.judge.judge(input);
-          operations = this.commands.validateDecision({
-            raw: judged.decision,
-            assertedAt: message.createdAt,
-            timezone,
+          const judged = await this.judge.reviseDocument({
+            document: { markdown: document.markdown, timing: document.timing },
+            validationFeedback,
+            sourceMessage: {
+              id: message.id,
+              content: judgeText(sourceText, 4_000),
+              createdAt: message.createdAt.toISOString(),
+            },
+            conversationClock: {
+              timezone,
+              localDateTime: formatLocalDateTime(message.createdAt, timezone),
+            },
+            recentConversation: [...recent].reverse().map((row) => ({
+              role:
+                row.role === 'USER'
+                  ? ('user' as const)
+                  : ('assistant' as const),
+              content: judgeText(row.content, 1_500),
+              createdAt: row.createdAt.toISOString(),
+            })),
           });
+          await this.extendLease(job.id, job.userId);
+          if (await this.completeIfIneligible(job.id, job.userId)) return;
+          if (judged.decision.operation === 'IGNORE') {
+            await this.completeWithoutApply(
+              job.id,
+              job.userId,
+              { operation: 'IGNORE' },
+              judged.model,
+            );
+            return;
+          }
+          await this.documents.apply({
+            ...judged.decision,
+            userId: job.userId,
+            expectedVersion: document.version,
+            jobId: job.id,
+            leaseOwner: this.ownerId,
+            sourceMessageId: message.id,
+            model: judged.model,
+          });
+          return;
         } catch (error) {
           if (
+            attempt === 1 ||
             !(error instanceof MemoryValidationError) ||
             error instanceof MemoryIsolationError
           )
             throw error;
-          const stage = input.validationFeedback
-            ? 'repair'
-            : input.lookupCandidates
-              ? 'lookup'
-              : 'initial';
-          const issue = error.issue ?? {
-            field: 'decision',
-            reason: 'invalid_value' as const,
-          };
-          this.logger.warn(
-            `Memory Judge rejected job=${job.id} model=${judged?.model ?? 'unreported'} stage=${stage} call=${call} issue=${JSON.stringify(issue)}`,
-          );
-          if (call === 2) throw error;
-          input = { ...input, validationFeedback: issue };
-          continue;
+          validationFeedback = error.message;
+          // A concurrent save requires fresh document input, never a blind overwrite.
         }
-        if (operations[0]?.operation !== 'NEEDS_LOOKUP') break;
-        if (call === 2) {
-          throw new MemoryValidationError('Memory Judge exceeded call budget', {
-            field: 'operations',
-            reason: 'budget_exhausted',
-          });
-        }
-        const lookup = operations[0].lookup;
-        const candidates = await this.queries.findJudgeCandidates({
-          userId: job.userId,
-          intent: 'Resolve an existing memory target',
-          query: lookup.query,
-          categories: lookup.categories,
-          eventFrom: lookup.eventFrom ? new Date(lookup.eventFrom) : undefined,
-          eventTo: lookup.eventTo ? new Date(lookup.eventTo) : undefined,
-          limit: 20,
-          asOf: message.createdAt,
-        });
-        input = { ...baseInput, lookupCandidates: candidates.items };
       }
-
-      // Persist only the normalized contract, including server-owned audit codes.
-      const decision = { operations };
-      if (await this.completeIfIneligible(job.id, job.userId)) return;
-
-      const names = operations
-        .map((operation) => operation.operation)
-        .join(',');
-      this.logger.log(
-        `Memory Judge completed job=${job.id} user=${job.userId} operations=${names}`,
-      );
-      if (operations[0]?.operation === 'IGNORE') {
-        await this.completeWithoutApply(
-          job.id,
-          job.userId,
-          decision,
-          judged.model,
-        );
-        return;
-      }
-      await this.extendLease(job.id, job.userId);
-      const result = await this.commands.applyOperations({
-        jobId: job.id,
-        leaseOwner: this.ownerId,
-        userId: job.userId,
-        sourceMessageId: message.id,
-        sourceHash: sourceHash(sourceText),
-        assertedAt: message.createdAt,
-        timezone,
-        model: judged.model,
-        policyVersion: job.policyVersion,
-        decision,
-        operations,
-      });
-      this.logger.log(
-        `Memory apply completed job=${job.id} user=${job.userId} applied=${result.applied} idempotent=${result.idempotent}`,
-      );
     } catch (error) {
       await this.fail(job, error);
     }
@@ -412,11 +345,7 @@ export class AiCoachMemoryExtractionWorker
     const dead = permanent || job.attempts >= maxAttempts;
     const backoffMs = Math.min(5 * 60_000, 2_000 * 2 ** job.attempts);
     const message =
-      error instanceof MemoryValidationError && error.issue
-        ? `Memory validation failed issue=${JSON.stringify(error.issue)}`
-        : error instanceof Error
-          ? error.message.slice(0, 2_000)
-          : 'Unknown error';
+      error instanceof Error ? error.message.slice(0, 2_000) : 'Unknown error';
     await this.prisma.aiCoachMemoryExtractionJob.updateMany({
       where: { id: job.id, status: 'RUNNING', leaseOwner: this.ownerId },
       data: {

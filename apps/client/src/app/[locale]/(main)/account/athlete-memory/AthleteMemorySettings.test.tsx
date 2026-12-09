@@ -1,184 +1,76 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
+import { ApiFetchError } from "@/lib/api-error";
 import { AthleteMemorySettings } from "./AthleteMemorySettings";
 
 const mocks = vi.hoisted(() => ({
-  preference: {
-    available: true,
-    consentRequired: false,
-    enabled: false,
-    effectiveEnabled: false,
-    updatedAt: null,
-  },
-  page: {
-    items: [] as Array<Record<string, unknown>>,
-    nextCursor: null,
-  },
-  updatePreference: vi.fn(),
-  toastSuccess: vi.fn(),
+  document: { name: "athlete.md", markdown: "# 运动员记忆\n\n- 偏好晨练", version: 1, updatedAt: "2026-12-09T00:00:00Z", maxLength: 32000 },
+  preference: { available: true, enabled: true, effectiveEnabled: true, consentRequired: false, updatedAt: null },
+  fetch: vi.fn(), save: vi.fn(), update: vi.fn(),
 }));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: mocks.toastSuccess,
-    error: vi.fn(),
-  },
-}));
-
-vi.mock("next-intl", () => ({
-  useLocale: () => "zh-CN",
-  useTranslations: () => (key: string) => key,
-}));
-
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
-
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("next-intl", () => ({ useLocale: () => "zh", useTranslations: () => (key: string) => key }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("@/api/athlete-memory", () => ({
-  correctAthleteMemoryFact: vi.fn(),
-  deleteAthleteMemoryFact: vi.fn(),
-  exportAthleteMemory: vi.fn(),
-  fetchAthleteMemoryPage: vi.fn(async () => mocks.page),
-  fetchAthleteMemoryPreference: vi.fn(async () => mocks.preference),
-  updateAthleteMemoryPreference: mocks.updatePreference,
+  fetchAthleteMemoryDocument: mocks.fetch, saveAthleteMemoryDocument: mocks.save,
+  fetchAthleteMemoryPreference: async () => mocks.preference, updateAthleteMemoryPreference: mocks.update,
 }));
-
-function renderSettings() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AthleteMemorySettings />
-    </QueryClientProvider>,
-  );
+function show() {
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AthleteMemorySettings /></QueryClientProvider>);
 }
-
-describe("AthleteMemorySettings", () => {
-  beforeEach(() => {
-    mocks.preference = {
-      available: true,
-      consentRequired: false,
-      enabled: false,
-      effectiveEnabled: false,
-      updatedAt: null,
-    };
-    mocks.page = { items: [], nextCursor: null };
-    mocks.updatePreference.mockReset();
-    mocks.updatePreference.mockResolvedValue({ ok: true });
-    mocks.toastSuccess.mockReset();
+beforeEach(() => {
+  mocks.document = { name: "athlete.md", markdown: "# 运动员记忆\n\n- 偏好晨练", version: 1, updatedAt: "2026-12-09T00:00:00Z", maxLength: 32000 };
+  mocks.preference = { available: true, enabled: true, effectiveEnabled: true, consentRequired: false, updatedAt: null };
+  mocks.fetch.mockReset().mockImplementation(async () => mocks.document);
+  mocks.save.mockReset().mockImplementation(async (input) => ({ ...mocks.document, markdown: input.markdown, version: input.expectedVersion + 1 }));
+  mocks.update.mockReset().mockResolvedValue(mocks.preference);
+});
+describe("athlete.md settings", () => {
+  it("shows the exact document source and opens the full text for editing", async () => {
+    const user = userEvent.setup(); show();
+    expect((await screen.findByRole("article", { name: "athlete.md" })).textContent).toBe(mocks.document.markdown);
+    expect(screen.queryByText("SUPERSEDED")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "edit" }));
+    expect(screen.getByRole("textbox", { name: "documentLabel" })).toHaveValue(mocks.document.markdown);
   });
-
-  it("hides export and destructive actions when no memory exists", async () => {
-    renderSettings();
-
-    expect(await screen.findByText("emptyTitle")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "export" })).toBeNull();
-    expect(screen.queryByText("clearTitle")).toBeNull();
+  it("saves the complete document against the version that was edited", async () => {
+    const user = userEvent.setup(); show(); await screen.findByRole("article", { name: "athlete.md" });
+    await user.click(screen.getByRole("button", { name: "edit" }));
+    const editor = screen.getByRole("textbox", { name: "documentLabel" });
+    await user.clear(editor); await user.type(editor, "# 运动员记忆\n\n- 改为晚练");
+    await user.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ markdown: "# 运动员记忆\n\n- 改为晚练", expectedVersion: 1 }, expect.anything()));
+    await waitFor(() => expect(screen.getByRole("article", { name: "athlete.md" }).textContent).toBe("# 运动员记忆\n\n- 改为晚练"));
   });
-
-  it("keeps the default-on preference visible when AI consent is pending", async () => {
-    mocks.preference = {
-      ...mocks.preference,
-      enabled: true,
-      effectiveEnabled: false,
-      consentRequired: true,
-    };
-    renderSettings();
-
-    const memorySwitch = await screen.findByRole("switch", {
-      name: "toggleTitle",
-    });
-    await waitFor(() => {
-      expect(memorySwitch).toBeChecked();
-      expect(memorySwitch).toBeEnabled();
-    });
-    expect(screen.getByText("consentRequired")).toBeInTheDocument();
+  it("keeps the local draft on a conflict and requires reviewing the latest version", async () => {
+    const user = userEvent.setup(); show(); await screen.findByRole("article", { name: "athlete.md" });
+    await user.click(screen.getByRole("button", { name: "edit" }));
+    const editor = screen.getByRole("textbox", { name: "documentLabel" });
+    await user.clear(editor); await user.type(editor, "- 我的本地修改");
+    mocks.document = { ...mocks.document, version: 2, markdown: "- 教练补充的近期情况" };
+    mocks.save.mockRejectedValueOnce(new ApiFetchError("conflict", 409));
+    await user.click(screen.getByRole("button", { name: "save" }));
+    expect(await screen.findByText("documentConflict")).toBeInTheDocument();
+    expect(editor).toHaveValue("- 我的本地修改");
+    expect(await screen.findByText("- 教练补充的近期情况")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "save" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "reviewedLatest" }));
+    await user.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenLastCalledWith({ markdown: "- 我的本地修改", expectedVersion: 2 }, expect.anything()));
   });
-
-  it("turns memory off first, then offers to clear saved memories", async () => {
-    const user = userEvent.setup();
-    mocks.preference = { ...mocks.preference, enabled: true };
-    mocks.page = {
-      items: [
-        {
-          id: "memory-1",
-          category: "sleep_quality",
-          claim: "昨晚睡眠质量较差",
-          status: "ACTIVE",
-          version: 1,
-          eventStart: "2026-10-12T23:00:00.000Z",
-          eventEnd: null,
-          createdAt: "2026-10-13T08:00:00.000Z",
-        },
-      ],
-      nextCursor: null,
-    };
-    renderSettings();
-
-    const memorySwitch = await screen.findByRole("switch", {
-      name: "toggleTitle",
-    });
-    await user.click(memorySwitch);
-
-    await waitFor(() =>
-      expect(mocks.updatePreference.mock.calls[0]?.[0]).toEqual({
-        enabled: false,
-      }),
-    );
-
-    const dialog = await screen.findByRole("alertdialog");
-    expect(
-      within(dialog).getByRole("button", { name: "disableKeep" }),
-    ).toBeInTheDocument();
-    await user.click(
-      within(dialog).getByRole("button", { name: "disableKeep" }),
-    );
-
-    expect(mocks.updatePreference).toHaveBeenCalledTimes(1);
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("preferenceDisabled");
+  it("allows saving an empty document", async () => {
+    const user = userEvent.setup(); show(); await screen.findByRole("article", { name: "athlete.md" });
+    await user.click(screen.getByRole("button", { name: "edit" }));
+    await user.clear(screen.getByRole("textbox", { name: "documentLabel" }));
+    await user.click(screen.getByRole("button", { name: "save" }));
+    expect(await screen.findByText("emptyDescription")).toBeInTheDocument();
   });
-
-  it("clears existing memories when requested after disabling", async () => {
-    const user = userEvent.setup();
-    mocks.preference = { ...mocks.preference, enabled: true };
-    mocks.page = {
-      items: [
-        {
-          id: "memory-1",
-          category: "fatigue",
-          claim: "近期疲劳偏高",
-          status: "ACTIVE",
-          version: 1,
-          eventStart: null,
-          eventEnd: null,
-          createdAt: "2026-10-24T10:00:00.000Z",
-        },
-      ],
-      nextCursor: null,
-    };
-    renderSettings();
-
-    await user.click(
-      await screen.findByRole("switch", { name: "toggleTitle" }),
-    );
-    const dialog = await screen.findByRole("alertdialog");
-    await user.click(
-      within(dialog).getByRole("button", { name: "disableClear" }),
-    );
-
-    await waitFor(() =>
-      expect(mocks.updatePreference.mock.calls.at(-1)?.[0]).toEqual({
-        enabled: false,
-        clearHistory: true,
-      }),
-    );
-    expect(mocks.toastSuccess).toHaveBeenLastCalledWith("memoriesCleared");
+  it("keeps the user's memory preference visible when AI consent is pending", async () => {
+    mocks.preference = { ...mocks.preference, effectiveEnabled: false, consentRequired: true }; show();
+    const toggle = await screen.findByRole("switch", { name: "toggleTitle" });
+    await waitFor(() => expect(toggle).toBeChecked()); expect(screen.getByText("consentRequired")).toBeInTheDocument();
   });
 });
