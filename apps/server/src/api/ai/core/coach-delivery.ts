@@ -38,6 +38,9 @@ export function requiresCoachExplanation(result: {
   }
   const kind = deliveryKinds[result.toolName ?? ''];
   const output = result.output as { kind?: unknown; error?: unknown } | null;
+  if (output?.kind === 'pending_entity_proposal' && !output.error) {
+    return true;
+  }
   return Boolean(kind && output?.kind === kind && !output.error);
 }
 

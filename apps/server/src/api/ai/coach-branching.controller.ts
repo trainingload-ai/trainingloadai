@@ -1,7 +1,8 @@
 import { TodaySuggestionGuidanceService } from './today-suggestion/today-suggestion-guidance.service';
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Optional, Param, Post, Query } from '@nestjs/common';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { CoachBranchingService } from './coach-branching.service';
+import { CoachPendingProposalService } from './coach-pending-proposal.service';
 import { CoachAssessmentCaseService } from './athlete-state/coach-assessment-case.service';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -78,6 +79,7 @@ export class CoachBranchingController {
     private readonly branching: CoachBranchingService,
     private readonly assessmentCases: CoachAssessmentCaseService,
     private readonly guidance: TodaySuggestionGuidanceService,
+    @Optional() private readonly pendingProposals?: CoachPendingProposalService,
   ) {}
 
   @Post('assessment-cases/:caseId/open')
@@ -301,5 +303,50 @@ export class CoachBranchingController {
       userId,
       allCourseChanges: true,
     });
+  }
+
+  @Get('pending-proposals')
+  @SkipThrottle({ default: true, ai: true })
+  async listPendingProposals(@CurrentUserId() userId: string) {
+    const proposals = this.pendingProposals
+      ? await this.pendingProposals.listPending(userId)
+      : [];
+    return { proposals };
+  }
+
+  @Post('pending-proposals/confirm')
+  @SkipThrottle({ default: true, ai: true })
+  async confirmPendingProposals(
+    @CurrentUserId() userId: string,
+    @Body() body?: { proposalIds?: string[] },
+  ) {
+    if (!this.pendingProposals) {
+      return { appliedIds: [], failed: [] };
+    }
+    return this.pendingProposals.confirmProposals(userId, body?.proposalIds);
+  }
+
+  @Post('pending-proposals/discard')
+  @SkipThrottle({ default: true, ai: true })
+  async discardPendingProposals(
+    @CurrentUserId() userId: string,
+    @Body() body?: { proposalIds?: string[] },
+  ) {
+    if (!this.pendingProposals) {
+      return { discarded: 0 };
+    }
+    return this.pendingProposals.discardAll(userId, body?.proposalIds);
+  }
+
+  @Delete('pending-proposals/:proposalId')
+  @SkipThrottle({ default: true, ai: true })
+  async withdrawPendingProposal(
+    @CurrentUserId() userId: string,
+    @Param('proposalId') proposalId: string,
+  ) {
+    if (!this.pendingProposals) {
+      return { id: proposalId, withdrawn: false };
+    }
+    return this.pendingProposals.withdrawProposal(userId, proposalId);
   }
 }

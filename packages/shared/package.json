@@ -77,6 +77,7 @@
     "./coach-plan-generation": "./coach-plan-generation.ts",
     "./plan-calendar-draft": "./plan-calendar-draft.ts",
     "./strength-exercise-library-view": "./strength-exercise-library-view.ts",
-    "./home-workbench": "./home-workbench.ts"
+    "./home-workbench": "./home-workbench.ts",
+    "./coach-pending-proposal": "./coach-pending-proposal.ts"
   }
 }

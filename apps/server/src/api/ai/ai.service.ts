@@ -113,6 +113,7 @@ import { ActivityAiReviewService } from '../activity/activity-ai-review.service'
 import { PMCService } from '@/training-load/pmc.service';
 import { ReviewDigestQueryService } from '@/review/review-digest-query.service';
 import { CoachBranchingService } from './coach-branching.service';
+import { CoachPendingProposalService } from './coach-pending-proposal.service';
 import { buildActivityReviewGenerationContext } from './activity-coach-unified-input';
 import {
   ACTIVITY_REVIEW_TASK_INSTRUCTIONS_REVISION,
@@ -406,6 +407,7 @@ export class AiService {
     @Optional() private readonly factContext?: CoachFactContextService,
     @Optional() private readonly power?: powerService,
     @Optional() private readonly calendarDrafts?: PlanCalendarDraftService,
+    @Optional() private readonly pendingProposals?: CoachPendingProposalService,
   ) {}
 
   async assertAthleteStateAccess(userId: string) {
@@ -1619,6 +1621,8 @@ export class AiService {
       coachBranching: this.coachBranching,
       planService: this.planService,
       calendarDrafts: this.calendarDrafts,
+      pendingProposals: this.pendingProposals,
+      athleteMemoryDocuments: this.memoryCommands,
       calendarPreviewFailures: new Map(),
       planQuery: this.planQuery,
       planExecutionContext: this.planExecutionContext,

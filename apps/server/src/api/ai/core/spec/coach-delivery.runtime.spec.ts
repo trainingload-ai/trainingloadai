@@ -238,7 +238,7 @@ describe('real AI SDK delivery loop', () => {
     expect(list).toHaveBeenCalledTimes(1);
     expect(current).toHaveBeenCalledWith('test', 'primary-plan');
     const first = model.doStreamCalls[0].prompt.find(({ role }) => role === 'system')?.content;
-    expect(first).toContain('Current pending course changes');
+    expect(first).toContain('Current pending changes');
     expect(first).toContain('Easy mobility 15 minutes');
     expect(first).toContain('"edits":[]');
     expect(first).toContain('"pendingDecisions":[]');

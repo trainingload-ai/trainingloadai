@@ -1,39 +1,43 @@
 import {
-  aiToolError,
-  requireSignedInUser,
-  type AiToolContext,
-} from '../tool.types';
-import { mutationToolFactory } from '../mutation-tool.factory';
-import { METRIC_REVIEW_SKILLS } from '../tool-skill-scopes';
-import {
-  CoachActionType,
   SportType,
   UserFitnessMetricType,
-  type Prisma,
 } from '@prisma/client';
+import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
+import {
+  aiToolError,
+  buildAiTool,
+  hasSignedInUser,
+  requireSignedInUser,
+  type AiToolContext,
+  type AiToolDef,
+} from '../tool.types';
 import { resolveAthleteClock } from '../athlete-relative-day';
 
 const METRIC_ENUM = Object.values(UserFitnessMetricType);
 const SPORT_ENUM = Object.values(SportType);
 
 type Input = {
-  /** UserFitnessMetricType，如 FTP、CP、LTHR */
+  /** UPSERT (default — create or update) or DELETE a dated manual metric entry. */
+  action?: 'UPSERT' | 'CREATE' | 'UPDATE' | 'DELETE';
+  /** UserFitnessMetricType, e.g., FTP, CP, LTHR, CS, TP, VO2_MAX. */
   metricType: string;
-  /** 主数值（瓦、bpm、sec/km 等，与产品手动阈值一致） */
-  value: number;
-  /** CS 等指标的第二分量（可选） */
+  /** Primary canonical value (W, bpm, m/s, ml/kg/min). Required unless action is DELETE. */
+  value?: number;
+  /** Optional second value (e.g. CS D'). */
   value2?: number;
-  /** 来自用户明确指定或服务端已有数据可唯一判断的运动；VO2_MAX 请用 UNKNOWN */
+  /** Explicit or server-verifiable unique/dominant sport; VO2_MAX uses UNKNOWN. */
   sportType?: string;
-  /** 运动员本地日期 YYYY-MM-DD，默认运动员本地当天 */
+  /** Athlete-local YYYY-MM-DD, defaults to athlete-local today. */
   effectiveDate?: string;
+  rationale?: string;
 };
 
-type UiPayload = {
-  metricType: string;
-  sportType: string;
-  value: number;
-  effectiveDate: string;
+export type MetricProposeMutationOutput = {
+  kind: 'pending_entity_proposal';
+  status: 'PENDING_UI_CONFIRMATION';
+  category: 'metrics';
+  proposal: CoachPendingEntityProposal;
+  instruction: string;
 };
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,6 +79,56 @@ function parseSport(raw: string | undefined): SportType | null {
 
 function requiresSport(metricType: UserFitnessMetricType): boolean {
   return metricType !== UserFitnessMetricType.VO2_MAX;
+}
+
+function normalizeAction(raw?: string): 'UPSERT' | 'DELETE' {
+  return raw === 'DELETE' ? 'DELETE' : 'UPSERT';
+}
+
+function metricUnit(metricType: UserFitnessMetricType): string | null {
+  switch (metricType) {
+    case UserFitnessMetricType.FTP:
+    case UserFitnessMetricType.CP:
+    case UserFitnessMetricType.P_MAX:
+      return 'W';
+    case UserFitnessMetricType.W_PRIME:
+      return 'J';
+    case UserFitnessMetricType.LTHR:
+    case UserFitnessMetricType.MAX_HR:
+    case UserFitnessMetricType.RESTING_HR:
+    case UserFitnessMetricType.AET_HR:
+      return 'bpm';
+    case UserFitnessMetricType.TP:
+    case UserFitnessMetricType.CS:
+    case UserFitnessMetricType.AET_PACE:
+      return 'm/s';
+    case UserFitnessMetricType.VO2_MAX:
+      return 'ml/kg/min';
+    default:
+      return null;
+  }
+}
+
+function metricZoneImpact(metricType: UserFitnessMetricType): string | null {
+  switch (metricType) {
+    case UserFitnessMetricType.FTP:
+    case UserFitnessMetricType.CP:
+    case UserFitnessMetricType.P_MAX:
+      return 'power_zones';
+    case UserFitnessMetricType.LTHR:
+    case UserFitnessMetricType.MAX_HR:
+    case UserFitnessMetricType.RESTING_HR:
+    case UserFitnessMetricType.AET_HR:
+      return 'hr_zones';
+    case UserFitnessMetricType.TP:
+    case UserFitnessMetricType.CS:
+    case UserFitnessMetricType.AET_PACE:
+      return 'pace_zones';
+    case UserFitnessMetricType.VO2_MAX:
+      return 'vo2max_reference';
+    default:
+      return null;
+  }
 }
 
 const INFERABLE_SPORTS: SportType[] = [
@@ -121,7 +175,7 @@ async function hasServerVerifiedSportEvidence(
 ): Promise<boolean> {
   if (promptNamesSport(ctx.currentUserPrompt, sport)) return true;
   if (!INFERABLE_SPORTS.includes(sport)) return false;
-  const athleteId = userId(ctx);
+  const athleteId = ctx.session?.user?.id ?? '';
   if (!athleteId) return false;
 
   const recordedSports = await ctx.userService.listRecordedFitnessMetricSports(
@@ -148,66 +202,69 @@ async function hasServerVerifiedSportEvidence(
   );
 }
 
-function userId(ctx: AiToolContext): string {
-  return ctx.session?.user?.id ?? '';
-}
-
-function translate(
+async function lookupPreviousMetricValue(
   ctx: AiToolContext,
-  key: string,
-  args?: Record<string, unknown>,
-) {
-  const value = ctx.i18n.t(key, { lang: ctx.lang, args });
-  return typeof value === 'string' && value !== key ? value : key;
-}
-
-function metricLabel(ctx: AiToolContext, metricType: UserFitnessMetricType) {
-  const key = `common.aiCoach.mutation.userFitnessMetric.metrics.${metricType}`;
-  const value = translate(ctx, key);
-  return value === key ? metricType : value;
-}
-
-function sportLabel(ctx: AiToolContext, sport: SportType) {
-  const key = `common.aiCoach.mutation.userFitnessMetric.sports.${sport}`;
-  const value = translate(ctx, key);
-  return value === key ? sport : value;
-}
-
-function buildSummary(
-  ctx: AiToolContext,
-  args: {
-    metricType: UserFitnessMetricType;
-    sport: SportType;
-    effectiveDate: string;
-  },
-) {
-  const { metricType, sport, effectiveDate } = args;
-  return translate(ctx, 'common.aiCoach.mutation.userFitnessMetric.summary', {
-    metric: metricLabel(ctx, metricType),
-    sport: sportLabel(ctx, sport),
-    effectiveDate,
-  });
+  userId: string,
+  metricType: UserFitnessMetricType,
+  sport: SportType,
+): Promise<{ previousValue: number | null; previousValue2: number | null }> {
+  try {
+    const latest = await ctx.users?.fitnessMetrics?.()?.findFirst?.({
+      where: { userId, type: metricType, sport },
+      orderBy: { recordedAt: 'desc' },
+      select: { value: true, value2: true },
+    });
+    if (latest) {
+      return {
+        previousValue:
+          latest.value != null && Number.isFinite(Number(latest.value))
+            ? Number(latest.value)
+            : null,
+        previousValue2:
+          latest.value2 != null && Number.isFinite(Number(latest.value2))
+            ? Number(latest.value2)
+            : null,
+      };
+    }
+  } catch {
+    // Non-fatal preview lookup
+  }
+  return { previousValue: null, previousValue2: null };
 }
 
 /**
- * 写入一条手动体能阈值（与设置页「替换手动指标」同路径）。
- * HIGH：影响区间与后续负荷估算。
+ * Tier-1 pre-commit proposal tool for core fitness threshold changes
+ * (FTP, CP, LTHR, HRmax, CS, TP, VO2max, etc.).
+ * Globally accessible across all skills (no METRIC_REVIEW_SKILLS restriction).
+ * Never writes to the database directly — stages in the UI confirmation bar.
  */
-export const userFitnessMetricMutationBundle = mutationToolFactory<
+export const metricProposeMutationTool: AiToolDef<
   Input,
-  UiPayload
->({
-  name: 'mutation_user_fitness_metric',
-  aliases: ['user.threshold_set', 'user.fitness_metric'],
+  MetricProposeMutationOutput
+> = buildAiTool({
+  name: 'metric.propose_mutation',
+  aliases: [
+    'mutation_user_fitness_metric',
+    'user.threshold_set',
+    'user.fitness_metric',
+  ],
+  kind: 'draft',
+  isReadOnly: false,
+  isConcurrencySafe: false,
   description:
-    'Set or replace one dated manual fitness threshold for the athlete (FTP, CP, LTHR, HRmax, CS, pace thresholds, VO2max, etc.) while preserving other historical dates. Requires explicit user intent. sportType may be explicit or inferred only when the server can verify a unique existing metric track or a strongly dominant recent sport; ambiguous multisport cases must use ask_user_question first. VO2_MAX should use sportType UNKNOWN.',
-  searchHint: 'FTP CP threshold LTHR update profile metric',
-  applicableSkills: [...METRIC_REVIEW_SKILLS],
+    'Propose creating, updating, or deleting one dated manual core fitness threshold (FTP, CP, LTHR, HRmax, CS, TP, VO2_MAX, etc.) while preserving other historical dates. Globally available across any conversation. Does NOT write to the database directly — stages a pending proposal in the "Fitness metrics" group of the UI confirmation bar showing before/after values and zone recalculation impact. Takes effect ONLY when the athlete clicks "Confirm changes". sportType must be explicit or server-verifiable (unique/dominant sport); VO2_MAX uses UNKNOWN.',
+  searchHint: 'FTP CP threshold LTHR CS TP VO2max propose metric update delete',
   parameters: {
     type: 'object',
     additionalProperties: false,
-    required: ['metricType', 'value'],
+    required: ['metricType'],
     properties: {
+      action: {
+        type: 'string',
+        enum: ['UPSERT', 'CREATE', 'UPDATE', 'DELETE'],
+        description:
+          'UPSERT/CREATE/UPDATE (default) to set or replace a threshold on effectiveDate; DELETE to remove the manual entry on effectiveDate.',
+      },
       metricType: {
         type: 'string',
         enum: [...METRIC_ENUM],
@@ -215,7 +272,7 @@ export const userFitnessMetricMutationBundle = mutationToolFactory<
       value: {
         type: 'number',
         description:
-          'Metric value in canonical units (FTP/CP/P_MAX in watts, W_PRIME in joules, HR in bpm, TP/CS in m/s, VO2_MAX in ml/kg/min).',
+          'Metric value in canonical units (FTP/CP/P_MAX in watts, W_PRIME in joules, HR in bpm, TP/CS in m/s, VO2_MAX in ml/kg/min). Required unless action is DELETE.',
       },
       value2: {
         type: 'number',
@@ -229,13 +286,17 @@ export const userFitnessMetricMutationBundle = mutationToolFactory<
       },
       effectiveDate: {
         type: 'string',
-        description: 'YYYY-MM-DD (UTC calendar day)',
+        description: 'YYYY-MM-DD (athlete-local calendar day; defaults to today)',
+      },
+      rationale: {
+        type: 'string',
+        maxLength: 500,
       },
     },
   },
   cost: 'medium',
-  type: CoachActionType.USER_THRESHOLD_UPDATE,
-  riskTier: 'high',
+  isEnabled: async (ctx) =>
+    hasSignedInUser(ctx) && Boolean(ctx.pendingProposals),
   validateInput: async (ctx, input) => {
     const metricType = String(input?.metricType ?? '').trim();
     if (!metricType || !isMetricType(metricType)) {
@@ -244,9 +305,12 @@ export const userFitnessMetricMutationBundle = mutationToolFactory<
         'INVALID_INPUT',
       );
     }
-    const v = input?.value;
-    if (typeof v !== 'number' || !Number.isFinite(v)) {
-      return aiToolError('value must be a finite number', 'INVALID_INPUT');
+    const action = normalizeAction(input?.action);
+    if (action !== 'DELETE') {
+      const v = input?.value;
+      if (typeof v !== 'number' || !Number.isFinite(v)) {
+        return aiToolError('value must be a finite number', 'INVALID_INPUT');
+      }
     }
     const sportType = input?.sportType;
     const sport = parseSport(sportType);
@@ -255,10 +319,10 @@ export const userFitnessMetricMutationBundle = mutationToolFactory<
       isBlankSport(sportType)
     ) {
       return aiToolError(
-        translate(
-          ctx,
+        ctx.i18n.t(
           'common.aiCoach.mutation.userFitnessMetric.errors.missingSportType',
-        ),
+          { lang: ctx.lang },
+        ) || 'Missing sportType',
         'MISSING_SPORT_TYPE',
       );
     }
@@ -278,10 +342,10 @@ export const userFitnessMetricMutationBundle = mutationToolFactory<
       ))
     ) {
       return aiToolError(
-        translate(
-          ctx,
+        ctx.i18n.t(
           'common.aiCoach.mutation.userFitnessMetric.errors.missingSportType',
-        ),
+          { lang: ctx.lang },
+        ) || 'Missing sportType evidence',
         'MISSING_SPORT_EVIDENCE',
       );
     }
@@ -309,70 +373,73 @@ export const userFitnessMetricMutationBundle = mutationToolFactory<
           'CONFIRMATION_REQUIRED',
         )
       : requireSignedInUser(ctx),
-  async exec(ctx, input, _runtime, tx) {
-    if (
-      ctx.fitnessAssessmentActive ||
-      ctx.activeSkillName === 'fitness-assessment' ||
-      ctx.fitnessConfirmation
-    )
-      throw new Error('Use mutation_apply_fitness_calculation');
-    const userId = ctx.session!.user!.id;
+  execute: async (ctx, input) => {
+    const userId = ctx.session.user.id;
     const metricType = String(input.metricType).trim() as UserFitnessMetricType;
     const parsedSport = parseSport(input.sportType);
-    // VO2_MAX is always stored on the global UNKNOWN track so settings edits remain consistent.
     const sport =
       metricType === UserFitnessMetricType.VO2_MAX
         ? SportType.UNKNOWN
         : (parsedSport ?? SportType.UNKNOWN);
+    const action = normalizeAction(input.action);
 
     const resolvedDate = await resolveEffectiveDate(ctx, input.effectiveDate);
-    if (!resolvedDate.effectiveDate) throw new Error('Invalid effectiveDate');
+    if (!resolvedDate.effectiveDate) {
+      throw new Error('Invalid effectiveDate');
+    }
     const effectiveDate = resolvedDate.effectiveDate;
+    const { previousValue, previousValue2 } = await lookupPreviousMetricValue(
+      ctx,
+      userId,
+      metricType,
+      sport,
+    );
+    const unit = metricUnit(metricType);
+    const zoneImpact = metricZoneImpact(metricType);
 
-    const metrics: Array<{
-      effectiveDate: string;
-      value: string;
-      value2?: string;
-    }> = [
-      {
-        effectiveDate,
-        value: String(input.value),
-        ...(input.value2 !== undefined && Number.isFinite(input.value2)
-          ? { value2: String(input.value2) }
-          : {}),
-      },
-    ];
+    const valueDisplay =
+      action === 'DELETE'
+        ? `Delete ${metricType} (${sport}) on ${effectiveDate}`
+        : `${sport} ${metricType}: ${
+            previousValue != null ? `${previousValue}${unit ?? ''} → ` : ''
+          }${input.value}${unit ?? ''} (${effectiveDate})`;
 
-    const { afterCommit } =
-      await ctx.userService.replaceManualFitnessMetricsForDialog({
-        userId,
-        type: metricType,
+    const proposal = await ctx.pendingProposals!.createProposal({
+      userId,
+      category: 'metrics',
+      summary: valueDisplay,
+      rationale: input.rationale ?? null,
+      dedupeKey: `metric:${metricType}:${sport}:${effectiveDate}`,
+      payload: {
+        kind: 'fitness_metric_mutation',
+        action,
+        metricType,
         sportType: sport,
-        metrics,
-        preserveOtherDates: true,
-        tx,
-      });
+        effectiveDate,
+        ...(action === 'DELETE'
+          ? {}
+          : {
+              value: input.value,
+              ...(input.value2 !== undefined && Number.isFinite(input.value2)
+                ? { value2: input.value2 }
+                : {}),
+            }),
+        previousValue,
+        previousValue2,
+        unit,
+        zoneImpact,
+      },
+    });
 
     return {
-      forwardData: {
-        metricType,
-        sport,
-        effectiveDate,
-        value: input.value,
-      } as Prisma.InputJsonValue,
-      reverseData: {} as Prisma.InputJsonValue,
-      summary: buildSummary(ctx, { metricType, sport, effectiveDate }),
-      payloadForUi: {
-        metricType,
-        sportType: sport,
-        value: input.value,
-        effectiveDate,
-      },
-      afterCommit,
+      kind: 'pending_entity_proposal',
+      status: 'PENDING_UI_CONFIRMATION',
+      category: 'metrics',
+      proposal,
+      instruction:
+        'Fitness threshold change is staged in the confirmation bar under Fitness metrics. The database has NOT been modified yet. Explain the before/after value and zone impact concisely, and guide the athlete to click "Confirm changes" in the confirmation bar below.',
     };
   },
-  undo: async () => {},
 });
 
-export const userFitnessMetricMutationTool =
-  userFitnessMetricMutationBundle.tool;
+export const userFitnessMetricMutationTool = metricProposeMutationTool;

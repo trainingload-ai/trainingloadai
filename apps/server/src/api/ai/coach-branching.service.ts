@@ -62,6 +62,7 @@ import {
 import { getStoredCoachLegacyMessage } from './core/coach-history-messages';
 import { CoachAssessmentCaseQueryService } from './athlete-state/coach-assessment-case-query.service';
 import { PREVIEW_BACKED_PLAN_DECISION_TYPES } from './coach-state-context.service';
+import { ALL_ENTITY_PROPOSAL_DECISION_TYPES } from '@shared/coach-pending-proposal';
 
 function toSafeString(v: unknown): string {
   return String(v ?? '').trim();
@@ -2451,6 +2452,9 @@ export class CoachBranchingService {
             },
             context: {
               userId: args.userId,
+            },
+            NOT: {
+              decisionType: { in: ALL_ENTITY_PROPOSAL_DECISION_TYPES },
             },
             OR: [
               {

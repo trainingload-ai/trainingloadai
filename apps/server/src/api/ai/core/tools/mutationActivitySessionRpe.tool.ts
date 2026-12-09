@@ -1,7 +1,6 @@
 import { CoachActionType, type Prisma } from '@prisma/client';
 import { aiToolError, requireSignedInUser } from '../tool.types';
 import { mutationToolFactory } from '../mutation-tool.factory';
-import { ACTIVITY_REVIEW_SKILLS } from '../tool-skill-scopes';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
 
@@ -38,7 +37,6 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
   description:
     "Save or clear subjective session RPE (rate of perceived exertion, typically 1–10) on one of the athlete's activities (by hashId). Does not edit workout metrics from devices. Use when the user explicitly wants to record how hard the session felt.",
   searchHint: 'session RPE perceived exertion subjective load',
-  applicableSkills: [...ACTIVITY_REVIEW_SKILLS],
   parameters: {
     type: 'object',
     additionalProperties: false,

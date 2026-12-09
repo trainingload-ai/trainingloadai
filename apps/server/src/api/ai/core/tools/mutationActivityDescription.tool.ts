@@ -1,7 +1,6 @@
 import { CoachActionType, type Prisma } from '@prisma/client';
 import { aiToolError, requireSignedInUser } from '../tool.types';
 import { mutationToolFactory } from '../mutation-tool.factory';
-import { ACTIVITY_REVIEW_SKILLS } from '../tool-skill-scopes';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 
 const DESCRIPTION_MAX_LEN = 8000;
@@ -30,7 +29,6 @@ export const activityDescriptionMutationBundle = mutationToolFactory<
   description:
     "Update the user-visible notes/description text on one of the athlete's own activities (by hashId). Does not change metrics or sync data. Use when the user asks to add or edit notes on a specific workout.",
   searchHint: 'activity notes description memo',
-  applicableSkills: [...ACTIVITY_REVIEW_SKILLS],
   parameters: {
     type: 'object',
     additionalProperties: false,

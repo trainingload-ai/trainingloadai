@@ -1,0 +1,320 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { CoachDecisionState } from '@prisma/client';
+import { CoachPendingProposalService } from './coach-pending-proposal.service';
+
+function makeServiceFixture() {
+  const stored: Array<{
+    id: string;
+    branchId: string;
+    contextId: string;
+    state: CoachDecisionState;
+    riskTier: string;
+    decisionType: string;
+    payload: unknown;
+    rationale: string | null;
+    createdAt: Date;
+    userId: string;
+  }> = [];
+
+  const calendarDayMarker = {
+    deleteMany: jest.fn(async () => ({ count: 1 })),
+    upsert: jest.fn(async () => ({})),
+  };
+
+  const tx: any = {
+    $executeRaw: jest.fn(async () => 1),
+    coachBranch: {
+      findFirst: jest.fn(async () => ({ id: 'branch-entity-1' })),
+      create: jest.fn(async () => ({ id: 'branch-entity-1' })),
+    },
+    coachThread: {
+      findFirst: jest.fn(async () => ({ id: 'thread-1' })),
+      create: jest.fn(async () => ({ id: 'thread-1' })),
+    },
+    coachDecision: {
+      create: jest.fn(async ({ data }: any) => {
+        const row = {
+          id: `prop-${stored.length + 1}`,
+          branchId: data.branchId,
+          contextId: data.contextId,
+          state: data.state,
+          riskTier: data.riskTier,
+          decisionType: data.decisionType,
+          payload: data.payload,
+          rationale: data.rationale ?? null,
+          createdAt: new Date('2026-12-09T09:00:00.000Z'),
+          userId: data.createdBy,
+        };
+        stored.push(row);
+        return row;
+      }),
+      findMany: jest.fn(async ({ where }: any) =>
+        stored.filter((row) => {
+          if (where?.state && row.state !== where.state) return false;
+          if (where?.context?.userId && row.userId !== where.context.userId)
+            return false;
+          if (
+            where?.decisionType?.in &&
+            !where.decisionType.in.includes(row.decisionType)
+          )
+            return false;
+          if (
+            where?.decisionType &&
+            typeof where.decisionType === 'string' &&
+            row.decisionType !== where.decisionType
+          )
+            return false;
+          if (where?.id?.not && row.id === where.id.not) return false;
+          if (where?.id?.in && !where.id.in.includes(row.id)) return false;
+          return true;
+        }),
+      ),
+      findFirst: jest.fn(async ({ where }: any) =>
+        stored.find(
+          (row) =>
+            row.id === where.id &&
+            (!where.state || row.state === where.state) &&
+            (!where.context?.userId || row.userId === where.context.userId),
+        ) ?? null,
+      ),
+      findUnique: jest.fn(async ({ where }: any) => {
+        const row = stored.find((r) => r.id === where.id);
+        return row ? { ...row, context: { userId: row.userId } } : null;
+      }),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        let count = 0;
+        for (const row of stored) {
+          if (where?.id && typeof where.id === 'string' && row.id !== where.id)
+            continue;
+          if (where?.id?.in && !where.id.in.includes(row.id)) continue;
+          if (where?.state && row.state !== where.state) continue;
+          if (where?.context?.userId && row.userId !== where.context.userId)
+            continue;
+          if (
+            where?.decisionType?.in &&
+            !where.decisionType.in.includes(row.decisionType)
+          )
+            continue;
+          row.state = data.state;
+          count += 1;
+        }
+        return { count };
+      }),
+    },
+    calendarDayMarker,
+  };
+
+  const prisma: any = {
+    ...tx,
+    $transaction: jest.fn(async (cb: any) => cb(tx)),
+  };
+
+  const planService: any = {
+    getOrCreatePrimaryPlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })),
+  };
+  const coachContext: any = {
+    ensureContext: jest.fn(async () => ({ id: 'ctx-1', headEventSeq: 1 })),
+  };
+  const userService: any = {
+    replaceManualFitnessMetricsForDialog: jest.fn(async () => ({
+      afterCommit: jest.fn(async () => undefined),
+    })),
+    deleteManualFitnessMetricByDate: jest.fn(async () => ({
+      deleted: 1,
+      afterCommit: jest.fn(async () => undefined),
+    })),
+  };
+  const activityService: any = {
+    deleteActivityInTransaction: jest.fn(async () => ({
+      afterCommit: jest.fn(async () => undefined),
+    })),
+  };
+  const competitionEventService: any = {
+    create: jest.fn(async () => ({ id: 'comp-1' })),
+    update: jest.fn(async () => ({ id: 'comp-1' })),
+    softDelete: jest.fn(async () => ({ id: 'comp-1' })),
+    cancelOrRestore: jest.fn(async () => ({ id: 'comp-1' })),
+  };
+  const memoryDocuments: any = {
+    save: jest.fn(async () => ({ version: 2 })),
+  };
+
+  const service = new CoachPendingProposalService(
+    prisma,
+    planService,
+    coachContext,
+    userService,
+    activityService,
+    competitionEventService,
+    memoryDocuments,
+  );
+
+  return {
+    service,
+    stored,
+    calendarDayMarker,
+    userService,
+    activityService,
+    competitionEventService,
+    memoryDocuments,
+  };
+}
+
+describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () => {
+  it('stages, deduplicates, lists, withdraws, and commits day markers, metrics, competitions, activities, and memory', async () => {
+    const f = makeServiceFixture();
+
+    // Stage Day Markers
+    const dm = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'dayMarkers',
+      summary: 'Mark 2026-12-10 – 2026-12-12 as INJURED',
+      dedupeKey: 'day-markers:2026-12-10,2026-12-11,2026-12-12',
+      payload: {
+        kind: 'day_marker_update',
+        dates: ['2026-12-10', '2026-12-11', '2026-12-12'],
+        type: 'INJURED',
+        note: 'Left knee strain',
+      },
+    });
+
+    // Stage Metric (twice with same dedupeKey -> supersedes first)
+    const m1 = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'metrics',
+      summary: 'CYCLING FTP: 240W → 255W',
+      dedupeKey: 'metric:FTP:CYCLING:2026-12-09',
+      payload: {
+        kind: 'fitness_metric_mutation',
+        action: 'UPSERT',
+        metricType: 'FTP',
+        sportType: 'CYCLING',
+        effectiveDate: '2026-12-09',
+        value: 255,
+        previousValue: 240,
+      },
+    });
+    const m2 = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'metrics',
+      summary: 'CYCLING FTP: 240W → 260W',
+      dedupeKey: 'metric:FTP:CYCLING:2026-12-09',
+      payload: {
+        kind: 'fitness_metric_mutation',
+        action: 'UPSERT',
+        metricType: 'FTP',
+        sportType: 'CYCLING',
+        effectiveDate: '2026-12-09',
+        value: 260,
+        previousValue: 240,
+      },
+    });
+
+    // Stage Activity Delete & Withdraw it individually
+    const act = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'activities',
+      summary: 'Delete 2026-12-08 Morning Run',
+      dedupeKey: 'activity-delete:hash-1',
+      payload: {
+        kind: 'activity_delete',
+        hashId: 'hash-1',
+        activityName: 'Morning Run',
+      },
+    });
+
+    // Stage Memory Update
+    const mem = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'memory',
+      summary: 'Remember Tue/Thu/Sat 50m availability',
+      dedupeKey: 'athlete-memory-document',
+      payload: {
+        kind: 'athlete_memory_update',
+        operation: 'UPDATE',
+        summary: 'Remember Tue/Thu/Sat 50m availability',
+        expectedDocumentVersion: 1,
+        beforeMarkdown: '# Athlete memory',
+        afterMarkdown:
+          '# Athlete memory\n\n## Preferences and regular constraints\n- Available Tue/Thu/Sat for 50 min',
+        addedLines: ['- Available Tue/Thu/Sat for 50 min'],
+        removedLines: [],
+      },
+    });
+
+    // Nothing touched before UI confirmation
+    expect(f.calendarDayMarker.upsert).not.toHaveBeenCalled();
+    expect(f.userService.replaceManualFitnessMetricsForDialog).not.toHaveBeenCalled();
+    expect(f.memoryDocuments.save).not.toHaveBeenCalled();
+
+    // Pending list excludes superseded m1
+    const pendingBeforeWithdraw = await f.service.listPending('u-1');
+    expect(pendingBeforeWithdraw.map((p) => p.id)).toEqual([
+      dm.id,
+      m2.id,
+      act.id,
+      mem.id,
+    ]);
+    expect(pendingBeforeWithdraw.map((p) => p.id)).not.toContain(m1.id);
+
+    // Withdraw activity deletion individually
+    await expect(f.service.withdrawProposal('u-1', act.id)).resolves.toEqual({
+      id: act.id,
+      withdrawn: true,
+    });
+
+    // Confirm remaining proposals via UI confirmation endpoint
+    const result = await f.service.confirmProposals('u-1');
+    expect(result.failed).toEqual([]);
+    expect(result.appliedIds).toEqual([dm.id, m2.id, mem.id]);
+    expect(f.calendarDayMarker.upsert).toHaveBeenCalledTimes(3);
+    expect(f.userService.replaceManualFitnessMetricsForDialog).toHaveBeenCalledTimes(1);
+    expect(f.memoryDocuments.save).toHaveBeenCalledWith({
+      userId: 'u-1',
+      markdown:
+        '# Athlete memory\n\n## Preferences and regular constraints\n- Available Tue/Thu/Sat for 50 min',
+      expectedVersion: 1,
+    });
+    expect(f.activityService.deleteActivityInTransaction).not.toHaveBeenCalled();
+
+    // Queue is now empty
+    expect(await f.service.listPending('u-1')).toEqual([]);
+  });
+
+  it('reports VERSION_CONFLICT without overwriting when athlete.md version changed concurrently', async () => {
+    const f = makeServiceFixture();
+    f.memoryDocuments.save.mockRejectedValueOnce(
+      new Error('Memory document version conflict'),
+    );
+
+    const mem = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'memory',
+      summary: 'Update goal',
+      payload: {
+        kind: 'athlete_memory_update',
+        operation: 'UPDATE',
+        summary: 'Update goal',
+        expectedDocumentVersion: 1,
+        beforeMarkdown: '# Athlete memory',
+        afterMarkdown: '# Athlete memory\n\n## Current goals\n- Sub-90 half',
+        addedLines: ['- Sub-90 half'],
+        removedLines: [],
+      },
+    });
+
+    const res = await f.service.confirmProposals('u-1', [mem.id]);
+    expect(res.appliedIds).toEqual([]);
+    expect(res.failed).toEqual([
+      expect.objectContaining({
+        id: mem.id,
+        category: 'memory',
+        code: 'VERSION_CONFLICT',
+      }),
+    ]);
+    // Stays pending so user/coach can resolve
+    expect((await f.service.listPending('u-1')).map((p) => p.id)).toEqual([
+      mem.id,
+    ]);
+  });
+});

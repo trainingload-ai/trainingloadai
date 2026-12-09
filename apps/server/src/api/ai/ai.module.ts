@@ -33,6 +33,7 @@ import { AiUsageModule } from './ai-usage.module';
 import { ReviewDigestQueryModule } from '@/review/review-digest-query.module';
 import { AiCoachMutationBootstrap } from './ai-coach-mutation-bootstrap.service';
 import { CoachBranchingService } from './coach-branching.service';
+import { CoachPendingProposalService } from './coach-pending-proposal.service';
 import { CoachBranchingController } from './coach-branching.controller';
 import { OAuthModule } from '@/oauth/oauth.module';
 import { AiPlanExecutionAdviceService } from './ai-plan-execution-advice.service';
@@ -120,6 +121,7 @@ import { TodaySuggestionWorkoutGeneratorService } from './today-suggestion/today
     CoachActionService,
     AiCoachMutationBootstrap,
     CoachBranchingService,
+    CoachPendingProposalService,
     CoachStateContextService,
     CoachFactContextService,
     CoachTrainingFactContextService,
@@ -158,6 +160,7 @@ import { TodaySuggestionWorkoutGeneratorService } from './today-suggestion/today
     TrainingCoachAgent,
     AiUsageModule,
     CoachBranchingService,
+    CoachPendingProposalService,
     CuratedCoachConversationWriterService,
   ],
 })

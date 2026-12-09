@@ -54,14 +54,17 @@ import { activityDescriptionMutationTool } from './tools/mutationActivityDescrip
 import { activitySessionRpeMutationTool } from './tools/mutationActivitySessionRpe.tool';
 import { activityPlanLinkMutationTool } from './tools/mutationActivityPlanLink.tool';
 import { activityPlanUnlinkMutationTool } from './tools/mutationActivityPlanUnlink.tool';
-import { activityDeleteMutationTool } from './tools/mutationDeleteActivity.tool';
-import { userFitnessMetricMutationTool } from './tools/mutationUserFitnessMetric.tool';
+import { activityProposeDeleteTool } from './tools/mutationDeleteActivity.tool';
+import { metricProposeMutationTool } from './tools/mutationUserFitnessMetric.tool';
 import { userBodyWeightMutationTool } from './tools/mutationUserBodyWeight.tool';
 import { coachDecisionDraftTool } from './tools/coachDecisionDraft.tool';
 import { coachDecisionApplyTool } from './tools/coachDecisionApply.tool';
 import { competitionEventsListTool } from './tools/competitionEventsList.tool';
 import { competitionImpactResolveTool } from './tools/competitionImpactResolve.tool';
-import { competitionEventMutationTool } from './tools/mutationCompetitionEvent.tool';
+import { competitionProposeMutationTool } from './tools/mutationCompetitionEvent.tool';
+import { calendarDayMarkersListTool } from './tools/calendarDayMarkersList.tool';
+import { calendarDayMarkersProposeUpdateTool } from './tools/calendarDayMarkersProposeUpdate.tool';
+import { memoryProposeUpdateTool } from './tools/memoryProposeUpdate.tool';
 import { integrationStatusTool } from './tools/integrationStatus.tool';
 import { trainingDataCoverageTool } from './tools/trainingDataCoverage.tool';
 import { coachTaskSubmitResultTool } from './tools/coachTaskSubmitResult.tool';
@@ -106,6 +109,16 @@ const CORE_ALWAYS_ON_TOOL_NAMES = [
   'web.search',
   'web.fetch',
   'coach_task_submit_result',
+  // Globally accessible Day Markers & Tier-1/Tier-2 mutation tools (spec G7/G8).
+  'calendar.day_markers.list',
+  'calendar.day_markers.propose_update',
+  'metric.propose_mutation',
+  'competition.propose_mutation',
+  'activity.propose_delete',
+  'memory.propose_update',
+  'mutation_user_body_weight',
+  'mutation_activity_description',
+  'mutation_activity_session_rpe',
 ];
 
 const BRANCH_ALWAYS_ON_TOOL_NAMES = [
@@ -171,7 +184,10 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   planExecutionContextTool,
   competitionEventsListTool,
   competitionImpactResolveTool,
-  competitionEventMutationTool,
+  competitionProposeMutationTool,
+  calendarDayMarkersListTool,
+  calendarDayMarkersProposeUpdateTool,
+  memoryProposeUpdateTool,
   skillActivateTool,
   activityByHashIdTool,
   activitySeriesTool,
@@ -208,8 +224,8 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   activitySessionRpeMutationTool,
   activityPlanLinkMutationTool,
   activityPlanUnlinkMutationTool,
-  activityDeleteMutationTool,
-  userFitnessMetricMutationTool,
+  activityProposeDeleteTool,
+  metricProposeMutationTool,
   userBodyWeightMutationTool,
   // Course writes use the confirmed shared calendar draft. Historical proposal
   // decisions remain available for replay and bound server tasks.

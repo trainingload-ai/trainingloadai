@@ -3047,6 +3047,67 @@ export class UserService {
     return { afterCommit };
   }
 
+  async deleteManualFitnessMetricByDate(options: {
+    userId: string;
+    type: UserFitnessMetricType;
+    sportType?: SportType;
+    effectiveDate: string;
+    tx?: Prisma.TransactionClient;
+  }) {
+    if (!options.tx) {
+      const result = await this.prisma.$transaction((tx) =>
+        this.deleteManualFitnessMetricByDate({ ...options, tx }),
+      );
+      await result.afterCommit();
+      return result;
+    }
+    await lockFitnessUser(options.tx, options.userId);
+    const sport = options.sportType ?? SportType.UNKNOWN;
+    const datePart = String(options.effectiveDate ?? '')
+      .trim()
+      .slice(0, 10);
+    const recordedAt = new Date(`${datePart}T00:00:00.000Z`);
+    if (!Number.isFinite(recordedAt.getTime())) {
+      return { deleted: 0, afterCommit: async () => undefined };
+    }
+    const write = async (tx: Prisma.TransactionClient) => {
+      const res = await this.users.fitnessMetrics(tx).deleteMany({
+        where: {
+          userId: options.userId,
+          type: options.type,
+          source: MetricSource.MANUAL,
+          sport,
+          recordedAt,
+          OR: [
+            { changeSource: null },
+            { changeSource: ChangeSource.USER_MANUAL },
+          ],
+        },
+      });
+      return res.count;
+    };
+    const deleted = this.stateFitness
+      ? await this.stateFitness.observe(options.userId, options.tx, () =>
+          write(options.tx!),
+        )
+      : await write(options.tx);
+    if (deleted === 0) {
+      return { deleted: 0, afterCommit: async () => undefined };
+    }
+    const afterCommit = () =>
+      emitUserFitnessInvalidated(
+        this.events,
+        new UserFitnessInvalidatedEvent(
+          options.userId,
+          options.type,
+          sport === SportType.UNKNOWN ? undefined : sport,
+          [recordedAt.getTime()],
+          MetricSource.MANUAL,
+        ),
+      );
+    return { deleted, afterCommit };
+  }
+
   /**
    * 指标写库完成后通知 Analyze。是否入队复算由消费方决定。
    */
