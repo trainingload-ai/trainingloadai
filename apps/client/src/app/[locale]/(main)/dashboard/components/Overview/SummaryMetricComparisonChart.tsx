@@ -602,13 +602,13 @@ export function SummaryMetricComparisonChart({
                 dot={{
                   r: 2.5,
                   fill: primaryColor,
-                  stroke: "hsl(var(--background))",
+                  stroke: "var(--card)",
                   strokeWidth: 1.5,
                 }}
                 activeDot={{
                   r: 4,
                   fill: primaryColor,
-                  stroke: "hsl(var(--background))",
+                  stroke: "var(--card)",
                   strokeWidth: 2,
                 }}
                 animationDuration={300}

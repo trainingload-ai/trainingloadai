@@ -61,15 +61,20 @@ export function useHomeWorkbenchConfig() {
   });
   const preferredSports = profile?.preferredSports ?? null;
 
+  const [localRaw, setLocalRaw] = useState<string | null>(null);
+  useEffect(() => {
+    setLocalRaw(readLocalRaw());
+  }, []);
+
   const remoteRaw = settings?.HOME_WORKBENCH_LAYOUT ?? null;
   const resolvedDefault = useMemo(
     () =>
       parseHomeWorkbenchConfig(
-        remoteRaw ?? readLocalRaw(),
+        remoteRaw ?? localRaw,
         preferredSports,
         locale,
       ),
-    [locale, preferredSports, remoteRaw],
+    [localRaw, locale, preferredSports, remoteRaw],
   );
 
   const [savedConfig, setSavedConfig] =

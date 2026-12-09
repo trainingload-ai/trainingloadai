@@ -415,6 +415,7 @@ export default function FitnessStateMiniCards({
           ))
         ) : isEditing ? (
           <DndContext
+            id="fitness-state-mini-cards-dnd"
             sensors={sensors}
             collisionDetection={closestCenter}
             onDragStart={handleDragStart}

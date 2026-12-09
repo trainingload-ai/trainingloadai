@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "next-themes";
 import { chartColorsByScheme } from "@trainingloadai/design-tokens/charts";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
@@ -15,10 +15,12 @@ export type { ChartColorScheme, ChartPalette };
 
 export function resolveChartColorScheme(
   resolvedTheme?: string,
+  allowDomFallback = true,
 ): ChartColorScheme {
   if (resolvedTheme === "dark") return "dark";
   if (resolvedTheme === "light") return "light";
   if (
+    allowDomFallback &&
     typeof document !== "undefined" &&
     document.documentElement.classList.contains("dark")
   ) {
@@ -40,10 +42,17 @@ export interface UseChartPaletteResult {
 
 /**
  * Theme-aware chart palette hook backed by `@trainingloadai/design-tokens/charts`.
+ * Avoids reading DOM `document.documentElement.classList` before hydration completes.
  */
 export function useChartPalette(): UseChartPaletteResult {
   const { resolvedTheme } = useTheme();
-  const scheme = resolveChartColorScheme(resolvedTheme);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const scheme = resolveChartColorScheme(resolvedTheme, mounted);
 
   return useMemo(
     () => ({

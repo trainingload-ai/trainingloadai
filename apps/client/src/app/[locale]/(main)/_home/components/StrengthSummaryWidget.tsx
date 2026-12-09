@@ -18,21 +18,18 @@ import {
   SmoothChartFrame,
   useRetainedData,
 } from "@/components/charts/ChartSkeleton";
-import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import { cn } from "@/lib/utils";
 
 const DAY_OPTIONS: readonly (7 | 14 | 30)[] = [7, 14, 30];
 
-const SET_TYPE_COLORS = {
-  warmup: tokenPalette["sky-400"],
-  working: tokenPalette["violet-400"],
-  failure: tokenPalette["orange-500"],
-} as const;
-
-const METRIC_COLORS = {
-  totalVolumeKg: tokenPalette["amber-500"],
-  sessions: tokenPalette["emerald-400"],
-} as const;
+interface StrengthChartColors {
+  warmup: string;
+  working: string;
+  failure: string;
+  totalVolumeKg: string;
+  sessions: string;
+}
 
 const AXIS_TICK_STYLE = {
   fontSize: 10,
@@ -102,11 +99,13 @@ function StrengthTooltip({
   payload,
   resolvedKey,
   zh,
+  chartColors,
 }: {
   active?: boolean;
   payload?: Array<{ payload?: StrengthChartPoint }>;
   resolvedKey: "sessions" | "totalSets" | "totalVolumeKg";
   zh: boolean;
+  chartColors: StrengthChartColors;
 }) {
   const pt = payload?.[0]?.payload;
   if (!active || !pt) return null;
@@ -117,21 +116,21 @@ function StrengthTooltip({
       rows.push({
         label: zh ? "热身组" : "Warmup",
         value: `${pt.warmupSets} ${zh ? "组" : "sets"}`,
-        color: SET_TYPE_COLORS.warmup,
+        color: chartColors.warmup,
       });
     }
     if (pt.workingSets > 0) {
       rows.push({
         label: zh ? "正式组" : "Working",
         value: `${pt.workingSets} ${zh ? "组" : "sets"}`,
-        color: SET_TYPE_COLORS.working,
+        color: chartColors.working,
       });
     }
     if (pt.failureSets > 0) {
       rows.push({
         label: zh ? "力竭组" : "Failure",
         value: `${pt.failureSets} ${zh ? "组" : "sets"}`,
-        color: SET_TYPE_COLORS.failure,
+        color: chartColors.failure,
       });
     }
     rows.push({
@@ -142,7 +141,7 @@ function StrengthTooltip({
     rows.push({
       label: zh ? "训练次数" : "Sessions",
       value: `${pt.sessions} ${zh ? "次" : ""}`.trim(),
-      color: METRIC_COLORS.sessions,
+      color: chartColors.sessions,
     });
     if (pt.durationSeconds > 0) {
       rows.push({
@@ -160,7 +159,7 @@ function StrengthTooltip({
     rows.push({
       label: zh ? "当日容量" : "Volume",
       value: `${Math.round(pt.totalVolumeKg).toLocaleString()} kg`,
-      color: METRIC_COLORS.totalVolumeKg,
+      color: chartColors.totalVolumeKg,
     });
     if (pt.totalSets > 0) {
       rows.push({
@@ -208,6 +207,17 @@ export function StrengthSummaryWidget({
   const uid = useId().replace(/:/g, "");
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const { colors } = useChartPalette();
+  const chartColors: StrengthChartColors = useMemo(
+    () => ({
+      warmup: colors.fitness,
+      working: colors.fatigue,
+      failure: colors.warning,
+      totalVolumeKg: colors.warning,
+      sessions: colors.recovery,
+    }),
+    [colors],
+  );
   const [days, setDays] = useState<7 | 14 | 30>(7);
   const { data: rawData, isLoading } = useStrengthSummary(days, true);
   const data = useRetainedData(rawData, !rawData);
@@ -388,7 +398,7 @@ export function StrengthSummaryWidget({
                 <span className="flex items-center gap-1 text-muted-foreground">
                   <span
                     className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: SET_TYPE_COLORS.warmup }}
+                    style={{ backgroundColor: chartColors.warmup }}
                   />
                   <span>{zh ? "热身" : "Warmup"}</span>
                   <strong className="font-semibold tabular-nums text-foreground">
@@ -398,7 +408,7 @@ export function StrengthSummaryWidget({
                 <span className="flex items-center gap-1 text-muted-foreground">
                   <span
                     className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: SET_TYPE_COLORS.working }}
+                    style={{ backgroundColor: chartColors.working }}
                   />
                   <span>{zh ? "正式" : "Work"}</span>
                   <strong className="font-semibold tabular-nums text-foreground">
@@ -408,7 +418,7 @@ export function StrengthSummaryWidget({
                 <span className="flex items-center gap-1 text-muted-foreground">
                   <span
                     className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: SET_TYPE_COLORS.failure }}
+                    style={{ backgroundColor: chartColors.failure }}
                   />
                   <span>{zh ? "力竭" : "Fail"}</span>
                   <strong className="font-semibold tabular-nums text-foreground">
@@ -448,24 +458,24 @@ export function StrengthSummaryWidget({
                 <linearGradient id={volGradId} x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="0%"
-                    stopColor={METRIC_COLORS.totalVolumeKg}
+                    stopColor={chartColors.totalVolumeKg}
                     stopOpacity={0.92}
                   />
                   <stop
                     offset="100%"
-                    stopColor={METRIC_COLORS.totalVolumeKg}
+                    stopColor={chartColors.totalVolumeKg}
                     stopOpacity={0.42}
                   />
                 </linearGradient>
                 <linearGradient id={sesGradId} x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="0%"
-                    stopColor={METRIC_COLORS.sessions}
+                    stopColor={chartColors.sessions}
                     stopOpacity={0.92}
                   />
                   <stop
                     offset="100%"
-                    stopColor={METRIC_COLORS.sessions}
+                    stopColor={chartColors.sessions}
                     stopOpacity={0.42}
                   />
                 </linearGradient>
@@ -510,43 +520,48 @@ export function StrengthSummaryWidget({
                     }
                     resolvedKey={resolvedKey}
                     zh={zh}
+                    chartColors={chartColors}
                   />
                 )}
               />
+              {/* Keep stacked Bars as direct BarChart children (Recharts 2.x ignores React 19 Fragments). */}
               {resolvedKey === "totalSets" ? (
-                <>
-                  <Bar
-                    dataKey="warmupSets"
-                    stackId="sets"
-                    fill={SET_TYPE_COLORS.warmup}
-                    fillOpacity={0.85}
-                    maxBarSize={18}
-                    radius={[0, 0, 2, 2]}
-                    animationDuration={300}
-                    animationEasing="ease-out"
-                  />
-                  <Bar
-                    dataKey="workingSets"
-                    stackId="sets"
-                    fill={SET_TYPE_COLORS.working}
-                    fillOpacity={0.88}
-                    maxBarSize={18}
-                    radius={[2, 2, 0, 0]}
-                    animationDuration={300}
-                    animationEasing="ease-out"
-                  />
-                  <Bar
-                    dataKey="failureSets"
-                    stackId="sets"
-                    fill={SET_TYPE_COLORS.failure}
-                    fillOpacity={0.92}
-                    maxBarSize={18}
-                    radius={[3, 3, 0, 0]}
-                    animationDuration={300}
-                    animationEasing="ease-out"
-                  />
-                </>
-              ) : resolvedKey === "sessions" ? (
+                <Bar
+                  dataKey="warmupSets"
+                  stackId="sets"
+                  fill={chartColors.warmup}
+                  fillOpacity={0.85}
+                  maxBarSize={18}
+                  radius={[0, 0, 2, 2]}
+                  animationDuration={300}
+                  animationEasing="ease-out"
+                />
+              ) : null}
+              {resolvedKey === "totalSets" ? (
+                <Bar
+                  dataKey="workingSets"
+                  stackId="sets"
+                  fill={chartColors.working}
+                  fillOpacity={0.88}
+                  maxBarSize={18}
+                  radius={[2, 2, 0, 0]}
+                  animationDuration={300}
+                  animationEasing="ease-out"
+                />
+              ) : null}
+              {resolvedKey === "totalSets" ? (
+                <Bar
+                  dataKey="failureSets"
+                  stackId="sets"
+                  fill={chartColors.failure}
+                  fillOpacity={0.92}
+                  maxBarSize={18}
+                  radius={[3, 3, 0, 0]}
+                  animationDuration={300}
+                  animationEasing="ease-out"
+                />
+              ) : null}
+              {resolvedKey === "sessions" ? (
                 <Bar
                   dataKey="sessions"
                   fill={`url(#${sesGradId})`}
@@ -555,7 +570,8 @@ export function StrengthSummaryWidget({
                   animationDuration={300}
                   animationEasing="ease-out"
                 />
-              ) : (
+              ) : null}
+              {resolvedKey === "totalVolumeKg" ? (
                 <Bar
                   dataKey="totalVolumeKg"
                   fill={`url(#${volGradId})`}
@@ -564,7 +580,7 @@ export function StrengthSummaryWidget({
                   animationDuration={300}
                   animationEasing="ease-out"
                 />
-              )}
+              ) : null}
             </BarChart>
           </ResponsiveContainer>
         </SmoothChartFrame>
