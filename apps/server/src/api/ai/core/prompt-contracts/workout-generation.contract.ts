@@ -11,6 +11,7 @@ export const WORKOUT_DSL_CONTRACT_LINES = [
   `- Use multiline \`repeat until <condition> { ... }\` (time, distance, calories, HR, power, or cadence; e.g. \`repeat until 30m {\n  work 4m\n  recovery 2m\n}\`) only when repeating until a total condition; never nest repeats, and prefer fixed \`repeat N\` when round count is known.`,
   `- Strength DSL example: \`duration 45m\\nsession rpe 6\\nexercise "Back Squat" {\\n  work 3x5 open rpe 7 rest 3m\\n}\`. Supported sets: fixed (\`3x5\`), ranges (\`3x8-12\`), numeric AMRAP (\`3x8+\`, never \`3xAMRAP\`), and timed (\`3x45s\`). Loads: \`open\`, \`bodyweight\`, absolute weight, or \`%1RM\` (never invent kg/lb or %1RM without tool-backed history/1RM). No scripts, if/else, or progression rules in \`text\`.`,
   `- For \`STRENGTH\`, set \`sportType: "STRENGTH"\` and \`sportDefinitionCode: "STRENGTH_TRAINING"\`. Keep per-set RPE/RIR distinct from whole-session \`session rpe\`. Respect equipment and pain limits (never diagnose/rehab) and avoid heavy lower-body strength adjacent to key endurance sessions.`,
+  `- Light recovery, mobility, or stretching sessions: set \`sportType: "STRETCHING"\` (or \`"OTHER"\`) with \`structureKind: "ENDURANCE"\` and simple valid timed DSL such as \`warmup 3m\\nwork 10m\\ncooldown 2m\` or \`work 15m\`; place the specific stretch/mobility sequence in \`notes\`, never invent custom DSL keywords like \`stretch 10m\` or put prose inside \`text\`.`,
 ];
 
 /** Anchor rules that apply however the intensity evidence was obtained. */

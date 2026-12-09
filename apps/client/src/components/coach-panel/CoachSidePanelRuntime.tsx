@@ -23,7 +23,11 @@ import type {
 } from "@shared/ai-coach-schema";
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
+import { isCalendarDate } from "@shared/plan-calendar";
+import { usePcViewport } from "@/hooks/use-mobile";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
+import { useCoachPanel } from "./CoachPanelProvider";
 import { coachWorkspaceBridge } from "./coach-workspace-bridge";
 
 export function resolveSidePanelEntityHref(
@@ -120,7 +124,10 @@ export function resolveSidePanelLocalHref(
     case "athlete_memory":
       return { href: "/account/athlete-memory" };
     case "day_markers":
-      return { href: "/calendar", focusDate: target.date };
+      return {
+        href: buildCalendarDateHref(target.date),
+        focusDate: target.date,
+      };
   }
 }
 
@@ -135,6 +142,8 @@ export default function CoachSidePanelRuntime({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const panel = useCoachPanel();
+  const desktop = usePcViewport();
   const [initialMessages, setInitialMessages] = useState<CoachUiMessage[]>([]);
   const [loadedSid, setLoadedSid] = useState<string | null>(null);
 
@@ -157,19 +166,40 @@ export default function CoachSidePanelRuntime({
     };
   }, [sid]);
 
-  const openCalendarPage = useCallback(() => {
-    router.push("/calendar");
-  }, [router]);
+  const closePanelIfNarrow = useCallback(() => {
+    if (desktop === false) {
+      panel.setOpen(false);
+    }
+  }, [desktop, panel]);
+
+  const openCalendarPage = useCallback(
+    (date?: string) => {
+      const validDate = isCalendarDate(date) ? date : undefined;
+      if (validDate) {
+        coachWorkspaceBridge.setFocusDate(validDate);
+      }
+      closePanelIfNarrow();
+      const onCalendar =
+        typeof window !== "undefined" &&
+        window.location.pathname.replace(/\/$/, "").endsWith("/calendar");
+      if (!onCalendar) {
+        router.push(buildCalendarDateHref(validDate));
+      }
+    },
+    [closePanelIfNarrow, router],
+  );
 
   const openPlanPage = useCallback(() => {
+    closePanelIfNarrow();
     router.push("/plan");
-  }, [router]);
+  }, [closePanelIfNarrow, router]);
 
   const schedulePreviewValue = useMemo(
     () => ({
-      open: () => openCalendarPage(),
-      openAdjustment: () => openCalendarPage(),
-      openPublishedCalendar: () => openCalendarPage(),
+      open: (_id: string, date?: string) => openCalendarPage(date),
+      openAdjustment: (_id: string, date?: string) => openCalendarPage(date),
+      openPublishedCalendar: (_id: string, date?: string) =>
+        openCalendarPage(date),
       cancelledDecisionId: null,
       initialMove: undefined,
       confirmInPreview: false,
@@ -179,16 +209,18 @@ export default function CoachSidePanelRuntime({
 
   const openEntityPage = useCallback(
     (view: CoachActivityView | CoachEntityView) => {
+      closePanelIfNarrow();
       router.push(resolveSidePanelEntityHref(view));
     },
-    [router],
+    [closePanelIfNarrow, router],
   );
 
   const openChartPage = useCallback(
     (view: CoachChartView) => {
+      closePanelIfNarrow();
       router.push(resolveSidePanelChartHref(view));
     },
-    [router],
+    [closePanelIfNarrow, router],
   );
 
   const openLocalPage = useCallback(
@@ -202,9 +234,21 @@ export default function CoachSidePanelRuntime({
       if (resolved.focusDate) {
         coachWorkspaceBridge.setFocusDate(resolved.focusDate);
       }
-      router.push(resolved.href);
+      closePanelIfNarrow();
+      const onCalendar =
+        Boolean(resolved.focusDate) &&
+        typeof window !== "undefined" &&
+        window.location.pathname.replace(/\/$/, "").endsWith("/calendar");
+      if (!onCalendar) {
+        router.push(resolved.href);
+      }
     },
-    [router],
+    [closePanelIfNarrow, router],
+  );
+
+  const openDraftCalendarPage = useCallback(
+    () => openCalendarPage(),
+    [openCalendarPage],
   );
 
   const handlePlanApplied = useCallback(() => {
@@ -222,7 +266,7 @@ export default function CoachSidePanelRuntime({
   return (
     <CoachMarkdownSessionIdContext.Provider value={sid}>
       <CoachSchedulePreviewContext.Provider value={schedulePreviewValue}>
-        <CoachPlanDraftPreviewContext.Provider value={openCalendarPage}>
+        <CoachPlanDraftPreviewContext.Provider value={openDraftCalendarPage}>
           <CoachPlanGenerationPreviewContext.Provider value={openPlanPage}>
             <CoachActivityPreviewContext.Provider value={openEntityPage}>
               <CoachChartPreviewContext.Provider value={openChartPage}>

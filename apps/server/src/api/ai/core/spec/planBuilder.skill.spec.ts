@@ -13,10 +13,11 @@ const activePlanBuilderSkill = {
 };
 
 describe('plan-builder prompt architecture', () => {
-  it('keeps saved-plan replacement and unrelated card presentation guidance outside the new-plan workflow', () => {
+  it('keeps saved-plan replacement outside plan-builder while unifying card restraint across skills', () => {
     const active = buildCoachSystemPrompt('zh', activePlanBuilderSkill);
     expect(active).not.toContain('# Prescription & adjustment rules');
-    expect(active).not.toContain('currentVo2Max:true');
+    expect(active).toContain('Card restraint');
+    expect(active).toContain('presentCard:true');
     expect(buildCoachSystemPrompt('zh')).toContain('currentVo2Max:true');
   });
 

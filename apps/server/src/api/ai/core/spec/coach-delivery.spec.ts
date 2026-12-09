@@ -90,11 +90,11 @@ describe('evidence projection and final delivery', () => {
     expect(parseCoachCompetitionEvents(data)).toEqual(data);
     expect(parseCoachCompetitionEvents({ ...data, total: -1 })).toBeNull();
   });
-  it('preserves tool call IDs even when parallel evidence payloads are equal', () => {
+  it('preserves tool call IDs even when parallel evidence payloads are equal when presentCard is true', () => {
     const calls = ['one', 'two'].map((id) => ({
       id,
       name: 'competition.events.list',
-      input: range,
+      input: { ...range, presentCard: true },
     }));
     const result = buildCoachUiCardToolUseBlocks({
       tools: [],
@@ -113,6 +113,50 @@ describe('evidence projection and final delivery', () => {
         input: { kind: 'competition_events', ...range, events: [], total: 0 },
       })),
     );
+  });
+
+  it('keeps background dual-purpose read lookups silent unless presentCard:true (or activity.day_view section) is set', () => {
+    const silentCalls = [
+      { id: 'c1', name: 'plan.day_view', input: { date: '2026-12-10' } },
+      { id: 'c2', name: 'activity.recent', input: { limit: 5 } },
+      { id: 'c3', name: 'activity.day_view', input: { date: '2026-12-10' } },
+      { id: 'c4', name: 'pmc.range', input: { from: '2026-11-01', to: '2026-12-09' } },
+      { id: 'c5', name: 'profile.zones', input: { sportType: 'RUN' } },
+      { id: 'c6', name: 'profile.zone_ranges', input: { sportType: 'RUN', presentCard: false } },
+      { id: 'c7', name: 'competition.events.list', input: range },
+    ];
+    const silentBlocks = buildCoachUiCardToolUseBlocks({
+      tools: [],
+      calls: silentCalls,
+      results: silentCalls.map((call) => ({
+        ...call,
+        ok: true,
+        output: { kind: 'ok', events: [] },
+      })),
+    });
+    expect(silentBlocks.map((b) => (b.type === 'tool_use' ? b.name : ''))).toEqual(
+      silentCalls.map((c) => c.name),
+    );
+
+    const explicitCalls = [
+      { id: 'e1', name: 'plan.day_view', input: { date: '2026-12-10', presentCard: true } },
+      { id: 'e2', name: 'activity.day_view', input: { date: '2026-12-10', section: 'timeline' } },
+      { id: 'e3', name: 'profile.zones', input: { sportType: 'RUN', presentCard: true } },
+    ];
+    const explicitBlocks = buildCoachUiCardToolUseBlocks({
+      tools: [],
+      calls: explicitCalls,
+      results: explicitCalls.map((call) => ({
+        ...call,
+        ok: true,
+        output: { kind: 'ok' },
+      })),
+    });
+    expect(explicitBlocks.map((b) => (b.type === 'tool_use' ? b.name : ''))).toEqual([
+      'PlanDayView',
+      'ActivityDayView',
+      'ProfileZones',
+    ]);
   });
   it.each([
     ['present_coach_plan_draft', 'coach_plan_draft'],
@@ -161,9 +205,9 @@ describe('evidence projection and final delivery', () => {
     ];
     expect(coachStepBudgetReached(invalid, 1)).toBe(true);
   });
-  it('reserves only one conflict reply step and never extends another conflict', () => {
-    const conflict = { toolResults: [{ toolName: 'plan_build_schedule', output: { kind: 'plan_schedule_needs_decision' } }] };
-    expect(coachStepBudgetReached([conflict], 1)).toBe(false);
-    expect(coachStepBudgetReached([conflict, conflict], 1)).toBe(true);
+  it('reserves one delivery step for pending entity proposals at the step budget boundary', () => {
+    const proposal = { toolResults: [{ toolName: 'memory_propose_update', output: { kind: 'pending_entity_proposal' } }] };
+    expect(coachStepBudgetReached([proposal], 1)).toBe(false);
+    expect(coachStepBudgetReached([proposal, {}], 1)).toBe(true);
   });
 });

@@ -2,9 +2,9 @@
 
 import { SectionHeader } from "@/components/ui/section-header";
 import { BarChart3, HeartPulse, Loader2 } from "lucide-react";
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { notFound } from "next/navigation";
+import { notFound, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 // Import analysis components
@@ -23,6 +23,7 @@ import {
 import {
   isActivityDataChartAllowed,
   isActivityDetailTabVisible,
+  resolveActivityDetailSectionParam,
 } from "@/lib/activity-detail-policy";
 import { useActivityMetricAvailability } from "@/api/useActivityMetric";
 import { ActivityWeatherCard } from "./ActivityWeatherCard";
@@ -54,6 +55,20 @@ const SwimActivityDetail = () => {
       availableMetrics.has(chart.metric),
   );
   const showHeartRate = isActivityDetailTabVisible(activity, "heartrate");
+  const searchParams = useSearchParams();
+  const requestedSection = resolveActivityDetailSectionParam(
+    searchParams?.get("section"),
+  );
+  const [section, setSection] = useState<"overview" | "heartrate">(
+    requestedSection === "heartrate" ? "heartrate" : "overview",
+  );
+  useEffect(() => {
+    if (requestedSection === "heartrate" || requestedSection === "overview") {
+      setSection(requestedSection);
+    }
+  }, [requestedSection]);
+  const activeSection =
+    section === "heartrate" && showHeartRate ? "heartrate" : "overview";
 
   const t = useTranslations("ActivityDetail");
 
@@ -80,7 +95,13 @@ const SwimActivityDetail = () => {
         {activity && <ActivityHeader activity={activity} />}
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-4">
+      <Tabs
+        value={activeSection}
+        onValueChange={(value) => {
+          if (value === "overview" || value === "heartrate") setSection(value);
+        }}
+        className="space-y-4"
+      >
         <div className="overflow-x-auto no-scrollbar">
           <TabsList className="h-auto gap-1 rounded-control bg-surface p-1">
             <TabsTrigger

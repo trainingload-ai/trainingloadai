@@ -595,7 +595,9 @@ export function createAiSdkCoachTools(args: {
           success: true as const,
           value: value as Record<string, unknown>,
         })
-      : toolSchemaValidator<Record<string, unknown>>(toolDef.parameters);
+      : toolSchemaValidator<Record<string, unknown>>(
+          toolDef.validationParameters ?? toolDef.parameters,
+        );
     // UI tools return actionable validation errors through the normal tool loop.
     const inputSchema = jsonSchema(toolDef.parameters, {
       validate: validateProviderInput,

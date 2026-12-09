@@ -587,7 +587,9 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
       conflicts: [{ date: '2026-12-12', kind: 'REST' }],
     });
     const promptBlock = currentCourseChangesPrompt(snapshot);
-    expect(promptBlock).toContain('CANCEL_DRAFT_ITEM');
-    expect(promptBlock).toContain('never confirm from chat text');
+    expect(promptBlock).toContain('CURRENT_COURSE_CHANGES_BEGIN');
+    expect(promptBlock).toContain('sharedDraft.id/revision');
+    expect(promptBlock).not.toContain('pendingAdditions');
+    expect(promptBlock).not.toContain('pendingDecisions');
   });
 });

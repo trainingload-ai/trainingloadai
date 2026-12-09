@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import {
   calendarCourseEditsSchema,
+  calendarCourseEditsValidationSchema,
   validatedCalendarCourseEdits,
   type CalendarToolCourseEdit,
 } from './calendar-course-edits';
@@ -27,7 +28,7 @@ type OperationInput = Omit<CalendarDraftOperation, 'selection'> & {
 
 type Input = {
   action: 'READ' | 'EDIT' | 'REVIEW' | 'RESUME' | 'CANCEL_DRAFT_ITEM' | 'UNDO';
-  planId: string;
+  planId?: string;
   draftId?: string;
   revision?: number;
   operation?: OperationInput;
@@ -157,6 +158,96 @@ function summarizeInstruction(
   return 'Continue this current draft; never recreate already completed operations.';
 }
 
+const sharedPlanCalendarEditProperties = {
+  planId: {
+    type: 'string',
+    minLength: 1,
+    description:
+      'Optional. Omit to automatically target the athlete’s single active primary plan.',
+  },
+  draftId: {
+    type: 'string',
+    description:
+      'Optional for EDIT (server auto-initializes or loads the current draft when omitted). Pass draft.id from CURRENT_COURSE_CHANGES or plan.schedule_view when continuing an existing draft.',
+  },
+  revision: {
+    type: 'integer',
+    minimum: 1,
+    description:
+      'Optional for EDIT when starting a new draft. Pass draft.revision from CURRENT_COURSE_CHANGES or plan.schedule_view when continuing an existing draft to guard against concurrent edits.',
+  },
+  draftItemId: {
+    type: 'string',
+    minLength: 1,
+    description:
+      'Single pending draft item id to withdraw when action is CANCEL_DRAFT_ITEM.',
+  },
+  draftItemIds: {
+    type: 'array',
+    minItems: 1,
+    maxItems: 2000,
+    items: { type: 'string' },
+    description:
+      'Pending draft item ids to withdraw when action is CANCEL_DRAFT_ITEM.',
+  },
+  workoutId: {
+    type: 'string',
+    minLength: 1,
+    description:
+      'Single workout id whose pending edit should be withdrawn when action is CANCEL_DRAFT_ITEM.',
+  },
+  workoutIds: {
+    type: 'array',
+    minItems: 1,
+    maxItems: 2000,
+    items: { type: 'string' },
+  },
+  operation: {
+    type: 'object',
+    additionalProperties: false,
+    description:
+      'Bulk range operation (MOVE, DELETE, or POSTPONE across a date range or weekday filter). Use edits[] for all normal single or multi-item add/move/update/delete/cancel.',
+    required: ['kind', 'selection'],
+    properties: {
+      kind: {
+        type: 'string',
+        enum: ['MOVE', 'DELETE', 'POSTPONE'],
+      },
+      selection: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          workoutIds: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 2000,
+            uniqueItems: true,
+            items: { type: 'string' },
+          },
+          draftItemIds: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 2000,
+            uniqueItems: true,
+            items: { type: 'string' },
+          },
+          from: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+          to: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+          weekdays,
+          sportTypes: {
+            type: 'array',
+            items: { type: 'string' },
+            maxItems: 20,
+          },
+        },
+      },
+      targetDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+      targetWeekdays: weekdays,
+      days: { type: 'integer', minimum: 1, maximum: 366 },
+    },
+  },
+};
+
 export const planCalendarEditTool: AiToolDef<
   Input,
   CalendarWorkingDraft & { requestedAction?: Input['action'] }
@@ -168,101 +259,33 @@ export const planCalendarEditTool: AiToolDef<
   isConcurrencySafe: false,
   cost: 'low',
   description:
-    'One durable calendar working draft for the athlete’s single active primary plan across conversations. Always read plan.schedule_view / plan.day_view and READ the draft first. EDIT stages ADD, MOVE, UPDATE, DELETE, or CANCEL_DRAFT_ITEM changes and automatically validates the draft into READY or NEEDS_ATTENTION. MOVE and UPDATE accept either a published workoutId or a pending draftItemId (updating a PENDING_ADD in place so it stays one item with no leftover old date). CANCEL_DRAFT_ITEM (alias UNDO) removes selected pending draft items by draftItemId or workoutId without touching the published schedule. There is NO CONFIRM action: pending changes are committed ONLY when the athlete clicks the confirmation button in the UI.',
-  applicableSkills: [
-    'plan-builder',
-    'schedule-management',
-    'plan-week-review',
-  ],
+    'One durable calendar working draft for the athlete’s single active primary plan across conversations. planId is optional (auto-resolves the active primary plan). For EDIT, if no draft exists yet (or draftId/revision are omitted), the server automatically loads or initializes the draft and auto-validates into READY or NEEDS_ATTENTION — or pass draftId/revision directly from CURRENT_COURSE_CHANGES or plan.schedule_view without an extra READ call. Use edits[] (ADD/MOVE/UPDATE/DELETE/CANCEL_DRAFT_ITEM) with workoutId (published) or draftItemId (pending ADD); use operation only for bulk range MOVE/DELETE/POSTPONE. There is NO CONFIRM action: pending changes are committed ONLY when the athlete clicks the confirmation button in the UI.',
   isEnabled: async (ctx) => hasSignedInUser(ctx) && Boolean(ctx.calendarDrafts),
   checkPermissions: requireSignedInUser,
   parameters: {
     type: 'object',
     additionalProperties: false,
-    required: ['action', 'planId'],
+    required: ['action'],
+    properties: {
+      action: {
+        type: 'string',
+        enum: ['READ', 'EDIT', 'REVIEW', 'RESUME', 'CANCEL_DRAFT_ITEM'],
+      },
+      ...sharedPlanCalendarEditProperties,
+      edits: calendarCourseEditsSchema,
+    },
+  },
+  validationParameters: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['action'],
     properties: {
       action: {
         type: 'string',
         enum: ['READ', 'EDIT', 'REVIEW', 'RESUME', 'CANCEL_DRAFT_ITEM', 'UNDO'],
       },
-      planId: { type: 'string', minLength: 1 },
-      draftId: { type: 'string' },
-      revision: { type: 'integer', minimum: 1 },
-      draftItemId: {
-        type: 'string',
-        minLength: 1,
-        description:
-          'Single pending draft item id to withdraw when action is CANCEL_DRAFT_ITEM or UNDO.',
-      },
-      draftItemIds: {
-        type: 'array',
-        minItems: 1,
-        maxItems: 2000,
-        items: { type: 'string' },
-        description:
-          'Pending draft item ids to withdraw when action is CANCEL_DRAFT_ITEM or UNDO.',
-      },
-      workoutId: {
-        type: 'string',
-        minLength: 1,
-        description:
-          'Single workout id whose pending edit should be withdrawn when action is CANCEL_DRAFT_ITEM or UNDO.',
-      },
-      workoutIds: {
-        type: 'array',
-        minItems: 1,
-        maxItems: 2000,
-        items: { type: 'string' },
-      },
-      edits: calendarCourseEditsSchema,
-      operation: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['kind', 'selection'],
-        properties: {
-          kind: {
-            type: 'string',
-            enum: ['MOVE', 'DELETE', 'POSTPONE'],
-          },
-          selection: {
-            type: 'object',
-            additionalProperties: false,
-            properties: {
-              workoutIds: {
-                type: 'array',
-                minItems: 1,
-                maxItems: 2000,
-                uniqueItems: true,
-                items: { type: 'string' },
-              },
-              draftItemIds: {
-                type: 'array',
-                minItems: 1,
-                maxItems: 2000,
-                uniqueItems: true,
-                items: { type: 'string' },
-              },
-              from: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-              to: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-              weekdays,
-              sportTypes: {
-                type: 'array',
-                items: { type: 'string' },
-                maxItems: 20,
-              },
-            },
-          },
-          targetDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-          targetWeekdays: weekdays,
-          days: { type: 'integer', minimum: 1, maximum: 366 },
-          fixedRestWeekdays: {
-            ...weekdays,
-            minItems: 0,
-            description:
-              'Only when the athlete explicitly changed their recurring availability; include the complete confirmed set, never infer from the selected workouts.',
-          },
-        },
-      },
+      ...sharedPlanCalendarEditProperties,
+      edits: calendarCourseEditsValidationSchema,
     },
   },
   validateInput: (_ctx, input) => {
@@ -283,14 +306,6 @@ export const planCalendarEditTool: AiToolDef<
       };
     }
     if (input.action === 'READ') return { ok: true };
-    if (!input.draftId || !input.revision) {
-      return {
-        ok: false,
-        code: 'CALENDAR_DRAFT_READ_REQUIRED',
-        message:
-          'READ the current working draft, then provide its id and revision.',
-      };
-    }
     if (input.action === 'EDIT') {
       return Boolean(input.operation) !== Boolean(input.edits?.length)
         ? { ok: true }
@@ -309,6 +324,14 @@ export const planCalendarEditTool: AiToolDef<
             message:
               'Provide draftItemId/draftItemIds or workoutId/workoutIds to cancel pending items.',
           };
+    }
+    if (!input.draftId || !input.revision) {
+      return {
+        ok: false,
+        code: 'CALENDAR_DRAFT_READ_REQUIRED',
+        message:
+          'READ the current working draft, then provide its id and revision.',
+      };
     }
     return { ok: true };
   },
@@ -353,11 +376,60 @@ export const planCalendarEditTool: AiToolDef<
     const userId = ctx.session.user.id;
     const drafts = ctx.calendarDrafts!;
     const primary = await ctx.planService.getActivePlan(userId);
-    if (primary.plan?.id !== input.planId) {
+    const requestedPlanId = input.planId?.trim();
+    if (requestedPlanId && primary.plan?.id !== requestedPlanId) {
       throw new BadRequestException(
         'Use plan.active to read the athlete’s single current plan before editing courses',
       );
     }
+    const planId = requestedPlanId || primary.plan?.id;
+    if (!planId) {
+      throw new BadRequestException(
+        'Use plan.active to read the athlete’s single current plan before editing courses',
+      );
+    }
+
+    const resolveDraftHandle = async (options?: {
+      allowBegin?: boolean;
+    }): Promise<{ draftId: string; revision: number }> => {
+      if (input.draftId && typeof input.revision === 'number') {
+        return { draftId: input.draftId, revision: input.revision };
+      }
+      const existing =
+        typeof drafts.current === 'function'
+          ? await drafts.current(userId, planId)
+          : null;
+      if (existing) {
+        if (
+          typeof input.revision === 'number' &&
+          existing.revision !== input.revision
+        ) {
+          // Preserve optimistic concurrency protection when a caller provides a
+          // stale revision against an existing draft.
+          return {
+            draftId: input.draftId ?? existing.id,
+            revision: input.revision,
+          };
+        }
+        if (input.draftId && input.draftId !== existing.id) {
+          return {
+            draftId: input.draftId,
+            revision: input.revision ?? existing.revision,
+          };
+        }
+        return { draftId: existing.id, revision: existing.revision };
+      }
+      if (!options?.allowBegin) {
+        throw new BadRequestException(
+          'No pending calendar draft exists to update or cancel.',
+        );
+      }
+      const begun = await drafts.begin(userId, planId);
+      return {
+        draftId: input.draftId ?? begun.id,
+        revision: input.revision ?? begun.revision,
+      };
+    };
 
     const event = async (
       draft: CalendarWorkingDraft,
@@ -370,7 +442,7 @@ export const planCalendarEditTool: AiToolDef<
         labelKey: 'calendarEditing',
         toolName: 'plan.calendar_edit',
         calendarEdit: {
-          planId: input.planId,
+          planId,
           title: draft.title,
           initialDate:
             draft.edits.flatMap((e) =>
@@ -391,7 +463,7 @@ export const planCalendarEditTool: AiToolDef<
       ) {
         const reviewed = await drafts.review(
           userId,
-          input.planId,
+          planId,
           draft.id,
           draft.revision,
           ctx.mutationRun,
@@ -405,8 +477,8 @@ export const planCalendarEditTool: AiToolDef<
 
     if (input.action === 'READ') {
       const draft =
-        (await drafts.current(userId, input.planId)) ??
-        (await drafts.begin(userId, input.planId));
+        (await drafts.current(userId, planId)) ??
+        (await drafts.begin(userId, planId));
       await event(draft, 'completed');
       return { ...draft, requestedAction: 'READ' as const };
     }
@@ -418,11 +490,12 @@ export const planCalendarEditTool: AiToolDef<
           'Provide draftItemId/draftItemIds or workoutId/workoutIds to cancel pending items.',
         );
       }
+      const handle = await resolveDraftHandle({ allowBegin: false });
       const undone = await drafts.undo(
         userId,
-        input.planId,
-        input.draftId!,
-        input.revision!,
+        planId,
+        handle.draftId,
+        handle.revision,
         cancelIds,
       );
       const finalDraft = await autoReviewIfReady(undone);
@@ -433,7 +506,7 @@ export const planCalendarEditTool: AiToolDef<
     if (input.action === 'RESUME') {
       const resumed = await drafts.resume(
         userId,
-        input.planId,
+        planId,
         input.draftId!,
         input.revision!,
         (d) => event(d),
@@ -446,11 +519,11 @@ export const planCalendarEditTool: AiToolDef<
     }
 
     if (input.action === 'REVIEW') {
-      const current = await drafts.current(userId, input.planId);
+      const current = await drafts.current(userId, planId);
       if (current) await event(current);
       const result = await drafts.review(
         userId,
-        input.planId,
+        planId,
         input.draftId!,
         input.revision!,
         ctx.mutationRun,
@@ -481,13 +554,14 @@ export const planCalendarEditTool: AiToolDef<
       const { patchEdits, cancelDraftItemIds } = validatedCalendarCourseEdits(
         input.edits,
       );
+      const handle = await resolveDraftHandle({ allowBegin: true });
       let draft: CalendarWorkingDraft | undefined;
-      let currentRevision = input.revision!;
+      let currentRevision = handle.revision;
       if (cancelDraftItemIds.length) {
         draft = await drafts.undo(
           userId,
-          input.planId,
-          input.draftId!,
+          planId,
+          handle.draftId,
           currentRevision,
           cancelDraftItemIds,
         );
@@ -496,8 +570,8 @@ export const planCalendarEditTool: AiToolDef<
       if (patchEdits.length) {
         draft = await drafts.patch(
           userId,
-          input.planId,
-          input.draftId!,
+          planId,
+          handle.draftId,
           currentRevision,
           patchEdits,
         );
@@ -507,6 +581,7 @@ export const planCalendarEditTool: AiToolDef<
       return { ...finalDraft, requestedAction: 'EDIT' as const };
     }
 
+    const handle = await resolveDraftHandle({ allowBegin: true });
     const selection = input.operation!.selection;
     const mergedWorkoutIds = [
       ...(selection.workoutIds ?? []),
@@ -534,9 +609,9 @@ export const planCalendarEditTool: AiToolDef<
       .digest('hex');
     const operated = await drafts.operate(
       userId,
-      input.planId,
-      input.draftId!,
-      input.revision!,
+      planId,
+      handle.draftId,
+      handle.revision,
       key,
       normalizedOperation,
       (d) => event(d),

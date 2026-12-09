@@ -42,7 +42,8 @@ describe('current course-change evidence', () => {
     });
     const snapshot = await readCurrentCourseChanges(ctx);
     expect(snapshot?.sharedDraft).toMatchObject({ changeCount: 1, edits: [{ kind: 'ADD', candidateKey: 'same-course' }] });
-    expect(snapshot?.pendingAdditionCount).toBe(0);
+    expect(snapshot).not.toHaveProperty('pendingAdditions');
+    expect(snapshot).not.toHaveProperty('pendingDecisions');
   });
 
   it('carries automatic date-rollover removal facts into an ordinary follow-up', async () => {
@@ -78,11 +79,10 @@ describe('current course-change evidence', () => {
     expect(snapshot).toMatchObject({
       availability: 'CURRENT',
       unavailable: [],
-      pendingAdditionCount: 0,
-      pendingAdditions: [],
-      pendingDecisionCount: 0,
-      pendingDecisions: [],
+      pendingEntityProposals: [],
     });
+    expect(snapshot).not.toHaveProperty('pendingAdditions');
+    expect(snapshot).not.toHaveProperty('pendingDecisions');
     expect(snapshot?.sharedDraft?.changeCount).toBe(1);
     expect(additions).not.toHaveBeenCalled();
     expect(decisions).not.toHaveBeenCalled();

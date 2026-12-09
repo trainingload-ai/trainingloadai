@@ -10,6 +10,12 @@ const state = vi.hoisted(() => ({
   resolve: null as ((value: { default: React.ComponentType }) => void) | null,
   mounts: 0,
   chartConfig: {} as Record<string, boolean>,
+  searchSection: null as string | null,
+}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => ({
+    get: (key: string) => (key === "section" ? state.searchSection : null),
+  }),
 }));
 vi.mock("next/dynamic", () => ({
   default: (_loader: unknown, options?: { loading?: React.ComponentType }) => {
@@ -40,7 +46,8 @@ vi.mock("@/hooks/useActivities", () => ({
 vi.mock("@/hooks/useActivityDataChartConfig", () => ({
   useActivityDataChartConfig: () => ({ charts: state.chartConfig }),
 }));
-vi.mock("@/lib/activity-detail-policy", () => ({
+vi.mock("@/lib/activity-detail-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-detail-policy")>()),
   getActivityDetailPolicy: () => ({ group: "RUN", showMap: true }),
   isActivityDataChartAllowed: () => true,
   isActivityDetailTabVisible: () => true,
@@ -117,6 +124,7 @@ describe("activity analysis tab loading boundary", () => {
   beforeEach(() => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
     state.chartConfig = {};
+    state.searchSection = null;
     vi.mocked(apiFetch).mockClear();
     vi.mocked(apiFetch).mockImplementation(() => new Promise(() => {}));
     queryClient = new QueryClient({
@@ -244,5 +252,22 @@ describe("activity analysis tab loading boundary", () => {
     expect(screen.getByTestId("summary")).toBe(summary);
     expect(screen.getByTestId("map")).toBe(map);
     expect(state.mounts).toBe(0);
+  });
+
+  it("lands directly on the requested ?section= tab (e.g. timeline or laps)", () => {
+    state.searchSection = "timeline";
+    const first = renderDetail();
+    expect(screen.getByRole("tab", { name: "tabs.timeline" })).toHaveAttribute(
+      "data-state",
+      "active",
+    );
+    first.unmount();
+
+    state.searchSection = "laps";
+    renderDetail();
+    expect(screen.getByRole("tab", { name: "tabs.lap" })).toHaveAttribute(
+      "data-state",
+      "active",
+    );
   });
 });

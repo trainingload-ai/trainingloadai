@@ -9,6 +9,7 @@ type Input = {
   from: string; // YYYY-MM-DD
   to: string; // YYYY-MM-DD
   granularity?: 'day' | 'week';
+  presentCard?: boolean;
 };
 
 type Output = {
@@ -46,11 +47,16 @@ export const pmcRangeTool: AiToolDef<Input, Output> = buildAiTool({
       from: { type: 'string', description: 'Start date YYYY-MM-DD' },
       to: { type: 'string', description: 'End date YYYY-MM-DD' },
       granularity: { type: 'string', description: 'day or week (optional)' },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete explicitly asks to view a PMC card. Omit or set false for silent background load analysis.',
+      },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  execute: async (ctx, input) => {
-    const data = await ctx.coachTools.pmcRange(ctx, input);
+  execute: async (ctx, { from, to, granularity }) => {
+    const data = await ctx.coachTools.pmcRange(ctx, { from, to, granularity });
     return { kind: 'pmc_range' as const, ...data };
   },
 });

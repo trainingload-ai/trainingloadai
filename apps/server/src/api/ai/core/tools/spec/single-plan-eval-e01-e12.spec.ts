@@ -12,7 +12,11 @@ import { memoryProposeUpdateTool } from '../memoryProposeUpdate.tool';
 import { competitionProposeMutationTool } from '../mutationCompetitionEvent.tool';
 import { activityProposeDeleteTool } from '../mutationDeleteActivity.tool';
 import { buildCoachSystemPrompt } from '../../coach.prompt';
-import { appendAmbientMemory } from '../../tool-loop-agent.runtime';
+import {
+  appendAmbientMemory,
+  buildCoachUiCardToolUseBlocks,
+} from '../../tool-loop-agent.runtime';
+import { WORKOUT_DSL_CONTRACT_LINES } from '../../prompt-contracts/workout-generation.contract';
 import { getCoachSkillByName } from '../../skill.registry';
 import { getCoachTools, scopeToolsByActiveSkill, COACH_TOOL_DEFINITIONS } from '../../tool.registry';
 import { validateAiToolInput, type AiToolContext } from '../../tool.types';
@@ -346,6 +350,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
         session: { user: { id: 'athlete-1' } },
         calendarDrafts: {},
         pendingProposals: {},
+        athleteMemoryDocuments: {},
       } as unknown as AiToolContext,
       activeSkill: getCoachSkillByName('plan-builder'),
     });
@@ -699,5 +704,209 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     const prompt = buildCoachSystemPrompt('zh', getCoachSkillByName('schedule-management'));
     expect(prompt).toContain('UI-only confirmation rule');
     expect(prompt).toContain('Confirm changes');
+  });
+
+  it('T2-1: compound intent (injury day marker + schedule edit omitting planId/draftId) stages both in one turn', async () => {
+    const pending = makePendingProposalsMock();
+    let currentDraft: CalendarWorkingDraft | null = null;
+    const begin = jest.fn(async () => {
+      currentDraft = { ...makeDraft([]), id: 'auto-draft', revision: 1, stage: 'EDITING' };
+      return currentDraft;
+    });
+    const patch = jest.fn(async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => {
+      currentDraft = { ...makeDraft(edits), id: 'auto-draft', revision: 2, stage: 'EDITING' };
+      return currentDraft;
+    });
+    const review = jest.fn(async () => {
+      currentDraft = { ...currentDraft!, revision: 3, stage: 'READY' };
+      return currentDraft;
+    });
+    const ctx = {
+      session: { user: { id: 'athlete-1' } },
+      pendingProposals: pending.service,
+      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      calendarDrafts: {
+        current: jest.fn(async () => currentDraft),
+        begin,
+        patch,
+        review,
+      },
+    } as unknown as AiToolContext;
+
+    const [markerProposal, scheduleEdit] = await Promise.all([
+      calendarDayMarkersProposeUpdateTool.execute(ctx, {
+        dates: ['2026-12-10', '2026-12-11'],
+        type: 'INJURED',
+        note: '左膝拉伤',
+      }),
+      planCalendarEditTool.execute(ctx, {
+        action: 'EDIT',
+        edits: [{ kind: 'DELETE', workoutId: 'w-thu-tempo', expectedRevision: 1 }],
+      }),
+    ]);
+
+    expect(markerProposal).toMatchObject({
+      kind: 'pending_entity_proposal',
+      category: 'dayMarkers',
+    });
+    expect(begin).toHaveBeenCalledTimes(1);
+    expect(scheduleEdit.stage).toBe('READY');
+    expect(scheduleEdit.edits).toHaveLength(1);
+  });
+
+  it('T2-2: compound intent (remember preference + move workout in 1 turn) works from readiness-check & schedule-management without skill lock', async () => {
+    const readinessTools = await getCoachTools({
+      ctx: {
+        session: { user: { id: 'athlete-1' } },
+        calendarDrafts: {},
+        pendingProposals: {},
+        athleteMemoryDocuments: {},
+      } as unknown as AiToolContext,
+      activeSkill: getCoachSkillByName('readiness-check'),
+    });
+    const readinessNames = readinessTools.map((t) => t.name);
+    expect(readinessNames).toEqual(
+      expect.arrayContaining(['plan.schedule_view', 'plan.day_view', 'plan.calendar_edit', 'memory.propose_update']),
+    );
+
+    const scheduleSkill = getCoachSkillByName('schedule-management')!;
+    expect(scheduleSkill.suggestedTools).toContain('memory.propose_update');
+    expect(scheduleSkill.suggestedTools).not.toContain('plan.by_id');
+
+    const pending = makePendingProposalsMock();
+    const patch = jest.fn(async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => ({
+      ...makeDraft(edits),
+      stage: 'EDITING' as const,
+      revision: 3,
+    }));
+    const review = jest.fn(async () => ({
+      ...makeDraft([]),
+      stage: 'READY' as const,
+      revision: 4,
+    }));
+    const ctx = {
+      session: { user: { id: 'athlete-1' } },
+      pendingProposals: pending.service,
+      athleteMemoryDocuments: {
+        read: jest.fn(async () => ({ markdown: '# Athlete memory', timing: [], version: 2 })),
+      },
+      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      calendarDrafts: {
+        current: jest.fn(async () => makeDraft([])),
+        patch,
+        review,
+      },
+    } as unknown as AiToolContext;
+
+    const [memProposal, moved] = await Promise.all([
+      memoryProposeUpdateTool.execute(ctx, {
+        operation: 'UPDATE',
+        summary: '记住周三固定不能练',
+        section: 'Preferences and regular constraints',
+        addLines: ['Cannot train on Wednesdays'],
+      }),
+      planCalendarEditTool.execute(ctx, {
+        action: 'EDIT',
+        edits: [{ kind: 'MOVE', workoutId: 'w-wed', expectedRevision: 1, targetDate: '2026-12-10' }],
+      }),
+    ]);
+
+    expect(memProposal).toMatchObject({ kind: 'pending_entity_proposal', category: 'memory' });
+    expect(moved.stage).toBe('READY');
+    expect(patch).toHaveBeenCalledTimes(1);
+  });
+
+  it('T2-3: partial UPDATE preserves existing workout structure and contracts include stretching DSL + 4-line CRUD cheat sheet', async () => {
+    const existingText = 'warmup 10m pace 6:00-6:15\nwork 25m pace 5:15-5:25\ncooldown 10m';
+    const existingNotes = 'Keep cadence smooth around 180 spm';
+    const patch = jest.fn(async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => ({
+      ...makeDraft(edits),
+      stage: 'EDITING' as const,
+      revision: 3,
+    }));
+    const review = jest.fn(async () => ({
+      ...makeDraft([]),
+      stage: 'READY' as const,
+      revision: 4,
+    }));
+    const ctx = {
+      session: { user: { id: 'athlete-1' } },
+      planService: { getActivePlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })) },
+      calendarDrafts: {
+        current: jest.fn(async () => makeDraft([])),
+        patch,
+        review,
+      },
+    } as unknown as AiToolContext;
+
+    // Partial UPDATE keeps original warmup/cooldown & notes while only updating main work duration
+    const updatedText = existingText.replace('work 25m', 'work 30m');
+    await planCalendarEditTool.execute(ctx, {
+      action: 'EDIT',
+      edits: [
+        {
+          kind: 'UPDATE',
+          workoutId: 'w-tempo',
+          expectedRevision: 1,
+          targetDate: '2026-12-11',
+          workout: {
+            sportType: 'RUN',
+            name: '阈值跑 30m',
+            notes: existingNotes,
+            definition: { kind: 'ENDURANCE', version: 1, source: 'TEXT', text: updatedText },
+          },
+        },
+      ],
+    });
+    expect(patch.mock.calls[0][4][0].workout).toMatchObject({
+      notes: existingNotes,
+      definition: { text: expect.stringContaining('warmup 10m') },
+    });
+    expect(patch.mock.calls[0][4][0].workout.definition.text).toContain('cooldown 10m');
+
+    const schedulePrompt = buildCoachSystemPrompt('zh', getCoachSkillByName('schedule-management'));
+    expect(schedulePrompt).toContain('Partial UPDATE must preserve existing structure');
+    expect(schedulePrompt).toContain('Quick CRUD Reference');
+    expect(schedulePrompt).toContain('swap 2 sessions');
+    expect(WORKOUT_DSL_CONTRACT_LINES.join('\n')).toContain('sportType: "STRETCHING"');
+  });
+
+  it('T2-4: presentCard keeps background lookups silent during planning while honoring explicit presentCard:true', () => {
+    const backgroundBlocks = buildCoachUiCardToolUseBlocks({
+      tools: [],
+      calls: [
+        { id: 'bg-zones', name: 'profile.zone_ranges', input: { sportType: 'RUN' } },
+        { id: 'bg-races', name: 'competition.events.list', input: { startDate: '2026-12-09', endDate: '2026-12-31' } },
+        { id: 'bg-day', name: 'plan.day_view', input: { date: '2026-12-10', presentCard: false } },
+      ],
+      results: [
+        { id: 'bg-zones', name: 'profile.zone_ranges', input: { sportType: 'RUN' }, ok: true, output: { kind: 'profile_zone_ranges' } },
+        { id: 'bg-races', name: 'competition.events.list', input: { startDate: '2026-12-09', endDate: '2026-12-31' }, ok: true, output: { events: [] } },
+        { id: 'bg-day', name: 'plan.day_view', input: { date: '2026-12-10', presentCard: false }, ok: true, output: { kind: 'plan_day_view' } },
+      ],
+    });
+    expect(backgroundBlocks.map((b) => (b.type === 'tool_use' ? b.name : ''))).toEqual([
+      'profile.zone_ranges',
+      'competition.events.list',
+      'plan.day_view',
+    ]);
+
+    const explicitBlocks = buildCoachUiCardToolUseBlocks({
+      tools: [],
+      calls: [
+        { id: 'ui-zones', name: 'profile.zone_ranges', input: { sportType: 'RUN', presentCard: true } },
+      ],
+      results: [
+        { id: 'ui-zones', name: 'profile.zone_ranges', input: { sportType: 'RUN', presentCard: true }, ok: true, output: { kind: 'profile_zone_ranges' } },
+      ],
+    });
+    expect(explicitBlocks).toEqual([
+      {
+        type: 'tool_use',
+        id: 'ui-zones',
+        name: 'ProfileZoneRanges',
+        input: { kind: 'profile_zone_ranges' },
+      },
+    ]);
   });
 });

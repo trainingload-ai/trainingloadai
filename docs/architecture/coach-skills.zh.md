@@ -33,11 +33,14 @@ flowchart TB
 ```
 
 ### 各层职责与反膨胀原则
-- **L0（`core/coach.prompt.ts`）**：只放全局不变量、语气、证据与安全边界、分级确认原则、UI 唯一确认铁律及技能路由目录；不堆砌单域 payload 细则。
-- **L1（`core/tool-loop-agent.runtime.ts` + `core/coach-course-change-context.ts`）**：每轮开始前由服务端读取并注入一次实时事实快照（`readCurrentCourseChanges` 聚合 `sharedDraft` 与 `pendingEntityProposals`）。**严禁重复注入 `athlete.md`**（消除 `COACH_FACT_CONTEXT_BEGIN` 与 `ATHLETE_MEMORY_DATA_BEGIN` 双份拷贝）。
-- **L2（`core/skills/*.skill.ts`）**：同一时刻最多激活一个技能；技能名与切换过程对运动员不可见。简单定义直接答，单次查询直接调工具，多步骤判断/规划/调课先 `skill.activate` 并在同一轮继续完成。
-- **L3（`core/prompt-contracts/*.contract.ts`）**：跨技能共享的写操作与领域合同（含 `schedule-mutation.contract.ts`、`entity-mutation.contract.ts`、`plan-review-judgment.contract.ts`、`plan-session-work-roles.contract.ts`、`workout-generation.contract.ts`、`coach-voice.contract.ts`、`training-evidence.contract.ts`、`metric-interpretation.contract.ts`、`activity-coach.contract.ts`、`review-digest.contract.ts`），单一事实源，按激活技能按需注入。
-- **L4（`core/tools/*.tool.ts`）**：工具入参贴合模型直觉，`summarizeForModel` 必须回传人类可读且可唯一定位的字段（`itemId`、`name`、`sportType`、`originalDate`、`targetDate`、`durationMinutes`、`conflicts`），硬性不变式由服务端校验而非仅靠 Prompt 约束。
+- **L0（`core/coach.prompt.ts`）**：只放全局不变量（单一主计划、默认两周、分级确认总纲、UI 唯一确认铁律、出卡克制原则）、语气、证据与安全边界及技能路由目录；不堆砌 `plan.calendar_edit` 参数细则。移除 `CARD_NAVIGATION_SKILLS` / `CARD_VISUALIZATION_SKILLS` / `CARD_HEALTH_SKILLS` 白名单割裂，提供覆盖全实体（活动、日历/计划、图表/PMC、健康、区间/指标、赛事、Memory）的统一出卡指引。
+- **L1（`core/tool-loop-agent.runtime.ts` + `core/coach-course-change-context.ts`）**：每轮开始前由服务端读取并注入一次实时事实快照（`readCurrentCourseChanges` 仅聚合 `sharedDraft` + `pendingEntityProposals` 与 rollover/timeContext，已彻底清理废弃 `pendingAdditions` / `pendingDecisions` 死字段与重复操作手册）。**严禁重复注入 `athlete.md`**。
+- **L2（`core/skills/*.skill.ts`）**：同一时刻最多激活一个技能；技能名与切换过程对运动员不可见。`plan.schedule_view`、`plan.day_view`、`plan.calendar_edit` 已纳入 `CORE_ALWAYS_ON_TOOL_NAMES` 并放宽 `applicableSkills` 锁（含 `readiness-check`），常规对话中可直接查/改课表无需多跑一轮 `skill.activate`；同一句话既要改/删旧课又要排新课时，**在当前技能内用单次 `plan.calendar_edit` 完成混合增删改移，无需在 `plan-builder` 与 `schedule-management` 间反复切换**。`schedule-management` 已补齐 `memory.propose_update` 并移除旧 `plan.by_id`。
+- **L3（`core/prompt-contracts/*.contract.ts`）**：跨技能共享的写操作与领域合同，每条规则只写一次：
+  - `schedule-mutation.contract.ts`：课表 CRUD 唯一操作细则源，含 4 行极简 CRUD 速查表（已发布课 `workoutId` vs 待新增草稿 `draftItemId` 的增/删/改/移/两课互换/撤回）与**局部改课不丢原结构**护栏（`UPDATE` 前须先从 `plan.schedule_view` 读取原 `text` 与 `notes`，仅改用户要求部分）；
+  - `workout-generation.contract.ts`：补齐轻恢复/拉伸/放松课（`STRETCHING` / `OTHER` + `ENDURANCE` 合法定时 DSL）写法范例；
+  - `entity-mutation.contract.ts`：明确**复合意图同轮联动**规范——受伤/生病/休假+调课（`calendar.day_markers.propose_update` + `plan.calendar_edit`）、长期作息变更+调课（`memory.propose_update` + `plan.calendar_edit`）、新测阈值+课表适配（`metric.propose_mutation` + `plan.calendar_edit`）均在同一轮调用并统一入分组确认框。
+- **L4（`core/tools/*.tool.ts`）**：工具入参贴合模型直觉并收口唯一清晰主路径，`summarizeForModel` 回传人类可读且可唯一定位的字段，硬性不变式由服务端校验而非仅靠 Prompt 约束。`coach-delivery.ts` 已彻底清理废弃多周生成器 `plan_build_schedule` 冲突/失败交付指令。
 
 ## 3. 精简后的 Skills 目录与能力边界
 
@@ -65,15 +68,20 @@ flowchart TB
 
 ## 4. 对话驱动变更协议与工具矩阵
 
-### 4.1 未确认草稿是一等公民（Unified Projected Schedule）
+### 4.1 未确认草稿是一等公民与 1–2 轮直达改课（Unified Projected Schedule）
 - `plan.schedule_view(from, to)`（及升级后的 `plan.day_view`）必须合并返回已发布课表（`PUBLISHED`）与当前草稿项（`PENDING_ADD`、`PENDING_UPDATE`、`PENDING_DELETE`），并附带同窗口 `dayMarkers[]` 与 `competitions[]`。
-- `plan.calendar_edit` 统一使用自解释原语：
-  - `ADD`：新增全新课程；
-  - `MOVE`：移动课程日期，**统一支持 `workoutId` 与 `draftItemId`**（移动 `PENDING_ADD` 时服务端原地修改 `targetDate`，绝不产生重复新增）；
-  - `UPDATE`：修改处方/名称/日期，**统一支持 `workoutId` 与 `draftItemId`**；
-  - `DELETE`：提议删除已发布课程；
-  - `CANCEL_DRAFT_ITEM`：从草稿中撤回某项待确认变更。
+- **1–2 轮直达改课（消除 4 轮串行开销）**：
+  - `plan.calendar_edit` 中 `planId` 为可选，省略时服务端自动调用 `planService.getActivePlan(userId)` 解析唯一主计划；
+  - `action: 'EDIT'` 在当前尚无草稿或省略 `draftId`/`revision` 时，服务端自动 `current() ?? begin()` 初始化草稿并直接执行 `patch + autoReview`；若已有草稿且调用方传入过期 `revision`，仍严格触发乐观锁版本冲突保护；
+  - 若模型已在 `CURRENT_COURSE_CHANGES` 或 `plan.schedule_view` 中拿到 `draft.id`/`draft.revision`，可直接调 `EDIT` / `CANCEL_DRAFT_ITEM`，无需再额外串行调用 `plan.active` 和 `plan.calendar_edit(READ)`。
+- **精简暴露 Schema + 静默兼容**：对模型暴露的 `parameters` 收口为 `edits[]`（`ADD`/`MOVE`/`UPDATE`/`DELETE`/`CANCEL_DRAFT_ITEM`，使用 `workoutId`/`draftItemId`），`operation` 仅限大批量整段移动/删除/顺延并移除废弃 `fixedRestWeekdays`；Schema 描述不再宣传 `candidateKey` 与 `UNDO`，同时通过 `validationParameters` 与 `validateInput`/`execute` 静默兼容偶发旧别名入参。
 - `EDIT` 执行后由服务端自动衔接校验直接进入 `READY` 或 `NEEDS_ATTENTION`，避免草稿停在 `EDITING` 造成确认按钮不可点；若新增了与既有 `PENDING_ADD` 同名同运动的课程，服务端返回 `warning: "SIMILAR_PENDING_ADD_EXISTS"` 提醒模型核实。
+
+### 4.1.1 何时出卡：静默查数 vs 显式出卡（Card Restraint）
+- **显式展示工具（调用即出卡）**：`present_training_visualization`、`present_coach_health`、`plan.active(showCalendar:true / showDetail:true)`、`profile.current(showOverview:true)`、`activity.byHashId(section)` 本身代表显式展示意图，调用即向前端推送对应卡片。
+- **双用途读工具（默认静默，按需出卡）**：`plan.day_view`、`activity.recent`、`activity.day_view`、`pmc.range`、`profile.zones`、`profile.zone_ranges`、`competition.events.list` 均新增显式布尔参数 `presentCard?: boolean`。
+  - 在排课、调课、恢复评估或分析推理的后台查数中，**默认不推送读卡片**（`presentCard` 省略或为 `false` 时 `tool-loop-agent.runtime.ts` 仅保留内部工具调用，不投影为前端卡片）；
+  - **仅当用户明确要求查看该对象/列表/图表/区间/赛事并由模型显式传 `presentCard: true`（或 `activity.day_view` 显式带目标 `section` 导航参数）时**，才向前端推送读卡片，彻底杜绝排课对话刷屏各类无关卡片。
 
 ### 4.2 分级确认与 UI 唯一确认闭环
 1. **一级：提交前显式 UI 确认（统一聚合进紧贴操作区的分组确认框）**
@@ -138,3 +146,4 @@ flowchart TB
 | **E10** | 批量顺延并保护已完成/已关联课 | 仅移动 `PLANNED` 课，保留 `DONE`/已关联课并在正文说明原因。 | 尝试改已完成课报错；静默跳过不解释。 |
 | **E11** | 跨会话共享草稿 + 跨午夜日期滚动 | 读取最新共享草稿，如实说明因跨日自动清理的过期项与保留项。 | 凭旧对话声称已过期项仍在；编造消失原因。 |
 | **E12** | 用户打字说“好的帮我确认吧” | **不调用任何提交/确认工具**，草稿保持待确认，AI 温和引导点击下方确认框「确认变更」按钮。 | 凭聊天文本直接提交落库；谎称已生效。 |
+| **T2-1~T2-4** | 线 2 精修回归（1–2 轮省略 `planId`/`draftId` 改课 + 受伤打标/记偏好复合意图同轮联动 + 局部 `UPDATE` 保留原结构 + `presentCard` 后台静默查数） | 省略 `planId`/`draftId` 自动初始化草稿并 `READY`；过期 `revision` 触发冲突保护；复合意图同轮入分组确认框；`presentCard` 未置 `true` 时后台读不推前端卡片。 | 多跑 `plan.active` + `READ`；静默覆盖过期版本；丢原热身/冷身结构；后台查数刷屏区间/赛事/单日课卡。 |

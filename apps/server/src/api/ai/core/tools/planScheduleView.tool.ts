@@ -7,7 +7,6 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
-import { PLAN_REVIEW_SKILLS } from '../tool-skill-scopes';
 import {
   loadProjectedSchedule,
   summarizeProjectedWorkoutForModel,
@@ -55,10 +54,6 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
     cost: 'low',
     searchHint:
       'plan schedule range view workouts pending draft day markers competitions planning window',
-    applicableSkills: [
-      ...PLAN_REVIEW_SKILLS,
-      'plan-builder',
-    ],
     isEnabled: async (ctx) => hasSignedInUser(ctx),
     maxResultChars: 18_000,
     parameters: {

@@ -68,6 +68,7 @@ import {
 import { CoachSeedAutoStarter } from "./coach-seed-auto-starter";
 import { CoachThread } from "./coach-thread";
 import { CoachConversationWorkspace } from "./coach-conversation-workspace";
+import { CoachConversationVariantContext } from "./coach-preview-panel";
 import { readAiOperationFromSse } from "./coach-operation-event";
 import {
   readStoredSessionIntent,
@@ -694,41 +695,43 @@ export function CoachRuntimeProvider({
       chat={runtime}
       onStopError={(error) => toast.error(error.message)}
     >
-      <CoachCourseDetailProvider
-        mode={variant}
-        onAskCoach={(text) => {
-          void runtime.sendMessage({ text });
-        }}
-      >
-        <CoachCourseReviewContext.Provider
-          value={{ reanalyze: reanalyzeCourseDecision }}
+      <CoachConversationVariantContext.Provider value={variant}>
+        <CoachCourseDetailProvider
+          mode={variant}
+          onAskCoach={(text) => {
+            void runtime.sendMessage({ text });
+          }}
         >
-          <CoachRuntimeEntryStarter
-            entry={entry}
-            chat={runtime}
-            ready={Boolean(session?.user?.id)}
-          />
-          {enableUrlSeed ? (
-            <CoachSeedAutoStarter
-              sessionId={sid}
-              intentOverrideRef={intentOverrideRef}
-              branchContextRef={branchContextRef}
+          <CoachCourseReviewContext.Provider
+            value={{ reanalyze: reanalyzeCourseDecision }}
+          >
+            <CoachRuntimeEntryStarter
+              entry={entry}
+              chat={runtime}
+              ready={Boolean(session?.user?.id)}
             />
-          ) : null}
-          {threadContainer === undefined ? (
-            variant === "page" ? (
-              <CoachConversationWorkspace sid={sid}>
-                {thread}
-              </CoachConversationWorkspace>
-            ) : (
-              thread
-            )
-          ) : threadContainer ? (
-            createPortal(thread, threadContainer)
-          ) : null}
-          {children}
-        </CoachCourseReviewContext.Provider>
-      </CoachCourseDetailProvider>
+            {enableUrlSeed ? (
+              <CoachSeedAutoStarter
+                sessionId={sid}
+                intentOverrideRef={intentOverrideRef}
+                branchContextRef={branchContextRef}
+              />
+            ) : null}
+            {threadContainer === undefined ? (
+              variant === "page" ? (
+                <CoachConversationWorkspace sid={sid}>
+                  {thread}
+                </CoachConversationWorkspace>
+              ) : (
+                thread
+              )
+            ) : threadContainer ? (
+              createPortal(thread, threadContainer)
+            ) : null}
+            {children}
+          </CoachCourseReviewContext.Provider>
+        </CoachCourseDetailProvider>
+      </CoachConversationVariantContext.Provider>
     </CoachChatProvider>
   );
 }

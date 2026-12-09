@@ -27,7 +27,7 @@ export function CoachPublishedCalendarCard({
   expired = false,
 }: {
   calendar: CoachPlanCalendar;
-  onOpen: () => void;
+  onOpen: (date?: string) => void;
   expired?: boolean;
 }) {
   const t = useTranslations();
@@ -96,7 +96,7 @@ export function CoachPublishedCalendarCard({
       <CoachCalendarWorkingDraftCard
         planId={calendar.planId}
         title={calendar.title}
-        onOpen={onOpen}
+        onOpen={() => onOpen(calendar.initialDate)}
       />
     );
   return (
@@ -113,7 +113,7 @@ export function CoachPublishedCalendarCard({
         }
         icon={CalendarDays}
         actionLabel={t("AiCoachPage.workspace.viewCalendar")}
-        onOpen={onOpen}
+        onOpen={() => onOpen(calendar.initialDate)}
         disabled={expired}
       >
         <ol className="grid grid-cols-7 gap-1 @min-[35rem]:gap-2">

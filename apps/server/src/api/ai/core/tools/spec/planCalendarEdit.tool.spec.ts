@@ -293,4 +293,115 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
       }),
     ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
+
+  it('auto-resolves active planId and initializes draft on EDIT when planId/draftId/revision are omitted', async () => {
+    const { ctx, drafts } = setup();
+    drafts.current.mockResolvedValue(null);
+    drafts.begin.mockResolvedValue({
+      ...ready,
+      id: 'new-draft',
+      revision: 1,
+      stage: 'EDITING',
+      edits: [],
+    });
+    drafts.patch.mockResolvedValue({
+      ...ready,
+      id: 'new-draft',
+      revision: 2,
+      stage: 'EDITING',
+    });
+    drafts.review.mockResolvedValue({
+      ...ready,
+      id: 'new-draft',
+      revision: 3,
+      stage: 'READY',
+    });
+
+    const result = await planCalendarEditTool.execute(ctx, {
+      action: 'EDIT',
+      edits: [
+        {
+          kind: 'MOVE',
+          workoutId: 'course',
+          expectedRevision: 1,
+          targetDate: '2026-12-12',
+        },
+      ],
+    });
+
+    expect(drafts.begin).toHaveBeenCalledWith('athlete', 'plan');
+    expect(drafts.patch).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'new-draft',
+      1,
+      expect.any(Array),
+    );
+    expect(drafts.review).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'new-draft',
+      2,
+      undefined,
+    );
+    expect(result.stage).toBe('READY');
+  });
+
+  it('preserves strict optimistic revision conflict protection when caller supplies a stale revision', async () => {
+    const { ctx, drafts } = setup();
+    drafts.current.mockResolvedValue({ ...ready, id: 'draft', revision: 5 });
+    drafts.patch.mockRejectedValue(new Error('DRAFT_REVISION_CONFLICT'));
+
+    await expect(
+      planCalendarEditTool.execute(ctx, {
+        action: 'EDIT',
+        revision: 3,
+        edits: [
+          {
+            kind: 'MOVE',
+            workoutId: 'course',
+            expectedRevision: 1,
+            targetDate: '2026-12-12',
+          },
+        ],
+      }),
+    ).rejects.toThrow('DRAFT_REVISION_CONFLICT');
+    expect(drafts.patch).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'draft',
+      3,
+      expect.any(Array),
+    );
+  });
+
+  it('exposes a minimal model schema without UNDO, candidateKey, or fixedRestWeekdays while silently accepting legacy aliases', async () => {
+    const { validateAiToolInput } = await import('../../tool.types');
+    const props = planCalendarEditTool.parameters.properties as Record<string, any>;
+    expect(planCalendarEditTool.parameters.required).toEqual(['action']);
+    expect(props.action.enum).not.toContain('UNDO');
+    expect(props.operation.properties).not.toHaveProperty('fixedRestWeekdays');
+    expect(props.edits.items.properties).not.toHaveProperty('candidateKey');
+
+    const { ctx } = setup();
+    // Silent compatibility for legacy UNDO & candidateKey aliases
+    expect(
+      await validateAiToolInput(planCalendarEditTool, ctx, {
+        action: 'UNDO',
+        workoutId: 'course',
+      }),
+    ).toMatchObject({ ok: true });
+    expect(
+      await validateAiToolInput(planCalendarEditTool, ctx, {
+        action: 'EDIT',
+        edits: [
+          {
+            kind: 'MOVE',
+            candidateKey: 'a84c14f5-1098-49bf-afeb-15db12c175b3',
+            targetDate: '2026-12-12',
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+  });
 });

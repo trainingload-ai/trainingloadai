@@ -371,6 +371,11 @@ export type AiToolDef<Input extends object = object, Output = unknown> = {
    */
   parameters: JsonSchemaObject;
   /**
+   * Optional superset JSON Schema used for input validation when silently
+   * accepting deprecated aliases that are intentionally hidden from `parameters`.
+   */
+  validationParameters?: JsonSchemaObject;
+  /**
    * 成本等级：用于后续做权限/预算控制（例如高成本工具限制调用频率）
    */
   cost: 'low' | 'medium' | 'high';
@@ -549,7 +554,9 @@ export async function validateAiToolInput<Input extends object>(
   ctx: AiToolContext,
   input: Input,
 ): Promise<AiToolValidationResult> {
-  const parsed = toolSchemaValidator(tool.parameters)(input);
+  const parsed = toolSchemaValidator(
+    tool.validationParameters ?? tool.parameters,
+  )(input);
   if (parsed.success === false)
     return {
       ok: false,

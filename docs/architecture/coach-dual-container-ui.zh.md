@@ -9,8 +9,10 @@
 | **核心定位** | **伴随式工作副驾驶**：挂载在所有业务页右侧，核心价值是**让用户边看着当前业务界面边做调整**；对计划/日历进行常规调课、移动、增删或单日微调时，与日历界面实时联动、即时高亮反馈。 | **沉浸式教练工作台**：独立全页对话体验，适用于长上下文深度复盘、多图表/多活动对照分析及复杂多周专项规划；支持从侧栏一键放大（`/ai-coach?sid=...`）无缝延续同一会话。 |
 | **容器尺寸** | 窄容器：默认宽度 `420px`（允许拖拽 `320px～680px`），高度占满视口。 | 宽容器：左侧对话流 + 右侧按需展开的可拖拽多标签详情面板（`CoachConversationLayout` + `CoachPreviewPanel`）。 |
 | **状态共享** | 与 `/ai-coach` 共用 `CoachRuntimeProvider`、同一 `sid`、同一份服务端共享待确认队列与 React Query 缓存。 | 同左。 |
-| **点击确认框内日历/课表变更行** | **直接跳转 / 定位到页面日历**：已在 `/calendar` 则原地平滑滚动并脉冲高亮目标日期与课次（移动端收起侧栏以便查看日历）；不在 `/calendar` 则路由跳转 `/calendar` 并通过 `coachWorkspaceBridge` 自动定位高亮。 | **弹出日历同款课程审查卡片**：在当前页弹出 `<Dialog>`，渲染 `<CalendarWorkoutPreviewDetails>` / `<CalendarWorkoutInspector>`，审查完整步骤、负荷预估与前后差异，不打断对话流。 |
-| **点击非日历变更行或非日历卡片** | **直接路由跳转到对应业务页面**（桌面端保持侧栏打开以便对照讨论，移动端按需收起）。 | **在对话流侧面打开详情面板/抽屉**（`CoachPreviewPanel` 多标签抽屉，关闭后焦点自动回归触发控件）。 |
+| **点击确认框内日历/课表变更行或 `PlanDayViewCard`** | **直接跳转 / 定位到页面日历**：`PlanDayViewCard` 复用 `CoachCourseChangeTarget`，已在 `/calendar` 则原地平滑滚动并脉冲高亮目标日期与课次（不再原地弹 `<Dialog>`；移动端自动收起侧栏）；不在 `/calendar` 则跳转 `/calendar?date=YYYY-MM-DD` 并通过 `coachWorkspaceBridge` 自动定位高亮。 | **弹出日历同款课程审查卡片**：在当前页弹出 `<Dialog>`，渲染 `<CalendarWorkoutPreviewDetails>` / `<CalendarWorkoutInspector>`，审查完整步骤、负荷预估与前后差异，不打断对话流。 |
+| **点击 `CoachPublishedCalendarCard` / 课表预览卡** | 携带目标日期（`calendar.initialDate` 或 `date`）先写 `coachWorkspaceBridge.setFocusDate(date)`：已在 `/calendar` 原地滚动高亮，不在 `/calendar` 则跳转 `/calendar?date=YYYY-MM-DD`（窄屏自动收起侧栏）。 | 在右侧 `CoachPreviewPanel` 打开可编辑日历标签页。 |
+| **点击非日历变更行或非日历卡片** | **直接路由跳转到对应业务页面**（桌面端保持侧栏打开以便对照讨论；**窄屏/移动端 `desktop === false` 跳转后自动 `panel.setOpen(false)` 收起侧栏**，避免遮挡目标页）。 | **在对话流侧面打开详情面板/抽屉**（`CoachPreviewPanel` 多标签抽屉，关闭后焦点自动回归触发控件）。 |
+| **读卡片栅格列数** | **`variant="embedded"` 强制保持 `grid-cols-1` 单列**（即使侧栏拖拽拉宽至 `460px～680px`，也不触发 `@[460px]:grid-cols-2` 挤爆窄卡片）。 | 宽页下允许 `@[460px]:grid-cols-2` 双列展示。 |
 
 ## 2. 紧贴操作区的统一分组确认框规范
 
@@ -66,7 +68,7 @@
 
 | 卡片 / 变更类别 | 相关组件 | 侧栏（Side Panel）点击行为（页面跳转） | `/ai-coach` 点击行为（侧面详情抽屉） |
 | --- | --- | --- | --- |
-| **活动详情卡 / 活动删除行** | `ActivitySummaryCard`、`ActivityRecentCard`、`ActivityDayViewCard`、`CoachDetailLink(activity_detail)`、`ActivityDeleteProposalDrawer` | 跳转 `/activities/${encodeURIComponent(view.hashId)}`（非 `overview` 时保留 `?section=...`；不得读取不存在的 `activityId` 兜底回 `/`）。 | `CoachPreviewPanel` 打开 `CoachActivityPreview` 或 `ActivityDeleteProposalDrawer` 标签页。 |
+| **活动详情卡 / 活动删除行** | `ActivitySummaryCard`、`ActivityRecentCard`、`ActivityDayViewCard`、`CoachDetailLink(activity_detail)`、`ActivityDeleteProposalDrawer` | 跳转 `/activities/${encodeURIComponent(view.hashId)}`（非 `overview` 时保留 `?section=...`；`/activities/[activityId]` 已通过 `resolveActivityDetailSectionParam` 消费 `?section=` 自动切至 `timeline` / `lap` (`laps`) / `heartrate` / `power` / `pace` / `runningDynamics` / `bestIntervals` / `overview` 标签页）。 | `CoachPreviewPanel` 打开 `CoachActivityPreview` 或 `ActivityDeleteProposalDrawer` 标签页。 |
 | **训练分析与图表卡** | `TrainingVisualizationCard`、`TrainingExplorationCard`、`PmcRangeCard` | 跳转对应分析页（PMC → `/metrics/pmc`，配速 → `/metrics/pace`，功率 → `/metrics/power`，心率 → `/metrics/hr`，综合 → `/analysis`）。 | `CoachPreviewPanel` 打开 `CoachChartPreview` / `LocalPreview` 大图面板。 |
 | **健康数据卡** | `CoachHealthCard` | 跳转 `/health` 或 `/health?date=YYYY-MM-DD`。 | `CoachPreviewPanel` 打开健康趋势与基线对比抽屉。 |
 | **体能区间与核心指标** | `ProfileZonesCard`、`ProfileZoneRangesCard`、`FitnessAssessmentCard`、`FitnessMetricProposalDrawer`（确认框「体能指标」行） | 跳转 `/dashboard/fitness-metric`。 | `CoachPreviewPanel` 打开 `FitnessMetricProposalDrawer` / 区间预览抽屉。 |
@@ -74,7 +76,9 @@
 | **赛事列表与变更** | `CompetitionEventsCard`、`CompetitionProposalDrawer`（确认框「赛事」行） | 跳转 `/competitions`。 | `CoachPreviewPanel` 打开 `CompetitionProposalDrawer` 赛事详情抽屉。 |
 | **Athlete Memory** | `AthleteMemoryProposalDrawer`（确认框「Memory」行，位于 `CoachPendingProposalItems.tsx`） | 跳转 `/account/athlete-memory`。 | `CoachPreviewPanel` 打开 `AthleteMemoryProposalDrawer` 展示 `athlete.md` Diff 预览。 |
 | **二级轻量回执卡** | `MutationAppliedCard`（体重 / 备注 / RPE / 异步 Memory 沉淀） | 展示已应用摘要 + 一键撤销；实体链接跳转对应页。 | 展示已应用摘要 + 一键撤销；点击详情在右侧打开对应实体抽屉。 |
-| **仪表盘与主计划概览** | `CoachDetailLink(athlete_overview)` / `CoachDetailLink(plan_detail)` | `athlete_overview` 跳 `/dashboard`；`plan_detail` 跳 `/plan`；日历课表跳 `/calendar`。 | `CoachPreviewPanel` 打开 `AthleteOverview` 或 `MobilePlanDetailSheet` 标签页。 |
+| **仪表盘与主计划概览** | `CoachDetailLink(athlete_overview)` / `CoachDetailLink(plan_detail)` | `athlete_overview` 跳 `/dashboard`；`plan_detail`（含无预览上下文降级 `href`）统一跳 `/plan`（彻底清理旧 `/plans/${planId}`）；日历课表跳 `/calendar?date=...`。 | `CoachPreviewPanel` 打开 `AthleteOverview` 或 `MobilePlanDetailSheet` 标签页。 |
+
+> **出卡克制契约（Card Restraint）**：双用途读工具（`plan.day_view`、`activity.recent`、`activity.day_view`、`pmc.range`、`profile.zones`、`profile.zone_ranges`、`competition.events.list`）后台查数时默认静默不推卡片；仅当用户明确要求查看并由模型显式传入 `presentCard: true`（或 `activity.day_view` 显式指定 `section`）时才渲染前端读卡片，彻底避免排课/调课过程中刷屏。
 
 ## 4. 前置表单退场与官方模板纯轻量导入边界
 

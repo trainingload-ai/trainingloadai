@@ -240,13 +240,14 @@ describe('real AI SDK delivery loop', () => {
     const first = model.doStreamCalls[0].prompt.find(({ role }) => role === 'system')?.content;
     expect(first).toContain('Current pending changes');
     expect(first).toContain('"edits":[]');
-    expect(first).toContain('"pendingAdditions":[]');
-    expect(first).toContain('"pendingDecisions":[]');
+    expect(first).toContain('"pendingEntityProposals":[]');
+    expect(first).not.toContain('pendingAdditions');
+    expect(first).not.toContain('pendingDecisions');
     retained = false;
     for await (const _event of streamCoachAnswer({ ctx: context, tools: [], messages })) { /* Another conversation sees current state. */ }
     expect(list).not.toHaveBeenCalled();
     const second = model.doStreamCalls[1].prompt.find(({ role }) => role === 'system')?.content;
-    expect(second).toContain('"pendingAdditions":[]');
+    expect(second).toContain('"pendingEntityProposals":[]');
     expect(second).not.toContain('Easy mobility 15 minutes');
   });
 
@@ -1122,8 +1123,8 @@ describe('real AI SDK delivery loop', () => {
     expect(JSON.stringify(events)).not.toContain('PRIVATE_');
     expect(JSON.stringify(events)).toContain('PLAN_QUALITY_INVALID');
   });
-  it('does not deduplicate equal read results from different calls in the real loop', async () => {
-    setupModel('text', 2, 'activity_recent');
+  it('does not deduplicate equal read results from different calls in the real loop when presentCard is true', async () => {
+    setupModel('text', 2, 'activity_recent', undefined, undefined, { presentCard: true });
     const execute = jest.fn<AiToolDef['execute']>(async () => ({
       kind: 'activity_recent',
       items: [],
@@ -1132,7 +1133,16 @@ describe('real AI SDK delivery loop', () => {
     for await (const event of streamCoachAnswer({
       ctx: ctx(),
       tools: [
-        { ...tool(execute), name: 'activity.recent', isConcurrencySafe: true },
+        {
+          ...tool(execute),
+          name: 'activity.recent',
+          isConcurrencySafe: true,
+          parameters: {
+            type: 'object',
+            additionalProperties: false,
+            properties: { presentCard: { type: 'boolean' } },
+          },
+        },
       ],
       messages: [{ role: 'user', content: '查询两段时间的活动' }],
     })) {

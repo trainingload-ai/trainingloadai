@@ -740,8 +740,11 @@ export function CoachDecisionDraftCard({
   const latestBlocked =
     latestVersion &&
     calendarAdjustmentRecoveryKeys(latestVersion)?.length === 0;
+  const openScheduleDate =
+    proposal?.rows.find((row) => row.changeKind === "CHANGED")?.scheduledDate ??
+    proposal?.range?.from;
   const openSchedule = schedulePreview
-    ? () => schedulePreview.open(result.decisionId)
+    ? () => schedulePreview.open(result.decisionId, openScheduleDate)
     : undefined;
   if (historical && !inlinePreview) {
     const proposalVersion = historicalVersion?.presentation ?? proposal;

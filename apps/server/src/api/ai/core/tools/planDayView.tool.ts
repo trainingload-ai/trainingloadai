@@ -6,7 +6,6 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { getPlanAnchorDayIndex } from './plan-snapshot.shared';
-import { PLAN_REVIEW_SKILLS } from '../tool-skill-scopes';
 import type { CalendarDateContext } from '@shared/plan-calendar-draft';
 import {
   loadProjectedSchedule,
@@ -19,6 +18,8 @@ type Input = {
   date?: string;
   /** 可选：指定计划 id；缺省则使用当前 ACTIVE 计划 */
   planId?: string;
+  /** Set true only when explicitly displaying a day-view card to the athlete. */
+  presentCard?: boolean;
 };
 
 export type PlanDayViewToolOutput = {
@@ -57,7 +58,6 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
     cost: 'low',
     searchHint:
       'plan day tomorrow schedule workouts calendar single day active plan pending draft',
-    applicableSkills: [...PLAN_REVIEW_SKILLS, 'plan-builder'],
     isEnabled: async (ctx) => hasSignedInUser(ctx),
     maxResultChars: 14_000,
     parameters: {
@@ -73,6 +73,11 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
           type: 'string',
           description:
             'Optional specific plan id. Omit to use the latest ACTIVE plan.',
+        },
+        presentCard: {
+          type: 'boolean',
+          description:
+            'Set true ONLY when the athlete explicitly asks to view that day’s workout card. Omit or set false for silent background lookups.',
         },
       },
     },

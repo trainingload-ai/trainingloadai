@@ -47,61 +47,79 @@ export type CalendarToolCourseEdit =
       workoutId?: string;
     };
 
+const calendarCourseEditItemProperties = {
+  kind: {
+    type: 'string',
+    enum: ['ADD', 'MOVE', 'UPDATE', 'DELETE', 'CANCEL_DRAFT_ITEM'],
+  },
+  draftItemId: {
+    type: 'string',
+    minLength: 1,
+    description:
+      'ID of a PENDING_ADD draft item (from plan.schedule_view / plan.day_view / plan.calendar_edit). Use with MOVE, UPDATE, or CANCEL_DRAFT_ITEM to modify or withdraw it in place.',
+  },
+  workoutId: {
+    type: 'string',
+    minLength: 1,
+    description:
+      'ID of a published workout (from plan.schedule_view / plan.day_view). Use with MOVE, UPDATE, DELETE, or CANCEL_DRAFT_ITEM.',
+  },
+  expectedRevision: { type: 'integer', minimum: 0 },
+  targetDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+  workout: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['sportType', 'definition'],
+    properties: {
+      sportType: { type: 'string', enum: [...PLAN_SPORT_TYPES] },
+      sportDefinitionCode: { type: 'string' },
+      name: { type: 'string', maxLength: 160 },
+      notes: { type: 'string', maxLength: 2000 },
+      definition: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['kind', 'version', 'source', 'text'],
+        properties: {
+          kind: { type: 'string', enum: ['ENDURANCE', 'STRENGTH'] },
+          version: { type: 'integer', enum: [1] },
+          source: { type: 'string', enum: ['TEXT'] },
+          text: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 6000,
+            description: WORKOUT_DSL_CONTRACT_LINES.join('\n').replace(
+              /`structureKind`/g,
+              '`definition.kind`',
+            ),
+          },
+        },
+      },
+    },
+  },
+};
+
 export const calendarCourseEditsSchema = {
   type: 'array',
   minItems: 1,
   maxItems: 200,
   description:
-    'Add, move, update, delete courses, or cancel pending draft items in the current plan. Use ADD for new courses, MOVE (with workoutId or draftItemId + targetDate) to reschedule a published course OR move a PENDING_ADD in place without creating duplicates, UPDATE (with workoutId or draftItemId) to modify prescription/name/date in place, DELETE for published courses, or CANCEL_DRAFT_ITEM to withdraw a single pending draft item.',
+    'Primary path for adding, moving, updating, deleting courses, or cancelling pending draft items in the current plan. Use workoutId for published courses and draftItemId for pending ADD items. MOVE/UPDATE on a draftItemId updates it in place without duplicates.',
   items: {
     type: 'object',
     additionalProperties: false,
     required: ['kind'],
+    properties: calendarCourseEditItemProperties,
+  },
+};
+
+/** Validation-only superset silently accepting legacy candidateKey alias. */
+export const calendarCourseEditsValidationSchema = {
+  ...calendarCourseEditsSchema,
+  items: {
+    ...calendarCourseEditsSchema.items,
     properties: {
-      kind: {
-        type: 'string',
-        enum: ['ADD', 'MOVE', 'UPDATE', 'DELETE', 'CANCEL_DRAFT_ITEM'],
-      },
-      candidateKey: { type: 'string', format: 'uuid' },
-      draftItemId: {
-        type: 'string',
-        minLength: 1,
-        description:
-          'ID of a PENDING_ADD draft item (from plan.schedule_view / plan.day_view / plan.calendar_edit). Use with MOVE, UPDATE, or CANCEL_DRAFT_ITEM to modify or cancel it in place.',
-      },
-      workoutId: { type: 'string', minLength: 1 },
-      expectedRevision: { type: 'integer', minimum: 0 },
-      targetDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-      workout: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['sportType', 'definition'],
-        properties: {
-          sportType: { type: 'string', enum: [...PLAN_SPORT_TYPES] },
-          sportDefinitionCode: { type: 'string' },
-          name: { type: 'string', maxLength: 160 },
-          notes: { type: 'string', maxLength: 2000 },
-          definition: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['kind', 'version', 'source', 'text'],
-            properties: {
-              kind: { type: 'string', enum: ['ENDURANCE', 'STRENGTH'] },
-              version: { type: 'integer', enum: [1] },
-              source: { type: 'string', enum: ['TEXT'] },
-              text: {
-                type: 'string',
-                minLength: 1,
-                maxLength: 6000,
-                description: WORKOUT_DSL_CONTRACT_LINES.join('\n').replace(
-                  /`structureKind`/g,
-                  '`definition.kind`',
-                ),
-              },
-            },
-          },
-        },
-      },
+      ...calendarCourseEditItemProperties,
+      candidateKey: { type: 'string', minLength: 1 },
     },
   },
 };

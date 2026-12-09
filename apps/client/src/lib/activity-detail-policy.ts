@@ -15,6 +15,32 @@ export type ActivityDetailTabId =
 
 export type ActivityDetailSection = ActivityDetailTabId | "map";
 
+const ACTIVITY_SECTION_PARAM_MAP: Record<string, ActivityDetailSection> = {
+  overview: "overview",
+  timeline: "timeline",
+  lap: "lap",
+  laps: "lap",
+  heartrate: "heartrate",
+  heart_rate: "heartrate",
+  hr: "heartrate",
+  power: "power",
+  pace: "pace",
+  runningdynamics: "runningDynamics",
+  running_dynamics: "runningDynamics",
+  bestintervals: "bestIntervals",
+  best_intervals: "bestIntervals",
+  map: "map",
+};
+
+export function resolveActivityDetailSectionParam(
+  raw: string | null | undefined,
+): ActivityDetailSection | null {
+  if (typeof raw !== "string") return null;
+  const key = raw.trim().toLowerCase();
+  if (!key) return null;
+  return ACTIVITY_SECTION_PARAM_MAP[key] ?? null;
+}
+
 type ActivityDetailPolicy = {
   group: ActivityDetailSportGroup;
   canEditSportType: boolean;

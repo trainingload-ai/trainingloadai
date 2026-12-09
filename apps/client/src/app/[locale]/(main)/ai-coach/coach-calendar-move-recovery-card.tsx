@@ -159,7 +159,12 @@ export function CoachCalendarMoveRecoveryCard({
   };
 
   if (adjustment && (adjustment.isVersioned || ["STALE", "EXPIRED", "INVALIDATED"].includes(adjustment.state))) {
-    const openSchedule = schedule?.openAdjustment ? () => schedule.openAdjustment?.(adjustment.id) : undefined;
+    const adjustmentFocusDate =
+      adjustment.presentation.rows.find((row) => row.changeKind === "CHANGED")
+        ?.scheduledDate ?? adjustment.presentation.range?.from;
+    const openSchedule = schedule?.openAdjustment
+      ? () => schedule.openAdjustment?.(adjustment.id, adjustmentFocusDate)
+      : undefined;
     if (calendarAdjustmentRecoveryKeys(adjustment)?.length === 0)
       return <CalendarAdjustmentUnavailableNotice adjustment={adjustment} onViewSchedule={openSchedule} />;
     return (
@@ -234,7 +239,7 @@ export function CoachCalendarMoveRecoveryCard({
             proposal={current.presentation}
             initialMove={current.impact}
             onOpenPreview={!applied && !discarded && schedule?.openAdjustment
-              ? () => schedule.openAdjustment?.(current.previewId)
+              ? () => schedule.openAdjustment?.(current.previewId, current.impact?.to)
               : undefined}
           />
           {previewError && !applied && !discarded ? (

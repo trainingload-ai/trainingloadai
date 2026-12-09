@@ -31,10 +31,12 @@ import { cn } from "@/lib/utils";
 import type { CoachCalendarArtifact } from "./coach-calendar-artifact";
 import styles from "./coach-preview-panel.module.css";
 
+export const CoachConversationVariantContext = createContext<"page" | "embedded">("page");
+
 export const CoachSchedulePreviewContext = createContext<{
-  openAdjustment?: (id: string) => void;
-  openPublishedCalendar?: (id: string) => void;
-  open: (decisionId: string) => void;
+  openAdjustment?: (id: string, date?: string) => void;
+  openPublishedCalendar?: (id: string, date?: string) => void;
+  open: (decisionId: string, date?: string) => void;
   cancelledDecisionId: string | null;
   initialMove: PlanCalendarMoveImpact | undefined;
   confirmInPreview?: boolean;

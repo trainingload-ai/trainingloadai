@@ -1,12 +1,24 @@
 import { useContext } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import messages from "../../../../../packages/messages/client-core/zh.json";
 import {
   CoachActivityPreviewContext,
   CoachChartPreviewContext,
+  CoachConversationVariantContext,
   CoachLocalPreviewContext,
+  CoachPlanGenerationPreviewContext,
+  CoachSchedulePreviewContext,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import {
+  CoachAssistantReadToolCards,
+  CoachReadToolCard,
+  CoachVolatileReadToolCards,
+} from "@/app/[locale]/(main)/ai-coach/coach-read-tool-cards";
+import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
+import { CoachCourseDetailProvider } from "./CoachCourseChangeTarget";
 import CoachSidePanelRuntime, {
   resolveSidePanelChartHref,
   resolveSidePanelEntityHref,
@@ -15,12 +27,70 @@ import CoachSidePanelRuntime, {
 import { coachWorkspaceBridge } from "./coach-workspace-bridge";
 
 const routerPush = vi.hoisted(() => vi.fn());
+const setPanelOpen = vi.hoisted(() => vi.fn());
+const mockPcViewport = vi.hoisted(() => ({ value: true as boolean | undefined }));
 
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: routerPush }),
+  usePathname: () => "/dashboard",
+  Link: ({ href, children, onClick, ...rest }: any) => (
+    <a
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+      }}
+      {...rest}
+    >
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@/hooks/use-mobile", () => ({
+  usePcViewport: () => mockPcViewport.value,
+}));
+vi.mock("./CoachPanelProvider", () => ({
+  useCoachPanel: () => ({
+    open: true,
+    visible: true,
+    setOpen: setPanelOpen,
+  }),
+}));
+vi.mock("@/components/workout/WorkoutRenderer", () => ({
+  WorkoutRenderer: () => <div data-testid="workout-renderer" />,
+}));
+vi.mock("@/api/usePlans", () => ({
+  usePlanDetail: () => ({ data: undefined }),
 }));
 vi.mock("@/api/ai-coach", () => ({
   fetchCoachSessionMessages: vi.fn().mockResolvedValue([]),
+  fetchPendingCourseChanges: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("@/api/plans", () => ({
+  getActivePlan: vi.fn().mockResolvedValue({ plan: { id: "plan-1" } }),
+  getPlanWorkoutDetail: vi.fn().mockResolvedValue({
+    id: "w-1",
+    name: "Threshold Run",
+    sportType: "RUN",
+    scheduledDate: "2026-12-10",
+  }),
+  fetchIndependentWorkoutDraft: vi.fn(),
+}));
+vi.mock("@/app/[locale]/(main)/calendar/components/use-calendar-working-draft", () => ({
+  calendarWorkingDraftQueryOptions: () => ({
+    queryKey: ["calendar-working-draft", "plan-1"],
+    queryFn: async () => null,
+  }),
+}));
+vi.mock("@/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector", () => ({
+  CalendarWorkoutInspector: ({ workout }: { workout: { name?: string } }) => (
+    <div data-testid="calendar-workout-inspector">{workout.name}</div>
+  ),
+}));
+vi.mock("@/app/[locale]/(main)/calendar/components/CalendarWorkoutPreviewDetails", () => ({
+  CalendarWorkoutPreviewDetails: ({ workout }: { workout: { name?: string } }) => (
+    <div data-testid="calendar-workout-preview">{workout.name}</div>
+  ),
 }));
 vi.mock("@/app/[locale]/(main)/ai-coach/coach-rows-to-ui-messages", () => ({
   coachRowsToUiMessages: () => [],
@@ -30,6 +100,8 @@ vi.mock("@/app/[locale]/(main)/ai-coach/coach-runtime-provider", () => ({
     const openActivity = useContext(CoachActivityPreviewContext);
     const openChart = useContext(CoachChartPreviewContext);
     const openLocal = useContext(CoachLocalPreviewContext);
+    const schedule = useContext(CoachSchedulePreviewContext);
+    const openPlan = useContext(CoachPlanGenerationPreviewContext);
     return (
       <div>
         <button
@@ -114,6 +186,23 @@ vi.mock("@/app/[locale]/(main)/ai-coach/coach-runtime-provider", () => ({
         >
           Open day markers
         </button>
+        <button
+          type="button"
+          onClick={() =>
+            schedule?.openPublishedCalendar?.("pub-1", "2026-12-15")
+          }
+        >
+          Open published calendar
+        </button>
+        <button
+          type="button"
+          onClick={() => schedule?.openAdjustment?.("adj-1", "2026-12-16")}
+        >
+          Open adjustment
+        </button>
+        <button type="button" onClick={() => openPlan?.("run-1")}>
+          Open plan page
+        </button>
       </div>
     );
   },
@@ -122,7 +211,9 @@ vi.mock("@/app/[locale]/(main)/ai-coach/coach-runtime-provider", () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mockPcViewport.value = true;
   coachWorkspaceBridge.setFocusDate(null);
+  window.history.pushState({}, "", "/");
 });
 
 describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
@@ -179,7 +270,7 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     expect(
       resolveSidePanelLocalHref({ kind: "day_markers", date: "2026-12-11" }),
     ).toEqual({
-      href: "/calendar",
+      href: "/calendar?date=2026-12-11",
       focusDate: "2026-12-11",
     });
   });
@@ -220,6 +311,210 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Open day markers" }));
     expect(coachWorkspaceBridge.getState().focusDate).toBe("2026-12-12");
-    expect(routerPush).toHaveBeenCalledWith("/calendar");
+    expect(routerPush).toHaveBeenCalledWith("/calendar?date=2026-12-12");
+    expect(setPanelOpen).not.toHaveBeenCalled();
+  });
+
+  it("preserves target focusDate on published calendar & adjustment clicks and scrolls in place when already on /calendar", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <CoachSidePanelRuntime sid="sid-cal" onPersistSid={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Open published calendar" }),
+    );
+    expect(coachWorkspaceBridge.getState().focusDate).toBe("2026-12-15");
+    expect(routerPush).toHaveBeenCalledWith("/calendar?date=2026-12-15");
+
+    routerPush.mockClear();
+    window.history.pushState({}, "", "/zh/calendar");
+    fireEvent.click(screen.getByRole("button", { name: "Open adjustment" }));
+    expect(coachWorkspaceBridge.getState().focusDate).toBe("2026-12-16");
+    expect(routerPush).not.toHaveBeenCalled();
+  });
+
+  it("auto-closes the side panel on narrow/mobile viewports when navigating from any card", async () => {
+    mockPcViewport.value = false;
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <CoachSidePanelRuntime sid="sid-narrow" onPersistSid={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Open activity timeline" }),
+    );
+    expect(setPanelOpen).toHaveBeenCalledWith(false);
+    expect(routerPush).toHaveBeenCalledWith(
+      "/activities/act-hash-456?section=timeline",
+    );
+
+    setPanelOpen.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Open health chart" }));
+    expect(setPanelOpen).toHaveBeenCalledWith(false);
+
+    setPanelOpen.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Open competitions" }));
+    expect(setPanelOpen).toHaveBeenCalledWith(false);
+
+    setPanelOpen.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Open plan page" }));
+    expect(setPanelOpen).toHaveBeenCalledWith(false);
+    expect(routerPush).toHaveBeenCalledWith("/plan");
+  });
+
+  it("routes PlanDayViewCard to /calendar in side panel (embedded) and opens workout Dialog in /ai-coach (page)", async () => {
+    const payload = {
+      kind: "plan_day_view",
+      date: "2026-12-10",
+      plan: { id: "plan-1", title: "Primary Plan" },
+      outsidePlanRange: false,
+      workouts: [
+        {
+          id: "w-1",
+          workoutId: "w-1",
+          name: "Threshold Run",
+          sportType: "RUN",
+          status: "PLANNED",
+          date: "2026-12-10",
+          text: "work 30m",
+        },
+      ],
+    };
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const embeddedView = render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachCourseDetailProvider mode="embedded">
+            <CoachReadToolCard name="PlanDayView" input={payload} />
+          </CoachCourseDetailProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const link = screen.getByRole("link", { name: "Threshold Run" });
+    expect(link).toHaveAttribute("href", "/calendar?date=2026-12-10");
+    fireEvent.click(link);
+    expect(coachWorkspaceBridge.getState().focusDate).toBe("2026-12-10");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    embeddedView.unmount();
+
+    render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachCourseDetailProvider mode="page">
+            <CoachReadToolCard name="PlanDayView" input={payload} />
+          </CoachCourseDetailProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const button = screen.getByRole("button", { name: "Threshold Run" });
+    fireEvent.click(button);
+    expect(await screen.findByTestId("calendar-workout-inspector")).toHaveTextContent(
+      "Threshold Run",
+    );
+  });
+
+  it("keeps read tool cards strictly single-column in embedded side panel mode and routes plan_detail fallback to /plan", () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const cards = [
+      {
+        name: "CoachDetailView",
+        input: { kind: "plan_detail", planId: "legacy-plan-id", title: "Primary" },
+      },
+    ];
+
+    const { container, rerender } = render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachConversationVariantContext.Provider value="embedded">
+            <CoachVolatileReadToolCards cards={cards} />
+          </CoachConversationVariantContext.Provider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const embeddedGrid = container.querySelector(".grid");
+    expect(embeddedGrid?.className).toContain("grid-cols-1");
+    expect(embeddedGrid?.className).not.toContain("@[460px]:grid-cols-2");
+    expect(screen.getByRole("link", { name: /Primary/ })).toHaveAttribute(
+      "href",
+      "/plan",
+    );
+
+    rerender(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachConversationVariantContext.Provider value="page">
+            <CoachVolatileReadToolCards cards={cards} />
+          </CoachConversationVariantContext.Provider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+    const pageGrid = container.querySelector(".grid");
+    expect(pageGrid?.className).toContain("@[460px]:grid-cols-2");
+
+    // Also verify CoachAssistantReadToolCards respects explicit variant="embedded"
+    const msg = {
+      id: "m-1",
+      role: "assistant",
+      parts: [],
+      metadata: {
+        coachMessage: {
+          content: [
+            {
+              type: "tool_use",
+              id: "t-1",
+              name: "CoachDetailView",
+              input: { kind: "athlete_overview" },
+            },
+          ],
+        },
+      },
+    } as any;
+    const { container: assistantContainer } = render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachAssistantReadToolCards message={msg} variant="embedded" />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+    const assistantGrid = assistantContainer.querySelector(".grid");
+    expect(assistantGrid).not.toBeNull();
+    expect(assistantGrid?.className).toContain("grid-cols-1");
+    expect(assistantGrid?.className).not.toContain("@[460px]:grid-cols-2");
+  });
+
+  it("maps activity ?section= query parameters cleanly to ActivityDetailSection tabs", () => {
+    expect(resolveActivityDetailSectionParam("timeline")).toBe("timeline");
+    expect(resolveActivityDetailSectionParam("laps")).toBe("lap");
+    expect(resolveActivityDetailSectionParam("lap")).toBe("lap");
+    expect(resolveActivityDetailSectionParam("overview")).toBe("overview");
+    expect(resolveActivityDetailSectionParam("heartrate")).toBe("heartrate");
+    expect(resolveActivityDetailSectionParam("hr")).toBe("heartrate");
+    expect(resolveActivityDetailSectionParam("power")).toBe("power");
+    expect(resolveActivityDetailSectionParam("pace")).toBe("pace");
+    expect(resolveActivityDetailSectionParam("running_dynamics")).toBe(
+      "runningDynamics",
+    );
+    expect(resolveActivityDetailSectionParam("best_intervals")).toBe(
+      "bestIntervals",
+    );
+    expect(resolveActivityDetailSectionParam("unknown-section")).toBeNull();
+    expect(resolveActivityDetailSectionParam(null)).toBeNull();
   });
 });

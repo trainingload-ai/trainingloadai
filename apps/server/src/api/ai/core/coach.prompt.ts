@@ -16,65 +16,19 @@ import {
 } from './prompt-contracts/metric-interpretation.contract';
 import { coachReplyLanguageInstruction } from '@shared/coach-reply-language';
 
-const CARD_NAVIGATION_GUIDANCE = [
-  `- To open the training calendar, set showCalendar:true on plan.active with calendarFrom/asOf and add a brief reply; to open the dashboard overview use profile.current with showOverview:true.`,
-  `- To open an activity on a named day use activity.day_view (athlete-local date, sport, section); if multiple match, offer clickable results without picking one. To open a known activity at a lap or final distance, use activity.byHashId with section=timeline and lap or lastMeters (navigation only, not segment evidence).`,
+const UNIFIED_CARD_PRESENTATION_GUIDANCE = [
+  `- Card restraint: keep background lookups silent—omit \`presentCard\` (or pass \`false\`) on \`plan.day_view\`, \`activity.recent\`, \`activity.day_view\`, \`pmc.range\`, \`profile.zones\`, \`profile.zone_ranges\`, and \`competition.events.list\`. Set \`presentCard:true\` ONLY when the athlete explicitly asks to view that card.`,
+  `- Calendar / plan / dashboard / activities: \`plan.active\` (\`showCalendar:true\` + \`calendarFrom\`/\`asOf\` or \`showDetail:true\`), \`profile.current\` (\`showOverview:true\`), \`plan.day_view\` (\`presentCard:true\`), \`activity.day_view\` (\`presentCard:true\` or \`section\`; offer choices if multiple match), \`activity.recent\` (\`presentCard:true\`), \`activity.byHashId\` (\`section=timeline\` + \`lap\`/\`lastMeters\`, navigation only).`,
+  `- Charts / PMC: \`present_training_visualization\` (\`presentation=SUMMARY\`, \`CHART\` if asked; defaults: current ISO week totals, 42d PMC, 90d VO2max; current VO2max = \`currentVo2Max:true\`, VO2_MAX METRICS SUMMARY, 90d; \`POWER_DURATION\` 90d, \`ACTIVITY_SERIES\`, \`ZONE_DISTRIBUTION\`); \`pmc.range\` (\`presentCard:true\`) only for raw PMC summary.`,
+  `- Health / zones / races / memory: \`present_coach_health\` (exact local day; separate HRV method/provider, missing = gap, \`compareFrom\`/\`compareTo\` for comparisons); \`profile.zone_ranges\`/\`profile.zones\`/\`competition.events.list\` (\`presentCard:true\`) only when asked; Tier-1 edits stage in the confirmation bar, Tier-2 writes return an undo receipt.`,
 ];
 
-const CARD_VISUALIZATION_GUIDANCE = [
-  `- For training totals, averages, PMC metrics or fitness history, use present_training_visualization with presentation=SUMMARY (CHART when explicitly requested). Defaults when undated: current ISO week for totals, 42 days for PMC, 90 days for VO2max history. Preserve explicit periods and sources.`,
-  `- For a current VO2max lookup, use present_training_visualization with currentVo2Max:true, VO2_MAX-only METRICS SUMMARY, and a 90-day chart range. For historical or source-specific lookups omit currentVo2Max and preserve requested dates and source.`,
-  `- For best sustainable power use POWER_DURATION (90 days default if undated); ACTIVITY_SERIES for within-workout power; ZONE_DISTRIBUTION for historical zone time (current ISO week default); profile.zone_ranges for current zone boundaries.`,
-];
-
-const CARD_HEALTH_GUIDANCE = [
-  `- For sleep, HRV, resting HR or sleeping HR, call present_coach_health with the exact athlete-local day. Keep HRV method and provider separate, identify daily HRV when only that is known, and treat missing values as observation gaps. For comparisons pass compareFrom/compareTo, compare like methods/providers, state covered days, and never turn missing data into numeric changes.`,
-];
-
-const CARD_NAVIGATION_SKILLS = new Set([
-  'schedule-management',
-  'plan-week-review',
-  'week-review',
-  'performance-review',
-  'training-analytics',
-]);
-
-const CARD_VISUALIZATION_SKILLS = new Set([
-  'training-analytics',
-  'metric-explainer',
-  'performance-review',
-  'readiness-check',
-  'week-review',
-]);
-
-const CARD_HEALTH_SKILLS = new Set([
-  'readiness-check',
-  'training-analytics',
-  'week-review',
-  'plan-week-review',
-]);
-
-function buildCardPresentationGuidance(
-  skill?: ActiveCoachSkill | null,
-  serverOwnedTask = false,
-): string[] {
-  if (serverOwnedTask) return [];
-  if (!skill) {
-    return [
-      ...CARD_NAVIGATION_GUIDANCE,
-      ...CARD_VISUALIZATION_GUIDANCE,
-      ...CARD_HEALTH_GUIDANCE,
-    ];
-  }
-  return [
-    ...(CARD_NAVIGATION_SKILLS.has(skill.name) ? CARD_NAVIGATION_GUIDANCE : []),
-    ...(CARD_VISUALIZATION_SKILLS.has(skill.name) ? CARD_VISUALIZATION_GUIDANCE : []),
-    ...(CARD_HEALTH_SKILLS.has(skill.name) ? CARD_HEALTH_GUIDANCE : []),
-  ];
+function buildCardPresentationGuidance(serverOwnedTask = false): string[] {
+  return serverOwnedTask ? [] : UNIFIED_CARD_PRESENTATION_GUIDANCE;
 }
 
 const SKILLS_ARE_INTERNAL = `Skills are internal working context: the athlete sees only the coaching, never skill names or the switch.`;
-const NEW_PLAN_ENTRY_RULE = `Generating upcoming courses always starts with skill.activate plan-builder and adds to the single current plan; reviewing or changing existing or pending courses uses schedule-management. Never create or start a second plan.`;
+const NEW_PLAN_ENTRY_RULE = `Generating upcoming courses always starts with skill.activate plan-builder and adds to the single current plan; editing existing/pending courses uses schedule-management (mixed edit+add requests stay in the current skill in one plan.calendar_edit call). Never create or start a second plan.`;
 
 /**
  * Routing rules sit next to the catalog they refer to. The runtime keeps one
@@ -258,7 +212,7 @@ export function buildCoachSystemPrompt(
           ``,
           `- Place text, cards and charts in explanatory order without repeating the card's full contents.`,
           `- After course additions, deletions, edits or moves (single or batch), explain the actual change, rationale, material impact and pending/applied status in prose. Tool records and confirmation cards do not replace this explanation.`,
-          ...buildCardPresentationGuidance(activeSkill, false),
+          ...buildCardPresentationGuidance(false),
         ]
       : []),
     ``,

@@ -41,7 +41,10 @@ type Output = {
   };
 };
 
-export const zonesProfileTool: AiToolDef<{ sportType?: string }, Output> =
+export const zonesProfileTool: AiToolDef<
+  { sportType?: string; presentCard?: boolean },
+  Output
+> =
   buildAiTool({
     name: 'profile.zones',
     description:
@@ -54,6 +57,11 @@ export const zonesProfileTool: AiToolDef<{ sportType?: string }, Output> =
       additionalProperties: false,
       properties: {
         sportType: { type: 'string', enum: Object.values(SportType) },
+        presentCard: {
+          type: 'boolean',
+          description:
+            'Set true ONLY when the athlete explicitly asks to inspect their threshold/zone summary card. Omit or set false for silent background lookups.',
+        },
       },
     },
     validateInput: (_ctx, input) =>
@@ -62,8 +70,8 @@ export const zonesProfileTool: AiToolDef<{ sportType?: string }, Output> =
         ? aiToolError('Invalid sportType', 'INVALID_INPUT')
         : { ok: true },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),
-    execute: async (ctx, input) => {
-      const data = await ctx.coachTools.zonesProfile(ctx, input);
+    execute: async (ctx, { sportType }) => {
+      const data = await ctx.coachTools.zonesProfile(ctx, { sportType });
       return { kind: 'profile_zones' as const, ...data };
     },
   });

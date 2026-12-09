@@ -11,8 +11,9 @@ import {
   Trophy,
   Zap,
 } from "lucide-react";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MobileHorizontalSegmentedControl } from "@/components/mobile-app/components/MobileHorizontalSegmentedControl";
 import { useTranslations } from "next-intl";
@@ -41,6 +42,7 @@ import {
   getActivityDetailPolicy,
   isActivityDataChartAllowed,
   isActivityDetailTabVisible,
+  resolveActivityDetailSectionParam,
   type ActivityDetailSection,
 } from "@/lib/activity-detail-policy";
 import { useActivityMetricAvailability } from "@/api/useActivityMetric";
@@ -100,16 +102,25 @@ export function ActivityDetailContent({
   activity,
   activityId,
   preview,
+  initialSection,
   presentation = "page",
   showPlanned = true,
 }: {
   activity: Activity | undefined;
   activityId: string;
   preview?: ActivityDetailPreview;
+  initialSection?: ActivityDetailSection;
   presentation?: "page" | "embedded";
   showPlanned?: boolean;
 }) {
-  const [pageSection, setPageSection] = useState<ActivityDetailSection>("overview");
+  const [pageSection, setPageSection] = useState<ActivityDetailSection>(
+    initialSection ?? "overview",
+  );
+  useEffect(() => {
+    if (initialSection) {
+      setPageSection(initialSection);
+    }
+  }, [initialSection]);
   const readOnly = Boolean(preview);
   const embedded = presentation === "embedded";
   const isStrength = [activity?.sportType, activity?.subSportType, activity?.sportDefinitionCode].some((value) => value === "STRENGTH" || value === "STRENGTH_TRAINING");
@@ -292,6 +303,10 @@ export function ActivityDetailContent({
 
 export default function CommonActivityDetail() {
   const activityId = useActivityId() || "";
+  const searchParams = useSearchParams();
+  const initialSection =
+    resolveActivityDetailSectionParam(searchParams?.get("section")) ??
+    undefined;
   const { data: activity, isLoading } = useGetActivity(activityId);
   if (isLoading) return <TimelineLoading />;
 
@@ -300,6 +315,7 @@ export default function CommonActivityDetail() {
       <ActivityDetailContent
         activity={activity}
         activityId={activityId}
+        initialSection={initialSection}
       />
     </main>
   );

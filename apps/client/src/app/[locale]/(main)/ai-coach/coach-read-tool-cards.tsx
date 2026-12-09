@@ -30,14 +30,7 @@ import { usePlanDetail } from "@/api/usePlans";
 import { getPlanStatusLabel } from "@/components/plan/detail/plan-detail-utils";
 import { ActivityCardFooter } from "@/components/activities/activity-card-footer";
 import { ActivitySummaryCard } from "@/components/activities/activity-summary-card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { CoachCourseChangeTarget } from "@/components/coach-panel/CoachCourseChangeTarget";
 import { Pagination } from "@/components/ui/Pagination";
 import {
   WorkoutRenderer,
@@ -63,7 +56,11 @@ import type { TrainingVisualizationV1 } from "@shared/training-visualization";
 import { resolveCoachActivityLoad } from "./coach-activity-load";
 import { parseCoachCompetitionEvents } from "@shared/coach-competition-events";
 import { isCoachActivitySection, readCoachActivityView, readCoachEntityView, type CoachActivitySection, type CoachActivityView, type CoachEntityView } from "@shared/ai-coach-schema";
-import { CoachActivityPreviewContext, CoachLocalPreviewContext } from "./coach-preview-panel";
+import {
+  CoachActivityPreviewContext,
+  CoachConversationVariantContext,
+  CoachLocalPreviewContext,
+} from "./coach-preview-panel";
 import { CoachHealthCard } from "./coach-health-card";
 import { CoachNavigationCard } from "./cards/coach-navigation-card";
 import { CoachPreviewCard, CoachPreviewMetrics } from "./cards/coach-preview-card";
@@ -101,9 +98,13 @@ function inlineTitle(title: string, subtitle?: string | null) {
 /** 落库助手消息 metadata 内的 read 工具卡片（每条助手气泡下渲染） */
 export function CoachAssistantReadToolCards({
   message,
+  variant,
 }: {
   message: UIMessage;
+  variant?: "page" | "embedded";
 }) {
+  const contextVariant = useContext(CoachConversationVariantContext);
+  const isEmbedded = (variant ?? contextVariant) === "embedded";
   if (message.role !== "assistant") return null;
   const blocks = getCoachAssistantToolItemsByName(
     message,
@@ -112,7 +113,12 @@ export function CoachAssistantReadToolCards({
   if (!blocks.length) return null;
   return (
     <div className="@container mt-2">
-      <div className="grid grid-cols-1 gap-2 @[460px]:grid-cols-2">
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-2",
+          !isEmbedded && "@[460px]:grid-cols-2",
+        )}
+      >
         {blocks.map((b) => (
           <CoachReadToolCard key={b.id} name={b.name ?? ""} input={b.payload} />
         ))}
@@ -124,13 +130,22 @@ export function CoachAssistantReadToolCards({
 /** 流式阶段 SSE 下发的卡片（尚无落库 metadata 时） */
 export function CoachVolatileReadToolCards({
   cards,
+  variant,
 }: {
   cards: Array<{ name: string; input: unknown }>;
+  variant?: "page" | "embedded";
 }) {
+  const contextVariant = useContext(CoachConversationVariantContext);
+  const isEmbedded = (variant ?? contextVariant) === "embedded";
   if (!cards.length) return null;
   return (
     <div className="@container mt-2">
-      <div className="grid grid-cols-1 gap-2 @[460px]:grid-cols-2">
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-2",
+          !isEmbedded && "@[460px]:grid-cols-2",
+        )}
+      >
         {cards.map((c, i) => (
           <CoachReadToolCard
             key={`${c.name}-${i}`}
@@ -235,7 +250,7 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
   const title = plan?.title || view.title;
   const dates = [plan?.startDate?.slice(0, 10), plan?.endDate?.slice(0, 10)].filter(Boolean).join(" – ");
   const subtitle = plan ? [getPlanStatusLabel(planText, plan.status), dates].filter(Boolean).join(" · ") : undefined;
-  if (!open) return <CoachNavigationCard icon={ClipboardList} title={title} subtitle={subtitle} href={`/plans/${view.planId}`} />;
+  if (!open) return <CoachNavigationCard icon={ClipboardList} title={title} subtitle={subtitle} href="/plan" />;
   const count = plan?.workouts?.length ?? 0;
   return (
     <CoachPreviewCard icon={ClipboardList} title={title} subtitle={subtitle} onOpen={() => open(view, title)}>
@@ -334,7 +349,6 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
   const t = useTranslations("AiCoachPage.readCards.planDay");
   const td = useTranslations("AiCoachPage.decision");
   const tw = useTranslations("WorkoutEditor.fields.sportType.options");
-  const workoutTitleId = useId();
   const o = asRecord(payload);
   const date = o?.kind === "plan_day_view" ? String(o.date ?? "") : "";
   const plan =
@@ -369,142 +383,129 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
   if (!o || o.kind !== "plan_day_view") return null;
 
   return (
-    <>
-      <div className="space-y-2">
-        {outside && plan ? (
-          <p className="rounded-card bg-surface px-3 py-2 text-mobile-caption text-muted-foreground pc:text-xs">
-            {t("outsideRange")}
-          </p>
-        ) : null}
-        {workouts.length === 0 ? (
-          <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
-              <CalendarDays className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold">{date}</p>
-              <p className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
-                {t("emptyDay")}
-              </p>
-            </div>
+    <div className="space-y-2">
+      {outside && plan ? (
+        <p className="rounded-card bg-surface px-3 py-2 text-mobile-caption text-muted-foreground pc:text-xs">
+          {t("outsideRange")}
+        </p>
+      ) : null}
+      {workouts.length === 0 ? (
+        <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
+            <CalendarDays className="h-4 w-4" />
           </div>
-        ) : (
-          <div className="space-y-2">
-            {workouts.map((w: unknown, idx: number) => {
-              const row = asRecord(w);
-              if (!row) return null;
-              const sportType = String(row.sportType ?? "RUN");
-              const SportIcon =
-                row.structureKind === "STRENGTH"
-                  ? Dumbbell
-                  : sportType === "STRETCHING"
-                    ? StretchHorizontal
-                    : getSportIcon(sportType);
-              const label =
-                String(row.name ?? "").trim() ||
-                String(row.notes ?? "").trim() ||
-                sportLabel(sportType);
-              const status = String(row.status ?? "");
-              const sessionIndex =
-                typeof row.sessionIndex === "number" ? row.sessionIndex : null;
-              const workoutWeek =
-                typeof row.weekIndex === "number" ? row.weekIndex : wk;
-              const workoutDay =
-                typeof row.dayIndex === "number" ? row.dayIndex : dk;
-              const meta = [
-                date,
-                workoutWeek != null && workoutDay != null
-                  ? t("weekDay", { week: workoutWeek, day: workoutDay })
-                  : null,
-                sessionIndex != null
-                  ? t("session", { index: sessionIndex })
-                  : sportLabel(sportType),
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              const rendererWorkout = {
-                sportType,
-                text: String(row.text ?? ""),
-                structureKind: row.structureKind,
-                structure: row.structure,
-                summary: row.summary,
-                blocks: row.blocks,
-              } as WorkoutRendererValue;
-              const titleId = `${workoutTitleId}-${idx}`;
-              return (
-                <Dialog key={String(row.id ?? idx)}>
-                  <DialogTrigger asChild>
-                    <button
-                      type="button"
-                      className={cn(
-                        "w-full min-w-0 rounded-card bg-surface p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      )}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="mt-1 shrink-0 text-muted-foreground">
-                          <SportIcon className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                <div className="break-words text-sm font-medium">
-                                  {label}
-                                </div>
-                                {status ? (
-                                  <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium text-muted-foreground">
-                                    {statusLabel(status)}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <div className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
-                                {meta}
-                              </div>
-                            </div>
-                            <ChevronRight aria-hidden className="mt-1 h-4 w-4 shrink-0 opacity-60" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{date}</p>
+            <p className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
+              {t("emptyDay")}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {workouts.map((w: unknown, idx: number) => {
+            const row = asRecord(w);
+            if (!row) return null;
+            const sportType = String(row.sportType ?? "RUN");
+            const SportIcon =
+              row.structureKind === "STRENGTH"
+                ? Dumbbell
+                : sportType === "STRETCHING"
+                  ? StretchHorizontal
+                  : getSportIcon(sportType);
+            const label =
+              String(row.name ?? "").trim() ||
+              String(row.notes ?? "").trim() ||
+              sportLabel(sportType);
+            const status = String(row.status ?? "");
+            const sessionIndex =
+              typeof row.sessionIndex === "number" ? row.sessionIndex : null;
+            const workoutWeek =
+              typeof row.weekIndex === "number" ? row.weekIndex : wk;
+            const workoutDay =
+              typeof row.dayIndex === "number" ? row.dayIndex : dk;
+            const meta = [
+              date,
+              workoutWeek != null && workoutDay != null
+                ? t("weekDay", { week: workoutWeek, day: workoutDay })
+                : null,
+              sessionIndex != null
+                ? t("session", { index: sessionIndex })
+                : sportLabel(sportType),
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const rendererWorkout = {
+              sportType,
+              text: String(row.text ?? ""),
+              structureKind: row.structureKind,
+              structure: row.structure,
+              summary: row.summary,
+              blocks: row.blocks,
+            } as WorkoutRendererValue;
+            const targetId =
+              String(row.workoutId ?? row.draftItemId ?? row.id ?? "").trim() ||
+              undefined;
+            const targetDate =
+              typeof row.date === "string" && row.date.trim()
+                ? row.date.trim().slice(0, 10)
+                : date;
+            return (
+              <CoachCourseChangeTarget
+                key={String(targetId ?? idx)}
+                workoutId={targetId}
+                date={targetDate}
+                side="after"
+                aria-label={label}
+                className="w-full min-w-0 rounded-card bg-surface p-4 text-left transition-colors hover:bg-muted"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="mt-1 shrink-0 text-muted-foreground">
+                    <SportIcon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <div className="break-words text-sm font-medium">
+                            {label}
                           </div>
+                          {status ? (
+                            <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium text-muted-foreground">
+                              {statusLabel(status)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
+                          {meta}
                         </div>
                       </div>
-                      <WorkoutRenderer
-                        workout={rendererWorkout}
-                        density="COMPACT"
-                        chartHeight={72}
-                        className="mt-3 overflow-hidden rounded-md"
+                      <ChevronRight
+                        aria-hidden
+                        className="mt-1 h-4 w-4 shrink-0 opacity-60"
                       />
-                      {typeof row.notes === "string" &&
-                      row.notes.trim() &&
-                      row.notes !== label ? (
-                        <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                          {row.notes}
-                        </p>
-                      ) : null}
-                    </button>
-                  </DialogTrigger>
-                  <DialogContent aria-labelledby={titleId} className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
-                    <DialogHeader>
-                      <DialogTitle id={titleId}>{label}</DialogTitle>
-                      <DialogDescription>
-                        {[meta, statusLabel(status)].filter(Boolean).join(" · ")}
-                      </DialogDescription>
-                    </DialogHeader>
-                    {typeof row.notes === "string" && row.notes.trim() && row.notes !== label ? (
-                      <p className="whitespace-pre-wrap text-sm text-muted-foreground">{row.notes}</p>
-                    ) : null}
-                    <WorkoutRenderer workout={rendererWorkout} density="DETAIL" />
-                    {rendererWorkout.text.trim() ? (
-                      <details className="min-w-0 text-sm">
-                        <summary className="cursor-pointer">{td("workoutText")}</summary>
-                        <pre className="mt-2 whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-xs">{rendererWorkout.text}</pre>
-                      </details>
-                    ) : null}
-                  </DialogContent>
-                </Dialog>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </>
+                    </div>
+                  </div>
+                </div>
+                <WorkoutRenderer
+                  workout={rendererWorkout}
+                  density="COMPACT"
+                  chartHeight={72}
+                  className="mt-3 overflow-hidden rounded-md"
+                />
+                {typeof row.notes === "string" &&
+                row.notes.trim() &&
+                row.notes !== label ? (
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                    {row.notes}
+                  </p>
+                ) : null}
+              </CoachCourseChangeTarget>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 

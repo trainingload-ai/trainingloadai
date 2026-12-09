@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { useCoachMessage, useCoachThread } from "./coach-chat-provider";
 import { LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 import type { CoachAssistantToolData } from "@/lib/ai-coach-ui-parts";
+import { CoachConversationVariantContext } from "./coach-preview-panel";
 import { CoachMarkdown } from "./coach-markdown";
 import {
   readCoachProgressSnapshot,
@@ -206,6 +208,8 @@ function CoachAssistantMessage({
 }: {
   showTurnError?: boolean;
 }) {
+  const variant = useContext(CoachConversationVariantContext);
+  const isEmbedded = variant === "embedded";
   const hasRun = useCoachMessage((message) =>
     message.ui.parts.some((part) => part.type === "data-coach-run"),
   );
@@ -258,7 +262,12 @@ function CoachAssistantMessage({
         ) : null}
         {showCards ? (
           <div className="@container">
-            <div className="grid grid-cols-1 gap-2 @[460px]:grid-cols-2">
+            <div
+              className={cn(
+                "grid grid-cols-1 gap-2",
+                !isEmbedded && "@[460px]:grid-cols-2",
+              )}
+            >
               {cardGroups.map((part) => (
                 <CoachV2AssistantCards
                   key={part.id}
