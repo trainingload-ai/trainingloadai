@@ -124,10 +124,18 @@ const config = () => ({
   },
 
   thirdPartyScheduler: {
-    cron: process.env.THIRD_PARTY_SCHEDULER_CRON || '*/15 * * * *',
+    cron: process.env.THIRD_PARTY_SCHEDULER_CRON || '*/5 * * * *',
     startHourLocal: parseLocalStartHour(
       process.env.THIRD_PARTY_SCHEDULER_START_HOUR_LOCAL,
       2,
+    ),
+    windowStartMinuteLocal: parsePositiveInt(
+      process.env.THIRD_PARTY_SCHEDULER_WINDOW_START_MINUTE_LOCAL,
+      60,
+    ),
+    windowSpanMinutes: parsePositiveInt(
+      process.env.THIRD_PARTY_SCHEDULER_WINDOW_SPAN_MINUTES,
+      180,
     ),
     staleStartedMinutes: parsePositiveMinutes(
       process.env.THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES,
@@ -135,7 +143,7 @@ const config = () => ({
     ),
     batchSize: parsePositiveInt(
       process.env.THIRD_PARTY_SCHEDULER_BATCH_SIZE,
-      20,
+      50,
     ),
   },
   thirdPartyWebhookWorker: {

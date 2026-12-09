@@ -615,6 +615,10 @@
       "types": "./src/integrations/external-provider/external-provider-webhook-inbox.service.ts",
       "default": "./src/integrations/external-provider/external-provider-webhook-inbox.service.ts"
     },
+    "./integrations/external-provider/external-provider-webhook-signal.service": {
+      "types": "./src/integrations/external-provider/external-provider-webhook-signal.service.ts",
+      "default": "./src/integrations/external-provider/external-provider-webhook-signal.service.ts"
+    },
     "./integrations/intervals-icu/intervals-icu-integration.module": {
       "types": "./src/integrations/intervals-icu/intervals-icu-integration.module.ts",
       "default": "./src/integrations/intervals-icu/intervals-icu-integration.module.ts"

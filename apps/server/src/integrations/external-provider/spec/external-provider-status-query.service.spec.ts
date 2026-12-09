@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, jest } from '@jest/globals';
+import { PrismaService } from '@/prisma/prisma.service';
 import { ExternalProviderConnectionService } from '../external-provider-connection.service';
 import { ExternalProviderStatusQueryService } from '../external-provider-status-query.service';
 
@@ -48,6 +49,63 @@ describe('ExternalProviderStatusQueryService Core', () => {
           export: { state: 'AUTOMATIC_ENABLED' },
         },
       },
+    });
+  });
+
+  it('surfaces 7-day planSyncSummary counts, blockedReason, and lastDailySyncedLocalDate', async () => {
+    const connections = {
+      model: jest.fn(() => ({
+        findMany: jest.fn(async () => [
+          {
+            id: 'conn-1',
+            provider: 'intervals_icu',
+            region: '',
+            status: 'ACTIVE',
+            metadata: { planSync: { exportPlannedWorkouts: true } },
+          },
+        ]),
+      })),
+    };
+    const prisma = {
+      externalPlanSyncState: {
+        findMany: jest.fn(async () => [
+          {
+            connectionId: 'conn-1',
+            blockedReason: null,
+            lastDailySyncedLocalDate: '2026-12-10',
+            lastSyncedAt: new Date('2026-12-10T02:17:00.000Z'),
+            lastErrorCode: null,
+          },
+        ]),
+      },
+      $queryRawUnsafe: jest.fn(async () => [
+        { connection_id: 'conn-1', sync_state: 'SYNCED', delivery_quality: 'LOSSLESS', cnt: 4 },
+        { connection_id: 'conn-1', sync_state: 'SYNCED', delivery_quality: 'DEGRADED', cnt: 2 },
+        { connection_id: 'conn-1', sync_state: 'SKIPPED_UNSUPPORTED', delivery_quality: 'UNSUPPORTED', cnt: 1 },
+        { connection_id: 'conn-1', sync_state: 'FAILED', delivery_quality: null, cnt: 1 },
+      ]),
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        ExternalProviderStatusQueryService,
+        { provide: ExternalProviderConnectionService, useValue: connections },
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+
+    const [status] = await module
+      .get(ExternalProviderStatusQueryService)
+      .listForUser('user-1', 'intervals_icu');
+
+    expect(status.planSyncSummary).toEqual({
+      syncedCount: 6,
+      degradedCount: 2,
+      skippedUnsupportedCount: 1,
+      failedCount: 1,
+      blockedReason: null,
+      lastDailySyncedLocalDate: '2026-12-10',
+      lastSyncedAt: '2026-12-10T02:17:00.000Z',
+      lastErrorCode: null,
     });
   });
 });

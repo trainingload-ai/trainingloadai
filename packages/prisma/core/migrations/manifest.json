@@ -300,7 +300,12 @@
       "id": "0060_fk_indexes_orphan_backfill_and_retired_tables",
       "file": "0060_fk_indexes_orphan_backfill_and_retired_tables/migration.sql",
       "sha256": "ba711691cf4f20741a60a7d3c2a967e0a530c9a79e8bed7caca6530022a1f45b"
+    },
+    {
+      "id": "0061_external_plan_sync_state_and_mapping_fields",
+      "file": "0061_external_plan_sync_state_and_mapping_fields/migration.sql",
+      "sha256": "3c7aa864aaea05f73d7391961b9d66b1e5c92847b8a5484b9502ad6e1923d019"
     }
   ],
-  "schemaChecksum": "f93c1a3e5f095c38fc023bab849fb3c2f175784a3875e08acd5e7a05cd06ab88"
+  "schemaChecksum": "23e69656b0c0011757353cdeca585a7ad72e647faccb5e8a226441ade3b20070"
 }

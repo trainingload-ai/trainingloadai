@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 289 |
+| Environment variables | 291 |
 | External URL literals | 212 |
 | Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 225 |
+| Runtime variables missing from configuration docs | 227 |
 
 ## Undocumented runtime variables
 
@@ -219,6 +219,8 @@
 - `THIRD_PARTY_SCHEDULER_CRON` — apps
 - `THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES` — apps
 - `THIRD_PARTY_SCHEDULER_START_HOUR_LOCAL` — apps
+- `THIRD_PARTY_SCHEDULER_WINDOW_SPAN_MINUTES` — apps
+- `THIRD_PARTY_SCHEDULER_WINDOW_START_MINUTE_LOCAL` — apps
 - `THIRD_PARTY_WEBHOOK_WORKER_BATCH_SIZE` — apps
 - `THIRD_PARTY_WEBHOOK_WORKER_MAX_ATTEMPTS` — apps
 - `THIRD_PARTY_WEBHOOK_WORKER_POLL_MS` — apps

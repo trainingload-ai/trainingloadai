@@ -16,7 +16,7 @@ import { HealthDataRepository } from '@/health-data/persistence/health-data.repo
 import { UserQueryService } from '@/api/user/user-query.service';
 import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
-import { ConflictException, Injectable, NotFoundException, Optional, UnprocessableEntityException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException, Optional, UnprocessableEntityException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { PlanWorkoutInputDto } from '../dto/create-plan.dto';
@@ -273,6 +273,7 @@ export type CanonicalStartProposal = {
 /** Owns immutable START/SCHEDULE candidates and transaction-scoped source/fact binding. */
 @Injectable()
 export class PlanStartService {
+  private readonly logger = new Logger(PlanStartService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly plans: PlanService,
@@ -2048,8 +2049,21 @@ export class PlanStartService {
   }
 
   async notifyCalendarDraftConfirmed(versionId: string, userId: string, planId: string) {
-    if (this.adjustmentSync) void this.adjustmentSync.dispatch(versionId, userId, planId);
-    else await this.plans.notifyWorkoutChanges(userId, planId);
+    if (this.adjustmentSync) {
+      queueMicrotask(() => {
+        void this.adjustmentSync!.dispatch(versionId, userId, planId);
+      });
+      return;
+    }
+    queueMicrotask(() => {
+      void this.plans.notifyWorkoutChanges(userId, planId).catch((error) => {
+        this.logger.warn(
+          `Async calendar confirmation sync notification failed for user=${userId} plan=${planId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+    });
   }
 
   async confirmCalendarAdjustment(

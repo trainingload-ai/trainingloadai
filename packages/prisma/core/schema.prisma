@@ -662,6 +662,7 @@ enum PlanWorkoutExternalSyncState {
   LOCAL_DELETED
   REMOTE_DELETED
   FAILED
+  SKIPPED_UNSUPPORTED
 
   @@map("enum_plan_workout_external_sync_state")
 }
@@ -1443,6 +1444,7 @@ model ExternalProviderConnection {
   routeMappings        RouteExternalMapping[]
   personalJobs         PersonalProviderJob[]
   personalOAuthRefresh PersonalOAuthRefresh?
+  planSyncState        ExternalPlanSyncState?
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -1452,6 +1454,36 @@ model ExternalProviderConnection {
   @@index([provider, externalAthleteId, status])
   @@index([userId, status])
   @@map("t_external_provider_connection")
+}
+
+model ExternalPlanSyncState {
+  connectionId String                     @id @map("connection_id")
+  connection   ExternalProviderConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  userId       String                     @map("user_id")
+  provider     ThirdPartyProvider         @map("provider")
+
+  acknowledgedOutboundRevision BigInt @default(0) @map("acknowledged_outbound_revision")
+
+  lastDailySyncedLocalDate String?   @map("last_daily_synced_local_date")
+  lastDailySyncedAt        DateTime? @map("last_daily_synced_at") @db.Timestamptz(3)
+  lastSyncedAt             DateTime? @map("last_synced_at") @db.Timestamptz(3)
+
+  leaseToken     String?   @map("lease_token")
+  leaseExpiresAt DateTime? @map("lease_expires_at") @db.Timestamptz(3)
+  nextRetryAt    DateTime? @map("next_retry_at") @db.Timestamptz(3)
+  retryCount     Int       @default(0) @map("retry_count")
+
+  blockedReason String? @map("blocked_reason")
+  lastErrorCode String? @map("last_error_code")
+  lastError     String? @map("last_error") @db.Text
+  lastSummary   Json?   @map("last_summary")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([provider, blockedReason, nextRetryAt, leaseExpiresAt], map: "idx_ext_plan_sync_state_sched")
+  @@index([userId, provider], map: "idx_ext_plan_sync_state_user_provider")
+  @@map("t_external_plan_sync_state")
 }
 
 /// Personal integrations use durable discovery/checkpoint and delivery jobs.
@@ -5883,6 +5915,13 @@ model PlanWorkoutExternalMapping {
   localDeletedAt  DateTime? @map("local_deleted_at")
   remoteDeletedAt DateTime? @map("remote_deleted_at")
 
+  scheduledDate      DateTime? @map("scheduled_date") @db.Date
+  externalScheduleId String?   @map("external_schedule_id")
+  lastErrorCode      String?   @map("last_error_code")
+  deliveryQuality    String?   @map("delivery_quality")
+  nextRetryAt        DateTime? @map("next_retry_at") @db.Timestamptz(3)
+  retryCount         Int       @default(0) @map("retry_count")
+
   lastError String? @map("last_error") @db.Text
   rawRemote Json?   @map("raw_remote")
   metadata  Json?   @map("metadata")
@@ -5896,6 +5935,9 @@ model PlanWorkoutExternalMapping {
   @@index([userId, provider, syncState])
   @@index([provider, externalEventId])
   @@index([provider, externalSourceKey])
+  @@index([connectionId, provider, scheduledDate, remoteDeletedAt], map: "idx_plan_workout_ext_map_conn_sched")
+  @@index([userId, provider, scheduledDate, remoteDeletedAt], map: "idx_plan_workout_ext_map_user_sched")
+  @@index([userId, provider, nextRetryAt], map: "idx_plan_workout_ext_map_retry")
   @@map("t_plan_workout_external_mapping")
 }
 

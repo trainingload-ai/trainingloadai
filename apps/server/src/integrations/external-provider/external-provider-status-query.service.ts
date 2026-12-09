@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { ThirdPartyProvider } from '@prisma/client';
+import { PrismaService } from '@/prisma/prisma.service';
 import {
   type ThirdPartyCapabilities,
   type ThirdPartyCapabilityMode,
@@ -40,6 +41,17 @@ export type ThirdPartyOperationAvailability = {
   state: ThirdPartyOperationState;
 };
 
+export type ExternalPlanSyncSummarySnapshot = {
+  syncedCount: number;
+  degradedCount: number;
+  skippedUnsupportedCount: number;
+  failedCount: number;
+  blockedReason: string | null;
+  lastDailySyncedLocalDate: string | null;
+  lastSyncedAt: string | null;
+  lastErrorCode: string | null;
+};
+
 export type ExternalProviderStatusSnapshot = {
   provider: ThirdPartyProviderId;
   enabled: boolean;
@@ -67,6 +79,7 @@ export type ExternalProviderStatusSnapshot = {
     };
   };
   sync: ThirdPartySyncState;
+  planSyncSummary?: ExternalPlanSyncSummarySnapshot;
 };
 
 function operationAvailability(args: {
@@ -192,7 +205,120 @@ export class ExternalProviderStatusQueryService {
     @Optional()
     @Inject(EXTERNAL_PROVIDER_STATUS_EXTENSION)
     private readonly statusExtension?: ExternalProviderStatusExtension,
+    @Optional()
+    private readonly prisma?: PrismaService,
   ) {}
+
+  private pickPrimaryConnection<
+    T extends { provider: ThirdPartyProvider; status?: string; region?: string },
+  >(rows: T[]) {
+    const byProvider = new Map<ThirdPartyProvider, T>();
+    const rank = (row: T) => {
+      const statusScore =
+        row.status === 'ACTIVE' ? 3 : row.status === 'INVALID' ? 2 : 1;
+      const regionScore =
+        row.region === 'international' || row.region === '' ? 2 : 1;
+      return statusScore * 10 + regionScore;
+    };
+    for (const row of rows) {
+      const current = byProvider.get(row.provider);
+      if (!current || rank(row) > rank(current)) {
+        byProvider.set(row.provider, row);
+      }
+    }
+    return byProvider;
+  }
+
+  private async loadPlanSyncSummaries(
+    userId: string,
+    connectionIds: string[],
+  ): Promise<Map<string, ExternalPlanSyncSummarySnapshot>> {
+    const summaries = new Map<string, ExternalPlanSyncSummarySnapshot>();
+    if (!connectionIds.length || !this.prisma) return summaries;
+
+    const states =
+      typeof this.prisma.externalPlanSyncState?.findMany === 'function'
+        ? await this.prisma.externalPlanSyncState
+            .findMany({
+              where: { userId, connectionId: { in: connectionIds } },
+            })
+            .catch(() => [])
+        : [];
+
+    const mappingRows =
+      typeof this.prisma.$queryRawUnsafe === 'function'
+        ? await this.prisma
+            .$queryRawUnsafe<
+              Array<{
+                connection_id: string;
+                sync_state: string;
+                delivery_quality: string | null;
+                cnt: number | bigint;
+              }>
+            >(
+              `SELECT connection_id, sync_state::text AS sync_state, delivery_quality, COUNT(*)::int AS cnt
+               FROM t_plan_workout_external_mapping
+               WHERE user_id = $1
+                 AND connection_id = ANY($2::text[])
+                 AND origin = 'LOCAL'::enum_plan_workout_external_origin
+                 AND remote_deleted_at IS NULL
+                 AND scheduled_date >= CURRENT_DATE - INTERVAL '1 day'
+                 AND scheduled_date < CURRENT_DATE + INTERVAL '8 days'
+               GROUP BY connection_id, sync_state, delivery_quality`,
+              userId,
+              connectionIds,
+            )
+            .catch(() => [])
+        : [];
+
+    const countsByConn = new Map<
+      string,
+      {
+        syncedCount: number;
+        degradedCount: number;
+        skippedUnsupportedCount: number;
+        failedCount: number;
+      }
+    >();
+    for (const row of mappingRows) {
+      const entry = countsByConn.get(row.connection_id) ?? {
+        syncedCount: 0,
+        degradedCount: 0,
+        skippedUnsupportedCount: 0,
+        failedCount: 0,
+      };
+      const count = Number(row.cnt) || 0;
+      if (row.sync_state === 'SYNCED') {
+        entry.syncedCount += count;
+        if (row.delivery_quality === 'DEGRADED') entry.degradedCount += count;
+      } else if (row.sync_state === 'SKIPPED_UNSUPPORTED') {
+        entry.skippedUnsupportedCount += count;
+      } else if (row.sync_state === 'FAILED' || row.sync_state === 'CONFLICT') {
+        entry.failedCount += count;
+      }
+      countsByConn.set(row.connection_id, entry);
+    }
+
+    const stateByConn = new Map(states.map((s) => [s.connectionId, s]));
+    for (const connectionId of connectionIds) {
+      const state = stateByConn.get(connectionId);
+      const counts = countsByConn.get(connectionId);
+      if (!state && !counts) continue;
+      summaries.set(connectionId, {
+        syncedCount: counts?.syncedCount ?? 0,
+        degradedCount: counts?.degradedCount ?? 0,
+        skippedUnsupportedCount: counts?.skippedUnsupportedCount ?? 0,
+        failedCount: counts?.failedCount ?? 0,
+        blockedReason: state?.blockedReason ?? null,
+        lastDailySyncedLocalDate: state?.lastDailySyncedLocalDate ?? null,
+        lastSyncedAt: state?.lastSyncedAt
+          ? state.lastSyncedAt.toISOString()
+          : null,
+        lastErrorCode: state?.lastErrorCode ?? null,
+      });
+    }
+    return summaries;
+  }
 
   async listForUser(
     userId: string,
@@ -215,8 +341,13 @@ export class ExternalProviderStatusQueryService {
         Promise.resolve(new Map()),
     ]);
 
-    const connectionByProvider = new Map(
-      connectionRows.map((connection) => [connection.provider, connection]),
+    const connectionByProvider = this.pickPrimaryConnection(connectionRows);
+    const connectionIds = [...connectionByProvider.values()]
+      .map((row) => row.id)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    const planSyncSummaries = await this.loadPlanSyncSummaries(
+      userId,
+      connectionIds,
     );
     return providers.map((providerId) => {
       const connection = connectionByProvider.get(providerId) ?? null;
@@ -246,6 +377,9 @@ export class ExternalProviderStatusQueryService {
         connected || canonical.state !== 'ACTIVE'
           ? canonical.state
           : 'NOT_CONNECTED';
+      const planSyncSummary = connection?.id
+        ? planSyncSummaries.get(connection.id)
+        : undefined;
 
       return {
         provider: providerId,
@@ -265,6 +399,7 @@ export class ExternalProviderStatusQueryService {
           extension: this.statusExtension,
         }),
         sync: canonical.sync,
+        ...(planSyncSummary ? { planSyncSummary } : {}),
       };
     });
   }

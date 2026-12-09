@@ -1088,4 +1088,73 @@ describe('WorkoutService workout step generation', () => {
       targetResolutionMode: 'EFFORT_ONLY',
     });
   });
+
+  it('parses metric and imperial pace and distance units accurately into canonical metric seconds and meters', () => {
+    const service = createService();
+    const blocks = service.parsePlanText(
+      [
+        'warmup 1mi pace 10:00-10:30 mi',
+        'work 5km pace 6:30-7:00',
+        'work 100yd pace 1:45-1:55 100yd',
+        'cooldown 400meters pace 1:55-2:05 100m',
+      ].join('\n'),
+    );
+    const steps = blocks.flatMap((b) => (b.type === 'work' ? b.steps : []));
+    expect(steps).toHaveLength(4);
+
+    // 1mi = 1609.344m, 10:00-10:30/mi -> 600/1.609344 .. 630/1.609344 sec/km
+    expect(steps[0].durationMeta).toEqual({
+      kind: 'DISTANCE',
+      value: 1609.344,
+      unit: 'METERS',
+    });
+    expect(steps[0].primaryTargetMeta?.unit).toBe('sec/km');
+    expect(steps[0].primaryTargetMeta?.value).toBeCloseTo(
+      600 / 1.609344,
+      5,
+    );
+    expect(steps[0].primaryTargetMeta?.valueHigh).toBeCloseTo(
+      630 / 1.609344,
+      5,
+    );
+
+    // 5km, 6:30-7:00/km -> 390..420 sec/km
+    expect(steps[1].durationMeta).toEqual({
+      kind: 'DISTANCE',
+      value: 5,
+      unit: 'KILOMETERS',
+    });
+    expect(steps[1].primaryTargetMeta).toMatchObject({
+      kind: 'SPEED',
+      unit: 'sec/km',
+      value: 390,
+      valueHigh: 420,
+    });
+
+    // 100yd = 91.44m, 1:45-1:55/100yd -> 105/0.9144 .. 115/0.9144 sec/100m
+    expect(steps[2].durationMeta?.kind).toBe('DISTANCE');
+    expect(steps[2].durationMeta?.value).toBeCloseTo(91.44, 5);
+    expect(steps[2].primaryTargetMeta?.unit).toBe('sec/100m');
+    expect(steps[2].primaryTargetMeta?.value).toBeCloseTo(
+      105 / 0.9144,
+      5,
+    );
+    expect(steps[2].primaryTargetMeta?.valueHigh).toBeCloseTo(
+      115 / 0.9144,
+      5,
+    );
+
+    // 400meters, 1:55-2:05/100m -> 115..125 sec/100m
+    expect(steps[3].durationMeta).toEqual({
+      kind: 'DISTANCE',
+      value: 400,
+      unit: 'METERS',
+    });
+    expect(steps[3].primaryTargetMeta).toMatchObject({
+      kind: 'SPEED',
+      unit: 'sec/100m',
+      value: 115,
+      valueHigh: 125,
+    });
+  });
 });

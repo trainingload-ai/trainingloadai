@@ -1330,7 +1330,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 171
+          "line": 179
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
@@ -1348,7 +1348,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 161
+          "line": 169
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
@@ -1398,7 +1398,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 168
+          "line": 176
         }
       ],
       "capability": "third-party-sync",

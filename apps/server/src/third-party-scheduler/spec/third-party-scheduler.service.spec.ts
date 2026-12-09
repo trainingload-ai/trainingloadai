@@ -69,6 +69,8 @@ describe('ThirdPartySchedulerService', () => {
       expect(tasks.runAll).toHaveBeenCalledTimes(1);
       expect(tasks.runAll).toHaveBeenCalledWith({
         startHourLocal: 3,
+        windowStartMinuteLocal: 60,
+        windowSpanMinutes: 180,
         staleStartedMinutes: 45,
         batchSize: 25,
       });

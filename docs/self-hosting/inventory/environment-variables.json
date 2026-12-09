@@ -49,11 +49,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 365
+          "line": 373
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 366
+          "line": 374
         }
       ]
     },
@@ -70,7 +70,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 359
+          "line": 367
         }
       ]
     },
@@ -87,11 +87,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 369
+          "line": 377
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 370
+          "line": 378
         }
       ]
     },
@@ -108,11 +108,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 361
+          "line": 369
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 362
+          "line": 370
         }
       ]
     },
@@ -146,54 +146,16 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 317
+          "line": 325
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 318
+          "line": 326
         }
       ]
     },
     {
       "name": "ACTIVITY_AI_REVIEW_WORKER_CONCURRENCY",
-      "capability": "ai",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 321
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 322
-        }
-      ]
-    },
-    {
-      "name": "ACTIVITY_AI_REVIEW_WORKER_ENABLED",
-      "capability": "ai",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 311
-        }
-      ]
-    },
-    {
-      "name": "ACTIVITY_AI_REVIEW_WORKER_LOCK_TIMEOUT_MS",
       "capability": "ai",
       "mode": "optional",
       "sensitive": false,
@@ -214,6 +176,44 @@
       ]
     },
     {
+      "name": "ACTIVITY_AI_REVIEW_WORKER_ENABLED",
+      "capability": "ai",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 319
+        }
+      ]
+    },
+    {
+      "name": "ACTIVITY_AI_REVIEW_WORKER_LOCK_TIMEOUT_MS",
+      "capability": "ai",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 337
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 338
+        }
+      ]
+    },
+    {
       "name": "ACTIVITY_AI_REVIEW_WORKER_MAX_ATTEMPTS",
       "capability": "ai",
       "mode": "optional",
@@ -226,11 +226,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 325
+          "line": 333
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 326
+          "line": 334
         }
       ]
     },
@@ -247,11 +247,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 313
+          "line": 321
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 314
+          "line": 322
         }
       ]
     },
@@ -268,7 +268,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 336
+          "line": 344
         },
         {
           "file": "apps/server/src/maps/activity-map-thumbnail-provider.ts",
@@ -306,16 +306,75 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 345
+          "line": 353
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 346
+          "line": 354
         }
       ]
     },
     {
       "name": "ACTIVITY_MAP_THUMB_WORKER_CONCURRENCY",
+      "capability": "maps",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 357
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 358
+        }
+      ]
+    },
+    {
+      "name": "ACTIVITY_MAP_THUMB_WORKER_ENABLED",
+      "capability": "maps",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 347
+        }
+      ]
+    },
+    {
+      "name": "ACTIVITY_MAP_THUMB_WORKER_LEASE_MS",
+      "capability": "maps",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 361
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 362
+        }
+      ]
+    },
+    {
+      "name": "ACTIVITY_MAP_THUMB_WORKER_POLL_MS",
       "capability": "maps",
       "mode": "optional",
       "sensitive": false,
@@ -336,65 +395,6 @@
       ]
     },
     {
-      "name": "ACTIVITY_MAP_THUMB_WORKER_ENABLED",
-      "capability": "maps",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 339
-        }
-      ]
-    },
-    {
-      "name": "ACTIVITY_MAP_THUMB_WORKER_LEASE_MS",
-      "capability": "maps",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 353
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 354
-        }
-      ]
-    },
-    {
-      "name": "ACTIVITY_MAP_THUMB_WORKER_POLL_MS",
-      "capability": "maps",
-      "mode": "optional",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 341
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 342
-        }
-      ]
-    },
-    {
       "name": "ACTIVITY_RECOMPUTE_DEFAULT_TIMEZONE",
       "capability": "core-runtime",
       "mode": "core-or-feature",
@@ -407,7 +407,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 408
+          "line": 416
         }
       ]
     },
@@ -424,11 +424,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 396
+          "line": 404
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 397
+          "line": 405
         }
       ]
     },
@@ -445,11 +445,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 415
+          "line": 423
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 416
+          "line": 424
         }
       ]
     },
@@ -466,15 +466,15 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 410
+          "line": 418
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 411
+          "line": 419
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 412
+          "line": 420
         }
       ]
     },
@@ -491,11 +491,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 400
+          "line": 408
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 401
+          "line": 409
         }
       ]
     },
@@ -512,71 +512,12 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 403
+          "line": 411
         }
       ]
     },
     {
       "name": "ACTIVITY_RECOMPUTE_WORKER_BATCH_SIZE",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 281
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 282
-        }
-      ]
-    },
-    {
-      "name": "ACTIVITY_RECOMPUTE_WORKER_CONCURRENCY",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 285
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 286
-        }
-      ]
-    },
-    {
-      "name": "ACTIVITY_RECOMPUTE_WORKER_ENABLED",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 275
-        }
-      ]
-    },
-    {
-      "name": "ACTIVITY_RECOMPUTE_WORKER_MAX_ATTEMPTS",
       "capability": "workers",
       "mode": "core-or-feature",
       "sensitive": false,
@@ -597,6 +538,65 @@
       ]
     },
     {
+      "name": "ACTIVITY_RECOMPUTE_WORKER_CONCURRENCY",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 293
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 294
+        }
+      ]
+    },
+    {
+      "name": "ACTIVITY_RECOMPUTE_WORKER_ENABLED",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 283
+        }
+      ]
+    },
+    {
+      "name": "ACTIVITY_RECOMPUTE_WORKER_MAX_ATTEMPTS",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 297
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 298
+        }
+      ]
+    },
+    {
       "name": "ACTIVITY_RECOMPUTE_WORKER_POLL_MS",
       "capability": "workers",
       "mode": "core-or-feature",
@@ -609,11 +609,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 277
+          "line": 285
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 278
+          "line": 286
         }
       ]
     },
@@ -630,7 +630,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 300
+          "line": 308
         }
       ]
     },
@@ -647,7 +647,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 296
+          "line": 304
         }
       ]
     },
@@ -664,7 +664,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 305
+          "line": 313
         }
       ]
     },
@@ -1752,11 +1752,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 268
+          "line": 276
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 269
+          "line": 277
         }
       ]
     },
@@ -1857,7 +1857,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 183
+          "line": 191
         }
       ]
     },
@@ -1886,7 +1886,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 182
+          "line": 190
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -2766,7 +2766,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 185
+          "line": 193
         }
       ]
     },
@@ -2901,54 +2901,16 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 214
+          "line": 222
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 215
+          "line": 223
         }
       ]
     },
     {
       "name": "IMPORT_ITEM_WORKER_CONCURRENCY",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 218
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 219
-        }
-      ]
-    },
-    {
-      "name": "IMPORT_ITEM_WORKER_ENABLED",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 208
-        }
-      ]
-    },
-    {
-      "name": "IMPORT_ITEM_WORKER_LEASE_MS",
       "capability": "workers",
       "mode": "core-or-feature",
       "sensitive": false,
@@ -2969,6 +2931,44 @@
       ]
     },
     {
+      "name": "IMPORT_ITEM_WORKER_ENABLED",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 216
+        }
+      ]
+    },
+    {
+      "name": "IMPORT_ITEM_WORKER_LEASE_MS",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 234
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 235
+        }
+      ]
+    },
+    {
       "name": "IMPORT_ITEM_WORKER_MAX_ATTEMPTS",
       "capability": "workers",
       "mode": "core-or-feature",
@@ -2981,11 +2981,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 222
+          "line": 230
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 223
+          "line": 231
         }
       ]
     },
@@ -3002,11 +3002,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 210
+          "line": 218
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 211
+          "line": 219
         }
       ]
     },
@@ -3027,7 +3027,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 181
+          "line": 189
         }
       ]
     },
@@ -3044,7 +3044,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 161
+          "line": 169
         }
       ]
     },
@@ -3065,7 +3065,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 167
+          "line": 175
         }
       ]
     },
@@ -3086,7 +3086,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 163
+          "line": 171
         }
       ]
     },
@@ -3107,7 +3107,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 164
+          "line": 172
         }
       ]
     },
@@ -3128,7 +3128,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 165
+          "line": 173
         }
       ]
     },
@@ -3145,7 +3145,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 170
+          "line": 178
         }
       ]
     },
@@ -3162,7 +3162,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 175
+          "line": 183
         }
       ]
     },
@@ -3179,7 +3179,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 174
+          "line": 182
         }
       ]
     },
@@ -5318,11 +5318,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 194
+          "line": 202
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 195
+          "line": 203
         }
       ]
     },
@@ -5339,11 +5339,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 198
+          "line": 206
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 199
+          "line": 207
         }
       ]
     },
@@ -5360,7 +5360,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 188
+          "line": 196
         }
       ]
     },
@@ -5377,11 +5377,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 202
+          "line": 210
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 203
+          "line": 211
         }
       ]
     },
@@ -5398,11 +5398,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 190
+          "line": 198
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 191
+          "line": 199
         }
       ]
     },
@@ -5790,7 +5790,7 @@
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 337
+          "line": 345
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -6149,7 +6149,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 137
+          "line": 145
         }
       ]
     },
@@ -6183,7 +6183,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 133
+          "line": 141
         }
       ]
     },
@@ -6201,6 +6201,40 @@
         {
           "file": "apps/server/src/config/config.ts",
           "line": 129
+        }
+      ]
+    },
+    {
+      "name": "THIRD_PARTY_SCHEDULER_WINDOW_SPAN_MINUTES",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 137
+        }
+      ]
+    },
+    {
+      "name": "THIRD_PARTY_SCHEDULER_WINDOW_START_MINUTE_LOCAL",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 133
         }
       ]
     },
@@ -6229,7 +6263,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 147
+          "line": 155
         }
       ]
     },
@@ -6246,7 +6280,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 151
+          "line": 159
         }
       ]
     },
@@ -6263,7 +6297,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 143
+          "line": 151
         }
       ]
     },
@@ -6280,7 +6314,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 155
+          "line": 163
         }
       ]
     },
@@ -6356,11 +6390,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 389
+          "line": 397
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 390
+          "line": 398
         }
       ]
     },
@@ -6377,11 +6411,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 381
+          "line": 389
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 382
+          "line": 390
         }
       ]
     },
@@ -6398,7 +6432,7 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 375
+          "line": 383
         }
       ]
     },
@@ -6415,11 +6449,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 385
+          "line": 393
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 386
+          "line": 394
         }
       ]
     },
@@ -6436,11 +6470,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 377
+          "line": 385
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 378
+          "line": 386
         }
       ]
     },
@@ -6474,11 +6508,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 236
+          "line": 244
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 237
+          "line": 245
         }
       ]
     },
@@ -6495,96 +6529,16 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 232
+          "line": 240
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 233
+          "line": 241
         }
       ]
     },
     {
       "name": "USER_POST_PROCESS_WORKER_BATCH_SIZE",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 246
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 247
-        }
-      ]
-    },
-    {
-      "name": "USER_POST_PROCESS_WORKER_CONCURRENCY",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 250
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 251
-        }
-      ]
-    },
-    {
-      "name": "USER_POST_PROCESS_WORKER_ENABLED",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 240
-        }
-      ]
-    },
-    {
-      "name": "USER_POST_PROCESS_WORKER_LEASE_MS",
-      "capability": "workers",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 258
-        },
-        {
-          "file": "apps/server/src/config/config.ts",
-          "line": 259
-        }
-      ]
-    },
-    {
-      "name": "USER_POST_PROCESS_WORKER_MAX_ATTEMPTS",
       "capability": "workers",
       "mode": "core-or-feature",
       "sensitive": false,
@@ -6605,6 +6559,86 @@
       ]
     },
     {
+      "name": "USER_POST_PROCESS_WORKER_CONCURRENCY",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 258
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 259
+        }
+      ]
+    },
+    {
+      "name": "USER_POST_PROCESS_WORKER_ENABLED",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 248
+        }
+      ]
+    },
+    {
+      "name": "USER_POST_PROCESS_WORKER_LEASE_MS",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 266
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 267
+        }
+      ]
+    },
+    {
+      "name": "USER_POST_PROCESS_WORKER_MAX_ATTEMPTS",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 262
+        },
+        {
+          "file": "apps/server/src/config/config.ts",
+          "line": 263
+        }
+      ]
+    },
+    {
       "name": "USER_POST_PROCESS_WORKER_POLL_MS",
       "capability": "workers",
       "mode": "core-or-feature",
@@ -6617,11 +6651,11 @@
       "references": [
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 242
+          "line": 250
         },
         {
           "file": "apps/server/src/config/config.ts",
-          "line": 243
+          "line": 251
         }
       ]
     }

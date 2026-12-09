@@ -1624,7 +1624,9 @@ export class WorkoutService {
           };
         }
 
-        const distanceMatch = token.match(/^(\d+(?:\.\d+)?)(km|meters?|metres?|yards?|yd|m)$/i);
+        const distanceMatch = token.match(
+          /^(\d+(?:\.\d+)?)(km|mi|miles?|meters?|metres?|yards?|yd|m)$/i,
+        );
         if (distanceMatch) {
           const value = Number(distanceMatch[1]);
           const unit = distanceMatch[2].toLowerCase();
@@ -1632,7 +1634,11 @@ export class WorkoutService {
             duration: 0,
             durationMeta: {
               kind: 'DISTANCE',
-              value: /^(?:yd|yards?)$/.test(unit) ? value * 0.9144 : value,
+              value: /^(?:mi|miles?)$/.test(unit)
+                ? value * 1609.344
+                : /^(?:yd|yards?)$/.test(unit)
+                  ? value * 0.9144
+                  : value,
               unit: unit === 'km' ? 'KILOMETERS' : 'METERS',
             },
           };
@@ -1807,35 +1813,64 @@ export class WorkoutService {
         unit: Extract<WorkoutExpressionSpeedUnit, 'sec/km' | 'sec/100m'>;
         consumedUnitToken: boolean;
       } | null => {
-        // 仅支持 `pace 4:43-4:56 [100m|1000m]`；无单位默认 1000m（km）。
+        // Supports `pace 4:43-4:56 [100m|100yd|1000m|km|mi]` and inline `/km`, `/mi`, `/100m`, `/100yd`.
+        // Default unit is 1000m (sec/km). Imperial pace tokens convert cleanly to canonical metric
+        // seconds (sec/km or sec/100m) using exact international factors (1 mi = 1609.344 m, 1 yd = 0.9144 m).
         const clockRangeMatch = token.match(
-          /^(\d{1,2}:\d{2}(?::\d{2})?)(?:-(\d{1,2}:\d{2}(?::\d{2})?))?$/,
+          /^(\d{1,2}:\d{2}(?::\d{2})?)(?:-(\d{1,2}:\d{2}(?::\d{2})?))?(?:\/(100m|100yd|100yards?|1000m|km|1mi|mi|miles?))?$/i,
         );
         if (!clockRangeMatch) return null;
-        const low = parseClockToSeconds(clockRangeMatch[1]);
-        const high = clockRangeMatch[2]
+        const rawLow = parseClockToSeconds(clockRangeMatch[1]);
+        const rawHigh = clockRangeMatch[2]
           ? parseClockToSeconds(clockRangeMatch[2])
           : undefined;
-        if (!Number.isFinite(low as number)) return null;
+        if (!Number.isFinite(rawLow as number)) return null;
 
-        const normalizedUnitToken = unitToken?.trim().toLowerCase();
+        const inlineUnit = clockRangeMatch[3]?.trim().toLowerCase();
+        const normalizedUnitToken = (inlineUnit ?? unitToken?.trim().toLowerCase())?.replace(/^\//, '');
         let unit: Extract<WorkoutExpressionSpeedUnit, 'sec/km' | 'sec/100m'> =
           'sec/km';
+        let divisor = 1;
         let consumedUnitToken = false;
-        if (normalizedUnitToken && normalizedUnitToken === '100m') {
+        if (normalizedUnitToken === '100m') {
           unit = 'sec/100m';
-          consumedUnitToken = true;
-        } else if (normalizedUnitToken && normalizedUnitToken === '1000m') {
+          consumedUnitToken = !inlineUnit;
+        } else if (
+          normalizedUnitToken === '100yd' ||
+          normalizedUnitToken === '100yard' ||
+          normalizedUnitToken === '100yards'
+        ) {
+          unit = 'sec/100m';
+          divisor = 0.9144;
+          consumedUnitToken = !inlineUnit;
+        } else if (
+          normalizedUnitToken === '1000m' ||
+          normalizedUnitToken === 'km'
+        ) {
           unit = 'sec/km';
-          consumedUnitToken = true;
+          consumedUnitToken = !inlineUnit;
+        } else if (
+          normalizedUnitToken === 'mi' ||
+          normalizedUnitToken === '1mi' ||
+          normalizedUnitToken === 'mile' ||
+          normalizedUnitToken === 'miles'
+        ) {
+          unit = 'sec/km';
+          divisor = 1.609344;
+          consumedUnitToken = !inlineUnit;
         }
 
+        const scale = (v: number) =>
+          divisor === 1 ? v : Number((v / divisor).toFixed(6));
+        const low = scale(rawLow as number);
+        const high =
+          typeof rawHigh === 'number' && Number.isFinite(rawHigh)
+            ? scale(rawHigh)
+            : low;
+
         return {
-          low: low as number,
-          high:
-            typeof high === 'number' && Number.isFinite(high)
-              ? high
-              : (low as number),
+          low,
+          high,
           unit,
           consumedUnitToken,
         };

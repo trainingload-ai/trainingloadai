@@ -47,6 +47,7 @@ import {
   UserFitnessInvalidatedEvent,
   UserZoneSettingChangedEvent,
 } from './events/user-fitness.events';
+import { recordPlanWorkoutChangeRevision } from '@/api/plan/application/plan-workout-change';
 import { UserQueryService } from './user-query.service';
 import {
   resolveHeartRateSettings,
@@ -2160,6 +2161,7 @@ export class UserService {
           result.changedAt ?? new Date(),
         ),
       );
+      this.bumpPlanRevisionForZonesUpdated(userId);
     }
     return result.deleted;
   }
@@ -2404,6 +2406,7 @@ export class UserService {
           result.changedAt ?? new Date(),
         ),
       );
+      this.bumpPlanRevisionForZonesUpdated(userId);
     }
     return result.setting;
   }
@@ -3129,6 +3132,38 @@ export class UserService {
         metric.source,
       ),
     );
+    if (
+      (
+        [
+          UserFitnessMetricType.FTP,
+          UserFitnessMetricType.CP,
+          UserFitnessMetricType.LTHR,
+          UserFitnessMetricType.AET_HR,
+          UserFitnessMetricType.MAX_HR,
+          UserFitnessMetricType.RESTING_HR,
+          UserFitnessMetricType.CS,
+          UserFitnessMetricType.TP,
+          UserFitnessMetricType.AET_PACE,
+          UserFitnessMetricType.VO2_MAX,
+        ] as readonly UserFitnessMetricType[]
+      ).includes(metric.type)
+    ) {
+      this.bumpPlanRevisionForZonesUpdated(metric.userId);
+    }
+  }
+
+  private bumpPlanRevisionForZonesUpdated(userId: string) {
+    void recordPlanWorkoutChangeRevision(
+      this.prisma,
+      userId,
+      'zones_updated',
+    ).catch((error) => {
+      this.logger.warn(
+        `Failed to bump outbound plan revision after zone/threshold update userId=${userId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
   }
 
   /**

@@ -3,6 +3,8 @@ export type ThirdPartyScheduleContext = {
   startHourLocal: number;
   staleStartedMinutes: number;
   batchSize: number;
+  windowStartMinuteLocal?: number;
+  windowSpanMinutes?: number;
 };
 
 export interface ThirdPartyScheduledTask {

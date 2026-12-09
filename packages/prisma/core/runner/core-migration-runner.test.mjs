@@ -182,6 +182,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0060_fk_indexes_orphan_backfill_and_retired_tables",
         source: "baseline",
       },
+      {
+        id: "0061_external_plan_sync_state_and_mapping_fields",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -632,5 +636,71 @@ test("0060 backfills orphan workouts, creates all 22 FK indexes, drops retired t
     );
     assert.equal(noPlanRow.rows[0].status, "ACTIVE");
     assert.equal(noPlanRow.rows[0].day_offset, 0);
+  });
+});
+
+test("0061 creates t_external_plan_sync_state, enforces lease pair CHECK, and idempotently backfills mapping dates/scheduleIds", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration0061Sql = await readFile(
+    new URL(
+      "../migrations/0061_external_plan_sync_state_and_mapping_fields/migration.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await withPglite(async (databaseUrl) => {
+    await runCoreMigrations({ databaseUrl, dialect: "pglite" });
+    await query(
+      databaseUrl,
+      `INSERT INTO t_user(id,name,email,email_verified,created_at,updated_at) VALUES
+        ('u-sync','Sync','sync@example.test',true,now(),now());
+      INSERT INTO t_external_provider_connection(id,user_id,provider,region,credential_ciphertext,status,metadata,created_at,updated_at) VALUES
+        ('conn-sync','u-sync','intervals_icu','', 'enc', 'ACTIVE',
+         '{"planSync":{"exportPlannedWorkouts":true},"planRolling":{"lastCompletedLocalDate":"2026-12-08"}}'::jsonb,
+         now(), now());
+      INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,day_offset,session_index,scheduled_date,sport_type,text,status) VALUES
+        ('w-sync-1',now(),now(),'u-sync',0,1,'2026-12-10'::date,'RUN','Easy run','PLANNED');
+      INSERT INTO t_plan_workout_external_mapping(id,created_at,updated_at,user_id,provider,connection_id,plan_workout_id,external_event_id,metadata) VALUES
+        ('map-1',now(),now(),'u-sync','intervals_icu','conn-sync','w-sync-1','ext-1','{"scheduledDate":"2026-12-10","scheduleId":"sched-1"}'::jsonb),
+        ('map-2',now(),now(),'u-sync','intervals_icu','conn-sync',NULL,'ext-2','{"scheduledDate":"2026-12-11","scheduleId":"sched-2"}'::jsonb);`,
+    );
+
+    // Re-running 0061 SQL twice must succeed idempotently and backfill scheduled_date, external_schedule_id, and sync state.
+    await query(databaseUrl, migration0061Sql);
+    await query(databaseUrl, migration0061Sql);
+
+    const mappings = await query(
+      databaseUrl,
+      `SELECT id, scheduled_date::text AS scheduled_date, external_schedule_id
+       FROM t_plan_workout_external_mapping
+       ORDER BY id`,
+    );
+    assert.deepEqual(mappings.rows, [
+      { id: "map-1", scheduled_date: "2026-12-10", external_schedule_id: "sched-1" },
+      { id: "map-2", scheduled_date: "2026-12-11", external_schedule_id: "sched-2" },
+    ]);
+
+    const syncState = await query(
+      databaseUrl,
+      `SELECT connection_id, last_daily_synced_local_date FROM t_external_plan_sync_state WHERE connection_id = 'conn-sync'`,
+    );
+    assert.deepEqual(syncState.rows, [
+      { connection_id: "conn-sync", last_daily_synced_local_date: "2026-12-08" },
+    ]);
+
+    const states = await query(
+      databaseUrl,
+      'SELECT unnest(enum_range(NULL::"enum_plan_workout_external_sync_state"))::text AS state',
+    );
+    assert.ok(states.rows.some((r) => r.state === "SKIPPED_UNSUPPORTED"));
+
+    // Lease pair CHECK constraint rejects half-set lease_token without lease_expires_at.
+    await assert.rejects(
+      query(
+        databaseUrl,
+        `UPDATE t_external_plan_sync_state SET lease_token = 'tok-only', lease_expires_at = NULL WHERE connection_id = 'conn-sync'`,
+      ),
+      /chk_external_plan_sync_state_lease_pair/,
+    );
   });
 });
