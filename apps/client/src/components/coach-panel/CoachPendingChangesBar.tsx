@@ -390,7 +390,7 @@ export function CoachPendingChangesBar({
     return (
       <div
         role="alert"
-        className="flex items-center justify-between gap-2 border-b border-border/50 px-2 py-1 text-xs"
+        className="flex items-center justify-between gap-2 bg-destructive-soft px-3 py-2 text-xs text-destructive"
       >
         <span>{t("loadFailed")}</span>
         <Button
@@ -435,11 +435,11 @@ export function CoachPendingChangesBar({
   );
 
   const scheduleContent = (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {blockingIssues.length > 0 ? (
         <div
           role="alert"
-          className="space-y-1 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-2 text-xs text-destructive"
+          className="space-y-1 rounded-control bg-destructive-soft px-3 py-2 text-xs text-destructive"
         >
           {blockingIssues.map((issue) => (
             <p key={issue.key}>
@@ -525,7 +525,7 @@ export function CoachPendingChangesBar({
         open={expanded}
         onOpenChange={setExpanded}
         data-calendar-pending-changes
-        className="overflow-hidden border-b border-border/50"
+        className="overflow-hidden bg-card shadow-card"
       >
         <CollapsibleContent className="flex max-h-[45dvh] flex-col">
           <div
@@ -538,10 +538,10 @@ export function CoachPendingChangesBar({
                 <section
                   key={group.id}
                   data-pending-group={group.id}
-                  className="space-y-1.5"
+                  className="space-y-2"
                 >
                   {showGroupHeaders ? (
-                    <h3 className="px-0.5 text-[11px] font-semibold text-muted-foreground">
+                    <h3 className="px-1 text-caption font-semibold tabular-nums text-muted-foreground">
                       {group.label} ({group.count})
                     </h3>
                   ) : null}
@@ -551,12 +551,12 @@ export function CoachPendingChangesBar({
             </div>
           </div>
         </CollapsibleContent>
-        <div className="flex min-h-10 items-center justify-between gap-1 px-2 py-1">
+        <div className="flex min-h-10 items-center justify-between gap-2 px-3 py-2">
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
               size="sm"
-              className="min-w-0 gap-1.5 px-1.5 text-xs"
+              className="min-w-0 gap-2 px-2 text-xs tabular-nums"
             >
               {blocked ? (
                 <AlertCircle
@@ -587,10 +587,10 @@ export function CoachPendingChangesBar({
                     : t("summaryReady", { count })}
               </span>
               {!blocked && !checking && allConflicts.length > 0 ? (
-                <span className="inline-flex shrink-0 items-center gap-1 text-palette-amber-700 dark:text-palette-amber-400">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-badge bg-warning-soft px-2 py-1 text-caption font-medium tabular-nums text-warning">
                   <span
                     aria-hidden="true"
-                    className="size-1.5 rounded-full bg-palette-amber-500"
+                    className="size-1.5 rounded-full bg-warning"
                   />
                   <span>
                     {t("summaryConflictCount", { count: allConflicts.length })}
@@ -599,11 +599,11 @@ export function CoachPendingChangesBar({
               ) : null}
             </Button>
           </CollapsibleTrigger>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
-              className="px-2"
+              className="px-3"
               disabled={pending || running}
               onClick={() => command.mutate({ action: "discard", selection })}
             >
@@ -611,7 +611,7 @@ export function CoachPendingChangesBar({
             </Button>
             <Button
               size="sm"
-              className="px-2"
+              className="px-3"
               disabled={
                 busy ||
                 blocked ||
