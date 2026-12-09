@@ -22,7 +22,9 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   HOME_WORKBENCH_WIDGET_CATALOG,
   isHomeWorkbenchSectionTitleKey,
+  normalizeHomeSectionSpan,
   normalizeHomeSectionTitle,
+  normalizeHomeWidgetSpan,
   type HomeSectionSpan,
   type HomeWidgetItem,
   type HomeWidgetSpan,
@@ -212,22 +214,40 @@ const CATEGORY_LABELS: Record<
   strength: { zh: "力量训练", en: "Strength" },
 };
 
+export function resolveLeftWidgetRenderSpan({
+  span,
+  sectionSpan,
+  widgetCount,
+  isEditing,
+}: {
+  span: unknown;
+  sectionSpan: HomeSectionSpan;
+  widgetCount: number;
+  isEditing: boolean;
+}): HomeWidgetSpan {
+  if (!isEditing && sectionSpan === 2 && widgetCount === 1) {
+    return 2;
+  }
+  return normalizeHomeWidgetSpan(span);
+}
+
 function widgetSpanClass(
   span: HomeWidgetSpan,
   sectionSpan: HomeSectionSpan,
 ): string {
-  if (sectionSpan === 2) return "col-span-1";
-  return span >= 3 ? "col-span-1 sm:col-span-2" : "col-span-1 sm:col-span-1";
+  if (sectionSpan === 1) return "col-span-1";
+  return span === 2 ? "col-span-1 sm:col-span-2" : "col-span-1 sm:col-span-1";
 }
 
 function sectionSpanClass(span: HomeSectionSpan): string {
-  return span === 2 ? "col-span-1 sm:col-span-2" : "col-span-1 sm:col-span-4";
+  return span === 1 ? "col-span-1 sm:col-span-1" : "col-span-1 sm:col-span-2";
 }
 
 function SortableWidgetCard({
   widget,
   column,
   sectionSpan,
+  widgetCount,
   singleColumn,
   isEditing,
   locked,
@@ -239,6 +259,7 @@ function SortableWidgetCard({
   widget: HomeWidgetItem;
   column: HomeWorkbenchColumn;
   sectionSpan: HomeSectionSpan;
+  widgetCount: number;
   singleColumn: boolean;
   isEditing: boolean;
   locked: boolean;
@@ -261,8 +282,13 @@ function SortableWidgetCard({
     ? { ...transform, scaleX: 1, scaleY: 1 }
     : null;
 
-  const normalizedSpan: 2 | 4 = widget.span >= 3 ? 4 : 2;
-  const canResizeWidth = column === "left" && !singleColumn && sectionSpan === 4;
+  const normalizedSpan = resolveLeftWidgetRenderSpan({
+    span: widget.span,
+    sectionSpan,
+    widgetCount,
+    isEditing,
+  });
+  const canResizeWidth = column === "left" && !singleColumn && sectionSpan === 2;
 
   return (
     <div
@@ -292,26 +318,26 @@ function SortableWidgetCard({
             <>
               <button
                 type="button"
-                disabled={normalizedSpan <= 2}
+                disabled={normalizedSpan <= 1}
                 aria-label={zh ? "缩小指标宽度" : "Shrink widget"}
                 className="absolute -left-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onSpanChange(2);
+                  onSpanChange(1);
                 }}
               >
                 <Minus className="size-3.5" />
               </button>
               <button
                 type="button"
-                disabled={normalizedSpan >= 4}
+                disabled={normalizedSpan >= 2}
                 aria-label={zh ? "放大指标宽度" : "Expand widget"}
                 className="absolute -right-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onSpanChange(4);
+                  onSpanChange(2);
                 }}
               >
                 <Plus className="size-3.5" />
@@ -378,14 +404,8 @@ function SortableWorkbenchSection({
     : null;
 
   const sectionSpan: HomeSectionSpan = section.lockedPreset
-    ? 4
-    : (section.span ?? 4);
-  const isThreeColumnRow =
-    column === "left" &&
-    !singleColumn &&
-    sectionSpan === 4 &&
-    section.widgets.length === 3 &&
-    section.widgets.every((w) => w.span <= 2);
+    ? 2
+    : normalizeHomeSectionSpan(section.span);
 
   const handleWidgetDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -426,24 +446,24 @@ function SortableWorkbenchSection({
             <GripHorizontal className="size-3.5" aria-hidden />
           </button>
 
-          {/* Left/Right edge section resize buttons (2 <-> 4) */}
+          {/* Left/Right edge section resize buttons (1 <-> 2) */}
           {column === "left" && !section.lockedPreset ? (
             <>
               <button
                 type="button"
-                disabled={sectionSpan <= 2}
+                disabled={sectionSpan <= 1}
                 aria-label={zh ? "缩小区块至半宽" : "Shrink section to half width"}
                 className="absolute -left-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
-                onClick={() => workbench.setSectionSpan(column, section.id, 2)}
+                onClick={() => workbench.setSectionSpan(column, section.id, 1)}
               >
                 <Minus className="size-3.5" />
               </button>
               <button
                 type="button"
-                disabled={sectionSpan >= 4}
+                disabled={sectionSpan >= 2}
                 aria-label={zh ? "放大区块至满宽" : "Expand section to full width"}
                 className="absolute -right-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
-                onClick={() => workbench.setSectionSpan(column, section.id, 4)}
+                onClick={() => workbench.setSectionSpan(column, section.id, 2)}
               >
                 <Plus className="size-3.5" />
               </button>
@@ -513,11 +533,9 @@ function SortableWorkbenchSection({
             <div
               className={cn(
                 column === "left" && !singleColumn
-                  ? sectionSpan === 2
+                  ? sectionSpan === 1
                     ? "grid grid-cols-1 gap-3"
-                    : isThreeColumnRow
-                      ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
-                      : "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    : "grid grid-cols-1 gap-3 sm:grid-cols-2"
                   : "flex flex-col gap-3",
               )}
             >
@@ -527,6 +545,7 @@ function SortableWorkbenchSection({
                   widget={widget}
                   column={column}
                   sectionSpan={sectionSpan}
+                  widgetCount={section.widgets.length}
                   singleColumn={singleColumn}
                   isEditing={isEditing}
                   locked={Boolean(section.lockedPreset)}
@@ -797,7 +816,7 @@ export function HomeWorkbenchSections({
         return (
           <HealthMetricCard
             card={card}
-            span={widget.span >= 3 ? 2 : 1}
+            span={normalizeHomeWidgetSpan(widget.span)}
             referenceDate={healthQuery.data?.endDate}
             locale={locale}
             copy={healthCopy}
@@ -863,7 +882,7 @@ export function HomeWorkbenchSections({
           <div
             className={cn(
               column === "left" && !singleColumn
-                ? "grid grid-cols-1 gap-3 sm:grid-cols-4"
+                ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
                 : "flex flex-col gap-3",
             )}
           >
@@ -1021,9 +1040,7 @@ export function HomeWorkbenchSections({
                               span:
                                 column === "right"
                                   ? 1
-                                  : candidate.defaultSpan >= 3
-                                    ? 4
-                                    : 2,
+                                  : normalizeHomeWidgetSpan(candidate.defaultSpan),
                               sportType: effectiveSport,
                             },
                           );

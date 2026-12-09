@@ -7,6 +7,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   buildHomeWorkbenchPreset,
   extractPreferredEnduranceSports,
+  normalizeHomeSectionSpan,
+  normalizeHomeWidgetSpan,
   parseHomeWorkbenchConfig,
   type HomeSectionSpan,
   type HomeWidgetItem,
@@ -268,10 +270,11 @@ export function useHomeWorkbenchConfig() {
   const setSectionSpan = useCallback(
     (col: HomeWorkbenchColumn, sectionId: string, span: HomeSectionSpan) => {
       const key = sectionsKey(col);
+      const nextSpan = col === "right" ? 2 : normalizeHomeSectionSpan(span);
       updateDraft((curr) => ({
         ...curr,
         [key]: curr[key].map((s) =>
-          s.id === sectionId && !s.lockedPreset ? { ...s, span } : s,
+          s.id === sectionId && !s.lockedPreset ? { ...s, span: nextSpan } : s,
         ),
       }));
     },
@@ -304,7 +307,7 @@ export function useHomeWorkbenchConfig() {
       const item: HomeWidgetItem = {
         ...widget,
         id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        span: col === "right" ? 1 : widget.span,
+        span: col === "right" ? 1 : normalizeHomeWidgetSpan(widget.span),
       };
       updateDraft((curr) => ({
         ...curr,
@@ -324,6 +327,7 @@ export function useHomeWorkbenchConfig() {
       span: HomeWidgetSpan,
     ) => {
       const key = sectionsKey(col);
+      const nextSpan = col === "right" ? 1 : normalizeHomeWidgetSpan(span);
       updateDraft((curr) => ({
         ...curr,
         [key]: curr[key].map((s) =>
@@ -331,7 +335,7 @@ export function useHomeWorkbenchConfig() {
             ? {
                 ...s,
                 widgets: s.widgets.map((w) =>
-                  w.id === widgetId ? { ...w, span } : w,
+                  w.id === widgetId ? { ...w, span: nextSpan } : w,
                 ),
               }
             : s,

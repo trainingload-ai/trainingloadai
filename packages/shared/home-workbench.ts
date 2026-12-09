@@ -5,9 +5,9 @@ export type HomeWorkbenchPresetId =
   | "triathlon"
   | "strength";
 
-export type HomeWidgetSpan = 1 | 2 | 3 | 4;
+export type HomeWidgetSpan = 1 | 2;
 
-export type HomeSectionSpan = 2 | 4;
+export type HomeSectionSpan = 1 | 2;
 
 export type HomeWidgetSportFilter = "all" | "RUN" | "CYCLING" | "SWIM";
 
@@ -76,7 +76,7 @@ export type HomeWorkbenchSection = {
 export type HomeLeftSection = HomeWorkbenchSection;
 
 export type HomeWorkbenchConfig = {
-  version: 1;
+  version: 2;
   presetId: HomeWorkbenchPresetId;
   leftSections: HomeWorkbenchSection[];
   rightSections: HomeWorkbenchSection[];
@@ -117,86 +117,86 @@ export type HomeWidgetCatalogEntry = {
 
 export const HOME_WORKBENCH_WIDGET_CATALOG: ReadonlyArray<HomeWidgetCatalogEntry> = [
   // Preset special module
-  { type: "preset_weekly_load", metricKey: "weekly_load", defaultSpan: 4, allowedSpans: [4], category: "preset", columns: ["left"] },
+  { type: "preset_weekly_load", metricKey: "weekly_load", defaultSpan: 2, allowedSpans: [2], category: "preset", columns: ["left"] },
 
   // Deep Analytics (consolidated from retired /pmc, /power, /pace, /heart-rate pages — left column charts)
-  { type: "deep_analytics", metricKey: "pmcCombined", defaultSpan: 4, allowedSpans: [2, 4], category: "analytics", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left"] },
-  { type: "deep_analytics", metricKey: "powerCurve", defaultSpan: 4, allowedSpans: [2, 4], category: "analytics", sportType: "CYCLING", supportsSportFilter: true, relevantSports: ["CYCLING", "RUN"], columns: ["left"] },
-  { type: "deep_analytics", metricKey: "maxPower", defaultSpan: 4, allowedSpans: [2, 4], category: "analytics", sportType: "CYCLING", supportsSportFilter: true, relevantSports: ["CYCLING", "RUN"], columns: ["left"] },
-  { type: "deep_analytics", metricKey: "powerProfile", defaultSpan: 2, allowedSpans: [2, 4], category: "analytics", sportType: "CYCLING", supportsSportFilter: true, relevantSports: ["CYCLING", "RUN"], columns: ["left"] },
-  { type: "deep_analytics", metricKey: "paceCurve", defaultSpan: 4, allowedSpans: [2, 4], category: "analytics", sportType: "RUN", relevantSports: ["RUN"], columns: ["left"] },
-  { type: "deep_analytics", metricKey: "paceCurve", defaultSpan: 4, allowedSpans: [2, 4], category: "analytics", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left"] },
-  { type: "deep_analytics", metricKey: "heartRateCurve", defaultSpan: 4, allowedSpans: [2, 4], category: "analytics", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left"] },
+  { type: "deep_analytics", metricKey: "pmcCombined", defaultSpan: 2, allowedSpans: [1, 2], category: "analytics", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left"] },
+  { type: "deep_analytics", metricKey: "powerCurve", defaultSpan: 2, allowedSpans: [1, 2], category: "analytics", sportType: "CYCLING", supportsSportFilter: true, relevantSports: ["CYCLING", "RUN"], columns: ["left"] },
+  { type: "deep_analytics", metricKey: "maxPower", defaultSpan: 2, allowedSpans: [1, 2], category: "analytics", sportType: "CYCLING", supportsSportFilter: true, relevantSports: ["CYCLING", "RUN"], columns: ["left"] },
+  { type: "deep_analytics", metricKey: "powerProfile", defaultSpan: 1, allowedSpans: [1, 2], category: "analytics", sportType: "CYCLING", supportsSportFilter: true, relevantSports: ["CYCLING", "RUN"], columns: ["left"] },
+  { type: "deep_analytics", metricKey: "paceCurve", defaultSpan: 2, allowedSpans: [1, 2], category: "analytics", sportType: "RUN", relevantSports: ["RUN"], columns: ["left"] },
+  { type: "deep_analytics", metricKey: "paceCurve", defaultSpan: 2, allowedSpans: [1, 2], category: "analytics", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left"] },
+  { type: "deep_analytics", metricKey: "heartRateCurve", defaultSpan: 2, allowedSpans: [1, 2], category: "analytics", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left"] },
 
   // Fitness & Load stats (available in both left & right columns)
-  { type: "fitness_stat", metricKey: "vo2Max", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "HEALTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "atl", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "ctl", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "tsb", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "acRatio", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "monotony", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "intensity", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "restDays", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekPressure", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "vo2Max", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "atl", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "ctl", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "tsb", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "acRatio", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "monotony", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "intensity", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "restDays", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekPressure", defaultSpan: 1, allowedSpans: [1, 2], category: "fitness", relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH", "HEALTH"], columns: ["left", "right"] },
 
   // Athlete Physiological Thresholds (explicitly differentiated by sport where applicable)
-  { type: "threshold_metric", metricKey: "ftp", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "ftp", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "cp", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "cp", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "wPrime", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "wPrime", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "pmax", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "tp", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "tp", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "cs", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "cs", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "dPrime", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "aerobicThresholdPace", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "lthr", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "maxHeartRate", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left", "right"] },
-  { type: "threshold_metric", metricKey: "weight", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "thresholds", relevantSports: ["HEALTH", "RUN", "CYCLING"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "ftp", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "ftp", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "cp", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "cp", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "wPrime", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "wPrime", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "pmax", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "tp", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "tp", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "cs", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "cs", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "dPrime", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "aerobicThresholdPace", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "lthr", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "maxHeartRate", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left", "right"] },
+  { type: "threshold_metric", metricKey: "weight", defaultSpan: 1, allowedSpans: [1, 2], category: "thresholds", relevantSports: ["HEALTH", "RUN", "CYCLING"], columns: ["left", "right"] },
 
   // Sport-specific Pace / Power / HR Zones
-  { type: "sport_zones", metricKey: "paceZonesRun", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "zones", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
-  { type: "sport_zones", metricKey: "paceZonesCycling", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "zones", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
-  { type: "sport_zones", metricKey: "paceZonesSwim", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "zones", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
-  { type: "sport_zones", metricKey: "powerZonesCycling", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "zones", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
-  { type: "sport_zones", metricKey: "hrZones", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "zones", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "paceZonesRun", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "paceZonesCycling", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "paceZonesSwim", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "powerZonesCycling", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "hrZones", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left", "right"] },
 
   // Weekly sport summary stats (support sportType filtering)
-  { type: "fitness_stat", metricKey: "weekDistance", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekDuration", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekCount", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekSpeed", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekPower", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekHeartRate", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekClimb", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekCalories", defaultSpan: 1, allowedSpans: [1, 2, 4], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekDistance", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekDuration", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekCount", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekSpeed", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekPower", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekHeartRate", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekClimb", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekCalories", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
 
   // Activity trend charts (support per-card sportType override)
-  { type: "activity_chart", metricKey: "distance", defaultSpan: 2, allowedSpans: [2, 4], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
-  { type: "activity_chart", metricKey: "duration", defaultSpan: 2, allowedSpans: [2, 4], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
-  { type: "activity_chart", metricKey: "count", defaultSpan: 2, allowedSpans: [2, 4], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
-  { type: "activity_chart", metricKey: "speed", defaultSpan: 2, allowedSpans: [2, 4], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
-  { type: "activity_chart", metricKey: "power", defaultSpan: 2, allowedSpans: [2, 4], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
-  { type: "activity_chart", metricKey: "heartRate", defaultSpan: 2, allowedSpans: [2, 4], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
-  { type: "activity_chart", metricKey: "climb", defaultSpan: 2, allowedSpans: [2, 4], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
-  { type: "activity_chart", metricKey: "calories", defaultSpan: 2, allowedSpans: [2, 4], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "distance", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "duration", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "count", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "speed", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "power", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "heartRate", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "climb", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "calories", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
 
   // 24x7 Health metrics (all 7 unlocked in both columns)
-  { type: "health_metric", metricKey: "sleep", defaultSpan: 4, allowedSpans: [2, 4], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
-  { type: "health_metric", metricKey: "hrv", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
-  { type: "health_metric", metricKey: "restingHeartRate", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
-  { type: "health_metric", metricKey: "stress", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
-  { type: "health_metric", metricKey: "bodyBattery", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
-  { type: "health_metric", metricKey: "spo2", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
-  { type: "health_metric", metricKey: "steps", defaultSpan: 2, allowedSpans: [1, 2, 4], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
+  { type: "health_metric", metricKey: "sleep", defaultSpan: 2, allowedSpans: [1, 2], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
+  { type: "health_metric", metricKey: "hrv", defaultSpan: 1, allowedSpans: [1, 2], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
+  { type: "health_metric", metricKey: "restingHeartRate", defaultSpan: 1, allowedSpans: [1, 2], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
+  { type: "health_metric", metricKey: "stress", defaultSpan: 1, allowedSpans: [1, 2], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
+  { type: "health_metric", metricKey: "bodyBattery", defaultSpan: 1, allowedSpans: [1, 2], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
+  { type: "health_metric", metricKey: "spo2", defaultSpan: 1, allowedSpans: [1, 2], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
+  { type: "health_metric", metricKey: "steps", defaultSpan: 1, allowedSpans: [1, 2], category: "health", relevantSports: ["HEALTH"], columns: ["left", "right"] },
 
   // Strength metrics (individual metrics, no combined overview box)
-  { type: "strength_summary", metricKey: "totalVolumeKg", defaultSpan: 2, allowedSpans: [2, 4], category: "strength", relevantSports: ["STRENGTH"], columns: ["left", "right"] },
-  { type: "strength_summary", metricKey: "sessions", defaultSpan: 2, allowedSpans: [2, 4], category: "strength", relevantSports: ["STRENGTH"], columns: ["left", "right"] },
-  { type: "strength_summary", metricKey: "totalSets", defaultSpan: 2, allowedSpans: [2, 4], category: "strength", relevantSports: ["STRENGTH"], columns: ["left", "right"] },
+  { type: "strength_summary", metricKey: "totalVolumeKg", defaultSpan: 1, allowedSpans: [1, 2], category: "strength", relevantSports: ["STRENGTH"], columns: ["left", "right"] },
+  { type: "strength_summary", metricKey: "sessions", defaultSpan: 1, allowedSpans: [1, 2], category: "strength", relevantSports: ["STRENGTH"], columns: ["left", "right"] },
+  { type: "strength_summary", metricKey: "totalSets", defaultSpan: 1, allowedSpans: [1, 2], category: "strength", relevantSports: ["STRENGTH"], columns: ["left", "right"] },
 ];
 
 const VALID_SECTION_TITLE_KEYS = new Set<string>(
@@ -314,13 +314,35 @@ export function resolveDefaultWorkbenchPreset(
   return ENDURANCE_SPORT_PRESET_MAP[first];
 }
 
+export function normalizeHomeWidgetSpan(
+  span: unknown,
+  legacyFourColumnScale = false,
+): HomeWidgetSpan {
+  if (typeof span !== "number" || !Number.isFinite(span)) return 1;
+  if (legacyFourColumnScale) {
+    return span >= 3 ? 2 : 1;
+  }
+  return span >= 1.5 ? 2 : 1;
+}
+
+export function normalizeHomeSectionSpan(
+  span: unknown,
+  legacyFourColumnScale = false,
+): HomeSectionSpan {
+  if (typeof span !== "number" || !Number.isFinite(span)) return 2;
+  if (legacyFourColumnScale) {
+    return span === 2 ? 1 : 2;
+  }
+  return span === 1 ? 1 : 2;
+}
+
 function baseLeftCoreSections(): HomeWorkbenchSection[] {
   return [
     {
       id: "sec-weekly-load",
       title: "",
       lockedPreset: "weekly_load",
-      widgets: [{ id: "w-weekly-load", type: "preset_weekly_load", span: 4 }],
+      widgets: [{ id: "w-weekly-load", type: "preset_weekly_load", span: 2 }],
     },
   ];
 }
@@ -338,13 +360,13 @@ function recoverySection(
       translateSectionTitle,
     ),
     widgets: [
-      { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 4 },
-      { id: "w-hrv", type: "health_metric", metricKey: "hrv", span: 2 },
+      { id: "w-sleep", type: "health_metric", metricKey: "sleep", span: 2 },
+      { id: "w-hrv", type: "health_metric", metricKey: "hrv", span: 1 },
       {
         id: "w-rhr",
         type: "health_metric",
         metricKey: "restingHeartRate",
-        span: 2,
+        span: 1,
       },
     ],
   };
@@ -392,7 +414,7 @@ export function buildHomeWorkbenchPreset(
   switch (presetId) {
     case "running":
       return {
-        version: 1,
+        version: 2,
         presetId: "running",
         leftSections: [
           ...baseLeftCoreSections(),
@@ -406,7 +428,7 @@ export function buildHomeWorkbenchPreset(
                 type: "deep_analytics",
                 metricKey: "paceCurve",
                 sportType: "RUN",
-                span: 4,
+                span: 2,
               },
             ],
           },
@@ -420,14 +442,14 @@ export function buildHomeWorkbenchPreset(
                 type: "sport_zones",
                 metricKey: "paceZonesRun",
                 sportType: "RUN",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-run-hr-zones",
                 type: "sport_zones",
                 metricKey: "hrZones",
                 sportType: "RUN",
-                span: 2,
+                span: 1,
               },
             ],
           },
@@ -441,14 +463,14 @@ export function buildHomeWorkbenchPreset(
                 type: "activity_chart",
                 metricKey: "distance",
                 sportType: "RUN",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-run-dur",
                 type: "activity_chart",
                 metricKey: "duration",
                 sportType: "RUN",
-                span: 2,
+                span: 1,
               },
             ],
           },
@@ -461,7 +483,7 @@ export function buildHomeWorkbenchPreset(
                 id: "w-run-pmc",
                 type: "deep_analytics",
                 metricKey: "pmcCombined",
-                span: 4,
+                span: 2,
               },
             ],
           },
@@ -534,7 +556,7 @@ export function buildHomeWorkbenchPreset(
 
     case "cycling":
       return {
-        version: 1,
+        version: 2,
         presetId: "cycling",
         leftSections: [
           ...baseLeftCoreSections(),
@@ -548,14 +570,14 @@ export function buildHomeWorkbenchPreset(
                 type: "deep_analytics",
                 metricKey: "powerCurve",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-bike-power-profile",
                 type: "deep_analytics",
                 metricKey: "powerProfile",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
             ],
           },
@@ -569,14 +591,14 @@ export function buildHomeWorkbenchPreset(
                 type: "sport_zones",
                 metricKey: "powerZonesCycling",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-bike-hr-zones",
                 type: "sport_zones",
                 metricKey: "hrZones",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
             ],
           },
@@ -590,21 +612,21 @@ export function buildHomeWorkbenchPreset(
                 type: "activity_chart",
                 metricKey: "duration",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-bike-climb",
                 type: "activity_chart",
                 metricKey: "climb",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-bike-power",
                 type: "activity_chart",
                 metricKey: "power",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
             ],
           },
@@ -617,7 +639,7 @@ export function buildHomeWorkbenchPreset(
                 id: "w-bike-pmc",
                 type: "deep_analytics",
                 metricKey: "pmcCombined",
-                span: 4,
+                span: 2,
               },
             ],
           },
@@ -696,7 +718,7 @@ export function buildHomeWorkbenchPreset(
 
     case "swimming":
       return {
-        version: 1,
+        version: 2,
         presetId: "swimming",
         leftSections: [
           ...baseLeftCoreSections(),
@@ -710,7 +732,7 @@ export function buildHomeWorkbenchPreset(
                 type: "deep_analytics",
                 metricKey: "paceCurve",
                 sportType: "SWIM",
-                span: 4,
+                span: 2,
               },
             ],
           },
@@ -724,7 +746,7 @@ export function buildHomeWorkbenchPreset(
                 type: "sport_zones",
                 metricKey: "paceZonesSwim",
                 sportType: "SWIM",
-                span: 4,
+                span: 2,
               },
             ],
           },
@@ -738,21 +760,21 @@ export function buildHomeWorkbenchPreset(
                 type: "activity_chart",
                 metricKey: "distance",
                 sportType: "SWIM",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-swim-dur",
                 type: "activity_chart",
                 metricKey: "duration",
                 sportType: "SWIM",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-swim-count",
                 type: "activity_chart",
                 metricKey: "count",
                 sportType: "SWIM",
-                span: 2,
+                span: 1,
               },
             ],
           },
@@ -765,7 +787,7 @@ export function buildHomeWorkbenchPreset(
                 id: "w-swim-pmc",
                 type: "deep_analytics",
                 metricKey: "pmcCombined",
-                span: 4,
+                span: 2,
               },
             ],
           },
@@ -831,7 +853,7 @@ export function buildHomeWorkbenchPreset(
 
     case "strength":
       return {
-        version: 1,
+        version: 2,
         presetId: "strength",
         leftSections: [
           ...baseLeftCoreSections(),
@@ -844,19 +866,19 @@ export function buildHomeWorkbenchPreset(
                 id: "w-str-vol",
                 type: "strength_summary",
                 metricKey: "totalVolumeKg",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-str-sessions",
                 type: "strength_summary",
                 metricKey: "sessions",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-str-sets",
                 type: "strength_summary",
                 metricKey: "totalSets",
-                span: 2,
+                span: 1,
               },
             ],
           },
@@ -889,7 +911,7 @@ export function buildHomeWorkbenchPreset(
     case "triathlon":
     default:
       return {
-        version: 1,
+        version: 2,
         presetId: "triathlon",
         leftSections: [
           ...baseLeftCoreSections(),
@@ -903,21 +925,21 @@ export function buildHomeWorkbenchPreset(
                 type: "activity_chart",
                 metricKey: "duration",
                 sportType: "SWIM",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-tri-bike-dur",
                 type: "activity_chart",
                 metricKey: "duration",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-tri-run-dur",
                 type: "activity_chart",
                 metricKey: "duration",
                 sportType: "RUN",
-                span: 2,
+                span: 1,
               },
             ],
           },
@@ -930,7 +952,7 @@ export function buildHomeWorkbenchPreset(
                 id: "w-tri-pmc",
                 type: "deep_analytics",
                 metricKey: "pmcCombined",
-                span: 4,
+                span: 2,
               },
             ],
           },
@@ -944,21 +966,21 @@ export function buildHomeWorkbenchPreset(
                 type: "sport_zones",
                 metricKey: "powerZonesCycling",
                 sportType: "CYCLING",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-tri-run-pace-zones",
                 type: "sport_zones",
                 metricKey: "paceZonesRun",
                 sportType: "RUN",
-                span: 2,
+                span: 1,
               },
               {
                 id: "w-tri-hr-zones",
                 type: "sport_zones",
                 metricKey: "hrZones",
                 sportType: "all",
-                span: 4,
+                span: 2,
               },
             ],
           },
@@ -1048,7 +1070,8 @@ export function normalizeHomeSectionTitle(title: string): string {
 function sanitizeSections(
   sections: HomeWorkbenchSection[],
   fallback: HomeWorkbenchSection[],
-  normalizeLeftSpans = false,
+  column: "left" | "right",
+  legacyFourColumnScale = false,
 ): HomeWorkbenchSection[] {
   const cleaned = sections
     .filter((s) => s && typeof s.id === "string" && Array.isArray(s.widgets))
@@ -1058,7 +1081,10 @@ function sanitizeSections(
       titleKey: isHomeWorkbenchSectionTitleKey(s.titleKey)
         ? s.titleKey
         : undefined,
-      span: s.span === 2 ? (2 as const) : (4 as const),
+      span:
+        column === "left"
+          ? normalizeHomeSectionSpan(s.span, legacyFourColumnScale)
+          : (2 as const),
       lockedPreset: s.lockedPreset === "weekly_load" ? ("weekly_load" as const) : undefined,
       widgets: s.widgets
         .filter((w) => w && VALID_WIDGET_TYPES.has(w.type))
@@ -1067,12 +1093,16 @@ function sanitizeSections(
             w.type === "strength_summary" && w.metricKey === "overview"
               ? { ...w, metricKey: "totalVolumeKg" }
               : w;
-          return normalizeLeftSpans
-            ? {
-                ...normalizedMetric,
-                span: (normalizedMetric.span >= 3 ? 4 : 2) as HomeWidgetSpan,
-              }
-            : normalizedMetric;
+          return {
+            ...normalizedMetric,
+            span:
+              column === "right"
+                ? (1 as const)
+                : normalizeHomeWidgetSpan(
+                    normalizedMetric.span,
+                    legacyFourColumnScale,
+                  ),
+          };
         }),
     }))
     .filter((s) => s.widgets.length > 0 || !s.lockedPreset);
@@ -1098,8 +1128,12 @@ export function parseHomeWorkbenchConfig(
   );
   if (raw) {
     try {
-      const parsed = JSON.parse(raw) as Partial<HomeWorkbenchConfig>;
-      if (parsed && parsed.version === 1 && Array.isArray(parsed.leftSections)) {
+      const parsed = JSON.parse(raw) as Partial<
+        Omit<HomeWorkbenchConfig, "version"> & { version?: number }
+      >;
+      const isSupportedVersion = parsed?.version === 1 || parsed?.version === 2;
+      if (parsed && isSupportedVersion && Array.isArray(parsed.leftSections)) {
+        const legacyFourColumnScale = parsed.version === 1;
         const presetId = HOME_WORKBENCH_PRESET_IDS.includes(
           parsed.presetId as HomeWorkbenchPresetId,
         )
@@ -1108,14 +1142,20 @@ export function parseHomeWorkbenchConfig(
         const leftSections = sanitizeSections(
           parsed.leftSections,
           fallbackPreset.leftSections,
-          true,
+          "left",
+          legacyFourColumnScale,
         );
         const rightFallback = defaultRightSections(locale, translateSectionTitle);
         const rightSections = Array.isArray(parsed.rightSections)
-          ? sanitizeSections(parsed.rightSections, rightFallback)
+          ? sanitizeSections(
+              parsed.rightSections,
+              rightFallback,
+              "right",
+              legacyFourColumnScale,
+            )
           : rightFallback;
         return {
-          version: 1,
+          version: 2,
           presetId,
           leftSections,
           rightSections,

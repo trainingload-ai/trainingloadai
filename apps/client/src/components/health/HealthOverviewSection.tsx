@@ -279,9 +279,9 @@ export function HealthMetricCard({
         <div className="flex h-full min-h-0 flex-col">
           {!showsLatestValueSummary ? (
             <div
-              className={`${isLatestSleep ? (span === 1 ? "hidden" : "hidden @[34rem]/sleep:flex") : "flex"} min-h-9 shrink-0 items-center justify-between gap-3 px-3 py-2`}
+              className={`${isLatestSleep ? (span === 1 ? "hidden" : "hidden @[34rem]/sleep:flex") : "flex"} min-h-9 shrink-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 py-2`}
             >
-              <div className="flex min-w-0 items-baseline gap-2">
+              <div className="flex items-baseline gap-2">
                 {card.key === "sleep" || !isLatest ? (
                   <span className="shrink-0 text-caption text-muted-foreground">
                     {card.key !== "sleep"
@@ -294,18 +294,18 @@ export function HealthMetricCard({
                   </span>
                 ) : null}
                 <span
-                  className={`truncate font-mono text-sm font-semibold tabular-nums ${valueColorClass}`}
+                  className={`shrink-0 whitespace-nowrap font-mono text-sm font-semibold tabular-nums ${valueColorClass}`}
                   data-health-period-value={card.key}
                 >
                   {value}
                 </span>
                 {card.key !== "sleep" && card.latestUnit ? (
-                  <span className="shrink-0 text-caption text-muted-foreground">
+                  <span className="shrink-0 whitespace-nowrap text-caption text-muted-foreground">
                     {card.latestUnit}
                   </span>
                 ) : null}
               </div>
-              <div className="flex max-w-[55%] shrink-0 items-center gap-1 text-right text-caption text-muted-foreground">
+              <div className="flex min-w-0 max-w-full items-center gap-1 text-right text-caption text-muted-foreground">
                 {isLatest && recentDate ? (
                   <>
                     <span className="truncate">

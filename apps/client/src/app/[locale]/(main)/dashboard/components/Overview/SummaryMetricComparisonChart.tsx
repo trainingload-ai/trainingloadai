@@ -377,20 +377,26 @@ export function SummaryMetricComparisonChart({
   return (
     <div className="flex h-full flex-col">
       {/* Compact high-contrast KPI header */}
-      <div className="flex items-end justify-between gap-2 px-1 pb-2 pt-1">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl">
+      <div
+        data-testid="summary-metric-kpi-header"
+        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 pb-2 pt-1"
+      >
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span
+            data-testid="summary-metric-primary-value"
+            className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl"
+          >
             {currentFormatted?.value ?? "—"}
           </span>
           {currentFormatted?.unit ? (
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+            <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground">
               {currentFormatted.unit}
             </span>
           ) : null}
           {deltaBadge ? (
             <span
               className={cn(
-                "ml-1 inline-flex shrink-0 items-center rounded-badge px-2 py-1 text-caption font-medium tabular-nums",
+                "ml-1 inline-flex shrink-0 items-center whitespace-nowrap rounded-badge px-2 py-1 text-caption font-medium tabular-nums",
                 deltaBadge.tone === "positive"
                   ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
                   : deltaBadge.tone === "negative"
@@ -403,13 +409,16 @@ export function SummaryMetricComparisonChart({
           ) : null}
         </div>
         {previousFormatted ? (
-          <div className="flex shrink-0 items-center gap-2 pb-1 text-caption text-muted-foreground">
+          <div
+            data-testid="summary-metric-comparison-value"
+            className="flex min-w-0 max-w-full items-center gap-2 text-caption text-muted-foreground"
+          >
             <span
               aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full bg-foreground/25"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/25"
             />
-            <span>{t("comparison")}</span>
-            <span className="font-medium tabular-nums text-foreground/75">
+            <span className="shrink-0">{t("comparison")}</span>
+            <span className="truncate font-medium tabular-nums text-foreground/75">
               {previousFormatted.value}
               {previousFormatted.unit ? ` ${previousFormatted.unit}` : ""}
             </span>

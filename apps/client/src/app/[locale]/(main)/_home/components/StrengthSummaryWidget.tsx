@@ -370,17 +370,17 @@ export function StrengthSummaryWidget({
           </div>
         ) : (
           <>
-            <div className="flex items-baseline gap-2">
-              <span className="text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl">
                 {meta.value}
               </span>
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground">
                 {meta.unit}
               </span>
               {meta.delta ? (
                 <span
                   className={cn(
-                    "ml-1 inline-flex items-center rounded-badge px-2 py-1 text-caption font-medium tabular-nums",
+                    "ml-1 inline-flex shrink-0 items-center whitespace-nowrap rounded-badge px-2 py-1 text-caption font-medium tabular-nums",
                     meta.delta.tone === "positive"
                       ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
                       : meta.delta.tone === "negative"
