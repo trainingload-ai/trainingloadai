@@ -5082,6 +5082,26 @@
         "MEDIUM": "Gara C",
         "LOW": "Prep"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "Capacità di corsa",
+      "powerAbility": "Profilo di potenza",
+      "swimmingAbility": "Capacità di nuoto",
+      "zoneDistribution": "Distribuzione delle zone",
+      "runningVolume": "Volume di corsa",
+      "cyclingVolume": "Volume di ciclismo",
+      "swimmingVolume": "Volume di nuoto",
+      "triathlonVolume": "Volume multisport",
+      "fitnessCurve": "Curva di forma (PMC)",
+      "strengthMetrics": "Metriche di forza",
+      "recoveryAndHealth": "Recupero e salute",
+      "currentState": "Stato attuale",
+      "runningThresholds": "Soglie di corsa",
+      "cyclingThresholds": "Soglie di ciclismo",
+      "swimmingThresholds": "Soglie di nuoto",
+      "triathlonThresholds": "Soglie multisport",
+      "thisWeek": "Questa settimana",
+      "strengthStats": "Statistiche di forza"
     }
   },
   "PlanActivationDialog": {

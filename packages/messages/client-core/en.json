@@ -5503,6 +5503,26 @@
         "MEDIUM": "C race",
         "LOW": "Tune-up"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "Running Ability",
+      "powerAbility": "Power Capability",
+      "swimmingAbility": "Swimming Ability",
+      "zoneDistribution": "Zone Distribution",
+      "runningVolume": "Running Volume",
+      "cyclingVolume": "Cycling Volume",
+      "swimmingVolume": "Swimming Volume",
+      "triathlonVolume": "Multisport Volume",
+      "fitnessCurve": "Fitness Curve (PMC)",
+      "strengthMetrics": "Strength Metrics",
+      "recoveryAndHealth": "Recovery & Health",
+      "currentState": "Current State",
+      "runningThresholds": "Running Thresholds",
+      "cyclingThresholds": "Cycling Thresholds",
+      "swimmingThresholds": "Swimming Thresholds",
+      "triathlonThresholds": "Multisport Thresholds",
+      "thisWeek": "This Week",
+      "strengthStats": "Strength Stats"
     }
   },
   "PlanActivationDialog": {

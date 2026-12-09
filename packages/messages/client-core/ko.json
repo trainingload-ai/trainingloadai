@@ -5081,6 +5081,26 @@
         "MEDIUM": "C 대회",
         "LOW": "준비"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "러닝 능력",
+      "powerAbility": "파워 능력",
+      "swimmingAbility": "수영 능력",
+      "zoneDistribution": "존 분포",
+      "runningVolume": "러닝 훈련량",
+      "cyclingVolume": "사이클 훈련량",
+      "swimmingVolume": "수영 훈련량",
+      "triathlonVolume": "3종목 훈련량",
+      "fitnessCurve": "피트니스 곡선 (PMC)",
+      "strengthMetrics": "근력 지표",
+      "recoveryAndHealth": "회복 및 건강",
+      "currentState": "현재 상태",
+      "runningThresholds": "러닝 역치",
+      "cyclingThresholds": "사이클 역치",
+      "swimmingThresholds": "수영 역치",
+      "triathlonThresholds": "3종목 역치",
+      "thisWeek": "이번 주",
+      "strengthStats": "주간 근력 통계"
     }
   },
   "PlanActivationDialog": {

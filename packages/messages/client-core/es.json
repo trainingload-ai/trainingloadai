@@ -5082,6 +5082,26 @@
         "MEDIUM": "Carrera C",
         "LOW": "Prep"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "Capacidad de carrera",
+      "powerAbility": "Capacidad de potencia",
+      "swimmingAbility": "Capacidad de natación",
+      "zoneDistribution": "Distribución de zonas",
+      "runningVolume": "Volumen de carrera",
+      "cyclingVolume": "Volumen de ciclismo",
+      "swimmingVolume": "Volumen de natación",
+      "triathlonVolume": "Volumen multideporte",
+      "fitnessCurve": "Curva de forma (PMC)",
+      "strengthMetrics": "Métricas de fuerza",
+      "recoveryAndHealth": "Recuperación y salud",
+      "currentState": "Estado actual",
+      "runningThresholds": "Umbrales de carrera",
+      "cyclingThresholds": "Umbrales de ciclismo",
+      "swimmingThresholds": "Umbrales de natación",
+      "triathlonThresholds": "Umbrales multideporte",
+      "thisWeek": "Esta semana",
+      "strengthStats": "Estadísticas de fuerza"
     }
   },
   "PlanActivationDialog": {

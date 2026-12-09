@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import dayjs from "dayjs";
+import { useLocale, useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   buildHomeWorkbenchPreset,
+  extractPreferredEnduranceSports,
   parseHomeWorkbenchConfig,
   type HomeSectionSpan,
   type HomeWidgetItem,
@@ -12,7 +14,10 @@ import {
   type HomeWorkbenchConfig,
   type HomeWorkbenchPresetId,
   type HomeWorkbenchSection,
+  type HomeWorkbenchSectionTitleKey,
+  type RecentSportDurationMap,
 } from "@shared/home-workbench";
+import { getActivityMetricSummary } from "@/api/charts";
 import {
   getUserProfile,
   getUserSettings,
@@ -44,10 +49,16 @@ export type HomeWorkbenchColumn = "left" | "right";
 
 export function useHomeWorkbenchConfig() {
   const locale = useLocale();
+  const tSections = useTranslations("V2HomePage.workbenchSections");
   const queryClient = useQueryClient();
   const publicDemo = usePublicDemo();
 
-  const { data: settings } = useQuery({
+  const translateSectionTitle = useCallback(
+    (key: HomeWorkbenchSectionTitleKey) => tSections(key),
+    [tSections],
+  );
+
+  const { data: settings, isPending: isSettingsPending } = useQuery({
     queryKey: ["user-settings"],
     queryFn: () => getUserSettings(),
     staleTime: 60_000,
@@ -62,19 +73,78 @@ export function useHomeWorkbenchConfig() {
   const preferredSports = profile?.preferredSports ?? null;
 
   const [localRaw, setLocalRaw] = useState<string | null>(null);
+  const [localRawHydrated, setLocalRawHydrated] = useState(false);
   useEffect(() => {
     setLocalRaw(readLocalRaw());
+    setLocalRawHydrated(true);
   }, []);
 
   const remoteRaw = settings?.HOME_WORKBENCH_LAYOUT ?? null;
+  const savedRaw = remoteRaw ?? localRaw;
+
+  const enduranceSports = useMemo(
+    () => extractPreferredEnduranceSports(preferredSports),
+    [preferredSports],
+  );
+  const twoEnduranceSports =
+    enduranceSports.length === 2 ? enduranceSports : null;
+
+  const { data: recentSportDurations } = useQuery<RecentSportDurationMap>({
+    queryKey: [
+      "home-workbench-recent-sport-durations",
+      twoEnduranceSports ? twoEnduranceSports.join(",") : "",
+    ],
+    staleTime: 5 * 60_000,
+    enabled:
+      !publicDemo.active &&
+      localRawHydrated &&
+      !isSettingsPending &&
+      !savedRaw &&
+      twoEnduranceSports !== null,
+    queryFn: async () => {
+      if (!twoEnduranceSports) return {};
+      const end = dayjs().endOf("day").toISOString();
+      const start = dayjs().subtract(27, "day").startOf("day").toISOString();
+      const entries = await Promise.all(
+        twoEnduranceSports.map(async (sport) => {
+          try {
+            const res = await getActivityMetricSummary("duration", {
+              mode: "range",
+              start,
+              end,
+              sportType: sport,
+            });
+            const sumFromMeta = Number(res.metadata?.sum);
+            if (Number.isFinite(sumFromMeta) && sumFromMeta > 0) {
+              return [sport, sumFromMeta] as const;
+            }
+            const sumFromRows = (res.rows ?? []).reduce(
+              (acc, row) => acc + (Number.isFinite(row.value) ? row.value : 0),
+              0,
+            );
+            return [sport, sumFromRows] as const;
+          } catch {
+            return [sport, 0] as const;
+          }
+        }),
+      );
+      return Object.fromEntries(entries) as RecentSportDurationMap;
+    },
+  });
+
   const resolvedDefault = useMemo(
     () =>
-      parseHomeWorkbenchConfig(
-        remoteRaw ?? localRaw,
-        preferredSports,
-        locale,
-      ),
-    [localRaw, locale, preferredSports, remoteRaw],
+      parseHomeWorkbenchConfig(savedRaw, preferredSports, locale, {
+        recentSportDurations,
+        translateSectionTitle,
+      }),
+    [
+      locale,
+      preferredSports,
+      recentSportDurations,
+      savedRaw,
+      translateSectionTitle,
+    ],
   );
 
   const [savedConfig, setSavedConfig] =
@@ -103,9 +173,11 @@ export function useHomeWorkbenchConfig() {
 
   const previewPreset = useCallback(
     (presetId: HomeWorkbenchPresetId) => {
-      setDraftConfig(buildHomeWorkbenchPreset(presetId, locale));
+      setDraftConfig(
+        buildHomeWorkbenchPreset(presetId, locale, translateSectionTitle),
+      );
     },
-    [locale],
+    [locale, translateSectionTitle],
   );
 
   const cancelEditing = useCallback(() => {
@@ -155,7 +227,9 @@ export function useHomeWorkbenchConfig() {
       const key = sectionsKey(col);
       updateDraft((curr) => ({
         ...curr,
-        [key]: curr[key].map((s) => (s.id === sectionId ? { ...s, title } : s)),
+        [key]: curr[key].map((s) =>
+          s.id === sectionId ? { ...s, title, titleKey: undefined } : s,
+        ),
       }));
     },
     [updateDraft],

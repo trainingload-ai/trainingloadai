@@ -5082,6 +5082,26 @@
         "MEDIUM": "Prova C",
         "LOW": "Prep"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "Capacidade de corrida",
+      "powerAbility": "Capacidade de potência",
+      "swimmingAbility": "Capacidade de natação",
+      "zoneDistribution": "Distribuição de zonas",
+      "runningVolume": "Volume de corrida",
+      "cyclingVolume": "Volume de ciclismo",
+      "swimmingVolume": "Volume de natação",
+      "triathlonVolume": "Volume multiesporte",
+      "fitnessCurve": "Curva de forma (PMC)",
+      "strengthMetrics": "Métricas de força",
+      "recoveryAndHealth": "Recuperação e saúde",
+      "currentState": "Estado atual",
+      "runningThresholds": "Limiares de corrida",
+      "cyclingThresholds": "Limiares de ciclismo",
+      "swimmingThresholds": "Limiares de natação",
+      "triathlonThresholds": "Limiares multiesporte",
+      "thisWeek": "Esta semana",
+      "strengthStats": "Estatísticas de força"
     }
   },
   "PlanActivationDialog": {

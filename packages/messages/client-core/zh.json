@@ -5484,6 +5484,26 @@
         "MEDIUM": "C 级赛",
         "LOW": "备赛"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "跑步能力",
+      "powerAbility": "功率能力",
+      "swimmingAbility": "游泳能力",
+      "zoneDistribution": "区间分布",
+      "runningVolume": "跑量趋势",
+      "cyclingVolume": "骑行量",
+      "swimmingVolume": "游泳量",
+      "triathlonVolume": "三项训练量",
+      "fitnessCurve": "体能曲线（PMC）",
+      "strengthMetrics": "力量指标",
+      "recoveryAndHealth": "恢复与健康",
+      "currentState": "当前状态",
+      "runningThresholds": "跑步阈值",
+      "cyclingThresholds": "骑行阈值",
+      "swimmingThresholds": "游泳阈值",
+      "triathlonThresholds": "三项阈值",
+      "thisWeek": "本周",
+      "strengthStats": "力量周频次"
     }
   },
   "PlanActivationDialog": {

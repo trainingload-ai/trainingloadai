@@ -5175,6 +5175,26 @@
         "MEDIUM": "C 級賽",
         "LOW": "備賽"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "跑步能力",
+      "powerAbility": "功率能力",
+      "swimmingAbility": "游泳能力",
+      "zoneDistribution": "區間分佈",
+      "runningVolume": "跑量趨勢",
+      "cyclingVolume": "騎行量",
+      "swimmingVolume": "游泳量",
+      "triathlonVolume": "三項訓練量",
+      "fitnessCurve": "體能曲線（PMC）",
+      "strengthMetrics": "力量指標",
+      "recoveryAndHealth": "恢復與健康",
+      "currentState": "目前狀態",
+      "runningThresholds": "跑步閾值",
+      "cyclingThresholds": "騎行閾值",
+      "swimmingThresholds": "游泳閾值",
+      "triathlonThresholds": "三項閾值",
+      "thisWeek": "本週",
+      "strengthStats": "力量週頻次"
     }
   },
   "V2PlanPage": {

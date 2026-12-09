@@ -18,9 +18,10 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripHorizontal, Minus, Plus, X } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   HOME_WORKBENCH_WIDGET_CATALOG,
+  isHomeWorkbenchSectionTitleKey,
   normalizeHomeSectionTitle,
   type HomeSectionSpan,
   type HomeWidgetItem,
@@ -227,6 +228,7 @@ function SortableWidgetCard({
   widget,
   column,
   sectionSpan,
+  singleColumn,
   isEditing,
   locked,
   zh,
@@ -237,6 +239,7 @@ function SortableWidgetCard({
   widget: HomeWidgetItem;
   column: HomeWorkbenchColumn;
   sectionSpan: HomeSectionSpan;
+  singleColumn: boolean;
   isEditing: boolean;
   locked: boolean;
   zh: boolean;
@@ -259,7 +262,7 @@ function SortableWidgetCard({
     : null;
 
   const normalizedSpan: 2 | 4 = widget.span >= 3 ? 4 : 2;
-  const canResizeWidth = column === "left" && sectionSpan === 4;
+  const canResizeWidth = column === "left" && !singleColumn && sectionSpan === 4;
 
   return (
     <div
@@ -270,7 +273,7 @@ function SortableWidgetCard({
       }}
       className={cn(
         "group/widget relative min-w-0 overflow-visible",
-        column === "left" && widgetSpanClass(normalizedSpan, sectionSpan),
+        column === "left" && !singleColumn && widgetSpanClass(normalizedSpan, sectionSpan),
         draggable && "cursor-move touch-none select-none",
         isDragging && "z-30 opacity-70",
       )}
@@ -338,7 +341,9 @@ function SortableWidgetCard({
 
 function SortableWorkbenchSection({
   section,
+  displayTitle,
   column,
+  singleColumn,
   isEditing,
   zh,
   workbench,
@@ -346,7 +351,9 @@ function SortableWorkbenchSection({
   renderWidget,
 }: {
   section: HomeWorkbenchSection;
+  displayTitle: string;
   column: HomeWorkbenchColumn;
+  singleColumn: boolean;
   isEditing: boolean;
   zh: boolean;
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
@@ -373,6 +380,12 @@ function SortableWorkbenchSection({
   const sectionSpan: HomeSectionSpan = section.lockedPreset
     ? 4
     : (section.span ?? 4);
+  const isThreeColumnRow =
+    column === "left" &&
+    !singleColumn &&
+    sectionSpan === 4 &&
+    section.widgets.length === 3 &&
+    section.widgets.every((w) => w.span <= 2);
 
   const handleWidgetDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -394,7 +407,7 @@ function SortableWorkbenchSection({
       }}
       className={cn(
         "group/section relative flex min-w-0 flex-col gap-3 overflow-visible",
-        column === "left" && sectionSpanClass(sectionSpan),
+        column === "left" && !singleColumn && sectionSpanClass(sectionSpan),
         isEditing &&
           "rounded-surface bg-surface p-4",
         isDragging && "z-30 opacity-75 shadow-lg",
@@ -454,7 +467,7 @@ function SortableWorkbenchSection({
             <div className="flex items-center justify-between gap-2 pt-1">
               <input
                 type="text"
-                value={section.title}
+                value={displayTitle}
                 placeholder={zh ? "区块标题" : "Section title"}
                 onChange={(e) =>
                   workbench.renameSection(column, section.id, e.target.value)
@@ -474,10 +487,10 @@ function SortableWorkbenchSection({
             </div>
           ) : null}
         </>
-      ) : !section.lockedPreset && section.title ? (
+      ) : !section.lockedPreset && displayTitle ? (
         <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-semibold text-foreground">
-            {normalizeHomeSectionTitle(section.title)}
+            {displayTitle}
           </h2>
         </div>
       ) : null}
@@ -492,17 +505,19 @@ function SortableWorkbenchSection({
           <SortableContext
             items={section.widgets.map((w) => w.id)}
             strategy={
-              column === "left"
+              column === "left" && !singleColumn
                 ? rectSortingStrategy
                 : verticalListSortingStrategy
             }
           >
             <div
               className={cn(
-                column === "left"
+                column === "left" && !singleColumn
                   ? sectionSpan === 2
                     ? "grid grid-cols-1 gap-3"
-                    : "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    : isThreeColumnRow
+                      ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                      : "grid grid-cols-1 gap-3 sm:grid-cols-2"
                   : "flex flex-col gap-3",
               )}
             >
@@ -512,6 +527,7 @@ function SortableWorkbenchSection({
                   widget={widget}
                   column={column}
                   sectionSpan={sectionSpan}
+                  singleColumn={singleColumn}
                   isEditing={isEditing}
                   locked={Boolean(section.lockedPreset)}
                   zh={zh}
@@ -542,6 +558,7 @@ export function HomeWorkbenchSections({
   sections,
   workbench,
   renderWeeklyLoad,
+  singleColumn = false,
 }: {
   column: HomeWorkbenchColumn;
   sections: HomeWorkbenchSection[];
@@ -552,9 +569,15 @@ export function HomeWorkbenchSections({
   renderCurrentState?: () => React.ReactNode;
   renderRecentActivities?: () => React.ReactNode;
   renderUploadTraining?: () => React.ReactNode;
+  singleColumn?: boolean;
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const tSections = useTranslations("V2HomePage.workbenchSections");
+  const resolveDisplayTitle = (section: HomeWorkbenchSection) =>
+    section.titleKey && isHomeWorkbenchSectionTitleKey(section.titleKey)
+      ? tSections(section.titleKey)
+      : normalizeHomeSectionTitle(section.title);
   const [newTitle, setNewTitle] = useState("");
   const [addDialogSectionId, setAddDialogSectionId] = useState<string | null>(
     null,
@@ -832,14 +855,14 @@ export function HomeWorkbenchSections({
         <SortableContext
           items={sections.map((s) => s.id)}
           strategy={
-            column === "left"
+            column === "left" && !singleColumn
               ? rectSortingStrategy
               : verticalListSortingStrategy
           }
         >
           <div
             className={cn(
-              column === "left"
+              column === "left" && !singleColumn
                 ? "grid grid-cols-1 gap-3 sm:grid-cols-4"
                 : "flex flex-col gap-3",
             )}
@@ -848,7 +871,9 @@ export function HomeWorkbenchSections({
               <SortableWorkbenchSection
                 key={section.id}
                 section={section}
+                displayTitle={resolveDisplayTitle(section)}
                 column={column}
+                singleColumn={singleColumn}
                 isEditing={workbench.isEditing}
                 zh={zh}
                 workbench={workbench}

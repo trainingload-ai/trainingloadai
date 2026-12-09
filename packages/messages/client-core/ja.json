@@ -5081,6 +5081,26 @@
         "MEDIUM": "Cレース",
         "LOW": "調整"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "ランニング能力",
+      "powerAbility": "パワー能力",
+      "swimmingAbility": "スイム能力",
+      "zoneDistribution": "ゾーン分布",
+      "runningVolume": "ラン走行量",
+      "cyclingVolume": "バイク練習量",
+      "swimmingVolume": "スイム練習量",
+      "triathlonVolume": "3種目トレーニング量",
+      "fitnessCurve": "フィットネス曲線（PMC）",
+      "strengthMetrics": "筋トレ指標",
+      "recoveryAndHealth": "リカバリーと健康",
+      "currentState": "現在の状態",
+      "runningThresholds": "ラン閾値",
+      "cyclingThresholds": "バイク閾値",
+      "swimmingThresholds": "スイム閾値",
+      "triathlonThresholds": "3種目閾値",
+      "thisWeek": "今週",
+      "strengthStats": "週間筋トレ統計"
     }
   },
   "V2PlanPage": {

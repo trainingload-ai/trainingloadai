@@ -5082,6 +5082,26 @@
         "MEDIUM": "C-Rennen",
         "LOW": "Aufbau"
       }
+    },
+    "workbenchSections": {
+      "runningAbility": "Laufleistung",
+      "powerAbility": "Leistungsprofil",
+      "swimmingAbility": "Schwimmleistung",
+      "zoneDistribution": "Zonenverteilung",
+      "runningVolume": "Laufumfang",
+      "cyclingVolume": "Radumfang",
+      "swimmingVolume": "Schwimmumfang",
+      "triathlonVolume": "Multisport-Umfang",
+      "fitnessCurve": "Fitnesskurve (PMC)",
+      "strengthMetrics": "Kraftwerte",
+      "recoveryAndHealth": "Erholung & Gesundheit",
+      "currentState": "Aktueller Status",
+      "runningThresholds": "Laufschwellen",
+      "cyclingThresholds": "Radschwellen",
+      "swimmingThresholds": "Schwimmschwellen",
+      "triathlonThresholds": "Multisport-Schwellen",
+      "thisWeek": "Diese Woche",
+      "strengthStats": "Kraft-Statistik"
     }
   },
   "PlanActivationDialog": {
