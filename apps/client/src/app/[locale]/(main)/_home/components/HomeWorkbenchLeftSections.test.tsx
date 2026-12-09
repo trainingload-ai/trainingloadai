@@ -1,0 +1,253 @@
+import React from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { HomeWorkbenchSection } from "@shared/home-workbench";
+import type { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
+import {
+  HomeEditModeContentGuard,
+  HomeWorkbenchSections,
+} from "./HomeWorkbenchLeftSections";
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "zh",
+  useTranslations: () => (key: string) => key,
+}));
+
+vi.mock("next/dynamic", () => ({
+  default: () => () => null,
+}));
+
+vi.mock("@/api/health-data", () => ({
+  useHealthOverview: () => ({ data: null, isLoading: false }),
+}));
+
+vi.mock("@/components/health/HealthOverviewSection", () => ({
+  HealthMetricCard: () => null,
+  HealthMetricCardEmpty: () => null,
+  HealthMetricCardLoading: () => null,
+  useHealthOverviewCopy: () => ({}),
+}));
+
+const onStrengthWidgetClick = vi.fn();
+
+vi.mock("./StrengthSummaryWidget", () => ({
+  StrengthSummaryWidget: () => (
+    <button type="button" onClick={onStrengthWidgetClick}>
+      查看力量详情
+    </button>
+  ),
+}));
+
+vi.mock("./SportZonesWidget", () => ({
+  SportZonesWidget: () => null,
+}));
+
+vi.mock("./RightColumnStatWidget", () => ({
+  RightColumnStatWidget: () => null,
+}));
+
+vi.mock("./ThresholdMetricWidget", () => ({
+  ThresholdMetricWidget: () => null,
+}));
+
+vi.mock("./DeepAnalyticsWidget", () => ({
+  DeepAnalyticsWidget: () => null,
+}));
+
+function createMockWorkbench(
+  isEditing: boolean,
+  overrides: Partial<ReturnType<typeof useHomeWorkbenchConfig>> = {},
+): ReturnType<typeof useHomeWorkbenchConfig> {
+  return {
+    config: {
+      version: 2,
+      presetId: "running",
+      leftSections: [],
+      rightSections: [],
+    },
+    isEditing,
+    startEditing: vi.fn(),
+    previewPreset: vi.fn(),
+    saveEditing: vi.fn(),
+    cancelEditing: vi.fn(),
+    addSection: vi.fn(),
+    renameSection: vi.fn(),
+    removeSection: vi.fn(),
+    moveSection: vi.fn(),
+    reorderSections: vi.fn(),
+    setSectionSpan: vi.fn(),
+    addWidgetToSection: vi.fn(),
+    setWidgetSpan: vi.fn(),
+    reorderWidgets: vi.fn(),
+    removeWidget: vi.fn(),
+    ...overrides,
+  };
+}
+
+describe("HomeEditModeContentGuard", () => {
+  it("makes wrapped content inert and blocks inner button clicks in edit mode", () => {
+    const onAskAi = vi.fn();
+
+    const { container } = render(
+      <HomeEditModeContentGuard isEditing draggable={false}>
+        <button type="button" onClick={onAskAi}>
+          问 Trainingload AI
+        </button>
+      </HomeEditModeContentGuard>,
+    );
+
+    const inertWrapper = container.querySelector('[data-home-edit-inert="true"]');
+    expect(inertWrapper).not.toBeNull();
+    expect(inertWrapper).toHaveAttribute("inert");
+    expect(inertWrapper?.className).toContain("pointer-events-none");
+    expect(inertWrapper?.className).toContain("opacity-85");
+
+    const shield = container.querySelector('[data-home-edit-shield="true"]');
+    expect(shield).not.toBeNull();
+    expect(shield?.className).toContain("cursor-default");
+
+    fireEvent.click(screen.getByText("问 Trainingload AI"));
+    expect(onAskAi).not.toHaveBeenCalled();
+
+    if (shield) {
+      fireEvent.click(shield);
+    }
+    expect(onAskAi).not.toHaveBeenCalled();
+  });
+
+  it("uses grab cursor on shield when draggable in edit mode and restores interaction when not editing", () => {
+    const onAction = vi.fn();
+
+    const { container, rerender } = render(
+      <HomeEditModeContentGuard isEditing draggable>
+        <button type="button" onClick={onAction}>
+          切换 7天
+        </button>
+      </HomeEditModeContentGuard>,
+    );
+
+    const shield = container.querySelector('[data-home-edit-shield="true"]');
+    expect(shield?.className).toContain("cursor-grab");
+
+    fireEvent.click(screen.getByText("切换 7天"));
+    expect(onAction).not.toHaveBeenCalled();
+
+    rerender(
+      <HomeEditModeContentGuard isEditing={false} draggable={false}>
+        <button type="button" onClick={onAction}>
+          切换 7天
+        </button>
+      </HomeEditModeContentGuard>,
+    );
+
+    expect(
+      container.querySelector('[data-home-edit-inert="true"]'),
+    ).toBeNull();
+    expect(
+      container.querySelector('[data-home-edit-shield="true"]'),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByText("切换 7天"));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("HomeWorkbenchSections edit mode behavior", () => {
+  const sections: HomeWorkbenchSection[] = [
+    {
+      id: "sec-weekly-load",
+      title: "本周负荷",
+      lockedPreset: "weekly_load",
+      span: 2,
+      widgets: [{ id: "w-load", type: "preset_weekly_load", span: 2 }],
+    },
+    {
+      id: "sec-custom",
+      title: "训练概览",
+      span: 2,
+      widgets: [
+        {
+          id: "w-strength",
+          type: "strength_summary",
+          metricKey: "totalSets",
+          span: 1,
+        },
+      ],
+    },
+  ];
+
+  it("blocks widget button clicks while keeping edit controls active and renders compact add buttons", () => {
+    onStrengthWidgetClick.mockClear();
+    const onWeeklyChartClick = vi.fn();
+    const removeWidget = vi.fn();
+    const addSection = vi.fn();
+    const workbench = createMockWorkbench(true, { removeWidget, addSection });
+
+    render(
+      <HomeWorkbenchSections
+        column="left"
+        sections={sections}
+        workbench={workbench}
+        renderWeeklyLoad={() => (
+          <button type="button" onClick={onWeeklyChartClick}>
+            14天
+          </button>
+        )}
+      />,
+    );
+
+    const weeklyButton = screen.getByText("14天");
+    const strengthButton = screen.getByText("查看力量详情");
+
+    // Inner widget buttons are inside inert wrappers and do not trigger on click
+    expect(weeklyButton.closest("[inert]")).not.toBeNull();
+    expect(strengthButton.closest("[inert]")).not.toBeNull();
+
+    fireEvent.click(weeklyButton);
+    fireEvent.click(strengthButton);
+    expect(onWeeklyChartClick).not.toHaveBeenCalled();
+    expect(onStrengthWidgetClick).not.toHaveBeenCalled();
+
+    // Edit controls remain outside inert subtrees and fully interactive
+    const removeBtn = screen.getByRole("button", { name: "移除指标" });
+    expect(removeBtn.closest("[inert]")).toBeNull();
+    fireEvent.click(removeBtn);
+    expect(removeWidget).toHaveBeenCalledWith("left", "sec-custom", "w-strength");
+
+    // Compact "添加指标" & "添加区块" button specs (h-7, px-2, 14px icon, 12px caption medium)
+    const addMetricBtn = screen.getByRole("button", { name: "添加指标" });
+    expect(addMetricBtn.closest("[inert]")).toBeNull();
+    expect(addMetricBtn.className).toContain("h-7");
+    expect(addMetricBtn.className).toContain("px-2");
+    expect(addMetricBtn.className).toContain("text-caption");
+    expect(addMetricBtn.className).toContain("font-medium");
+    expect(addMetricBtn.className).toContain("[&_svg]:size-3.5");
+
+    const addSectionBtn = screen.getByRole("button", { name: "添加区块" });
+    expect(addSectionBtn.closest("[inert]")).toBeNull();
+    expect(addSectionBtn.className).toContain("h-7");
+    expect(addSectionBtn.className).toContain("px-2");
+    expect(addSectionBtn.className).toContain("text-caption");
+    expect(addSectionBtn.className).toContain("font-medium");
+    expect(addSectionBtn.className).toContain("[&_svg]:size-3.5");
+  });
+
+  it("allows widget button clicks when not in edit mode", () => {
+    onStrengthWidgetClick.mockClear();
+    const workbench = createMockWorkbench(false);
+
+    render(
+      <HomeWorkbenchSections
+        column="left"
+        sections={[sections[1]]}
+        workbench={workbench}
+      />,
+    );
+
+    const strengthButton = screen.getByText("查看力量详情");
+    expect(strengthButton.closest("[inert]")).toBeNull();
+
+    fireEvent.click(strengthButton);
+    expect(onStrengthWidgetClick).toHaveBeenCalledTimes(1);
+  });
+});

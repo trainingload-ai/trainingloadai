@@ -98,7 +98,10 @@ import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
 import { HomeWorkbenchConfigurator } from "./components/HomeWorkbenchConfigurator";
-import { HomeWorkbenchSections } from "./components/HomeWorkbenchLeftSections";
+import {
+  HomeEditModeContentGuard,
+  HomeWorkbenchSections,
+} from "./components/HomeWorkbenchLeftSections";
 import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
 
 type TranslateFn = ReturnType<typeof useTranslations>;
@@ -1218,15 +1221,16 @@ function HomeTwoColumnSection({
   timeFormat,
   plannedWorkouts,
   suggestionNode,
+  workbench,
 }: {
   homeData: ReturnType<typeof buildHomeData>;
   t: TranslateFn;
   timeFormat: TimeFormat;
   plannedWorkouts?: V2HomePlanWorkout[];
   suggestionNode?: React.ReactNode;
+  workbench: ReturnType<typeof useHomeWorkbenchConfig>;
 }) {
   const isMobileViewport = useMobileViewport();
-  const workbench = useHomeWorkbenchConfig();
 
   const renderWeeklyLoad = () => (
     <DeferredMount
@@ -1280,7 +1284,11 @@ function HomeTwoColumnSection({
       {isMobileViewport === true ? (
         <div className="flex flex-col gap-3">
           {suggestionNode ? (
-            <section className="relative">{suggestionNode}</section>
+            <section className="relative">
+              <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+                {suggestionNode}
+              </HomeEditModeContentGuard>
+            </section>
           ) : null}
           <HomeWorkbenchSections
             column="left"
@@ -1300,7 +1308,11 @@ function HomeTwoColumnSection({
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_320px] md:items-start">
           <main className="flex min-h-0 min-w-0 flex-col gap-3">
             {suggestionNode ? (
-              <section className="relative">{suggestionNode}</section>
+              <section className="relative">
+                <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+                  {suggestionNode}
+                </HomeEditModeContentGuard>
+              </section>
             ) : null}
             <HomeWorkbenchSections
               column="left"
@@ -1332,49 +1344,60 @@ function EmptyHomePage({
   t,
   homeData,
   timeFormat,
+  workbench,
 }: {
   t: TranslateFn;
   homeData: ReturnType<typeof buildHomeData>;
   timeFormat: TimeFormat;
+  workbench: ReturnType<typeof useHomeWorkbenchConfig>;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
       <div className="flex flex-col gap-3">
       <header className="">
         <section className="relative">
-          <HomeSuggestionCardStack
-            suggestion={{
-              title: homeData.aiTodaySuggestion.title,
-              date: homeData.today.date,
-              weekday: homeData.today.weekday,
-              summary: homeData.aiTodaySuggestion.summary,
-              tags: homeData.aiTodaySuggestion.tags,
-              weatherAttribution: homeData.aiTodaySuggestion.weatherAttribution,
-              details: homeData.aiTodaySuggestion.details,
-            }}
-            suggestionPreviewLeading={<MobilePmcStatusPreview />}
-            suggestionLeadingActions={
-              <>
-                <PlanCreateLauncher
-                  variant="default"
-                  size="sm"
-                  className="w-8 px-0 pc:w-auto pc:px-3"
-                >
-                  <Plus data-icon="inline-start" aria-hidden />
-                  <span className="sr-only pc:not-sr-only">
-                    {t("empty.createPlan")}
-                  </span>
-                </PlanCreateLauncher>
-              </>
-            }
-          />
+          <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+            <HomeSuggestionCardStack
+              suggestion={{
+                title: homeData.aiTodaySuggestion.title,
+                date: homeData.today.date,
+                weekday: homeData.today.weekday,
+                summary: homeData.aiTodaySuggestion.summary,
+                tags: homeData.aiTodaySuggestion.tags,
+                weatherAttribution: homeData.aiTodaySuggestion.weatherAttribution,
+                details: homeData.aiTodaySuggestion.details,
+              }}
+              suggestionPreviewLeading={<MobilePmcStatusPreview />}
+              suggestionLeadingActions={
+                <>
+                  <PlanCreateLauncher
+                    variant="default"
+                    size="sm"
+                    className="w-8 px-0 pc:w-auto pc:px-3"
+                  >
+                    <Plus data-icon="inline-start" aria-hidden />
+                    <span className="sr-only pc:not-sr-only">
+                      {t("empty.createPlan")}
+                    </span>
+                  </PlanCreateLauncher>
+                </>
+              }
+            />
+          </HomeEditModeContentGuard>
         </section>
       </header>
 
-      <HomeContinuationProposalCard />
+      <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+        <HomeContinuationProposalCard />
+      </HomeEditModeContentGuard>
 
       </div>
-      <HomeTwoColumnSection homeData={homeData} t={t} timeFormat={timeFormat} />
+      <HomeTwoColumnSection
+        homeData={homeData}
+        t={t}
+        timeFormat={timeFormat}
+        workbench={workbench}
+      />
       {/* <VipPricingPlansSection /> */}
     </div>
   );
@@ -1604,6 +1627,7 @@ export default function V2HomePageClient({
   const aiConsent = useAiDataConsent({ enabled: !publicDemo.active });
   const hasAiDataConsent = aiConsent.data?.granted === true;
   const canUseAiSuggestion = publicDemo.active || hasAiDataConsent;
+  const workbench = useHomeWorkbenchConfig();
   useSetPageTitle(tSidebar("home"));
   useMobileNavigation({
     title: <ThemeLogo width={120} height={24} />,
@@ -1943,6 +1967,7 @@ export default function V2HomePageClient({
           t={t}
           homeData={displayedHomeData}
           timeFormat={timeFormat}
+          workbench={workbench}
         />
       </MobilePullToRefresh>
     );
@@ -1962,6 +1987,7 @@ export default function V2HomePageClient({
           t={t}
           timeFormat={timeFormat}
           plannedWorkouts={sourceData.activePlan?.currentWeekWorkouts}
+          workbench={workbench}
           suggestionNode={
             <HomeSuggestionCardStack
               suggestion={{

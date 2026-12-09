@@ -243,6 +243,57 @@ function sectionSpanClass(span: HomeSectionSpan): string {
   return span === 1 ? "col-span-1 sm:col-span-1" : "col-span-1 sm:col-span-2";
 }
 
+export function HomeEditModeContentGuard({
+  isEditing,
+  draggable = false,
+  children,
+  className,
+}: {
+  isEditing: boolean;
+  draggable?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("relative min-w-0", className)}>
+      <div
+        data-home-edit-inert={isEditing ? "true" : undefined}
+        inert={isEditing || undefined}
+        onClickCapture={
+          isEditing
+            ? (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            : undefined
+        }
+        className={cn(
+          "min-w-0",
+          isEditing && "pointer-events-none select-none opacity-85",
+        )}
+      >
+        {children}
+      </div>
+      {isEditing ? (
+        <div
+          aria-hidden="true"
+          data-home-edit-shield="true"
+          className={cn(
+            "absolute inset-0 z-10 rounded-card",
+            draggable
+              ? "cursor-grab active:cursor-grabbing"
+              : "cursor-default",
+          )}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function SortableWidgetCard({
   widget,
   column,
@@ -300,7 +351,7 @@ function SortableWidgetCard({
       className={cn(
         "group/widget relative min-w-0 overflow-visible",
         column === "left" && !singleColumn && widgetSpanClass(normalizedSpan, sectionSpan),
-        draggable && "cursor-move touch-none select-none",
+        draggable && "cursor-grab touch-none select-none active:cursor-grabbing",
         isDragging && "z-30 opacity-70",
       )}
       {...(draggable ? attributes : {})}
@@ -308,7 +359,7 @@ function SortableWidgetCard({
     >
       {draggable ? (
         <>
-          <div className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover/widget:opacity-100">
+          <div className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover/widget:opacity-100 group-focus-within/widget:opacity-100">
             <div className="flex h-5 items-center rounded-control bg-popover px-2 shadow-popover">
               <GripHorizontal className="size-3.5 text-muted-foreground" />
             </div>
@@ -320,7 +371,7 @@ function SortableWidgetCard({
                 type="button"
                 disabled={normalizedSpan <= 1}
                 aria-label={zh ? "缩小指标宽度" : "Shrink widget"}
-                className="absolute -left-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
+                className="absolute -left-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -333,7 +384,7 @@ function SortableWidgetCard({
                 type="button"
                 disabled={normalizedSpan >= 2}
                 aria-label={zh ? "放大指标宽度" : "Expand widget"}
-                className="absolute -right-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
+                className="absolute -right-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -348,7 +399,7 @@ function SortableWidgetCard({
           <button
             type="button"
             aria-label={zh ? "移除指标" : "Remove widget"}
-            className="absolute -right-2 -top-2 z-30 flex size-6 items-center justify-center rounded-control bg-destructive-soft text-destructive opacity-0 shadow-popover transition-opacity hover:bg-destructive/15 group-hover/widget:opacity-100"
+            className="absolute -right-2 -top-2 z-30 flex size-6 items-center justify-center rounded-control bg-destructive-soft text-destructive opacity-0 shadow-popover transition-opacity hover:bg-destructive/15 focus-visible:opacity-100 group-hover/widget:opacity-100"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
@@ -360,7 +411,9 @@ function SortableWidgetCard({
         </>
       ) : null}
 
-      {children}
+      <HomeEditModeContentGuard isEditing={isEditing} draggable={draggable}>
+        {children}
+      </HomeEditModeContentGuard>
     </div>
   );
 }
@@ -453,7 +506,7 @@ function SortableWorkbenchSection({
                 type="button"
                 disabled={sectionSpan <= 1}
                 aria-label={zh ? "缩小区块至半宽" : "Shrink section to half width"}
-                className="absolute -left-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
+                className="absolute -left-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
                 onClick={() => workbench.setSectionSpan(column, section.id, 1)}
               >
                 <Minus className="size-3.5" />
@@ -462,7 +515,7 @@ function SortableWorkbenchSection({
                 type="button"
                 disabled={sectionSpan >= 2}
                 aria-label={zh ? "放大区块至满宽" : "Expand section to full width"}
-                className="absolute -right-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
+                className="absolute -right-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
                 onClick={() => workbench.setSectionSpan(column, section.id, 2)}
               >
                 <Plus className="size-3.5" />
@@ -496,12 +549,12 @@ function SortableWorkbenchSection({
               />
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
-                className="h-9 shrink-0 gap-2 px-3 text-caption font-medium"
+                size="compact"
+                variant="ghost"
+                className="h-7 shrink-0 gap-1 rounded-control bg-muted/60 px-2 text-caption font-medium text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
                 onClick={() => onOpenAddDialog(section.id)}
               >
-                <Plus className="size-3.5" />
+                <Plus className="size-3.5" aria-hidden />
                 {zh ? "添加指标" : "Add metric"}
               </Button>
             </div>
@@ -931,11 +984,11 @@ export function HomeWorkbenchSections({
           />
           <Button
             type="submit"
-            size="sm"
-            variant="outline"
-            className="h-9 shrink-0 gap-2 px-4 text-body font-medium"
+            size="compact"
+            variant="ghost"
+            className="h-7 shrink-0 gap-1 rounded-control bg-muted/60 px-2 text-caption font-medium text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
           >
-            <Plus className="size-4" />
+            <Plus className="size-3.5" aria-hidden />
             {zh ? "添加区块" : "Add Section"}
           </Button>
         </form>

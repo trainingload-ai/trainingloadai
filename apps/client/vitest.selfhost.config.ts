@@ -202,6 +202,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/account/athlete-memory/AthleteMemorySettings.test.tsx",
       "src/app/[locale]/(main)/_home/home-weekly-summary.test.ts",
       "src/app/[locale]/(main)/_home/home-workbench.test.ts",
+      "src/app/[locale]/(main)/_home/components/HomeWorkbenchLeftSections.test.tsx",
       "src/app/[locale]/(main)/dashboard/components/Overview/SummaryMetricComparisonChart.test.tsx",
       "src/app/[locale]/(main)/calendar/components/MobileCalendarTimeline.test.tsx",
       "src/app/[locale]/(main)/calendar/components/CalendarStage.boundaries.test.tsx",
