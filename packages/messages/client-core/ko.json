@@ -3726,8 +3726,7 @@
       "selectedDays": "{count}일 선택 ({from} – {to})",
       "askCoach": "AI에 요청",
       "cancelSelection": "선택 취소"
-    },
-    "linkedOnlyNote": "Linked workouts only"
+    }
   },
   "NewUserDialog": {
     "title": "시작하기 설정",

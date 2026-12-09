@@ -28,7 +28,7 @@ const distanceBlock = (value: number, unit: string) => ({
 });
 
 describe("calendar weekly actual and planned metrics", () => {
-  it("aggregates linked-only load and completion within the week while keeping duration/distance totals", () => {
+  it("aggregates all-activity load and linked completion within the week while keeping duration/distance totals", () => {
     const summary = summarizeCalendarWeek(
       dates,
       {
@@ -38,10 +38,11 @@ describe("calendar weekly actual and planned metrics", () => {
             timerTime: 3600,
             duration: 4000,
             distance: 8000,
+            load: 50,
           } as Activity,
         ],
-        [dates[1]]: [{ sportType: "SWIM", elapsedTime: 3180, distance: 2000 }],
-        "2026-12-09": [{ duration: 9000, distance: 99999 }],
+        [dates[1]]: [{ sportType: "SWIM", elapsedTime: 3180, distance: 2000, load: 31 }],
+        "2026-12-09": [{ duration: 9000, distance: 99999, load: 999 }],
       },
       {
         [dates[0]]: [
@@ -83,10 +84,10 @@ describe("calendar weekly actual and planned metrics", () => {
           }),
         ],
       },
-      { [dates[0]]: 999, [dates[1]]: 999 },
+      { [dates[0]]: 62, [dates[1]]: 31, "2026-12-09": 999 },
     );
     expect(summary).toMatchObject({
-      totalLoad: 81,
+      totalLoad: 93,
       plannedLoad: 120,
       completedCount: 2,
       plannedCount: 2,
@@ -106,12 +107,12 @@ describe("calendar weekly actual and planned metrics", () => {
     );
   });
 
-  it("does not count unlinked activities or unlinked DONE workouts toward load or completion", () => {
+  it("counts unlinked activity load while still excluding unlinked DONE workouts from completion", () => {
     const summary = summarizeCalendarWeek(
       dates,
       {
         [dates[0]]: [
-          { sportType: "RUN", duration: 1800, distance: 5000 } as Activity,
+          { sportType: "RUN", duration: 1800, distance: 5000, load: 45 } as Activity,
         ],
       },
       {
@@ -119,10 +120,24 @@ describe("calendar weekly actual and planned metrics", () => {
       },
       { [dates[0]]: 88 },
     );
-    expect(summary.totalLoad).toBe(0);
+    expect(summary.totalLoad).toBe(88);
     expect(summary.completedCount).toBe(0);
     expect(summary.plannedCount).toBe(1);
     expect(summary.plannedLoad).toBe(60);
+
+    const fromActivities = summarizeCalendarWeek(
+      dates,
+      {
+        [dates[0]]: [
+          { sportType: "RUN", duration: 1800, distance: 5000, load: 45 } as Activity,
+        ],
+      },
+      {
+        [dates[0]]: [planned(1800, [], { status: "DONE", links: [] })],
+      },
+    );
+    expect(fromActivities.totalLoad).toBe(45);
+    expect(fromActivities.completedCount).toBe(0);
   });
 
   it("keeps unavailable planned targets unknown instead of presenting partial totals", () => {

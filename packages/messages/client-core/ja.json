@@ -3726,8 +3726,7 @@
       "selectedDays": "{count}日を選択（{from} – {to}）",
       "askCoach": "AIに調整を依頼",
       "cancelSelection": "選択を解除"
-    },
-    "linkedOnlyNote": "Linked workouts only"
+    }
   },
   "NewUserDialog": {
     "title": "Getting Started Setup",

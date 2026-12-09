@@ -664,7 +664,7 @@ export function CalendarStage({
      * Week summary column responsive tiers (driven by `@container/week-summary`
      * inside an adaptive 104px -> 148px 8th column on `@container/calendar-stage`):
      * - Full (`>= 112px` content width): `actual / planned` inline on single
-     *   truncated lines (`tabular-nums`, right-aligned) with `linkedOnlyNote`.
+     *   truncated lines (`tabular-nums`, right-aligned).
      * - Compact (`< 112px` content width, e.g. 1280/1440px with Coach Side Panel):
      *   labels stay `shrink-0 whitespace-nowrap`, actual values stay on one
      *   truncated line while `/ planned` moves into the native `title` tooltip.
@@ -681,16 +681,8 @@ export function CalendarStage({
         data-calendar-week-summary=""
         className="@container/week-summary hidden min-w-0 flex-col gap-2 overflow-hidden rounded-card bg-card p-2 text-caption shadow-card dark:bg-surface-strong/85 md:flex @min-[900px]/calendar-stage:gap-3 @min-[900px]/calendar-stage:p-3"
       >
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="truncate text-caption font-medium tabular-nums text-foreground">
-            {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
-          </div>
-          <div
-            title={t("linkedOnlyNote")}
-            className="truncate text-caption text-muted-foreground"
-          >
-            {t("linkedOnlyNote")}
-          </div>
+        <div className="truncate text-caption font-medium tabular-nums text-foreground">
+          {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
         </div>
         <div
           title={

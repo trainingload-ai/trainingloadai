@@ -3727,8 +3727,7 @@
       "selectedDays": "{count} Tage ausgewählt ({from} – {to})",
       "askCoach": "KI fragen",
       "cancelSelection": "Auswahl aufheben"
-    },
-    "linkedOnlyNote": "Linked workouts only"
+    }
   },
   "NewUserDialog": {
     "title": "Erste Schritte mit der Einrichtung",

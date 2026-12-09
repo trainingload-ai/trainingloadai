@@ -4094,8 +4094,7 @@
       "selectedDays": "{count} days selected ({from} – {to})",
       "askCoach": "Ask AI",
       "cancelSelection": "Cancel selection"
-    },
-    "linkedOnlyNote": "Linked workouts only"
+    }
   },
   "NewUserDialog": {
     "title": "Getting Started Setup",

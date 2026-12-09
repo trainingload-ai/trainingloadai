@@ -1,6 +1,9 @@
 import type { Activity } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
-import { computeLinkedWorkoutMetrics } from "@/lib/linked-workout-metrics";
+import {
+  computeLinkedWorkoutMetrics,
+  type ActivityLoadInput,
+} from "@/lib/linked-workout-metrics";
 import { getWorkoutPlannedDistanceMeters } from "@/lib/workout-display-utils";
 
 function nonnegative(value: unknown) {
@@ -9,15 +12,15 @@ function nonnegative(value: unknown) {
 }
 
 /**
- * Summarize a calendar week. Load (actual/planned) and workout completion
- * (completedCount/plannedCount) follow the unified linked-only calculation
- * shared across Plan, Home, and Calendar.
+ * Summarize a calendar week. Actual load counts all activities (linked and
+ * unlinked) via the shared calculation across Home and Calendar, while
+ * completedCount/plannedCount track linked workout completion.
  */
 export function summarizeCalendarWeek(
   dates: string[],
   activitiesByDate: Record<string, Activity[]>,
   workoutsByDate: Record<string, PlanWorkout[]>,
-  _tssByDate?: Record<string, number>,
+  tssByDate?: Record<string, number>,
 ) {
   let totalDurationSec = 0;
   let totalDistanceMeters = 0;
@@ -25,6 +28,7 @@ export function summarizeCalendarWeek(
   let plannedDistanceMeters: number | null = 0;
   const sportCounts: Record<string, number> = {};
   const weekWorkouts: Array<PlanWorkout & { scheduledDate: string }> = [];
+  const weekActivities: ActivityLoadInput[] = [];
 
   for (const date of dates) {
     for (const activity of activitiesByDate[date] ?? []) {
@@ -36,6 +40,11 @@ export function summarizeCalendarWeek(
       totalDistanceMeters += nonnegative(activity.distance);
       const sport = String(activity.sportType ?? "UNKNOWN").toUpperCase();
       sportCounts[sport] = (sportCounts[sport] ?? 0) + 1;
+      weekActivities.push({
+        dateKey: date,
+        load: activity.load,
+        tss: (activity as Activity & { tss?: number | null }).tss,
+      });
     }
     for (const workout of workoutsByDate[date] ?? []) {
       // Original snapshots explain pending changes; only the projected course counts.
@@ -62,8 +71,16 @@ export function summarizeCalendarWeek(
     }
   }
 
+  const hasDailyLoadMap =
+    tssByDate != null && Object.keys(tssByDate).length > 0;
+
   const linked = computeLinkedWorkoutMetrics({
     workouts: weekWorkouts,
+    dailyActualLoadByDate: hasDailyLoadMap ? tssByDate : undefined,
+    activities:
+      !hasDailyLoadMap && weekActivities.length > 0
+        ? weekActivities
+        : undefined,
     dateKeys: dates,
   });
 

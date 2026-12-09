@@ -47,9 +47,8 @@ import type {
 } from "@/components/coach-panel/coach-workspace-bridge";
 import { cn } from "@/lib/utils";
 import {
-  TodayAccentBar,
   TodayDot,
-  todayCardContainerClassName,
+  todayColumnBgClassName,
   todayDateLabelClassName,
 } from "@/components/ui/today-highlight";
 import {
@@ -545,17 +544,17 @@ export function CalendarDayButton({
       className={cn(
         "group relative flex min-h-[116px] min-w-0 flex-col items-center rounded-control p-1 text-center transition-[background-color,box-shadow] duration-200 ease-out md:min-h-[176px] md:items-stretch md:px-2 md:py-2 md:text-left",
         "touch-manipulation select-none text-foreground ring-inset",
-        isToday && todayCardContainerClassName,
         isInDragRange
           ? "bg-brand/14 dark:bg-brand/18"
-          : isCurrentMonth
-            ? "bg-card hover:bg-muted/60 dark:bg-surface-strong/85 dark:hover:bg-surface-pressed/80"
-            : "bg-background hover:bg-muted/45 dark:bg-surface dark:hover:bg-card",
+          : isToday
+            ? todayColumnBgClassName
+            : isCurrentMonth
+              ? "bg-card hover:bg-muted/60 dark:bg-surface-strong/85 dark:hover:bg-surface-pressed/80"
+              : "bg-background hover:bg-muted/45 dark:bg-surface dark:hover:bg-card",
         isHighlighted && "ring-2 ring-brand animate-pulse",
         dropClass,
       )}
     >
-      {isToday ? <TodayAccentBar /> : null}
       <button
         type="button"
         aria-label={dateKey}

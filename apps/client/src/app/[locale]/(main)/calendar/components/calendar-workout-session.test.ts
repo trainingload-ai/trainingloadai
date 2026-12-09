@@ -114,7 +114,7 @@ describe("calendar linked sessions", () => {
     );
     expect(before.totalDurationSec).toBe(3960);
     expect(before.completedCount).toBe(1);
-    expect(before.totalLoad).toBe(55);
+    expect(before.totalLoad).toBe(50);
   });
   it("keeps missing measurements unknown and preserves real zeroes and primary actual load", () => {
     expect(workoutSessionMetrics({ ...workout, links: [] })).toMatchObject({
