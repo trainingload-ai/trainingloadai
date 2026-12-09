@@ -328,14 +328,6 @@ export function visibleCoachTextForCompletedStep(args: {
 const SELF_CONTAINED_UI_SURFACE_TOOLS = new Set([
   'ask_user_question',
   'AskUserQuestion',
-  'present_coach_plan_draft',
-  'PresentCoachPlanDraft',
-  'present_independent_workout_draft',
-  'PresentIndependentWorkoutDraft',
-  'present_plan_workout_adjustment_draft',
-  'PresentPlanWorkoutAdjustmentDraft',
-  'coach_decision_draft',
-  'CoachDecisionDraft',
 ]);
 
 /**

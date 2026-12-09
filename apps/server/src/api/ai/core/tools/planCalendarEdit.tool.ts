@@ -171,8 +171,7 @@ export const planCalendarEditTool: AiToolDef<
     'One durable calendar working draft for the athlete’s single active primary plan across conversations. Always read plan.schedule_view / plan.day_view and READ the draft first. EDIT stages ADD, MOVE, UPDATE, DELETE, or CANCEL_DRAFT_ITEM changes and automatically validates the draft into READY or NEEDS_ATTENTION. MOVE and UPDATE accept either a published workoutId or a pending draftItemId (updating a PENDING_ADD in place so it stays one item with no leftover old date). CANCEL_DRAFT_ITEM (alias UNDO) removes selected pending draft items by draftItemId or workoutId without touching the published schedule. There is NO CONFIRM action: pending changes are committed ONLY when the athlete clicks the confirmation button in the UI.',
   applicableSkills: [
     'plan-builder',
-    'plan-followup',
-    'workout-management',
+    'schedule-management',
     'plan-week-review',
   ],
   isEnabled: async (ctx) => hasSignedInUser(ctx) && Boolean(ctx.calendarDrafts),

@@ -49,7 +49,7 @@ describe('coach skill capability composition', () => {
   });
 
   // Internal planning tools are task-bound closures, verified through the planner's real runtime tests.
-  it.each(getCoachSkills().filter((skill) => skill.name !== 'plan-week-planner').map((skill) => [skill.name]))(
+  it.each(getCoachSkills().map((skill) => [skill.name]))(
     'keeps every suggested capability reachable after activating %s',
     (name) => {
       const skill = getCoachSkillByName(name)!;
@@ -82,7 +82,6 @@ describe('coach skill capability composition', () => {
     for (const name of [
       'athlete-state',
       'workout-generator',
-      'plan-week-planner',
       'activity-review',
       'period-review',
       'plan-review-adjustment',
@@ -93,28 +92,32 @@ describe('coach skill capability composition', () => {
         await skillActivateTool.execute({} as never, { name }),
       ).toMatchObject({ activated: false });
     }
+    expect(getCoachSkillByName('plan-week-planner')).toBeNull();
     expect(getCoachSkillByName('workout-review')?.name).toBe('activity-review');
     expect(
       await skillActivateTool.execute({} as never, { name: 'workout-editor' }),
-    ).toMatchObject({ activated: true, skill: { name: 'workout-management' } });
+    ).toMatchObject({ activated: true, skill: { name: 'schedule-management' } });
+    expect(
+      await skillActivateTool.execute({} as never, { name: 'plan-followup' }),
+    ).toMatchObject({ activated: true, skill: { name: 'schedule-management' } });
   });
 
   it('keeps switching discoverable in chat but omits it from fixed server tasks', () => {
-    const skill = getCoachSkillByName('plan-followup');
+    const skill = getCoachSkillByName('schedule-management');
     const chat = buildCoachSystemPrompt('en', skill);
     expect(chat).toContain('# Available skills');
     // The active skill has its own section; the switch list names the others.
     for (const entry of listCoachSkillsForPrompt()) {
       const listed = chat.includes(`\n- ${entry.name}: ${entry.description}`);
-      expect(listed).toBe(entry.name !== 'plan-followup');
+      expect(listed).toBe(entry.name !== 'schedule-management');
     }
-    expect(chat).toContain('the active skill is plan-followup');
-    expect(chat).toContain('# Active skill: plan-followup');
+    expect(chat).toContain('the active skill is schedule-management');
+    expect(chat).toContain('# Active skill: schedule-management');
     const background = buildCoachSystemPrompt('en', skill, null, {
       serverOwnedTask: true,
     });
     expect(background).not.toContain('# Available skills');
-    expect(background).not.toContain('# Workout operation decision guide');
+    expect(background).not.toContain('# Entity & state mutations');
   });
 
   it('states the routing contract next to the catalog it applies to', () => {
@@ -174,33 +177,18 @@ describe('coach skill capability composition', () => {
   });
 
   it('keeps calendar edit rules as one headed section after the skill guidance', () => {
-    for (const name of [
-      'plan-followup',
-      'plan-week-review',
-      'workout-management',
-    ]) {
+    for (const name of ['schedule-management', 'plan-week-review']) {
       const prompt = buildCoachSystemPrompt('en', getCoachSkillByName(name));
       const active = prompt.indexOf(`# Active skill: ${name}`);
       const calendar = prompt.indexOf(
         '\n## Courses in the single current plan\n',
       );
-      const operations = prompt.indexOf(
-        '\n# Workout operation decision guide\n',
-      );
-      const replacement = prompt.indexOf(
-        '\n# Prescription replacement contract\n',
+      const prescription = prompt.indexOf(
+        '\n# Prescription & adjustment rules\n',
       );
       expect(active).toBeGreaterThan(-1);
       expect(calendar).toBeGreaterThan(active);
-      expect(operations).toBeGreaterThan(calendar);
-      expect(replacement).toBeGreaterThan(operations);
-      // Proposal-shape rules belong to the operation guide, not the section after it.
-      expect(prompt.slice(operations, replacement)).toContain(
-        'Produce one coherent proposal',
-      );
-      expect(prompt.slice(replacement)).not.toContain(
-        'Produce one coherent proposal',
-      );
+      expect(prescription).toBeGreaterThan(calendar);
     }
   });
 

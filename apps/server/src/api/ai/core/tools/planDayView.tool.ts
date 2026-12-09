@@ -57,7 +57,7 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
     cost: 'low',
     searchHint:
       'plan day tomorrow schedule workouts calendar single day active plan pending draft',
-    applicableSkills: [...PLAN_REVIEW_SKILLS, 'workout-management', 'plan-builder'],
+    applicableSkills: [...PLAN_REVIEW_SKILLS, 'plan-builder'],
     isEnabled: async (ctx) => hasSignedInUser(ctx),
     maxResultChars: 14_000,
     parameters: {

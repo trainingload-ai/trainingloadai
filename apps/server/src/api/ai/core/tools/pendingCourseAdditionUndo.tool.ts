@@ -25,7 +25,7 @@ export const pendingCourseAdditionUndoTool: AiToolDef<Input, Output> =
     cost: 'low',
     isReadOnly: false,
     isConcurrencySafe: false,
-    applicableSkills: ['plan-builder', 'plan-followup', 'workout-management'],
+    applicableSkills: ['plan-builder', 'schedule-management'],
     isEnabled: async (ctx) =>
       hasSignedInUser(ctx) &&
       !ctx.backgroundTask &&

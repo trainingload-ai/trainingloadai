@@ -57,7 +57,6 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
       'plan schedule range view workouts pending draft day markers competitions planning window',
     applicableSkills: [
       ...PLAN_REVIEW_SKILLS,
-      'workout-management',
       'plan-builder',
     ],
     isEnabled: async (ctx) => hasSignedInUser(ctx),

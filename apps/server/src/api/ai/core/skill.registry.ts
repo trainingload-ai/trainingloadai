@@ -2,15 +2,13 @@ import { athleteStateSkill } from './skills/athleteState.skill';
 import { fitnessAssessmentSkill } from './skills/fitnessAssessment.skill';
 import type { ActiveCoachSkill, CoachSkillDef } from './skill.types';
 import { metricExplainerSkill } from './skills/metricExplainer.skill';
-import { planFollowupSkill } from './skills/planFollowup.skill';
+import { scheduleManagementSkill } from './skills/scheduleManagement.skill';
 import { planBuilderSkill } from './skills/planBuilder.skill';
-import { planWeekPlannerSkill } from './skills/planWeekPlanner.skill';
 import { planWeekReviewSkill } from './skills/planWeekReview.skill';
 import { performanceReviewSkill } from './skills/performanceReview.skill';
 import { readinessCheckSkill } from './skills/readinessCheck.skill';
 import { weekReviewSkill } from './skills/weekReview.skill';
 import { integrationSupportSkill } from './skills/integrationSupport.skill';
-import { workoutManagementSkill } from './skills/workoutManagement.skill';
 import { workoutGeneratorSkill } from './skills/workoutGenerator.skill';
 import { trainingAnalyticsSkill } from './skills/trainingAnalytics.skill';
 import { periodReviewSkill } from './skills/periodReview.skill';
@@ -27,11 +25,9 @@ export function getCoachSkills(): CoachSkillDef[] {
     fitnessAssessmentSkill,
     trainingAnalyticsSkill,
     workoutGeneratorSkill,
-    workoutManagementSkill,
-    planFollowupSkill,
+    scheduleManagementSkill,
     planWeekReviewSkill,
     planBuilderSkill,
-    planWeekPlannerSkill,
     readinessCheckSkill,
     weekReviewSkill,
     performanceReviewSkill,

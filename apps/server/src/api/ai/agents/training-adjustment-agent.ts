@@ -5,7 +5,7 @@ import type { PlanCalendarCoachSession } from '@shared/plan-proposal';
 import type { CoachBranchingService } from '../coach-branching.service';
 import type { CoachQueryYield } from '../core/coach-query-yield';
 import type { CoachTurnInput } from '../core/coach-turn-input';
-import { planFollowupSkill } from '../core/skills/planFollowup.skill';
+import { scheduleManagementSkill } from '../core/skills/scheduleManagement.skill';
 import { streamCoachAnswer } from '../core/tool-loop-agent.runtime';
 import { applyConfirmedCoachDecision } from '../core/tools/coachDecisionApply.tool';
 
@@ -19,9 +19,9 @@ export function streamTrainingAdjustment(
     ...turn,
     maxSteps: Math.min(turn.maxSteps ?? 8, 8),
     activeSkill: {
-      ...planFollowupSkill,
+      ...scheduleManagementSkill,
       activatedBy: 'calendar-adjustment',
-      suggestedTools: planFollowupSkill.suggestedTools ?? [],
+      suggestedTools: scheduleManagementSkill.suggestedTools ?? [],
       prompt: [
         '1. Read the opened plan with plan.by_id using bound planId and range as calendarFrom and calendarTo. Check the affected weeks, actual spacing, nearby workouts and effective constraints.',
         '2. Decide whether the date change alone still meets the athlete’s plan and recovery needs. Crossing a week boundary or changing neighboring dates alone does not justify more edits. The server includes the selected move and supplies the date range. For a move alone, submit empty changes, additions and deletions. Otherwise include only justified extra edits and retained edits from the last draft. Use current workout IDs and revisions. Editing the moved workout’s content is allowed while its destination stays fixed.',

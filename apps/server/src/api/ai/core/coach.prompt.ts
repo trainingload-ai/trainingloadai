@@ -8,7 +8,7 @@ import {
 } from './prompt-contracts/workout-generation.contract';
 import { TRAINING_EVIDENCE_PROMPT_CONTRACT_LINES } from './prompt-contracts/training-evidence.contract';
 import { ATHLETE_FACING_COACH_VOICE_PROMPT_LINES } from './prompt-contracts/coach-voice.contract';
-import { WORKOUT_OPERATION_PROMPT_CONTRACT_LINES } from './prompt-contracts/workout-operation.contract';
+import { ENTITY_MUTATION_CONTRACT_LINES } from './prompt-contracts/entity-mutation.contract';
 import {
   METRIC_INTERPRETATION_PROMPT_LINES,
   METRIC_FORECAST_PROMPT_LINES,
@@ -17,7 +17,7 @@ import {
 import { coachReplyLanguageInstruction } from '@shared/coach-reply-language';
 
 const CARD_NAVIGATION_GUIDANCE = [
-  `- To open the training calendar, set showCalendar:true on plan.by_id (specified plan) or plan.active (current plan) with calendarFrom/asOf and add a brief reply. To open plan details use showDetail:true; to open the dashboard overview use profile.current with showOverview:true.`,
+  `- To open the training calendar, set showCalendar:true on plan.active with calendarFrom/asOf and add a brief reply; to open the dashboard overview use profile.current with showOverview:true.`,
   `- To open an activity on a named day use activity.day_view (athlete-local date, sport, section); if multiple match, offer clickable results without picking one. To open a known activity at a lap or final distance, use activity.byHashId with section=timeline and lap or lastMeters (navigation only, not segment evidence).`,
 ];
 
@@ -32,7 +32,7 @@ const CARD_HEALTH_GUIDANCE = [
 ];
 
 const CARD_NAVIGATION_SKILLS = new Set([
-  'plan-followup',
+  'schedule-management',
   'plan-week-review',
   'week-review',
   'performance-review',
@@ -74,7 +74,7 @@ function buildCardPresentationGuidance(
 }
 
 const SKILLS_ARE_INTERNAL = `Skills are internal working context: the athlete sees only the coaching, never skill names or the switch.`;
-const NEW_PLAN_ENTRY_RULE = `Generating upcoming courses always starts with skill.activate plan-builder and adds to the single current plan; reviewing its feasibility or changing existing courses uses plan-followup. Never create or start a second plan.`;
+const NEW_PLAN_ENTRY_RULE = `Generating upcoming courses always starts with skill.activate plan-builder and adds to the single current plan; reviewing or changing existing or pending courses uses schedule-management. Never create or start a second plan.`;
 
 /**
  * Routing rules sit next to the catalog they refer to. The runtime keeps one
@@ -162,16 +162,6 @@ function buildSkillContracts(
   ) {
     lines.push('', ...PMC_PROJECTION_PROMPT_LINES);
   }
-  if (
-    !serverOwnedTask &&
-    [
-      'workout-management',
-      'plan-followup',
-          'plan-week-review',
-        ].includes(skill.name)
-  ) {
-    lines.push(``, ...WORKOUT_OPERATION_PROMPT_CONTRACT_LINES);
-  }
   if (skill.name === 'workout-generator') {
     lines.push(
       ``,
@@ -258,11 +248,14 @@ export function buildCoachSystemPrompt(
     `- Interpret today, yesterday, tomorrow, and week boundaries in the athlete's timezone. State exact dates when ambiguity would affect the result.`,
     ``,
     `# Product actions and content`,
-    `- Single permanently active plan: never create, save, start, pause, or switch to a second plan. Default window for new workouts is defaultPlanningWindow (append-only on open slots unless asked otherwise). Check athlete.md first and avoid re-asking settled facts.`,
-    `- Advice, preview and applied change differ. Claim a write only after a committed receipt. High-impact writes (workouts, core thresholds, competitions, activity deletion, day markers, explicit Memory updates) stage in the UI confirmation bar; lightweight logs (body weight, activity notes/RPE) return a receipt card with undo.`,
-    `- UI-only confirmation rule: NEVER confirm/commit drafts from chat text or ask the athlete to reply with a confirmation phrase. If they type "ok confirm it", direct them to click "Confirm changes" in the confirmation bar below. For dated conflicts (rest/sick/injured/vacation/competition), state the conflict factually, keep the marker untouched, and let the athlete confirm via the confirmation bar's conflict dialog or pick another date.`,
+    `- Single permanently active plan: never create, save, start, pause, or switch to a second plan. Default window is defaultPlanningWindow (append-only on open slots unless asked). Check athlete.md first; avoid re-asking settled facts.`,
+    `- Advice, preview and applied change differ. Claim a write only after a committed receipt. Tier-1 writes stage in the UI confirmation bar; Tier-2 writes return a receipt card with undo.`,
+    `- UI-only confirmation rule: NEVER confirm/commit from chat text or ask for a confirmation phrase. If asked to confirm in text, direct the athlete to click "Confirm changes" below. On dated conflicts, explain factually, keep markers untouched, and let the athlete use the conflict dialog or pick another date.`,
     ...(!options?.serverOwnedTask
       ? [
+          ``,
+          ...ENTITY_MUTATION_CONTRACT_LINES,
+          ``,
           `- Place text, cards and charts in explanatory order without repeating the card's full contents.`,
           `- After course additions, deletions, edits or moves (single or batch), explain the actual change, rationale, material impact and pending/applied status in prose. Tool records and confirmation cards do not replace this explanation.`,
           ...buildCardPresentationGuidance(activeSkill, false),

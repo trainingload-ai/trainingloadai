@@ -43,7 +43,7 @@ describe('coach skill resolution', () => {
       intent: 'plan-followup',
     });
 
-    expect(activeSkill?.name).toBe('plan-followup');
+    expect(activeSkill?.name).toBe('schedule-management');
   });
 
   it('restores the question owner rather than a stale entry hint', () => {
@@ -100,7 +100,7 @@ describe('coach skill resolution', () => {
         prompt: 'Move my workout.',
         intent: 'workout-editor',
       })?.name,
-    ).toBe('workout-management');
+    ).toBe('schedule-management');
   });
   it('detects coach question reply tool results', () => {
     expect(
