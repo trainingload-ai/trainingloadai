@@ -59,6 +59,7 @@ import {
 } from "@/api/v2-activities";
 import { TimezoneProfilePromptDialog } from "./components/timezone-profile-prompt-dialog";
 import { HomeSuggestionCardStack } from "./components/home-suggestion-card-stack";
+import { HomeGoalsBanner } from "./components/home-goals-banner";
 import { HomeContinuationProposalCard } from "./components/home-continuation-proposal-card";
 import {
   formatHomeMonthDay,
@@ -1277,6 +1278,8 @@ function HomeTwoColumnSection({
         <HomeWorkbenchConfigurator workbench={workbench} />
       ) : null}
 
+      <HomeGoalsBanner />
+
       {isMobileViewport === true ? (
         <div className="flex flex-col gap-3">
           {suggestionNode ? (
@@ -1332,6 +1335,7 @@ function EmptyHomePage({
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
       <div className="flex flex-col gap-3">
+      <HomeGoalsBanner />
       <header className="">
         <section className="relative">
           <HomeSuggestionCardStack
@@ -1916,6 +1920,10 @@ export default function V2HomePageClient({
         }),
         queryClient.invalidateQueries({
           queryKey: queryKeys.pmc.fitnessStatus(),
+        }),
+        queryClient.invalidateQueries({ queryKey: ["home-goals"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["athlete-memory", "document"],
         }),
       ]),
     [queryClient],
