@@ -79,6 +79,7 @@
     "./strength-exercise-library-view": "./strength-exercise-library-view.ts",
     "./home-workbench": "./home-workbench.ts",
     "./coach-pending-proposal": "./coach-pending-proposal.ts",
+    "./coach-metric-card": "./coach-metric-card.ts",
     "./swim-pool": "./swim-pool.ts",
     "./zone-validation": "./zone-validation.ts"
   }

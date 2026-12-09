@@ -4,6 +4,7 @@ import {
   type ExplorationQuery,
 } from '@shared/training-exploration';
 import { TRAINING_METRIC_MEASURES } from '@shared/training-visualization';
+import { MAX_SERVER_QUERY_DAYS } from './metric-card-policy';
 
 export function assertExplorationQuery(q: ExplorationQuery) {
   if (!EXPLORATION_SOURCES.includes(q.source))
@@ -11,42 +12,50 @@ export function assertExplorationQuery(q: ExplorationQuery) {
   const common = ['source', 'measures'];
   const allowedFields =
     q.source === 'POWER_DURATION'
-      ? ['source', 'from', 'to', 'sportTypes', 'activityHashIds', 'compareFrom', 'compareTo']
-      : q.source === 'ACTIVITY_SERIES' ||
-    (q.source === 'RELATIONSHIP' && q.relationshipBasis === 'SAMPLE')
       ? [
-          ...common,
+          'source',
+          'from',
+          'to',
+          'sportTypes',
           'activityHashIds',
-          'alignment',
-          ...(q.source === 'ACTIVITY_SERIES' ? ['axisLayout'] : []),
-          'fromSecond',
-          'toSecond',
-          'maxPoints',
-          ...(q.source === 'RELATIONSHIP' ? ['relationshipBasis'] : []),
+          'compareFrom',
+          'compareTo',
         ]
-      : q.source === 'ZONE_DISTRIBUTION'
+      : q.source === 'ACTIVITY_SERIES' ||
+          (q.source === 'RELATIONSHIP' && q.relationshipBasis === 'SAMPLE')
         ? [
-            'source',
-            'from',
-            'to',
-            'sportTypes',
-            'zoneType',
-            'zoneUnit',
-            'compareFrom',
-            'compareTo',
+            ...common,
+            'activityHashIds',
+            'alignment',
+            ...(q.source === 'ACTIVITY_SERIES' ? ['axisLayout'] : []),
+            'fromSecond',
+            'toSecond',
+            'maxPoints',
+            ...(q.source === 'RELATIONSHIP' ? ['relationshipBasis'] : []),
           ]
-        : q.source === 'PLAN_EXECUTION'
-          ? [...common, 'from', 'to', 'sportTypes', 'planId', 'groupBy']
-          : [
-              ...common,
+        : q.source === 'ZONE_DISTRIBUTION'
+          ? [
+              'source',
               'from',
               'to',
               'sportTypes',
-              'relationshipBasis',
-              ...(q.relationshipBasis === 'METRIC_HISTORY'
-                ? ['metricSource', 'groupBy']
-                : []),
-            ];
+              'zoneType',
+              'zoneUnit',
+              'compareFrom',
+              'compareTo',
+            ]
+          : q.source === 'PLAN_EXECUTION'
+            ? [...common, 'from', 'to', 'sportTypes', 'planId', 'groupBy']
+            : [
+                ...common,
+                'from',
+                'to',
+                'sportTypes',
+                'relationshipBasis',
+                ...(q.relationshipBasis === 'METRIC_HISTORY'
+                  ? ['metricSource', 'groupBy']
+                  : []),
+              ];
   for (const [field, value] of Object.entries(q))
     if (value !== undefined && !allowedFields.includes(field))
       throw new Error(`${field} is not supported for this source and basis`);
@@ -60,24 +69,40 @@ export function assertExplorationQuery(q: ExplorationQuery) {
       !valid(a) ||
       !valid(b) ||
       a! > b! ||
-      (Date.parse(b!) - Date.parse(a!)) / 86400000 >= 365
+      (Date.parse(b!) - Date.parse(a!)) / 86400000 >= MAX_SERVER_QUERY_DAYS
     )
-      throw new Error('Use an inclusive date range of 1–365 days');
+      throw new Error(
+        `Use an inclusive date range of 1–${MAX_SERVER_QUERY_DAYS} days`,
+      );
   };
   if (q.source === 'POWER_DURATION') {
     if (q.activityHashIds !== undefined) {
-      if (!Array.isArray(q.activityHashIds) || q.activityHashIds.length !== 1 ||
+      if (
+        !Array.isArray(q.activityHashIds) ||
+        q.activityHashIds.length !== 1 ||
         typeof q.activityHashIds[0] !== 'string' ||
         !/^[a-zA-Z0-9_-]{1,128}$/.test(q.activityHashIds[0]) ||
-        q.from || q.to || q.sportTypes || q.compareFrom || q.compareTo) {
+        q.from ||
+        q.to ||
+        q.sportTypes ||
+        q.compareFrom ||
+        q.compareTo
+      ) {
         throw new Error('Choose one activity for the power duration curve');
       }
     } else {
       range(q.from, q.to);
-      if (!Array.isArray(q.sportTypes) || !q.sportTypes.length ||
-          !q.sportTypes.every((sport) => sport === 'CYCLING' || sport === 'RUN') ||
-          new Set(q.sportTypes).size !== q.sportTypes.length) {
-        throw new Error('Choose running, cycling or both for the power duration curve');
+      if (
+        !Array.isArray(q.sportTypes) ||
+        !q.sportTypes.length ||
+        !q.sportTypes.every(
+          (sport) => sport === 'CYCLING' || sport === 'RUN',
+        ) ||
+        new Set(q.sportTypes).size !== q.sportTypes.length
+      ) {
+        throw new Error(
+          'Choose running, cycling or both for the power duration curve',
+        );
       }
       if (q.compareFrom || q.compareTo) range(q.compareFrom, q.compareTo);
     }

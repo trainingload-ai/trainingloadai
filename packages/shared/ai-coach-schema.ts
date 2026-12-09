@@ -69,20 +69,85 @@ export function readCoachActivityView(value: unknown): CoachActivityView | null 
 }
 
 export type CoachEntityView =
-  | { kind: "plan_detail"; planId: string; title: string }
+  | {
+      kind: "plan_detail";
+      planId: string;
+      title: string;
+      status?: string;
+      startDate?: string | null;
+      endDate?: string | null;
+      goal?: string | null;
+      currentWeekIndex?: number | null;
+      periodWeeks?: number | null;
+      planningMode?: "FIXED" | "ROLLING";
+      completedCount?: number;
+      plannedCount?: number;
+    }
   | { kind: "athlete_overview" };
 
 export function readCoachEntityView(value: unknown): CoachEntityView | null {
   if (!value || typeof value !== "object") return null;
-  const { kind, planId, title } = value as Record<string, unknown>;
+  const record = value as Record<string, unknown>;
+  const { kind, planId, title } = record;
   if (kind === "athlete_overview") return { kind };
-  return kind === "plan_detail" && typeof planId === "string" &&
-    /^[a-zA-Z0-9_-]{1,128}$/.test(planId) && typeof title === "string" && title.trim()
-    ? { kind, planId, title }
-    : null;
+  if (
+    kind === "plan_detail" &&
+    typeof planId === "string" &&
+    /^[a-zA-Z0-9_-]{1,128}$/.test(planId) &&
+    typeof title === "string" &&
+    title.trim()
+  ) {
+    const out: Extract<CoachEntityView, { kind: "plan_detail" }> = {
+      kind: "plan_detail",
+      planId,
+      title,
+    };
+    if (typeof record.status === "string") out.status = record.status;
+    if (record.startDate === null || typeof record.startDate === "string") {
+      out.startDate = record.startDate as string | null;
+    }
+    if (record.endDate === null || typeof record.endDate === "string") {
+      out.endDate = record.endDate as string | null;
+    }
+    if (record.goal === null || typeof record.goal === "string") {
+      out.goal = record.goal as string | null;
+    }
+    if (
+      record.currentWeekIndex === null ||
+      typeof record.currentWeekIndex === "number"
+    ) {
+      out.currentWeekIndex = record.currentWeekIndex as number | null;
+    }
+    if (
+      record.periodWeeks === null ||
+      typeof record.periodWeeks === "number"
+    ) {
+      out.periodWeeks = record.periodWeeks as number | null;
+    }
+    if (record.planningMode === "FIXED" || record.planningMode === "ROLLING") {
+      out.planningMode = record.planningMode;
+    }
+    if (typeof record.completedCount === "number") {
+      out.completedCount = record.completedCount;
+    }
+    if (typeof record.plannedCount === "number") {
+      out.plannedCount = record.plannedCount;
+    }
+    return out;
+  }
+  return null;
 }
 
-export const COACH_HEALTH_METRICS = ["hrv", "sleep", "restingHeartRate", "sleepHeartRate"] as const;
+export const COACH_HEALTH_METRICS = [
+  "hrv",
+  "sleep",
+  "restingHeartRate",
+  "sleepHeartRate",
+  "stress",
+  "bodyBattery",
+  "spo2",
+  "steps",
+] as const;
 export type CoachHealthMetric = (typeof COACH_HEALTH_METRICS)[number];
 export const COACH_HEALTH_MODES = ["LATEST", "AVERAGE", "TREND", "BASELINE"] as const;
 

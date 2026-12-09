@@ -3650,11 +3650,11 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/fitness-metric/page.tsx",
-          "line": 105
+          "line": 129
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/dashboard/fitness-metric/page.tsx",
-          "line": 111
+          "line": 135
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/home-demo/metric-history/demo-fixtures.ts",

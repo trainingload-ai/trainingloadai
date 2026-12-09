@@ -249,7 +249,7 @@ describe('metric history visualization', () => {
   it.each<Partial<TrainingAnalysisQuery>>([
     { from: '2026-02-30' },
     { to: '2026-01-01' },
-    { from: '2024-01-01' },
+    { from: '2010-01-01' },
     { source: 'PMC' },
     { groupBy: 'ACTIVITY' },
     { limit: 10 },

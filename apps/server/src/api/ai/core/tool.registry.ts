@@ -34,6 +34,7 @@ import { currentTimeTool } from './tools/currentTime.tool';
 import { metricCurrentTool } from './tools/metricCurrent.tool';
 import { metricCompareTool } from './tools/metricCompare.tool';
 import { trainingWeekSummaryTool } from './tools/trainingWeekSummary.tool';
+import { strengthSummaryTool } from './tools/strengthSummary.tool';
 import { trainingBaselineTool } from './tools/trainingBaseline.tool';
 import { trainingPlanContextTool } from './tools/trainingPlanContext.tool';
 import { bestsSummaryTool } from './tools/bestsSummary.tool';
@@ -217,6 +218,7 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   trainingBaselineTool,
   trainingPlanContextTool,
   trainingWeekSummaryTool,
+  strengthSummaryTool,
   bestsSummaryTool,
   profileCurrentTool,
   integrationStatusTool,
@@ -248,13 +250,21 @@ export async function getCoachTools(args: {
 }): Promise<AiToolDef[]> {
   // Keep historical planner capabilities for bound tasks, never as a second
   // course-writing workflow beside the current shared calendar draft.
-  const currentPlanChat = Boolean(args.ctx.calendarDrafts) &&
-    !args.ctx.calendarScheduleOnly && !args.ctx.planQuestionReview &&
-    !args.ctx.planScheduling?.originalStartDate && !args.ctx.planSuitability?.latest &&
-    !args.ctx.backgroundTask && !args.ctx.planWeekTask;
+  const currentPlanChat =
+    Boolean(args.ctx.calendarDrafts) &&
+    !args.ctx.calendarScheduleOnly &&
+    !args.ctx.planQuestionReview &&
+    !args.ctx.planScheduling?.originalStartDate &&
+    !args.ctx.planSuitability?.latest &&
+    !args.ctx.backgroundTask &&
+    !args.ctx.planWeekTask;
   const historicalPlanTools = new Set([
-    'plan.proposal_preview', 'plan.suitability_assess', 'plan.stage_phase',
-    'plan.build_schedule', 'present_coach_plan_draft', 'coach_decision_draft',
+    'plan.proposal_preview',
+    'plan.suitability_assess',
+    'plan.stage_phase',
+    'plan.build_schedule',
+    'present_coach_plan_draft',
+    'coach_decision_draft',
   ]);
   const enabled: AiToolDef[] = [];
   const candidates = args.candidateToolNames

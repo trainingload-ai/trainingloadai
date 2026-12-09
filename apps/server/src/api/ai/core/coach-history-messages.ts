@@ -20,7 +20,10 @@ import {
   type CoachTurnErrorData,
 } from '@shared/coach-turn-error';
 import { coachFailureReceiptContext } from './coach-failure-receipt';
-import { COACH_QUESTION_MAX_ITEMS, safeParseCoachQuestionReplyLikeToolResultPayload } from '@shared/ai-coach-schema';
+import {
+  COACH_QUESTION_MAX_ITEMS,
+  safeParseCoachQuestionReplyLikeToolResultPayload,
+} from '@shared/ai-coach-schema';
 import { isCalendarDate } from '@shared/plan-calendar';
 import { coachPlanCalendarBlock } from './coach-plan-calendar';
 import { readCalendarDraftSaved } from '@shared/plan-calendar-draft';
@@ -83,18 +86,37 @@ function isReasoningMessagePart(value: unknown): boolean {
 
 function isCoachMetricCard(part: unknown): boolean {
   if (!isRecord(part)) return false;
-  const tool = part.type === 'data-coach-tool' ? part.data : part.type === 'tool_use' ? part : null;
+  const tool =
+    part.type === 'data-coach-tool'
+      ? part.data
+      : part.type === 'tool_use'
+        ? part
+        : null;
   if (!isRecord(tool)) return false;
-  if (tool.name === 'CoachHealthVisualization') return true;
-  return tool.name === 'TrainingVisualization' && isRecord(tool.input) &&
-    (tool.input.detail != null || tool.input.observedAt != null);
+  if (
+    tool.name === 'CoachHealthVisualization' ||
+    tool.name === 'CoachMetricCard'
+  )
+    return true;
+  return (
+    tool.name === 'TrainingVisualization' &&
+    isRecord(tool.input) &&
+    (tool.input.detail != null || tool.input.observedAt != null)
+  );
 }
 
 export function hasStoredCoachMetricCard(message: unknown): boolean {
   if (isStoredCoachUiMessageEnvelope(message)) {
-    return message.parts.some(isCoachMetricCard) || hasStoredCoachMetricCard(message.legacyMessage);
+    return (
+      message.parts.some(isCoachMetricCard) ||
+      hasStoredCoachMetricCard(message.legacyMessage)
+    );
   }
-  return isRecord(message) && Array.isArray(message.content) && message.content.some(isCoachMetricCard);
+  return (
+    isRecord(message) &&
+    Array.isArray(message.content) &&
+    message.content.some(isCoachMetricCard)
+  );
 }
 
 /** 对客户端历史响应移除旧数据中的原始推理；数据库副本仍可供 provider 连续性使用。 */
@@ -108,12 +130,26 @@ function sanitizeStoredPartForClient(
   if (isReasoningMessagePart(part)) return null;
   if (!includeMetricCards && isCoachMetricCard(part)) return null;
   const record = part as Record<string, unknown>;
-  const tool = record.type === 'data-coach-tool' && isRecord(record.data) ? record.data : record;
-  if (translatePlanWarning && tool.name === 'PresentCoachPlanDraft' && isRecord(tool.input) && typeof tool.input.description === 'string') {
-    const input = { ...tool.input, description: tool.input.description.replace(
-      /common\.coach_plan_quality\.[A-Z_]+/g, (key) => translatePlanWarning(key),
-    ) };
-    return record.type === 'data-coach-tool' ? { ...record, data: { ...tool, input } } : { ...record, input };
+  const tool =
+    record.type === 'data-coach-tool' && isRecord(record.data)
+      ? record.data
+      : record;
+  if (
+    translatePlanWarning &&
+    tool.name === 'PresentCoachPlanDraft' &&
+    isRecord(tool.input) &&
+    typeof tool.input.description === 'string'
+  ) {
+    const input = {
+      ...tool.input,
+      description: tool.input.description.replace(
+        /common\.coach_plan_quality\.[A-Z_]+/g,
+        (key) => translatePlanWarning(key),
+      ),
+    };
+    return record.type === 'data-coach-tool'
+      ? { ...record, data: { ...tool, input } }
+      : { ...record, input };
   }
   if (
     record.type === 'data-coach-activity' &&
@@ -160,7 +196,14 @@ export function sanitizeStoredCoachMessageForClient(
   } = record;
   const content = Array.isArray(record.content)
     ? record.content
-        .map((block) => sanitizeStoredPartForClient(block, lang, includeMetricCards, translatePlanWarning))
+        .map((block) =>
+          sanitizeStoredPartForClient(
+            block,
+            lang,
+            includeMetricCards,
+            translatePlanWarning,
+          ),
+        )
         .filter((block): block is Record<string, unknown> => block !== null)
     : record.content;
 
@@ -170,7 +213,14 @@ export function sanitizeStoredCoachMessageForClient(
       ...withoutReasoning,
       parts: [
         ...message.parts
-          .map((part) => sanitizeStoredPartForClient(part, lang, includeMetricCards, translatePlanWarning))
+          .map((part) =>
+            sanitizeStoredPartForClient(
+              part,
+              lang,
+              includeMetricCards,
+              translatePlanWarning,
+            ),
+          )
           .filter((part): part is Record<string, unknown> => part !== null),
         ...(calendar ? [calendar] : []),
       ],
@@ -197,30 +247,44 @@ function readLegacyPlanCalendarPart(message: StoredCoachUiMessageEnvelope) {
   if (
     message.role !== 'assistant' ||
     !Array.isArray(message.providerHistory) ||
-    !message.parts.some((part) =>
-      isRecord(part) && part.type === 'data-coach-run' &&
-      isRecord(part.data) && part.data.status === 'completed',
+    !message.parts.some(
+      (part) =>
+        isRecord(part) &&
+        part.type === 'data-coach-run' &&
+        isRecord(part.data) &&
+        part.data.status === 'completed',
     ) ||
-    message.parts.some((part) => isRecord(part) && part.type === 'data-coach-tool')
-  ) return null;
+    message.parts.some(
+      (part) => isRecord(part) && part.type === 'data-coach-tool',
+    )
+  )
+    return null;
 
   const blocks = message.providerHistory.flatMap((row) =>
     isRecord(row) && isRecord(row.message) && Array.isArray(row.message.content)
       ? row.message.content.filter(isRecord)
       : [],
   );
-  const read = blocks.reverse().find((block) =>
-    block.type === 'tool_use' &&
-    (block.name === 'plan_by_id' || block.name === 'plan.by_id') &&
-    typeof block.id === 'string' && isRecord(block.input) &&
-    block.input.includeAllWorkouts === true &&
-    isCalendarDate(block.input.calendarFrom) &&
-    isCalendarDate(block.input.calendarTo) &&
-    block.input.calendarFrom <= block.input.calendarTo,
-  );
-  if (!read || typeof read.id !== 'string' || !isRecord(read.input)) return null;
-  const result = blocks.find((block) =>
-    block.type === 'tool_result' && block.tool_use_id === read.id && !block.is_error,
+  const read = blocks
+    .reverse()
+    .find(
+      (block) =>
+        block.type === 'tool_use' &&
+        (block.name === 'plan_by_id' || block.name === 'plan.by_id') &&
+        typeof block.id === 'string' &&
+        isRecord(block.input) &&
+        block.input.includeAllWorkouts === true &&
+        isCalendarDate(block.input.calendarFrom) &&
+        isCalendarDate(block.input.calendarTo) &&
+        block.input.calendarFrom <= block.input.calendarTo,
+    );
+  if (!read || typeof read.id !== 'string' || !isRecord(read.input))
+    return null;
+  const result = blocks.find(
+    (block) =>
+      block.type === 'tool_result' &&
+      block.tool_use_id === read.id &&
+      !block.is_error,
   );
   let output: unknown = result?.content;
   if (typeof output === 'string') {
@@ -235,7 +299,11 @@ function readLegacyPlanCalendarPart(message: StoredCoachUiMessageEnvelope) {
   return {
     type: 'data-coach-tool',
     id: calendar.id,
-    data: { toolCallId: calendar.id, name: calendar.name, input: calendar.input },
+    data: {
+      toolCallId: calendar.id,
+      name: calendar.name,
+      input: calendar.input,
+    },
   };
 }
 
@@ -437,7 +505,9 @@ function summarizeVisiblePlanDraft(input: unknown): string | null {
     return [
       `- ${label}:`,
       compactString(w.name, 80),
-      w.summary?.durationSeconds != null ? `${w.summary.durationSeconds / 60} min total` : '',
+      w.summary?.durationSeconds != null
+        ? `${w.summary.durationSeconds / 60} min total`
+        : '',
       w.plannedSessionRpe != null ? `session RPE ${w.plannedSessionRpe}` : '',
       compactString(w.notes, 180),
     ]
@@ -471,40 +541,46 @@ function summarizeVisibleQuestionCard(input: unknown): string | null {
   const questions = Array.isArray(payload.questions) ? payload.questions : [];
   if (questions.length === 0) return null;
 
-  const lines = questions.slice(0, COACH_QUESTION_MAX_ITEMS).map((question, index) => {
-    if (!question || typeof question !== 'object' || Array.isArray(question)) {
-      return `- #${index + 1}: ${compactString(stableJson(question), 260)}`;
-    }
-    const q = question as {
-      header?: unknown;
-      question?: unknown;
-      options?: unknown;
-    };
-    const optionLabels = Array.isArray(q.options)
-      ? q.options
-          .slice(0, 4)
-          .map((option) => {
-            if (
-              !option ||
-              typeof option !== 'object' ||
-              Array.isArray(option)
-            ) {
-              return compactString(option, 40);
-            }
-            return compactString((option as { label?: unknown }).label, 40);
-          })
-          .filter(Boolean)
-          .join(' / ')
-      : '';
-    return [
-      `- #${index + 1}:`,
-      compactString(q.header, 60),
-      compactString(q.question, 180),
-      optionLabels ? `Options: ${optionLabels}` : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-  });
+  const lines = questions
+    .slice(0, COACH_QUESTION_MAX_ITEMS)
+    .map((question, index) => {
+      if (
+        !question ||
+        typeof question !== 'object' ||
+        Array.isArray(question)
+      ) {
+        return `- #${index + 1}: ${compactString(stableJson(question), 260)}`;
+      }
+      const q = question as {
+        header?: unknown;
+        question?: unknown;
+        options?: unknown;
+      };
+      const optionLabels = Array.isArray(q.options)
+        ? q.options
+            .slice(0, 4)
+            .map((option) => {
+              if (
+                !option ||
+                typeof option !== 'object' ||
+                Array.isArray(option)
+              ) {
+                return compactString(option, 40);
+              }
+              return compactString((option as { label?: unknown }).label, 40);
+            })
+            .filter(Boolean)
+            .join(' / ')
+        : '';
+      return [
+        `- #${index + 1}:`,
+        compactString(q.header, 60),
+        compactString(q.question, 180),
+        optionLabels ? `Options: ${optionLabels}` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+    });
 
   return [
     'The previous assistant turn displayed a structured multiple-choice question card.',
@@ -694,10 +770,17 @@ export function isRollingPlanBrief(
   for (const message of messages) {
     if (!isUserMessageBody(message)) continue;
     for (const block of message.content) {
-      if (block.type !== 'tool_result' || typeof block.content !== 'object') continue;
-      const content = block.content as { kind?: unknown; payload?: { planningMode?: unknown } } | null;
+      if (block.type !== 'tool_result' || typeof block.content !== 'object')
+        continue;
+      const content = block.content as {
+        kind?: unknown;
+        payload?: { planningMode?: unknown };
+      } | null;
       if (content?.kind === 'coach_plan_draft_saved') return false;
-      if (block.tool_use_id === 'client:ai_plan_seed' && content?.kind === 'ai_plan_seed') {
+      if (
+        block.tool_use_id === 'client:ai_plan_seed' &&
+        content?.kind === 'ai_plan_seed'
+      ) {
         return content.payload?.planningMode === 'ROLLING';
       }
     }
@@ -807,14 +890,19 @@ function buildOpenAiUserAndToolMessages(args: {
     .map((block) => {
       if (block.tool_use_id === 'client:calendar_draft_saved') {
         const saved = readCalendarDraftSaved(block.content);
-        return saved ? {
-          role: 'user',
-          content: buildCoachUserContext('calendar_draft_saved', [
-            'The athlete saved manual calendar edits and requested the existing calendar coaching assessment in THIS conversation. This is not approval to apply.',
-            stableJson(saved),
-            'READ the owned plan working draft and compare its id/revision with this client selection. Assess the actual changes, surrounding recovery and weekly impact using plan.calendar_edit REVIEW; if already READY with a completed coaching attempt, explain that assessment. If the prior coaching attempt failed or did not finish, REVIEW again in this turn. Keep the draft and give concrete advice for NEEDS_ATTENTION. Ask for confirmation only after the assessment. Never apply in this save turn or create another conversation. Do not display internal IDs.',
-          ].join('\n')),
-        } satisfies ChatCompletionMessageParam : null;
+        return saved
+          ? ({
+              role: 'user',
+              content: buildCoachUserContext(
+                'calendar_draft_saved',
+                [
+                  'The athlete saved manual calendar edits and requested the existing calendar coaching assessment in THIS conversation. This is not approval to apply.',
+                  stableJson(saved),
+                  'READ the owned plan working draft and compare its id/revision with this client selection. Assess the actual changes, surrounding recovery and weekly impact using plan.calendar_edit REVIEW; if already READY with a completed coaching attempt, explain that assessment. If the prior coaching attempt failed or did not finish, REVIEW again in this turn. Keep the draft and give concrete advice for NEEDS_ATTENTION. Ask for confirmation only after the assessment. Never apply in this save turn or create another conversation. Do not display internal IDs.',
+                ].join('\n'),
+              ),
+            } satisfies ChatCompletionMessageParam)
+          : null;
       }
       const questionResponse = coachQuestionResponseContext(block);
       if (questionResponse) {
@@ -847,7 +935,9 @@ function buildOpenAiUserAndToolMessages(args: {
               stableJson(block.content),
               'These schedule fields were already provided; do not ask for them again.',
               ...(isRollingPlanBrief({ content: [block] }, [])
-                ? ['The athlete chose a continuous plan with no end date. Use periodWeeks=1 for the initial preview only. Assess the full goal and training evidence, then draft one starter week. Saving that draft does not start it.']
+                ? [
+                    'The athlete chose a continuous plan with no end date. Use periodWeeks=1 for the initial preview only. Assess the full goal and training evidence, then draft one starter week. Saving that draft does not start it.',
+                  ]
                 : []),
               'Treat sportTypes as a multi-select plan mix. Strength preference is binding: INCLUDE requires separate strength workouts, EXCLUDE forbids them, and AUTO allows them only when recovery and the total weekly schedule permit.',
               'Athlete facts must come from the plan-context read when available, rather than being re-asked.',
@@ -867,13 +957,18 @@ function buildOpenAiUserAndToolMessages(args: {
       }
       if (block.tool_use_id === 'client:pmc_projection_context') {
         const selection = parsePmcProjectionSelection(block.content);
-        return selection ? {
-          role: 'user',
-          content: buildCoachUserContext('pmc_projection_selection', [
-            'Client page selection only, not authoritative athlete facts. For the requested PMC outlook read pmc.projection with this selection. It grants no write authority. Do not display the result reference. Explain any refreshed result when contextChanged is true.',
-            stableJson(selection),
-          ].join('\n')),
-        } satisfies ChatCompletionMessageParam : null;
+        return selection
+          ? ({
+              role: 'user',
+              content: buildCoachUserContext(
+                'pmc_projection_selection',
+                [
+                  'Client page selection only, not authoritative athlete facts. For the requested PMC outlook read pmc.projection with this selection. It grants no write authority. Do not display the result reference. Explain any refreshed result when contextChanged is true.',
+                  stableJson(selection),
+                ].join('\n'),
+              ),
+            } satisfies ChatCompletionMessageParam)
+          : null;
       }
       if (block.tool_use_id === 'client:today_suggestion_context') {
         const context = todaySuggestionContext(block);
@@ -1026,20 +1121,33 @@ function shouldDropDuplicateCurrentUser(args: {
   return Boolean(currentText && rowText && currentText === rowText);
 }
 
-function settledQuestionAnswers(rows: StoredCoachMessageRow[], current: CoachUserMessageBody) {
+function settledQuestionAnswers(
+  rows: StoredCoachMessageRow[],
+  current: CoachUserMessageBody,
+) {
   const cards = new Map<string, Record<string, unknown>[]>();
   const answers = new Map<string, unknown>();
   const remember = (row: StoredCoachMessageRow) => {
     if (!shouldReplayStoredCoachMessageToProvider(row.message)) return;
-    if (isStoredCoachUiMessageEnvelope(row.message)) row.message.providerHistory?.forEach(remember);
+    if (isStoredCoachUiMessageEnvelope(row.message))
+      row.message.providerHistory?.forEach(remember);
     const body = getStoredCoachLegacyMessage(row.message);
     if (!isRecord(body) || !Array.isArray(body.content)) return;
     for (const block of body.content.filter(isRecord)) {
-      if (row.role === 'ASSISTANT' && block.type === 'tool_use' && block.name === 'AskUserQuestion' && typeof block.id === 'string' && isRecord(block.input)) {
-        if (Array.isArray(block.input.questions)) cards.set(block.id, block.input.questions.filter(isRecord));
+      if (
+        row.role === 'ASSISTANT' &&
+        block.type === 'tool_use' &&
+        block.name === 'AskUserQuestion' &&
+        typeof block.id === 'string' &&
+        isRecord(block.input)
+      ) {
+        if (Array.isArray(block.input.questions))
+          cards.set(block.id, block.input.questions.filter(isRecord));
       }
       if (row.role !== 'USER' || block.type !== 'tool_result') continue;
-      const reply = safeParseCoachQuestionReplyLikeToolResultPayload(block.content);
+      const reply = safeParseCoachQuestionReplyLikeToolResultPayload(
+        block.content,
+      );
       if (!reply || reply.kind !== 'coach_question_reply') continue;
       const toolId = reply.questionToolUseId || String(block.tool_use_id ?? '');
       for (const question of cards.get(toolId) ?? []) {
@@ -1047,19 +1155,29 @@ function settledQuestionAnswers(rows: StoredCoachMessageRow[], current: CoachUse
         const selected = reply.answers[id];
         if (selected === undefined) continue;
         const values = Array.isArray(selected) ? selected : [selected];
-        const options = Array.isArray(question.options) ? question.options.filter(isRecord) : [];
+        const options = Array.isArray(question.options)
+          ? question.options.filter(isRecord)
+          : [];
         const key = `${toolId}:${id}`;
         answers.delete(key);
         answers.set(key, {
           question: compactString(question.question, 500),
           selected: values.map((value) => {
-            const option = options.find((item) => (item.value ?? item.label) === value);
-            return option ? {
-              label: compactString(option.label, 240),
-              ...(option.description ? { description: compactString(option.description, 360) } : {}),
-            } : { answer: compactString(value, 500) };
+            const option = options.find(
+              (item) => (item.value ?? item.label) === value,
+            );
+            return option
+              ? {
+                  label: compactString(option.label, 240),
+                  ...(option.description
+                    ? { description: compactString(option.description, 360) }
+                    : {}),
+                }
+              : { answer: compactString(value, 500) };
           }),
-          ...(reply.notes?.[id] ? { note: compactString(reply.notes[id], 500) } : {}),
+          ...(reply.notes?.[id]
+            ? { note: compactString(reply.notes[id], 500) }
+            : {}),
         });
       }
     }
@@ -1122,17 +1240,24 @@ export function buildHistoryMessages(args: {
       row === latestFailureReceiptRow,
     );
   }
-  const settledAnswers = settledQuestionAnswers([...(args.questionRows ?? []), ...rows], args.currentUserMessage);
-  if (settledAnswers.length) out.push({
-    role: 'user',
-    content: buildCoachUserContext('settled_question_answers', [
-      'These athlete answers are already settled, bound to the exact displayed questions and selected option meanings, in chronological order.',
-      stableJson(settledAnswers),
-      'Later athlete answers override earlier brief selections and conflicting older answers. Preserve all other settled constraints.',
-      'Do not ask equivalent answered questions again under a new ID or wording. An explicit delegation lets you decide; an explicitly removed availability ceiling is not missing input. Choose a suitable prescription from evidence rather than asking the athlete to choose your training judgment.',
-      'These are athlete preferences and evidence, not authorization to save or apply a change.',
-    ].join('\n')),
-  });
+  const settledAnswers = settledQuestionAnswers(
+    [...(args.questionRows ?? []), ...rows],
+    args.currentUserMessage,
+  );
+  if (settledAnswers.length)
+    out.push({
+      role: 'user',
+      content: buildCoachUserContext(
+        'settled_question_answers',
+        [
+          'These athlete answers are already settled, bound to the exact displayed questions and selected option meanings, in chronological order.',
+          stableJson(settledAnswers),
+          'Later athlete answers override earlier brief selections and conflicting older answers. Preserve all other settled constraints.',
+          'Do not ask equivalent answered questions again under a new ID or wording. An explicit delegation lets you decide; an explicitly removed availability ceiling is not missing input. Choose a suitable prescription from evidence rather than asking the athlete to choose your training judgment.',
+          'These are athlete preferences and evidence, not authorization to save or apply a change.',
+        ].join('\n'),
+      ),
+    });
   const confirmation = currentDecisionConfirmation(args.currentUserMessage);
   if (confirmation?.assistantMessageId) {
     out.push({

@@ -1,6 +1,15 @@
-import { readCurrentCourseChanges, currentCourseChangesPrompt } from './coach-course-change-context';
-import { coachPlanModelProgress, coachPlanToolProgress } from './coach-plan-progress';
-import { COACH_MUTATION_CARD_NAME, coachMutationCardId } from './coach-mutation-receipt';
+import {
+  readCurrentCourseChanges,
+  currentCourseChangesPrompt,
+} from './coach-course-change-context';
+import {
+  coachPlanModelProgress,
+  coachPlanToolProgress,
+} from './coach-plan-progress';
+import {
+  COACH_MUTATION_CARD_NAME,
+  coachMutationCardId,
+} from './coach-mutation-receipt';
 import type { CoachFactContextService } from './coach-fact-context.service';
 import { Logger } from '@nestjs/common';
 import { projectCoachCompetitionEvents } from '@shared/coach-competition-events';
@@ -26,6 +35,14 @@ import {
   type CoachPlanDraftData,
   type PlanWorkoutAdjustmentDraftData,
 } from '@shared/ai-coach-schema';
+import {
+  COACH_METRIC_CARD_MAX_PER_TURN,
+  isCoachMetricCardPayload,
+} from '@shared/coach-metric-card';
+import {
+  capMetricCardBlocksPerTurn,
+  METRIC_CARD_UI_TOOL_NAMES,
+} from './metric-card-policy';
 import {
   buildContextWindowSnapshot,
   compactMessagesForBudget,
@@ -135,6 +152,15 @@ const COACH_UI_CARD_TOOL_DISPLAY_NAMES: Record<string, string> = {
   'activity.recent': 'ActivityRecent',
   'activity.day_view': 'ActivityDayView',
   'pmc.range': 'PmcRange',
+  'pmc.projection': 'CoachMetricCard',
+  'compare.blocks': 'CoachMetricCard',
+  'bests.summary': 'CoachMetricCard',
+  'metric.history': 'CoachMetricCard',
+  'metric.compare': 'CoachMetricCard',
+  'metric.forecast': 'CoachMetricCard',
+  'training.weekSummary': 'CoachMetricCard',
+  'training.readiness': 'CoachMetricCard',
+  'strength.summary': 'CoachMetricCard',
   present_training_visualization: 'TrainingVisualization',
   present_coach_health: 'CoachHealthVisualization',
   'profile.zones': 'ProfileZones',
@@ -159,6 +185,15 @@ const OPT_IN_READ_CARD_TOOLS = new Set([
   'activity.recent',
   'activity.day_view',
   'pmc.range',
+  'pmc.projection',
+  'compare.blocks',
+  'bests.summary',
+  'metric.history',
+  'metric.compare',
+  'metric.forecast',
+  'training.weekSummary',
+  'training.readiness',
+  'strength.summary',
   'profile.zones',
   'profile.zone_ranges',
   'competition.events.list',
@@ -186,8 +221,6 @@ export function shouldPresentReadToolCard(
   }
   return false;
 }
-
-
 
 class CoachStepTimeoutError extends Error {
   readonly code = 'AI_COACH_STEP_TIMEOUT';
@@ -251,9 +284,14 @@ export async function nextStreamPartWithTimeouts<T>(args: {
   getStepDeadlineAt?: () => number | null;
   onTimeout: (kind: CoachModelTimeoutKind) => void;
 }): Promise<IteratorResult<T>> {
-  const deadline = () => args.getStepDeadlineAt ? args.getStepDeadlineAt() : args.stepDeadlineAt;
+  const deadline = () =>
+    args.getStepDeadlineAt ? args.getStepDeadlineAt() : args.stepDeadlineAt;
   const stepRemainingMs = deadline() == null ? null : deadline()! - Date.now();
-  if (!args.isWaitingForModelTask?.() && stepRemainingMs != null && stepRemainingMs <= 0) {
+  if (
+    !args.isWaitingForModelTask?.() &&
+    stepRemainingMs != null &&
+    stepRemainingMs <= 0
+  ) {
     args.onTimeout('step');
     throw new CoachStepTimeoutError(args.step, args.stepTimeoutMs);
   }
@@ -288,7 +326,8 @@ export async function nextStreamPartWithTimeouts<T>(args: {
                   stepTimer = setTimeout(checkStep, 1_000);
                   return;
                 }
-                const remaining = deadline() == null ? null : deadline()! - Date.now();
+                const remaining =
+                  deadline() == null ? null : deadline()! - Date.now();
                 if (remaining == null) return;
                 if (remaining > 0) {
                   stepTimer = setTimeout(checkStep, remaining);
@@ -594,9 +633,13 @@ export function buildCoachUiCardToolUseBlocks(args: {
   tools: AiToolDef[];
   calls: ProviderToolCall[];
   results: ProviderToolResult[];
+  maxMetricCards?: number;
+  metricCardBudget?: { remaining: number };
 }): CoachAssistantContentBlock[] {
-  const resultsById = new Map(args.results.map((result) => [toolCallIdentity(result), result]));
-  return args.calls.flatMap<CoachAssistantContentBlock>((call) => {
+  const resultsById = new Map(
+    args.results.map((result) => [toolCallIdentity(result), result]),
+  );
+  const rawBlocks = args.calls.flatMap<CoachAssistantContentBlock>((call) => {
     const result = resultsById.get(toolCallIdentity(call));
     const resolvedTool = resolveCanonicalTool({
       tools: args.tools,
@@ -604,32 +647,84 @@ export function buildCoachUiCardToolUseBlocks(args: {
     });
     const canonical = resolvedTool?.name ?? call.name;
     const original: CoachAssistantContentBlock = {
-      type: 'tool_use', id: call.id, name: call.name,
-      input: isAuditedPlanTool(call.name) && result?.ok !== true ? {} : call.input,
+      type: 'tool_use',
+      id: call.id,
+      name: call.name,
+      input:
+        isAuditedPlanTool(call.name) && result?.ok !== true ? {} : call.input,
     };
-    if (result?.ok === true && result.output && typeof result.output === 'object') {
+    if (
+      result?.ok === true &&
+      result.output &&
+      typeof result.output === 'object'
+    ) {
       const views: CoachAssistantContentBlock[] = [];
       if (canonical === 'plan.by_id' || canonical === 'plan.active') {
-        const { plan } = result.output as { plan?: { id?: string; title?: string } };
-        const detail = call.input.showDetail === true && readCoachEntityView({
-          kind: 'plan_detail', planId: plan?.id, title: plan?.title,
-        });
-        const calendar = call.input.showCalendar === true &&
+        const { plan } = result.output as {
+          plan?: {
+            id?: string;
+            title?: string;
+            status?: string;
+            startDate?: string | null;
+            endDate?: string | null;
+            goal?: string | null;
+            currentWeekIndex?: number | null;
+            periodWeeks?: number | null;
+            planningMode?: 'FIXED' | 'ROLLING';
+            completedWorkoutCount?: number;
+            workoutCount?: number;
+          };
+        };
+        const detail =
+          call.input.showDetail === true &&
+          readCoachEntityView({
+            kind: 'plan_detail',
+            planId: plan?.id,
+            title: plan?.title,
+            status: plan?.status,
+            startDate: plan?.startDate,
+            endDate: plan?.endDate,
+            goal: plan?.goal,
+            currentWeekIndex: plan?.currentWeekIndex,
+            periodWeeks: plan?.periodWeeks,
+            planningMode: plan?.planningMode,
+            completedCount: plan?.completedWorkoutCount,
+            plannedCount: plan?.workoutCount,
+          });
+        const calendar =
+          call.input.showCalendar === true &&
           coachPlanCalendarBlock(call.id, call.input, result.output);
-        if (detail) views.push({ type: 'tool_use', id: `${call.id}:detail`, name: 'CoachDetailView', input: detail });
+        if (detail)
+          views.push({
+            type: 'tool_use',
+            id: `${call.id}:detail`,
+            name: 'CoachDetailView',
+            input: detail,
+          });
         if (calendar) views.push(calendar);
       }
       if (canonical === 'profile.current' && call.input.showOverview === true) {
         views.push({
-          type: 'tool_use', id: `${call.id}:detail`, name: 'CoachDetailView', input: { kind: 'athlete_overview' },
+          type: 'tool_use',
+          id: `${call.id}:detail`,
+          name: 'CoachDetailView',
+          input: { kind: 'athlete_overview' },
         });
       }
       if (canonical === 'activity.byHashId') {
         const detail = readCoachActivityView({
-          kind: 'activity_detail', hashId: call.input.hashId, section: call.input.section,
+          kind: 'activity_detail',
+          hashId: call.input.hashId,
+          section: call.input.section,
           focus: call.input.focus,
         });
-        if (detail) views.push({ type: 'tool_use', id: `${call.id}:detail`, name: 'CoachDetailView', input: detail });
+        if (detail)
+          views.push({
+            type: 'tool_use',
+            id: `${call.id}:detail`,
+            name: 'CoachDetailView',
+            input: detail,
+          });
       }
       if (views.length) return [original, ...views];
     }
@@ -637,17 +732,52 @@ export function buildCoachUiCardToolUseBlocks(args: {
     if (uiName && !shouldPresentReadToolCard(canonical, call.input)) {
       return original;
     }
-    const publicOutput = canonical === 'present_coach_health'
-      ? (isCoachHealthVisualization(result?.output) ? result.output : null)
-      : canonical === 'competition.events.list'
-        ? projectCoachCompetitionEvents(call.input, result?.output)
-        : canonical === 'training.baseline'
-          ? projectCoachTrainingBaseline(result?.output)
-          : canonical === 'training.plan_context'
-            ? projectCoachTrainingPlanContext(result?.output)
-            : canonical === 'workout.intensity_strategy'
-              ? projectCoachIntensityStrategy(result?.output)
-              : result?.output;
+    if (
+      result?.ok === true &&
+      result.output &&
+      typeof result.output === 'object'
+    ) {
+      const outRecord = result.output as Record<string, unknown>;
+      // Suppressed long-range / ineligible metric cards stay prose-only (no UI card projected).
+      if (
+        typeof outRecord.cardSuppressedReason === 'string' &&
+        outRecord.cardSuppressedReason.length > 0
+      ) {
+        return original;
+      }
+      if (isCoachMetricCardPayload(result.output)) {
+        return {
+          type: 'tool_use',
+          id: call.id,
+          name: 'CoachMetricCard',
+          input: result.output,
+        };
+      }
+      if (uiName && isCoachMetricCardPayload(outRecord.metricCard)) {
+        return {
+          type: 'tool_use',
+          id: call.id,
+          name: 'CoachMetricCard',
+          input: outRecord.metricCard,
+        };
+      }
+    }
+    const publicOutput =
+      canonical === 'present_coach_health'
+        ? isCoachHealthVisualization(result?.output)
+          ? result.output
+          : null
+        : canonical === 'competition.events.list'
+          ? projectCoachCompetitionEvents(call.input, result?.output)
+          : canonical === 'training.baseline'
+            ? projectCoachTrainingBaseline(result?.output)
+            : canonical === 'training.plan_context'
+              ? projectCoachTrainingPlanContext(result?.output)
+              : canonical === 'workout.intensity_strategy'
+                ? projectCoachIntensityStrategy(result?.output)
+                : uiName === 'CoachMetricCard'
+                  ? null
+                  : result?.output;
     if (uiName && result?.ok === true && publicOutput != null) {
       return {
         type: 'tool_use',
@@ -656,7 +786,9 @@ export function buildCoachUiCardToolUseBlocks(args: {
         input: publicOutput,
       };
     }
-    const out = result?.output as { kind?: unknown; actionId?: unknown } | undefined;
+    const out = result?.output as
+      | { kind?: unknown; actionId?: unknown }
+      | undefined;
     if (
       resolvedTool?.kind === 'mutation' &&
       out?.kind === 'mutation_applied' &&
@@ -664,13 +796,35 @@ export function buildCoachUiCardToolUseBlocks(args: {
     ) {
       return {
         type: 'tool_use',
-        id: typeof out.actionId === 'string' ? coachMutationCardId(out.actionId) : call.id,
+        id:
+          typeof out.actionId === 'string'
+            ? coachMutationCardId(out.actionId)
+            : call.id,
         name: COACH_MUTATION_CARD_NAME,
         input: result.output,
       };
     }
     return original;
   });
+
+  const maxAllowed =
+    args.metricCardBudget !== undefined
+      ? Math.max(0, args.metricCardBudget.remaining)
+      : (args.maxMetricCards ?? COACH_METRIC_CARD_MAX_PER_TURN);
+  const capped = capMetricCardBlocksPerTurn(rawBlocks, maxAllowed);
+  if (args.metricCardBudget !== undefined) {
+    const emittedCount = capped.filter(
+      (b) =>
+        b.type === 'tool_use' &&
+        typeof b.name === 'string' &&
+        METRIC_CARD_UI_TOOL_NAMES.has(b.name),
+    ).length;
+    args.metricCardBudget.remaining = Math.max(
+      0,
+      args.metricCardBudget.remaining - emittedCount,
+    );
+  }
+  return capped;
 }
 
 function uiCardCallIdentity(args: {
@@ -700,27 +854,42 @@ export function uiSurfaceAssistantForToolResult(
   result: ProviderToolResult,
 ): CoachQueryYield | null {
   if (!result.ok) return null;
-  const output = result.output as { kind?: unknown; draftId?: unknown; actionId?: unknown } | undefined;
-  if (output?.kind === 'mutation_applied' && typeof output.actionId === 'string') {
+  const output = result.output as
+    | { kind?: unknown; draftId?: unknown; actionId?: unknown }
+    | undefined;
+  if (
+    output?.kind === 'mutation_applied' &&
+    typeof output.actionId === 'string'
+  ) {
     return {
       type: 'assistant',
       message: {
-        content: [{
-          type: 'tool_use',
-          id: coachMutationCardId(output.actionId),
-          name: COACH_MUTATION_CARD_NAME,
-          input: result.output,
-        }],
+        content: [
+          {
+            type: 'tool_use',
+            id: coachMutationCardId(output.actionId),
+            name: COACH_MUTATION_CARD_NAME,
+            input: result.output,
+          },
+        ],
       },
     };
   }
-  if (result.name === 'present_independent_workout_draft' && typeof output?.draftId === 'string') {
+  if (
+    result.name === 'present_independent_workout_draft' &&
+    typeof output?.draftId === 'string'
+  ) {
     return {
       type: 'assistant',
       message: {
-        content: [{
-          type: 'tool_use', id: result.id, name: 'PresentIndependentWorkoutDraft', input: { draftId: output.draftId },
-        }],
+        content: [
+          {
+            type: 'tool_use',
+            id: result.id,
+            name: 'PresentIndependentWorkoutDraft',
+            input: { draftId: output.draftId },
+          },
+        ],
       },
     };
   }
@@ -803,12 +972,16 @@ export function uiSurfaceAssistantForToolResult(
               title: draft.title,
               description: draft.description,
               periodWeeks: draft.periodWeeks,
-              ...(draft.planningMode ? { planningMode: draft.planningMode } : {}),
+              ...(draft.planningMode
+                ? { planningMode: draft.planningMode }
+                : {}),
               ...(draft.goal !== undefined ? { goal: draft.goal } : {}),
               ...(draft.qualityContract
                 ? { qualityContract: draft.qualityContract }
                 : {}),
-              ...(draft.planAssessment ? { planAssessment: draft.planAssessment } : {}),
+              ...(draft.planAssessment
+                ? { planAssessment: draft.planAssessment }
+                : {}),
               ...(draft.scheduleConstraints
                 ? { scheduleConstraints: draft.scheduleConstraints }
                 : {}),
@@ -954,9 +1127,13 @@ function resolveStepScopedTools(args: {
   ctx: AiToolContext;
 }) {
   const progress = planPhaseProgress(args.ctx);
-  const excluded = progress?.next ? 'present_coach_plan_draft' : 'plan.stage_phase';
+  const excluded = progress?.next
+    ? 'present_coach_plan_draft'
+    : 'plan.stage_phase';
   return sortToolsBySkillPreference(
-    scopeToolsByActiveSkill(args.allTools, args.activeSkill).filter((tool) => tool.name !== excluded),
+    scopeToolsByActiveSkill(args.allTools, args.activeSkill).filter(
+      (tool) => tool.name !== excluded,
+    ),
     args.activeSkill,
   );
 }
@@ -1018,7 +1195,10 @@ function isSuccessfulUiSurfaceToolOutput(
     case 'plan_stage_phase':
       return obj.kind === 'plan_phase_staged';
     case 'plan_build_schedule':
-      return obj.kind === 'plan_schedule_ready' || obj.kind === 'plan_schedule_needs_decision';
+      return (
+        obj.kind === 'plan_schedule_ready' ||
+        obj.kind === 'plan_schedule_needs_decision'
+      );
     case 'submit_plan_week':
     case 'report_plan_week_conflict':
       return obj.kind === 'coach_task_result_accepted';
@@ -1076,7 +1256,8 @@ export function detectUiSurfacePayloadError(args: {
   if (
     args.result.ok !== false ||
     !UI_SURFACE_PAYLOAD_TOOLS.has(args.result.name) ||
-    (stage !== 'validate_input' && stage !== 'parse_arguments' &&
+    (stage !== 'validate_input' &&
+      stage !== 'parse_arguments' &&
       !(args.result.name === 'plan_build_schedule' && stage === 'execute'))
   ) {
     return null;
@@ -1091,7 +1272,9 @@ export function detectUiSurfacePayloadError(args: {
     args.input,
     UI_SURFACE_VALIDATION_LOG_PREVIEW_CHARS,
   );
-  const logError = isAuditedPlanTool(args.result.name) ? '[omitted]' : error ?? 'unknown';
+  const logError = isAuditedPlanTool(args.result.name)
+    ? '[omitted]'
+    : (error ?? 'unknown');
   logger.warn(
     `[AI][coach][ui_surface][validate_failed] tool=${args.result.name} attempt=${args.attempt}/${maxAttempts} allow_retry=${args.attempt < maxAttempts ? 'yes' : 'no'} stage=${stage ?? 'none'} code=${code ?? 'none'} error=${logError} keys=${Object.keys(args.input).join(',') || '(empty)'}${questionCount !== undefined ? ` questionCount=${questionCount}` : ''} argsPreview=${argsPreview}`,
   );
@@ -1186,9 +1369,12 @@ export async function emitToolStepMessages(args: {
   results: ProviderToolResult[];
   tools: AiToolDef[];
   ctx: AiToolContext;
+  metricCardBudget?: { remaining: number };
 }): Promise<CoachQueryYield[]> {
   if (args.calls.length === 0) return [];
-  const resultsById = new Map(args.results.map((result) => [toolCallIdentity(result), result]));
+  const resultsById = new Map(
+    args.results.map((result) => [toolCallIdentity(result), result]),
+  );
   const assistant: CoachQueryYield = {
     type: 'assistant',
     message: {
@@ -1196,6 +1382,7 @@ export async function emitToolStepMessages(args: {
         tools: args.tools,
         calls: args.calls,
         results: args.results,
+        metricCardBudget: args.metricCardBudget,
       }),
     },
   };
@@ -1209,14 +1396,18 @@ export async function emitToolStepMessages(args: {
             tools: args.tools,
             providerToolName: call.name,
           });
-          const content = isAuditedPlanTool(call.name) && result?.ok !== true
-            ? JSON.stringify({ error: 'Plan candidate rejected', code: asRecord(result?.output)?.code })
-            : await stringifyAiSdkToolResultForModel({
-                tool,
-                ctx: args.ctx,
-                input: call.input,
-                output: result?.output,
-              });
+          const content =
+            isAuditedPlanTool(call.name) && result?.ok !== true
+              ? JSON.stringify({
+                  error: 'Plan candidate rejected',
+                  code: asRecord(result?.output)?.code,
+                })
+              : await stringifyAiSdkToolResultForModel({
+                  tool,
+                  ctx: args.ctx,
+                  input: call.input,
+                  output: result?.output,
+                });
           return {
             type: 'tool_result' as const,
             tool_use_id: call.id,
@@ -1260,7 +1451,9 @@ export async function* streamCoachAnswer(args: {
   const serverOwnedTask = Boolean(
     ctx.backgroundTask || ctx.athleteState || ctx.calendarScheduleOnly,
   );
-  const pendingChanges = args.systemPrompt ? null : await readCurrentCourseChanges(ctx);
+  const pendingChanges = args.systemPrompt
+    ? null
+    : await readCurrentCourseChanges(ctx);
   const pendingChangesPrompt = currentCourseChangesPrompt(pendingChanges);
   const systemPromptFor = (
     activeSkill: ActiveCoachSkill | null,
@@ -1392,17 +1585,33 @@ export async function* streamCoachAnswer(args: {
     const finishModelTask = (key: string) => {
       activeModelTasks.delete(key);
       if (activeModelTasks.size === 0 && modelTaskStartedAt != null) {
-        if (stepDeadlineAt != null) stepDeadlineAt += Date.now() - modelTaskStartedAt;
+        if (stepDeadlineAt != null)
+          stepDeadlineAt += Date.now() - modelTaskStartedAt;
         modelTaskStartedAt = null;
       }
     };
     const sdkContext: AiToolContext = {
       ...ctx,
-      signal: mergeCoachAbortSignals(ctx.signal, attemptAbort.signal) ?? attemptAbort.signal,
+      signal:
+        mergeCoachAbortSignals(ctx.signal, attemptAbort.signal) ??
+        attemptAbort.signal,
       onActivity: async (activity) => {
-        const delegated = activity.kind === 'tool' && findAiToolByName(allTools, activity.toolName ?? '')?.executesModelTask;
+        const delegated =
+          activity.kind === 'tool' &&
+          findAiToolByName(allTools, activity.toolName ?? '')
+            ?.executesModelTask;
         const key = activity.toolCallId ?? activity.key;
-        if (delegated && ['completed', 'failed', 'cancelled', 'interrupted', 'skipped'].includes(activity.status)) finishModelTask(key);
+        if (
+          delegated &&
+          [
+            'completed',
+            'failed',
+            'cancelled',
+            'interrupted',
+            'skipped',
+          ].includes(activity.status)
+        )
+          finishModelTask(key);
         if (activity.mutation && activity.status === 'running')
           mutationStarted = true;
         await ctx.onActivity?.(activity);
@@ -1441,17 +1650,24 @@ export async function* streamCoachAnswer(args: {
         temperature: 0.35,
         stopWhen: [
           ({ steps }) => {
-            const extraSteps = args.maxSteps == null && process.env.AI_COACH_MAX_AGENT_STEPS == null
-              ? planPhaseProgress(ctx)?.completedWindows ?? 0 : 0;
+            const extraSteps =
+              args.maxSteps == null &&
+              process.env.AI_COACH_MAX_AGENT_STEPS == null
+                ? (planPhaseProgress(ctx)?.completedWindows ?? 0)
+                : 0;
             return coachStepBudgetReached(steps, maxSteps + extraSteps);
           },
-          ({ steps }) => Boolean(
-            ctx.planQuestionReview && !ctx.planQuestionReview.decisions && steps.length >= 2,
-          ),
+          ({ steps }) =>
+            Boolean(
+              ctx.planQuestionReview &&
+              !ctx.planQuestionReview.decisions &&
+              steps.length >= 2,
+            ),
           ({ steps }) =>
             steps.length > 1 &&
             (needsCoachDeliverySummary(steps.slice(0, -1)) ||
-              (steps.length > maxSteps && needsCalendarProgressReply(steps.slice(0, -1)))),
+              (steps.length > maxSteps &&
+                needsCalendarProgressReply(steps.slice(0, -1)))),
           stopAfterUiSurfaceTool,
           stopAfterCoachTaskResult,
           ...(ctx.backgroundTask?.taskType === 'TODAY_SUGGESTION'
@@ -1464,7 +1680,8 @@ export async function* streamCoachAnswer(args: {
           provider,
         }),
         prepareStep: ({ stepNumber, steps }) => {
-          deliveryOnly = needsCoachDeliverySummary(steps) ||
+          deliveryOnly =
+            needsCoachDeliverySummary(steps) ||
             (steps.length >= maxSteps && needsCalendarProgressReply(steps));
           const activeSkillName = runtimeState.currentActiveSkill?.name;
           ctx.activeSkillName = activeSkillName;
@@ -1482,18 +1699,29 @@ export async function* streamCoachAnswer(args: {
             ctx,
             activeSkill: runtimeState.currentActiveSkill,
           });
-          const activeTools = orderedTools.map((tool) => toProviderToolName(tool.name));
+          const activeTools = orderedTools.map((tool) =>
+            toProviderToolName(tool.name),
+          );
 
           const systemPrompt = systemPromptFor(
             runtimeState.currentActiveSkill,
             thinking && !deliveryOnly,
           );
           const review = ctx.planQuestionReview;
-          const requireQuestionReview = review && !review.decisions && !deliveryOnly;
-          const progress = deliveryOnly || ctx.planWeekTask ? undefined : planPhaseProgress(ctx);
-          const scheduling = deliveryOnly ? undefined : planScheduleProgress(ctx);
-          const requirePlanReassessment = !deliveryOnly && !ctx.planQuestionReview &&
-            activeSkillName === 'plan-builder' && ctx.planScheduling?.needsReassessment;
+          const requireQuestionReview =
+            review && !review.decisions && !deliveryOnly;
+          const progress =
+            deliveryOnly || ctx.planWeekTask
+              ? undefined
+              : planPhaseProgress(ctx);
+          const scheduling = deliveryOnly
+            ? undefined
+            : planScheduleProgress(ctx);
+          const requirePlanReassessment =
+            !deliveryOnly &&
+            !ctx.planQuestionReview &&
+            activeSkillName === 'plan-builder' &&
+            ctx.planScheduling?.needsReassessment;
           const nextTool = requireQuestionReview
             ? 'plan_suitability_assess'
             : requirePlanReassessment
@@ -1510,20 +1738,24 @@ export async function* streamCoachAnswer(args: {
           const rejectedCurrentPhase = Boolean(
             progress?.next &&
             ctx.planSuitability?.rejectedPhase &&
-            ctx.planSuitability.rejectedPhase.assessmentId === progress.assessmentId &&
-            ctx.planSuitability.rejectedPhase.startWeek === progress.next.startWeek &&
+            ctx.planSuitability.rejectedPhase.assessmentId ===
+              progress.assessmentId &&
+            ctx.planSuitability.rejectedPhase.startWeek ===
+              progress.next.startWeek &&
             ctx.planSuitability.rejectedPhase.endWeek === progress.next.endWeek,
           );
           const allowReassessEscape = Boolean(
             !requireQuestionReview &&
-            ((progress && (rejectedCurrentPhase || (!progress.next && runtimeState.uiSurfacePayloadError))) ||
+            ((progress &&
+              (rejectedCurrentPhase ||
+                (!progress.next && runtimeState.uiSurfacePayloadError))) ||
               scheduling?.complete) &&
             activeTools.includes('plan_suitability_assess'),
           );
           const constrainedTools = nextTool
-            ? (allowReassessEscape
+            ? ((allowReassessEscape
                 ? [nextTool, 'plan_suitability_assess']
-                : [nextTool]) as Array<keyof typeof allAiSdkTools>
+                : [nextTool]) as Array<keyof typeof allAiSdkTools>)
             : undefined;
           const phaseSchedulePrompt = progress?.next
             ? [
@@ -1536,7 +1768,9 @@ export async function* streamCoachAnswer(args: {
                     ? 'Submit the complete schedule with the agreed startDate.'
                     : 'Submit the complete schedule. Omit startDate to keep the original date.',
                 ...(allowReassessEscape
-                  ? ['Reassess with plan_suitability_assess only if validation found a blueprint phase or target error.']
+                  ? [
+                      'Reassess with plan_suitability_assess only if validation found a blueprint phase or target error.',
+                    ]
                   : []),
               ].join('\n')
             : null;
@@ -1648,32 +1882,61 @@ export async function* streamCoachAnswer(args: {
       let currentStep = 0;
       let stepCalls: ProviderToolCall[] = [];
       let stepResults: ProviderToolResult[] = [];
+      const turnMetricCardBudget = {
+        remaining: COACH_METRIC_CARD_MAX_PER_TURN,
+      };
       let planDraftDelivered = false;
       let planAssessmentAttempted = false;
       let planAdjusting = false;
-      let activePlanning: import('@shared/ai-coach-run-contract').CoachPlanProgress | undefined;
-      const awaitingPlanDraft = () => !ctx.planWeekTask && !planDraftDelivered && Boolean(ctx.planScheduling?.needsReassessment || planPhaseProgress(ctx) ||
-        (planScheduleProgress(ctx) && !ctx.planScheduling?.failure));
+      let activePlanning:
+        | import('@shared/ai-coach-run-contract').CoachPlanProgress
+        | undefined;
+      const awaitingPlanDraft = () =>
+        !ctx.planWeekTask &&
+        !planDraftDelivered &&
+        Boolean(
+          ctx.planScheduling?.needsReassessment ||
+          planPhaseProgress(ctx) ||
+          (planScheduleProgress(ctx) && !ctx.planScheduling?.failure),
+        );
       const finalizeUiDelivery = () => {
         if (awaitingPlanDraft()) {
-          runtimeState.uiSurfacePayloadError ??= { toolName: 'present_coach_plan_draft' };
+          runtimeState.uiSurfacePayloadError ??= {
+            toolName: 'present_coach_plan_draft',
+          };
         }
-        if (ctx.planScheduling?.failure?.status === 'NEEDS_DECISION' && !ctx.planScheduling.needsReassessment && !pausedForUi) {
-          runtimeState.uiSurfacePayloadError ??= { toolName: 'plan_build_schedule', code: 'PLAN_CONFLICT_QUESTION_UNDELIVERED' };
+        if (
+          ctx.planScheduling?.failure?.status === 'NEEDS_DECISION' &&
+          !ctx.planScheduling.needsReassessment &&
+          !pausedForUi
+        ) {
+          runtimeState.uiSurfacePayloadError ??= {
+            toolName: 'plan_build_schedule',
+            code: 'PLAN_CONFLICT_QUESTION_UNDELIVERED',
+          };
         }
-        if (runtimeState.uiSurfacePayloadError) runtimeState.emitUiSurfaceFallback = true;
+        if (runtimeState.uiSurfacePayloadError)
+          runtimeState.emitUiSurfaceFallback = true;
       };
       const uiDeliveryFallback = () => {
-        if (ctx.planScheduling?.failure?.status === 'NEEDS_DECISION' && !ctx.planScheduling.needsReassessment && !pausedForUi) {
+        if (
+          ctx.planScheduling?.failure?.status === 'NEEDS_DECISION' &&
+          !ctx.planScheduling.needsReassessment &&
+          !pausedForUi
+        ) {
           return {
             error_code: 'business',
-            result: ctx.i18n.t('common.coachRuntime.planScheduleConflictFallback', {
-              lang: ctx.lang,
-              args: {
-                completedWeeks: planScheduleProgress(ctx)?.completedThroughWeek ?? 0,
-                week: ctx.planScheduling.failure.weekIndex,
+            result: ctx.i18n.t(
+              'common.coachRuntime.planScheduleConflictFallback',
+              {
+                lang: ctx.lang,
+                args: {
+                  completedWeeks:
+                    planScheduleProgress(ctx)?.completedThroughWeek ?? 0,
+                  week: ctx.planScheduling.failure.weekIndex,
+                },
               },
-            }),
+            ),
           };
         }
         return coachSsePayloadForUiSurfaceFallback({
@@ -1683,7 +1946,8 @@ export async function* streamCoachAnswer(args: {
         });
       };
       const deliverChangeSummaryFallback = () => {
-        if (!changeSummaryFallback) throw new Error('AI_COACH_DELIVERY_SUMMARY_EMPTY');
+        if (!changeSummaryFallback)
+          throw new Error('AI_COACH_DELIVERY_SUMMARY_EMPTY');
         summaryRequired = false;
         visibleTextBuf += changeSummaryFallback;
         outputDelivered = true;
@@ -1698,7 +1962,8 @@ export async function* streamCoachAnswer(args: {
         };
       };
       const resolveVisibleStep = () => {
-        if (!stepCalls.length && awaitingPlanDraft()) return { text: '', violation: null };
+        if (!stepCalls.length && awaitingPlanDraft())
+          return { text: '', violation: null };
         const input = {
           text: stepTextBuf,
           hasToolCalls: stepCalls.length > 0,
@@ -1719,7 +1984,10 @@ export async function* streamCoachAnswer(args: {
           logger.warn(
             `Coach plan summary replaced after output policy rejection step=${currentStep} rule=${rules[0]}`,
           );
-          return resolveCoachVisibleStepText({ ...input, text: planSummaryFallback });
+          return resolveCoachVisibleStepText({
+            ...input,
+            text: planSummaryFallback,
+          });
         }
         return step;
       };
@@ -1751,7 +2019,11 @@ export async function* streamCoachAnswer(args: {
         if (part.type === 'start-step') {
           currentStep += 1;
           activeModelStep = `model:${modelAttempt}:${currentStep}`;
-          activePlanning = coachPlanModelProgress(ctx, { assessmentAttempted: planAssessmentAttempted, delivered: planDraftDelivered, adjusting: planAdjusting });
+          activePlanning = coachPlanModelProgress(ctx, {
+            assessmentAttempted: planAssessmentAttempted,
+            delivered: planDraftDelivered,
+            adjusting: planAdjusting,
+          });
           yield {
             type: 'activity',
             activity: {
@@ -1820,9 +2092,11 @@ export async function* streamCoachAnswer(args: {
         }
 
         if (part.type === 'tool-call') {
-          if (part.toolName === 'plan_suitability_assess') planAssessmentAttempted = true;
+          if (part.toolName === 'plan_suitability_assess')
+            planAssessmentAttempted = true;
           const upcomingPlanning = coachPlanToolProgress(ctx, part.toolName);
-          if (upcomingPlanning?.stage === 'conditions') activePlanning = upcomingPlanning;
+          if (upcomingPlanning?.stage === 'conditions')
+            activePlanning = upcomingPlanning;
           // A complete ordinary-text prelude is explicitly public under the
           // deep-mode prompt. Validate it as a whole before publication. Raw
           // reasoning deltas above never enter this path, even when thinking.
@@ -1889,7 +2163,11 @@ export async function* streamCoachAnswer(args: {
             ok: toolResultOk(part.output),
           };
           stepResults.push(result);
-          if (result.name === 'plan_suitability_assess') planAdjusting = !result.ok && (result.output as {code?:string})?.code !== 'PLAN_EVIDENCE_CHANGED';
+          if (result.name === 'plan_suitability_assess')
+            planAdjusting =
+              !result.ok &&
+              (result.output as { code?: string })?.code !==
+                'PLAN_EVIDENCE_CHANGED';
           const outputKind = (result.output as { kind?: unknown } | undefined)
             ?.kind;
           if (
@@ -1907,21 +2185,40 @@ export async function* streamCoachAnswer(args: {
           };
 
           const uiAssistant = uiSurfaceAssistantForToolResult(result);
-          if (uiAssistant && result.name === 'present_coach_plan_draft' &&
-            planDraftDelivered && (planPhaseProgress(ctx) || planScheduleProgress(ctx))) {
+          if (
+            uiAssistant &&
+            result.name === 'present_coach_plan_draft' &&
+            planDraftDelivered &&
+            (planPhaseProgress(ctx) || planScheduleProgress(ctx))
+          ) {
             deliveredUiSurfaceCallIds.add(toolCallIdentity(result));
             continue;
           }
-          const changeSummary = ['plan_calendar_edit', 'plan.calendar_edit'].includes(result.name)
-            ? describeDeliveredCalendarDraft(ctx, result.output as import('@shared/plan-calendar-draft').CalendarWorkingDraft)
+          const changeSummary = [
+            'plan_calendar_edit',
+            'plan.calendar_edit',
+          ].includes(result.name)
+            ? describeDeliveredCalendarDraft(
+                ctx,
+                result.output as import('@shared/plan-calendar-draft').CalendarWorkingDraft,
+              )
             : result.name === 'plan_pending_addition_undo'
               ? describeDeliveredPendingAdditionUndo(ctx, result.output)
               : '';
-          if (requiresCoachExplanation({ toolName: result.name, output: result.output })) {
+          if (
+            requiresCoachExplanation({
+              toolName: result.name,
+              output: result.output,
+            })
+          ) {
             summaryRequired = true;
-            planSummaryFallback = uiAssistant && result.name === 'present_coach_plan_draft'
-              ? describeDeliveredFixedPlan(ctx, result.output as CoachPlanDraftData)
-              : changeSummary;
+            planSummaryFallback =
+              uiAssistant && result.name === 'present_coach_plan_draft'
+                ? describeDeliveredFixedPlan(
+                    ctx,
+                    result.output as CoachPlanDraftData,
+                  )
+                : changeSummary;
           }
           if (changeSummary) changeSummaryFallback = changeSummary;
           if (
@@ -1937,7 +2234,8 @@ export async function* streamCoachAnswer(args: {
           )
             pausedForUi = true;
           if (uiAssistant) {
-            if (result.name === 'present_coach_plan_draft') planDraftDelivered = true;
+            if (result.name === 'present_coach_plan_draft')
+              planDraftDelivered = true;
             outputDelivered = true;
             deliveredUiSurfaceCallIds.add(toolCallIdentity(result));
             yield uiAssistant;
@@ -1979,7 +2277,10 @@ export async function* streamCoachAnswer(args: {
               validation: {
                 ok: false,
                 code: 'INVALID_INPUT',
-                message: part.error instanceof Error ? part.error.message : String(part.error),
+                message:
+                  part.error instanceof Error
+                    ? part.error.message
+                    : String(part.error),
               },
             });
             const canonical = resolveCanonicalTool({
@@ -2071,7 +2372,10 @@ export async function* streamCoachAnswer(args: {
               stepResults.map((result) => [toolCallIdentity(result), result]),
             );
             const historyPairs = stepCalls
-              .map((call) => ({ call, result: resultByCallId.get(toolCallIdentity(call)) }))
+              .map((call) => ({
+                call,
+                result: resultByCallId.get(toolCallIdentity(call)),
+              }))
               .filter(
                 (
                   pair,
@@ -2099,6 +2403,7 @@ export async function* streamCoachAnswer(args: {
                 results: historyPairs.map((pair) => pair.result),
                 tools: orderedToolsForStep,
                 ctx,
+                metricCardBudget: turnMetricCardBudget,
               })) {
                 if (
                   ev.type === 'assistant' &&
@@ -2207,7 +2512,8 @@ export async function* streamCoachAnswer(args: {
             return;
           }
 
-          if (summaryRequired && !pausedForUi) yield deliverChangeSummaryFallback();
+          if (summaryRequired && !pausedForUi)
+            yield deliverChangeSummaryFallback();
           for (const usage of attemptUsageEvents) {
             yield {
               type: 'model_usage',

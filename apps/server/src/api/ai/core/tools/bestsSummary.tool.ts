@@ -1,9 +1,11 @@
+import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
   buildAiTool,
   hasSignedInUser,
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import { projectBestsSummaryCard } from '../coach-metric-card-projector';
 
 type Input = {
   sportType?: string;
@@ -12,6 +14,7 @@ type Input = {
   mode?: 'distance' | 'time';
   targets?: number[];
   limitPerTarget?: number;
+  presentCard?: boolean;
 };
 
 type BestEntry = {
@@ -39,6 +42,7 @@ type Output = {
   };
   itemCount: number;
   items: BestEntry[];
+  metricCard?: CoachMetricCardPayload;
 };
 
 export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
@@ -75,14 +79,20 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
         description:
           'How many top results to keep per target, default 1, max 5.',
       },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete asks to view a best-performance curve card.',
+      },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => ({
+  summarizeForModel: ({ input, output }) => ({
     sportType: output.sportType,
     mode: output.mode,
     range: output.range,
     itemCount: output.itemCount,
+    cardPresented: Boolean(input.presentCard === true && output.metricCard),
     items: output.items.slice(0, 6).map((item) => ({
       key: item.key,
       paceSec: item.paceSec,
@@ -99,5 +109,17 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
         : null,
     })),
   }),
-  execute: async (ctx, input) => ctx.coachTools.bestsSummary(ctx, input),
+  execute: async (ctx, input) => {
+    const data = await ctx.coachTools.bestsSummary(ctx, input);
+    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const metricCard = projectBestsSummaryCard({
+      output: data,
+      lang: ctx.lang,
+      observedAt,
+    });
+    return {
+      ...data,
+      ...(metricCard ? { metricCard } : {}),
+    };
+  },
 });

@@ -220,7 +220,7 @@ describe('Training exploration', () => {
     expect(() => assertExplorationQuery(q)).not.toThrow();
     for (const delta of [
       { from: '2026-02-30' },
-      { from: '2024-01-01' },
+      { from: '2010-01-01' },
       { activityHashIds: ['a'] },
       { measures: ['HEART_RATE'] },
     ])

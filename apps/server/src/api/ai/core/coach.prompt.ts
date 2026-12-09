@@ -17,10 +17,10 @@ import {
 import { coachReplyLanguageInstruction } from '@shared/coach-reply-language';
 
 const UNIFIED_CARD_PRESENTATION_GUIDANCE = [
-  `- Card restraint: keep background lookups silent—omit \`presentCard\` (or pass \`false\`) on \`plan.day_view\`, \`activity.recent\`, \`activity.day_view\`, \`pmc.range\`, \`profile.zones\`, \`profile.zone_ranges\`, and \`competition.events.list\`. Set \`presentCard:true\` ONLY when the athlete explicitly asks to view that card.`,
-  `- Calendar / plan / dashboard / activities: \`plan.active\` (\`showCalendar:true\` + \`calendarFrom\`/\`asOf\` or \`showDetail:true\`), \`profile.current\` (\`showOverview:true\`), \`plan.day_view\` (\`presentCard:true\`), \`activity.day_view\` (\`presentCard:true\` or \`section\`; offer choices if multiple match), \`activity.recent\` (\`presentCard:true\`), \`activity.byHashId\` (\`section=timeline\` + \`lap\`/\`lastMeters\`, navigation only).`,
-  `- Charts / PMC: \`present_training_visualization\` (\`presentation=SUMMARY\`, \`CHART\` if asked; defaults: current ISO week totals, 42d PMC, 90d VO2max; current VO2max = \`currentVo2Max:true\`, VO2_MAX METRICS SUMMARY, 90d; \`POWER_DURATION\` 90d, \`ACTIVITY_SERIES\`, \`ZONE_DISTRIBUTION\`); \`pmc.range\` (\`presentCard:true\`) only for raw PMC summary.`,
-  `- Health / zones / races / memory: \`present_coach_health\` (exact local day; separate HRV method/provider, missing = gap, \`compareFrom\`/\`compareTo\` for comparisons); \`profile.zone_ranges\`/\`profile.zones\`/\`competition.events.list\` (\`presentCard:true\`) only when asked; Tier-1 edits stage in the confirmation bar, Tier-2 writes return an undo receipt.`,
+  `- Card restraint: omit \`presentCard\` (or \`false\`) on opt-in read tools (day/recent/PMC/compare/bests/metric/week/readiness/strength/zones/events); set \`presentCard:true\` ONLY when asked. Aim for 1–2 cards (runtime cap 3/turn).`,
+  `- Card/prose consistency: match resolved range, granularity, and aggregation on \`downsampled:true\`/\`truncationNote\`; on \`cardSuppressedReason:"RANGE_EXCEEDS_VISUAL_LIMIT"\` (>365d PMC/metrics or >90d health), answer in prose from the macro summary without claiming a chart rendered.`,
+  `- Calendar / activities: \`plan.active\` (\`showCalendar:true\`/\`showDetail:true\`), \`profile.current\` (\`showOverview:true\`), \`plan.day_view\`/\`activity.day_view\`/\`activity.recent\` (\`presentCard:true\`), \`activity.byHashId\` (\`section=timeline\`, nav only).`,
+  `- Charts / health: \`present_training_visualization\` (current week totals, 42d PMC, 90d VO2max; current VO2max = \`currentVo2Max:true\`, VO2_MAX METRICS SUMMARY, 90d); \`present_coach_health\` (8 health metrics, missing = gap, \`compareFrom\`/\`compareTo\`); Tier-1 edits stage in the confirmation bar, Tier-2 writes return an undo receipt.`,
 ];
 
 function buildCardPresentationGuidance(serverOwnedTask = false): string[] {

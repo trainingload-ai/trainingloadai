@@ -1,3 +1,4 @@
+import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
   buildAiTool,
   hasSignedInUser,
@@ -5,6 +6,7 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import type { CoachZoneBasis } from '../coach-zone-basis';
+import { projectProfileZoneRangesCard } from '../coach-metric-card-projector';
 
 type FocusMetric = 'pace' | 'heartRate' | 'power';
 
@@ -56,6 +58,7 @@ type Output = {
     heartRate: 'bpm';
     power: 'watt';
   };
+  metricCard?: CoachMetricCardPayload;
 };
 
 function normalizeFocusMetric(raw: unknown): FocusMetric | undefined {
@@ -103,14 +106,27 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => output,
+  summarizeForModel: ({ input, output }) => {
+    const { metricCard, ...rest } = output;
+    return {
+      ...rest,
+      cardPresented: Boolean(input.presentCard === true && metricCard),
+    };
+  },
   execute: async (ctx, { sportType, focusMetric: rawFocusMetric }) => {
     const data = await ctx.coachTools.zoneRangesProfile(ctx, { sportType });
     const focusMetric = normalizeFocusMetric(rawFocusMetric);
+    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const metricCard = projectProfileZoneRangesCard({
+      output: { ...data, ...(focusMetric ? { focusMetric } : {}) },
+      lang: ctx.lang,
+      observedAt,
+    });
     return {
       kind: 'profile_zone_ranges' as const,
       ...data,
       ...(focusMetric ? { focusMetric } : {}),
+      ...(metricCard ? { metricCard } : {}),
     };
   },
 });

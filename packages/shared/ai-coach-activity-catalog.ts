@@ -74,6 +74,7 @@ export const COACH_TOOL_LABELS = {
   "calendar.day_markers.propose_update": "calendarEdit",
   "plan.pending_addition_undo": "calendarEdit",
   "training.aggregate": "trainingAggregate",
+  "strength.summary": "trainingAggregate",
   "training.baseline": "trainingBaseline",
   "training.plan_context": "trainingPlanContext",
   "training.readiness": "readiness",

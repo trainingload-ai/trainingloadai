@@ -1,13 +1,16 @@
+import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
   buildAiTool,
   hasSignedInUser,
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import { projectTrainingReadinessCard } from '../coach-metric-card-projector';
 
 type Input = {
   asOf?: string;
   sportType?: string;
+  presentCard?: boolean;
 };
 
 type WindowSummary = {
@@ -55,6 +58,7 @@ type Output = {
     deltaPct?: number;
   };
   recentActivities: RecentActivity[];
+  metricCard?: CoachMetricCardPayload;
 };
 
 export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
@@ -77,8 +81,29 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
         description:
           'Optional sport filter: RUN, CYCLING, SWIM, run, cycle, swim.',
       },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete asks to view a readiness gauge/snapshot card.',
+      },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  execute: async (ctx, input) => ctx.coachTools.trainingReadiness(ctx, input),
+  summarizeForModel: ({ input, output }) => {
+    const { metricCard, ...rest } = output;
+    return {
+      ...rest,
+      cardPresented: Boolean(input.presentCard === true && metricCard),
+    };
+  },
+  execute: async (ctx, input) => {
+    const data = await ctx.coachTools.trainingReadiness(ctx, input);
+    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const metricCard = projectTrainingReadinessCard({
+      output: data,
+      lang: ctx.lang,
+      observedAt,
+    });
+    return { ...data, metricCard };
+  },
 });

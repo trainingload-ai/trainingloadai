@@ -1,14 +1,17 @@
+import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
   buildAiTool,
   hasSignedInUser,
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import { projectTrainingWeekSummaryCard } from '../coach-metric-card-projector';
 
 type Input = {
   asOf?: string;
   sportType?: string;
   weekOffset?: number;
+  presentCard?: boolean;
 };
 
 type ActivitySummary = {
@@ -66,6 +69,7 @@ type Output = {
     distanceDeltaKm: number;
   };
   activities: ActivitySummary[];
+  metricCard?: CoachMetricCardPayload;
 };
 
 export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
@@ -94,15 +98,30 @@ export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
         description:
           'Optional number of weeks back from the anchor week. 0 means current week.',
       },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete asks to view a weekly training summary comparison card.',
+      },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => ({
+  summarizeForModel: ({ input, output }) => ({
     sportType: output.sportType,
     week: output.week,
     summary: output.summary,
     comparison: output.comparison,
     activities: output.activities.slice(0, 8),
+    cardPresented: Boolean(input.presentCard === true && output.metricCard),
   }),
-  execute: async (ctx, input) => ctx.coachTools.trainingWeekSummary(ctx, input),
+  execute: async (ctx, input) => {
+    const data = await ctx.coachTools.trainingWeekSummary(ctx, input);
+    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const metricCard = projectTrainingWeekSummaryCard({
+      output: data,
+      lang: ctx.lang,
+      observedAt,
+    });
+    return { ...data, metricCard };
+  },
 });
