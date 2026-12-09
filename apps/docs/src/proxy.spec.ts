@@ -44,7 +44,6 @@ describe("locale proxy", () => {
       "https://www.trainingload.ai/en/race-pace-conversion-chart",
     );
   });
-
   it("serves the English 4-hour marathon pace chart despite a saved non-EN locale preference", () => {
     const response = proxy(
       new NextRequest(
@@ -90,6 +89,23 @@ describe("locale proxy", () => {
     expect(response.headers.get("location")).toBeNull();
     expect(response.headers.get("x-middleware-rewrite")).toBe(
       "https://www.trainingload.ai/en/pace-charts/half-marathon/2-00",
+    );
+  });
+
+  it("serves the English treadmill calorie calculator despite a saved language preference", () => {
+    const response = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/treadmill-calorie-calculator",
+        {
+          headers: { cookie: "NEXT_LOCALE=zh" },
+        },
+      ),
+      event,
+    ) as Response;
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/treadmill-calorie-calculator",
     );
   });
   it("suggests browser languages on the client without redirecting an English URL", () => {

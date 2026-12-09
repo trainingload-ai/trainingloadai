@@ -32,6 +32,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/race-pace-conversion-chart",
   "/steps-to-miles-calculator",
   "/treadmill-pace-calculator",
+  "/treadmill-calorie-calculator",
   "/pace-charts",
   "/pace-charts/5k",
   "/pace-charts/10k",
@@ -47,9 +48,12 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);
 
+export function isEnglishOnlyIndexedPath(path: string): boolean {
+  return englishOnlyIndexedPaths.has(normalizeSitePath(path));
+}
+
 export function seoIndexedLanguagesForPath(path: string): readonly string[] {
-  const normalized = normalizeSitePath(path);
-  if (englishOnlyIndexedPaths.has(normalized)) {
+  if (isEnglishOnlyIndexedPath(path)) {
     return [i18n.defaultLanguage];
   }
   return SEO_INDEXED_LANGUAGES;

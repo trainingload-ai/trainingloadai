@@ -4,6 +4,7 @@ import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   localePrefix,
   robotsForPublicPath,
 } from "@/lib/locale-url";
@@ -79,6 +80,10 @@ const COPY_BY_LOCALE = {
     ],
     relatedTitle: "Related Pace Tools & Charts",
     related: [
+      [
+        "/treadmill-calorie-calculator",
+        "Treadmill Calorie Calculator (Speed & Incline)",
+      ],
       ["/race-pace-conversion-chart", "Race Pace Conversion Chart"],
       ["/running-pace-calculator", "Running Pace Calculator"],
       ["/pace-charts", "All Running Pace Charts"],
@@ -337,22 +342,27 @@ export default async function TreadmillPaceCalculatorPage({
           <section id="related" className={styles.section}>
             <h2 className={styles.sectionTitle}>{copy.relatedTitle}</h2>
             <div className={styles.relatedGrid}>
-              {copy.related.map(([href, label]) => (
-                <TrackedLink
-                  key={href}
-                  href={`${prefix}${href}`}
-                  eventName="related_tool_clicked"
-                  eventProperties={{
-                    href: `${prefix}${href}`,
-                    label,
-                    location: "treadmill_related",
-                  }}
-                  className={styles.relatedCard}
-                >
-                  <span>{label}</span>
-                  <span aria-hidden>→</span>
-                </TrackedLink>
-              ))}
+              {copy.related.map(([href, label]) => {
+                const targetHref = isEnglishOnlyIndexedPath(href)
+                  ? href
+                  : `${prefix}${href}`;
+                return (
+                  <TrackedLink
+                    key={href}
+                    href={targetHref}
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      href: targetHref,
+                      label,
+                      location: "treadmill_related",
+                    }}
+                    className={styles.relatedCard}
+                  >
+                    <span>{label}</span>
+                    <span aria-hidden>→</span>
+                  </TrackedLink>
+                );
+              })}
             </div>
           </section>
         </div>
