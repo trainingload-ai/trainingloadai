@@ -40,7 +40,7 @@ function Panel({
 }) {
   return (
     <section
-      className={`rounded-md border border-border/70 bg-background/95 ${className}`}
+      className={`rounded-card bg-card shadow-card ${className}`}
     >
       {children}
     </section>
@@ -154,7 +154,7 @@ export default function V2CoachPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 pb-3 md:gap-4">
-      <header className="rounded-md border border-border/70 bg-background/95 px-4 py-3">
+      <header className="rounded-card bg-card shadow-card px-4 py-3">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
@@ -187,7 +187,7 @@ export default function V2CoachPage() {
             />
             <div className="space-y-2">
               {threads.length === 0 ? (
-                <div className="rounded-md border border-dashed border-border/70 bg-muted/25 p-4">
+                <div className="rounded-card bg-surface p-4">
                   <div className="text-sm font-semibold">
                     {t("threads.emptyTitle")}
                   </div>
@@ -205,7 +205,7 @@ export default function V2CoachPage() {
                         t("threads.unavailable", { title: thread.title }),
                       )
                     }
-                    className="w-full rounded-md border border-border/70 bg-background p-3 text-left transition-colors hover:bg-neutral-200 dark:hover:bg-muted"
+                    className="w-full rounded-card bg-card p-3 text-left shadow-card transition-colors hover:bg-muted"
                   >
                     <div className="text-sm font-semibold">{thread.title}</div>
                     <div className="mt-1 flex items-center justify-between gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
@@ -301,7 +301,7 @@ export default function V2CoachPage() {
                   onClick={() =>
                     toast.message(t("recommended.filled", { prompt }))
                   }
-                  className="rounded-md border border-border/70 bg-background p-3 text-left text-sm transition-colors hover:bg-neutral-200 dark:hover:bg-muted"
+                  className="rounded-card bg-card p-3 text-left text-body shadow-card transition-colors hover:bg-muted"
                 >
                   {prompt}
                 </button>
@@ -311,11 +311,11 @@ export default function V2CoachPage() {
 
           <Panel className="p-4 pc:p-3">
             <SectionTitle title={t("entry.title")} t={t} />
-            <div className="rounded-md border border-border/70 bg-neutral-100 dark:bg-muted/45 p-3">
+            <div className="rounded-surface bg-surface p-3">
               <div className="mb-3 rounded-md bg-background p-3 text-sm leading-6 text-muted-foreground">
                 {t("entry.intro")}
               </div>
-              <div className="flex items-center gap-2 rounded-md border border-border/70 bg-background px-3 py-2">
+              <div className="flex items-center gap-2 rounded-control bg-card px-3 py-2">
                 <MessageCircle className="h-4 w-4 text-muted-foreground" />
                 <span className="flex-1 text-sm text-muted-foreground">
                   {t("entry.placeholder")}

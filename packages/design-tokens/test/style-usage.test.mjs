@@ -83,31 +83,24 @@ test('style usage guard rejects decorative borders, arbitrary font sizes, and ha
   }
 });
 
-test('style usage guard excludes pending batches by default with notice and enforces with --include-pending', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'tl-style-pending-'));
+test('style usage guard enforces across all feature directories including plan and ai-coach', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'tl-style-full-'));
   try {
     await mkdir(join(directory, 'components/plan'), { recursive: true });
     await mkdir(join(directory, 'app/[locale]/(main)/ai-coach'), { recursive: true });
-    await writeFile(join(directory, 'clean.tsx'), '<div className="rounded-card bg-card p-5 shadow-card" />');
     await writeFile(
-      join(directory, 'components/plan/pending.tsx'),
+      join(directory, 'components/plan/sample.tsx'),
       '<div className="border text-[10px] gap-1.5" />',
     );
     await writeFile(
-      join(directory, 'app/[locale]/(main)/ai-coach/pending.tsx'),
+      join(directory, 'app/[locale]/(main)/ai-coach/sample.tsx'),
       '<div className="border-b p-2.5" />',
     );
 
-    const defaultResult = runChecker([directory]);
-    assert.equal(defaultResult.status, 0, defaultResult.stderr);
-    assert.match(defaultResult.stdout, /Pending batches not yet enforced/);
-    assert.match(defaultResult.stdout, /Batch 3/);
-    assert.match(defaultResult.stdout, /Batch 5/);
-
-    const strictResult = runChecker(['--include-pending', directory]);
-    assert.equal(strictResult.status, 1);
-    assert.match(strictResult.stderr, /components\/plan\/pending\.tsx/);
-    assert.match(strictResult.stderr, /ai-coach\/pending\.tsx/);
+    const result = runChecker([directory]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /components\/plan\/sample\.tsx/);
+    assert.match(result.stderr, /ai-coach\/sample\.tsx/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

@@ -65,7 +65,7 @@ export function CoachHistorySessionRow({
           className={cn(
             "group/chat relative flex h-8 w-full min-w-0 items-center overflow-hidden rounded-control transition-colors",
             isActive
-              ? "bg-nav-active font-medium text-nav-active-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand"
+              ? "bg-nav-active font-medium text-nav-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand"
               : "text-muted-foreground hover:bg-muted hover:text-foreground focus-within:bg-muted focus-within:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground",
           )}
         >

@@ -3,35 +3,11 @@ import { extname, relative, resolve } from 'node:path';
 
 /**
  * Anti-regression style guard for Plan A (Pure Neutral Tailark Zinc, borderless, 4px spacing, min 12px font).
- * Mirrors check-color-usage.mjs: scans application authoring sources and rejects:
+ * Mirrors check-color-usage.mjs: scans all application authoring sources and rejects:
  *  1. Decorative border / divide classes (allowing resets, focus rings, table layout, and documented allowlist entries).
  *  2. Arbitrary pixel/rem font sizes (text-[Npx] / text-[Nrem]).
  *  3. Half-step spacing tokens (0.5 / 1.5 / 2.5 / 3.5) on padding, margin, gap, space, and inset/offset utilities.
  */
-
-// Pending Phase 3 batches still being cleaned up in parallel.
-// Remove each group once its batch lands to enforce full-repo coverage.
-export const PENDING_BATCH_EXCLUDES = [
-  {
-    batch: 'Batch 3 (plan / workout)',
-    prefixes: [
-      'components/plan/',
-      'components/workout/',
-      'app/[locale]/(main)/plan/',
-      'app/[locale]/(main)/plans/',
-    ],
-  },
-  {
-    batch: 'Batch 5 (AI Coach)',
-    prefixes: [
-      'app/[locale]/(main)/ai-coach/',
-      'app/[locale]/(main)/coach/',
-      'components/coach-panel/',
-      'components/ai-elements/',
-      'components/ai-consent/',
-    ],
-  },
-];
 
 // Explicit, documented per-file allowlist for non-decorative or geometry-critical styles.
 export const STYLE_GUARD_ALLOWLIST = [
@@ -135,16 +111,6 @@ export function scanSourceLine(line, normalizedPath) {
   return violations;
 }
 
-function matchPendingBatch(relFromRoot) {
-  const normalized = normalizePosix(relFromRoot);
-  for (const group of PENDING_BATCH_EXCLUDES) {
-    if (group.prefixes.some((prefix) => normalized.startsWith(prefix))) {
-      return group.batch;
-    }
-  }
-  return null;
-}
-
 async function collectFiles(directory, out) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
@@ -168,59 +134,28 @@ async function runCli() {
   if (reportIndex >= 0 && !reportPath) {
     throw new Error('--report-json requires an output path');
   }
-  const strictIndex = args.indexOf('--include-pending');
-  const includePending = strictIndex >= 0;
-  if (includePending) args.splice(strictIndex, 1);
 
   const roots = args.map((value) => resolve(value));
   if (!roots.length) {
     throw new Error('Pass one or more application source directories');
   }
 
-  const collected = [];
+  const files = [];
   for (const root of roots) {
     const info = await stat(root);
     if (info.isDirectory()) {
-      const files = [];
       await collectFiles(root, files);
-      for (const file of files) {
-        collected.push({ root, file });
-      }
     } else {
-      collected.push({ root: resolve(root, '..'), file: root });
+      files.push(root);
     }
   }
 
-  const seen = new Set();
+  const uniqueFiles = [...new Set(await Promise.all(files.map((file) => realpath(file))))].sort();
   const failures = [];
   const report = [];
-  const skippedByBatch = new Map();
 
-  const resolvedEntries = (
-    await Promise.all(
-      collected.map(async ({ root, file }) => ({
-        root: await realpath(root),
-        file: await realpath(file),
-      })),
-    )
-  ).sort((a, b) => a.file.localeCompare(b.file));
-
-  for (const { root, file } of resolvedEntries) {
-    if (seen.has(file)) continue;
-    seen.add(file);
-
-    const relFromRoot = normalizePosix(relative(root, file));
+  for (const file of uniqueFiles) {
     const relFromCwd = normalizePosix(relative(process.cwd(), file));
-
-    if (!includePending) {
-      const pendingBatch = matchPendingBatch(relFromRoot);
-      if (pendingBatch) {
-        skippedByBatch.set(pendingBatch, (skippedByBatch.get(pendingBatch) ?? 0) + 1);
-        report.push({ file: relFromCwd, status: 'pending-batch-excluded', batch: pendingBatch, issues: 0 });
-        continue;
-      }
-    }
-
     const source = await readFile(file, 'utf8');
     const lines = source.split('\n');
     const before = failures.length;
@@ -244,25 +179,15 @@ async function runCli() {
     await writeFile(resolve(reportPath), JSON.stringify(report, null, 2) + '\n');
   }
 
-  const checkedCount = report.filter((entry) => entry.status !== 'pending-batch-excluded').length;
-  const skippedSummary = [...skippedByBatch.entries()]
-    .map(([batch, count]) => `${batch}: ${count} files`)
-    .join('; ');
-
   if (failures.length) {
     console.error(
       'Plan A style guard violation: remove decorative borders/dividers (use surface/card/popover elevation + gap), arbitrary text-[Npx/rem] sizes (use text-caption/body/subheading/title/display/metric), and half-step spacings (0.5/1.5/2.5/3.5; use 4px grid).',
     );
     console.error(failures.join('\n'));
-    if (skippedSummary) {
-      console.error(`Pending batches not yet enforced: ${skippedSummary}`);
-    }
     process.exitCode = 1;
   } else {
     console.log(
-      `Style usage: ${checkedCount} application files checked, no Plan A style regressions.${
-        skippedSummary ? ` (Pending batches not yet enforced: ${skippedSummary})` : ''
-      }`,
+      `Style usage: ${report.length} application files checked, no Plan A style regressions.`,
     );
   }
 }
