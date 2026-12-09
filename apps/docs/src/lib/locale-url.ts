@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getConverterDirectionSlugs } from "@/lib/converter-directions";
 import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
 
 const HREFLANG_CODE_BY_LOCALE: Readonly<Record<string, string>> = {
@@ -26,34 +25,6 @@ function normalizeSitePath(path: string) {
   return withLeadingSlash === "/" ? "/" : withLeadingSlash.replace(/\/+$/, "");
 }
 
-export const ALL_LOCALE_INDEXED_PATHS = [
-  "/",
-  "/tools",
-  "/free-ai-workout-review",
-  "/workout-editor",
-  "/fit-file-viewer",
-  "/converter",
-  "/fit-course-converter",
-  "/ftp-calculator",
-  "/critical-power-calculator",
-  "/lactate-threshold-calculator",
-  "/lactate-curve-calculator",
-  "/max-heart-rate-calculator",
-  "/heart-rate-zones-calculator",
-  "/zone-2-heart-rate-calculator",
-  "/css-calculator",
-  "/vo2-max-calculator",
-  "/vdot-calculator",
-  "/daniels-running-formula",
-  "/running-pace-calculator",
-  "/race-time-predictor",
-  "/power-zones-calculator",
-  "/tss-calculator",
-  "/training-load-calculator",
-  "/brick-workout",
-  ...getConverterDirectionSlugs().map((slug) => `/${slug}`),
-] as const;
-
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/race-pace-conversion-chart",
@@ -70,7 +41,6 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/pace-charts/marathon/3-30",
 ] as const;
 
-const allLocaleIndexedPaths = new Set<string>(ALL_LOCALE_INDEXED_PATHS);
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);
 
 export function seoIndexedLanguagesForPath(path: string): readonly string[] {
@@ -78,9 +48,7 @@ export function seoIndexedLanguagesForPath(path: string): readonly string[] {
   if (englishOnlyIndexedPaths.has(normalized)) {
     return [i18n.defaultLanguage];
   }
-  return allLocaleIndexedPaths.has(normalized)
-    ? i18n.languages
-    : SEO_INDEXED_LANGUAGES;
+  return SEO_INDEXED_LANGUAGES;
 }
 
 export function robotsForPublicPath(

@@ -37,7 +37,10 @@ describe("FTP calculator page source", () => {
     expect(css).toContain("#ef4444");
     expect(css).toContain("#9333ea");
     expect(css).toContain("#ec4899");
-    expect(client).toContain('useState<"field" | "file">("field")');
+    expect(client).toContain('useState<"field" | "eftp" | "file">("field")');
+    expect(client).toContain("estimateSingleEffortEftp");
+    expect(client).toContain("estimateTwoPointCriticalPower");
+    expect(client).toContain('t("eftp.tab")');
     expect(client).toContain("ftp-field-updated");
     expect(client).not.toContain("fileOpen");
 
@@ -62,6 +65,10 @@ describe("FTP calculator page source", () => {
     expect(page).toContain("/critical-power-calculator");
     expect(page).toContain("/lactate-threshold-calculator");
     expect(page).toContain("/tss-calculator");
+    expect(page).toContain("/docs/guide/intervals-icu-alternative-for-training-load");
+    expect(page).toContain("/features/cp-ftp-lthr-estimator");
+    expect(page).toContain('id="what-is-eftp"');
+    expect(page).not.toContain("/watts-per-kg-calculator");
     expect(page).toContain('detail.id !== "ten_km"');
     expect(page).not.toMatch(/-copy\.ts/);
     expect(page).not.toContain("sections.answer");

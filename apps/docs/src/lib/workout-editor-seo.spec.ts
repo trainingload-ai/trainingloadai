@@ -5,8 +5,13 @@ import { llmFreeToolPages } from "@/lib/llms-catalog";
 import messages from "../../../../packages/messages/docs/en.json";
 
 describe("workout editor SEO ownership", () => {
-  it("indexes the public editor in every supported locale", () => {
-    expect(seoIndexedLanguagesForPath("/workout-editor")).toHaveLength(10);
+  it("indexes the public editor in the four reviewed locales", () => {
+    expect(seoIndexedLanguagesForPath("/workout-editor")).toEqual([
+      "en",
+      "zh",
+      "ja",
+      "zh-hant",
+    ]);
   });
 
   it("lists the public builder in the LLM tools catalog", () => {

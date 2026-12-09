@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForLocales,
   absoluteAlternatesForPath,
   absoluteLocalizedUrl,
@@ -9,6 +10,16 @@ import {
   seoIndexedLanguagesForPath,
   withLocalePath,
 } from "@/lib/locale-url";
+
+const PRIMARY_INDEXED_LOCALES = ["en", "zh", "ja", "zh-hant"] as const;
+const SECONDARY_NOINDEX_LOCALES = [
+  "ko",
+  "de",
+  "fr",
+  "es",
+  "it",
+  "pt-BR",
+] as const;
 
 describe("locale URL SEO helpers", () => {
   it("uses canonical, non-redirecting locale root paths", () => {
@@ -26,36 +37,87 @@ describe("locale URL SEO helpers", () => {
     expect(seoHreflangCodeForLocale("en")).toBe("en");
   });
 
-  it.each(["/", "/tools", "/fit-to-gpx", "/lactate-curve-calculator"])(
-    "uses all ten locales for links and robots on %s",
+  it.each([
+    "/",
+    "/tools",
+    "/converter",
+    "/tcx-to-fit",
+    "/gpx-to-fit",
+    "/fit-to-tcx",
+    "/fit-to-gpx",
+    "/fit-course-converter",
+    "/fit-file-viewer",
+    "/lactate-curve-calculator",
+    "/docs",
+    "/docs/metrics",
+    "/blog",
+    "/pricing",
+  ])(
+    "limits indexing and hreflang alternates to the four primary locales on %s",
     (path) => {
-      expect(seoIndexedLanguagesForPath(path)).toHaveLength(10);
-      expect(robotsForPublicPath("fr", path)).toMatchObject({
-        index: true,
-        googleBot: { index: true },
-      });
+      expect(seoIndexedLanguagesForPath(path)).toEqual([
+        ...PRIMARY_INDEXED_LOCALES,
+      ]);
+
       const alternates = alternatesLanguagesForPath(path);
-      expect(alternates).toHaveProperty("fr", withLocalePath("fr", path));
-      expect(alternates).toHaveProperty("pt-BR", withLocalePath("pt-BR", path));
+      expect(Object.keys(alternates)).toEqual([
+        "en",
+        "zh-Hans",
+        "ja",
+        "zh-Hant",
+        "x-default",
+      ]);
+      for (const secondary of SECONDARY_NOINDEX_LOCALES) {
+        expect(alternates).not.toHaveProperty(secondary);
+      }
+
       expect(absoluteAlternatesForPath("https://example.com/", path)).toEqual(
         Object.fromEntries(
-          Object.entries(alternates).map(([lang, url]) => [lang, `https://example.com${url}`]),
+          Object.entries(alternates).map(([lang, url]) => [
+            lang,
+            `https://example.com${url}`,
+          ]),
         ),
       );
+
+      for (const primary of PRIMARY_INDEXED_LOCALES) {
+        expect(robotsForPublicPath(primary, path)).toMatchObject({
+          index: true,
+          follow: true,
+          googleBot: { index: true, follow: true },
+        });
+      }
+
+      for (const secondary of SECONDARY_NOINDEX_LOCALES) {
+        expect(robotsForPublicPath(secondary, path)).toMatchObject({
+          index: false,
+          follow: true,
+          googleBot: { index: false, follow: true },
+        });
+      }
     },
   );
 
-  it.each(["/docs", "/docs/metrics", "/blog", "/pricing"])(
-    "keeps four index targets on %s",
+  it.each(ENGLISH_ONLY_INDEXED_PATHS)(
+    "keeps English-only indexing on %s",
     (path) => {
-      expect(seoIndexedLanguagesForPath(path)).toEqual(["en", "zh", "ja", "zh-hant"]);
+      expect(seoIndexedLanguagesForPath(path)).toEqual(["en"]);
       expect(Object.keys(alternatesLanguagesForPath(path))).toEqual([
-        "en", "zh-Hans", "ja", "zh-Hant", "x-default",
+        "en",
+        "x-default",
       ]);
-      expect(robotsForPublicPath("fr", path)).toMatchObject({
-        index: false,
-        googleBot: { index: false },
+      expect(robotsForPublicPath("en", path)).toMatchObject({
+        index: true,
+        follow: true,
+        googleBot: { index: true, follow: true },
       });
+      for (const locale of ["zh", "ja", "zh-hant", ...SECONDARY_NOINDEX_LOCALES]) {
+        expect(robotsForPublicPath(locale, path)).toMatchObject({
+          index: false,
+          follow: true,
+          googleBot: { index: false, follow: true },
+        });
+      }
     },
   );
 
