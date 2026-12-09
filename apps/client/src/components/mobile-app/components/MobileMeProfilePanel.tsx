@@ -147,7 +147,6 @@ export function MobileProfilePanel() {
         { value: "DANIELS", label: option("paceZoneModel", "daniels") },
       ] }] : []),
       ...(sport === "RUN" ? [
-        { key: "defaultVdotSource" as const, label: t("fields.defaultVdotSource.label"), value: profile.defaultVdotSource === "STANDARD" ? "STANDARD" : "FACTOR", kind: "single" as const, options: ["FACTOR", "STANDARD"].map((value) => ({ value, label: option("defaultVdotSource", value) })) },
         { key: "vo2maxCorrectionFactor" as const, label: t("fields.vo2maxCorrectionFactor.label"), value: profile.vo2maxCorrectionFactor ?? 1, kind: "number" as const, unit: "×", min: 0.01, max: 1.2, step: 0.01 },
       ] : []),
       { key: "loadSources", label: t("fields.loadSources.label"), value: profile.loadSources, kind: "multi", options: ["POWER", "HEART_RATE", "PACE", "SESSIONRPE"].map((value) => ({ value, label: option("loadSources", value) })) },

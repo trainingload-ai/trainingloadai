@@ -9,7 +9,6 @@ import type {
 } from "@/api/settings";
 import {
   BodyMetricTypes,
-  type DefaultVdotSource,
   type HeartRateZoneModel,
   type PaceZoneModel,
   type PowerZoneModel,
@@ -24,11 +23,9 @@ import {
   formatBaseMetricValue,
   getBaseMetricLabel,
   getCurrentHeartRateZoneModel,
-  getCurrentDefaultVdotSource,
   getCurrentPaceZoneModel,
   getCurrentPowerZoneModel,
   getHeartRateZoneModelOptions,
-  getDefaultVdotSourceOptions,
   getLoadSourceOptions,
   getPaceUnitLabel,
   getPaceZoneModelOptions,
@@ -86,7 +83,6 @@ export function UserProfileSportFields({
   const heartRateZoneModelOptions = getHeartRateZoneModelOptions(t);
   const powerZoneModelOptions = getPowerZoneModelOptions(t);
   const paceZoneModelOptions = getPaceZoneModelOptions(t);
-  const defaultVdotSourceOptions = getDefaultVdotSourceOptions(t);
 
   const currentHeartRateZoneModel = getCurrentHeartRateZoneModel(
     profile.heartRateZoneModel,
@@ -95,9 +91,6 @@ export function UserProfileSportFields({
     profile.powerZoneModel,
   );
   const currentPaceZoneModel = getCurrentPaceZoneModel(profile.paceZoneModel);
-  const currentDefaultVdotSource = getCurrentDefaultVdotSource(
-    profile.defaultVdotSource,
-  );
   const currentCorrectionFactor = (
     typeof profile.vo2maxCorrectionFactor === "number"
       ? profile.vo2maxCorrectionFactor
@@ -194,30 +187,19 @@ export function UserProfileSportFields({
         ) : null}
 
         {sport === "RUN" ? (
-          <>
-            <UserProfileSelectTileField<DefaultVdotSource>
-              cancelLabel={t("common.cancel")}
-              currentValue={currentDefaultVdotSource}
-              description={t("fields.defaultVdotSource.description")}
-              onSave={(value) => onAutoSave("defaultVdotSource", value)}
-              options={defaultVdotSourceOptions}
-              saveLabel={t("save")}
-              title={t("fields.defaultVdotSource.label")}
-            />
-            <UserProfileNumberTileField
-              cancelLabel={t("common.cancel")}
-              description={t("fields.vo2maxCorrectionFactor.description")}
-              invalidMessage={t("fields.vo2maxCorrectionFactor.invalid")}
-              max={1.2}
-              min={0.01}
-              onSave={(value) => onAutoSave("vo2maxCorrectionFactor", value)}
-              saveLabel={t("save")}
-              step={0.01}
-              suffix="×"
-              title={t("fields.vo2maxCorrectionFactor.label")}
-              value={Number(currentCorrectionFactor)}
-            />
-          </>
+          <UserProfileNumberTileField
+            cancelLabel={t("common.cancel")}
+            description={t("fields.vo2maxCorrectionFactor.description")}
+            invalidMessage={t("fields.vo2maxCorrectionFactor.invalid")}
+            max={1.2}
+            min={0.01}
+            onSave={(value) => onAutoSave("vo2maxCorrectionFactor", value)}
+            saveLabel={t("save")}
+            step={0.01}
+            suffix="×"
+            title={t("fields.vo2maxCorrectionFactor.label")}
+            value={Number(currentCorrectionFactor)}
+          />
         ) : null}
 
         <UserProfileLoadSourcesField

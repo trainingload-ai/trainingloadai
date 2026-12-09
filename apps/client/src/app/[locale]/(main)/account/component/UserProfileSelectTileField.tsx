@@ -80,33 +80,34 @@ export function UserProfileSelectTileField<T extends string>({
           ) : null}
         </AdaptiveDialogHeader>
         <div className="space-y-4 px-4 md:px-0">
-          <div className="rounded-surface bg-surface p-2">
-            <Command className="h-auto">
-              <CommandList>
-                <CommandGroup>
-                  {options.map((option) => {
-                    const selected = draft === option.value;
-                    return (
-                      <CommandItem
-                        key={option.value}
-                        value={option.value}
-                        className="rounded-sm data-[selected=true]:bg-neutral-200 dark:data-[selected=true]:bg-muted"
-                        onSelect={() => setDraft(option.value)}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            selected ? "opacity-100" : "opacity-0",
-                          )}
-                        />
-                        {option.label}
-                      </CommandItem>
-                    );
-                  })}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </div>
+          <Command className="h-auto rounded-card bg-surface p-1">
+            <CommandList>
+              <CommandGroup className="p-0">
+                {options.map((option) => {
+                  const selected = draft === option.value;
+                  return (
+                    <CommandItem
+                      key={option.value}
+                      value={option.value}
+                      className={cn(
+                        "rounded-control px-3 py-2 text-body transition-colors data-[selected=true]:bg-card/85 data-[selected=true]:text-foreground",
+                        selected && "bg-card font-medium text-foreground shadow-card",
+                      )}
+                      onSelect={() => setDraft(option.value)}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4 shrink-0",
+                          selected ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      {option.label}
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </CommandList>
+          </Command>
           {open
             ? typeof content === "function"
               ? content(draft)

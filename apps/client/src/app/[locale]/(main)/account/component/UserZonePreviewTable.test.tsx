@@ -44,6 +44,13 @@ describe("heart rate and power live previews", () => {
     );
     expect(screen.getByText("计算基准：最大心率")).toBeInTheDocument();
     expect(screen.getByText("100–120")).toBeInTheDocument();
+    const previewContainer = result.container.querySelector(
+      "[data-zone-preview-table]",
+    );
+    expect(previewContainer).toHaveClass("bg-card", "rounded-card");
+    const dots = result.container.querySelectorAll("[data-zone-preview-dot]");
+    expect(dots).toHaveLength(1);
+    expect((dots[0] as HTMLElement).style.backgroundColor).not.toBe("");
     result.rerender(
       view(
         <UserZonePreviewTable

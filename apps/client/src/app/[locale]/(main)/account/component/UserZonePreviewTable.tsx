@@ -1,8 +1,6 @@
 "use client";
 
-import { sectionHeaderClassName } from "@/components/ui/section-header";
-
-
+import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { useTranslations } from "next-intl";
 import {
   useZoneModelPreviews,
@@ -28,6 +26,7 @@ import {
   getZoneNameKey,
   formatNumericZoneRange,
 } from "./user-pace-zone-table-model";
+import { DEFAULT_ZONE_COLORS } from "./zone-editor-model";
 
 type Props =
   | { sport: "RUN" | "SWIM"; zoneType: "PACE"; model: PaceZoneModel }
@@ -89,20 +88,20 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
 
   return (
     <section
-      className="min-w-0 "
+      className="min-w-0 space-y-2"
       aria-label={table("title")}
       aria-busy={query.isFetching}
     >
-      <div className={`${sectionHeaderClassName} min-w-0`}>
+      <div className="flex min-w-0 items-center justify-between gap-2">
         <h3
-          className="min-w-0 truncate text-sm font-medium"
+          className="min-w-0 truncate text-body font-medium text-foreground"
           title={table("title")}
         >
           {table("title")}
         </h3>
         {!query.isPending && !query.isError && query.data ? (
           <p
-            className="min-w-0 truncate text-right text-xs text-muted-foreground"
+            className="min-w-0 shrink-0 truncate text-right text-caption text-muted-foreground"
             title={t("zonePreview.basis", { basis })}
           >
             {t("zonePreview.basis", { basis })}
@@ -111,11 +110,11 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
       </div>
       <div className="flex flex-col space-y-2">
         {query.isPending ? (
-          <p role="status" className="py-4 text-sm text-muted-foreground">
+          <p role="status" className="py-4 text-body text-muted-foreground">
             {table("loading")}
           </p>
         ) : query.isError ? (
-          <div role="alert" className="space-y-2 py-2 text-sm">
+          <div role="alert" className="space-y-2 py-2 text-body">
             <p>{table("error")}</p>
             <Button
               type="button"
@@ -127,16 +126,27 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
             </Button>
           </div>
         ) : zones.length === 0 ? (
-          <p className="rounded-surface bg-surface p-4 text-body text-muted-foreground">
+          <p className="rounded-card bg-surface p-4 text-center text-body text-muted-foreground">
             {table("empty")}
           </p>
         ) : (
-          <div className="max-h-64 overflow-y-auto rounded-surface bg-surface md:max-h-80">
+          <div
+            data-zone-preview-table=""
+            className="max-h-64 overflow-y-auto rounded-card bg-card shadow-card md:max-h-80"
+          >
             <Table aria-label={table("title")}>
               <TableHeader>
                 <TableRow>
-                  <TableHead scope="col">{table("zone")}</TableHead>
-                  <TableHead scope="col" className="text-right">
+                  <TableHead
+                    scope="col"
+                    className="h-9 text-caption font-semibold text-muted-foreground"
+                  >
+                    {table("zone")}
+                  </TableHead>
+                  <TableHead
+                    scope="col"
+                    className="h-9 text-right text-caption font-semibold text-muted-foreground"
+                  >
                     {table(rangeKeys[zoneType])} ({unit})
                   </TableHead>
                 </TableRow>
@@ -147,14 +157,30 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
                   const zoneId =
                     zone.name.match(/^Z\d+[a-z]?(?=\s|$)/)?.[0] ??
                     `Z${zone.order ?? index + 1}`;
+                  const dotColor =
+                    DEFAULT_ZONE_COLORS[index] ?? tokenPalette["slate-500"];
+                  const displayName = nameKey
+                    ? `${zoneId} ${table(`names.${nameKey}`)}`
+                    : zone.name || `Z${zone.order ?? index + 1}`;
                   return (
-                    <TableRow key={`${zone.order ?? index}-${zone.name}`}>
-                      <TableCell className="whitespace-normal">
-                        {nameKey
-                          ? `${zoneId} ${table(`names.${nameKey}`)}`
-                          : zone.name || `Z${zone.order ?? index + 1}`}
+                    <TableRow
+                      key={`${zone.order ?? index}-${zone.name}`}
+                      className="hover:bg-surface/60"
+                    >
+                      <TableCell className="py-2 whitespace-normal">
+                        <div className="flex items-center gap-2">
+                          <span
+                            data-zone-preview-dot=""
+                            aria-hidden="true"
+                            className="size-3 shrink-0 rounded-full"
+                            style={{ backgroundColor: dotColor }}
+                          />
+                          <span className="font-medium text-foreground">
+                            {displayName}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell className="py-2 text-right font-medium tabular-nums text-muted-foreground">
                         {zoneType === "PACE"
                           ? formatZonePaceRange(zone, sport)
                           : formatNumericZoneRange(zone)}
@@ -167,11 +193,11 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
           </div>
         )}
         {query.data?.hasSavedSetting ? (
-          <p role="status" className="text-xs text-muted-foreground">
+          <p role="status" className="text-caption text-muted-foreground">
             {table("savedOverride")}
           </p>
         ) : null}
-            </div>
+      </div>
     </section>
   );
 }
