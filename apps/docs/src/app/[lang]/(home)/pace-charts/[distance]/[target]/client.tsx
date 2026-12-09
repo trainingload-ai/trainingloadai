@@ -221,7 +221,7 @@ export function MarathonTargetClient({
           </div>
         </dl>
 
-        <div className="mt-4 rounded-surface border border-border bg-secondary/50 p-4 text-sm leading-6 text-foreground">
+        <div className="mt-4 rounded-surface bg-secondary p-4 text-sm leading-6 text-foreground">
           <p className="font-semibold">{targetCopy.roundingNoteTitle}</p>
           <p className="mt-1 text-muted-foreground">
             {targetCopy.roundingNoteBody}
@@ -614,7 +614,7 @@ export function HalfMarathonTargetClient({
           </div>
         </dl>
 
-        <div className="mt-4 rounded-surface border border-border bg-secondary/50 p-4 text-sm leading-6 text-foreground">
+        <div className="mt-4 rounded-surface bg-secondary p-4 text-sm leading-6 text-foreground">
           <p className="font-semibold">{content.roundingNoteTitle}</p>
           <p className="mt-1 text-muted-foreground">
             {content.roundingNoteBody}

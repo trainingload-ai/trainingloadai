@@ -71,11 +71,11 @@ describe("/cycling-calorie-calculator page, SEO, and message contract", () => {
       internalHrefs.add(match[1]);
     }
 
-    const deferredMissingRoutes = [
-      "/treadmill-calorie-calculator",
-      "/running-calorie-calculator",
-      "/walking-calorie-calculator",
-    ];
+    // Live sibling calorie calculators are now wired; only unshipped running-calorie-calculator stays deferred
+    expect(internalHrefs.has("/treadmill-calorie-calculator")).toBe(true);
+    expect(internalHrefs.has("/walking-calorie-calculator")).toBe(true);
+
+    const deferredMissingRoutes = ["/running-calorie-calculator"];
     for (const deferred of deferredMissingRoutes) {
       expect(internalHrefs.has(deferred)).toBe(false);
     }
@@ -119,8 +119,11 @@ describe("/cycling-calorie-calculator page, SEO, and message contract", () => {
     expect(pageSource).toContain('loading="lazy"');
     expect(pageSource).not.toContain('fetchpriority="low"');
 
-    // Verify single H1 tag in page.tsx
+    // Verify single H1 tag in page.tsx and no stray <h2> after CalculatorPromo
     expect(pageSource.match(/<h1\b/g)?.length ?? 0).toBe(1);
+    const promoIdx = pageSource.indexOf("<CalculatorPromo");
+    expect(promoIdx).toBeGreaterThan(-1);
+    expect(pageSource.slice(promoIdx)).not.toContain("<h2");
 
     // Verify generated static assets exist
     expect(

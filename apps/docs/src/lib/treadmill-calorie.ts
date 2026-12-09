@@ -459,6 +459,8 @@ export function matchTreadmillPreset(input: {
 
 export const TREADMILL_CALORIE_RELATED_HREFS = [
   { key: "treadmillPace", href: "/treadmill-pace-calculator" },
+  { key: "walkingCalorie", href: "/walking-calorie-calculator" },
+  { key: "cyclingCalorie", href: "/cycling-calorie-calculator" },
   { key: "runningPace", href: "/running-pace-calculator" },
   { key: "stepsToMiles", href: "/steps-to-miles-calculator" },
   { key: "paceConversion", href: "/race-pace-conversion-chart" },

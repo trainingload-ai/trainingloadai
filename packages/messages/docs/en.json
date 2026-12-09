@@ -16636,7 +16636,7 @@
         "tools": "Tools"
       },
       "title": "FIT to CSV Converter",
-      "subtitle": "Decode Garmin, Wahoo, Coros, and Zwift .FIT activity files into clean CSV spreadsheets directly in your browser. Preview the first 20 rows, pick Records, Laps, or Session tables, choose speed or pace units, and download Excel-ready UTF-8 CSV.",
+      "subtitle": "Convert Garmin FIT to CSV and decode Wahoo, Coros, and Zwift .FIT activity files into clean spreadsheets directly in your browser. Preview the first 20 rows, pick Records, Laps, or Session tables, choose speed or pace units, and download Excel-ready UTF-8 CSV.",
       "privacyBadge": "Runs locally in your browser — your Garmin/Strava files never leave your device",
       "exportedFields": {
         "title": "What Data Is Exported From a Garmin .FIT File?",
@@ -16705,12 +16705,12 @@
         ]
       },
       "howTo": {
-        "title": "How to Convert FIT to CSV for Excel, Google Sheets, or Python",
-        "lead": "Choose the table granularity and units that fit your downstream workflow—from quick Excel lap splits to multi-file pandas analysis in Python.",
+        "title": "How to Convert Garmin FIT to CSV for Excel, Google Sheets, or Python",
+        "lead": "Choose the table granularity and units that fit your downstream workflow—whether you want to open a FIT file in Excel for quick lap splits or run multi-file pandas analysis in Python.",
         "cards": [
           {
-            "title": "1. Open directly in Microsoft Excel",
-            "body": "Every CSV download includes a UTF-8 BOM prefix (\\uFEFF) and RFC 4180 quoting. Double-click the downloaded .csv file in Excel on Windows or macOS to open timestamps, heart rate, power, and pace columns without running the text import wizard."
+            "title": "1. Open a FIT file in Excel cleanly",
+            "body": "Every CSV download includes a UTF-8 BOM prefix (\\uFEFF) and RFC 4180 quoting. Double-click the downloaded .csv file in Excel on Windows or macOS to inspect timestamps, heart rate, power, and pace columns without running the text import wizard."
           },
           {
             "title": "2. Import into Google Sheets",
@@ -16736,8 +16736,8 @@
           "answer": "No. Parsing and CSV generation run 100% locally in your browser using the official Garmin FIT JavaScript SDK. Your raw .fit files, GPS coordinates, and biometric streams never leave your device."
         },
         {
-          "question": "Will the exported CSV open cleanly in Microsoft Excel and Google Sheets?",
-          "answer": "Yes. Every exported CSV uses RFC 4180 quoting, standard CRLF line endings, spreadsheet formula-injection protection on text fields, and a UTF-8 BOM prefix so Microsoft Excel on Windows and macOS opens columns and symbols cleanly without garbled characters."
+          "question": "How do I open a FIT file in Excel or Google Sheets cleanly?",
+          "answer": "Convert the file above and download the CSV—every export uses RFC 4180 quoting, standard CRLF line endings, spreadsheet formula-injection protection on text fields, and a UTF-8 BOM prefix so you can open a FIT file in Excel on Windows or macOS without garbled characters."
         },
         {
           "question": "How can I analyze an exported FIT CSV in Python with pandas?",
@@ -16753,6 +16753,10 @@
         {
           "href": "/fit-file-viewer",
           "label": "FIT File Viewer"
+        },
+        {
+          "href": "/combine-fit-files",
+          "label": "Combine FIT Files Online"
         },
         {
           "href": "/tcx-to-fit",
@@ -17317,7 +17321,7 @@
           },
           {
             "question": "What pace is a sub-4 hour marathon?",
-            "answer": "To break 4 hours (3:59:59 or faster), average under 9:09/mile or 5:41/km. Running 9:08/mile finishes in 3:59:27 (33-second cushion), while holding 5:40/km finishes in 3:59:06 (54-second cushion for GPS drift and water stops)."
+            "answer": "For a sub 4 hour marathon pace (3:59:59 or faster), average under 9:09/mile or 5:41/km. Running 9:08/mile finishes in 3:59:27 (33-second cushion), while holding 5:40/km finishes in 3:59:06 (54-second cushion for GPS drift and water stops)."
           },
           {
             "question": "Should I run even splits or a negative split for sub-4?",
@@ -17387,10 +17391,10 @@
       "home": "Home",
       "tools": "Tools",
       "title": "Combine FIT Files Online",
-      "subtitle": "Free browser-based FIT file combiner for Garmin, Wahoo, Zwift, COROS, and Strava. Merge split .FIT recordings into one continuous activity with recalculated cumulative distance, session totals, laps, and valid Header + File CRCs.",
+      "subtitle": "Free browser-based FIT file combiner to merge FIT files from Garmin, Wahoo, Zwift, COROS, and Strava. Combine Garmin FIT files or split recordings into one continuous activity with recalculated cumulative distance, session totals, laps, and valid Header + File CRCs.",
       "privacyBadge": "100% browser-based · Files never leave your device",
-      "useCasesTitle": "When to Combine Garmin or Strava .FIT Files",
-      "useCasesLead": "Endurance workouts often split into separate recordings at the worst possible moment. Merging them into a single standard .FIT file preserves your full training load, map, and totals.",
+      "useCasesTitle": "When to Combine Garmin FIT Files or Merge Strava FIT Files",
+      "useCasesLead": "Endurance workouts often split into separate recordings at the worst possible moment. When you merge FIT files into a single standard .FIT binary, you preserve your full training load, map, and totals.",
       "useCases": [
         {
           "title": "Watch or bike computer battery died mid-activity",
@@ -17459,6 +17463,7 @@
       "relatedTitle": "Related FIT & Activity File Tools",
       "related": {
         "fitFileViewer": "FIT File Viewer — Inspect decoded FIT records, laps & CRC integrity",
+        "fitToCsv": "FIT to CSV Converter — Export Garmin .FIT records, laps & session data to CSV",
         "tcxToFit": "TCX to FIT Converter — Convert Garmin TCX files to binary FIT",
         "gpxToFit": "GPX to FIT Converter — Convert GPX GPS tracks into FIT format",
         "fitToTcx": "FIT to TCX Converter — Export binary FIT workouts to XML TCX",
@@ -17785,7 +17790,7 @@
         },
         {
           "question": "What pace is a sub-2 hour half marathon?",
-          "answer": "To finish in 1:59:59 or faster, you must average at least 9:09.1 per mile or 5:41.2 per kilometer. To allow for aid stations and course tangents, aim for 5:40/km (1:59:33 finish, 27-second cushion) or 9:08/mile (~1:59:44 finish)."
+          "answer": "A sub 2 hour half marathon pace (1:59:59 or faster) requires averaging at least 9:09.1 per mile or 5:41.2 per kilometer. To allow for aid stations and course tangents, aim for 5:40/km (1:59:33 finish, 27-second cushion) or 9:08/mile (~1:59:44 finish)."
         },
         {
           "question": "Should I run an even split or negative split for a 2-hour half marathon?",
@@ -17874,7 +17879,7 @@
     },
     "page": {
       "title": "Treadmill Calorie Calculator (Speed & Incline)",
-      "subtitle": "Free treadmill calorie burned calculator using the official ACSM incline metabolic equations. Adjust speed, incline %, duration, and body weight to compare gross vs. net calories burned for walking and running.",
+      "subtitle": "Calculate exact calories burned on a treadmill using the official ACSM incline metabolic equations. Adjust speed, incline %, duration, and body weight to compare gross vs. net calories burned for walking and running.",
       "breadcrumb": {
         "ariaLabel": "Breadcrumb",
         "home": "Home",
@@ -17883,7 +17888,7 @@
       },
       "chart": {
         "title": "Treadmill Calories Burned Chart by Speed & Incline",
-        "lead": "Estimated gross calories burned in 30 minutes for a 70 kg (154 lb) athlete walking or running hands-free on a treadmill across 0% to 12% incline, computed directly from the ACSM metabolic equations. Subtract ~37 kcal of resting BMR for net exercise calories.",
+        "lead": "Estimated gross calories burned on a treadmill in 30 minutes for a 70 kg (154 lb) athlete walking or running hands-free across 0% to 12% incline, computed directly from the ACSM metabolic equations. Subtract ~37 kcal of resting BMR for net exercise calories.",
         "caption": "Treadmill calories burned in 30 minutes at 70 kg across 0%, 1%, 5%, 10%, and 12% incline",
         "colSpeed": "Treadmill Speed",
         "colMode": "Mode",
@@ -17968,6 +17973,8 @@
         "title": "Related Treadmill & Running Calculators",
         "items": {
           "treadmillPace": "Treadmill Pace Chart & Calculator",
+          "walkingCalorie": "Walking Calorie Calculator",
+          "cyclingCalorie": "Cycling Calorie Calculator",
           "runningPace": "Running Pace Calculator",
           "stepsToMiles": "Steps to Miles Calculator",
           "paceConversion": "Race Pace Conversion Chart",
@@ -18140,9 +18147,9 @@
       "breadcrumbLabel": "Breadcrumb",
       "jumpLinksLabel": "On this page",
       "title": "Cycling Calorie Calculator (Road, MTB & Stationary Bike)",
-      "subtitleBefore": "Calculate calories burned on a road bike, mountain bike, or stationary bike using Compendium MET values—or switch to ",
+      "subtitleBefore": "Free bike calorie calculator and bicycle calorie calculator for road, mountain, and stationary rides. Estimate calories burned biking using Compendium MET values—or switch to ",
       "subtitleHighlight": "Power Meter Watts (kJ)",
-      "subtitleAfter": " for the gold-standard mechanical work formula, complete with gross vs. net calories and carbohydrate fueling guidance.",
+      "subtitleAfter": " to convert kJ to calories with the gold-standard mechanical work formula, complete with gross vs. net calories and carbohydrate fueling guidance.",
       "jumpLinks": {
         "calculator": "Calculator",
         "chart": "Calorie chart",
@@ -18203,7 +18210,7 @@
       },
       "formulas": {
         "title": "How to Calculate Calories Burned Cycling (METs vs. Power Meter Watts)",
-        "lead": "Speed is easy to measure, but aerodynamics, hills, headwinds, and trainer resistance mean two rides at 15 mph can require vastly different effort. Comparing both formulas shows when speed estimates work and why a power meter is the gold standard.",
+        "lead": "Whether you use a speed-based bicycle calorie calculator or convert power meter watts directly, aerodynamics, hills, headwinds, and trainer resistance mean two rides at 15 mph can require vastly different effort. Comparing both formulas shows when speed estimates work and why a power meter is the gold standard.",
         "metCard": {
           "title": "Speed-Based METs Formula",
           "intro": "Without a power meter, sports science estimates energy cost from Compendium of Physical Activities MET (Metabolic Equivalent of Task) bands:",
@@ -18223,7 +18230,7 @@
           "stationaryValues": "{light} / {moderate} / {vigorous} MET"
         },
         "powerCard": {
-          "title": "Power Meter Formula (Why 1 kJ ≈ 1 kcal)",
+          "title": "Power Meter Formula: kJ to Calories (Why 1 kJ ≈ 1 kcal)",
           "intro": "A power meter measures mechanical work directly at the pedals or smart trainer in kilojoules (kJ), removing wind, gradient, and body-weight estimation error:",
           "kjFormula": "kJ = Average Watts × Duration (seconds) ÷ 1,000",
           "kcalFormula": "kcal = kJ ÷ (4.184 × Gross Efficiency)",
@@ -18275,7 +18282,7 @@
         "items": [
           {
             "question": "How do you calculate calories burned while cycling?",
-            "answer": "You can estimate cycling calories in two ways. Without a power meter, use the Compendium of Physical Activities MET formula: Gross kcal = MET × body weight (kg) × hours, and subtract 1.0 MET to get net exercise calories. With a power meter or smart trainer, multiply average watts by ride seconds divided by 1,000 to get kilojoules (kJ), then divide by 4.184 × gross mechanical efficiency (typically 24%, so 1 kJ ≈ 1 kcal)."
+            "answer": "This bike calorie calculator estimates calories burned biking in two ways. Without a power meter, use the Compendium of Physical Activities MET formula: Gross kcal = MET × body weight (kg) × hours, and subtract 1.0 MET to get net exercise calories. With a power meter or smart trainer, multiply average watts by ride seconds divided by 1,000 to get kilojoules (kJ), then divide by 4.184 × gross mechanical efficiency (typically 24%, so 1 kJ ≈ 1 kcal)."
           },
           {
             "question": "Can I burn 1,000 calories by cycling?",
@@ -18327,6 +18334,14 @@
           {
             "href": "/cycling-training-plan",
             "label": "Cycling Training Plan Hub"
+          },
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator (Speed & Incline)"
+          },
+          {
+            "href": "/walking-calorie-calculator",
+            "label": "Walking Calorie Calculator (Time, Distance & Steps)"
           }
         ]
       }
@@ -18626,6 +18641,14 @@
             "label": "Steps to Miles Calculator — Convert steps by height & stride"
           },
           {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator — Speed, Incline & 12-3-30 Burn"
+          },
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Cycling Calorie Calculator — Bike, Stationary & Watts (kJ)"
+          },
+          {
             "href": "/blog/how-many-miles-is-10000-steps",
             "label": "How Many Miles Is 10,000 Steps? Distance, Time & Calories"
           },
@@ -18898,14 +18921,14 @@
           "quickAnswerTitle": "Quick answer: average mile time",
           "quickAnswerItems": [
             {
-              "label": "All-out 1-mile average (men)",
+              "label": "Average mile time for men (all-out)",
               "value": "~6:38",
-              "detail": "Intermediate adult (20–39) max effort"
+              "detail": "Intermediate adult (20–35 prime baseline) max effort"
             },
             {
-              "label": "All-out 1-mile average (women)",
+              "label": "Average mile time for women (all-out)",
               "value": "~7:44",
-              "detail": "Intermediate adult (20–39) max effort"
+              "detail": "Intermediate adult (20–35 prime baseline) max effort"
             },
             {
               "label": "Everyday jogging pace",
@@ -18915,7 +18938,7 @@
           ]
         },
         "standardsSection": {
-          "h2": "1-Mile Running Times by Age & Gender (Full Standards Chart)",
+          "h2": "Average Mile Time by Age & Gender (1-Mile Standards Chart)",
           "intro": "These standards benchmark an all-out 1-mile (1,609.344 m) time trial on flat ground or a 400 m track. Adult prime baselines apply across ages 20–35 and adjust smoothly by age using WMA-style endurance progression factors.",
           "maleHeading": "Male 1-Mile Time Standards by Age (15–70+)",
           "maleCaption": "Male 1-mile running time standards in minutes and seconds by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
@@ -19092,14 +19115,14 @@
           "quickAnswerTitle": "Quick answer — two ways to read the average 5K time",
           "quickAnswerItems": [
             {
-              "label": "Regular runners (Men 20–39)",
+              "label": "Regular runners (Men 20–35)",
               "value": "22:41",
-              "detail": "4:32/km (7:18/mi) intermediate club & structured-training benchmark"
+              "detail": "4:32/km (7:18/mi) prime adult intermediate benchmark (ages 36–39 interpolate smoothly toward 40)"
             },
             {
-              "label": "Regular runners (Women 20–39)",
+              "label": "Regular runners (Women 20–35)",
               "value": "27:19",
-              "detail": "5:28/km (8:48/mi) intermediate club & structured-training benchmark"
+              "detail": "5:28/km (8:48/mi) prime adult intermediate benchmark (ages 36–39 interpolate smoothly toward 40)"
             },
             {
               "label": "Recreational race average",
@@ -19229,7 +19252,7 @@
           "items": [
             {
               "question": "What is the average 5K time for men and women?",
-              "answer": "Among regular runners, the intermediate adult (ages 20–39) 5K standard is 22:41 for men (4:32/km) and 27:19 for women (5:28/km). Across broader mass-participation road 5Ks that include casual joggers and first-timers, average finish times are roughly 30–35 minutes for men and 35–41 minutes for women."
+              "answer": "Among regular runners, the prime adult (ages 20–35) intermediate 5K standard is 22:41 for men (4:32/km) and 27:19 for women (5:28/km), with ages 36–39 interpolating smoothly toward the age-40 bracket. Across broader mass-participation road 5Ks that include casual joggers and first-timers, average finish times are roughly 30–35 minutes for men and 35–41 minutes for women."
             },
             {
               "question": "How long does it take to run or walk a 5K?",
@@ -19331,23 +19354,23 @@
         },
         "hero": {
           "h1": "Average 10K Time by Age & Gender (How Long Is a 10K Run?)",
-          "subtitle": "A 10K is 6.21 miles (10,000 meters) and takes an average adult runner roughly 48 to 56 minutes. Enter your age, gender, and finish time below to see your ability tier, pace, equivalent Daniels VDOT, and predicted 5K, half marathon, and marathon times.",
+          "subtitle": "A 10K is 6.2 miles (6.21 miles exact, or 10,000 meters)—and if you are asking how long does it take to run a 10K, the average adult runner finishes in roughly 48 to 56 minutes. Enter your age, gender, and finish time below to see your ability tier, pace, equivalent Daniels VDOT, and predicted 5K, half marathon, and marathon times.",
           "quickAnswerTitle": "Quick facts: 10K distance & average time",
           "quickAnswerItems": [
             {
               "label": "10K distance",
-              "value": "6.21 miles",
-              "detail": "10,000 meters (10 km) · 25 laps on a 400 m track"
+              "value": "6.2 miles",
+              "detail": "6.21 miles exact (10,000 m) · 25 laps on a 400 m track"
             },
             {
               "label": "Average 10K time (men)",
               "value": "48:28",
-              "detail": "Intermediate adult (20–39) · 4:51/km · 7:48/mi"
+              "detail": "Intermediate adult (20–35) · 4:51/km · 7:48/mi"
             },
             {
               "label": "Average 10K time (women)",
               "value": "56:14",
-              "detail": "Intermediate adult (20–39) · 5:37/km · 9:03/mi"
+              "detail": "Intermediate adult (20–35) · 5:37/km · 9:03/mi"
             },
             {
               "label": "Beginner 10K range",
@@ -19357,8 +19380,8 @@
           ]
         },
         "distanceSection": {
-          "h2": "How Long Is a 10K in Miles & How Long Does It Take?",
-          "intro": "A 10K race covers exactly 10 kilometers, or 6.21 miles (10,000 meters)—twice the distance of a 5K and just under half of a 13.1-mile half marathon. How long a 10K takes depends on whether you are walking, jogging your first race, or racing near lactate threshold.",
+          "h2": "How Long Is a 10K in Miles & How Long Does It Take to Run a 10K?",
+          "intro": "A 10K race covers 6.2 miles (6.21 miles exact, or 10,000 meters)—twice the distance of a 5K and just under half of a 13.1-mile half marathon. How long does it take to run a 10K? That depends on whether you are walking, jogging your first race, or racing near lactate threshold.",
           "colContext": "Effort & runner profile",
           "colTypicalTime": "Typical 10K time",
           "colPaceKm": "Pace (/km)",
@@ -19459,11 +19482,11 @@
           "items": [
             {
               "question": "How long is a 10K in miles?",
-              "answer": "A 10K is 10 kilometers, which equals 6.21 miles (10,000 meters, or 25 full laps on a standard 400-meter track). It is exactly twice the distance of a 5K race and just under half of a 13.1-mile half marathon."
+              "answer": "A 10K is 10 kilometers, commonly rounded to 6.2 miles (6.21 miles exact, 10,000 meters, or 25 full laps on a standard 400-meter track). It is exactly twice the distance of a 5K race and just under half of a 13.1-mile half marathon."
             },
             {
-              "question": "What is the average 10K running time?",
-              "answer": "Among adult recreational runners aged 20–39, the average Intermediate 10K time is 48:28 for men (4:51/km or 7:48/mi) and 56:14 for women (5:37/km or 9:03/mi). Across large road races that include first-time finishers and run-walk participants, median finishing times typically fall between 55 minutes and 1:05."
+              "question": "How long does it take to run a 10K on average?",
+              "answer": "Among adult recreational runners aged 20–35, the average Intermediate 10K time is 48:28 for men (4:51/km or 7:48/mi) and 56:14 for women (5:37/km or 9:03/mi), with ages 36–39 adjusting smoothly toward age 40. Across large road races that include first-time finishers and run-walk participants, median finishing times typically fall between 55 minutes and 1:05."
             },
             {
               "question": "What is a good 10K time for a beginner?",

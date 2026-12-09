@@ -75,6 +75,12 @@ describe("/walking-calorie-calculator SEO, i18n, and asset contract", () => {
     const homeDir = path.join(docsRoot, "src/app/[lang]/(home)");
     const blogDir = path.join(docsRoot, "content/blog/en");
 
+    const relatedHrefs = en.walkingCalorieCalculator.page.relatedSection.links.map(
+      (item) => item.href,
+    );
+    expect(relatedHrefs).toContain("/treadmill-calorie-calculator");
+    expect(relatedHrefs).toContain("/cycling-calorie-calculator");
+
     for (const link of en.walkingCalorieCalculator.page.relatedSection.links) {
       if (link.href.startsWith("/blog/")) {
         const slug = link.href.slice("/blog/".length);

@@ -7,32 +7,39 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: 2rem 1rem 4rem;
+  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
   display: grid;
-  gap: clamp(2.5rem, 5vw, 4rem);
+  gap: clamp(2.5rem, 4.5vw, 3.75rem);
   min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    padding-inline: 1.5rem;
+  }
 }
 
 .header {
   display: grid;
-  gap: 1rem;
+  gap: 0.85rem;
 }
 
 .header h1 {
   font-family: var(--tl-font-display);
-  font-size: clamp(2rem, 4.4vw, 3.15rem);
+  font-size: clamp(2.05rem, 3.8vw, 3rem);
   font-weight: 700;
   line-height: 1.08;
-  letter-spacing: -0.035em;
-  max-width: 56rem;
+  letter-spacing: -0.032em;
+  max-width: 54rem;
   text-wrap: balance;
 }
 
 .header p {
   max-width: 50rem;
-  font-size: 1.05rem;
-  line-height: 1.7;
+  font-size: 0.98rem;
+  line-height: 1.68;
   color: var(--muted-foreground);
+  text-wrap: pretty;
 }
 
 .breadcrumb,
@@ -83,9 +90,9 @@
 .calculator {
   display: grid;
   gap: 1.5rem;
-  padding: clamp(1.15rem, 3vw, 2rem);
+  padding: clamp(1.25rem, 2.8vw, 1.85rem);
   background: var(--secondary);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--tl-radius-surface);
 }
 
@@ -95,7 +102,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
   padding-bottom: 0;
 }
 
@@ -146,9 +153,9 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 0.14rem 0.45rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--tl-radius-full);
+  border: 0;
   background: var(--card);
   color: var(--foreground);
 }
@@ -206,10 +213,10 @@
 
 .unitSwitch {
   display: inline-flex;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--tl-radius-control, 0.5rem);
   background: var(--card);
-  padding: 2px;
+  padding: 3px;
   gap: 2px;
 }
 
@@ -251,9 +258,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.25rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  border: 0;
+  border-radius: var(--tl-radius-full);
   background: var(--card);
   color: var(--foreground);
   font-weight: 600;
@@ -264,9 +271,9 @@
 .resultPanel {
   display: grid;
   gap: 1.25rem;
-  padding: clamp(1rem, 2.5vw, 1.5rem);
+  padding: clamp(1.15rem, 2.5vw, 1.5rem);
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--tl-radius-surface);
 }
 
@@ -293,15 +300,18 @@
 .metricGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  padding-block: 1rem;
-  border-block: 1px solid var(--border);
+  gap: 0.85rem;
+  padding-block: 0.25rem;
+  border-block: 0;
 }
 
 .metricCard {
   display: grid;
   gap: 0.3rem;
   align-content: start;
+  padding: 0.9rem 1rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
 }
 
 .metricCard dt {
@@ -332,10 +342,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  padding: 0.85rem 1rem;
+  padding: 0.9rem 1.05rem;
   border-radius: var(--tl-radius-control, 0.5rem);
   background: var(--secondary);
-  border: 1px solid var(--border);
+  border: 0;
 }
 
 .fuelingStats {
@@ -374,15 +384,15 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid var(--border);
+  padding: 0.6rem 0.95rem;
+  border: 0;
   border-radius: var(--tl-radius-control, 0.5rem);
   background: var(--secondary);
   color: var(--foreground);
   font-size: 0.84rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease;
 }
 
 .resultCtaLink:hover {
@@ -392,7 +402,6 @@
 
 .resultCtaPrimary {
   background: var(--primary);
-  border-color: var(--primary);
   color: var(--primary-foreground);
 }
 
@@ -403,7 +412,7 @@
 
 .invalidNotice {
   padding: 1rem;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--tl-radius-control, 0.5rem);
   background: var(--secondary);
   font-size: 0.88rem;
@@ -419,10 +428,11 @@
 
 .section h2 {
   font-family: var(--tl-font-display);
-  font-size: clamp(1.4rem, 2.8vw, 1.9rem);
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
 }
 
 .section > p,
@@ -459,8 +469,9 @@
 /* Responsive reference table (Modern Web Guidance responsive-table) */
 .tableScroll {
   overflow: auto;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--tl-radius-surface);
+  background: var(--card);
   min-width: 0;
   max-inline-size: 100%;
   container-type: inline-size;
@@ -470,16 +481,24 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
 
 .table :is(th, td) {
-  padding: 0.72rem 0.95rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.74rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
   white-space: nowrap;
   text-align: right;
   background: var(--card);
+}
+
+.table tbody tr:nth-child(even) > * {
+  background: color-mix(in srgb, var(--secondary) 42%, var(--card));
+}
+
+.table tbody tr:hover > * {
+  background: color-mix(in srgb, var(--secondary) 82%, var(--card));
 }
 
 .table thead {
@@ -493,6 +512,7 @@
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--foreground);
+  text-wrap: balance;
 }
 
 .table tbody th {
@@ -544,10 +564,10 @@
   display: grid;
   align-content: start;
   gap: 0.75rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
+  padding: 1.35rem;
+  border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--card);
+  background: var(--secondary);
 }
 
 .formulaCard h3 {
@@ -558,10 +578,10 @@
 }
 
 .formulaBlock {
-  padding: 0.75rem 0.9rem;
+  padding: 0.8rem 0.95rem;
   border-radius: var(--tl-radius-control, 0.5rem);
-  background: var(--secondary);
-  border: 1px solid var(--border);
+  background: var(--card);
+  border: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.82rem;
   line-height: 1.6;
@@ -584,8 +604,8 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding-block: 0.2rem;
-  border-bottom: 1px dashed var(--border);
+  padding-block: 0.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 42%, transparent);
 }
 
 .metMiniList li:last-child {
@@ -601,19 +621,22 @@
   display: grid;
   justify-items: center;
   gap: 0.9rem;
+  padding: 1.25rem;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
 }
 
 .chartImage {
   width: min(100%, 760px);
   height: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--tl-radius-surface);
+  border: 0;
+  border-radius: var(--tl-radius-control);
   background: #ffffff;
 }
 
 .chartFigure figcaption {
   max-width: 760px;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   line-height: 1.6;
   color: var(--muted-foreground);
 }
@@ -622,13 +645,16 @@
 .faqGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem 2rem;
+  gap: 1rem;
 }
 
 .faqItem {
   display: grid;
   align-content: start;
   gap: 0.55rem;
+  padding: 1.25rem;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
 }
 
 .faqItem h3 {
@@ -650,18 +676,20 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--tl-radius-surface);
-  background: var(--card);
-  font-size: 0.86rem;
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
   color: var(--foreground);
+  transition: background-color 150ms ease;
 }
 
 .relatedLink:hover {
-  background: var(--secondary);
+  background: var(--muted);
+  text-decoration: none !important;
 }
 
 /* Print-only summary sheet */
@@ -747,7 +775,7 @@
     visibility: visible !important;
   }
 
-  .printSheet h2 {
+  .printSheetTitle {
     font-size: 16pt;
     font-weight: 700;
     margin-bottom: 2mm;
@@ -764,7 +792,8 @@
     line-height: 1.25;
   }
 
-  .printSheet .table :is(th, td) {
+  .printSheet .table :is(th, td),
+  .printSheet .table tbody tr:nth-child(even) > * {
     position: static;
     padding: 2mm 2.5mm;
     background: white;
@@ -777,7 +806,7 @@
   }
 
   .printSheet .table thead th,
-  .printSheet .table tr[data-highlight="true"] > * {
+  .printSheet .table tbody tr[data-highlight="true"] > * {
     background: #f1f1f1;
   }
 
