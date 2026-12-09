@@ -54,7 +54,9 @@ export function FtpFooterCta({ lang }: { lang: string }) {
     <section className={styles.footerCta} aria-labelledby="ftp-footer-title">
       <div>
         <Target className="size-6" aria-hidden />
-        <h2 id="ftp-footer-title">{t("title")}</h2>
+        <p id="ftp-footer-title" className={styles.footerCtaTitle}>
+          {t("title")}
+        </p>
         <p>{t("body")}</p>
       </div>
       <a

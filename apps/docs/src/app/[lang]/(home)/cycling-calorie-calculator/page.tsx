@@ -425,18 +425,13 @@ export default async function CyclingCalorieCalculatorPage({
         </section>
       </div>
 
-      <CalculatorPromo
-        lang="en"
-        toolId="power_zones_calculator"
-        namespace="powerZonesCalculator.page.promo"
-        variant="load"
-      />
-
-      <section
+      <div
         className={styles.printSheet}
-        aria-label={tPage("printable.printSheet.ariaLabel")}
+        aria-hidden="true"
       >
-        <h2>{tPage("printable.printSheet.title")}</h2>
+        <p className={styles.printSheetTitle}>
+          {tPage("printable.printSheet.title")}
+        </p>
         <p>{tPage("printable.printSheet.subtitle")}</p>
         <table className={styles.table}>
           <thead>
@@ -476,7 +471,14 @@ export default async function CyclingCalorieCalculatorPage({
           <br />
           {tPage("printable.printSheet.footerLine3")}
         </p>
-      </section>
+      </div>
+
+      <CalculatorPromo
+        lang="en"
+        toolId="power_zones_calculator"
+        namespace="powerZonesCalculator.page.promo"
+        variant="load"
+      />
     </div>
   );
 }

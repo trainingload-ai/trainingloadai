@@ -17,6 +17,7 @@ export const COMBINE_FIT_PATH = "/combine-fit-files";
 
 export const COMBINE_FIT_RELATED_ROUTES = [
   ["/fit-file-viewer", "fitFileViewer"],
+  ["/fit-to-csv", "fitToCsv"],
   ["/tcx-to-fit", "tcxToFit"],
   ["/gpx-to-fit", "gpxToFit"],
   ["/fit-to-tcx", "fitToTcx"],

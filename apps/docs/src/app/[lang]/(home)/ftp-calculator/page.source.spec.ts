@@ -72,5 +72,8 @@ describe("FTP calculator page source", () => {
     expect(page).toContain('detail.id !== "ten_km"');
     expect(page).not.toMatch(/-copy\.ts/);
     expect(page).not.toContain("sections.answer");
+    // Internal card/UI sub-headings are demoted from <h2> so document outline stays clean
+    expect(client).not.toContain("<h2");
+    expect(promo).not.toContain("<h2 id=\"ftp-footer-title\"");
   });
 });

@@ -111,7 +111,7 @@ describe("/fit-to-csv page SEO, messages, schema, and link contracts", () => {
       "What Data Is Exported From a Garmin .FIT File?",
     );
     expect(en.fitToCsv.page.howTo.title).toBe(
-      "How to Convert FIT to CSV for Excel, Google Sheets, or Python",
+      "How to Convert Garmin FIT to CSV for Excel, Google Sheets, or Python",
     );
     expect(en.fitToCsv.page.faqTitle).toBe("Frequently Asked Questions");
     expect(en.fitToCsv.page.faq).toHaveLength(5);
@@ -138,6 +138,12 @@ describe("/fit-to-csv page SEO, messages, schema, and link contracts", () => {
     expect(llmFreeToolPages.some((item) => item.path === "/fit-to-csv")).toBe(
       true,
     );
+
+    expect(
+      en.fitToCsv.page.related.some(
+        (link) => link.href === "/combine-fit-files",
+      ),
+    ).toBe(true);
 
     const internalTargets = new Set<string>([
       ...en.fitToCsv.page.related.map((link) => link.href),

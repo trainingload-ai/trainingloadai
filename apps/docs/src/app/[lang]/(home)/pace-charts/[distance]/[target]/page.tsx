@@ -568,7 +568,7 @@ export default async function RaceTargetPacePage({
                 {targetCopy.tips.map((tip) => (
                   <div
                     key={tip.title}
-                    className="rounded-surface border border-border bg-card p-5"
+                    className="rounded-surface bg-secondary p-5"
                   >
                     <h3 className="text-base font-semibold text-foreground">
                       {tip.title}
@@ -889,7 +889,7 @@ export default async function RaceTargetPacePage({
                 {tips.map((tip) => (
                   <div
                     key={tip.title}
-                    className="rounded-surface border border-border bg-card p-5"
+                    className="rounded-surface bg-secondary p-5"
                   >
                     <h3 className="text-base font-semibold text-foreground">
                       {tip.title}

@@ -80,7 +80,8 @@ describe("/running-times/10k page & SEO contract", () => {
     expect(copy.faq.items).toHaveLength(5);
 
     const quickFactsValues = copy.hero.quickAnswerItems.map((i) => i.value);
-    expect(quickFactsValues).toContain("6.21 miles");
+    expect(quickFactsValues).toContain("6.2 miles");
+    expect(copy.hero.quickAnswerItems[0].detail).toContain("6.21 miles exact");
     expect(quickFactsValues).toContain("48:28");
     expect(quickFactsValues).toContain("56:14");
     expect(quickFactsValues).toContain("1:05–1:15");

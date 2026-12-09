@@ -108,10 +108,13 @@ describe("/combine-fit-files SEO, i18n messages, schema, and link contract", () 
       expect(combineCopy.page.related[labelKey]).toBeTruthy();
     }
 
+    expect(
+      COMBINE_FIT_RELATED_ROUTES.some(([href]) => href === "/fit-to-csv"),
+    ).toBe(true);
+
     for (const deferred of [
       "/combine-gpx-files",
       "/fit-file-repair",
-      "/fit-to-csv",
     ]) {
       expect(pageSource).not.toContain(deferred);
       expect(serializedMessages).not.toContain(deferred);

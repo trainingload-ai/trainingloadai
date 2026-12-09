@@ -93,6 +93,17 @@ describe("/treadmill-calorie-calculator SEO, i18n, and link contracts", () => {
       existsSync(path.join(docsRoot, "public", TREADMILL_CALORIE_OG_IMAGE)),
     ).toBe(true);
 
+    expect(
+      TREADMILL_CALORIE_RELATED_HREFS.some(
+        (item) => item.href === "/walking-calorie-calculator",
+      ),
+    ).toBe(true);
+    expect(
+      TREADMILL_CALORIE_RELATED_HREFS.some(
+        (item) => item.href === "/cycling-calorie-calculator",
+      ),
+    ).toBe(true);
+
     for (const { href } of TREADMILL_CALORIE_RELATED_HREFS) {
       const slug = href.replace(/^\//, "");
       const targetPage = path.join(

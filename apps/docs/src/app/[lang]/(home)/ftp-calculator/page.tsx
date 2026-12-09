@@ -368,7 +368,9 @@ export default async function FtpCalculatorPage({
                   </div>
                   <div className={styles.heroProductCopy}>
                     <p className={styles.kicker}>Trainingload.ai</p>
-                    <h2>{tPage("heroProduct.title")}</h2>
+                    <p className={styles.heroProductTitle}>
+                      {tPage("heroProduct.title")}
+                    </p>
                     <p>{tPage("heroProduct.body")}</p>
                     <ul>
                       {readProof(tPage.raw("heroProduct.benefits")).map(
