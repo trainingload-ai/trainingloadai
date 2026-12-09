@@ -398,7 +398,7 @@ export function UserFitnessMetricField({
           </section>
 
           <section className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
                 {t("fitnessMetricDialog.sections.active")}
               </div>
@@ -411,105 +411,121 @@ export function UserFitnessMetricField({
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
-            <div className="min-h-[200px] max-h-[360px] overflow-auto rounded-surface bg-surface">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[180px]">
-                      {t("historyTable.columns.effectiveDate")}
-                    </TableHead>
-                    <TableHead>{t("historyTable.columns.value")}</TableHead>
-                    <TableHead className="w-[140px]">
-                      {t("historyTable.columns.source")}
-                    </TableHead>
-                    <TableHead className="w-[60px]" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isFetchingHistory && (
+            <div className="overflow-hidden rounded-card bg-card shadow-card">
+              <div className="max-h-[360px] overflow-auto">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={4} className="text-muted-foreground">
-                        {t("loading")}
-                      </TableCell>
+                      <TableHead className="h-9 w-[180px]">
+                        {t("historyTable.columns.effectiveDate")}
+                      </TableHead>
+                      <TableHead className="h-9">
+                        {t("historyTable.columns.value")}
+                      </TableHead>
+                      <TableHead className="h-9 w-[120px]">
+                        {t("historyTable.columns.source")}
+                      </TableHead>
+                      <TableHead className="h-9 w-[52px]" />
                     </TableRow>
-                  )}
-                  {!isFetchingHistory && rows.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={4} className="text-muted-foreground">
-                        {t("empty")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  {rows.map((row, index) => (
-                    <TableRow key={`${row.effectiveDate}-${index}`}>
-                      <TableCell>
-                        <CalendarSelect
-                          date={parseMetricDateInput(row.effectiveDate)}
-                          placeholder="YYYY-MM-DD"
-                          className="max-w-none"
-                          disabled={row.editable === false}
-                          onSelect={(date) =>
-                            updateRow(index, {
-                              effectiveDate: date
-                                ? formatMetricDateInput(date)
-                                : "",
-                            })
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>
-                        {isPaceMetric ? (
-                          <PaceInput
-                            value={
-                              Number.isFinite(Number(row.value)) &&
-                              Number(row.value) > 0
-                                ? Number(row.value)
-                                : undefined
-                            }
-                            onChange={(nextValue) =>
-                              updateRow(index, {
-                                value:
-                                  nextValue && nextValue > 0
-                                    ? String(nextValue)
+                  </TableHeader>
+                  {!isFetchingHistory && rows.length > 0 ? (
+                    <TableBody>
+                      {rows.map((row, index) => (
+                        <TableRow
+                          key={`${row.effectiveDate}-${index}`}
+                          className="hover:bg-surface/60"
+                        >
+                          <TableCell className="py-2">
+                            <CalendarSelect
+                              date={parseMetricDateInput(row.effectiveDate)}
+                              placeholder="YYYY-MM-DD"
+                              className="max-w-none"
+                              disabled={row.editable === false}
+                              onSelect={(date) =>
+                                updateRow(index, {
+                                  effectiveDate: date
+                                    ? formatMetricDateInput(date)
                                     : "",
-                              })
-                            }
-                            placeholder="mm:ss"
-                            disabled={row.editable === false}
-                          />
-                        ) : (
-                          <Input
-                            type="number"
-                            value={row.value}
-                            disabled={row.editable === false}
-                            onChange={(event) =>
-                              updateRow(index, { value: event.target.value })
-                            }
-                          />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="whitespace-nowrap">
-                          {sourceLabel(row)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {row.editable !== false ? (
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-muted-foreground hover:bg-muted hover:text-destructive"
-                            onClick={() => removeRow(index)}
-                            disabled={isSaving}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                                })
+                              }
+                            />
+                          </TableCell>
+                          <TableCell className="py-2">
+                            {isPaceMetric ? (
+                              <PaceInput
+                                size="sm"
+                                value={
+                                  Number.isFinite(Number(row.value)) &&
+                                  Number(row.value) > 0
+                                    ? Number(row.value)
+                                    : undefined
+                                }
+                                onChange={(nextValue) =>
+                                  updateRow(index, {
+                                    value:
+                                      nextValue && nextValue > 0
+                                        ? String(nextValue)
+                                        : "",
+                                  })
+                                }
+                                placeholder="mm:ss"
+                                disabled={row.editable === false}
+                              />
+                            ) : (
+                              <Input
+                                type="number"
+                                size="sm"
+                                className="tabular-nums shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.08)] dark:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.14)]"
+                                value={row.value}
+                                disabled={row.editable === false}
+                                onChange={(event) =>
+                                  updateRow(index, { value: event.target.value })
+                                }
+                              />
+                            )}
+                          </TableCell>
+                          <TableCell className="py-2">
+                            <Badge
+                              variant="secondary"
+                              className="whitespace-nowrap"
+                            >
+                              {sourceLabel(row)}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-2 text-right">
+                            {row.editable !== false ? (
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="text-muted-foreground hover:bg-muted hover:text-destructive"
+                                onClick={() => removeRow(index)}
+                                disabled={isSaving}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            ) : null}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  ) : null}
+                </Table>
+                {isFetchingHistory ? (
+                  <div
+                    role="status"
+                    className="flex min-h-[120px] items-center justify-center p-4 text-body text-muted-foreground"
+                  >
+                    {t("loading")}
+                  </div>
+                ) : rows.length === 0 ? (
+                  <div
+                    data-history-empty=""
+                    className="flex min-h-[120px] items-center justify-center p-4 text-body text-muted-foreground"
+                  >
+                    {t("empty")}
+                  </div>
+                ) : null}
+              </div>
             </div>
           </section>
           <div className="flex justify-end gap-2 pt-1">

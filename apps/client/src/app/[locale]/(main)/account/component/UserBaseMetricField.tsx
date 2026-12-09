@@ -250,7 +250,9 @@ export function UserBaseMetricField({
       return (
         <Input
           type="number"
+          size="sm"
           step="0.1"
+          className="tabular-nums shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.08)] dark:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.14)]"
           value={rowValue}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -299,7 +301,7 @@ export function UserBaseMetricField({
 
     return (
       <Select value={rowValue} onValueChange={onChange}>
-        <SelectTrigger size="default" className="w-full bg-background">
+        <SelectTrigger size="sm" className="w-full">
           <SelectValue placeholder={t("fields.gender.placeholder")} />
         </SelectTrigger>
         <SelectContent>
@@ -335,9 +337,9 @@ export function UserBaseMetricField({
             {label}
           </AdaptiveDialogTitle>
         </AdaptiveDialogHeader>
-        <div className="space-y-2 p-2">
-          <div className="flex items-center justify-between rounded-md bg-muted/25 px-3">
-            <div className="text-sm text-muted-foreground">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-body text-muted-foreground">
               {t("historyHint")}
             </div>
             <Button
@@ -349,78 +351,89 @@ export function UserBaseMetricField({
               <Plus className="h-4 w-4" />
             </Button>
           </div>
-          <div className="rounded-surface bg-surface">
-            <div className="min-h-[200px] max-h-[360px] overflow-auto">
+          <div className="overflow-hidden rounded-card bg-card shadow-card">
+            <div className="max-h-[360px] overflow-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[180px]">
+                    <TableHead className="h-9 w-[180px]">
                       {t("historyTable.columns.effectiveDate")}
                     </TableHead>
-                    <TableHead>{t("historyTable.columns.value")}</TableHead>
-                    <TableHead className="w-[140px]">
+                    <TableHead className="h-9">
+                      {t("historyTable.columns.value")}
+                    </TableHead>
+                    <TableHead className="h-9 w-[120px]">
                       {t("historyTable.columns.source")}
                     </TableHead>
-                    <TableHead className="w-[60px]" />
+                    <TableHead className="h-9 w-[52px]" />
                   </TableRow>
                 </TableHeader>
-                <TableBody>
-                  {isLoadingMetrics && (
-                    <TableRow>
-                      <TableCell colSpan={4} className="text-muted-foreground">
-                        {t("loading")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  {!isLoadingMetrics && rows.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={4} className="text-muted-foreground">
-                        {t("empty")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  {rows.map((row, index) => (
-                    <TableRow key={`${row.effectiveDate}-${index}`}>
-                      <TableCell>
-                        <CalendarSelect
-                          date={parseMetricDateInput(row.effectiveDate)}
-                          placeholder="YYYY-MM-DD"
-                          className="max-w-none"
-                          onSelect={(date) =>
-                            updateRow(index, {
-                              effectiveDate: date
-                                ? formatMetricDateInput(date)
-                                : "",
-                            })
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>
-                        {renderValueEditor(
-                          row.value,
-                          (nextValue) => updateRow(index, { value: nextValue }),
-                          index,
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="whitespace-nowrap">
-                          {sourceLabel(row)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-muted-foreground hover:text-destructive"
-                          onClick={() => removeRow(index)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
+                {!isLoadingMetrics && rows.length > 0 ? (
+                  <TableBody>
+                    {rows.map((row, index) => (
+                      <TableRow
+                        key={`${row.effectiveDate}-${index}`}
+                        className="hover:bg-surface/60"
+                      >
+                        <TableCell className="py-2">
+                          <CalendarSelect
+                            date={parseMetricDateInput(row.effectiveDate)}
+                            placeholder="YYYY-MM-DD"
+                            className="max-w-none"
+                            onSelect={(date) =>
+                              updateRow(index, {
+                                effectiveDate: date
+                                  ? formatMetricDateInput(date)
+                                  : "",
+                              })
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className="py-2">
+                          {renderValueEditor(
+                            row.value,
+                            (nextValue) => updateRow(index, { value: nextValue }),
+                            index,
+                          )}
+                        </TableCell>
+                        <TableCell className="py-2">
+                          <Badge
+                            variant="secondary"
+                            className="whitespace-nowrap"
+                          >
+                            {sourceLabel(row)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="py-2 text-right">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={() => removeRow(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                ) : null}
               </Table>
+              {isLoadingMetrics ? (
+                <div
+                  role="status"
+                  className="flex min-h-[120px] items-center justify-center p-4 text-body text-muted-foreground"
+                >
+                  {t("loading")}
+                </div>
+              ) : rows.length === 0 ? (
+                <div
+                  data-history-empty=""
+                  className="flex min-h-[120px] items-center justify-center p-4 text-body text-muted-foreground"
+                >
+                  {t("empty")}
+                </div>
+              ) : null}
             </div>
           </div>
           <div className="flex justify-end">
