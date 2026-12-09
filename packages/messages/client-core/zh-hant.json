@@ -5327,6 +5327,126 @@
     },
     "weekSchedule": {
       "title": "本週安排"
+    },
+    "overview": {
+      "pageTitle": "計畫",
+      "templatesAction": "範本庫",
+      "askCoachAction": "問教練",
+      "why": {
+        "title": "為什麼練",
+        "manageCompetitions": "賽事與約束",
+        "countdownSuffix": "天後開賽",
+        "raceToday": "今日開賽",
+        "noCompetition": "尚無目標賽事",
+        "addCompetition": "新增目標賽事",
+        "importance": {
+          "CRITICAL": "A 級目標賽",
+          "HIGH": "B 級重點賽",
+          "MEDIUM": "C 級賽事",
+          "LOW": "備選賽事"
+        },
+        "targetTime": "目標 {time}",
+        "memoryTitle": "目標與約束（athlete.md）",
+        "memoryEdit": "編輯",
+        "memoryEmptyCta": "去完善訓練偏好",
+        "memoryEmptyHint": "補充你的訓練目標、可用時間與固定休息日，教練會直接依此排課。",
+        "markersTitle": "目前狀態標記",
+        "markersOpenCalendar": "去日曆",
+        "markersEmpty": "接下來兩週尚無狀態標記"
+      },
+      "markers": {
+        "REST": "休息日",
+        "SICK": "生病",
+        "INJURED": "受傷",
+        "VACATION": "休假",
+        "AVAILABILITY": "可用性",
+        "NOTE": "備註"
+      },
+      "execution": {
+        "title": "本週執行",
+        "linkedOnlyBadge": "只計已關聯課程",
+        "completedSessionsLabel": "關聯完成課次",
+        "loadRatioLabel": "實際負荷 / 本週計畫",
+        "paceYesterday": "截至昨日 {delta}（計畫 {planned}）",
+        "paceToday": "截至今日 {delta}（計畫 {planned}）",
+        "noPlannedYet": "本週尚未安排計畫負荷",
+        "legendPlanned": "計畫負荷",
+        "legendActual": "實際負荷",
+        "chartAriaLabel": "本週每日計畫負荷與實際負荷對比圖",
+        "tooltipFormat": "{day} · 實際 {actual} / 計畫 {planned}"
+      },
+      "schedule": {
+        "title": "接下來兩週",
+        "scheduledThrough": "已排至 {date}",
+        "notScheduledYet": "尚未排課",
+        "askCoachAdjust": "讓教練調整",
+        "editInCalendar": "在日曆編輯",
+        "thisWeek": "本週",
+        "nextWeek": "下週",
+        "clickDayHint": "點擊任意日期去日曆查看",
+        "todayBadge": "今天",
+        "noWorkout": "無排課",
+        "linkedDoneTitle": "已關聯活動完成",
+        "pendingBanner": "教練有 {count} 處修改待確認，確認後將寫入課表",
+        "pendingBannerWithConflicts": "教練有 {count} 處修改待確認（含 {conflicts} 項衝突），確認後將寫入課表",
+        "goConfirm": "去確認",
+        "pendingAdd": "待確認 · 新增",
+        "pendingUpdate": "待確認 · 調整",
+        "pendingDelete": "待確認 · 刪除",
+        "pendingSkip": "待確認 · 跳過",
+        "pendingConflict": "{kind}衝突",
+        "conflictKind": {
+          "REST": "休息日",
+          "SICK": "生病",
+          "INJURED": "受傷",
+          "VACATION": "休假",
+          "COMPETITION": "賽事"
+        },
+        "unscheduledTitle": "未排課，讓教練安排",
+        "unscheduledDescription": "已排至 {date}，後續 {days} 天空檔可交給教練依目標補齊。",
+        "unscheduledNoHorizonDescription": "目前尚無已排課程，讓教練依你的目標與時間排好接下來兩週。",
+        "unscheduledMobileHeading": "{range} 未排課",
+        "unscheduledDaysCount": "{days} 天空檔",
+        "askCoachSchedule": "讓教練安排",
+        "loadShort": "負荷 {value}",
+        "mobileWeekTabsAria": "切換本週或下週",
+        "prefillScheduleGap": "幫我把 {range} 的訓練課排出來",
+        "prefillAdjust": "幫我看看本週和下週的課表，想結合近期狀態做一下調整"
+      },
+      "reviews": {
+        "title": "週報與月報",
+        "filterAria": "篩選複盤類型",
+        "all": "全部",
+        "weekly": "週報",
+        "monthly": "月報",
+        "defaultTitle": "週期訓練複盤",
+        "empty": "尚無週報/月報複盤紀錄，每週與每月訓練結束後將自動產生彙總。"
+      },
+      "pastWeeks": {
+        "title": "過去幾週",
+        "summary": "近 {weeks} 週 · 關聯完成率 {pct}%",
+        "linkedOnlyHint": "只計已關聯課程 · 點擊查看週彙總",
+        "loadSummary": "負荷 {actual} / {planned}",
+        "jumpHint": "點擊任意歷史週跳轉至日曆對應週視圖",
+        "loadEarlier": "載入更早 4 週",
+        "loadingEarlier": "載入中...",
+        "allLoaded": "已載入全部歷史週"
+      },
+      "empty": {
+        "title": "還沒有安排訓練課程",
+        "description": "直接和教練聊聊你接下來的目標與可用時間，教練會先為你排好本週餘下幾天與下週的課表，所有課程都會先經你確認再寫入日曆。",
+        "primaryCta": "和教練聊聊，排下兩週的課",
+        "secondaryCta": "從範本匯入",
+        "coachPrefill": "幫我規劃接下來兩週的訓練課，先結合我的目標與可用時間出一版草稿",
+        "points": {
+          "noFormTitle": "無需填長問卷",
+          "noFormDesc": "偏好與約束會在對話中自動沉澱進 athlete.md，隨時可改。",
+          "twoWeeksTitle": "預設滾動排兩週",
+          "twoWeeksDesc": "先排本週與下週，自動避開休息日、出差與傷病標記。",
+          "previewTitle": "所有修改先預覽再確認",
+          "previewDesc": "教練提議會彙總到側欄確認框，點確認後才寫入日曆。"
+        }
+      }
     }
   },
   "UsagePage": {

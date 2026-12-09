@@ -1,0 +1,42 @@
+.details {
+  background: var(--card);
+  border-radius: var(--tl-radius-card);
+  box-shadow: var(--tl-shadow-card);
+}
+
+.summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--tl-radius-card);
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.chevron {
+  rotate: -90deg;
+}
+
+.details[open] > .summary .chevron {
+  rotate: 0deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chevron {
+    transition: rotate 180ms ease;
+  }
+
+  .details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+    transition:
+      block-size 220ms ease,
+      content-visibility 220ms ease allow-discrete;
+  }
+
+  .details:not([open])::details-content {
+    block-size: 0;
+  }
+}

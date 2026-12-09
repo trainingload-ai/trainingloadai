@@ -5245,6 +5245,126 @@
     },
     "weekSchedule": {
       "title": "Questa settimana"
+    },
+    "overview": {
+      "pageTitle": "Plan",
+      "templatesAction": "Templates",
+      "askCoachAction": "Ask coach",
+      "why": {
+        "title": "Why you train",
+        "manageCompetitions": "Races & constraints",
+        "countdownSuffix": "days to race",
+        "raceToday": "Race day",
+        "noCompetition": "No target race yet",
+        "addCompetition": "Add a target race",
+        "importance": {
+          "CRITICAL": "A-race",
+          "HIGH": "B-race",
+          "MEDIUM": "C-race",
+          "LOW": "Optional race"
+        },
+        "targetTime": "Goal {time}",
+        "memoryTitle": "Goals & constraints (athlete.md)",
+        "memoryEdit": "Edit",
+        "memoryEmptyCta": "Complete training preferences",
+        "memoryEmptyHint": "Add your training goals, availability, and fixed rest days so the coach schedules around them.",
+        "markersTitle": "Current status markers",
+        "markersOpenCalendar": "Calendar",
+        "markersEmpty": "No status markers in the next two weeks"
+      },
+      "markers": {
+        "REST": "Rest day",
+        "SICK": "Sick",
+        "INJURED": "Injured",
+        "VACATION": "Vacation",
+        "AVAILABILITY": "Availability",
+        "NOTE": "Note"
+      },
+      "execution": {
+        "title": "This week",
+        "linkedOnlyBadge": "Linked workouts only",
+        "completedSessionsLabel": "Linked sessions",
+        "loadRatioLabel": "Actual / planned load",
+        "paceYesterday": "Through yesterday {delta} (plan {planned})",
+        "paceToday": "Through today {delta} (plan {planned})",
+        "noPlannedYet": "No planned load scheduled this week",
+        "legendPlanned": "Planned",
+        "legendActual": "Actual",
+        "chartAriaLabel": "Daily planned versus actual training load for this week",
+        "tooltipFormat": "{day} · Actual {actual} / Planned {planned}"
+      },
+      "schedule": {
+        "title": "Next two weeks",
+        "scheduledThrough": "Scheduled through {date}",
+        "notScheduledYet": "Unscheduled",
+        "askCoachAdjust": "Ask coach to adjust",
+        "editInCalendar": "Edit in calendar",
+        "thisWeek": "This week",
+        "nextWeek": "Next week",
+        "clickDayHint": "Click any day to open in calendar",
+        "todayBadge": "Today",
+        "noWorkout": "No workout",
+        "linkedDoneTitle": "Completed with linked activity",
+        "pendingBanner": "Coach has {count} pending changes to confirm before updating your calendar",
+        "pendingBannerWithConflicts": "Coach has {count} pending changes ({conflicts} conflicts) to confirm",
+        "goConfirm": "Review & confirm",
+        "pendingAdd": "Pending · Add",
+        "pendingUpdate": "Pending · Update",
+        "pendingDelete": "Pending · Delete",
+        "pendingSkip": "Pending · Skip",
+        "pendingConflict": "{kind} conflict",
+        "conflictKind": {
+          "REST": "Rest day",
+          "SICK": "Sick",
+          "INJURED": "Injury",
+          "VACATION": "Vacation",
+          "COMPETITION": "Race"
+        },
+        "unscheduledTitle": "Unscheduled — ask coach to plan",
+        "unscheduledDescription": "Scheduled through {date}. Let the coach fill the next {days} open days.",
+        "unscheduledNoHorizonDescription": "No upcoming workouts scheduled yet. Ask the coach to build your next two weeks.",
+        "unscheduledMobileHeading": "{range} unscheduled",
+        "unscheduledDaysCount": "{days} open days",
+        "askCoachSchedule": "Ask coach to schedule",
+        "loadShort": "Load {value}",
+        "mobileWeekTabsAria": "Switch between this week and next week",
+        "prefillScheduleGap": "Please schedule my workouts for {range}",
+        "prefillAdjust": "Let us review my schedule for this week and next week and make adjustments"
+      },
+      "reviews": {
+        "title": "Weekly & monthly reviews",
+        "filterAria": "Filter review digests",
+        "all": "All",
+        "weekly": "Weekly",
+        "monthly": "Monthly",
+        "defaultTitle": "Training review",
+        "empty": "No weekly or monthly reviews yet. Digests appear here automatically."
+      },
+      "pastWeeks": {
+        "title": "Past weeks",
+        "summary": "Last {weeks} weeks · {pct}% linked completion",
+        "linkedOnlyHint": "Linked workouts only · click to view weekly summary",
+        "loadSummary": "Load {actual} / {planned}",
+        "jumpHint": "Click any past week to open it in the calendar",
+        "loadEarlier": "Load 4 earlier weeks",
+        "loadingEarlier": "Loading...",
+        "allLoaded": "All past weeks loaded"
+      },
+      "empty": {
+        "title": "No training workouts scheduled yet",
+        "description": "Chat with the coach about your upcoming goals and available time to draft this week and next week. Every change waits for your confirmation before entering the calendar.",
+        "primaryCta": "Chat with coach to plan the next two weeks",
+        "secondaryCta": "Import from template",
+        "coachPrefill": "Help me plan the next two weeks of training based on my goals and schedule",
+        "points": {
+          "noFormTitle": "No long questionnaire",
+          "noFormDesc": "Preferences and constraints are captured into athlete.md as you chat and can be edited anytime.",
+          "twoWeeksTitle": "Rolling two-week schedule",
+          "twoWeeksDesc": "Focuses on this week and next week while respecting rest days, travel, and injury markers.",
+          "previewTitle": "Preview before confirming",
+          "previewDesc": "Coach proposals collect in the side panel confirmation bar and apply only after you confirm."
+        }
+      }
     }
   },
   "UsagePage": {
