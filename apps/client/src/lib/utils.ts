@@ -11,6 +11,12 @@ const mergeTailwindClasses = extendTailwindMerge({
   extend: {
     theme: {
       text: [
+        "caption",
+        "body",
+        "subheading",
+        "title",
+        "display",
+        "metric",
         "mobile-micro",
         "mobile-unit",
         "mobile-caption",
@@ -19,6 +25,19 @@ const mergeTailwindClasses = extendTailwindMerge({
         "mobile-subtitle",
         "mobile-headline",
         "mobile-title",
+      ],
+      shadow: ["card", "popover"],
+      radius: [
+        "micro",
+        "compact",
+        "control",
+        "control-lg",
+        "card",
+        "popover",
+        "surface",
+        "overlay",
+        "feature",
+        "badge",
       ],
     },
   },

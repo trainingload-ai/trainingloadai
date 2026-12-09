@@ -443,7 +443,7 @@ export function ActivitiesPageClient({
           </div>
 
           <Panel>
-            <div className="rounded-card bg-card p-5 text-center shadow-card">
+            <div className="rounded-card bg-card p-4 text-center shadow-card">
               <Dumbbell className="mx-auto h-6 w-6 text-muted-foreground" />
               <div className="mt-2 text-body font-semibold">
                 {t("logStrength.cardTitle")}

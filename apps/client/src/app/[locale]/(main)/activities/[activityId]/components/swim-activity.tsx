@@ -76,7 +76,7 @@ const SwimActivityDetail = () => {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 pb-6">
-      <div className="rounded-card bg-card p-5 shadow-card">
+      <div className="rounded-card bg-card p-4 shadow-card">
         {activity && <ActivityHeader activity={activity} />}
       </div>
 

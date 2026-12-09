@@ -59,7 +59,9 @@ export function DayCell({ cell, events, eventPositions }: IProps) {
     <motion.div
       className={cn(
         "flex flex-col gap-1 md:min-h-[180px]",
-        currentMonth ? "bg-card" : "bg-surface",
+        currentMonth
+          ? "bg-card dark:bg-surface-strong/85"
+          : "bg-background dark:bg-surface",
       )}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -68,9 +70,9 @@ export function DayCell({ cell, events, eventPositions }: IProps) {
       <DroppableArea date={date} className="w-full h-full py-2">
         <motion.span
           className={cn(
-            "h-6 w-6 px-1 flex translate-x-1 items-center justify-center rounded-full text-mobile-caption pc:text-xs font-semibold md:px-2 mb-1",
-            !currentMonth && "text-muted-foreground",
-            isToday(date) && "bg-primary text-primary-foreground"
+            "h-6 w-6 px-1 flex translate-x-1 items-center justify-center rounded-full text-mobile-caption pc:text-caption font-medium md:px-2 mb-1",
+            !currentMonth && "text-muted-foreground/55",
+            isToday(date) && "bg-primary font-semibold text-primary-foreground"
           )}
           whileHover={{ scale: 1.1 }}
           transition={{ type: "spring", stiffness: 100, damping: 10 }}

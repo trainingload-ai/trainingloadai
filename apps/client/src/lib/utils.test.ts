@@ -29,3 +29,31 @@ describe("cn mobile typography", () => {
     );
   });
 });
+
+describe("cn semantic Plan A scale and shadows", () => {
+  it("preserves text-primary-foreground when semantic text-caption is merged", () => {
+    expect(
+      cn(
+        "bg-primary text-primary-foreground text-sm",
+        "h-9 gap-1 px-3 text-caption",
+      ),
+    ).toBe("bg-primary text-primary-foreground h-9 gap-1 px-3 text-caption");
+  });
+
+  it("preserves text-body beside text-muted-foreground", () => {
+    expect(cn("text-body font-medium", "text-muted-foreground")).toBe(
+      "text-body font-medium text-muted-foreground",
+    );
+  });
+
+  it("lets a later semantic size override an earlier one while keeping color", () => {
+    expect(cn("text-caption text-foreground", "text-body")).toBe(
+      "text-foreground text-body",
+    );
+  });
+
+  it("merges semantic shadow tokens with shadow-none cleanly", () => {
+    expect(cn("shadow-card", "shadow-none")).toBe("shadow-none");
+    expect(cn("shadow-popover", "shadow-card")).toBe("shadow-card");
+  });
+});

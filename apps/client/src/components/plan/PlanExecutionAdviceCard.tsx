@@ -105,7 +105,7 @@ export function PlanExecutionAdviceCard({
     return (
       <section
         className={cn(
-          "overflow-hidden rounded-card bg-card p-5 shadow-card",
+          "overflow-hidden rounded-card bg-card p-4 shadow-card",
           className,
         )}
       >
@@ -171,7 +171,7 @@ export function PlanExecutionAdviceCard({
             {askLabel}
           </AccessGuardedLink>
         </header>
-        <div className="flex min-h-[150px] flex-col justify-between gap-3 rounded-card bg-card p-5 shadow-card">
+        <div className="flex min-h-[150px] flex-col justify-between gap-3 rounded-card bg-card p-4 shadow-card">
           <p role={advicePending ? "status" : undefined} className="line-clamp-5 text-body font-medium leading-5 text-foreground">
             {summary}
           </p>

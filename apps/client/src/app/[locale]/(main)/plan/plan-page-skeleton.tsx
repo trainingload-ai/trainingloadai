@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function WeekStripSkeleton() {
   return (
-    <section className="rounded-card bg-card p-5 shadow-card">
+    <section className="rounded-card bg-card p-4 shadow-card">
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-4 w-24 bg-muted" />
         <Skeleton className="h-4 w-16 bg-muted" />
@@ -23,7 +23,7 @@ function WeekStripSkeleton() {
 
 function WeekLoadSkeleton() {
   return (
-    <section className="rounded-card bg-card p-5 shadow-card">
+    <section className="rounded-card bg-card p-4 shadow-card">
       <Skeleton className="h-4 w-24 bg-muted" />
       <div className="mt-5 grid grid-cols-7 gap-2">
         {Array.from({ length: 7 }).map((_, index) => (
@@ -43,7 +43,7 @@ function WeekLoadSkeleton() {
 
 function WorkoutListSkeleton() {
   return (
-    <section className="rounded-surface bg-surface p-5">
+    <section className="rounded-surface bg-surface p-4">
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-4 w-24 bg-muted" />
         <Skeleton className="h-4 w-16 bg-muted" />
@@ -72,7 +72,7 @@ function WorkoutListSkeleton() {
 function MobilePlanPageSkeleton() {
   return (
     <div className="flex flex-col gap-4 pc:hidden">
-      <section className="overflow-hidden rounded-card bg-card p-5 shadow-card">
+      <section className="overflow-hidden rounded-card bg-card p-4 shadow-card">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-2">
             <Skeleton className="h-3 w-24 bg-muted" />
@@ -100,7 +100,7 @@ function MobilePlanPageSkeleton() {
         <Skeleton className="mt-3 h-11 w-full rounded-control bg-muted" />
       </section>
 
-      <section className="rounded-card bg-card p-5 shadow-card">
+      <section className="rounded-card bg-card p-4 shadow-card">
         <div className="flex items-center gap-3">
           <Skeleton className="size-10 shrink-0 rounded-control bg-muted" />
           <div className="min-w-0 flex-1 space-y-2">
@@ -139,7 +139,7 @@ export function PlanPageSkeleton() {
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="rounded-card bg-card p-5 shadow-card"
+              className="rounded-card bg-card p-4 shadow-card"
             >
               <Skeleton className="h-3 w-16 bg-muted" />
               <Skeleton className="mt-2 h-6 w-12 bg-muted" />

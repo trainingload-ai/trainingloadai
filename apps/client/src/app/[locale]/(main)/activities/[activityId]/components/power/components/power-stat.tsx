@@ -58,7 +58,7 @@ const PowerStat: React.FC<PowerStatProps> = ({
             </div>
           ) : null}
         </div>
-        <div className="flex min-w-0 items-center justify-between gap-1 text-subheading font-medium tabular-nums md:gap-2 md:text-display">
+        <div className="flex min-w-0 items-center justify-between gap-1 text-subheading font-medium tabular-nums md:gap-2 md:text-title">
           <div className="flex min-w-0 items-baseline gap-1">
             <span className="min-w-0 truncate font-medium text-foreground">
               {value || "--"}

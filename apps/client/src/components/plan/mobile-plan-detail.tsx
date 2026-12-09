@@ -192,7 +192,7 @@ function PlanMetric({ label, value }: { label: string; value: string }) {
       <p className="truncate text-caption text-muted-foreground">
         {label}
       </p>
-      <p className="mt-3 truncate text-subheading font-semibold tabular-nums text-foreground">
+      <p className="mt-3 truncate text-body font-semibold tabular-nums text-foreground">
         {value}
       </p>
     </div>

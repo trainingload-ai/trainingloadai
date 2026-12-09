@@ -661,15 +661,15 @@ export function CalendarStage({
     const hasAny = completedCount > 0 || plannedCount > 0 || totalLoad > 0;
 
     return (
-      <div className="hidden flex-col gap-3 rounded-card bg-card p-3 text-caption shadow-card md:flex">
-        <div className="text-xs font-semibold tabular-nums text-foreground">
+      <div className="hidden flex-col gap-3 rounded-card bg-card p-3 text-caption shadow-card dark:bg-surface-strong/85 md:flex">
+        <div className="text-caption font-medium tabular-nums text-foreground">
           {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
         </div>
         <div className="flex items-baseline justify-between gap-1">
           <span className="text-caption font-medium text-muted-foreground">
             {u("PlanSummary.weekly")}
           </span>
-          <span className="text-sm font-bold tabular-nums text-foreground">
+          <span className="text-body font-semibold tabular-nums text-foreground">
             {Math.round(totalLoad)}
             {plannedLoad > 0 ? (
               <span className="text-caption font-normal text-muted-foreground">
@@ -927,7 +927,7 @@ export function CalendarStage({
                   onFocus={() => setHighlightedCompetitionId(segment.event.id)}
                   onBlur={() => setHighlightedCompetitionId(null)}
                   className={cn(
-                    "flex h-5 min-w-0 items-center gap-1 overflow-hidden px-2 text-left text-caption font-semibold transition-colors focus-visible:z-30 focus-visible:outline-none md:px-2",
+                    "flex h-5 min-w-0 items-center gap-1 overflow-hidden px-2 text-left text-caption font-medium transition-colors focus-visible:z-30 focus-visible:outline-none md:px-2",
                     calendarCompetitionClassName,
                     !draggedDate && "pointer-events-auto",
                     !segment.continuesBefore && "ml-2 rounded-l-md",
@@ -977,7 +977,7 @@ export function CalendarStage({
                       gridColumn: `${segment.startColumn + 1} / span ${segment.span}`,
                     }}
                     className={cn(
-                      "pointer-events-auto flex h-6 min-w-0 items-center gap-2 px-2 text-left text-caption font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "pointer-events-auto flex h-6 min-w-0 items-center gap-2 px-2 text-left text-caption font-medium transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       meta.className,
                       !segment.continuesBefore && "ml-2 rounded-l-md",
                       !segment.continuesAfter && "mr-2 rounded-r-md",
@@ -1022,7 +1022,7 @@ export function CalendarStage({
                       "bg-muted text-muted-foreground line-through dark:bg-muted/70",
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate text-mobile-caption pc:text-xs font-semibold">
+                  <span className="min-w-0 flex-1 truncate text-mobile-caption pc:text-caption font-medium">
                     {segment.event.title}
                   </span>
                   <span className="shrink-0 text-caption font-medium opacity-70">
@@ -1062,7 +1062,7 @@ export function CalendarStage({
       onDragEnd={onMoveWorkout ? endDrag : undefined}
       data-calendar-dragging={dragged ? "" : undefined}
       className={cn(
-        "overflow-hidden rounded-surface bg-surface p-3 transition-colors md:p-4",
+        "overflow-hidden rounded-surface bg-surface p-3 transition-colors dark:bg-background md:p-4",
         desktopScroll && "flex min-h-0 flex-1 flex-col",
         className,
       )}

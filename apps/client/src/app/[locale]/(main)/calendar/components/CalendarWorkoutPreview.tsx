@@ -161,7 +161,7 @@ export function CalendarWorkoutPreview({
     <div className="flex w-full min-w-0 flex-col gap-2">
       {pendingBanner}
       {caption ? (
-        <span className={cn("truncate text-caption", captionTone === "destructive" ? "font-semibold text-destructive" : "text-muted-foreground")}>
+        <span className={cn("truncate text-caption", captionTone === "destructive" ? "font-medium text-destructive" : "text-muted-foreground")}>
           {caption}
         </span>
       ) : null}
@@ -189,7 +189,7 @@ export function CalendarWorkoutPreview({
         <span
           data-calendar-workout-title
           className={cn(
-            "min-w-0 flex-1 text-caption font-semibold leading-snug text-foreground",
+            "min-w-0 flex-1 text-caption font-medium leading-snug text-foreground",
             density === "compact" ? "truncate" : "break-words",
             isRemoved && "line-through opacity-70",
           )}

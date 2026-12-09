@@ -134,7 +134,7 @@ export function PlanTemplateCoachReminder({
   return (
     <aside
       aria-label={t("label")}
-      className={`rounded-card p-5 ${
+      className={`rounded-card p-4 ${
         caution ? "bg-destructive-soft" : "bg-success-soft"
       }`}
     >

@@ -120,7 +120,7 @@ function YearHeatmapCard({
   rangeStart: string;
 }) {
   return (
-    <section className="overflow-hidden rounded-card bg-card p-5 shadow-card">
+    <section className="overflow-hidden rounded-card bg-card p-4 shadow-card">
       {isLoading ? (
         <Skeleton className="h-[128px] w-full animate-none rounded-control bg-muted" />
       ) : (

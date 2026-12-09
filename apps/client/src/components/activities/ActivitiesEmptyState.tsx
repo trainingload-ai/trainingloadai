@@ -20,7 +20,7 @@ export function ActivitiesEmptyState({
   onUploaded,
 }: ActivitiesEmptyStateProps) {
   return (
-    <div className="rounded-surface bg-surface p-5">
+    <div className="rounded-surface bg-surface p-4">
       <div className="text-subheading font-semibold text-foreground">{title}</div>
       <p className="mt-1 text-body leading-5 text-muted-foreground">
         {description}

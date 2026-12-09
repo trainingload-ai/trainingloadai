@@ -64,7 +64,7 @@ function StatsPreviewSkeleton() {
 
 function UploadSkeleton() {
   return (
-    <section className="hidden rounded-card bg-card p-5 shadow-card md:block">
+    <section className="hidden rounded-card bg-card p-4 shadow-card md:block">
       <Skeleton className="h-4 w-28 bg-muted" />
       <Skeleton className="mt-2 h-3 w-44 bg-muted" />
       <Skeleton className="mt-4 h-28 w-full bg-muted" />

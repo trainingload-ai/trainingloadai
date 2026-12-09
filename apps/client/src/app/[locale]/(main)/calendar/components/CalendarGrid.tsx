@@ -66,7 +66,7 @@ const CalendarGrid: React.FC<{
         <WeekdaysHeader firstWeekday={weeks[0]?.[0]?.day() ?? 0} />
       </div>
 
-      <div className="space-y-px overflow-hidden rounded-b-card bg-background">
+      <div className="space-y-px overflow-hidden rounded-b-card bg-surface dark:bg-background">
         {weeks.map((week, idx) => {
           return (
             <div
@@ -83,10 +83,10 @@ const CalendarGrid: React.FC<{
                 return (
                   <div
                     key={d.toString()}
-                    className={`min-h-0 bg-background ${
+                    className={`min-h-0 ${
                       isHighlighted
                         ? "bg-[hsl(var(--emerald-50))] dark:bg-[hsl(var(--emerald-950))]/55"
-                        : "dark:bg-neutral-950"
+                        : ""
                     }`}
                   >
                     <DayCell

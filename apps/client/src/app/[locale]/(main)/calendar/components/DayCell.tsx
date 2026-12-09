@@ -69,7 +69,9 @@ const DayCell: React.FC<DayCellProps> = ({
       }}
       className={cn(
         "relative flex h-full min-h-[108px] flex-col gap-1 p-2 transition-colors",
-        isCurrentMonth ? "bg-card hover:bg-muted/60" : "bg-surface text-muted-foreground",
+        isCurrentMonth
+          ? "bg-card hover:bg-muted/60 dark:bg-surface-strong/85 dark:hover:bg-surface-pressed/80"
+          : "bg-background text-muted-foreground/55 hover:bg-muted/45 dark:bg-surface dark:hover:bg-card",
         isSelected && "bg-nav-active",
         isToday && "bg-brand-soft/40",
         className,
@@ -82,13 +84,18 @@ const DayCell: React.FC<DayCellProps> = ({
             <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
           </div>
         ) : (
-          <span className="text-caption text-muted-foreground">
+          <span
+            className={cn(
+              "text-caption font-medium",
+              isCurrentMonth ? "text-foreground" : "text-muted-foreground/55",
+            )}
+          >
             {date.format("DD")}
           </span>
         )}
         {tss > 0 ? (
           <div
-            className={`text-caption min-w-7 text-center px-2 py-1 rounded-badge tabular-nums ${getTssClasses(tss)} font-semibold`}
+            className={`text-caption min-w-7 text-center px-2 py-1 rounded-badge tabular-nums ${getTssClasses(tss)} font-medium`}
           >
             {Math.round(tss)}
           </div>

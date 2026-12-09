@@ -539,8 +539,8 @@ export function CalendarDayButton({
         isInDragRange
           ? "bg-brand/14 dark:bg-brand/18"
           : isCurrentMonth
-            ? "bg-card hover:bg-muted/60"
-            : "bg-surface/65 hover:bg-surface dark:bg-surface/60 dark:hover:bg-surface",
+            ? "bg-card hover:bg-muted/60 dark:bg-surface-strong/85 dark:hover:bg-surface-pressed/80"
+            : "bg-background hover:bg-muted/45 dark:bg-surface dark:hover:bg-card",
         isHighlighted && "ring-2 ring-brand animate-pulse",
         dropClass,
       )}
@@ -557,10 +557,12 @@ export function CalendarDayButton({
         <div className="flex min-w-0 items-center gap-2">
           <span
             className={cn(
-              "text-caption font-semibold tracking-tight transition-colors duration-200 ease-out md:text-body",
-              isCurrentMonth || isSelected || isToday
-                ? "text-foreground"
-                : "text-muted-foreground",
+              "text-caption font-medium tracking-tight transition-colors duration-200 ease-out md:text-body",
+              isToday
+                ? "font-semibold text-foreground"
+                : isCurrentMonth || isSelected
+                  ? "text-foreground"
+                  : "text-muted-foreground/55",
             )}
           >
             {isToday ? (zh ? "今天" : "Today") : date.format("D")}
@@ -577,8 +579,12 @@ export function CalendarDayButton({
           {tss !== undefined ? (
             <div
               className={cn(
-                "text-caption font-semibold tabular-nums",
-                tss > 0 ? "text-load" : "text-muted-foreground/70",
+                "text-caption font-medium tabular-nums",
+                tss > 0
+                  ? "text-load"
+                  : isCurrentMonth
+                    ? "text-muted-foreground/70"
+                    : "text-muted-foreground/45",
               )}
             >
               {tss > 0 ? Math.round(tss) : "--"}
@@ -611,7 +617,7 @@ export function CalendarDayButton({
                 }}
                 title={dayMarker?.note || (zh ? markerMeta.zh : markerMeta.en)}
                 className={cn(
-                  "pointer-events-auto flex w-full items-center gap-2 rounded-control px-2 py-1 text-left text-caption font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden",
+                  "pointer-events-auto flex w-full items-center gap-2 rounded-control px-2 py-1 text-left text-caption font-medium transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden",
                   markerMeta.className,
                 )}
               >
@@ -638,7 +644,7 @@ export function CalendarDayButton({
               <div className="-mx-2 -mt-2 mb-1 bg-success px-2 py-1 text-caption font-medium text-white">
                 {zh ? "新增" : "Add"}
               </div>
-              <div className="truncate text-caption font-semibold text-foreground">
+              <div className="truncate text-caption font-medium text-foreground">
                 {added.title}
               </div>
               {added.durationMinutes ? (
@@ -748,7 +754,7 @@ export function CalendarDayButton({
                         className="size-3.5 shrink-0"
                         aria-hidden="true"
                       />
-                      <span className="min-w-0 flex-1 truncate text-caption font-semibold text-foreground">
+                      <span className="min-w-0 flex-1 truncate text-caption font-medium text-foreground">
                         {displayTitle}
                       </span>
                     </div>

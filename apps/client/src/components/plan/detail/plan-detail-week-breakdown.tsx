@@ -82,7 +82,7 @@ export function PlanDetailWeekBreakdown({
       <SectionTitle title={t("weekBreakdown.title")} />
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         {!hasWorkout && !weeks.some((week) => week.days.some((day) => day.notGenerated)) ? (
-          <div className="rounded-card bg-surface p-5">
+          <div className="rounded-card bg-surface p-4">
             <div className="text-body font-semibold">{t("weekBreakdown.emptyPlanTitle")}</div>
             <p className="mt-1 text-caption leading-5 text-muted-foreground">
               {t("weekBreakdown.emptyPlanDescription")}

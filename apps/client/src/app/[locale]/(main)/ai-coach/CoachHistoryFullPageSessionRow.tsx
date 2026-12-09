@@ -145,7 +145,7 @@ export function CoachHistoryFullPageSessionRow({
             <div className="truncate text-body font-medium leading-snug text-foreground">
               {title}
             </div>
-            <div className="line-clamp-2 text-body leading-snug text-muted-foreground">
+            <div className="line-clamp-2 text-caption leading-snug text-muted-foreground">
               {replyPreview}
             </div>
           </ItemContent>

@@ -116,7 +116,7 @@ export function ActivityWeatherCard({
           </div>
         </div>
         {weather.temperatureC == null ? null : (
-          <div className="text-display font-semibold tabular-nums">
+          <div className="text-title font-semibold tabular-nums">
             {temperature(weather.temperatureC, imperial)}
           </div>
         )}

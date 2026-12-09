@@ -132,7 +132,8 @@ function DesktopSidebar() {
       href={COACH_SPACE_HREF}
       aria-current={isCoachSpace ? "page" : undefined}
       className={cn(
-        "flex h-8 min-w-0 items-center rounded-control px-2 text-body font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+        "flex h-8 min-w-0 items-center rounded-control px-2 text-body font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+        isCoachSpace && "font-semibold",
         compactLayout && "justify-center px-0 text-xs",
       )}
       title={t("coach")}
@@ -409,13 +410,13 @@ function SidebarLink({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "relative flex h-8 min-w-0 touch-manipulation items-center overflow-hidden rounded-control text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+        "relative flex h-8 min-w-0 touch-manipulation items-center overflow-hidden rounded-control text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         active
           ? "bg-nav-active font-semibold text-nav-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand"
           : "text-muted-foreground hover:bg-muted hover:text-sidebar-foreground",
       )}
     >
-      <span className="grid w-9 max-w-full shrink-0 place-items-center">
+      <span className="grid w-8 max-w-full shrink-0 place-items-center">
         {React.cloneElement(icon, {
           className: "size-4 shrink-0",
           "aria-hidden": true,

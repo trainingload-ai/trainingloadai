@@ -284,7 +284,7 @@ export function CoachPlanChangeComparison({
                 key={`${itemId || row.name}:${index}`}
                 data-compact-change-variant={variant}
                 className={cn(
-                  "relative flex items-start gap-2 overflow-hidden rounded-control bg-card shadow-card transition-colors before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full hover:bg-muted/60",
+                  "relative flex items-start gap-2 overflow-hidden rounded-control bg-card shadow-card transition-colors before:absolute before:inset-y-2 before:start-2 before:w-1 before:rounded-full hover:bg-muted/60",
                   styles.accent,
                 )}
               >
@@ -293,7 +293,7 @@ export function CoachPlanChangeComparison({
                   date={targetDate}
                   side={targetSide}
                   aria-label={`${badgeLabels[variant]} · ${displayName} · ${targetDate ?? ""}`}
-                  className="min-w-0 flex-1 rounded-control px-3 py-2 text-start [overflow-wrap:anywhere]"
+                  className="min-w-0 flex-1 rounded-control py-3 pe-3 ps-5 text-start [overflow-wrap:anywhere]"
                 >
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     <span

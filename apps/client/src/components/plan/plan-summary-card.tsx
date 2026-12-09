@@ -27,7 +27,7 @@ export function PlanSummaryCard({
 
   if (loading) {
     return (
-      <section className={`rounded-card bg-card p-5 shadow-card ${className ?? ""}`}>
+      <section className={`rounded-card bg-card p-4 shadow-card ${className ?? ""}`}>
         <div className="h-4 w-24 rounded-xs bg-muted" />
         <div className="mt-3 h-32 w-full rounded-xs bg-surface" />
       </section>
@@ -91,7 +91,7 @@ function Stat({
   hint?: string;
 }) {
   return (
-    <div className="rounded-card bg-card p-5 shadow-card">
+    <div className="rounded-card bg-card p-4 shadow-card">
       <div className="flex items-center gap-2 text-caption text-muted-foreground">
         <Icon className="h-4 w-4" />
         {label}

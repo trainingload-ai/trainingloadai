@@ -384,7 +384,7 @@ function CoachMobileHistoryPanel({
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-surface text-muted-foreground">
               <History className="h-4 w-4" />
             </span>
-            <div className="truncate text-subheading font-semibold tracking-tight text-foreground">
+            <div className="truncate text-body font-semibold tracking-tight text-foreground">
               {t("title")}
             </div>
           </div>

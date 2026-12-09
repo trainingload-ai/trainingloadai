@@ -135,7 +135,7 @@ export function ManualPlanMetaForm({
                   <Input
                     autoComplete="off"
                     size="default"
-                    className="h-10 w-full rounded-control bg-input-surface px-4 text-subheading shadow-none focus-visible:ring-2 focus-visible:ring-ring pc:h-9 pc:px-3 pc:text-body"
+                    className="h-10 w-full rounded-control bg-input-surface px-4 text-body shadow-none focus-visible:ring-2 focus-visible:ring-ring pc:h-9 pc:px-3"
                     maxLength={120}
                     {...field}
                   />
@@ -227,7 +227,7 @@ export function ManualPlanMetaForm({
                     onBlur={field.onBlur}
                     onChange={field.onChange}
                     maxLength={PLAN_DESCRIPTION_MAX_CHARS}
-                    className="min-h-32 flex-1 resize-none rounded-control bg-input-surface px-4 py-3 text-subheading leading-6 shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="min-h-32 flex-1 resize-none rounded-control bg-input-surface px-4 py-3 text-body leading-6 shadow-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 ) : (
                   <DesktopPlanDescription

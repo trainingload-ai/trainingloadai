@@ -260,7 +260,7 @@ export function CalendarWorkoutInspector({
                 <SportIcon className={cn("size-4.5", sportMeta.iconClass)} />
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="truncate text-base font-bold tracking-tight text-foreground">
+                <h2 className="truncate text-subheading font-semibold tracking-tight text-foreground">
                   {title}
                 </h2>
                 <p className="mt-1 text-caption text-muted-foreground">
@@ -281,7 +281,7 @@ export function CalendarWorkoutInspector({
           {/* Keep the tab row stable across linked and empty states. */}
           <TabsList
             aria-label={t("workoutDetails")}
-            className="flex h-auto justify-start gap-2 rounded-none bg-transparent p-0 pb-2"
+            className="flex h-auto justify-start gap-4 rounded-none bg-transparent p-0"
           >
             {(
               [
@@ -299,15 +299,14 @@ export function CalendarWorkoutInspector({
                 key={item.id}
                 value={item.id}
                 className={cn(
-                  "gap-2 rounded-control px-3 py-1 text-caption data-[state=active]:shadow-none",
-                  tab === item.id
-                    ? "bg-nav-active text-nav-active-foreground"
-                    : "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+                  "relative h-8 gap-2 rounded-none bg-transparent px-1 py-0 text-body font-normal text-muted-foreground shadow-none hover:text-foreground",
+                  "data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-none",
+                  "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-transparent data-[state=active]:after:bg-foreground",
                 )}
               >
                 <span>{item.label}</span>
                 {item.badge && item.badge > 0 ? (
-                  <span className="rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-foreground">
+                  <span className="rounded-badge bg-muted px-2 py-0 text-caption tabular-nums text-foreground">
                     {item.badge}
                   </span>
                 ) : null}
@@ -573,7 +572,7 @@ export function CalendarWorkoutInspector({
               aria-controls={inlineEditing ? editorId : undefined}
               disabled={!canEdit}
               onClick={() => changeEditorOpen(true)}
-              className="h-9 gap-1 px-3 text-caption"
+              className="h-9 gap-1 px-3 text-caption dark:bg-muted dark:text-foreground dark:hover:bg-surface-pressed"
             >
               <Pencil className="size-3" />
               <span>{zh ? "手动编辑" : "Edit"}</span>

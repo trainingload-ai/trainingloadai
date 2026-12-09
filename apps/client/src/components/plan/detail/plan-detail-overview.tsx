@@ -55,7 +55,7 @@ export function PlanDetailOverview({
         {items.map((item) => (
           <div
             key={item.label}
-            className="rounded-card bg-card p-5 shadow-card"
+            className="rounded-card bg-card p-4 shadow-card"
           >
             <div className="text-caption text-muted-foreground">
               {item.label}

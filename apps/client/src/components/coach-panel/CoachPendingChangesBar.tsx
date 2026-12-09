@@ -525,7 +525,7 @@ export function CoachPendingChangesBar({
         open={expanded}
         onOpenChange={setExpanded}
         data-calendar-pending-changes
-        className="overflow-hidden bg-card shadow-card"
+        className="overflow-hidden bg-surface"
       >
         <CollapsibleContent className="flex max-h-[45dvh] flex-col">
           <div
@@ -541,7 +541,7 @@ export function CoachPendingChangesBar({
                   className="space-y-2"
                 >
                   {showGroupHeaders ? (
-                    <h3 className="px-1 text-caption font-semibold tabular-nums text-muted-foreground">
+                    <h3 className="px-1 text-caption font-medium tabular-nums text-muted-foreground">
                       {group.label} ({group.count})
                     </h3>
                   ) : null}

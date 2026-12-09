@@ -475,7 +475,7 @@ export function CoachPendingProposalList({
   };
 
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-2">
       {proposals.map((proposal) => {
         const info = summarizeProposal(proposal, t, schedule);
         const canInspect =
@@ -516,7 +516,7 @@ export function CoachPendingProposalList({
             key={proposal.id}
             data-pending-proposal-id={proposal.id}
             data-pending-proposal-category={proposal.category}
-            className="flex w-full items-center gap-2 rounded-control bg-card px-3 py-2 text-caption shadow-card transition-colors hover:bg-muted/60"
+            className="flex w-full items-center gap-2 rounded-control bg-card p-3 text-caption shadow-card transition-colors hover:bg-muted/60"
           >
             {canInspect ? (
               <button

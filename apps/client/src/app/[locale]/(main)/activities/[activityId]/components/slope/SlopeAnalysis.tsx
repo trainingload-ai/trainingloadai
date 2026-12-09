@@ -53,7 +53,7 @@ const Stat = ({
           )}
           {title}
         </div>
-        <div className="text-title md:text-display font-medium tabular-nums flex gap-1 md:gap-2 items-center justify-center md:justify-between">
+        <div className="text-subheading md:text-title font-medium tabular-nums flex gap-1 md:gap-2 items-center justify-center md:justify-between">
           <div className="flex gap-1 items-baseline">
             <span className="font-medium text-foreground">{value || "--"}</span>
             {unit && (

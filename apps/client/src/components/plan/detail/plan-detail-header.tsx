@@ -56,7 +56,7 @@ export function PlanDetailHeader({
 
   return (
     <header className="shrink-0">
-      <section className="space-y-3 rounded-card bg-card p-5 shadow-card">
+      <section className="space-y-3 rounded-card bg-card p-4 shadow-card">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <h1 className="break-words text-subheading font-semibold text-foreground">

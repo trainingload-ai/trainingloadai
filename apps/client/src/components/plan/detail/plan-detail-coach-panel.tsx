@@ -29,7 +29,7 @@ export function PlanDetailCoachPanel({
     <Panel className="">
       <SectionTitle title={t("coach.title")} />
       <div className="space-y-3">
-      <div className="rounded-card bg-card p-5 shadow-card">
+      <div className="rounded-card bg-card p-4 shadow-card">
         <div className="pc:flex pc:items-center pc:gap-2">
           <MessageCircle className="h-5 w-5 text-muted-foreground pc:shrink-0" />
           <div className="mt-2 text-body font-semibold pc:mt-0">

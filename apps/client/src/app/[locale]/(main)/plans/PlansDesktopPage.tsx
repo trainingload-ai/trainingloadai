@@ -256,7 +256,7 @@ function PlanCard({
   const planHref = getPlanHref(plan);
 
   return (
-    <article className="group relative isolate rounded-card bg-card p-5 shadow-card transition-colors hover:bg-muted">
+    <article className="group relative isolate rounded-card bg-card p-4 shadow-card transition-colors hover:bg-muted">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-surface text-muted-foreground transition-colors group-hover:text-foreground">
           <StatusIcon status={plan.status} />
@@ -508,9 +508,9 @@ export default function PlansDesktopPage() {
             <Panel className="">
               <SectionTitle title={t("create.title")} />
               <div className="space-y-3">
-                <div className="rounded-card bg-card p-5 shadow-card">
+                <div className="rounded-card bg-card p-4 shadow-card">
                   <Target className="h-5 w-5 text-muted-foreground" />
-                  <div className="mt-2 text-subheading font-semibold">{t("create.cardTitle")}</div>
+                  <div className="mt-2 text-body font-medium">{t("create.cardTitle")}</div>
                   <p className="mt-1 text-caption leading-5 text-muted-foreground">
                     {t("create.description")}
                   </p>
@@ -582,7 +582,7 @@ export default function PlansDesktopPage() {
                   {stats.map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-card bg-card p-5 shadow-card"
+                      className="rounded-card bg-card p-4 shadow-card"
                     >
                       <div className="text-caption text-muted-foreground">
                         {stat.label}

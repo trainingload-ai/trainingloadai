@@ -1157,7 +1157,7 @@ const StepCard = React.memo(function StepCard({
             <MobileStepTypeIcon stepType={module.stepType} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-subheading font-semibold">
+            <span className="block truncate text-body font-medium">
               {mobileTitle ?? pageT("cards.step")}
             </span>
             <span className="mt-1 block truncate text-caption text-muted-foreground">
@@ -1509,7 +1509,7 @@ const RepeatCard = React.memo(function RepeatCard({
             <Repeat2 className="size-[17px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-subheading font-semibold">
+            <span className="block truncate text-body font-medium">
               {mobileTitle ?? t("cards.repeat")}
             </span>
             <span className="mt-1 block truncate text-caption text-muted-foreground">

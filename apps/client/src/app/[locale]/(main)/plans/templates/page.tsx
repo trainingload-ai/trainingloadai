@@ -144,7 +144,7 @@ function RunningGoalCard({
   return (
     <Link
       href={goal.href}
-      className="group block rounded-card bg-card p-5 shadow-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group block rounded-card bg-card p-4 shadow-card transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <article className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-4">

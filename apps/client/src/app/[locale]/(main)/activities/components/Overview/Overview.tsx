@@ -61,7 +61,7 @@ const Stat = ({
         <div className="text-body font-medium text-muted-foreground">
           {t(titleKey)}
         </div>
-        <div className="text-display font-medium tabular-nums flex gap-2 items-center justify-between">
+        <div className="text-title font-semibold tabular-nums flex gap-2 items-center justify-between">
           {isLoading ? (
             <>
               <Skeleton className="w-[60px] h-9 rounded-control" />

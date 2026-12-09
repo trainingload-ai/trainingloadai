@@ -313,9 +313,9 @@ function TopBarComponent({
                 aria-label={userName ? `${t("account")}: ${userName}` : accountLabel}
                 title={accountLabel}
                 className={cn(
-                  "min-w-0 flex-1 justify-start gap-2 px-1",
-                  collapsed && "size-9 flex-none justify-center px-0",
-                  inWorkspace && "h-8 text-body",
+                  "min-w-0 flex-1 justify-start gap-2 px-2 font-medium",
+                  collapsed && "size-8 flex-none justify-center px-0",
+                  inWorkspace && "h-8 text-body pc:text-body",
                   inWorkspace && collapsed && "w-8",
                   placement === "rail" && "desktop-rail-control",
                 )}
@@ -353,7 +353,7 @@ function TopBarComponent({
         </div>
         {inWorkspace ? (
           <div className={cn(
-            "mt-1 flex items-center gap-1 pt-1 [&_button]:size-8",
+            "mt-1 flex items-center gap-1 [&_button]:size-8",
             collapsed && "flex-col",
           )}>
             {settingsControl}

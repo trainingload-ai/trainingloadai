@@ -150,7 +150,7 @@ export function ManualPlanWeekGrid({
                       <span className="text-caption font-semibold uppercase text-muted-foreground">
                         {tWd(WEEKDAY_KEYS[day])}
                       </span>
-                      <span className="mt-1 text-display font-semibold tabular-nums text-foreground/75">
+                      <span className="mt-1 text-title font-semibold tabular-nums text-foreground/75">
                         {day + 1}
                       </span>
                     </span>
@@ -276,7 +276,7 @@ export function ManualPlanWeekGrid({
                 >
                   <Footprints className="size-[19px] shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-subheading font-semibold">
+                    <span className="block text-body font-medium">
                       {tWorkout("mobile.endurance")}
                     </span>
                     <span className="mt-1 block text-caption leading-4 text-muted-foreground">
@@ -292,7 +292,7 @@ export function ManualPlanWeekGrid({
                 >
                   <Dumbbell className="size-[19px] shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-subheading font-semibold">
+                    <span className="block text-body font-medium">
                       {tSports("sports.STRENGTH_TRAINING")}
                     </span>
                     <span className="mt-1 block text-caption leading-4 text-muted-foreground">

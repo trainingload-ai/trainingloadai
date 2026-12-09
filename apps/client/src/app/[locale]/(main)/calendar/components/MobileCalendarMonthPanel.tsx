@@ -177,7 +177,7 @@ export function MobileCalendarMonthPanel({
             {weekdays.map((date) => (
               <div
                 key={date.format("d")}
-                className="pb-2 text-center text-caption font-semibold uppercase text-muted-foreground"
+                className="pb-2 text-center text-caption font-medium uppercase text-muted-foreground"
               >
                 {weekdayFormatter.format(date.toDate())}
               </div>
@@ -208,8 +208,9 @@ export function MobileCalendarMonthPanel({
                   aria-pressed={selected}
                   style={{ WebkitTapHighlightColor: "transparent" }}
                   className={cn(
-                    "relative flex h-12 min-w-0 touch-manipulation flex-col items-center justify-center rounded-control px-1 text-body font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    !inMonth && !today && !selected && "opacity-30",
+                    "relative flex h-12 min-w-0 touch-manipulation flex-col items-center justify-center rounded-control px-1 text-body font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    (selected || today) && "font-semibold",
+                    !inMonth && !today && !selected && "text-muted-foreground/50",
                   )}
                 >
                   <span

@@ -80,7 +80,7 @@ function ReviewDeckCardFace({
           {t("cardYearMeta", { year: y })}
         </div>
         {isEn ? (
-          <div className="mt-1 max-w-[140px] px-1 text-center text-display font-semibold leading-snug">
+          <div className="mt-1 max-w-[140px] px-1 text-center text-body font-medium leading-snug">
             {monthStart.format("MMMM")}
           </div>
         ) : (

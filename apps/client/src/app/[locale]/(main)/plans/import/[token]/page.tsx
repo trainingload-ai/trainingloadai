@@ -133,7 +133,7 @@ export default function VdotPlanImportPage() {
         <p className="mt-4 leading-7 text-muted-foreground">{copy.subtitle}</p>
       </div>
 
-      <section className="mt-8 rounded-card bg-card p-5 shadow-card sm:p-6">
+      <section className="mt-8 rounded-card bg-card p-4 shadow-card sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-title font-semibold">{summary.title}</h2>
@@ -164,7 +164,7 @@ export default function VdotPlanImportPage() {
         </p>
       </section>
 
-      <section className="mt-6 rounded-card bg-card p-5 shadow-card sm:p-6">
+      <section className="mt-6 rounded-card bg-card p-4 shadow-card sm:p-6">
         <header className={sectionHeaderInsetClassName}>
           <h2 className="text-subheading font-semibold">{copy.paces}</h2>
         </header>
@@ -198,7 +198,7 @@ export default function VdotPlanImportPage() {
             return (
               <details
                 key={week.weekIndex}
-                className="rounded-card bg-card p-5 shadow-card"
+                className="rounded-card bg-card p-4 shadow-card"
               >
                 <summary className="cursor-pointer list-none">
                   <div className="flex items-center justify-between gap-4">
@@ -241,12 +241,12 @@ export default function VdotPlanImportPage() {
         </div>
       </section>
 
-      <aside className="mt-6 rounded-card bg-warning-soft p-5 text-body leading-6 text-warning">
+      <aside className="mt-6 rounded-card bg-warning-soft p-4 text-body leading-6 text-warning">
         {copy.disclosure}
       </aside>
 
       {draft.validation.warnings.length > 0 && (
-        <aside className="mt-4 rounded-card bg-warning-soft p-5">
+        <aside className="mt-4 rounded-card bg-warning-soft p-4">
           <h2 className="text-subheading font-semibold text-warning">{copy.warning}</h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-body text-muted-foreground">
             {draft.validation.warnings.map((warning) => (
@@ -256,7 +256,7 @@ export default function VdotPlanImportPage() {
         </aside>
       )}
 
-      <div className="mt-8 rounded-card bg-card p-5 shadow-card sm:flex sm:items-center sm:justify-between sm:gap-6">
+      <div className="mt-8 rounded-card bg-card p-4 shadow-card sm:flex sm:items-center sm:justify-between sm:gap-6">
         <p className="max-w-2xl text-body leading-6 text-muted-foreground">
           {copy.draftNote}
         </p>

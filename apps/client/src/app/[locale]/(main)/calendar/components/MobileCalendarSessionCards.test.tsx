@@ -97,8 +97,8 @@ describe("MobileCalendarDayContent", () => {
     );
 
     expect(screen.getByText("Tempo Session")).toHaveClass(
-      "text-base",
-      "pc:text-sm",
+      "text-body",
+      "font-medium",
     );
     expect(screen.getByTestId("workout-mini-chart")).toBeInTheDocument();
     expect(screen.getByText("Threshold focus")).toBeInTheDocument();

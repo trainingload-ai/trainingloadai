@@ -73,7 +73,7 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
           ))}
         </div>
       ) : templates.isError ? (
-        <div className="rounded-card bg-destructive-soft p-5 text-body text-destructive">
+        <div className="rounded-card bg-destructive-soft p-4 text-body text-destructive">
           {locale.startsWith("zh")
             ? `${goal} 计划加载失败，请稍后重试。`
             : "Plans could not be loaded. Please try again."}
@@ -88,7 +88,7 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
             return (
               <article
                 key={template.key}
-                className="flex flex-col rounded-card bg-card p-5 shadow-card"
+                className="flex flex-col rounded-card bg-card p-4 shadow-card"
               >
                 <div className="flex min-h-7 items-center justify-between gap-3">
                   <span className="text-caption font-medium tabular-nums text-muted-foreground">

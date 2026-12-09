@@ -9,38 +9,38 @@ export const calendarActivityClassName =
   "bg-palette-indigo-500/15 text-foreground hover:bg-palette-indigo-500/20 dark:bg-palette-indigo-400/20 dark:hover:bg-palette-indigo-400/25";
 
 export const calendarCompetitionClassName =
-  "bg-palette-fuchsia-200 text-palette-fuchsia-950 hover:bg-palette-fuchsia-300 dark:bg-palette-fuchsia-500/35 dark:text-palette-fuchsia-100 dark:hover:bg-palette-fuchsia-500/45";
+  "bg-palette-fuchsia-500/12 text-palette-fuchsia-700 hover:bg-palette-fuchsia-500/18 dark:bg-palette-fuchsia-400/18 dark:text-palette-fuchsia-200 dark:hover:bg-palette-fuchsia-400/25";
 
 export const calendarCompetitionHighlightClassName =
-  "bg-palette-fuchsia-300 dark:bg-palette-fuchsia-500/45";
+  "bg-palette-fuchsia-500/20 dark:bg-palette-fuchsia-400/28";
 
 export const calendarCompetitionIconClassName =
   "text-palette-fuchsia-600 dark:text-palette-fuchsia-300";
 
 export const calendarMarkerColors = {
   REST: {
-    surface: "bg-palette-teal-200 text-palette-teal-950 dark:bg-palette-teal-500/40 dark:text-palette-teal-100",
-    icon: "text-palette-teal-600 dark:text-palette-teal-300",
+    surface: "bg-success-soft text-success hover:bg-success-soft/80",
+    icon: "text-success",
   },
   SICK: {
-    surface: "bg-palette-rose-200 text-palette-rose-950 dark:bg-palette-rose-500/40 dark:text-palette-rose-100",
-    icon: "text-palette-rose-600 dark:text-palette-rose-300",
+    surface: "bg-destructive-soft text-destructive hover:bg-destructive-soft/80",
+    icon: "text-destructive",
   },
   INJURED: {
-    surface: "bg-palette-orange-200 text-palette-orange-950 dark:bg-palette-orange-500/40 dark:text-palette-orange-100",
-    icon: "text-palette-orange-600 dark:text-palette-orange-300",
+    surface: "bg-warning-soft text-warning hover:bg-warning-soft/80",
+    icon: "text-warning",
   },
   VACATION: {
-    surface: "bg-palette-cyan-200 text-palette-cyan-950 dark:bg-palette-cyan-500/40 dark:text-palette-cyan-100",
-    icon: "text-palette-cyan-600 dark:text-palette-cyan-300",
+    surface: "bg-info-soft text-info hover:bg-info-soft/80",
+    icon: "text-info",
   },
   AVAILABILITY: {
-    surface: "bg-palette-slate-200 text-palette-slate-950 dark:bg-palette-slate-500/40 dark:text-palette-slate-100",
-    icon: "text-palette-slate-600 dark:text-palette-slate-300",
+    surface: "bg-muted text-foreground hover:bg-muted/80",
+    icon: "text-muted-foreground",
   },
   NOTE: {
-    surface: "bg-palette-violet-200 text-palette-violet-950 dark:bg-palette-violet-500/40 dark:text-palette-violet-100",
-    icon: "text-palette-violet-600 dark:text-palette-violet-300",
+    surface: "bg-load-soft text-load hover:bg-load-soft/80",
+    icon: "text-load",
   },
 } satisfies Record<CalendarDayMarkerType, { surface: string; icon: string }>;
 

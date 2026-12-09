@@ -220,7 +220,7 @@ export function ActivityStrengthSection({
 
   return (
     <Card className={embedded ? "rounded-none bg-transparent shadow-none" : undefined}>
-      {!embedded ? <CardHeader className="flex-row items-center justify-between p-5 pb-3">
+      {!embedded ? <CardHeader className="flex-row items-center justify-between p-4 pb-3">
         <div>
           <CardTitle className="flex items-center gap-2 text-subheading">
             <Dumbbell className="h-4 w-4" />

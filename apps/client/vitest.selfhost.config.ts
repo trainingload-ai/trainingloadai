@@ -218,6 +218,7 @@ export default defineConfig({
       "src/components/plan/activity-plan-link-control.test.tsx",
       "src/deployment/analytics.test.ts",
       "src/lib/product-analytics.test.ts",
+      "src/lib/utils.test.ts",
       "src/lib/map/map-provider.test.ts",
     ],
   },

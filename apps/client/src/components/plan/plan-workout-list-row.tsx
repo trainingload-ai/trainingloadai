@@ -136,7 +136,7 @@ export function PlanWorkoutListRow({
             <span className="whitespace-nowrap px-1 text-caption font-medium uppercase text-muted-foreground">
               {dayLabel}
             </span>
-            <span className="whitespace-nowrap px-1 text-subheading font-semibold tabular-nums text-foreground pc:text-body">
+            <span className="whitespace-nowrap px-1 text-body font-medium tabular-nums text-foreground">
               {dateLabel ?? "--"}
             </span>
           </div>
@@ -144,7 +144,7 @@ export function PlanWorkoutListRow({
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h3 className="min-w-0 flex-1 truncate text-subheading font-semibold leading-5 text-foreground pc:text-body">
+            <h3 className="min-w-0 flex-1 truncate text-body font-medium leading-5 text-foreground">
               {localizedTitle}
             </h3>
             {sessionLabel ? (

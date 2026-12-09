@@ -5,7 +5,7 @@ import type { TranslateFn } from "@/components/plan/detail/plan-detail-utils";
 export function PlanDetailLoadingState() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 pb-2">
-      <div className="rounded-card bg-card p-5 shadow-card">
+      <div className="rounded-card bg-card p-4 shadow-card">
         <div className="h-4 w-24 rounded-xs bg-muted" />
         <div className="mt-3 h-6 w-52 rounded-xs bg-muted" />
       </div>

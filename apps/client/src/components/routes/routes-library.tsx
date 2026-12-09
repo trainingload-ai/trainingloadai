@@ -194,7 +194,7 @@ export function RoutesLibrary() {
       {editing && (
         <form
           onSubmit={save}
-          className="flex flex-col gap-4 rounded-card bg-card p-5 shadow-card"
+          className="flex flex-col gap-4 rounded-card bg-card p-4 shadow-card"
         >
           <h2 className="text-sm font-semibold">
             {target ? t("newVersion") : t("import")}

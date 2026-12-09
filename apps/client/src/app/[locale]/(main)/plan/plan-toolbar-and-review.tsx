@@ -73,7 +73,7 @@ export function PlanReviewsPanel() {
   const reviews = reviewsQuery.data?.items ?? [];
 
   return (
-    <section className="rounded-surface bg-surface p-5">
+    <section className="rounded-surface bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1 rounded-control bg-muted p-1 text-caption">
           {(

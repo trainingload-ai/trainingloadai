@@ -28,7 +28,7 @@ export function ActivityUploadCard({
   const demoText = useGuestAccessText();
 
   return (
-    <div className="rounded-card bg-card p-5 text-center shadow-card">
+    <div className="rounded-card bg-card p-4 text-center shadow-card">
       <FileUp className="mx-auto h-6 w-6 text-muted-foreground" />
       <div className="mt-2 text-body font-semibold">{cardTitle}</div>
       <p className="mt-1 text-mobile-caption pc:text-caption leading-5 text-muted-foreground">

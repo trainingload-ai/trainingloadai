@@ -39,7 +39,7 @@ export function AiCoachClientLoader() {
     return (
       <main className="flex h-full min-h-[24rem] items-center justify-center p-6">
         <section
-          className="w-full max-w-xl rounded-card bg-card p-5 text-body shadow-card"
+          className="w-full max-w-xl rounded-card bg-card p-4 text-body shadow-card"
           role="status"
           aria-live="polite"
         >

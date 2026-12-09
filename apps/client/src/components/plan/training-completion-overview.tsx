@@ -18,14 +18,14 @@ export function TrainingCompletionOverview({
   const weekMax = Math.max(1, ...metrics.week.map((day) => day.scheduled));
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
   const dateLabel = (date: string) => dayjs(date).format("M/D");
-  const card = "flex min-w-0 flex-col gap-3 rounded-card bg-card p-5 shadow-card";
+  const card = "flex min-w-0 flex-col gap-3 rounded-card bg-card p-4 shadow-card";
   const heading = "text-caption font-medium text-muted-foreground";
   return (
     <section className="grid gap-4 sm:grid-cols-3" aria-label={t("title")}>
       <figure className={card}>
         <figcaption className={heading}>{t("weeklySessions")}</figcaption>
         <div className="flex items-baseline gap-2 tabular-nums">
-          <span className="text-display font-semibold">{metrics.completed}</span>
+          <span className="text-title font-semibold tabular-nums">{metrics.completed}</span>
           <span className="text-body text-muted-foreground">
             / {metrics.scheduled}
           </span>
@@ -89,7 +89,7 @@ export function TrainingCompletionOverview({
       </figure>
       <figure className={card}>
         <figcaption className={heading}>{t("throughToday")}</figcaption>
-        <div className="text-display font-semibold tabular-nums">
+        <div className="text-title font-semibold tabular-nums">
           {metrics.completionPercent === null
             ? "—"
             : `${metrics.completionPercent}%`}
@@ -112,7 +112,7 @@ export function TrainingCompletionOverview({
       <figure className={card}>
         <figcaption className={heading}>{t("recent")}</figcaption>
         <div className="flex items-baseline justify-between gap-2 tabular-nums">
-          <span className="text-display font-semibold">
+          <span className="text-title font-semibold tabular-nums">
             {metrics.recentCompleted}
             <span className="ml-1 text-caption font-normal text-muted-foreground">
               {t("sessionsUnit")}

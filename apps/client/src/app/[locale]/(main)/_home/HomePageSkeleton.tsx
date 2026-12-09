@@ -18,7 +18,7 @@ export function HomePageSkeleton() {
             <div className="flex h-7 items-center gap-2">
               <Skeleton className="h-3.5 w-28" />
             </div>
-            <div className="space-y-3 rounded-card bg-card p-5 shadow-card">
+            <div className="space-y-3 rounded-card bg-card p-4 shadow-card">
               <Skeleton className="h-4 w-2/3 bg-background/80 dark:bg-black/20" />
               <Skeleton className="h-3 w-full bg-background/80 dark:bg-black/20" />
               <Skeleton className="h-3 w-5/6 bg-background/80 dark:bg-black/20" />

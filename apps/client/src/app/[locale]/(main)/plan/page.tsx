@@ -472,7 +472,7 @@ function describePlanStatus(t: TranslateFn, plan: TrainingPlanDetail) {
 }
 
 const emptyPlanActionClassName =
-  "group flex h-full w-full flex-col items-stretch justify-start gap-0 whitespace-normal rounded-card bg-card p-5 text-left font-normal text-foreground shadow-card transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "group flex h-full w-full flex-col items-stretch justify-start gap-0 whitespace-normal rounded-card bg-card p-4 text-left font-normal text-foreground shadow-card transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 function EmptyPlanActionContent({
   icon: Icon,
@@ -522,7 +522,7 @@ function EmptyActivePlan({ t }: { t: TranslateFn }) {
 
       <div className={cn("mx-auto hidden w-full max-w-6xl flex-col gap-6 pb-2 pc:flex", sectionStackClassName)}>
         <header>
-          <section className="rounded-card bg-card p-5 shadow-card">
+          <section className="rounded-card bg-card p-4 shadow-card">
             <div className="flex items-center gap-2 text-caption text-muted-foreground">
               <CalendarDays className="h-3.5 w-3.5" />
               <span>{t("header.title")}</span>

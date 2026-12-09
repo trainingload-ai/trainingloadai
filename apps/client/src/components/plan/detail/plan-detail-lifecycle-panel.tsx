@@ -68,7 +68,7 @@ export function PlanDetailLifecyclePanel({
 
   return (
     <Panel className="space-y-3">
-      <div className="space-y-3 rounded-card bg-card p-5 shadow-card">
+      <div className="space-y-3 rounded-card bg-card p-4 shadow-card">
         <p className="text-caption leading-5 text-muted-foreground">
           {getLifecycleDescription(t, plan.status)}
         </p>

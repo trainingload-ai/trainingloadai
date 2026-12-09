@@ -141,7 +141,7 @@ describe("MobileCalendarMonthPanel", () => {
     );
     const start = container.querySelector('[data-calendar-date="2026-08-01"]');
     expect(start).not.toHaveAccessibleDescription();
-    expect(start).toHaveClass("opacity-30");
+    expect(start).toHaveClass("text-muted-foreground/50");
     const bands = container.querySelectorAll('[data-calendar-plan-band]');
     expect(bands).toHaveLength(0);
 

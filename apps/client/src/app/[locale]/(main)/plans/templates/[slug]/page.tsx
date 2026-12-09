@@ -487,7 +487,7 @@ export default function PlanTemplateDetailPage() {
             return (
               <li
                 key={stage.id}
-                className="rounded-card bg-card p-5 shadow-card"
+                className="rounded-card bg-card p-4 shadow-card"
               >
                 <StageIcon
                   aria-hidden="true"
@@ -522,7 +522,7 @@ export default function PlanTemplateDetailPage() {
               value={`week-${week.weekIndex}`}
               className="rounded-surface bg-surface py-0"
             >
-              <AccordionTrigger className="gap-4 rounded-surface p-5 text-subheading font-semibold hover:bg-muted hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+              <AccordionTrigger className="gap-4 rounded-surface p-4 text-subheading font-semibold hover:bg-muted hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                 <span className="min-w-0 flex-1">
                   {week.title}
                   <span className="ml-3 text-body font-normal text-muted-foreground">
@@ -534,7 +534,7 @@ export default function PlanTemplateDetailPage() {
                 {week.workouts.map((workout) => (
                   <article
                     key={workout.semanticId}
-                    className="rounded-card bg-card p-5 shadow-card"
+                    className="rounded-card bg-card p-4 shadow-card"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="text-subheading font-semibold">
