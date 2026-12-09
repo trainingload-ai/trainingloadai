@@ -458,6 +458,91 @@ if (process.argv.includes("--marathon-targets")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--half-marathon-targets")) {
+  const {
+    HALF_MARATHON_TARGET_CONFIGS,
+    getHalfMarathonElapsedAtKm,
+    getHalfMarathonTargetMetrics,
+  } = await import("../src/lib/half-marathon-target-paces.ts");
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const targets = [
+    {
+      slug: "2-00",
+      file: "2-hour-half-marathon-pace-chart-quick.png",
+      title: "2-HOUR HALF MARATHON",
+    },
+  ];
+
+  for (const item of targets) {
+    const cfg = HALF_MARATHON_TARGET_CONFIGS[item.slug];
+    const even = getHalfMarathonTargetMetrics(cfg.targetSeconds);
+
+    const checkpoints = [
+      { label: "5K", km: 5, hl: false },
+      { label: "10K", km: 10, hl: true },
+      { label: "15K", km: 15, hl: false },
+      { label: "20K", km: 20, hl: false },
+      { label: "Finish (21.1K)", km: HALF_KM, hl: true },
+    ];
+
+    const rowHeight = 96;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none">
+      <rect width="1200" height="800" fill="#09090B"/>
+      <rect x="1" y="1" width="1198" height="798" stroke="#27272A" stroke-width="2"/>
+      <rect width="1200" height="10" fill="#10B981"/>
+      <text x="52" y="98" font-family="${sans}" font-size="60" font-weight="900" letter-spacing="-1.8" fill="#FFFFFF">${escapeXml(item.title)}</text>
+      <text x="54" y="146" font-family="${sans}" font-size="25" font-weight="600" fill="#34D399">${escapeXml(even.finishClock)}  ·  ${escapeXml(even.exactPacePerMile)} /MILE  ·  ${escapeXml(even.exactPacePerKm)} /KM  ·  VDOT ${escapeXml(cfg.vdotApprox)}</text>
+      <g transform="translate(900 48) scale(0.4)">
+        <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#FFFFFF"/>
+        <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#FFFFFF"/>
+      </g>
+      <text x="1148" y="78" text-anchor="end" font-family="${sans}" font-size="24" font-weight="800" fill="#FFFFFF">TrainingLoad.ai</text>
+
+      <rect x="48" y="182" width="1104" height="546" rx="16" fill="#18181B" stroke="#27272A" stroke-width="2"/>
+      <rect x="48" y="182" width="1104" height="62" rx="16" fill="#27272A"/>
+      <rect x="48" y="220" width="1104" height="24" fill="#27272A"/>
+      <text x="92" y="222" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">CHECKPOINT</text>
+      <text x="580" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">EVEN SPLIT</text>
+      <text x="850" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">NEG SPLIT</text>
+      <text x="1108" y="222" text-anchor="end" font-family="${sans}" font-size="22" font-weight="800" letter-spacing="1" fill="#A1A1AA">GPS BUFFER</text>
+
+      ${checkpoints
+        .map((cp, idx) => {
+          const y = 248 + idx * rowHeight;
+          const evenT = formatClock(
+            getHalfMarathonElapsedAtKm(cfg, "even", cp.km),
+          );
+          const negT = formatClock(
+            getHalfMarathonElapsedAtKm(cfg, "negative", cp.km),
+          );
+          const bufT = formatClock(
+            getHalfMarathonElapsedAtKm(cfg, "buffer", cp.km),
+          );
+          return `
+            ${idx > 0 ? `<line x1="48" y1="${y}" x2="1152" y2="${y}" stroke="#27272A" stroke-width="1.5"/>` : ""}
+            ${cp.hl ? `<rect x="48" y="${y}" width="1104" height="${rowHeight}" fill="#10B981" fill-opacity="0.11"/>` : ""}
+            ${cp.hl ? `<rect x="48" y="${y}" width="8" height="${rowHeight}" fill="#10B981"/>` : ""}
+            <text x="92" y="${y + 60}" font-family="${sans}" font-size="30" font-weight="800" fill="${cp.hl ? "#34D399" : "#FFFFFF"}">${escapeXml(cp.label)}</text>
+            <text x="580" y="${y + 60}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="800" fill="#FFFFFF">${escapeXml(evenT)}</text>
+            <text x="850" y="${y + 60}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="700" fill="#E4E4E7">${escapeXml(negT)}</text>
+            <text x="1108" y="${y + 60}" text-anchor="end" font-family="${mono}" font-size="36" font-weight="600" fill="#A1A1AA">${escapeXml(bufT)}</text>
+          `;
+        })
+        .join("")}
+
+      <text x="52" y="772" font-family="${sans}" font-size="20" font-weight="700" fill="#E4E4E7">trainingload.ai/pace-charts/half-marathon/${escapeXml(item.slug)}</text>
+      <text x="1148" y="772" text-anchor="end" font-family="${sans}" font-size="20" font-weight="600" fill="#A1A1AA">Full 13.1 mi / 21.1 km splits &amp; wristband →</text>
+    </svg>`;
+
+    await writePng(item.file, svg);
+  }
+  process.exit(0);
+}
+
 if (process.argv.includes("--quick-cards")) {
   const { PACE_CHART_CONFIGS, buildRaceChartRows } =
     await import("../src/lib/pace-charts.ts");

@@ -186,6 +186,11 @@
   white-space: nowrap;
 }
 
+.table thead th:first-child {
+  inset-inline-start: 0;
+  z-index: 2;
+}
+
 .table tbody th,
 .table tbody td {
   padding: 0.62rem 0.9rem;
@@ -200,6 +205,9 @@
 }
 
 .table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--card);
   font-weight: 650;
   color: var(--foreground);
 }

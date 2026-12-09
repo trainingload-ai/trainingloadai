@@ -326,6 +326,17 @@ const assets = {
     preview: "pace",
     tabs: ["EVEN", "NEG SPLIT", "BAND"],
   },
+  "2-hour-half-marathon-pace-chart": {
+    kicker: "HALF MARATHON GOAL",
+    title: ["2-Hour Half", "Marathon Pace"],
+    description: "Sub-2 exact mile & km splits, VDOT & wristband",
+    screenTitle: "2-hour half marathon splits",
+    metric: "9:09.2",
+    unit: "/MILE",
+    detail: "5:41.3 /km · 10K 56:53 · VDOT ~35.6",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "BAND"],
+  },
   "how-many-steps-in-a-mile": {
     kicker: "RUNNING & WALKING",
     title: ["How Many Steps", "in a Mile?"],
