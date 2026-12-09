@@ -1,4 +1,7 @@
-import { chartColorsByScheme } from "@trainingloadai/design-tokens/charts";
+import {
+  chartColorsByScheme,
+  progressColorsByScheme,
+} from "@trainingloadai/design-tokens/charts";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -20,6 +23,7 @@ describe("useChartPalette", () => {
 
     expect(result.current.scheme).toBe("light");
     expect(result.current.colors).toEqual(chartColorsByScheme.light);
+    expect(result.current.progressColors).toEqual(progressColorsByScheme.light);
     expect(result.current.getMetricColor("ctl")).toBe(
       chartColorsByScheme.light.fitness,
     );
@@ -38,6 +42,7 @@ describe("useChartPalette", () => {
 
     expect(result.current.scheme).toBe("dark");
     expect(result.current.colors).toEqual(chartColorsByScheme.dark);
+    expect(result.current.progressColors).toEqual(progressColorsByScheme.dark);
     expect(result.current.getMetricColor("ctl")).toBe(
       chartColorsByScheme.dark.fitness,
     );

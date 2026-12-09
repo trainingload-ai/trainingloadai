@@ -877,7 +877,7 @@ function PowerProfileWidget({
   const timeRanges = useMemo(() => [buildTimeForRange(range)], [range]);
   const { data, isLoading } = usePowerDurationCurve(timeRanges, sportType);
   const { data: profile } = useUserProfile();
-  const { colors } = useChartPalette();
+  const { progressColors } = useChartPalette();
   const hasWeight =
     typeof profile?.weight === "number" &&
     Number.isFinite(profile.weight) &&
@@ -894,7 +894,7 @@ function PowerProfileWidget({
         subtitle: zh ? "神经肌肉" : "Neuromuscular",
         maxWkg: 22,
         maxWatts: 1500,
-        color: colors.danger,
+        color: progressColors.danger.fill,
       },
       {
         key: "1m",
@@ -902,7 +902,7 @@ function PowerProfileWidget({
         subtitle: zh ? "无氧能力" : "Anaerobic",
         maxWkg: 11,
         maxWatts: 750,
-        color: colors.warning,
+        color: progressColors.warning.fill,
       },
       {
         key: "5m",
@@ -910,7 +910,7 @@ function PowerProfileWidget({
         subtitle: zh ? "最大摄氧" : "VO2Max",
         maxWkg: 7.5,
         maxWatts: 500,
-        color: colors.recovery,
+        color: progressColors.optimal.fill,
       },
       {
         key: "20m",
@@ -918,7 +918,7 @@ function PowerProfileWidget({
         subtitle: zh ? "阈值能力" : "Threshold",
         maxWkg: 6.2,
         maxWatts: 420,
-        color: colors.fitness,
+        color: progressColors.fitness.fill,
       },
     ];
     return specs
@@ -942,7 +942,15 @@ function PowerProfileWidget({
         };
       })
       .filter((s) => s.watts > 0);
-  }, [colors.danger, colors.fitness, colors.recovery, colors.warning, row, weight, zh]);
+  }, [
+    progressColors.danger.fill,
+    progressColors.fitness.fill,
+    progressColors.optimal.fill,
+    progressColors.warning.fill,
+    row,
+    weight,
+    zh,
+  ]);
   const profileBars = useRetainedData(
     rawProfileBars,
     rawProfileBars.length === 0,
@@ -991,7 +999,7 @@ function PowerProfileWidget({
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 opacity-[0.05] dark:opacity-[0.09]"
+                    className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
                     style={{ backgroundColor: item.color }}
                   />
                   <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">

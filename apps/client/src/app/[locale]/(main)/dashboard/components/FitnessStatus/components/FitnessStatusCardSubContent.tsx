@@ -38,7 +38,7 @@ import {
 } from "./RangeGauge";
 
 const FITNESS_STATUS_BAR_CONTAINER_CLASSNAME =
-  "relative h-4 w-full overflow-hidden rounded-micro bg-muted ring-1 ring-inset ring-foreground/10 dark:ring-foreground/15";
+  "relative h-4 w-full overflow-hidden rounded-micro bg-card ring-1 ring-inset ring-foreground/8 dark:bg-surface dark:ring-foreground/12";
 
 function formatSignedDelta(delta: number): string {
   if (Math.abs(delta) < 0.05) return "0.0";
@@ -75,7 +75,7 @@ function SegmentedTrack({
       {segments.map((seg, index) => (
         <div
           key={`${seg.left}-${seg.width}-${index}`}
-          className="absolute top-0 h-4 opacity-20 dark:opacity-30"
+          className="absolute top-0 h-4"
           style={{
             left: `${seg.left}%`,
             width: `${seg.width}%`,
@@ -86,13 +86,13 @@ function SegmentedTrack({
       {dividers.map((pos, index) => (
         <div
           key={`divider-${pos}-${index}`}
-          className="absolute top-0 h-4 w-px bg-card/80 dark:bg-foreground/15"
+          className="absolute top-0 h-4 w-px bg-card/85 dark:bg-foreground/15"
           style={{ left: `${pos}%` }}
         />
       ))}
       {fillColor && safeFill > 0 ? (
         <div
-          className="absolute left-0 top-0 h-4 rounded-micro opacity-85 transition-[width] duration-300 dark:opacity-95"
+          className="absolute left-0 top-0 h-4 rounded-micro transition-[width] duration-300"
           style={{
             width: `${safeFill}%`,
             backgroundColor: fillColor,
@@ -101,7 +101,7 @@ function SegmentedTrack({
       ) : null}
       {showIndicatorLine ? (
         <div
-          className="absolute top-0 h-4 w-px bg-foreground/60 dark:bg-foreground/50"
+          className="absolute top-0 h-4 w-px bg-foreground/50 dark:bg-foreground/45"
           style={{ left: `${safeFill}%` }}
         />
       ) : null}
@@ -334,8 +334,7 @@ export function FitnessStatusCardSubContent({
   monotonyFillPercent?: number;
   intensityZone?: IntensityZone;
 }) {
-  const { colors } = useChartPalette();
-  const neutralColor = "var(--state-neutral)";
+  const { progressColors } = useChartPalette();
 
   if (stat.key.startsWith("week")) {
     const key = stat.key as WeeklySummaryKey;
@@ -433,14 +432,14 @@ export function FitnessStatusCardSubContent({
 
     const fillColor =
       level === "EXCELLENT"
-        ? colors.fatigue
+        ? progressColors.fatigue.fill
         : level === "VERY_GOOD"
-          ? colors.fitness
+          ? progressColors.fitness.fill
           : level === "GOOD"
-            ? colors.recovery
+            ? progressColors.optimal.fill
             : level === "FAIR"
-              ? colors.warning
-              : colors.danger;
+              ? progressColors.warning.fill
+              : progressColors.danger.fill;
 
     return (
       <div className="flex flex-1 items-center gap-2">
@@ -451,11 +450,11 @@ export function FitnessStatusCardSubContent({
           showIndicatorLine
           dividers={[m1, m2, m3, m4]}
           segments={[
-            { left: 0, width: seg1, color: colors.danger },
-            { left: m1, width: seg2, color: colors.warning },
-            { left: m2, width: seg3, color: colors.recovery },
-            { left: m3, width: seg4, color: colors.fitness },
-            { left: m4, width: seg5, color: colors.fatigue },
+            { left: 0, width: seg1, color: progressColors.danger.track },
+            { left: m1, width: seg2, color: progressColors.warning.track },
+            { left: m2, width: seg3, color: progressColors.optimal.track },
+            { left: m3, width: seg4, color: progressColors.fitness.track },
+            { left: m4, width: seg5, color: progressColors.fatigue.track },
           ]}
         />
       </div>
@@ -464,19 +463,22 @@ export function FitnessStatusCardSubContent({
 
   if (stat.key === "atl" || stat.key === "ctl") {
     const percent = stat.key === "atl" ? atlPercent : ctlPercent;
-    const fillColor = stat.key === "atl" ? colors.fatigue : colors.fitness;
+    const tone =
+      stat.key === "atl" ? progressColors.fatigue : progressColors.fitness;
     return (
       <div className="flex flex-1 items-center gap-2">
         <SegmentedTrack
           ariaLabel={`${stat.key.toUpperCase()} ${percent}%`}
           fillPercent={percent}
-          fillColor={fillColor}
-          segments={[{ left: 0, width: 100, color: fillColor }]}
+          fillColor={tone.fill}
+          segments={[{ left: 0, width: 100, color: tone.track }]}
           rightOverlay={
             <span
               className={cn(
                 "pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-caption font-medium leading-none tabular-nums",
-                percent >= 82 ? "text-primary-foreground" : "text-foreground/80",
+                percent >= 82
+                  ? "text-foreground dark:text-primary-foreground"
+                  : "text-foreground/85",
               )}
             >
               {percent}%
@@ -490,16 +492,16 @@ export function FitnessStatusCardSubContent({
   if (stat.key === "tsb") {
     const fillColor =
       tsbZone === "danger"
-        ? colors.danger
+        ? progressColors.danger.fill
         : tsbZone === "optimal"
-          ? colors.recovery
+          ? progressColors.optimal.fill
           : tsbZone === "neutral"
-            ? neutralColor
+            ? progressColors.neutral.fill
             : tsbZone === "fresh"
-              ? colors.fitness
+              ? progressColors.fitness.fill
               : tsbZone === "peak"
-                ? colors.fatigue
-                : colors.warning;
+                ? progressColors.fatigue.fill
+                : progressColors.warning.fill;
 
     const span = tsbDomainMax - tsbDomainMin || 1;
     const seg1 = ((-30 - tsbDomainMin) / span) * 100;
@@ -529,12 +531,12 @@ export function FitnessStatusCardSubContent({
           fillColor={fillColor}
           dividers={[m1, m2, m3, m4, m5]}
           segments={[
-            { left: 0, width: seg1, color: colors.danger },
-            { left: m1, width: seg2, color: colors.recovery },
-            { left: m2, width: seg3, color: neutralColor },
-            { left: m3, width: seg4, color: colors.fitness },
-            { left: m4, width: seg5, color: colors.fatigue },
-            { left: m5, width: seg6, color: colors.warning },
+            { left: 0, width: seg1, color: progressColors.danger.track },
+            { left: m1, width: seg2, color: progressColors.optimal.track },
+            { left: m2, width: seg3, color: progressColors.neutral.track },
+            { left: m3, width: seg4, color: progressColors.fitness.track },
+            { left: m4, width: seg5, color: progressColors.fatigue.track },
+            { left: m5, width: seg6, color: progressColors.warning.track },
           ]}
         />
       </div>
@@ -544,12 +546,12 @@ export function FitnessStatusCardSubContent({
   if (stat.key === "acRatio") {
     const fillColor =
       acRatioZone === "optimal"
-        ? colors.recovery
+        ? progressColors.optimal.fill
         : acRatioZone === "high"
-          ? colors.warning
+          ? progressColors.warning.fill
           : acRatioZone === "danger"
-            ? colors.danger
-            : colors.fitness;
+            ? progressColors.danger.fill
+            : progressColors.fitness.fill;
 
     const resolvedFill =
       acRatioFillPercent ??
@@ -569,10 +571,10 @@ export function FitnessStatusCardSubContent({
           fillColor={fillColor}
           dividers={[40, 65, 75]}
           segments={[
-            { left: 0, width: 40, color: colors.fitness },
-            { left: 40, width: 25, color: colors.recovery },
-            { left: 65, width: 10, color: colors.warning },
-            { left: 75, width: 25, color: colors.danger },
+            { left: 0, width: 40, color: progressColors.fitness.track },
+            { left: 40, width: 25, color: progressColors.optimal.track },
+            { left: 65, width: 10, color: progressColors.warning.track },
+            { left: 75, width: 25, color: progressColors.danger.track },
           ]}
         />
       </div>
@@ -582,11 +584,11 @@ export function FitnessStatusCardSubContent({
   if (stat.key === "monotony") {
     const fillColor =
       monotonyZone === "low"
-        ? colors.recovery
+        ? progressColors.optimal.fill
         : monotonyZone === "moderate"
-          ? colors.warning
+          ? progressColors.warning.fill
           : monotonyZone === "high"
-            ? colors.danger
+            ? progressColors.danger.fill
             : undefined;
 
     const resolvedFill =
@@ -607,9 +609,9 @@ export function FitnessStatusCardSubContent({
           fillColor={fillColor}
           dividers={[60, 80]}
           segments={[
-            { left: 0, width: 60, color: colors.recovery },
-            { left: 60, width: 20, color: colors.warning },
-            { left: 80, width: 20, color: colors.danger },
+            { left: 0, width: 60, color: progressColors.optimal.track },
+            { left: 60, width: 20, color: progressColors.warning.track },
+            { left: 80, width: 20, color: progressColors.danger.track },
           ]}
         />
       </div>
@@ -628,10 +630,10 @@ export function FitnessStatusCardSubContent({
 
     const fillColor =
       intensityZone === "high"
-        ? colors.danger
+        ? progressColors.danger.fill
         : intensityZone === "optimal"
-          ? colors.recovery
-          : colors.fitness;
+          ? progressColors.optimal.fill
+          : progressColors.fitness.fill;
     const seg1 = (600 / INTENSITY_DOMAIN.max) * 100;
     const seg2 = ((1000 - 600) / INTENSITY_DOMAIN.max) * 100;
     const seg3 = Math.max(0, 100 - seg1 - seg2);
@@ -649,9 +651,13 @@ export function FitnessStatusCardSubContent({
           fillColor={fillColor}
           dividers={[seg1, seg1 + seg2]}
           segments={[
-            { left: 0, width: seg1, color: colors.fitness },
-            { left: seg1, width: seg2, color: colors.recovery },
-            { left: seg1 + seg2, width: seg3, color: colors.danger },
+            { left: 0, width: seg1, color: progressColors.fitness.track },
+            { left: seg1, width: seg2, color: progressColors.optimal.track },
+            {
+              left: seg1 + seg2,
+              width: seg3,
+              color: progressColors.danger.track,
+            },
           ]}
         />
       </div>

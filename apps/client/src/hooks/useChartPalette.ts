@@ -2,7 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "next-themes";
-import { chartColorsByScheme } from "@trainingloadai/design-tokens/charts";
+import {
+  chartColorsByScheme,
+  progressColorsByScheme,
+  type ProgressPalette,
+} from "@trainingloadai/design-tokens/charts";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import {
   getMetricColor,
@@ -11,7 +15,7 @@ import {
   type ChartPalette,
 } from "@/lib/chart-data-utils";
 
-export type { ChartColorScheme, ChartPalette };
+export type { ChartColorScheme, ChartPalette, ProgressPalette };
 
 export function resolveChartColorScheme(
   resolvedTheme?: string,
@@ -32,6 +36,8 @@ export function resolveChartColorScheme(
 export interface UseChartPaletteResult {
   scheme: ChartColorScheme;
   colors: ChartPalette;
+  /** Bright, airy progress bar fill & track tokens for status and zone bars. */
+  progressColors: ProgressPalette;
   /** Neutral fill for planned/target bars (visual grammar: solid = actual, muted gray / dashed = planned). */
   plannedBarFill: string;
   /** Neutral stroke for dashed planned outlines or future slots. */
@@ -58,6 +64,7 @@ export function useChartPalette(): UseChartPaletteResult {
     () => ({
       scheme,
       colors: chartColorsByScheme[scheme],
+      progressColors: progressColorsByScheme[scheme],
       plannedBarFill:
         scheme === "dark"
           ? tokenPalette["zinc-700"]

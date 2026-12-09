@@ -333,7 +333,7 @@ export function SportZonesWidget({
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 opacity-[0.05] dark:opacity-[0.09]"
+                    className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
                     style={{ backgroundColor: row.color }}
                   />
                   <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">

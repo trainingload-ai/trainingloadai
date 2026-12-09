@@ -6,6 +6,7 @@ import {
   chartColorsByScheme,
   colors,
   motion,
+  progressColorsByScheme,
   radii,
   semanticSpacing,
   shadows,
@@ -129,6 +130,34 @@ test("training chart colors remain separate from the brand token", () => {
       assert.ok(contrast(value, colors[mode].background) >= 3.0);
       assert.ok(contrast(value, colors[mode].surface) >= 3.0);
     }
+  }
+});
+
+test("progress bar tokens stay bright and airy with readable overlay text", () => {
+  for (const [role, pair] of Object.entries(progressColorsByScheme.light)) {
+    // Light tracks stay soft (100-level) and fills stay brighter than dark chart strokes.
+    assert.ok(luminance(pair.track) > 0.75, `light.${role}.track should stay soft and airy`);
+    assert.ok(luminance(pair.fill) > 0.2, `light.${role}.fill should stay mid-bright`);
+    assert.ok(
+      contrast(colors.light.foreground, pair.track) >= 4.5,
+      `light.${role}.track must keep foreground readable`,
+    );
+    assert.ok(
+      contrast(colors.light.foreground, pair.fill) >= 4.5,
+      `light.${role}.fill must keep foreground readable`,
+    );
+  }
+  for (const [role, pair] of Object.entries(progressColorsByScheme.dark)) {
+    assert.ok(luminance(pair.track) < 0.08, `dark.${role}.track should stay subtle on dark cards`);
+    assert.ok(luminance(pair.fill) > 0.25, `dark.${role}.fill should stay luminous on dark cards`);
+    assert.ok(
+      contrast(colors.dark.foreground, pair.track) >= 4.5,
+      `dark.${role}.track must keep light foreground readable`,
+    );
+    assert.ok(
+      contrast(colors.dark.primaryForeground, pair.fill) >= 4.5,
+      `dark.${role}.fill must keep dark overlay text readable`,
+    );
   }
 });
 

@@ -194,6 +194,33 @@ export const chartColorsByScheme = {
 
 export const chartColors = chartColorsByScheme.light;
 
+/**
+ * Bright, airy progress bar fill & track tokens matched to 2db26de5's visual
+ * lightness (mid-bright 400-500 fills + soft 100-level / dark-tinted tracks).
+ * Kept separate from `chartColorsByScheme` so line/stroke charts preserve >= 3:1
+ * WCAG non-text contrast while horizontal progress bars stay clear and light.
+ */
+export const progressColorsByScheme = {
+  light: {
+    fitness: { fill: "#38B2EC", track: palette["sky-100"] },
+    fatigue: { fill: "#9B7BF7", track: palette["violet-100"] },
+    optimal: { fill: "#34C796", track: palette["emerald-100"] },
+    warning: { fill: "#F5B138", track: palette["amber-100"] },
+    danger: { fill: palette["red-400"], track: palette["red-100"] },
+    neutral: { fill: palette["slate-300"], track: palette["slate-100"] },
+  },
+  dark: {
+    fitness: { fill: palette["sky-400"], track: "#163344" },
+    fatigue: { fill: palette["violet-400"], track: "#2E2448" },
+    optimal: { fill: palette["emerald-400"], track: "#15352B" },
+    warning: { fill: palette["amber-400"], track: "#3C2D15" },
+    danger: { fill: palette["red-400"], track: "#3F2022" },
+    neutral: { fill: palette["slate-400"], track: "#242933" },
+  },
+};
+
+export const progressColors = progressColorsByScheme.light;
+
 export const typeScale = {
   caption: {
     fontSize: 12,
