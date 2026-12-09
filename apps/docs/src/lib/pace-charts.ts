@@ -508,6 +508,10 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
         question: "What pace do I need for a 4-hour marathon?",
         answer:
           "A 4:00:00 marathon (42.195 km / 26.22 miles) requires 5:41 min/km or 9:09 min/mile, crossing halfway in 2:00:00 and 30K in 2:50:38.",
+        link: {
+          label: "Open the full 4-Hour Marathon Pace Chart",
+          href: "/pace-charts/marathon/4-00",
+        },
       },
       {
         question: "What pace do I need for a 3:30 marathon?",

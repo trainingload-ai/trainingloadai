@@ -185,5 +185,15 @@ describe("sitemap", () => {
         );
       }
     }
+
+    const marathon4h = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/pace-charts/marathon/4-00",
+    );
+    expect(marathon4h?.priority).toBe(0.8);
+    expect(marathon4h?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/4-00",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/4-00",
+    });
   });
 });

@@ -359,7 +359,9 @@ export function RacePaceChartClient({
                   ? "/pace-charts/marathon/3-00"
                   : slug === "marathon" && row.timeSec === 210 * 60
                     ? "/pace-charts/marathon/3-30"
-                    : null;
+                    : slug === "marathon" && row.timeSec === 240 * 60
+                      ? "/pace-charts/marathon/4-00"
+                      : null;
               const rawSplits = isOpen
                 ? buildSplitChart({
                     distanceKm,
