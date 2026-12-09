@@ -16,7 +16,7 @@ export function Plan({
       <Card
         data-slot="plan"
         className={cn(
-          "rounded-md border-0 bg-neutral-100 shadow-none dark:bg-muted/45",
+          "rounded-card bg-surface shadow-none",
           className,
         )}
       >

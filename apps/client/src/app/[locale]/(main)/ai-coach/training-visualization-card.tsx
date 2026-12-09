@@ -317,7 +317,7 @@ export function TrainingVisualizationContent({
             content={
               <ChartTooltipContent
                 formatter={tooltipFormatter}
-                className="border-0 bg-background shadow-none backdrop-blur-none"
+                className="bg-popover shadow-popover backdrop-blur-none"
               />
             }
           />
@@ -408,7 +408,7 @@ export function TrainingVisualizationContent({
             content={
               <ChartTooltipContent
                 formatter={tooltipFormatter}
-                className="border-0 bg-background shadow-none backdrop-blur-none"
+                className="bg-popover shadow-popover backdrop-blur-none"
               />
             }
           />
@@ -475,7 +475,7 @@ export function TrainingVisualizationContent({
           content={
             <ChartTooltipContent
               formatter={tooltipFormatter}
-              className="border-0 bg-background shadow-none backdrop-blur-none"
+              className="bg-popover shadow-popover backdrop-blur-none"
             />
           }
         />
@@ -511,9 +511,9 @@ export function TrainingVisualizationContent({
       transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
     >
       {value.view !== "SMALL_MULTIPLES" && series.length > 1 ? (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 px-0.5 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
           {series.map((item) => (
-            <span key={item.key} className="inline-flex items-center gap-1.5">
+            <span key={item.key} className="inline-flex items-center gap-2">
               <TrainingSeriesDot measure={item.key} />
               {item.label}
               {item.unit !== "load" && item.unit !== "count"
@@ -579,7 +579,7 @@ export function TrainingVisualizationContent({
                     content={
                       <ChartTooltipContent
                         formatter={tooltipFormatter}
-                        className="border-0 bg-background shadow-none backdrop-blur-none"
+                        className="bg-popover shadow-popover backdrop-blur-none"
                       />
                     }
                   />
@@ -658,17 +658,17 @@ function TrainingVisualizationTable({
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-2 pt-1">
-      <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-md bg-background/60">
+      <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-control bg-card">
         <table className="w-full min-w-[360px] text-left text-xs">
-          <thead className="bg-muted/60 text-muted-foreground">
+          <thead className="bg-surface text-muted-foreground">
             <tr>
-              <th className="px-2.5 py-2 font-medium">
+              <th className="px-3 py-2 font-medium">
                 {value.x.label || t("bucket")}
               </th>
               {series.map((item) => (
                 <th
                   key={item.key}
-                  className="px-2.5 py-2 text-right font-medium"
+                  className="px-3 py-2 text-right font-medium"
                 >
                   {item.label}
                 </th>
@@ -679,8 +679,8 @@ function TrainingVisualizationTable({
             {visibleRows.map((row) => {
               const target = readCoachActivityView({ kind: "activity_detail", hashId: row.activityHashId, section: "overview" });
               return (
-              <tr key={row.key} className="even:bg-muted/40">
-                <td className="max-w-[220px] truncate px-2.5 py-2">
+              <tr key={row.key} className="even:bg-surface/60">
+                <td className="max-w-[220px] truncate px-3 py-2">
                   {target && openActivity ? (
                     <Button size="auto" variant="link" className="inline-block truncate" onClick={() => openActivity(target, row.label)}>
                       {row.label}
@@ -693,7 +693,7 @@ function TrainingVisualizationTable({
                 {series.map((item) => (
                   <td
                     key={item.key}
-                    className="px-2.5 py-2 text-right tabular-nums"
+                    className="px-3 py-2 text-right tabular-nums"
                   >
                     {formatValue(row.values[item.key], item.unit, swimmingPace || row.sportType === "SWIM")}
                   </td>
@@ -705,7 +705,7 @@ function TrainingVisualizationTable({
         </table>
       </div>
       {value.rows.length > pageSize ? (
-        <div className="flex items-center justify-between gap-3 px-0.5">
+        <div className="flex items-center justify-between gap-3 px-1">
           <span className="tabular-nums text-muted-foreground">
             {t("rowsRange", {
               start: startIndex + 1,
@@ -719,7 +719,7 @@ function TrainingVisualizationTable({
               aria-label={t("previousPage")}
               disabled={safePage === 0}
               onClick={() => setPage(Math.max(0, safePage - 1))}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-background/70 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-control bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
@@ -728,7 +728,7 @@ function TrainingVisualizationTable({
               aria-label={t("nextPage")}
               disabled={safePage >= pageCount - 1}
               onClick={() => setPage(Math.min(pageCount - 1, safePage + 1))}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-background/70 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-control bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>

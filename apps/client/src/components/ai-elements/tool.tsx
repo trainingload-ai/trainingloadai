@@ -52,7 +52,7 @@ export function ToolContent({
   return (
     <CollapsibleContent
       className={cn(
-        "ml-6 mt-2 space-y-4 rounded-md bg-neutral-100 p-4 text-foreground outline-none dark:bg-muted/45",
+        "ml-6 mt-2 space-y-4 rounded-card bg-surface p-4 text-foreground outline-none",
         className,
       )}
       {...props}

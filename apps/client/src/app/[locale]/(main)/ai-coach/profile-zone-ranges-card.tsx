@@ -186,18 +186,18 @@ function ZoneRangeTable({
 
   return (
     <div role="region" tabIndex={0} aria-label={metricLabel(t, metric)}
-      className="overflow-x-auto rounded-md bg-background/70 dark:bg-background/40">
-      <table className="w-full min-w-[220px] text-mobile-caption pc:text-[11px]">
+      className="overflow-x-auto rounded-control bg-card">
+      <table className="w-full min-w-[220px] text-mobile-caption pc:text-caption">
         <thead>
-          <tr className="bg-muted/40 text-left text-muted-foreground">
-            <th scope="col" className="px-2 py-1.5 font-medium">
+          <tr className="bg-surface text-left text-muted-foreground">
+            <th scope="col" className="px-2 py-2 font-medium">
               {t("readCards.zoneRanges.colZone")}
             </th>
-            <th scope="col" className="px-2 py-1.5 font-medium tabular-nums">
+            <th scope="col" className="px-2 py-2 font-medium tabular-nums">
               {t("readCards.zoneRanges.colMin")}
               {unitSuffix ? ` ${unitSuffix}` : ""}
             </th>
-            <th scope="col" className="px-2 py-1.5 font-medium tabular-nums">
+            <th scope="col" className="px-2 py-2 font-medium tabular-nums">
               {t("readCards.zoneRanges.colMax")}
               {unitSuffix ? ` ${unitSuffix}` : ""}
             </th>
@@ -211,12 +211,12 @@ function ZoneRangeTable({
             return (
               <tr
                 key={`${z.order}-${z.name ?? ""}`}
-                className="even:bg-muted/20"
+                className="even:bg-surface/60"
               >
-                <td className="px-2 py-1.5 text-foreground">
-                  <div className="flex items-center gap-1.5">
+                <td className="px-2 py-2 text-foreground">
+                  <div className="flex items-center gap-2">
                     <span
-                      className="h-2 w-2 shrink-0 rounded-full border border-border/50"
+                      className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: color }}
                       aria-hidden
                     />
@@ -228,10 +228,10 @@ function ZoneRangeTable({
                     </span>
                   </div>
                 </td>
-                <td className="px-2 py-1.5 tabular-nums text-foreground">
+                <td className="px-2 py-2 tabular-nums text-foreground">
                   {formatNumericBoundary(metric, z.min, baseDistanceMeters, paceDistanceMeters)}
                 </td>
-                <td className="px-2 py-1.5 tabular-nums text-foreground">
+                <td className="px-2 py-2 tabular-nums text-foreground">
                   {formatNumericBoundary(metric, z.max, baseDistanceMeters, paceDistanceMeters)}
                 </td>
               </tr>
@@ -299,7 +299,7 @@ function ZoneRangesBody({
             <TabsTrigger
               key={metric}
               value={metric}
-              className="gap-1.5 px-2.5 py-1.5 text-xs font-normal text-muted-foreground hover:bg-background/80 hover:text-foreground data-[state=active]:bg-foreground data-[state=active]:text-background"
+              className="gap-2 rounded-control px-3 py-2 text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-foreground data-[state=active]:text-background"
             >
               <MetricIcon metric={metric} />
               {metricLabel(t, metric)}
@@ -309,7 +309,7 @@ function ZoneRangesBody({
         {benchmark ? (
           <p
             data-coach-zone-benchmark
-            className="ml-auto min-w-0 break-words text-right text-mobile-caption pc:text-[11px] leading-snug text-muted-foreground"
+            className="ml-auto min-w-0 break-words text-right text-mobile-caption pc:text-caption leading-snug text-muted-foreground"
           >
             {t("readCards.zoneRanges.benchmarkLine", { value: benchmark })}
           </p>
@@ -396,7 +396,7 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
       actionLabel={t("readCards.zoneRanges.toggleDetails")}
       onOpen={detail ? () => openPreview(id, title, detail, { kind: "fitness_metrics" }) : undefined}>
       {defaultTab ? (
-        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.5rem),1fr))] gap-1.5">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.5rem),1fr))] gap-2">
           {shown.map((zone, index) => {
             const label = zone.name?.match(/^Z\d+/i)?.[0] ?? `Z${zone.order}`;
             const min = formatNumericBoundary(defaultTab, zone.min, baseDistance, paceDistance);
@@ -407,7 +407,7 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
               <li key={zone.order} className="min-w-0 space-y-1">
                 <span aria-hidden className="block h-1 rounded-full" style={{ backgroundColor: color }} />
                 <span className="block text-xs font-semibold">{label}</span>
-                <span className="block break-words text-[11px] tabular-nums text-muted-foreground">{min} – {max}</span>
+                <span className="block break-words text-caption tabular-nums text-muted-foreground">{min} – {max}</span>
               </li>
             );
           })}

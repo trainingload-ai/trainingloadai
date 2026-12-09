@@ -107,7 +107,7 @@ export function CoachSearchDialog({
         aria-label={t("searchChats")}
         aria-labelledby={undefined}
         showCloseButton={false}
-        className="flex flex-col gap-0 overflow-hidden [--overlay-surface-color:var(--popover)] p-0 shadow-2xl tablet:inset-x-auto tablet:bottom-auto tablet:left-1/2 tablet:top-[12vh] tablet:w-[min(40rem,calc(100vw-2rem))] tablet:-translate-x-1/2 tablet:rounded-overlay tablet:border pc:top-[12vh] pc:max-w-[40rem] pc:translate-y-0 pc:p-0"
+        className="flex flex-col gap-0 overflow-hidden [--overlay-surface-color:var(--popover)] p-0 shadow-popover tablet:inset-x-auto tablet:bottom-auto tablet:left-1/2 tablet:top-[12vh] tablet:w-[min(40rem,calc(100vw-2rem))] tablet:-translate-x-1/2 tablet:rounded-overlay pc:top-[12vh] pc:max-w-[40rem] pc:translate-y-0 pc:p-0"
       >
         <DialogDescription className="sr-only">
           {t("searchChatsPlaceholder")}
@@ -116,7 +116,7 @@ export function CoachSearchDialog({
           <DialogTitle>{t("searchChats")}</DialogTitle>
         </DialogHeader>
         <Command shouldFilter={false} className="bg-transparent">
-          <div className="relative border-b border-border/40 [&_[data-slot=command-input-wrapper]]:h-14 [&_[data-slot=command-input-wrapper]]:gap-3 [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:ps-4 [&_[data-slot=command-input-wrapper]]:pe-16 [&_[data-slot=command-input-wrapper]>svg]:size-5">
+          <div className="relative bg-surface [&_[data-slot=command-input-wrapper]]:h-14 [&_[data-slot=command-input-wrapper]]:gap-3 [&_[data-slot=command-input-wrapper]]:ps-4 [&_[data-slot=command-input-wrapper]]:pe-16 [&_[data-slot=command-input-wrapper]>svg]:size-5">
             <CommandInput
               aria-label={t("searchChats")}
               className="text-base"
@@ -130,7 +130,7 @@ export function CoachSearchDialog({
                 aria-label={sharedT("close")}
                 variant="outline"
                 size="xs"
-                className="absolute end-3 top-1/2 h-6 pc:hidden -translate-y-1/2 px-1.5 text-xs text-muted-foreground"
+                className="absolute end-3 top-1/2 h-6 pc:hidden -translate-y-1/2 px-2 text-xs text-muted-foreground"
               >
                 <kbd>Esc</kbd>
               </Button>
@@ -207,13 +207,13 @@ export function CoachSearchDialog({
             )}
           </CommandList>
           <div
-            className="flex min-h-9 items-center justify-end gap-2 border-t border-border/40 bg-muted/40 px-4 text-xs text-muted-foreground"
+            className="flex min-h-9 items-center justify-end gap-2 bg-surface px-4 text-xs text-muted-foreground"
             aria-hidden="true"
           >
-            <kbd className="rounded-xs border border-border/80 bg-background px-1.5">
+            <kbd className="rounded-control bg-card px-2 py-1 shadow-card">
               ↑ ↓
             </kbd>
-            <kbd className="rounded-xs border border-border/80 bg-background px-1.5">
+            <kbd className="rounded-control bg-card px-2 py-1 shadow-card">
               ↵
             </kbd>
           </div>

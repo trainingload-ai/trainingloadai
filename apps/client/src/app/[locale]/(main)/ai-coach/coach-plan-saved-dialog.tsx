@@ -86,12 +86,12 @@ export function CoachPlanSavedDialog({
             </DialogTitle>
             <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
-        <div className="flex items-start gap-3 rounded-md bg-muted/40 p-4">
+        <div className="flex items-start gap-3 rounded-card bg-surface p-4">
           <CalendarDays
-            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            className="mt-1 size-4 shrink-0 text-muted-foreground"
             aria-hidden
           />
-          <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-2">
             <p className="break-words text-sm font-medium leading-relaxed">
               {plan.title}
             </p>

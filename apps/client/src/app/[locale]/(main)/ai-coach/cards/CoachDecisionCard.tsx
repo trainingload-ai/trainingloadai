@@ -572,18 +572,18 @@ function WorkoutDraftPreview({
     );
 
   return (
-    <div className="rounded-md bg-background/80 p-3 dark:bg-background/45">
+    <div className="rounded-control bg-card p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-foreground">
             {name}
           </div>
-          <div className="mt-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
+          <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
             {[sportLabel, position].filter(Boolean).join(" · ")}
           </div>
         </div>
         {pending && (
-          <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
+          <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium text-muted-foreground">
             {t("willAdd")}
           </span>
         )}
@@ -954,7 +954,7 @@ export function CoachDecisionDraftCard({
     ? result.payload.verifiedChanges.map(asRecord)
     : [];
   const details = (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {inlinePreview && !proposal
         ? verifiedChanges.map((change, index) => {
             const versions =
@@ -1092,19 +1092,19 @@ export function CoachDecisionDraftCard({
             ).map((key) => (
               <div
                 key={key}
-                className="rounded-md bg-background/80 px-3 py-2 dark:bg-background/45"
+                className="rounded-control bg-card px-3 py-2"
               >
-                <div className="text-mobile-caption pc:text-[11px] text-muted-foreground">
+                <div className="text-mobile-caption pc:text-caption text-muted-foreground">
                   {t(key)}
                 </div>
-                <div className="mt-0.5 text-sm font-semibold text-foreground">
+                <div className="mt-1 text-sm font-semibold tabular-nums text-foreground">
                   {proposal.counts[key]}
                 </div>
               </div>
             ))}
           </div>
           {proposalRows.length ? (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <CoachCard.SectionTitle>
                 {t("changePreview")}
               </CoachCard.SectionTitle>
@@ -1135,7 +1135,7 @@ export function CoachDecisionDraftCard({
           {proposal.warnings.map((warning) => (
             <div
               key={warning}
-              className="rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+              className="rounded-control bg-warning-soft px-3 py-2 text-xs text-warning"
             >
               {warning}
             </div>
@@ -1161,7 +1161,7 @@ export function CoachDecisionDraftCard({
       {!proposal &&
       previewRows.length > 0 &&
       (!inlinePreview || (!verifiedChanges.length && !workoutDrafts.length)) ? (
-        <div className="space-y-1.5 rounded-md bg-background/80 px-3 py-3 dark:bg-background/45">
+        <div className="space-y-2 rounded-control bg-card px-3 py-3">
           <CoachCard.SectionTitle>{t("changePreview")}</CoachCard.SectionTitle>
           {previewRows.map((row) => (
             <CoachCard.MetaRow
@@ -1174,7 +1174,7 @@ export function CoachDecisionDraftCard({
         </div>
       ) : null}
       {!inlinePreview && !proposal && selectedOptions.length > 0 ? (
-        <div className="space-y-1.5 rounded-md bg-background/80 px-3 py-3 dark:bg-background/45">
+        <div className="space-y-2 rounded-control bg-card px-3 py-3">
           <CoachCard.SectionTitle>{t("selectedOption")}</CoachCard.SectionTitle>
           {selectedOptions.map((option) => (
             <div
@@ -1348,16 +1348,16 @@ export function CoachDecisionAppliedCard({
             onClick={() => onReanalyze(result.decisionId)}
           >
             {rebasePending ? (
-              <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              <LoaderCircle className="mr-2 size-4 animate-spin" />
             ) : (
-              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+              <RefreshCw className="mr-2 size-4" />
             )}
             {rebasePending ? t("rebaseStarting") : t("rebaseButton")}
           </Button>
         ) : null
       }
     >
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {startReceipt ? (
           <>
             {rolling ? <RollingStartSummary rolling={rolling} /> : null}
@@ -1424,7 +1424,7 @@ export function CoachDecisionAppliedCard({
             ))
           : null}
         {rebaseRequired ? (
-          <div className="rounded-md bg-background/70 px-2.5 py-2 text-mobile-caption pc:text-xs leading-5 text-muted-foreground dark:bg-background/40">
+          <div className="rounded-control bg-card px-3 py-2 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
             {t("rebaseNoChange")}
           </div>
         ) : null}

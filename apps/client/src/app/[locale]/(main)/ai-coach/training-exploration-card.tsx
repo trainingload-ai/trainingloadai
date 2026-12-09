@@ -103,7 +103,7 @@ function ExplorationPlot({ panel }: { panel: ExplorationPanel }) {
           </span>
         ))}
         {geometry.series.map((s) => (
-          <span key={s.id} className="inline-flex items-center gap-1.5">
+          <span key={s.id} className="inline-flex items-center gap-2">
             <span
               className="h-1.5 w-1.5 rounded-full"
               style={{ background: s.color }}
@@ -172,7 +172,7 @@ function ExplorationPlot({ panel }: { panel: ExplorationPanel }) {
                 x2={geometry.bounds.right}
                 y1={geometry.y(v)}
                 y2={geometry.y(v)}
-                className="stroke-border/50"
+                className="stroke-chart-grid"
                 strokeDasharray="2 4"
               />
               <text
@@ -296,13 +296,13 @@ function ExplorationPlot({ panel }: { panel: ExplorationPanel }) {
           )}
         </motion.svg>
       </div>
-      <div className="mt-1 text-right text-[11px] text-muted-foreground">
+      <div className="mt-1 text-right text-caption text-muted-foreground">
         {axis(panel.x)}
       </div>
       {point && active && (
         <div
           role="tooltip"
-          className={`pointer-events-none rounded-md bg-background px-3 py-2 text-xs ${containerWidth < 450 ? "mt-2" : "absolute right-2 top-8 z-10 max-w-[min(90%,320px)]"}`}
+          className={`pointer-events-none rounded-popover bg-popover px-3 py-2 text-xs shadow-popover ${containerWidth < 450 ? "mt-2" : "absolute right-2 top-8 z-10 max-w-[min(90%,320px)]"}`}
         >
           <p className="mb-1 font-medium">{seriesLabel(active)}</p>
           {point.label && (
@@ -369,10 +369,10 @@ function ExplorationData({ panel }: { panel: ExplorationPanel }) {
       <summary className="cursor-pointer text-muted-foreground focus-visible:outline-ring">
         {t("showData")}
       </summary>
-      <div className="mt-2 overflow-x-auto rounded-md bg-background/60">
+      <div className="mt-2 overflow-x-auto rounded-control bg-card">
         <table className="w-full text-left tabular-nums">
           <thead>
-            <tr className="bg-background/80">
+            <tr className="bg-surface">
               <th className="px-3 py-2">{t("series")}</th>
               <th>{axis(panel.x)}</th>
               <th>{panel.extraY ? t("axes.NUMBER") : axis(panel.y)}</th>
@@ -477,7 +477,7 @@ export function TrainingExplorationCard({
                 type="button"
                 aria-pressed={overlay === mode}
                 onClick={() => setOverlay(mode)}
-                className={`rounded-md px-2.5 py-1.5 text-xs focus-visible:outline-ring ${overlay === mode ? "bg-background text-foreground" : "text-muted-foreground"}`}
+                className={`rounded-control px-3 py-2 text-xs focus-visible:outline-ring ${overlay === mode ? "bg-card text-foreground shadow-card" : "text-muted-foreground"}`}
               >
                 {t(mode ? "overlay" : "separate")}
               </button>

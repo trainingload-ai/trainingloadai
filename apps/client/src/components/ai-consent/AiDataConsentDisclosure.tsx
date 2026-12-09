@@ -15,61 +15,61 @@ export function AiDataConsentDisclosure({
 
   return (
     <div>
-      <div className="flex items-center gap-3 rounded-xl bg-teal-50 px-4 py-3.5 dark:bg-teal-950/40">
-        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-background text-teal-700 dark:text-teal-300">
+      <div className="flex items-center gap-3 rounded-card bg-info-soft px-4 py-4">
+        <div className="grid size-10 shrink-0 place-items-center rounded-control bg-card text-info">
           <ArrowUpRight className="size-4" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-medium text-teal-800 dark:text-teal-300">
+          <div className="text-caption font-medium text-info">
             {t("recipientLabel")}
           </div>
-          <div className="mt-0.5 text-lg font-semibold text-foreground">
+          <div className="mt-1 text-title font-semibold text-foreground">
             {recipient}
           </div>
         </div>
       </div>
 
-      <dl className="mt-2 divide-y divide-border/70">
-        <div className="py-3.5">
-          <dt className="text-sm font-semibold text-foreground">
+      <dl className="mt-4 space-y-4">
+        <div>
+          <dt className="text-body font-semibold text-foreground">
             {t("dataLabel")}
           </dt>
-          <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+          <dd className="mt-1 text-body leading-6 text-muted-foreground">
             {t("dataValue")}
           </dd>
         </div>
-        <div className="py-3.5">
-          <dt className="text-sm font-semibold text-foreground">
+        <div>
+          <dt className="text-body font-semibold text-foreground">
             {t("purposeLabel")}
           </dt>
-          <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+          <dd className="mt-1 text-body leading-6 text-muted-foreground">
             {t("purposeValue")}
           </dd>
         </div>
-        <div className="py-3.5">
-          <dt className="text-sm font-semibold text-foreground">
+        <div>
+          <dt className="text-body font-semibold text-foreground">
             {t("processingLabel")}
           </dt>
-          <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+          <dd className="mt-1 text-body leading-6 text-muted-foreground">
             {t("processingValue")}
           </dd>
         </div>
-        <div className="py-3.5">
-          <dt className="text-sm font-semibold text-foreground">
+        <div>
+          <dt className="text-body font-semibold text-foreground">
             {t("protectionLabel")}
           </dt>
-          <dd className="mt-1.5 text-sm leading-6 text-muted-foreground">
+          <dd className="mt-1 text-body leading-6 text-muted-foreground">
             {t("protectionValue")}
           </dd>
         </div>
       </dl>
 
-      <div className="flex items-start gap-2.5 rounded-xl bg-muted px-3.5 py-3">
+      <div className="mt-4 flex items-start gap-3 rounded-card bg-surface px-4 py-3">
         <LockKeyhole
-          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          className="mt-1 size-4 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />
-        <p className="text-sm leading-5 text-muted-foreground">{t("choice")}</p>
+        <p className="text-body leading-5 text-muted-foreground">{t("choice")}</p>
       </div>
 
       {showPrivacyLink ? (

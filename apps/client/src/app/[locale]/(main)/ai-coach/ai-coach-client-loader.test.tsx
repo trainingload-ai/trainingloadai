@@ -59,7 +59,7 @@ describe("AiCoachClientLoader", () => {
     render(view());
 
     const status = screen.getByRole("status");
-    expect(status.className).toContain("bg-neutral-100");
+    expect(status.className).toContain("bg-card");
     expect(screen.getByText("模型暂时无法响应")).toBeVisible();
     expect(
       screen.getByText("教练服务暂时不可用，或服务端返回了异常。"),

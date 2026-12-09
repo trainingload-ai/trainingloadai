@@ -132,7 +132,7 @@ export function CoachPublishedCalendarCard({
               <li
                 key={key}
                 className={cn(
-                  "flex min-w-0 flex-col items-center gap-1 rounded-control py-1.5",
+                  "flex min-w-0 flex-col items-center gap-1 rounded-control py-2",
                   "@min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:py-0",
                   selected &&
                     "bg-primary text-primary-foreground @min-[35rem]:bg-transparent @min-[35rem]:text-foreground",
@@ -140,7 +140,7 @@ export function CoachPublishedCalendarCard({
               >
                 <span
                   className={cn(
-                    "text-center text-[10px] @min-[35rem]:text-xs @min-[35rem]:text-muted-foreground",
+                    "text-center text-caption @min-[35rem]:text-xs @min-[35rem]:text-muted-foreground",
                     !selected && "text-muted-foreground",
                   )}
                 >
@@ -149,7 +149,7 @@ export function CoachPublishedCalendarCard({
                 <div
                   className={cn(
                     "flex flex-1 flex-col items-center gap-1 rounded-control",
-                    "@min-[35rem]:min-h-[100px] @min-[35rem]:items-stretch @min-[35rem]:gap-1.5 @min-[35rem]:bg-card @min-[35rem]:p-2",
+                    "@min-[35rem]:min-h-[100px] @min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:bg-surface @min-[35rem]:p-2",
                     !inMonth &&
                       "@min-[35rem]:bg-secondary @min-[35rem]:text-muted-foreground",
                     selected &&
@@ -190,7 +190,7 @@ export function CoachPublishedCalendarCard({
                         />
                       </div>
                       {dayWorkouts.length > 1 ? (
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-caption text-muted-foreground">
                           +
                           {t("CalendarExperience.planWorkoutCount", {
                             count: dayWorkouts.length - 1,

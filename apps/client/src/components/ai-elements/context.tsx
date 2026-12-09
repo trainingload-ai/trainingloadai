@@ -60,7 +60,7 @@ export function ContextTrigger({
         type="button"
         variant="ghost"
         size="compact"
-        className={cn("gap-1.5 text-muted-foreground", className)}
+        className={cn("gap-2 tabular-nums text-muted-foreground", className)}
         {...props}
       >
         <svg
@@ -104,7 +104,7 @@ export function ContextContent({
       align="end"
       collisionPadding={12}
       className={cn(
-        "w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-overlay pc:rounded-xs border-0 p-0 shadow-md ring-1 ring-border/40",
+        "w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-popover p-0 shadow-popover",
         className,
       )}
       {...props}
@@ -134,7 +134,7 @@ export function ContextUsageBar(props: ComponentProps<"div">) {
       aria-valuenow={percent}
       {...props}
       className={cn(
-        "h-1.5 overflow-hidden rounded-full bg-muted",
+        "h-2 overflow-hidden rounded-full bg-track",
         props.className,
       )}
     >

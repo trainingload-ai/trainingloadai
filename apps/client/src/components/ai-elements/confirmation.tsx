@@ -34,7 +34,7 @@ export function Confirmation({
       <div
         role="group"
         className={cn(
-          "flex flex-col gap-3 rounded-md bg-neutral-100 p-4 text-sm dark:bg-muted/45",
+          "flex flex-col gap-3 rounded-card bg-surface p-4 text-body",
           className,
         )}
         {...props}

@@ -100,7 +100,7 @@ export function CoachConversationDialogContent({
       onCloseAutoFocus={onCloseAutoFocus}
       onPointerDownOutside={(event) => event.preventDefault()}
     >
-      <DialogHeader className="gap-0 shrink-0 border-b px-4 py-3 pr-12">
+      <DialogHeader className="gap-0 shrink-0 px-4 py-3 pr-12">
         <DialogTitle id={titleId}>{t("conversationTitle")}</DialogTitle>
         <DialogDescription className="sr-only">
           {t("conversationTitle")}
@@ -131,7 +131,7 @@ export function CoachConversationLayout({
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       {preview ? (
-        <div className="flex shrink-0 gap-2 border-b px-3 py-2 min-[1080px]:hidden">
+        <div className="flex shrink-0 gap-2 bg-surface px-3 py-2 min-[1080px]:hidden">
           <Button
             size="sm"
             variant={mobileView === "conversation" ? "secondary" : "ghost"}
@@ -264,7 +264,7 @@ export function CoachPreviewPanel({
       onValueChange={onValueChange}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="flex shrink-0 items-end gap-1 bg-muted/60 pe-2 pt-1.5">
+      <div className="flex shrink-0 items-end gap-1 bg-surface pe-2 pt-2">
         <div ref={viewport} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
           <div
             className={cn("grid w-full gap-x-1", styles.tabGrid)}
@@ -291,12 +291,12 @@ export function CoachPreviewPanel({
                     closeTab(id, index);
                   }}
                   className={cn(
-                    "h-9 w-full min-w-0 justify-start gap-1.5 rounded-t-control rounded-b-none px-2.5 pe-9 text-xs hover:bg-background/55 focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:bg-background data-[state=active]:shadow-none",
+                    "h-9 w-full min-w-0 justify-start gap-2 rounded-t-control rounded-b-none px-3 pe-9 text-xs hover:bg-background/55 focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:bg-background data-[state=active]:shadow-none",
                     styles.tab,
                   )}
                 >
                   {kindLabel ? (
-                    <span className="shrink-0 text-[11px] font-normal text-muted-foreground">
+                    <span className="shrink-0 text-caption font-normal text-muted-foreground">
                       {kindLabel}
                     </span>
                   ) : null}
@@ -324,7 +324,7 @@ export function CoachPreviewPanel({
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="mb-0.5 shrink-0"
+          className="mb-1 shrink-0"
           aria-label={t("AiCoachPage.workspace.closePreview")}
           title={t("AiCoachPage.workspace.closePreview")}
           onClick={onClose}

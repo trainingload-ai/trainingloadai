@@ -47,7 +47,7 @@ export function CoachReasoningSummary({
         <span>{t("publicSummary")}</span>
         <span className="text-xs">{t(`activity.${activity.status}`)}</span>
       </ReasoningTrigger>
-      <ReasoningContent className="ml-6 rounded-md bg-muted/60 px-3 py-2.5 dark:bg-muted/45">
+      <ReasoningContent className="ml-6 rounded-control bg-surface px-3 py-3">
         {activity.publicSummary.text}
       </ReasoningContent>
     </Reasoning>

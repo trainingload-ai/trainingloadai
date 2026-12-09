@@ -503,15 +503,15 @@ function CoachV2AssistantCardsInner({
                   </p>
                 ) : null}
                 {openingWeek?.workouts.length ? (
-                  <div className="space-y-1.5 border-t border-border/70 pt-2">
+                  <div className="space-y-2 pt-2">
                     <p className="text-xs text-muted-foreground">
                       {tpd("weekLabel", { week: openingWeek.week })}
                     </p>
-                    <ul className="flex flex-wrap gap-1.5">
+                    <ul className="flex flex-wrap gap-2">
                       {openingWeek.workouts.map((workout, index) => (
                         <li
                           key={index}
-                          className="max-w-full rounded-control bg-background/70 px-2 py-1 text-xs [overflow-wrap:anywhere]"
+                          className="max-w-full rounded-control bg-surface px-2 py-1 text-xs [overflow-wrap:anywhere]"
                         >
                           {workout.name?.trim() ||
                             getSportDisplayName(

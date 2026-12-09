@@ -56,7 +56,7 @@ export function CoachScheduleAdjustmentCard({
     setDisclosure({ state, open: ready || (needsRefresh && disclosure.open) });
   }
   const statusColor = cn(
-    ready && "text-palette-violet-800 dark:text-palette-violet-300",
+    ready && "text-info",
     applied && "text-success",
     needsRefresh && "text-warning",
   );
@@ -85,14 +85,14 @@ export function CoachScheduleAdjustmentCard({
       toggleAriaLabel={[status, previewTitle, planTitle].join(" ")}
       toggleRef={toggleRef}
       toggleClassName={cn(
-        "w-full max-w-none items-start rounded-md py-3 hover:bg-foreground/5 focus-visible:ring-inset [&>svg:last-child]:ms-auto [&>svg:last-child]:mt-1",
+        "w-full max-w-none items-start rounded-card py-3 hover:bg-foreground/5 focus-visible:ring-inset [&>svg:last-child]:ms-auto [&>svg:last-child]:mt-1",
         dense ? "px-3" : "px-4",
       )}
       className={cn(
-        "overflow-hidden rounded-md",
-        ready && "bg-palette-violet-100/60 dark:bg-palette-violet-950/35",
-        applied && "bg-success/8 dark:bg-success/10",
-        !ready && !applied && "bg-muted/55 dark:bg-muted/25",
+        "overflow-hidden rounded-card",
+        ready && "bg-info-soft",
+        applied && "bg-success-soft",
+        !ready && !applied && "bg-surface",
       )}
       contentClassName={cn(
         "mx-0 mt-0 rounded-none bg-transparent pt-0 dark:bg-transparent",

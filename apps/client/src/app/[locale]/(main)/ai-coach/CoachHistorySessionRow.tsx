@@ -63,15 +63,15 @@ export function CoachHistorySessionRow({
       <ContextMenuTrigger asChild disabled={readOnly}>
         <div
           className={cn(
-            "group/chat flex h-8 w-full min-w-0 items-center rounded-control transition-colors",
+            "group/chat relative flex h-8 w-full min-w-0 items-center overflow-hidden rounded-control transition-colors",
             isActive
-              ? "bg-background font-medium text-foreground"
-              : "text-muted-foreground hover:bg-background/70 hover:text-foreground focus-within:bg-background/70 focus-within:text-foreground data-[state=open]:bg-background/70 data-[state=open]:text-foreground",
+              ? "bg-nav-active font-medium text-nav-active-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground focus-within:bg-muted focus-within:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground",
           )}
         >
           <button
             type="button"
-            className="group/title flex h-full min-w-0 flex-1 cursor-pointer items-center rounded-control ps-2 pe-0.5 text-start text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="group/title flex h-full min-w-0 flex-1 cursor-pointer items-center rounded-control ps-2 pe-1 text-start text-body outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             aria-current={isActive ? "page" : undefined}
             aria-keyshortcuts={readOnly ? undefined : "Shift+F10"}
             data-coach-history-title
@@ -118,7 +118,7 @@ export function CoachHistorySessionRow({
             </span>
           </button>
           {!readOnly && (
-            <div className="me-1 flex shrink-0 items-center gap-0.5 [@media(hover:hover)]:hidden group-hover/chat:flex group-has-[:focus-visible]/chat:flex group-data-[state=open]/chat:flex">
+            <div className="me-1 flex shrink-0 items-center gap-1 [@media(hover:hover)]:hidden group-hover/chat:flex group-has-[:focus-visible]/chat:flex group-data-[state=open]/chat:flex">
               <Button
                 type="button"
                 variant="ghost"

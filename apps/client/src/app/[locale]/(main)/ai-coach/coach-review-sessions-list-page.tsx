@@ -220,7 +220,7 @@ export function CoachReviewSessionsListPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center gap-1 border-b border-border/60 px-2 py-2 sm:px-3">
+      <header className="flex shrink-0 items-center gap-1 px-2 py-2 sm:px-3">
         <Button
           type="button"
           variant="ghost"
@@ -257,7 +257,7 @@ export function CoachReviewSessionsListPage() {
           ) : (
             <>
               <div
-                className="flex w-full shrink-0 items-center justify-center overflow-hidden text-mobile-caption pc:text-[11px] text-muted-foreground transition-[height] duration-150 ease-out"
+                className="flex w-full shrink-0 items-center justify-center overflow-hidden text-mobile-caption pc:text-caption text-muted-foreground transition-[height] duration-150 ease-out"
                 style={{
                   height: isRefreshing
                     ? 32
@@ -306,8 +306,8 @@ export function CoachReviewSessionsListPage() {
                       <Link
                         href={`/ai-coach?sid=${encodeURIComponent(session.id)}`}
                         className={cn(
-                          "flex flex-col justify-center rounded-lg border border-border/60 bg-background px-3 py-2.5 transition-[background-color,box-shadow]",
-                          "hover:bg-neutral-100 dark:hover:bg-muted/40",
+                          "flex flex-col justify-center rounded-card bg-card px-4 py-3 shadow-card transition-[background-color,box-shadow]",
+                          "hover:bg-muted",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                         )}
                         style={{
@@ -327,12 +327,12 @@ export function CoachReviewSessionsListPage() {
                 })}
               </div>
               {infinite.isFetchingNextPage ? (
-                <div className="py-3 text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+                <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                   <LoaderCircle className="mx-auto mb-1 h-4 w-4 animate-spin" />
                   {t("listLoadingMore")}
                 </div>
               ) : !infinite.hasNextPage && sessions.length > 0 ? (
-                <div className="py-3 text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+                <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                   {t("listNoMore")}
                 </div>
               ) : null}

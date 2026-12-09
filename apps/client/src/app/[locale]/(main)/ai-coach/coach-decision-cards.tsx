@@ -99,20 +99,20 @@ function CoachDecisionDraftTabs({
       onValueChange={setSelectedDecisionId}
       className="w-full"
     >
-      <TabsList className="h-auto max-w-full flex-wrap justify-start bg-neutral-100 p-1 dark:bg-muted/45">
+      <TabsList className="h-auto max-w-full flex-wrap justify-start bg-surface p-1">
         {drafts.map((draft, index) => (
           <TabsTrigger
             key={draft.decisionId}
             value={draft.decisionId}
-            className="h-7 gap-1.5 rounded-sm px-2.5 text-mobile-caption pc:text-xs"
+            className="h-7 gap-2 rounded-control px-3 text-mobile-caption pc:text-xs"
           >
             <span
               aria-hidden
               className={cn(
-                "inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border",
+                "inline-flex h-4 w-4 items-center justify-center rounded-full",
                 activeDecisionId === draft.decisionId
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-background text-transparent",
+                  ? "bg-foreground text-background"
+                  : "bg-muted text-transparent",
               )}
             >
               <Check className="h-2.5 w-2.5" />
@@ -134,7 +134,7 @@ function CoachDecisionDraftTabs({
         </TabsContent>
       ))}
       {!hasCoachPlanReview(activeDraft) ? (
-        <div className="mt-2 flex flex-col gap-2 rounded-md bg-neutral-100 p-3 dark:bg-muted/45 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-2 flex flex-col gap-2 rounded-card bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
             {t("selectedDraft", { index: activeDraftIndex + 1 })}
           </p>

@@ -112,7 +112,7 @@ export function CoachAssistantReadToolCards({
   if (!blocks.length) return null;
   return (
     <div className="@container mt-2">
-      <div className="grid grid-cols-1 gap-1.5 @[460px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 @[460px]:grid-cols-2">
         {blocks.map((b) => (
           <CoachReadToolCard key={b.id} name={b.name ?? ""} input={b.payload} />
         ))}
@@ -130,7 +130,7 @@ export function CoachVolatileReadToolCards({
   if (!cards.length) return null;
   return (
     <div className="@container mt-2">
-      <div className="grid grid-cols-1 gap-1.5 @[460px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 @[460px]:grid-cols-2">
         {cards.map((c, i) => (
           <CoachReadToolCard
             key={`${c.name}-${i}`}
@@ -264,7 +264,7 @@ function CompetitionEventsCard({ payload }: { payload: unknown }) {
       {data.events.map((event, index) => (
         <li
           key={`${event.startDate}:${index}`}
-          className="rounded-sm bg-background/70 px-3 py-2"
+          className="rounded-control bg-surface px-3 py-2"
         >
           <p className="text-sm font-medium">{event.title}</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -372,18 +372,18 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
     <>
       <div className="space-y-2">
         {outside && plan ? (
-          <p className="rounded-md bg-neutral-100 px-3 py-2 text-mobile-caption text-muted-foreground dark:bg-muted/45 pc:text-xs">
+          <p className="rounded-card bg-surface px-3 py-2 text-mobile-caption text-muted-foreground pc:text-xs">
             {t("outsideRange")}
           </p>
         ) : null}
         {workouts.length === 0 ? (
-          <div className="flex items-start gap-3 rounded-md bg-neutral-100 px-3 py-3 dark:bg-muted/45">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
               <CalendarDays className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold">{date}</p>
-              <p className="mt-0.5 text-mobile-caption text-muted-foreground pc:text-xs">
+              <p className="mt-1 text-mobile-caption text-muted-foreground pc:text-xs">
                 {t("emptyDay")}
               </p>
             </div>
@@ -437,11 +437,11 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
                     <button
                       type="button"
                       className={cn(
-                        "w-full min-w-0 rounded-md bg-neutral-100 p-3 text-left transition-colors hover:bg-neutral-200/70 dark:bg-muted/45 dark:hover:bg-muted/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "w-full min-w-0 rounded-card bg-surface p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       )}
                     >
                       <div className="flex items-start gap-3">
-                        <div className="mt-0.5 shrink-0 text-muted-foreground">
+                        <div className="mt-1 shrink-0 text-muted-foreground">
                           <SportIcon className="h-4 w-4" />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -452,7 +452,7 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
                                   {label}
                                 </div>
                                 {status ? (
-                                  <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
+                                  <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium text-muted-foreground">
                                     {statusLabel(status)}
                                   </span>
                                 ) : null}
@@ -461,7 +461,7 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
                                 {meta}
                               </div>
                             </div>
-                            <ChevronRight aria-hidden className="mt-0.5 h-4 w-4 shrink-0 opacity-60" />
+                            <ChevronRight aria-hidden className="mt-1 h-4 w-4 shrink-0 opacity-60" />
                           </div>
                         </div>
                       </div>
@@ -781,8 +781,8 @@ function ProfileZonesCard({ payload }: { payload: unknown }) {
         {available.map(({ label, enabled }) => {
           const Icon = enabled ? CircleCheck : CircleMinus;
           return (
-            <li key={label} className={cn("inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs",
-              enabled ? "bg-success/10 text-success" : "bg-background/65 text-muted-foreground")}>
+            <li key={label} className={cn("inline-flex items-center gap-2 rounded-control px-2 py-1 text-xs",
+              enabled ? "bg-success-soft text-success" : "bg-surface text-muted-foreground")}>
               <Icon size={13} role="img" aria-label={enabled ? "✓" : "—"} />
               {label}
             </li>
@@ -804,8 +804,8 @@ function ProfileZonesCard({ payload }: { payload: unknown }) {
         {available.map(({ label, enabled }) => {
           const Icon = enabled ? CircleCheck : CircleMinus;
           return (
-            <li key={label} className={cn("inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs",
-              enabled ? "bg-success/10 text-success" : "bg-background/65 text-muted-foreground")}>
+            <li key={label} className={cn("inline-flex items-center gap-2 rounded-control px-2 py-1 text-xs",
+              enabled ? "bg-success-soft text-success" : "bg-surface text-muted-foreground")}>
               <Icon size={13} role="img" aria-label={enabled ? "✓" : "—"} />
               {label}
             </li>

@@ -14,10 +14,10 @@ export function CoachPlanProposalContext({ proposal }: { proposal: PlanProposalP
   if (!hasEvidence && !hasImpact) return null;
 
   return (
-    <div className="@container rounded-md border border-border bg-background/60 px-3 py-3">
-      <div className={cn("grid gap-3", hasEvidence && hasImpact && "@min-[32rem]:grid-cols-2")}>
+    <div className="@container rounded-card bg-surface p-4">
+      <div className={cn("grid gap-4", hasEvidence && hasImpact && "@min-[32rem]:grid-cols-2")}>
         {hasEvidence ? (
-          <section className="min-w-0 ">
+          <section className="min-w-0">
             <header className={sectionHeaderInsetClassName}>
               <h3 className="text-xs font-semibold text-foreground">{t("evidence")}</h3>
             </header>
@@ -25,14 +25,14 @@ export function CoachPlanProposalContext({ proposal }: { proposal: PlanProposalP
               {proposal.facts.map(({ type, label, value }, index) => (
                 <div key={`${type}:${label}:${index}`} className="min-w-0 [overflow-wrap:anywhere]">
                   <dt className="text-xs text-muted-foreground">{label}</dt>
-                  {value != null ? <dd className="mt-0.5 text-sm font-medium text-foreground">{value}</dd> : null}
+                  {value != null ? <dd className="mt-1 text-sm font-medium tabular-nums text-foreground">{value}</dd> : null}
                 </div>
               ))}
             </dl>
           </section>
         ) : null}
         {hasImpact ? (
-          <section className={cn("min-w-0 ", hasEvidence && "border-t border-border pt-3 @min-[32rem]:border-s @min-[32rem]:border-t-0 @min-[32rem]:ps-3 @min-[32rem]:pt-0")}>
+          <section className="min-w-0">
             <header className={sectionHeaderInsetClassName}>
               <h3 className="text-xs font-semibold text-foreground">{t("expectedImpact")}</h3>
             </header>
@@ -48,13 +48,13 @@ export function CoachPlanProposalContext({ proposal }: { proposal: PlanProposalP
               {syncImpact ? (
                 <div className="min-w-0 flex-[1_1_9rem] [overflow-wrap:anywhere]">
                   <dt className="text-xs text-muted-foreground">{t("syncImpact")}</dt>
-                  <dd className="mt-0.5 text-sm text-foreground">{syncImpact}</dd>
+                  <dd className="mt-1 text-sm text-foreground">{syncImpact}</dd>
                 </div>
               ) : null}
               {proposal.effectiveFrom ? (
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("startDate")}</dt>
-                  <dd className="mt-0.5 text-sm text-foreground">{proposal.effectiveFrom}</dd>
+                  <dd className="mt-1 text-sm tabular-nums text-foreground">{proposal.effectiveFrom}</dd>
                 </div>
               ) : null}
             </dl>

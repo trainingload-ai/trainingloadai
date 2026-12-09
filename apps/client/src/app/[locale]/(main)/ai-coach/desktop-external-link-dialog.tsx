@@ -66,7 +66,7 @@ export function DesktopExternalLinkDialog({
             {t("desktopDescription")}
           </AdaptiveDialogDescription>
         </AdaptiveDialogHeader>
-        <p className="break-all rounded-md bg-muted px-3 py-2.5 text-sm leading-6 text-foreground">
+        <p className="break-all rounded-control bg-surface px-3 py-3 text-sm leading-6 text-foreground">
           {url}
         </p>
         {error ? <p role="alert" className="text-sm text-destructive">{t(error)}</p> : null}

@@ -54,7 +54,7 @@ export function PendingWorkoutCard({
   );
   return (
     <CoachCourseChangeTarget
-      className="block w-full space-y-1 rounded-md border border-border/50 px-2.5 py-2 text-start text-sm"
+      className="block w-full space-y-1 rounded-card px-3 py-2 text-start text-body tabular-nums"
       style={calendarProposalStyle({ number, side, action }, "card")}
       workoutId={workoutId}
       date={date}

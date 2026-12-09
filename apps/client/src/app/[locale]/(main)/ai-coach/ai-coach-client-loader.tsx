@@ -39,14 +39,14 @@ export function AiCoachClientLoader() {
     return (
       <main className="flex h-full min-h-[24rem] items-center justify-center p-6">
         <section
-          className="w-full max-w-xl rounded-md bg-neutral-100 p-4 text-sm dark:bg-muted/45"
+          className="w-full max-w-xl rounded-card bg-card p-5 text-body shadow-card"
           role="status"
           aria-live="polite"
         >
           <div className="flex gap-2">
             <AlertCircle
               aria-hidden="true"
-              className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
+              className="mt-1 h-4 w-4 shrink-0 text-warning"
             />
             <div className="min-w-0 flex-1 space-y-1">
               <h1 className="text-sm font-medium text-foreground">
@@ -64,7 +64,7 @@ export function AiCoachClientLoader() {
               type="button"
               variant="outline"
               size="sm"
-              className="gap-1.5"
+              className="gap-2"
               disabled={runtime.isFetching}
               onClick={() => void runtime.refetch()}
             >

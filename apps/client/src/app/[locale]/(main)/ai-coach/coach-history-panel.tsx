@@ -164,7 +164,7 @@ export function CoachSidebarHistoryList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-0.5 px-1.5">
+      <div className="flex shrink-0 items-center gap-1 px-2">
         <div className="min-w-0 flex-1">{heading}</div>
         <Button type="button" size="icon-compact" variant="ghost"
           className={cn("size-7 text-muted-foreground", focused && "bg-accent text-foreground")}
@@ -187,12 +187,12 @@ export function CoachSidebarHistoryList({
           )}
         />
       </div>
-      <div className="shrink-0 px-1.5 pb-1">
+      <div className="shrink-0 px-2 pb-1">
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 w-full justify-start gap-2 px-2 text-[13px] hover:bg-background/70"
+          className="h-8 w-full justify-start gap-2 px-2 text-body hover:bg-muted"
           onClick={onNewChat}
           disabled={publicDemo.active}
           title={publicDemo.active ? demoText("aiReadOnly") : undefined}
@@ -204,7 +204,7 @@ export function CoachSidebarHistoryList({
       <div
         ref={historyViewport}
         className={cn(
-          "min-h-0 flex-1 overflow-auto overscroll-y-contain scroll-pb-3.5 px-1.5",
+          "min-h-0 flex-1 overflow-auto overscroll-y-contain scroll-pb-4 px-2",
           hasMoreBelow && "[mask-image:linear-gradient(to_bottom,black_calc(100%_-_14px),hsl(var(--black)/0.35))]",
         )}
       >
@@ -224,11 +224,11 @@ export function CoachSidebarHistoryList({
                 open={!collapsedGroups.includes(key)}
                 onOpenChange={(open) => setCoachSidebarGroupOpen(key, open)}
               >
-                <CollapsibleTrigger className="group flex h-7 w-full items-center gap-1.5 rounded-control px-2 text-start text-xs font-medium text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <CollapsibleTrigger className="group flex h-7 w-full items-center gap-2 rounded-control px-2 text-start text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <ChevronRight className="size-3 shrink-0 group-data-[state=open]:rotate-90" aria-hidden="true" />
                   <span className="truncate">{label}</span>
                 </CollapsibleTrigger>
-                <CollapsibleContent className="space-y-0.5">
+                <CollapsibleContent className="space-y-1">
                   {items.map((session) => (
                     <CoachHistorySessionRow
                       key={session.id}
@@ -255,12 +255,12 @@ export function CoachSidebarHistoryList({
         <div ref={historyEnd} className="h-px" aria-hidden="true" />
       </div>
       {sessions.length > 0 ? (
-        <div className="shrink-0 px-1.5 py-0.5">
+        <div className="shrink-0 px-2 py-1">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 w-full justify-start gap-2 px-2 text-xs text-muted-foreground hover:bg-background/70"
+            className="h-7 w-full justify-start gap-2 px-2 text-xs text-muted-foreground hover:bg-muted"
             onClick={onViewAll}
           >
             <History aria-hidden="true" />
@@ -379,12 +379,12 @@ function CoachMobileHistoryPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {showHeader ? (
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3">
+        <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-neutral-100 text-muted-foreground dark:bg-muted/45">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-surface text-muted-foreground">
               <History className="h-4 w-4" />
             </span>
-            <div className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+            <div className="truncate text-subheading font-semibold tracking-tight text-foreground">
               {t("title")}
             </div>
           </div>
@@ -419,7 +419,7 @@ function CoachMobileHistoryPanel({
                     className="absolute left-0 top-0 w-full px-3 pb-1 pt-3"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
-                    <div className="text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
+                    <div className="text-mobile-caption pc:text-caption font-medium text-muted-foreground">
                       {row.label}
                     </div>
                   </div>
@@ -432,17 +432,17 @@ function CoachMobileHistoryPanel({
               return (
                 <div
                   key={row.key}
-                  className="absolute left-0 top-0 w-full py-0.5"
+                  className="absolute left-0 top-0 w-full py-1"
                   style={{ transform: `translateY(${virtualRow.start}px)` }}
                 >
                   <button
                     type="button"
                     className={cn(
-                      "relative flex h-12 w-full min-w-0 items-center rounded-surface px-3 text-left text-sm leading-5 text-foreground transition-colors",
-                      "before:absolute before:bottom-2 before:left-0 before:top-2 before:w-0.5 before:rounded-full before:bg-transparent",
-                      "hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-muted/45",
+                      "relative flex h-12 w-full min-w-0 items-center rounded-control px-4 text-left text-sm leading-5 text-foreground transition-colors",
+                      "before:absolute before:bottom-2 before:left-0 before:top-2 before:w-[3px] before:rounded-full before:bg-transparent",
+                      "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isActive &&
-                        "bg-neutral-100 font-medium before:bg-foreground dark:bg-muted/45",
+                        "bg-nav-active font-medium text-nav-active-foreground before:bg-brand",
                     )}
                     onClick={() => onSelectSession(row.session.id)}
                     title={title}

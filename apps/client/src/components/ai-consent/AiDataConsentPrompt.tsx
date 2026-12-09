@@ -27,10 +27,10 @@ export function AiDataConsentPrompt({
     <>
       {compact ? (
         <section
-          className={cn("rounded-md bg-muted/45 p-3", className)}
+          className={cn("rounded-card bg-surface p-4", className)}
         >
           <div className="flex min-w-0 items-start gap-3">
-            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-background text-muted-foreground">
+            <span className="mt-1 grid size-8 shrink-0 place-items-center rounded-control bg-card text-muted-foreground">
               <ShieldCheck className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">

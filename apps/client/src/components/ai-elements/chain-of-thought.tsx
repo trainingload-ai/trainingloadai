@@ -141,7 +141,7 @@ export const ChainOfThoughtStep = memo(
       )}
       {...props}
     >
-      <div className="relative mt-0.5">
+      <div className="relative mt-1">
         <Icon
           aria-hidden
           className={cn(
@@ -149,7 +149,7 @@ export const ChainOfThoughtStep = memo(
             status === "active" && "animate-spin motion-reduce:animate-none",
           )}
         />
-        <div className="absolute top-7 bottom-0 left-1/2 -mx-px w-px bg-border" />
+        <div className="absolute top-7 bottom-0 left-1/2 -mx-px w-px bg-track" />
       </div>
       <div className="flex-1 space-y-2 overflow-hidden">
         <div>{label}</div>
@@ -178,7 +178,7 @@ export type ChainOfThoughtSearchResultProps = ComponentProps<typeof Badge>;
 export const ChainOfThoughtSearchResult = memo(
   ({ className, children, ...props }: ChainOfThoughtSearchResultProps) => (
     <Badge
-      className={cn("gap-1 px-2 py-0.5 font-normal text-xs", className)}
+      className={cn("gap-1 px-2 py-1 font-normal text-caption", className)}
       variant="secondary"
       {...props}
     >

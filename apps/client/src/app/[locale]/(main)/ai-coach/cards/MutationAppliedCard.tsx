@@ -150,7 +150,7 @@ export function MutationAppliedCard({
       {t("undoCountdown", { seconds: remaining })}
     </span>
   ) : isUndone ? (
-    <span className="rounded-md bg-muted/60 px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
+    <span className="rounded-badge bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium text-muted-foreground">
       {t("undoneTag")}
     </span>
   ) : null;
@@ -168,15 +168,15 @@ export function MutationAppliedCard({
           <Button
             type="button"
             variant="ghost"
-            className="bg-background/80 dark:bg-background/45"
+            className="bg-card"
             size="sm"
             disabled={isUndoing}
             onClick={handleUndo}
           >
             {isUndoing ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="mr-2 size-4 animate-spin" />
             ) : (
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              <RotateCcw className="mr-2 size-4" />
             )}
             {isUndoing ? t("undoing") : t("undoButton")}
           </Button>

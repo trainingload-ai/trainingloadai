@@ -18,7 +18,7 @@ export function AiCoachMobileBack() {
         type="button"
         variant="outline"
         size="icon"
-        className="rounded-full border-border shadow-sm backdrop-blur-sm"
+        className="rounded-full shadow-popover backdrop-blur-sm"
         aria-label={t("back")}
         onClick={() => router.back()}
       >

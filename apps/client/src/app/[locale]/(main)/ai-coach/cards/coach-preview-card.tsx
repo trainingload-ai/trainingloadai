@@ -30,25 +30,25 @@ export function CoachPreviewCard({
   return (
     <article
       className={cn(
-        "relative w-full min-w-0 rounded-lg border border-border/40 bg-muted/45 px-2.5 py-2 transition-colors",
-        children ? "space-y-1.5" : "",
-        onOpen && !disabled && "hover:bg-muted/75",
+        "relative w-full min-w-0 rounded-card bg-card px-4 py-3 shadow-card transition-colors",
+        children ? "space-y-2" : "",
+        onOpen && !disabled && "hover:bg-muted/60",
       )}
     >
       <header className="flex items-center gap-2">
         <Icon
           aria-hidden
-          className="size-3.5 shrink-0 text-muted-foreground"
+          className="size-4 shrink-0 text-muted-foreground"
         />
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-1.5 min-w-0">
+          <div className="flex min-w-0 items-baseline gap-2">
             <h3 className="truncate text-xs font-semibold text-foreground">
               {onOpen ? (
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={disabled ? undefined : onOpen}
-                  className="text-start after:absolute after:inset-0 after:rounded-lg disabled:cursor-default focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                  className="text-start after:absolute after:inset-0 after:rounded-card disabled:cursor-default focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                 >
                   {title}
                   {actionLabel ? (
@@ -60,21 +60,21 @@ export function CoachPreviewCard({
               )}
             </h3>
             {subtitle ? (
-              <p className="truncate text-[10px] text-muted-foreground/80">
+              <p className="truncate text-caption text-muted-foreground">
                 {subtitle}
               </p>
             ) : null}
           </div>
         </div>
         {trailingValue ? (
-          <div className="flex shrink-0 items-baseline gap-1.5 text-right">
+          <div className="flex shrink-0 items-baseline gap-2 text-right tabular-nums">
             {trailingValue}
           </div>
         ) : null}
         {onOpen && !disabled ? (
           <ChevronRight
             aria-hidden
-            className="size-3.5 shrink-0 text-muted-foreground/70"
+            className="size-4 shrink-0 text-muted-foreground"
           />
         ) : null}
       </header>
@@ -101,10 +101,10 @@ export function CoachPreviewMetrics({
       {items.map(({ label, value }) => (
         <div
           key={label}
-          className="min-w-0 rounded-control bg-background/65 px-2.5 py-2"
+          className="min-w-0 rounded-control bg-surface px-3 py-2"
         >
           <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="mt-0.5 break-words text-sm font-semibold tabular-nums">
+          <dd className="mt-1 break-words text-sm font-semibold tabular-nums">
             {value}
           </dd>
         </div>

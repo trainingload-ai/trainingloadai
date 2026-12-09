@@ -79,8 +79,8 @@ export function CoachSidePanelToggleButton({
       variant="default"
       size="sm"
       className={cn(
-        "h-7 shrink-0 gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium shadow-none",
-        "bg-foreground text-background hover:bg-foreground/90",
+        "h-8 shrink-0 gap-2 whitespace-nowrap rounded-control px-3 text-caption font-medium shadow-none",
+        "bg-primary text-primary-foreground hover:bg-primary/90",
         className,
       )}
       aria-label={label}
@@ -193,14 +193,14 @@ export function CoachSidePanel() {
       aria-hidden={!visible}
       style={panelStyle}
       className={cn(
-        "fixed inset-0 z-50 overflow-hidden bg-background",
+        "fixed inset-0 z-50 overflow-hidden bg-background tablet:bg-sidebar",
         isResizing
           ? "transition-none"
-          : "transition-[transform,width,opacity,border-color] duration-350 ease-in-out motion-reduce:transition-none",
+          : "transition-[transform,width,opacity] duration-350 ease-in-out motion-reduce:transition-none",
         "tablet:relative tablet:inset-auto tablet:z-auto tablet:h-full tablet:shrink-0 tablet:translate-x-0",
         visible
-          ? "pointer-events-auto translate-x-0 opacity-100 tablet:w-[var(--coach-panel-width)] tablet:border-s tablet:border-border/50"
-          : "pointer-events-none translate-x-full opacity-0 tablet:w-0 tablet:border-s-0 tablet:border-transparent",
+          ? "pointer-events-auto translate-x-0 opacity-100 tablet:w-[var(--coach-panel-width)]"
+          : "pointer-events-none translate-x-full opacity-0 tablet:w-0",
       )}
     >
       {visible ? (
@@ -243,8 +243,8 @@ export function CoachSidePanel() {
           />
         </div>
       ) : null}
-      <div className="flex h-full w-full flex-col bg-background tablet:w-[var(--coach-panel-width)]">
-        <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/45 px-3">
+      <div className="flex h-full w-full flex-col bg-background tablet:w-[var(--coach-panel-width)] tablet:bg-sidebar">
+        <header className="flex h-11 shrink-0 items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-1">
             {historyOpen ? (
               <Button
@@ -258,11 +258,11 @@ export function CoachSidePanel() {
                 <ArrowLeft className="size-4" aria-hidden="true" />
               </Button>
             ) : null}
-            <span className="truncate text-xs font-semibold tracking-tight text-foreground">
+            <span className="truncate text-caption font-semibold tracking-tight text-foreground">
               {historyOpen ? (zh ? "历史会话" : "Chat history") : "Trainingload AI"}
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-1">
             <Button
               type="button"
               variant="ghost"

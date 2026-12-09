@@ -89,7 +89,7 @@ export function CoachScheduleComparison({
               key={side}
               type="button"
               variant="ghost"
-              className="h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal bg-background/80 px-2 py-2 text-start dark:bg-background/45"
+              className="h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-control bg-card px-3 py-2 text-start"
               onClick={(event) => {
                 invoker.current = event.currentTarget;
                 setDetailsOpen(true);
@@ -102,7 +102,7 @@ export function CoachScheduleComparison({
               {rows.slice(0, 2).map(({ name, date, number }) => (
                 <span
                   key={number}
-                  className="flex w-full min-w-0 items-baseline gap-1 text-[11px] text-muted-foreground"
+                  className="flex w-full min-w-0 items-baseline gap-1 text-caption text-muted-foreground"
                 >
                   {date ? (
                     <time dateTime={date} className="shrink-0">

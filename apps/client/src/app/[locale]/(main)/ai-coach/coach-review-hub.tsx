@@ -47,19 +47,19 @@ function ReviewDeckCardFace({
     const week = start.isoWeek();
     const year = start.isoWeekYear();
     return (
-      <div className="flex h-full flex-col items-center justify-center rounded-lg bg-neutral-100/90 text-foreground dark:bg-muted/45">
-        <div className="text-mobile-caption pc:text-[11px] font-medium tracking-wide text-muted-foreground">
+      <div className="flex h-full flex-col items-center justify-center rounded-card bg-surface text-foreground">
+        <div className="text-mobile-caption pc:text-caption font-medium tracking-wide text-muted-foreground">
           {t("cardYearMeta", { year })}
         </div>
-        <div className="mt-1 flex items-end justify-center gap-0.5">
-          <span className="text-[52px] font-semibold leading-none tabular-nums">
+        <div className="mt-1 flex items-end justify-center gap-1">
+          <span className="text-5xl font-semibold leading-none tabular-nums">
             {week}
           </span>
           <span className="pb-2 text-sm font-medium leading-none text-muted-foreground">
             {t("cardWeekSuffix")}
           </span>
         </div>
-        <div className="mt-1.5 text-mobile-caption pc:text-xs text-muted-foreground tabular-nums">
+        <div className="mt-2 text-mobile-caption pc:text-xs text-muted-foreground tabular-nums">
           {start.format("MM-DD")}–{endIncl.format("MM-DD")}
         </div>
       </div>
@@ -75,17 +75,17 @@ function ReviewDeckCardFace({
     const isEn = locale.startsWith("en");
 
     return (
-      <div className="flex h-full flex-col items-center justify-center rounded-lg bg-neutral-100/90 text-foreground dark:bg-muted/45">
-        <div className="text-mobile-caption pc:text-[11px] font-medium tracking-wide text-muted-foreground">
+      <div className="flex h-full flex-col items-center justify-center rounded-card bg-surface text-foreground">
+        <div className="text-mobile-caption pc:text-caption font-medium tracking-wide text-muted-foreground">
           {t("cardYearMeta", { year: y })}
         </div>
         {isEn ? (
-          <div className="mt-1 max-w-[140px] px-1 text-center text-[26px] font-semibold leading-snug">
+          <div className="mt-1 max-w-[140px] px-1 text-center text-display font-semibold leading-snug">
             {monthStart.format("MMMM")}
           </div>
         ) : (
-          <div className="mt-1 flex items-end justify-center gap-0.5">
-            <span className="text-[52px] font-semibold leading-none tabular-nums">
+          <div className="mt-1 flex items-end justify-center gap-1">
+            <span className="text-5xl font-semibold leading-none tabular-nums">
               {mNum}
             </span>
             <span className="pb-2 text-sm font-medium leading-none text-muted-foreground">
@@ -93,7 +93,7 @@ function ReviewDeckCardFace({
             </span>
           </div>
         )}
-        <div className="mt-1.5 text-mobile-caption pc:text-xs text-muted-foreground tabular-nums">
+        <div className="mt-2 text-mobile-caption pc:text-xs text-muted-foreground tabular-nums">
           {monthStart.format("YYYY-MM")}
         </div>
       </div>
@@ -104,16 +104,16 @@ function ReviewDeckCardFace({
   if (!dateText) return null;
   const d = dayjs.tz(dateText, timeZone);
   return (
-    <div className="flex h-full flex-col items-center justify-center rounded-lg bg-neutral-100/90 text-foreground dark:bg-muted/45">
-      <div className="text-mobile-caption pc:text-[11px] font-medium tracking-wide text-muted-foreground">
+    <div className="flex h-full flex-col items-center justify-center rounded-card bg-surface text-foreground">
+      <div className="text-mobile-caption pc:text-caption font-medium tracking-wide text-muted-foreground">
         {locale.startsWith("en")
           ? d.format("MMM YYYY")
           : `${d.format("YYYY")}年${d.format("MM")}月`}
       </div>
-      <div className="mt-1 text-[52px] font-semibold leading-none tabular-nums">
+      <div className="mt-1 text-5xl font-semibold leading-none tabular-nums">
         {d.format("DD")}
       </div>
-      <div className="mt-1.5 text-mobile-caption pc:text-xs text-muted-foreground tabular-nums">
+      <div className="mt-2 text-mobile-caption pc:text-xs text-muted-foreground tabular-nums">
         {d.format("YYYY-MM-DD")}
       </div>
     </div>
@@ -145,7 +145,7 @@ function ReviewScopeRow({
 
   return (
     <section>
-      <div className={`${sectionHeaderClassName} px-0.5`}>
+      <div className={`${sectionHeaderClassName} px-1`}>
         <h3 className="text-sm font-medium text-foreground">{title}</h3>
         <Button
           type="button"
@@ -161,15 +161,15 @@ function ReviewScopeRow({
         </Button>
       </div>
       {loading ? (
-        <div className="flex h-[188px] items-center justify-center rounded-md bg-neutral-100 dark:bg-muted/45">
+        <div className="flex h-[188px] items-center justify-center rounded-card bg-surface">
           <LoaderCircle className="h-4 w-4 animate-spin text-muted-foreground" />
         </div>
       ) : sessions.length === 0 ? (
-        <div className="flex h-[188px] items-center rounded-md bg-neutral-100 p-2 dark:bg-muted/45 px-3 py-5 text-mobile-caption pc:text-xs text-muted-foreground">
+        <div className="flex h-[188px] items-center rounded-card bg-surface px-4 py-5 text-mobile-caption pc:text-xs text-muted-foreground">
           {t("empty")}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md bg-neutral-100 p-2 dark:bg-muted/45">
+        <div className="overflow-x-auto rounded-card bg-surface p-2">
           <div className="group flex min-w-max items-end px-1 py-1">
             {sessions.map((session, index) => (
               <button
@@ -177,10 +177,10 @@ function ReviewScopeRow({
                 type="button"
                 onClick={() => onSelect(session.id)}
                 className={cn(
-                  "relative h-[178px] w-[146px] shrink-0 cursor-pointer rounded-xl border border-border/60 bg-background px-2.5 py-2.5 text-left",
-                  "transition-[border-color,background-color,color,box-shadow] duration-200 ease-out",
+                  "relative h-[178px] w-[146px] shrink-0 cursor-pointer rounded-card bg-card px-3 py-3 text-left shadow-card",
+                  "transition-[background-color,color,box-shadow,transform] duration-200 ease-out",
                   index > 0 && "-ml-12",
-                  "hover:!z-[60] hover:-translate-y-3 hover:rotate-0 hover:bg-accent/50",
+                  "hover:!z-[60] hover:-translate-y-3 hover:rotate-0 hover:bg-muted",
                   "group-hover:opacity-80 hover:!opacity-100",
                 )}
                 style={{
@@ -268,7 +268,7 @@ export function CoachReviewHub({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
       <div className="mb-4 flex items-center gap-2">
-        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-neutral-100 text-muted-foreground dark:bg-muted/45">
+        <span className="flex h-7 w-7 items-center justify-center rounded-control bg-surface text-muted-foreground">
           <Sparkles className="h-4 w-4" />
         </span>
         <h2 className="text-base font-semibold text-foreground">

@@ -127,16 +127,16 @@ function HealthChart({
         </p>
       ) : null}
       <section
-        className="@container/health-records  border-t border-border/60 pt-4 pc:pt-3"
+        className="@container/health-records pt-6 pc:pt-4"
         aria-label={t("dailyRecords")}
       >
-        <div className={`${sectionHeaderInsetClassName} flex-wrap flex-wrap`}>
+        <div className={`${sectionHeaderInsetClassName} flex-wrap`}>
           <h3 className="text-sm font-semibold">{t("dailyRecords")}</h3>
           <span className="text-xs text-muted-foreground">
             {t("changePreviousDay")}
           </span>
         </div>
-        <ul className="divide-y divide-border/60">
+        <ul className="space-y-1">
           {[...chart.points]
             .sort((a, b) => b.date.localeCompare(a.date))
             .map((point) => {
@@ -199,8 +199,8 @@ function HealthChart({
                       onClick={() => setDay(point.date)}
                       className={cn(
                         rowClass,
-                        "transition-colors hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        day === point.date && "bg-background/80",
+                        "transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        day === point.date && "bg-card shadow-card",
                       )}
                     >
                       {content}
@@ -347,14 +347,14 @@ export function CoachHealthCard({
         <span className="text-xs font-semibold tabular-nums text-foreground">
           {formatValue(value)}
         </span>
-        <span className="text-[10px] tabular-nums text-muted-foreground">
+        <span className="text-caption tabular-nums text-muted-foreground">
           {scope.mode === "AVERAGE" || scope.mode === "TREND"
             ? `${payload.knownDays}/${days}`
             : date}
         </span>
       </>
     ) : (
-      <span className="text-[11px] text-muted-foreground">
+      <span className="text-caption text-muted-foreground">
         {t("exploration.notes.NO_DATA")}
       </span>
     );

@@ -108,10 +108,10 @@ export function CoachCalendarSaveMessage({
       {state === "evaluating" ? (
         <Loader2
           aria-hidden
-          className="mt-0.5 size-4 shrink-0 motion-safe:animate-spin"
+          className="mt-1 size-4 shrink-0 motion-safe:animate-spin"
         />
       ) : (
-        <Check aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <Check aria-hidden className="mt-1 size-4 shrink-0" />
       )}
       <div className="min-w-0">
         <p className="truncate font-medium">{saved.title}</p>

@@ -213,11 +213,11 @@ export function CoachHistoryFullPage({
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       {hideHeader ? null : (
-        <header className="shrink-0 border-b border-border/80 bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
+        <header className="shrink-0 bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
           <div
             className={cn(
               historyColumnClass,
-              "flex items-center gap-1 py-2.5 sm:py-3",
+              "flex items-center gap-1 py-3",
             )}
           >
             {onBack ? (
@@ -272,7 +272,7 @@ export function CoachHistoryFullPage({
                 return (
                   <div
                     key={s.id}
-                    className="absolute left-0 top-0 box-border w-full pt-1.5 pb-1.5"
+                    className="absolute left-0 top-0 box-border w-full py-1"
                     style={{
                       height: LIST_ITEM_HEIGHT_PX,
                       transform: `translateY(${vi.start}px)`,

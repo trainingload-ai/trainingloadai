@@ -41,8 +41,8 @@ function AssistantMessageWaiting() {
     ? t("rendering.thinking")
     : t(progressMessageKey);
   return (
-    <div className="inline-flex items-center gap-2 border-l border-border/70 py-1 pl-3 text-sm text-muted-foreground">
-      <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+    <div className="inline-flex items-center gap-2 py-1 text-sm text-muted-foreground">
+      <LoaderCircle className="h-4 w-4 animate-spin" />
       <span>{waitingLabel}</span>
     </div>
   );
@@ -174,7 +174,7 @@ function UserMessageText() {
     .join("");
 
   return (
-    <div className="whitespace-pre-wrap break-words leading-[23px]">
+    <div className="whitespace-pre-wrap break-words leading-6">
       {text || "…"}
     </div>
   );
@@ -193,7 +193,7 @@ function CoachUserMessage() {
   return (
     <div className="group flex justify-end gap-3 [contain-intrinsic-size:auto_72px] [content-visibility:auto]">
       <div className="ml-auto max-w-[82%] space-y-2">
-        <div className="ml-auto inline-flex max-w-full flex-wrap gap-1 rounded-surface rounded-tr-xs bg-neutral-100 px-3.5 py-2.5 text-[15px] font-normal leading-[23px] tracking-normal text-foreground dark:bg-muted/45">
+        <div className="ml-auto inline-flex max-w-full flex-wrap gap-1 rounded-surface rounded-tr-xs bg-muted px-4 py-3 text-body font-normal leading-6 tracking-normal text-foreground">
           <UserMessageText />
         </div>
       </div>
@@ -238,7 +238,7 @@ function CoachAssistantMessage({
 
   return (
     <div className="group flex justify-start gap-3">
-      <div className="min-w-0 flex-1 space-y-2.5 text-foreground">
+      <div className="min-w-0 flex-1 space-y-3 text-foreground">
         {textBlocks.map((part, index) => (
           <AssistantMessageTextBlock
             key={part.id}
@@ -258,7 +258,7 @@ function CoachAssistantMessage({
         ) : null}
         {showCards ? (
           <div className="@container">
-            <div className="grid grid-cols-1 gap-1.5 @[460px]:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 @[460px]:grid-cols-2">
               {cardGroups.map((part) => (
                 <CoachV2AssistantCards
                   key={part.id}

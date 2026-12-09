@@ -15,11 +15,14 @@ import { calendarProposalStyle } from "../../calendar/components/calendar-propos
 import { CoachCourseChangeTarget } from "@/components/coach-panel/CoachCourseChangeTarget";
 
 export const planChangeVersionStyles = {
-  before: "border-border/50 border-s-[color:var(--proposal-color)]",
-  after: "border-border/50 border-s-[color:var(--proposal-color)]",
-  removed: "border-border/50 border-s-[color:var(--proposal-color)]",
-  preserved: "border-border bg-background/60",
-  empty: "border-dashed border-border",
+  before:
+    "relative overflow-hidden before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-[color:var(--proposal-color)]",
+  after:
+    "relative overflow-hidden before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-[color:var(--proposal-color)]",
+  removed:
+    "relative overflow-hidden before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-[color:var(--proposal-color)]",
+  preserved: "bg-surface",
+  empty: "bg-muted/50",
 };
 
 const protectedReasonKeys = {
@@ -40,27 +43,23 @@ export type CalendarDateConflict = CalendarDateContext["conflicts"][number];
 
 const compactVariantStyles: Record<
   CompactChangeVariant,
-  { border: string; badge: string }
+  { accent: string; badge: string }
 > = {
   ADD: {
-    border: "border-s-palette-emerald-500",
-    badge:
-      "bg-palette-emerald-500/15 text-palette-emerald-700 dark:text-palette-emerald-400",
+    accent: "before:bg-success",
+    badge: "bg-success-soft text-success",
   },
   DELETE: {
-    border: "border-s-palette-rose-500",
-    badge:
-      "bg-palette-rose-500/15 text-palette-rose-700 dark:text-palette-rose-400",
+    accent: "before:bg-destructive",
+    badge: "bg-destructive-soft text-destructive",
   },
   MOVE: {
-    border: "border-s-palette-sky-500",
-    badge:
-      "bg-palette-sky-500/15 text-palette-sky-700 dark:text-palette-sky-400",
+    accent: "before:bg-info",
+    badge: "bg-info-soft text-info",
   },
   UPDATE: {
-    border: "border-s-palette-amber-500",
-    badge:
-      "bg-palette-amber-500/15 text-palette-amber-700 dark:text-palette-amber-400",
+    accent: "before:bg-warning",
+    badge: "bg-warning-soft text-warning",
   },
 };
 
@@ -143,7 +142,7 @@ export function CoachPlanChangeComparisonHeader({
         className,
       )}
     >
-      <div className="flex items-center gap-2 px-2.5 @min-[40rem]:hidden">
+      <div className="flex items-center gap-2 px-3 @min-[40rem]:hidden">
         <span>{move("before")}</span>
         <ArrowRight className="size-3 rtl:rotate-180" />
         <span>{move("after")}</span>
@@ -235,8 +234,8 @@ export function CoachPlanChangeComparison({
     };
 
     return (
-      <div className="space-y-1.5">
-        <ul className="space-y-1.5">
+      <div className="space-y-2">
+        <ul className="space-y-2">
           {rows.map((row, index) => {
             const kind = planProposalComparisonKind(row, mode, effectiveFrom);
             const meta = planProposalComparisonMetadata(
@@ -285,8 +284,8 @@ export function CoachPlanChangeComparison({
                 key={`${itemId || row.name}:${index}`}
                 data-compact-change-variant={variant}
                 className={cn(
-                  "relative flex items-start gap-1.5 rounded-md border border-border/60 border-s-2 bg-background/80 transition-colors hover:bg-muted/40",
-                  styles.border,
+                  "relative flex items-start gap-2 overflow-hidden rounded-control bg-card shadow-card transition-colors before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full hover:bg-muted/60",
+                  styles.accent,
                 )}
               >
                 <CoachCourseChangeTarget
@@ -294,12 +293,12 @@ export function CoachPlanChangeComparison({
                   date={targetDate}
                   side={targetSide}
                   aria-label={`${badgeLabels[variant]} · ${displayName} · ${targetDate ?? ""}`}
-                  className="min-w-0 flex-1 rounded-md px-2.5 py-2 text-start [overflow-wrap:anywhere]"
+                  className="min-w-0 flex-1 rounded-control px-3 py-2 text-start [overflow-wrap:anywhere]"
                 >
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     <span
                       className={cn(
-                        "inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-none",
+                        "inline-flex shrink-0 items-center rounded-badge px-2 py-1 text-caption font-medium leading-none",
                         styles.badge,
                       )}
                     >
@@ -335,7 +334,7 @@ export function CoachPlanChangeComparison({
                       </time>
                     ) : null}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
+                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
                     <span
                       className={cn(
                         "font-semibold",
@@ -356,11 +355,11 @@ export function CoachPlanChangeComparison({
                     ) : null}
                   </div>
                   {rowConflicts.length > 0 ? (
-                    <div className="mt-1.5 space-y-0.5">
+                    <div className="mt-2 space-y-1">
                       {rowConflicts.map((conflict, cIdx) => (
                         <p
                           key={`${conflict.date}:${conflict.kind}:${cIdx}`}
-                          className="flex items-center gap-1 rounded bg-palette-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-palette-amber-700 dark:text-palette-amber-400"
+                          className="flex items-center gap-1 rounded-control bg-warning-soft px-2 py-1 text-caption font-medium text-warning"
                         >
                           <AlertTriangle
                             aria-hidden="true"
@@ -399,7 +398,7 @@ export function CoachPlanChangeComparison({
   }
 
   return (
-    <div className="@container space-y-2.5">
+    <div className="@container space-y-3">
       <CoachPlanChangeComparisonHeader />
       <ul className="space-y-3">
         {rows.map((row, index) => {
@@ -473,7 +472,7 @@ export function CoachPlanChangeComparison({
           return (
             <li
               key={`${row.workoutId ?? row.candidateKey ?? row.name}:${index}`}
-              className="space-y-1.5"
+              className="space-y-2"
             >
               <div
                 className={cn(
@@ -526,11 +525,11 @@ export function CoachPlanChangeComparison({
                               )
                         }
                         className={cn(
-                          "min-w-0 rounded-md border border-s-2 px-2.5 py-2.5 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @min-[40rem]:px-3",
+                          "min-w-0 rounded-control px-3 py-3 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                           planChangeVersionStyles[tone],
                         )}
                       >
-                        <p className="mb-1 text-[11px] font-semibold text-muted-foreground @min-[40rem]:hidden">
+                        <p className="mb-1 text-caption font-semibold text-muted-foreground @min-[40rem]:hidden">
                           {move(side)}
                         </p>
                         {name ? (
@@ -538,7 +537,7 @@ export function CoachPlanChangeComparison({
                             <p className="text-sm font-semibold text-foreground">
                               {name}
                             </p>
-                            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground">
+                            <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
                               {isCalendarDate(date) ? (
                                 <time
                                   dateTime={date}
@@ -580,7 +579,7 @@ export function CoachPlanChangeComparison({
                             className={cn(
                               "mt-1 text-xs font-medium",
                               kind === "DELETED"
-                                ? "text-palette-rose-700 dark:text-palette-rose-400"
+                                ? "text-destructive"
                                 : "text-muted-foreground",
                             )}
                           >

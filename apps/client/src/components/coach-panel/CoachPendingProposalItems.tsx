@@ -24,11 +24,11 @@ type BadgeTone = "add" | "update" | "delete" | "neutral";
 function badgeClassName(tone: BadgeTone): string {
   switch (tone) {
     case "add":
-      return "bg-success/15 text-success";
+      return "bg-success-soft text-success";
     case "delete":
-      return "bg-destructive/15 text-destructive";
+      return "bg-destructive-soft text-destructive";
     case "update":
-      return "bg-palette-amber-500/15 text-palette-amber-700 dark:text-palette-amber-400";
+      return "bg-warning-soft text-warning";
     case "neutral":
       return "bg-muted text-muted-foreground";
   }
@@ -67,15 +67,15 @@ function DayMarkerProposalDrawer({
           {t("proposalAction")}: {typeLabel}
         </p>
       </div>
-      <div className="space-y-1.5">
-        <h4 className="text-xs font-semibold text-muted-foreground">
+      <div className="space-y-2">
+        <h4 className="text-caption font-semibold text-muted-foreground">
           {t("proposalDates")}
         </h4>
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-2">
           {payload.dates.map((date) => (
             <li
               key={date}
-              className="rounded-control border border-border/60 bg-muted/40 px-2 py-0.5 text-xs tabular-nums"
+              className="rounded-control bg-muted px-2 py-1 text-caption tabular-nums"
             >
               <time dateTime={date}>{date}</time>
             </li>
@@ -84,24 +84,24 @@ function DayMarkerProposalDrawer({
       </div>
       {payload.note ? (
         <div className="space-y-1">
-          <h4 className="text-xs font-semibold text-muted-foreground">
+          <h4 className="text-caption font-semibold text-muted-foreground">
             {t("proposalNote")}
           </h4>
-          <p className="rounded-md border border-border/60 bg-muted/30 p-2.5 text-xs text-foreground">
+          <p className="rounded-control bg-surface p-3 text-caption text-foreground">
             {payload.note}
           </p>
         </div>
       ) : null}
       {payload.existingMarkers?.length ? (
-        <div className="space-y-1.5">
-          <h4 className="text-xs font-semibold text-muted-foreground">
+        <div className="space-y-2">
+          <h4 className="text-caption font-semibold text-muted-foreground">
             {t("proposalBefore")}
           </h4>
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <ul className="space-y-1 text-caption text-muted-foreground">
             {payload.existingMarkers.map((item) => (
               <li
                 key={`${item.date}:${item.type}`}
-                className="rounded-md border border-border/50 px-2.5 py-1.5"
+                className="rounded-control bg-surface px-3 py-2"
               >
                 <time dateTime={item.date}>{item.date}</time> ·{" "}
                 {schedule.has(item.type) ? schedule(item.type) : item.type}
@@ -132,8 +132,8 @@ function FitnessMetricProposalDrawer({
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-2">
-        <div className="rounded-md border border-border/60 bg-muted/30 p-2.5">
-          <dt className="text-xs text-muted-foreground">{t("proposalBefore")}</dt>
+        <div className="rounded-control bg-surface p-3">
+          <dt className="text-caption text-muted-foreground">{t("proposalBefore")}</dt>
           <dd className="mt-1 font-semibold tabular-nums text-foreground">
             {formatMetricNumber(
               payload.previousValue,
@@ -142,8 +142,8 @@ function FitnessMetricProposalDrawer({
             )}
           </dd>
         </div>
-        <div className="rounded-md border border-border/60 bg-muted/30 p-2.5">
-          <dt className="text-xs text-muted-foreground">{t("proposalAfter")}</dt>
+        <div className="rounded-control bg-surface p-3">
+          <dt className="text-caption text-muted-foreground">{t("proposalAfter")}</dt>
           <dd className="mt-1 font-semibold tabular-nums text-foreground">
             {payload.action === "DELETE"
               ? t("badgeDelete")
@@ -153,10 +153,10 @@ function FitnessMetricProposalDrawer({
       </dl>
       {payload.zoneImpact ? (
         <div className="space-y-1">
-          <h4 className="text-xs font-semibold text-muted-foreground">
+          <h4 className="text-caption font-semibold text-muted-foreground">
             {t("proposalZoneImpact")}
           </h4>
-          <p className="rounded-md border border-border/60 bg-muted/30 p-2.5 text-xs text-foreground">
+          <p className="rounded-control bg-surface p-3 text-caption text-foreground">
             {payload.zoneImpact}
           </p>
         </div>
@@ -190,24 +190,24 @@ function CompetitionProposalDrawer({
       </div>
       {(payload.previousTitle || payload.previousStartDate) &&
       payload.action === "UPDATE" ? (
-        <div className="rounded-md border border-border/60 bg-muted/30 p-2.5 text-xs text-muted-foreground">
+        <div className="rounded-control bg-surface p-3 text-caption text-muted-foreground">
           {t("proposalBefore")}: {payload.previousTitle ?? "—"}
           {payload.previousStartDate ? ` · ${payload.previousStartDate}` : ""}
         </div>
       ) : null}
-      <dl className="grid grid-cols-2 gap-2 text-xs">
+      <dl className="grid grid-cols-2 gap-2 text-caption">
         {payload.importance ? (
-          <div className="rounded-md border border-border/60 bg-muted/20 p-2">
+          <div className="rounded-control bg-surface p-3">
             <dt className="text-muted-foreground">{t("proposalImportance")}</dt>
-            <dd className="mt-0.5 font-medium text-foreground">
+            <dd className="mt-1 font-medium text-foreground">
               {payload.importance}
             </dd>
           </div>
         ) : null}
         {payload.location ? (
-          <div className="rounded-md border border-border/60 bg-muted/20 p-2">
+          <div className="rounded-control bg-surface p-3">
             <dt className="text-muted-foreground">{t("proposalLocation")}</dt>
-            <dd className="mt-0.5 font-medium text-foreground">
+            <dd className="mt-1 font-medium text-foreground">
               {payload.location}
             </dd>
           </div>
@@ -215,10 +215,10 @@ function CompetitionProposalDrawer({
       </dl>
       {payload.notes ? (
         <div className="space-y-1">
-          <h4 className="text-xs font-semibold text-muted-foreground">
+          <h4 className="text-caption font-semibold text-muted-foreground">
             {t("proposalNote")}
           </h4>
-          <p className="rounded-md border border-border/60 bg-muted/30 p-2.5 text-xs text-foreground">
+          <p className="rounded-control bg-surface p-3 text-caption text-foreground">
             {payload.notes}
           </p>
         </div>
@@ -245,15 +245,15 @@ function AthleteMemoryProposalDrawer({
           {payload.section ? ` · ${payload.section}` : ""}
         </p>
       </div>
-      <div className="space-y-1.5">
-        <h4 className="text-xs font-semibold text-muted-foreground">
+      <div className="space-y-2">
+        <h4 className="text-caption font-semibold text-muted-foreground">
           {t("proposalMemoryDiff")}
         </h4>
-        <div className="space-y-1 rounded-md border border-border/60 bg-muted/20 p-2.5 font-mono text-xs">
+        <div className="space-y-1 rounded-control bg-surface p-3 font-mono text-caption">
           {payload.removedLines.map((line, index) => (
             <p
               key={`rem:${index}`}
-              className="rounded-sm bg-destructive/10 px-1.5 py-0.5 text-destructive break-words"
+              className="rounded-control bg-destructive-soft px-2 py-1 text-destructive break-words"
             >
               - {line}
             </p>
@@ -261,7 +261,7 @@ function AthleteMemoryProposalDrawer({
           {payload.addedLines.map((line, index) => (
             <p
               key={`add:${index}`}
-              className="rounded-sm bg-success/10 px-1.5 py-0.5 text-success break-words"
+              className="rounded-control bg-success-soft px-2 py-1 text-success break-words"
             >
               + {line}
             </p>
@@ -296,7 +296,7 @@ function ActivityDeleteProposalDrawer({
       </div>
       <p
         role="note"
-        className="rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-xs text-destructive"
+        className="rounded-control bg-destructive-soft p-3 text-caption text-destructive"
       >
         {t("proposalDeleteWarning")}
       </p>
@@ -516,7 +516,7 @@ export function CoachPendingProposalList({
             key={proposal.id}
             data-pending-proposal-id={proposal.id}
             data-pending-proposal-category={proposal.category}
-            className="flex w-full items-center gap-1.5 rounded-md border border-border/50 bg-background/70 px-2 py-1.5 text-xs"
+            className="flex w-full items-center gap-2 rounded-control bg-card px-3 py-2 text-caption shadow-card transition-colors hover:bg-muted/60"
           >
             {canInspect ? (
               <button
@@ -526,7 +526,7 @@ export function CoachPendingProposalList({
               >
                 <span
                   className={cn(
-                    "shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-medium",
+                    "shrink-0 rounded-badge px-2 py-1 text-caption font-medium",
                     badgeClassName(info.tone),
                   )}
                 >
@@ -537,7 +537,7 @@ export function CoachPendingProposalList({
                     {info.title}
                   </span>
                   {info.detail ? (
-                    <span className="block truncate text-[11px] text-muted-foreground">
+                    <span className="block truncate text-caption text-muted-foreground">
                       {info.detail}
                     </span>
                   ) : null}
@@ -547,7 +547,7 @@ export function CoachPendingProposalList({
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span
                   className={cn(
-                    "shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-medium",
+                    "shrink-0 rounded-badge px-2 py-1 text-caption font-medium",
                     badgeClassName(info.tone),
                   )}
                 >
@@ -558,7 +558,7 @@ export function CoachPendingProposalList({
                     {info.title}
                   </span>
                   {info.detail ? (
-                    <span className="block truncate text-[11px] text-muted-foreground">
+                    <span className="block truncate text-caption text-muted-foreground">
                       {info.detail}
                     </span>
                   ) : null}

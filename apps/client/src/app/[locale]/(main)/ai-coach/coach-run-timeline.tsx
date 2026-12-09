@@ -134,7 +134,7 @@ function ActivityRow({
         )
       : null;
   const rowLabel = (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span>{label}</span>
       <span className="text-xs">{t(`activity.${activity.status}`)}</span>
       {duration !== null ? (
@@ -354,7 +354,7 @@ const RunTimeline = memo(function RunTimeline({
         nodes.push(
           <div
             key={`${message.id}:text:${textOrdinal}`}
-            className="border-l border-border pl-6 text-sm text-muted-foreground"
+            className="pl-6 text-sm text-muted-foreground"
           >
             <CoachMarkdown>{part.text}</CoachMarkdown>
           </div>,
@@ -452,7 +452,7 @@ const RunTimeline = memo(function RunTimeline({
             {t("seconds", { count: Math.floor(duration / 1000) })}
           </span>
         </ChainOfThoughtHeader>
-        <ChainOfThoughtContent className="space-y-2 border-l border-border pl-4">
+        <ChainOfThoughtContent className="space-y-2 pl-4">
           {nodes}
         </ChainOfThoughtContent>
       </ChainOfThought>

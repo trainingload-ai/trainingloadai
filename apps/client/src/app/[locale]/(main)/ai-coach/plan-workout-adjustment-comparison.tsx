@@ -33,7 +33,7 @@ function WorkoutPane({
   const highlight = "font-semibold text-foreground";
   return (
     <div role="group" aria-label={title} style={calendarProposalStyle({ number: 1, side }, "card")} className={cn(
-      "min-w-0 rounded-md border border-s-2 px-2.5 py-3 [overflow-wrap:anywhere]",
+      "min-w-0 rounded-control px-3 py-3 [overflow-wrap:anywhere]",
       planChangeVersionStyles[side],
     )}>
       <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">

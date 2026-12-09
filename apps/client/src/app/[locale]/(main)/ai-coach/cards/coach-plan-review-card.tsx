@@ -55,16 +55,16 @@ export function CoachReviewCard({ title: heading, summary, status, icon: Icon, c
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button type="button" data-coach-card={cardKind} className="w-full min-w-0 space-y-2.5 rounded-control bg-muted/75 p-3 text-start hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="flex items-start gap-2.5">
-            <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <button type="button" data-coach-card={cardKind} className="w-full min-w-0 space-y-3 rounded-card bg-card p-4 text-start shadow-card transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="flex items-start gap-3">
+            <Icon aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm font-semibold">{heading}</span>
-              {summary ? <span className="mt-0.5 block line-clamp-2 text-xs text-muted-foreground">{summary}</span> : null}
+              {summary ? <span className="mt-1 block line-clamp-2 text-xs text-muted-foreground">{summary}</span> : null}
             </span>
-            <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ChevronRight aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
           </span>
-          <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border/70 pt-2 text-xs">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
             <span className="flex flex-wrap gap-x-3 gap-y-1">
               {facts}
             </span>
@@ -89,7 +89,7 @@ export function CoachReviewCard({ title: heading, summary, status, icon: Icon, c
           {children}
         </div>
         {footer ? (
-          <DialogFooter className="shrink-0 flex-row flex-wrap items-center justify-end border-t border-border/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pc:px-4">
+          <DialogFooter className="shrink-0 flex-row flex-wrap items-center justify-end bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pc:px-4">
             {typeof footer === "function" ? footer(() => setOpen(false)) : footer}
           </DialogFooter>
         ) : null}

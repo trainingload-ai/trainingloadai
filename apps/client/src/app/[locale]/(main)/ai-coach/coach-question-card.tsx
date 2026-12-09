@@ -159,8 +159,8 @@ export function CoachQuestionCard({
       data-coach-question
       aria-labelledby={`${instanceId}-question-title`}
       className={cn(
-        "not-prose w-full bg-muted/45 text-foreground",
-        !onDismiss && "rounded-md",
+        "not-prose w-full bg-surface text-foreground",
+        !onDismiss && "rounded-card",
       )}
     >
       <header className="flex items-start gap-3 px-4 pb-2 pt-4 sm:px-5">
@@ -179,7 +179,7 @@ export function CoachQuestionCard({
             </p>
           ) : null}
         </div>
-        <span className="shrink-0 pt-0.5 text-mobile-caption pc:text-xs tabular-nums text-muted-foreground">
+        <span className="shrink-0 pt-1 text-mobile-caption pc:text-xs tabular-nums text-muted-foreground">
           {activeIndex + 1} / {questions.length}
         </span>
         {onDismiss ? (
@@ -189,7 +189,7 @@ export function CoachQuestionCard({
             variant="ghost"
             aria-label={t("dismissAnswering")}
             title={t("dismissAnswering")}
-            className="-mr-1 -mt-0.5 size-7 shrink-0 rounded-full"
+            className="-mr-1 -mt-1 size-7 shrink-0 rounded-full"
             onClick={onDismiss}
           >
             <X aria-hidden className="size-4" />
@@ -200,7 +200,7 @@ export function CoachQuestionCard({
       <div className="px-4 sm:px-5">
         <ul
           aria-label={activeQuestion.question}
-          className="m-0 list-none space-y-0.5 p-0"
+          className="m-0 list-none space-y-1 p-0"
         >
           {activeQuestion.options.map((option, optionIndex) => {
             const checked = activeSelections.includes(option.value);
@@ -212,10 +212,10 @@ export function CoachQuestionCard({
                 <Label
                   htmlFor={id}
                   className={cn(
-                    "group relative flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 py-2 text-sm font-normal transition-colors focus-within:bg-background/70 dark:focus-within:bg-background/45",
+                    "group relative flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-sm font-normal transition-colors focus-within:bg-card",
                     checked
-                      ? "bg-background dark:bg-background/55"
-                      : "hover:bg-background/60 dark:hover:bg-background/35",
+                      ? "bg-card shadow-card"
+                      : "hover:bg-muted",
                     disabled && "cursor-not-allowed opacity-60",
                   )}
                 >
@@ -240,7 +240,7 @@ export function CoachQuestionCard({
                       "grid size-5 shrink-0 place-items-center rounded-full text-xs tabular-nums transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2",
                       checked
                         ? "bg-foreground text-background"
-                        : "bg-background/80 text-muted-foreground dark:bg-background/50",
+                        : "bg-muted text-muted-foreground",
                       activeQuestion.multiSelect && "rounded-sm",
                     )}
                   >
@@ -255,7 +255,7 @@ export function CoachQuestionCard({
                       {option.label}
                     </span>
                     {option.description ? (
-                      <span className="mt-0.5 block text-xs leading-5 text-muted-foreground sm:ml-2 sm:mt-0 sm:inline">
+                      <span className="mt-1 block text-xs leading-5 text-muted-foreground sm:ml-2 sm:mt-0 sm:inline">
                         {option.description}
                       </span>
                     ) : null}
@@ -312,7 +312,7 @@ export function CoachQuestionCard({
             size="sm"
             disabled={disabled}
             onClick={handleSkipCurrent}
-            className="rounded-full bg-background/80 px-3.5 text-xs font-normal shadow-none dark:bg-background/45"
+            className="rounded-full bg-card px-4 text-xs font-normal shadow-none"
           >
             {t("skip")}
           </Button>
@@ -321,7 +321,7 @@ export function CoachQuestionCard({
             <Button
               type="button"
               size="sm"
-              className="rounded-full px-3.5 text-xs font-normal"
+              className="rounded-full px-4 text-xs font-normal"
               disabled={disabled || !canAdvance}
               onClick={() => setActiveIndex((current) => current + 1)}
             >
@@ -331,7 +331,7 @@ export function CoachQuestionCard({
             <Button
               type="button"
               size="sm"
-              className="rounded-full px-3.5 text-xs font-normal"
+              className="rounded-full px-4 text-xs font-normal"
               disabled={disabled || !canSubmit}
               onClick={handleSubmit}
             >

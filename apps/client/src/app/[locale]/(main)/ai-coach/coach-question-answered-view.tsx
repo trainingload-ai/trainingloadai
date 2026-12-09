@@ -62,7 +62,7 @@ export function CoachQuestionAnsweredView({
         />
       </summary>
 
-      <ol className="m-0 ml-6 mt-2 list-none space-y-4 rounded-md bg-muted/45 p-4">
+      <ol className="m-0 ml-6 mt-2 list-none space-y-4 rounded-card bg-surface p-4">
         {questions.map((question, index) => {
           const skipped = reply.skippedQuestionIds?.includes(question.id);
           const raw = answers[question.id];
@@ -73,19 +73,19 @@ export function CoachQuestionAnsweredView({
             .map((option) => option.label);
 
           return (
-            <li key={question.id} className="flex items-start gap-2.5">
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-background/80 text-xs tabular-nums text-muted-foreground dark:bg-background/45">
+            <li key={question.id} className="flex items-start gap-3">
+              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-card text-xs tabular-nums text-muted-foreground">
                 {index + 1}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="m-0 text-sm font-normal leading-5 text-foreground">
                   {question.question}
                 </p>
-                <p className="m-0 mt-0.5 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+                <p className="m-0 mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
                   {skipped ? t("answeredSkipped") : selectedLabels.join(" · ")}
                 </p>
                 {note ? (
-                  <p className="m-0 mt-0.5 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+                  <p className="m-0 mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
                     {t("noteLabel")}：{note}
                   </p>
                 ) : null}

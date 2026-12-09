@@ -113,16 +113,14 @@ export function CoachTranscriptMetaRow({
     >
       <div
         className={cn(
-          "flex w-full min-w-0 flex-col gap-3 rounded-md bg-neutral-100 p-4 text-sm dark:bg-muted/45",
+          "flex w-full min-w-0 flex-col gap-3 rounded-card bg-surface p-4 text-sm",
         )}
       >
         <div className="flex gap-2">
           <Icon
             className={cn(
-              "mt-0.5 h-4 w-4 shrink-0",
-              isAccessIssue
-                ? "text-muted-foreground"
-                : "text-amber-700 dark:text-amber-400",
+              "mt-1 h-4 w-4 shrink-0",
+              isAccessIssue ? "text-muted-foreground" : "text-warning",
             )}
           />
           <div className="min-w-0 flex-1 space-y-1">
@@ -145,7 +143,7 @@ export function CoachTranscriptMetaRow({
               <Button
                 type="button"
                 size="sm"
-                className="gap-1.5 border border-neutral-900 bg-neutral-900 text-neutral-50 hover:bg-neutral-800 dark:border-neutral-200 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+                className="gap-2"
                 disabled={recoveryAction.disabled}
                 onClick={recoveryAction.onClick}
               >
@@ -169,7 +167,7 @@ export function CoachTranscriptMetaRow({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="gap-1.5"
+                className="gap-2"
                 disabled={retryDisabled}
                 onClick={() => onRetry?.()}
               >

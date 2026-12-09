@@ -140,7 +140,7 @@ export function CoachStatusStrip({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 text-mobile-caption pc:text-[11px] font-medium uppercase tracking-normal text-neutral-500 dark:text-neutral-400",
+        "flex items-center gap-2 text-mobile-caption pc:text-caption font-medium uppercase tracking-normal text-muted-foreground",
         className,
       )}
     >
@@ -157,7 +157,7 @@ export function CoachStatusStrip({
             )}
           >
             <span
-              className="grid size-3.5 shrink-0 place-items-center rounded-full text-neutral-300 dark:text-neutral-700"
+              className="grid size-3.5 shrink-0 place-items-center rounded-full text-track"
               style={{
                 background: `conic-gradient(${circleTone} ${progressRatio * 360}deg, currentColor 0deg)`,
                 filter: ringVisual.glow,
@@ -171,19 +171,19 @@ export function CoachStatusStrip({
         <TooltipContent
           side="top"
           sideOffset={8}
-          className="max-w-[260px] space-y-1.5 px-3 py-2 text-left"
+          className="max-w-[260px] space-y-2 px-3 py-2 text-left"
         >
           <div className="font-medium">{tooltipTitle}</div>
           {contextWindow ? (
             <>
-              <div className="text-mobile-caption pc:text-[11px] opacity-90">
+              <div className="text-mobile-caption pc:text-caption tabular-nums opacity-90">
                 {t("status.contextWindow.usage", {
                   used: usedTokensCompact ?? "0",
                   max: maxTokensCompact ?? "0",
                 })}
               </div>
               {contextWindow.compressed ? (
-                <div className="text-mobile-caption pc:text-[11px] opacity-75">
+                <div className="text-mobile-caption pc:text-caption opacity-75">
                   {t("status.contextWindow.compressed", {
                     count: nf.format(contextWindow.compactedMessages),
                   })}
@@ -191,41 +191,39 @@ export function CoachStatusStrip({
               ) : null}
             </>
           ) : (
-            <div className="text-mobile-caption pc:text-[11px] opacity-90">
+            <div className="text-mobile-caption pc:text-caption opacity-90">
               {t("status.contextWindow.idleDescription")}
             </div>
           )}
         </TooltipContent>
       </Tooltip>
-      <span className="text-neutral-300 dark:text-neutral-700">/</span>
+      <span className="text-muted-foreground/40">/</span>
       <span
         className={cn(
-          "inline-flex items-center gap-1.5",
-          isStreaming
-            ? "text-foreground"
-            : "text-neutral-500 dark:text-neutral-400",
+          "inline-flex items-center gap-2",
+          isStreaming ? "text-foreground" : "text-muted-foreground",
         )}
       >
         <span
           className={cn(
             "h-1.5 w-1.5 rounded-full",
-            isStreaming ? "bg-primary" : "bg-neutral-300 dark:bg-neutral-600",
+            isStreaming ? "bg-primary" : "bg-muted-foreground/40",
           )}
         />
         {isStreaming ? primaryStreamingLabel : t("status.ready")}
         {isStreaming && streamPhase === "model" && phaseLabel ? (
           <>
-            <span className="text-neutral-300 dark:text-neutral-700">/</span>
-            <span className="text-mobile-caption pc:text-[11px] font-medium normal-case tracking-normal text-neutral-600 dark:text-neutral-300">
+            <span className="text-muted-foreground/40">/</span>
+            <span className="text-mobile-caption pc:text-caption font-medium normal-case tracking-normal text-muted-foreground">
               {phaseLabel}
             </span>
           </>
         ) : null}
         {isStreaming && streamPhase === "tool_run" && toolHint ? (
           <>
-            <span className="text-neutral-300 dark:text-neutral-700">/</span>
+            <span className="text-muted-foreground/40">/</span>
             <span
-              className="max-w-[min(200px,40vw)] truncate font-mono normal-case tracking-normal text-mobile-unit pc:text-[10px] text-neutral-500 dark:text-neutral-400"
+              className="max-w-[min(200px,40vw)] truncate font-mono normal-case tracking-normal text-mobile-unit pc:text-caption text-muted-foreground"
               title={activeToolName ?? undefined}
             >
               {toolHint}

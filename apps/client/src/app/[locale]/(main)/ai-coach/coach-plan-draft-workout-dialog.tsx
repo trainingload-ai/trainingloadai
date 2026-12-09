@@ -254,7 +254,7 @@ export function CoachPlanDraftWorkoutDialog({
                   <header className={sectionHeaderInsetClassName}>
                     <h3 className="text-sm font-medium">{t("workoutDialogIntensity")}</h3>
                   </header>
-                  <div className="min-w-0 rounded-md bg-muted/45">
+                  <div className="min-w-0 rounded-control bg-surface">
                     {renderWorkout(item, sport)}
                   </div>
                 </div>
@@ -276,14 +276,14 @@ export function CoachPlanDraftWorkoutDialog({
                           type="button"
                           size="sm"
                           variant="ghost"
-                          className="group -ms-2 gap-1.5 px-2 text-muted-foreground"
+                          className="group -ms-2 gap-2 px-2 text-muted-foreground"
                         >
                           <ChevronDown aria-hidden="true" className="group-data-[state=open]:rotate-180" />
                           {t("workoutDialogDsl")}
                         </Button>
                       </CollapsibleTrigger>
                       <CollapsibleContent>
-                        <pre className="mt-1 whitespace-pre-wrap wrap-anywhere rounded-md bg-muted/45 p-3 font-mono text-xs leading-relaxed">
+                        <pre className="mt-1 whitespace-pre-wrap wrap-anywhere rounded-control bg-surface p-3 font-mono text-xs leading-relaxed">
                           {text}
                         </pre>
                       </CollapsibleContent>
@@ -300,13 +300,13 @@ export function CoachPlanDraftWorkoutDialog({
     if (presentation === "panel") {
       return (
         <section aria-labelledby={titleId} className="flex min-h-0 flex-col">
-          <Card className="flex min-h-0 flex-col bg-muted/45">
+          <Card className="flex min-h-0 flex-col bg-surface shadow-none">
             <CardHeader className="shrink-0 space-y-2 px-4 pb-2 pt-3 sm:px-5">
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="-ms-2 w-fit gap-1.5 px-2 text-muted-foreground"
+                className="-ms-2 w-fit gap-2 px-2 text-muted-foreground"
                 autoFocus
                 onClick={() => onOpenChange(false)}
               >
@@ -329,7 +329,7 @@ export function CoachPlanDraftWorkoutDialog({
           aria-labelledby={titleId}
           aria-describedby={`${titleId}-context`}
           onCloseAutoFocus={onCloseAutoFocus}
-          className="flex max-h-[calc(100dvh-0.5rem)] w-full flex-col gap-0 overflow-hidden border-0 p-0 pc:max-h-[calc(100dvh-1.5rem)] pc:max-w-[42rem] pc:p-0"
+          className="flex max-h-[calc(100dvh-0.5rem)] w-full flex-col gap-0 overflow-hidden p-0 pc:max-h-[calc(100dvh-1.5rem)] pc:max-w-[42rem] pc:p-0"
         >
           <DialogHeader className="shrink-0 space-y-1 px-4 pb-2 pt-4 pe-16 text-start sm:px-5 sm:pe-16">
             <DialogTitle id={titleId} className="wrap-anywhere text-base leading-snug">{heading}</DialogTitle>
@@ -349,7 +349,7 @@ export function CoachPlanDraftWorkoutDialog({
         onCloseAutoFocus={onCloseAutoFocus}
         className="flex max-h-[90vh] w-[100vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none md:w-[min(92vw,900px)]"
       >
-        <div className="shrink-0 space-y-3 border-b border-border/60 p-3 pc:px-0 pc:pt-0 pc:[&>*:not(.tl-dialog-header)]:mx-4">
+        <div className="shrink-0 space-y-3 p-4 pc:px-0 pc:pt-0 pc:[&>*:not(.tl-dialog-header)]:mx-4">
           <DialogHeader className="space-y-0 text-left">
             <DialogTitle id={titleId} className="text-base leading-snug">
               {title}
@@ -399,7 +399,7 @@ export function CoachPlanDraftWorkoutDialog({
                   return (
                     <div key={key} className="overflow-hidden bg-background">
                       {sessionMultiple ? (
-                        <div className="border-b border-border/50 px-5 pb-3 pt-4">
+                        <div className="px-5 pb-3 pt-4">
                           {workout.name?.trim() ? (
                             <div className="text-sm font-semibold leading-snug text-foreground">
                               {workout.name.trim()}
@@ -426,7 +426,7 @@ export function CoachPlanDraftWorkoutDialog({
                       ) : null}
 
                       <div className="grid min-h-0 grid-cols-1 gap-5 p-4 md:grid-cols-5 md:items-stretch md:p-5">
-                        <div className="flex min-h-0 min-w-0 flex-col gap-3 md:col-span-2 md:border-r md:border-border/60 md:pr-5">
+                        <div className="flex min-h-0 min-w-0 flex-col gap-3 md:col-span-2 md:pr-5">
                           <div className="text-sm font-medium">
                             {t("workoutDialogNotes")}
                           </div>
@@ -440,12 +440,12 @@ export function CoachPlanDraftWorkoutDialog({
                             <div className="text-sm font-medium">
                               {t("workoutDialogDsl")}
                             </div>
-                            <div className="overflow-hidden rounded-md bg-neutral-100 dark:bg-muted/45">
+                            <div className="overflow-hidden rounded-control bg-surface">
                               <Textarea
                                 value={text}
                                 readOnly
                                 disabled
-                                className="min-h-[180px] w-full resize-none border-0 bg-transparent p-3 font-mono text-mobile-caption pc:text-xs leading-relaxed focus-visible:ring-0 md:min-h-[140px] md:text-sm"
+                                className="min-h-[180px] w-full resize-none bg-transparent p-3 font-mono text-mobile-caption pc:text-xs leading-relaxed focus-visible:ring-0 md:min-h-[140px] md:text-sm"
                               />
                             </div>
                           </div>
@@ -453,7 +453,7 @@ export function CoachPlanDraftWorkoutDialog({
                             <div className="text-sm font-medium">
                               {t("workoutDialogIntensity")}
                             </div>
-                            <div className="min-h-0 overflow-hidden bg-muted/45 dark:bg-muted/40">
+                            <div className="min-h-0 overflow-hidden rounded-control bg-surface">
                               {renderWorkout(item, sport)}
                             </div>
                           </div>
@@ -467,13 +467,13 @@ export function CoachPlanDraftWorkoutDialog({
           )}
 
           {!loading && parsedWorkouts.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border/60 px-5 py-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-card bg-surface px-5 py-10 text-center text-sm text-muted-foreground">
               {t("workoutDialogNoChart")}
             </div>
           ) : null}
         </div>
 
-        <DialogFooter className="shrink-0 gap-2 border-t border-border/60 px-5 py-4 sm:justify-end">
+        <DialogFooter className="shrink-0 gap-2 bg-surface px-5 py-4 sm:justify-end">
           <Button
             type="button"
             size="sm"

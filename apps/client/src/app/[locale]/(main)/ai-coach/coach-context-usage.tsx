@@ -41,7 +41,7 @@ export function CoachContextUsage({
         aria-label={percent ? t("ariaActive", { percent }) : t("ariaIdle")}
         title={percent ? t("ariaActive", { percent }) : t("ariaIdle")}
         data-coach-context-trigger
-        className={compact ? "size-8 p-0" : "h-6 px-1 text-[11px]"}
+        className={compact ? "size-8 p-0" : "h-6 px-1 text-caption"}
       >
         {compact ? false : percent ? t("trigger", { percent }) : t("titleIdle")}
       </ContextTrigger>
@@ -91,7 +91,7 @@ export function CoachContextUsage({
                 ))}
               </dl>
               {context.compressed && (
-                <p className="rounded-sm bg-muted/60 px-2 py-1.5 leading-5">
+                <p className="rounded-control bg-muted px-2 py-2 leading-5">
                   {t("compressed", { count: context.compactedMessages })}
                 </p>
               )}

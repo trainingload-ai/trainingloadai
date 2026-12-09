@@ -134,7 +134,7 @@ export function CoachComposer({
     >
       <div
         data-coach-composer-surface
-        className="overflow-hidden rounded-overlay bg-neutral-100 pc:rounded-surface dark:bg-muted/45 focus-within:ring-1 focus-within:ring-ring/30"
+        className="overflow-hidden rounded-overlay bg-surface pc:rounded-surface focus-within:ring-2 focus-within:ring-ring/30"
       >
         <CoachPendingChangesBar enabled={!demoReadOnly} running={isRunning} />
         <PromptInput
@@ -163,7 +163,7 @@ export function CoachComposer({
             }
           }}
           className={cn(
-            "rounded-none border-0 bg-transparent shadow-none dark:bg-transparent focus-within:ring-0",
+            "rounded-none bg-transparent shadow-none dark:bg-transparent focus-within:ring-0",
             "px-3 py-2 sm:p-2",
           )}
         >
@@ -180,13 +180,13 @@ export function CoachComposer({
                     ? demoText("aiReadOnly")
                     : t("composer.placeholder")
                 }
-                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:min-h-[72px] sm:w-full sm:p-0 sm:text-sm"
+                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:min-h-[72px] sm:w-full sm:p-0 sm:text-sm"
               />
-              <div className="flex shrink-0 items-end justify-end gap-2 sm:items-center sm:border-t sm:border-border/45 sm:pt-1 sm:justify-between">
+              <div className="flex shrink-0 items-end justify-end gap-2 sm:items-center sm:justify-between sm:pt-2">
                 <div className="hidden flex-1 text-mobile-caption pc:text-xs text-muted-foreground sm:block">
                   {t("composer.hint")}
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <div className="hidden sm:block">
                     <CoachComposerContext />
                   </div>
@@ -205,9 +205,9 @@ export function CoachComposer({
                 placeholder={
                   demoReadOnly ? demoText("aiReadOnly") : t("chatPlaceholder")
                 }
-                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:max-h-[200px] sm:w-full sm:p-1 sm:text-sm"
+                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:max-h-[200px] sm:w-full sm:p-1 sm:text-sm"
               />
-              <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:w-full sm:flex-row sm:justify-end">
+              <div className="flex min-w-0 shrink-0 items-center gap-2 sm:w-full sm:flex-row sm:justify-end">
                 <CoachComposerContext />
                 {composerAction}
               </div>
@@ -240,7 +240,7 @@ export function CoachPromptExamples() {
           <button
             key={prompt}
             type="button"
-            className="w-full rounded-surface border border-border/60 bg-neutral-100 px-3 py-2.5 text-left text-sm leading-5 text-foreground active:bg-neutral-200 dark:bg-muted/45 dark:active:bg-muted"
+            className="w-full rounded-card bg-surface px-4 py-3 text-left text-sm leading-5 text-foreground transition-colors hover:bg-muted active:bg-muted"
             disabled={publicDemo.active}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
             onClick={() => {
@@ -251,18 +251,18 @@ export function CoachPromptExamples() {
           </button>
         ))}
       </div>
-      <div className="hidden space-y-3 border-0 bg-transparent p-0 pt-2 shadow-none pc:block">
+      <div className="hidden space-y-3 bg-transparent p-0 pt-2 shadow-none pc:block">
         <div className="text-center text-sm font-medium text-foreground">
           {t("examplesTitle")}
         </div>
-        <div className="flex flex-wrap justify-center gap-2 border-0 bg-transparent p-0 shadow-none">
+        <div className="flex flex-wrap justify-center gap-2 bg-transparent p-0 shadow-none">
           {visiblePrompts.map((prompt) => (
             <Button
               key={prompt}
               type="button"
               size="compact"
               variant="secondary"
-              className="whitespace-nowrap border-0 bg-neutral-100 px-3 shadow-none transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+              className="whitespace-nowrap bg-surface px-3 shadow-none transition-colors hover:bg-muted"
               disabled={publicDemo.active}
               title={publicDemo.active ? demoText("readOnlyAction") : undefined}
               onClick={() => {

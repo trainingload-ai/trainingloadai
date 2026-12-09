@@ -70,9 +70,9 @@ function MobileCoachActionsPanel() {
   };
 
   return (
-    <section className="mb-3 rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
+    <section className="mb-3 rounded-card bg-surface p-4">
       <div className={sectionHeaderInsetClassName}>
-        <span className="grid size-7 place-items-center rounded-compact bg-background text-emerald-600 dark:text-emerald-400">
+        <span className="grid size-7 place-items-center rounded-control bg-card text-success">
           <CheckCircle2 className="size-4" />
         </span>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
@@ -223,16 +223,16 @@ function EmbeddedCoachEmptyState() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col justify-between px-0.5 pb-0 pt-2">
-      <div className="flex flex-1 flex-col justify-center px-1.5 py-6">
+    <div className="flex h-full min-h-0 flex-1 flex-col justify-between px-1 pb-0 pt-2">
+      <div className="flex flex-1 flex-col justify-center px-2 py-6">
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           {greeting}
         </h2>
-        <p className="mt-1.5 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           {zh ? "来安排你的下一阶段训练？" : t("heroDescription")}
         </p>
       </div>
-      <div className="group/starters relative space-y-0.5 pt-1">
+      <div className="group/starters relative space-y-1 pt-1">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 z-10 h-11 bg-gradient-to-b from-background/85 via-background/35 to-transparent transition-opacity duration-200 group-hover/starters:opacity-15"
@@ -248,16 +248,16 @@ function EmbeddedCoachEmptyState() {
               onClick={() => {
                 if (!publicDemo.active) actions?.append(item.prompt);
               }}
-              className="group flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/55 disabled:cursor-not-allowed disabled:opacity-50"
+              className="group flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Icon
                 className="size-4 shrink-0 text-muted-foreground/80 transition-colors group-hover:text-foreground"
                 aria-hidden="true"
               />
-              <span className="shrink-0 text-[13px] font-medium text-foreground">
+              <span className="shrink-0 text-body font-medium text-foreground">
                 {item.title}
               </span>
-              <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-[13px] text-muted-foreground [mask-image:linear-gradient(to_right,black_60%,transparent_100%)]">
+              <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-body text-muted-foreground [mask-image:linear-gradient(to_right,black_60%,transparent_100%)]">
                 {item.description}
               </span>
             </button>
@@ -369,7 +369,7 @@ export function CoachThread({
                   "min-h-0 flex-1 overflow-x-hidden overscroll-y-contain bg-transparent [-webkit-overflow-scrolling:touch]",
                   embedded
                     ? isEmpty
-                      ? "overflow-y-auto px-3 pb-1 pt-3 sm:px-3.5 sm:pb-1 sm:pt-4"
+                      ? "overflow-y-auto px-3 pb-1 pt-3 sm:px-4 sm:pb-1 sm:pt-4"
                       : "overflow-y-auto px-3 py-3 sm:px-4 sm:py-4"
                     : cn(
                         "px-3 py-4 pb-safe-or-2 sm:px-5 sm:py-6",
@@ -431,7 +431,7 @@ export function CoachThread({
                   {turnError ? (
                     <div
                       role="alert"
-                      className="rounded-md bg-neutral-100 px-3 py-2 text-sm leading-6 text-red-700 dark:bg-muted/45 dark:text-red-300"
+                      className="rounded-control bg-destructive-soft px-3 py-2 text-sm leading-6 text-destructive"
                     >
                       {turnError}
                     </div>
@@ -481,8 +481,8 @@ export function CoachThreadLoading() {
           <span>{t("loadingThread")}</span>
         </div>
       </div>
-      <div className="shrink-0 border-t border-border/70 bg-background/95 px-2 pb-safe-or-1 pt-2 sm:px-3">
-        <div className="mx-auto h-12 w-full max-w-lg rounded-overlay border border-border/70 bg-muted/20 sm:h-[74px] sm:max-w-[920px]" />
+      <div className="shrink-0 bg-background/95 px-2 pb-safe-or-1 pt-2 sm:px-3">
+        <div className="mx-auto h-12 w-full max-w-lg rounded-overlay bg-surface sm:h-[74px] sm:max-w-[920px]" />
       </div>
     </div>
   );
