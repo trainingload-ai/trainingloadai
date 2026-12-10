@@ -15,7 +15,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { CalendarIcon } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { TEventFormData } from "@/components/calendar/schemas";
 import { useCalendar } from "@/components/calendar/contexts/calendar-context";
 import { useTranslations } from "next-intl";
@@ -78,7 +79,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
               ) : (
                 <span>{t("placeholder")}</span>
               )}
-              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+              <HugeIcon icon={Calendar03Icon} className="ml-auto h-4 w-4 opacity-50" />
             </Button>
           </FormControl>
         </PopoverTrigger>

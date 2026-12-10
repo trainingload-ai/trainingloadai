@@ -16,7 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { HelpCircle } from "lucide-react";
+import { HelpCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { HeartRateZoneModel } from "@/api/settings";
 import { settingsDialogDesktopClassName } from "@/components/ui/dialog-sizes";
 
@@ -49,7 +50,7 @@ export function HeartRateZoneHelpDialog({
           className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
           aria-label={t("fields.heartRateZoneModel.help.title")}
         >
-          <HelpCircle className="w-4 h-4" />
+          <HugeIcon icon={HelpCircleIcon} className="w-4 h-4" />
         </button>
       </AdaptiveDialogTrigger>
       <AdaptiveDialogContent desktopClassName={settingsDialogDesktopClassName}>

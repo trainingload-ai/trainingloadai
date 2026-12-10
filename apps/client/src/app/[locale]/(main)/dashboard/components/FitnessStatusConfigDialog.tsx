@@ -2,7 +2,8 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Settings } from "lucide-react";
+import { Settings01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,7 +44,7 @@ export function FitnessStatusConfigDialog() {
   if (!isMounted) {
     return (
       <Button size="sm" variant="outline" disabled>
-        <Settings className="h-4 w-4" />
+        <HugeIcon icon={Settings01Icon} className="h-4 w-4" />
       </Button>
     );
   }
@@ -52,7 +53,7 @@ export function FitnessStatusConfigDialog() {
     <Dialog>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <Settings className="h-4 w-4" />
+          <HugeIcon icon={Settings01Icon} className="h-4 w-4" />
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">

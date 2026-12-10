@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/responsive-modal";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Share2 } from "lucide-react";
+import { Share08Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { queryKeys } from "@/lib/query-keys";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
@@ -533,7 +534,7 @@ export function ActivitySharePosterModal({
                   }}
                   disabled={isGeneratingShare}
                 >
-                  <Share2 className="mr-2 h-4 w-4" />
+                  <HugeIcon icon={Share08Icon} className="mr-2 h-4 w-4" />
                   {isGeneratingShare
                     ? t("actions.generating")
                     : t("actions.share")}

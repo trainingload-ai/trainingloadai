@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { GripHorizontal, X } from "lucide-react";
+import { Cancel01Icon, DragDropHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,7 @@ export function SortableOverviewStat({
             event.stopPropagation();
           }}
         >
-          <X className="h-3.5 w-3.5 text-destructive" />
+          <HugeIcon icon={Cancel01Icon} className="h-3.5 w-3.5 text-destructive" />
         </button>
         <button
           type="button"
@@ -54,7 +55,7 @@ export function SortableOverviewStat({
           {...listeners}
           onClick={(event) => event.stopPropagation()}
         >
-          <GripHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+          <HugeIcon icon={DragDropHorizontalIcon} className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
       </div>
       <div className={cn(isDragging && "opacity-60")}>{children}</div>

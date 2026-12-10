@@ -3,7 +3,8 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { HTMLAttributes } from "react";
@@ -82,7 +83,7 @@ const ResponsiveModalContent = ({
       >
         {children}
         <ResponsiveModalClose className={cn(chrome.close, "absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-muted opacity-100 ring-offset-background transition-opacity hover:bg-muted/80 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none pc:right-4 pc:top-4 pc:size-auto pc:rounded-sm pc:bg-transparent pc:opacity-70 pc:hover:opacity-100 pc:data-[state=open]:bg-secondary")}>
-          <X className="size-[18px] pc:size-4" />
+          <HugeIcon icon={Cancel01Icon} className="size-[18px] pc:size-4" />
           <span className="sr-only">{t("close")}</span>
         </ResponsiveModalClose>
       </DialogPrimitive.Content>

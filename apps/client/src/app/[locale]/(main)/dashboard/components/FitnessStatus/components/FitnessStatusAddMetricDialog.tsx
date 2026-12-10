@@ -2,7 +2,8 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AdaptiveDialog,
@@ -69,7 +70,7 @@ export function FitnessStatusAddMetricDialog({
                 {stat.title}
               </CardTitle>
               <div className={cn("rounded-full", stat.bgColor)}>
-                <stat.icon className={cn("h-4 w-4", stat.color)} />
+                <HugeIcon icon={stat.icon} className={cn("h-4 w-4", stat.color)} />
               </div>
             </CardHeader>
             <CardContent className="lg:p-2">
@@ -111,7 +112,7 @@ export function FitnessStatusAddMetricDialog({
         <AdaptiveDialogTrigger asChild>
           <Card className="tap-feedback relative overflow-hidden col-span-1 bg-surface shadow-none hover:bg-muted">
             <CardContent className="h-full flex flex-col items-center justify-center gap-2 py-6">
-              <Plus className="h-5 w-5 text-muted-foreground" />
+              <HugeIcon icon={Add01Icon} className="h-5 w-5 text-muted-foreground" />
               <div className="text-sm text-muted-foreground">
                 {t("addMetric")}
               </div>

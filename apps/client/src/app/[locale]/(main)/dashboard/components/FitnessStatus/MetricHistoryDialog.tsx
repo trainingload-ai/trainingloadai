@@ -2,7 +2,8 @@ import React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MetricDetailDialog } from "@/components/metrics/MetricDetailDialog";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { MetricHistoryChartByKey } from "./MetricHistoryChart";
 import { MetricHistoryRangeTabs } from "./MetricHistoryRangeTabs";
 import { formatMetricRangeLabel } from "./metric-history-chart-view-model";
@@ -243,7 +244,7 @@ export function MetricHistoryPanel({
               className="inline-flex items-center gap-1 self-start text-foreground underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-foreground"
             >
               {link.label}
-              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              <HugeIcon icon={ArrowUpRight01Icon} className="h-3 w-3" aria-hidden="true" />
             </a>
           ))}
         </div>

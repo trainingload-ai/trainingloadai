@@ -20,7 +20,8 @@ import {
   rectSortingStrategy,
   SortableContext,
 } from "@dnd-kit/sortable";
-import { Plus } from "lucide-react";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useDashboardEditMode } from "@/hooks/useDashboardEditMode";
 import {
   useDashboardOverviewConfig,
@@ -128,7 +129,7 @@ const Overview = React.memo(() => {
               onClick={() => setAddOpen(true)}
               disabled={activeMetrics.length >= 6}
             >
-              <Plus className="h-4 w-4 mr-1" />
+              <HugeIcon icon={Add01Icon} className="h-4 w-4 mr-1" />
               {tOverview("add")}
             </Button>
           ) : null}

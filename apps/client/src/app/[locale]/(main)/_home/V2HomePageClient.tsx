@@ -26,15 +26,15 @@ import {
   type PlanPlanning,
 } from "@/lib/rolling-plan";
 import {
-  ArrowRight,
-  CalendarRange,
-  HeartPulse,
-  Link2,
-  Plus,
-  Route,
-  TrendingUp,
-  Zap,
-} from "lucide-react";
+  Add01Icon,
+  ArrowRight02Icon,
+  FlashIcon,
+  HealthIcon,
+  Link02Icon,
+  Route02Icon,
+  TradeUpIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -266,7 +266,7 @@ function buildHomeData(t: TranslateFn) {
         mobileHint: t("summaryMetrics.pmc.hint"),
         href: "/metrics/pmc",
         desktopHref: "/pmc",
-        icon: TrendingUp,
+        icon: TradeUpIcon,
       },
       {
         key: "power",
@@ -278,7 +278,7 @@ function buildHomeData(t: TranslateFn) {
         mobileHint: t("summaryMetrics.power.hint"),
         href: "/metrics/power",
         desktopHref: "/power",
-        icon: Zap,
+        icon: FlashIcon,
       },
       {
         key: "speed",
@@ -290,7 +290,7 @@ function buildHomeData(t: TranslateFn) {
         mobileHint: t("summaryMetrics.speed.hint"),
         href: "/metrics/pace",
         desktopHref: "/pace",
-        icon: Route,
+        icon: Route02Icon,
       },
       {
         key: "hr",
@@ -302,7 +302,7 @@ function buildHomeData(t: TranslateFn) {
         mobileHint: t("summaryMetrics.hr.hint"),
         href: "/metrics/hr",
         desktopHref: "/heart-rate",
-        icon: HeartPulse,
+        icon: HealthIcon,
       },
     ],
   };
@@ -326,7 +326,7 @@ function SectionTitle({ title, action, t }: { title: string; action?: string; t:
             className={sectionActionClassName}
           >
             {action}
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
           </button>
         ) : undefined
       }
@@ -713,7 +713,6 @@ function SummaryPanel({
         <SoftPanel className="flex flex-col gap-3" header={<SectionHeader title={t("summary.title")} />}>
           <div className="grid grid-cols-2 gap-2 pc:hidden">
             {homeData.summaryMetrics.map((item) => {
-              const Icon = item.icon;
               const mobileLabel = getMobileLabel(item);
               return (
                 <Link
@@ -728,7 +727,7 @@ function SummaryPanel({
                         {mobileLabel}
                       </div>
                       <div className="flex size-9 shrink-0 items-center justify-center rounded-control bg-background text-muted-foreground dark:bg-black/20">
-                        <Icon className="size-4" aria-hidden="true" />
+                        <HugeIcon icon={item.icon} className="size-4" aria-hidden="true" />
                       </div>
                     </div>
                     <div className="min-w-0">
@@ -739,7 +738,7 @@ function SummaryPanel({
                         <div className="line-clamp-2 min-w-0 flex-1 text-mobile-caption leading-4 text-muted-foreground pc:text-xs">
                           {item.mobileHint}
                         </div>
-                        <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+                        <HugeIcon icon={ArrowRight02Icon} className="size-3.5 shrink-0 text-muted-foreground" />
                       </div>
                     </div>
                   </div>
@@ -748,34 +747,31 @@ function SummaryPanel({
             })}
           </div>
           <div className="hidden grid-cols-2 gap-3 pc:grid">
-            {homeData.summaryMetrics.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.key}
-                  href={item.desktopHref}
-                  className="group rounded-card bg-card px-4 py-3 shadow-card transition-colors hover:bg-muted/60"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground transition-colors group-hover:text-foreground dark:bg-black/20">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="truncate text-sm font-semibold">{item.title}</div>
-                        <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground">
-                          {item.label}
-                        </span>
-                      </div>
-                      <div className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-xs">
-                        {item.value} · {item.hint}
-                      </div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+            {homeData.summaryMetrics.map((item) => (
+              <Link
+                key={item.key}
+                href={item.desktopHref}
+                className="group rounded-card bg-card px-4 py-3 shadow-card transition-colors hover:bg-muted/60"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground transition-colors group-hover:text-foreground dark:bg-black/20">
+                    <HugeIcon icon={item.icon} className="h-4 w-4" />
                   </div>
-                </Link>
-              );
-            })}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="truncate text-sm font-semibold">{item.title}</div>
+                      <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground">
+                        {item.label}
+                      </span>
+                    </div>
+                    <div className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-xs">
+                      {item.value} · {item.hint}
+                    </div>
+                  </div>
+                  <HugeIcon icon={ArrowRight02Icon} className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                </div>
+              </Link>
+            ))}
           </div>
         </SoftPanel>
   );
@@ -920,7 +916,7 @@ function TodayExecutionPanel({
                     className={sectionActionClassName}
                   >
                     <span className="hidden pc:inline">{t("todayExecution.enterToday")}</span>
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                    <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
                   </Link>
                 }
               />
@@ -991,7 +987,7 @@ function TodayExecutionPanel({
                     }
                     footerLeading={
                       <span className="inline-flex max-w-full items-center gap-2 text-caption text-muted-foreground">
-                        <Link2 className="h-3.5 w-3.5 shrink-0" />
+                        <HugeIcon icon={Link02Icon} className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {workout.linkedActivity
                             ? t("todayExecution.linked", {
@@ -1164,7 +1160,7 @@ function RecentActivityPanel({
                   className={sectionActionClassName}
                   aria-label={t("recentActivity.titleSection")}
                 >
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
                 </Link>
               }
             />
@@ -1187,7 +1183,7 @@ function RecentActivityPanel({
                       className="h-20 w-24"
                       fallback={
                         <div className="flex h-full w-full items-center justify-center bg-secondary text-muted-foreground">
-                          <Route className="h-5 w-5" aria-hidden="true" />
+                          <HugeIcon icon={Route02Icon} className="h-5 w-5" aria-hidden="true" />
                         </div>
                       }
                     />
@@ -1423,7 +1419,7 @@ function EmptyHomePage({
                     size="sm"
                     className="w-8 px-0 pc:w-auto pc:px-3"
                   >
-                    <Plus data-icon="inline-start" aria-hidden />
+                    <HugeIcon icon={Add01Icon} data-icon="inline-start" aria-hidden />
                     <span className="sr-only pc:not-sr-only">
                       {t("empty.createPlan")}
                     </span>

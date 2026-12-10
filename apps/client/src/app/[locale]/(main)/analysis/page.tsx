@@ -2,7 +2,6 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import type { ComponentType } from "react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,16 +11,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
-  Activity,
-  ArrowRight,
-  ChartNoAxesCombined,
-  Heart,
-  Search,
-  Timer,
-  TrendingUp,
-  Trophy,
-  Zap,
-} from "lucide-react";
+  Activity01Icon,
+  AnalyticsUpIcon,
+  ArrowRight02Icon,
+  FavouriteIcon,
+  FlashIcon,
+  Search01Icon,
+  Timer02Icon,
+  TradeUpIcon,
+  TrophyIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 
 const toolGroups = [
@@ -31,18 +31,18 @@ const toolGroups = [
       {
         key: "progression",
         href: null,
-        icon: TrendingUp,
+        icon: TradeUpIcon,
         status: "soon",
       },
       {
         key: "activityStats",
         href: "/activities/stats",
-        icon: Activity,
+        icon: Activity01Icon,
       },
       {
         key: "pmc",
         href: "/pmc",
-        icon: ChartNoAxesCombined,
+        icon: AnalyticsUpIcon,
       },
     ],
   },
@@ -52,22 +52,22 @@ const toolGroups = [
       {
         key: "bestDistance",
         href: "/pace/best-distance",
-        icon: Trophy,
+        icon: TrophyIcon,
       },
       {
         key: "power",
         href: "/power",
-        icon: Zap,
+        icon: FlashIcon,
       },
       {
         key: "pace",
         href: "/pace",
-        icon: Timer,
+        icon: Timer02Icon,
       },
       {
         key: "heartRate",
         href: "/heart-rate",
-        icon: Heart,
+        icon: FavouriteIcon,
       },
     ],
   },
@@ -77,14 +77,14 @@ function ToolCard({
   title,
   description,
   href,
-  icon: Icon,
+  icon,
   soonLabel,
   status,
 }: {
   title: string;
   description: string;
   href: string | null;
-  icon: ComponentType<{ className?: string }>;
+  icon: HugeIconData;
   soonLabel: string;
   status?: "soon";
 }) {
@@ -100,7 +100,7 @@ function ToolCard({
       <CardHeader className="space-y-0 p-3 pb-2">
         <CardTitle className="flex items-center justify-between gap-3 text-sm">
           <span className="flex min-w-0 items-center gap-2">
-            <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={icon} className="h-4 w-4 shrink-0 text-muted-foreground" />
             <span className="truncate">{title}</span>
           </span>
           {status === "soon" ? (
@@ -108,7 +108,10 @@ function ToolCard({
               {soonLabel}
             </Badge>
           ) : (
-            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <HugeIcon
+              icon={ArrowRight02Icon}
+              className="h-4 w-4 shrink-0 text-muted-foreground"
+            />
           )}
         </CardTitle>
       </CardHeader>
@@ -176,7 +179,10 @@ export default function AnalysisPage() {
             <p className="max-w-2xl text-sm text-muted-foreground">{t("description")}</p>
           </div>
           <div className="relative w-full md:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <HugeIcon
+              icon={Search01Icon}
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            />
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}

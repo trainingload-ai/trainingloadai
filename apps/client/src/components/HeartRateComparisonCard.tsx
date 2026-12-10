@@ -6,7 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useActivityMetricSummary } from "@/api/charts";
 import { TimeRangeOption } from "@/components/TimeRangeFilter";
 import { convertTimeRangeToParams } from "@/utils/timeRange";
-import { Heart, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import {
+  FavouriteIcon,
+  Remove01Icon,
+  TradeDownIcon,
+  TradeUpIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import CardLoader from "@/components/ui/CardLoader";
 import { formatValue } from "@/hooks/useFormatterBySettings";
 import { useStore } from "@/lib/store";
@@ -40,7 +46,7 @@ const HeartRateComparisonCard: React.FC<HeartRateComparisonCardProps> = ({
       <Card className={`h-[220px] ${className || ""}`}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Heart className="h-5 w-5 text-red-500" />
+            <HugeIcon icon={FavouriteIcon} className="h-5 w-5 text-red-500" />
             {title}
           </CardTitle>
         </CardHeader>
@@ -56,7 +62,7 @@ const HeartRateComparisonCard: React.FC<HeartRateComparisonCardProps> = ({
       <Card className={`h-[220px] ${className || ""}`}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Heart className="h-5 w-5 text-red-500" />
+            <HugeIcon icon={FavouriteIcon} className="h-5 w-5 text-red-500" />
             {title}
           </CardTitle>
         </CardHeader>
@@ -80,12 +86,12 @@ const HeartRateComparisonCard: React.FC<HeartRateComparisonCardProps> = ({
 
   const getTrendIcon = () => {
     if (Math.abs(percentageChange) < 1) {
-      return <Minus className="h-4 w-4 text-muted-foreground" />;
+      return <HugeIcon icon={Remove01Icon} className="h-4 w-4 text-muted-foreground" />;
     }
     return percentageChange > 0 ? (
-      <TrendingUp className="h-4 w-4 text-emerald-500" />
+      <HugeIcon icon={TradeUpIcon} className="h-4 w-4 text-emerald-500" />
     ) : (
-      <TrendingDown className="h-4 w-4 text-red-500" />
+      <HugeIcon icon={TradeDownIcon} className="h-4 w-4 text-red-500" />
     );
   };
 
@@ -98,7 +104,7 @@ const HeartRateComparisonCard: React.FC<HeartRateComparisonCardProps> = ({
     <Card className={`h-[220px] ${className || ""}`}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Heart className="h-5 w-5 text-red-500" />
+          <HugeIcon icon={FavouriteIcon} className="h-5 w-5 text-red-500" />
           {title}
         </CardTitle>
       </CardHeader>

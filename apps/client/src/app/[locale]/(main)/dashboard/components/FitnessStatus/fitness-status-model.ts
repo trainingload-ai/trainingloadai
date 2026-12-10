@@ -1,17 +1,17 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
 import {
-  Battery,
-  BedDouble,
-  Dumbbell,
-  Flame,
-  Heart,
-  Repeat,
-  Gauge,
-  TrendingUp,
-  Zap,
-} from "lucide-react";
+  BatteryFullIcon,
+  BedDoubleIcon,
+  DashboardSpeed01Icon,
+  Dumbbell01Icon,
+  FavouriteIcon,
+  FireIcon,
+  FlashIcon,
+  RepeatIcon,
+  TradeUpIcon,
+} from "@hugeicons/core-free-icons";
+import type { HugeIconData } from "@/components/ui/huge-icon";
 import type { WeeklySummaryKey } from "@/api/charts";
 import type { FitnessStatusData } from "@/api/usePMC";
 import type { FitnessStatusMetricKey } from "@/hooks/useFitnessStatusConfig";
@@ -74,7 +74,7 @@ type WeeklyUnitGetter = (key: WeeklySummaryKey) => string;
 
 type BaseMetricConfig = {
   key: Exclude<FitnessStatusMetricKey, WeeklySummaryKey>;
-  icon: LucideIcon;
+  icon: HugeIconData;
   color: string;
   bgColor: string;
   description: (args: {
@@ -86,7 +86,7 @@ type BaseMetricConfig = {
 
 type WeeklyMetricConfig = {
   key: WeeklySummaryKey;
-  icon: LucideIcon;
+  icon: HugeIconData;
   color: string;
   bgColor: string;
 };
@@ -95,7 +95,7 @@ type WeeklyMetricConfig = {
 const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   {
     key: "vo2Max",
-    icon: Heart,
+    icon: FavouriteIcon,
     color: "text-red-500",
     bgColor: "bg-red-100 dark:bg-red-900/30",
     description: ({ t }) => t("vo2Max.description"),
@@ -103,7 +103,7 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   },
   {
     key: "paceZones",
-    icon: Gauge,
+    icon: DashboardSpeed01Icon,
     color: "text-emerald-500",
     bgColor: "bg-emerald-100 dark:bg-emerald-900/30",
     description: ({ t }) => t("paceZones.description"),
@@ -111,7 +111,7 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   },
   {
     key: "atl",
-    icon: Zap,
+    icon: FlashIcon,
     color: "text-violet-500",
     bgColor: "bg-violet-100 dark:bg-violet-900/30",
     description: ({ t }) => t("atl.description"),
@@ -119,7 +119,7 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   },
   {
     key: "ctl",
-    icon: Dumbbell,
+    icon: Dumbbell01Icon,
     color: "text-sky-500",
     bgColor: "bg-sky-100 dark:bg-sky-900/30",
     description: ({ t }) => t("ctl.description"),
@@ -127,7 +127,7 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   },
   {
     key: "tsb",
-    icon: Battery,
+    icon: BatteryFullIcon,
     color: "text-muted-foreground",
     bgColor: "bg-slate-100 dark:bg-slate-900/30",
     description: ({ t }) => t("tsb.description"),
@@ -135,7 +135,7 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   },
   {
     key: "acRatio",
-    icon: TrendingUp,
+    icon: TradeUpIcon,
     color: "text-purple-500",
     bgColor: "bg-purple-100 dark:bg-purple-900/30",
     description: ({ t, fitnessData }) =>
@@ -144,7 +144,7 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   },
   {
     key: "monotony",
-    icon: Repeat,
+    icon: RepeatIcon,
     color: "text-orange-500",
     bgColor: "bg-orange-100 dark:bg-orange-900/30",
     description: ({ t, fitnessData }) =>
@@ -153,7 +153,7 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   },
   {
     key: "intensity",
-    icon: Flame,
+    icon: FireIcon,
     color: "text-rose-500",
     bgColor: "bg-rose-100 dark:bg-rose-900/30",
     description: ({ t, fitnessData }) =>
@@ -162,7 +162,7 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
   },
   {
     key: "restDays",
-    icon: BedDouble,
+    icon: BedDoubleIcon,
     color: "text-indigo-500",
     bgColor: "bg-indigo-100 dark:bg-indigo-900/30",
     description: ({ t }) => t("restDays.description"),
@@ -173,55 +173,55 @@ const BASE_METRIC_CONFIGS: BaseMetricConfig[] = [
 const WEEKLY_METRIC_CONFIGS: WeeklyMetricConfig[] = [
   {
     key: "weekPressure",
-    icon: TrendingUp,
+    icon: TradeUpIcon,
     color: "text-violet-500",
     bgColor: "bg-violet-100 dark:bg-violet-900/30",
   },
   {
     key: "weekCount",
-    icon: Repeat,
+    icon: RepeatIcon,
     color: "text-sky-500",
     bgColor: "bg-sky-100 dark:bg-sky-900/30",
   },
   {
     key: "weekDuration",
-    icon: BedDouble,
+    icon: BedDoubleIcon,
     color: "text-emerald-500",
     bgColor: "bg-emerald-100 dark:bg-emerald-900/30",
   },
   {
     key: "weekDistance",
-    icon: TrendingUp,
+    icon: TradeUpIcon,
     color: "text-emerald-500",
     bgColor: "bg-emerald-100 dark:bg-emerald-900/30",
   },
   {
     key: "weekSpeed",
-    icon: Flame,
+    icon: FireIcon,
     color: "text-amber-500",
     bgColor: "bg-amber-100 dark:bg-amber-900/30",
   },
   {
     key: "weekPower",
-    icon: Zap,
+    icon: FlashIcon,
     color: "text-rose-500",
     bgColor: "bg-rose-100 dark:bg-rose-900/30",
   },
   {
     key: "weekHeartRate",
-    icon: Heart,
+    icon: FavouriteIcon,
     color: "text-red-500",
     bgColor: "bg-red-100 dark:bg-red-900/30",
   },
   {
     key: "weekClimb",
-    icon: TrendingUp,
+    icon: TradeUpIcon,
     color: "text-muted-foreground",
     bgColor: "bg-slate-100 dark:bg-slate-900/30",
   },
   {
     key: "weekCalories",
-    icon: Flame,
+    icon: FireIcon,
     color: "text-pink-500",
     bgColor: "bg-pink-100 dark:bg-pink-900/30",
   },

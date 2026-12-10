@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { XIcon } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -107,7 +108,7 @@ function DialogDismissButton({ className, children, ...props }: React.ComponentP
       )}
       {...props}
     >
-      {children ?? <XIcon aria-hidden="true" className="size-4" />}
+      {children ?? <HugeIcon icon={Cancel01Icon} aria-hidden="true" className="size-4" />}
       <span className="sr-only">{t("close")}</span>
     </button>
   );

@@ -3,21 +3,22 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  Activity,
-  BatteryCharging,
-  ChevronRight,
-  Clock,
-  Dumbbell,
-  Flame,
-  Footprints,
-  Gauge,
-  HeartPulse,
-  Moon,
-  Mountain,
-  Route,
-  Wind,
-  Zap,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowRight01Icon,
+  BatteryCharging01Icon,
+  Clock01Icon,
+  DashboardSpeed01Icon,
+  Dumbbell01Icon,
+  FastWindIcon,
+  FireIcon,
+  FlashIcon,
+  FootprintsIcon,
+  HealthIcon,
+  Moon02Icon,
+  MountainIcon,
+  Route02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { HomeWidgetItem } from "@shared/home-workbench";
 import {
@@ -197,39 +198,39 @@ export function computeStrengthWeeklyPercent(args: {
   return maxVal > 0 ? clamp(Math.round((current / maxVal) * 100), 0, 100) : 0;
 }
 
-function getWidgetIcon(metricKey?: string) {
+function getWidgetIcon(metricKey?: string): HugeIconData {
   switch (metricKey) {
     case "sleep":
-      return Moon;
+      return Moon02Icon;
     case "hrv":
     case "restingHeartRate":
     case "heartRate":
-      return HeartPulse;
+      return HealthIcon;
     case "bodyBattery":
-      return BatteryCharging;
+      return BatteryCharging01Icon;
     case "spo2":
-      return Wind;
+      return FastWindIcon;
     case "steps":
-      return Footprints;
+      return FootprintsIcon;
     case "distance":
-      return Route;
+      return Route02Icon;
     case "duration":
-      return Clock;
+      return Clock01Icon;
     case "speed":
-      return Gauge;
+      return DashboardSpeed01Icon;
     case "power":
-      return Zap;
+      return FlashIcon;
     case "climb":
-      return Mountain;
+      return MountainIcon;
     case "calories":
-      return Flame;
+      return FireIcon;
     case "overview":
     case "sessions":
     case "totalSets":
     case "totalVolumeKg":
-      return Dumbbell;
+      return Dumbbell01Icon;
     default:
-      return Activity;
+      return Activity01Icon;
   }
 }
 
@@ -283,7 +284,7 @@ export function RightColumnStatWidget({
     return <MetricMiniCardSkeleton />;
   }
 
-  const Icon = getWidgetIcon(widget.metricKey);
+  const widgetIcon = getWidgetIcon(widget.metricKey);
   const resolvedMetricKey =
     isStrength && (!widget.metricKey || widget.metricKey === "overview")
       ? "totalVolumeKg"
@@ -435,7 +436,8 @@ export function RightColumnStatWidget({
           <span className="truncate text-body font-medium text-foreground">
             {title}
           </span>
-          <Icon
+          <HugeIcon
+            icon={widgetIcon}
             className="size-4 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
@@ -466,7 +468,8 @@ export function RightColumnStatWidget({
             ariaValueNow={displayValue === "-" ? 0 : percent}
             valueLabel={displayValue === "-" ? "—" : `${percent}%`}
           />
-          <ChevronRight
+          <HugeIcon
+            icon={ArrowRight01Icon}
             className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"
           />

@@ -3,12 +3,13 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
-  Check,
-  ChevronDown,
-  LayoutGrid,
-  RotateCcw,
-  X,
-} from "lucide-react";
+  ArrowDown01Icon,
+  Cancel01Icon,
+  GridViewIcon,
+  RotateLeft01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
   HOME_WORKBENCH_PRESET_IDS,
@@ -71,7 +72,7 @@ export function HomeWorkbenchConfigurator({
             onClick={workbench.saveEditing}
             className="h-8 gap-1 rounded-control px-3 text-caption"
           >
-            <Check className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={Tick02Icon} className="size-3.5" aria-hidden="true" />
             <span>{t("done")}</span>
           </Button>
           <Button
@@ -81,7 +82,7 @@ export function HomeWorkbenchConfigurator({
             onClick={workbench.cancelEditing}
             className="h-7 gap-1 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
           >
-            <X className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
             <span>{t("cancel")}</span>
           </Button>
         </>
@@ -93,7 +94,7 @@ export function HomeWorkbenchConfigurator({
           onClick={workbench.startEditing}
           className="h-8 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
         >
-          <LayoutGrid className="size-3.5" aria-hidden="true" />
+          <HugeIcon icon={GridViewIcon} className="size-3.5" aria-hidden="true" />
           <span>{t("editDashboard")}</span>
         </Button>
       )}
@@ -109,7 +110,7 @@ export function HomeWorkbenchConfigurator({
           className="h-7 gap-1 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
         >
           <span>{t("presets")}</span>
-          <ChevronDown className="size-3" aria-hidden="true" />
+          <HugeIcon icon={ArrowDown01Icon} className="size-3" aria-hidden="true" />
         </Button>
 
         {menuOpen ? (
@@ -150,7 +151,7 @@ export function HomeWorkbenchConfigurator({
                     ) : null}
                   </span>
                   {selected ? (
-                    <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                    <HugeIcon icon={Tick02Icon} className="size-3.5 shrink-0" aria-hidden="true" />
                   ) : null}
                 </button>
               );
@@ -172,7 +173,7 @@ export function HomeWorkbenchConfigurator({
                     : "cursor-not-allowed text-muted-foreground/45",
                 )}
               >
-                <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+                <HugeIcon icon={RotateLeft01Icon} className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t("resetCurrentPreset")}</span>
               </button>
             </div>

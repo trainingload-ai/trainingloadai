@@ -12,7 +12,12 @@ import {
 } from "@/components/ui/adaptive-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CircleCheck, Sparkles, ShieldAlert } from "lucide-react";
+import {
+  BubbleChatIcon,
+  CheckmarkCircle02Icon,
+  ShieldAlertIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { useIsNewUser } from "@/api/use-user";
 import { useTranslations } from "next-intl";
@@ -107,17 +112,17 @@ export default function WelcomeDialog(props: WelcomeDialogProps) {
         {/* 内容区块 */}
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 p-4 sm:p-6 pc:p-4">
           <SectionItem
-            icon={<ShieldAlert className="w-4 h-4" />}
+            icon={<HugeIcon icon={ShieldAlertIcon} className="w-4 h-4" />}
             title={t("sections.testVersion.title")}
             desc={t("sections.testVersion.desc")}
           />
           <SectionItem
-            icon={<CircleCheck className="w-4 h-4" />}
+            icon={<HugeIcon icon={CheckmarkCircle02Icon} className="w-4 h-4" />}
             title={t("sections.free.title")}
             desc={t("sections.free.desc")}
           />
           <SectionItem
-            icon={<Sparkles className="w-4 h-4" />}
+            icon={<HugeIcon icon={BubbleChatIcon} className="w-4 h-4" />}
             title={t("sections.feedback.title")}
             desc={t("sections.feedback.desc")}
           />

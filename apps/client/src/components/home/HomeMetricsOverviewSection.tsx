@@ -22,7 +22,8 @@ import {
   rectSortingStrategy,
   SortableContext,
 } from "@dnd-kit/sortable";
-import { Plus, Settings2 } from "lucide-react";
+import { Add01Icon, PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
@@ -379,7 +380,7 @@ export function HomeMetricsOverviewSection() {
               {copy.save}
             </Button>
             <Button type="button" size="sm" variant="secondary" onClick={() => setAddOpen(true)}>
-              <Plus className="mr-1 h-3.5 w-3.5" />
+              <HugeIcon icon={Add01Icon} className="mr-1 h-3.5 w-3.5" />
               {copy.add}
             </Button>
           </div>
@@ -395,7 +396,7 @@ export function HomeMetricsOverviewSection() {
               if (!publicDemo.active) startEditing();
             }}
           >
-            <Settings2 className="h-3.5 w-3.5" />
+            <HugeIcon icon={PreferenceHorizontalIcon} className="h-3.5 w-3.5" />
           </Button>
         )}
       </div>

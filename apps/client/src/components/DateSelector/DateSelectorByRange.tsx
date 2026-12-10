@@ -6,7 +6,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Calendar } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Time } from "./types";
 import dayjs from "dayjs";
 import weekOfYear from "dayjs/plugin/weekOfYear";
@@ -61,7 +62,7 @@ export function DateSelectorByRange({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger size="sm" className="sm:text-sm" variant={"outline"}>
-        <Calendar className="hidden sm:block w-4 h-4" />
+        <HugeIcon icon={Calendar03Icon} className="hidden sm:block w-4 h-4" />
         {getTimeLabel(time, t, locale)}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

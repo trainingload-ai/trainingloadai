@@ -3,7 +3,8 @@
 import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -70,7 +71,7 @@ const SheetContent = React.forwardRef<
         {...props}
       >
         <SheetPrimitive.Close className="absolute right-4 top-4 rounded-control opacity-70 ring-offset-background transition-opacity hover:bg-muted hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
-          <X className="h-4 w-4" />
+          <HugeIcon icon={Cancel01Icon} className="h-4 w-4" />
           <span className="sr-only">{t("close")}</span>
         </SheetPrimitive.Close>
         {children}

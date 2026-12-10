@@ -1,7 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { createTimeNavigation, canGoForward } from "@/lib/store";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 import { DateSelector } from "@/components/DateSelector/DateSelector";
 import { Time } from "@/components/DateSelector/types";
@@ -73,7 +74,7 @@ export function SubHeader({
                 onClick={goBack}
                 disabled={time.mode === "past-minutes"}
               >
-                <ChevronLeft />
+                <HugeIcon icon={ArrowLeft01Icon} />
               </Button>
               <Button
                 variant="outline"
@@ -81,7 +82,7 @@ export function SubHeader({
                 onClick={goForward}
                 disabled={!canGoForward(time)}
               >
-                <ChevronRight />
+                <HugeIcon icon={ArrowRight01Icon} />
               </Button>
             </div>
           ) : null}

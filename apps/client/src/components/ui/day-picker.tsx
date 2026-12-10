@@ -1,7 +1,8 @@
 "use client";
 
 import { enUS } from "date-fns/locale";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { DayPicker as ReactDayPicker } from "react-day-picker";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -61,8 +62,8 @@ function DayPicker({
       }}
       components={
         {
-          IconLeft: () => <ChevronLeft className="size-4" />,
-          IconRight: () => <ChevronRight className="size-4" />,
+          IconLeft: () => <HugeIcon icon={ArrowLeft01Icon} className="size-4" />,
+          IconRight: () => <HugeIcon icon={ArrowRight01Icon} className="size-4" />,
         } as Partial<CustomComponents>
       }
       locale={enUS}

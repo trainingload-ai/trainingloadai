@@ -9,7 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { SidebarToggleIcon } from "@/components/layout/SidebarToggleIcon";
 import { getTrainingSection } from "@/components/Sidebar/training-navigation";
 import { useTranslations } from "next-intl";
@@ -165,7 +166,7 @@ function DesktopTitleBar({
           disabled={!navigation.canGoBack}
           onClick={() => void chrome.navigate("back")}
         >
-          <ArrowLeft aria-hidden="true" />
+          <HugeIcon icon={ArrowLeft02Icon} aria-hidden="true" />
         </Button>
         <Button
           type="button"
@@ -177,7 +178,7 @@ function DesktopTitleBar({
           disabled={!navigation.canGoForward}
           onClick={() => void chrome.navigate("forward")}
         >
-          <ArrowRight aria-hidden="true" />
+          <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" />
         </Button>
       </nav>
       <span className="pointer-events-none min-w-0 truncate text-sm font-medium text-foreground">

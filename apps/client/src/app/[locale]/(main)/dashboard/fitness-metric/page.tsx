@@ -1,9 +1,9 @@
 "use client";
-
 import React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/routing";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
@@ -102,7 +102,7 @@ export default function FitnessMetricPage() {
           onClick={() => router.back()}
           aria-label={t("backButton")}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
         </Button>
         <div className="flex flex-row items-center gap-2">
           <div className="text-sm font-medium text-foreground">{title}</div>

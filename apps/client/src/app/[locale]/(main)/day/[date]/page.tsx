@@ -9,14 +9,15 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 import dayjs from "dayjs";
 import dynamic from "next/dynamic";
 import {
-  ArrowLeft,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  FileUp,
-  Link2,
-  MoreHorizontal,
-} from "lucide-react";
+  ArrowLeft01Icon,
+  ArrowLeft02Icon,
+  ArrowRight01Icon,
+  Calendar03Icon,
+  FileUploadIcon,
+  Link02Icon,
+  MoreHorizontalIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -219,7 +220,7 @@ function SectionTitle({ title, action, t }: { title: string; action?: string; t:
             className={sectionActionClassName}
           >
             {action}
-            <MoreHorizontal className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={MoreHorizontalIcon} className="size-3.5" aria-hidden="true" />
           </button>
         ) : undefined
       }
@@ -248,7 +249,7 @@ function DayHeader({
           replace
           className="inline-flex shrink-0 items-center gap-1 tablet:hidden text-mobile-caption pc:text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <HugeIcon icon={ArrowLeft02Icon} className="h-3.5 w-3.5" aria-hidden="true" />
           {t("header.backHome")}
         </Link>
         <div className="ml-auto flex min-w-0 items-center gap-2">
@@ -259,7 +260,7 @@ function DayHeader({
             className="shrink-0 bg-neutral-100 text-muted-foreground dark:bg-muted/45"
           >
             <Link href={previousDateHref} replace aria-label={t("header.previousDay")}>
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
           <CalendarSelect
@@ -283,14 +284,14 @@ function DayHeader({
             className="shrink-0 bg-neutral-100 text-muted-foreground dark:bg-muted/45"
           >
             <Link href={nextDateHref} replace aria-label={t("header.nextDay")}>
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
         </div>
       </div>
       <section className="rounded-card bg-card p-3 shadow-card">
         <div className="flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
-          <CalendarDays className="h-3.5 w-3.5" />
+          <HugeIcon icon={Calendar03Icon} className="h-3.5 w-3.5" />
           <span className="truncate">
             {t("header.todayPlanMeta", {
               cycle: dayPlanData.cycle,
@@ -498,7 +499,7 @@ function WorkoutTimeline({
                         href={`/activities/${workout.actualHashId}`}
                         className="inline-flex h-6 max-w-full items-center gap-2 rounded-control bg-muted px-2 text-caption font-normal text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                       >
-                        <Link2 className="h-3.5 w-3.5 shrink-0" />
+                        <HugeIcon icon={Link02Icon} className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {t("timeline.linkedActivity", {
                             activity: workout.actual ?? "",
@@ -507,7 +508,7 @@ function WorkoutTimeline({
                       </Link>
                     ) : (
                       <div className="inline-flex h-6 max-w-full items-center gap-2 rounded-control bg-muted px-2 text-caption text-muted-foreground">
-                        <Link2 className="h-3.5 w-3.5 shrink-0" />
+                        <HugeIcon icon={Link02Icon} className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {t("timeline.linkedActivity", {
                             activity: workout.actual ?? "",
@@ -726,7 +727,7 @@ function UploadWorkoutFileMobile({ t }: { t: TranslateFn }) {
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
             className="w-full gap-2 bg-foreground text-background hover:bg-foreground/90"
           >
-            <FileUp className="h-4 w-4 shrink-0" />
+            <HugeIcon icon={FileUploadIcon} className="h-4 w-4 shrink-0" />
             {t("upload.selectFile")}
           </Button>
         }
@@ -963,7 +964,7 @@ function DesktopDayPage() {
                 ))
               ) : (
                 <div className="flex min-h-16 items-center gap-3 rounded-surface bg-surface px-4 py-3">
-                  <CalendarDays
+                  <HugeIcon icon={Calendar03Icon}
                     className="h-4 w-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />

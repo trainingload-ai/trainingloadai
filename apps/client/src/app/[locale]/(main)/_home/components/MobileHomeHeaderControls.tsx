@@ -8,7 +8,8 @@ import {
   PersonSimpleRunIcon,
   PersonSimpleSwimIcon,
 } from "@phosphor-icons/react";
-import { SlidersHorizontal } from "lucide-react";
+import { PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { HomeWorkbenchPresetId } from "@shared/home-workbench";
 import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
@@ -121,7 +122,7 @@ function MobileHomeEditTrigger({ store }: { store: HeaderBridgeStore }) {
       title={label}
       onClick={snapshot.onOpenEditor}
     >
-      <SlidersHorizontal aria-hidden="true" />
+      <HugeIcon icon={PreferenceHorizontalIcon} aria-hidden="true" />
     </MobileTopBarAction>
   );
 }

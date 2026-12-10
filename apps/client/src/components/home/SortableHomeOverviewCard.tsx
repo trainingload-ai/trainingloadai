@@ -1,7 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { GripHorizontal, Minus, Plus, X } from "lucide-react";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  DragDropHorizontalIcon,
+  Remove01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type {
@@ -56,7 +62,7 @@ export function SortableHomeOverviewCard({
     >
       <div className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">
         <div className="flex h-5 items-center rounded-control bg-popover px-2 shadow-popover">
-          <GripHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+          <HugeIcon icon={DragDropHorizontalIcon} className="h-3.5 w-3.5 text-muted-foreground" />
         </div>
       </div>
       <button
@@ -70,7 +76,7 @@ export function SortableHomeOverviewCard({
           onSpanChange(1);
         }}
       >
-        <Minus className="h-3.5 w-3.5" />
+        <HugeIcon icon={Remove01Icon} className="h-3.5 w-3.5" />
       </button>
       <button
         type="button"
@@ -83,7 +89,7 @@ export function SortableHomeOverviewCard({
           onSpanChange(2);
         }}
       >
-        <Plus className="h-3.5 w-3.5" />
+        <HugeIcon icon={Add01Icon} className="h-3.5 w-3.5" />
       </button>
       <button
         type="button"
@@ -95,7 +101,7 @@ export function SortableHomeOverviewCard({
           onRemove();
         }}
       >
-        <X className="h-3.5 w-3.5 text-destructive" />
+        <HugeIcon icon={Cancel01Icon} className="h-3.5 w-3.5 text-destructive" />
       </button>
       {children}
     </div>

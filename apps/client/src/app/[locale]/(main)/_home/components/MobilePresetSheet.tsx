@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, RotateCcw } from "lucide-react";
+import { RotateLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -79,7 +80,7 @@ export function MobilePresetSheet({
                   ) : null}
                 </span>
                 {selected ? (
-                  <Check
+                  <HugeIcon icon={Tick02Icon}
                     className="size-4 shrink-0 text-foreground"
                     aria-hidden="true"
                   />
@@ -101,7 +102,7 @@ export function MobilePresetSheet({
                 : "cursor-not-allowed text-muted-foreground/50",
             )}
           >
-            <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
+            <HugeIcon icon={RotateLeft01Icon} className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{t("resetCurrentPreset")}</span>
           </button>
         </div>

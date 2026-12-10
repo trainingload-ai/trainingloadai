@@ -5,7 +5,8 @@ import { visualColors as tokenVisual } from '@trainingloadai/design-tokens/color
 import React, { memo, useCallback, useMemo, useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useTranslations } from "next-intl";
-import { HelpCircle } from "lucide-react";
+import { HelpCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   Dialog,
   DialogContent,
@@ -80,7 +81,7 @@ const PMCCombinedChart: React.FC<PMCCombinedChartProps> = ({
           className="inline-flex cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
           aria-label={zoneHelp.ariaLabel}
         >
-          <HelpCircle className="w-4 h-4" />
+          <HugeIcon icon={HelpCircleIcon} className="w-4 h-4" />
         </button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

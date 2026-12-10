@@ -1,5 +1,4 @@
 "use client";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,7 +6,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Calendar } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { DatePickerWithRange } from "@/components/ui/date-range-picker";
 import { Time } from "./types";
 import dayjs from "dayjs";
@@ -70,7 +70,7 @@ export function DateAdd({
               onClick={() => handleRemoveTime(index)}
             >
               <div className="flex items-center">
-                <Calendar className="hidden sm:block w-4 h-4 mr-2" />
+                <HugeIcon icon={Calendar03Icon} className="hidden sm:block w-4 h-4 mr-2" />
                 {getTimeLabel(time, t, locale)}
               </div>
               <svg

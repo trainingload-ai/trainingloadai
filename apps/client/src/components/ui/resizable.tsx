@@ -1,7 +1,8 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { GripVertical } from "lucide-react";
+import { DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +23,7 @@ export function ResizableHandle({
     >
       <span className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-track/70 transition-colors group-hover/resize:bg-track group-active/resize:bg-brand" />
       <span className="relative flex h-6 w-3 items-center justify-center rounded-xs bg-surface opacity-70 transition-opacity group-hover/resize:opacity-100">
-        <GripVertical className="size-3 text-muted-foreground" aria-hidden />
+        <HugeIcon icon={DragDropVerticalIcon} className="size-3 text-muted-foreground" aria-hidden />
       </span>
     </Separator>
   );

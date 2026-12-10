@@ -1,6 +1,11 @@
 "use client";
 
-import { CalendarDays, Loader2, MessageCircle } from "lucide-react";
+import {
+  BubbleChatIcon,
+  Calendar03Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { V2HomeTodayAdvice } from "@/api/v2-home";
@@ -160,7 +165,7 @@ export function HomeSuggestionCardStack({
         className="flex min-w-0 items-center justify-between gap-2 max-md:min-h-7 md:px-1"
       >
         <h2 className="flex min-w-0 items-center gap-2 text-mobile-caption font-normal text-muted-foreground md:text-sm md:font-semibold md:leading-5 md:text-foreground">
-          <CalendarDays className="h-3.5 w-3.5 shrink-0 md:hidden" aria-hidden />
+          <HugeIcon icon={Calendar03Icon} className="h-3.5 w-3.5 shrink-0 md:hidden" aria-hidden />
           <span className="min-w-0 truncate">
             <span className="md:hidden">
               {t("aiTodaySuggestion.mobileTitle")} · {suggestion.date}{" "}
@@ -235,9 +240,9 @@ export function HomeSuggestionCardStack({
                   onKeyUp={(event) => event.stopPropagation()}
                 >
                   {openingCoach ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                    <HugeIcon icon={Loading03Icon} className="h-3.5 w-3.5 animate-spin" aria-hidden />
                   ) : (
-                    <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+                    <HugeIcon icon={BubbleChatIcon} className="h-3.5 w-3.5" aria-hidden />
                   )}
                   {t("todaySuggestionActions.askTrainingloadAi")}
                 </Button>
@@ -373,9 +378,9 @@ export function HomeSuggestionCardStack({
                 }}
               >
                 {openingCoach ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  <HugeIcon icon={Loading03Icon} className="h-3.5 w-3.5 animate-spin" aria-hidden />
                 ) : (
-                  <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+                  <HugeIcon icon={BubbleChatIcon} className="h-3.5 w-3.5" aria-hidden />
                 )}
                 {t("todaySuggestionActions.askTrainingloadAi")}
               </Button>

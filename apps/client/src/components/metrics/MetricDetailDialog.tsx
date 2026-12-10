@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
   AdaptiveDialog,
@@ -80,7 +81,7 @@ export function MetricDetailDialog({
                   aria-label={tShared("close")}
                   className="grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <X className="size-4" aria-hidden="true" />
+                  <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
                 </button>
               </AdaptiveDialogClose>
             </div>

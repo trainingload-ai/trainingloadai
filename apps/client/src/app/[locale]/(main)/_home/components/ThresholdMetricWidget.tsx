@@ -2,14 +2,15 @@
 
 import { useMemo, useState } from "react";
 import {
-  Activity,
-  ChevronRight,
-  Flame,
-  Gauge,
-  HeartPulse,
-  Scale,
-  Zap,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowRight01Icon,
+  DashboardSpeed01Icon,
+  FireIcon,
+  FlashIcon,
+  HealthIcon,
+  WeightScale01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { SportType } from "@/api/activities";
 import { getUserFitnessMetricAutoHistory } from "@/api/settings";
@@ -183,7 +184,7 @@ export function ThresholdMetricWidget({
   let currentNumeric: number | null = null;
   let isLowerBetter = false;
   let valueAccessory: string | null = null;
-  let Icon = Activity;
+  let metricIcon: HugeIconData = Activity01Icon;
 
   const weight = profile?.weight;
   const prefix = sportTag ? `${sportTag} ` : "";
@@ -191,7 +192,7 @@ export function ThresholdMetricWidget({
   switch (metricKey) {
     case "ftp": {
       title = `${prefix}FTP`;
-      Icon = Zap;
+      metricIcon = FlashIcon;
       if (profile?.ftp && profile.ftp > 0) {
         currentNumeric = profile.ftp;
         value = String(Math.round(profile.ftp));
@@ -204,7 +205,7 @@ export function ThresholdMetricWidget({
     }
     case "cp": {
       title = `${prefix}CP`;
-      Icon = Zap;
+      metricIcon = FlashIcon;
       if (profile?.cp && profile.cp > 0) {
         currentNumeric = profile.cp;
         value = String(Math.round(profile.cp));
@@ -217,7 +218,7 @@ export function ThresholdMetricWidget({
     }
     case "wPrime": {
       title = `${prefix}W'`;
-      Icon = Flame;
+      metricIcon = FireIcon;
       if (profile?.wPrime && profile.wPrime > 0) {
         currentNumeric = profile.wPrime;
         if (profile.wPrime >= 1000) {
@@ -232,7 +233,7 @@ export function ThresholdMetricWidget({
     }
     case "pmax": {
       title = `${prefix}Pmax`;
-      Icon = Zap;
+      metricIcon = FlashIcon;
       if (profile?.Pmax && profile.Pmax > 0) {
         currentNumeric = profile.Pmax;
         value = String(Math.round(profile.Pmax));
@@ -242,7 +243,7 @@ export function ThresholdMetricWidget({
     }
     case "tp": {
       title = zh ? `${prefix}阈值配速 (TP)` : `${prefix}Threshold Pace`;
-      Icon = Gauge;
+      metricIcon = DashboardSpeed01Icon;
       isLowerBetter = true;
       const formatted = formatSpeedOrPace(
         profile?.tp,
@@ -263,7 +264,7 @@ export function ThresholdMetricWidget({
           : zh
             ? `${prefix}临界速度 (CS)`
             : `${prefix}Critical Speed`;
-      Icon = Gauge;
+      metricIcon = DashboardSpeed01Icon;
       isLowerBetter = true;
       const formatted = formatSpeedOrPace(
         profile?.cs,
@@ -277,7 +278,7 @@ export function ThresholdMetricWidget({
     }
     case "dPrime": {
       title = `${prefix}D'`;
-      Icon = Flame;
+      metricIcon = FireIcon;
       if (profile?.dPrime && profile.dPrime > 0) {
         currentNumeric = profile.dPrime;
         const displayVal =
@@ -291,7 +292,7 @@ export function ThresholdMetricWidget({
     }
     case "aerobicThresholdPace": {
       title = zh ? "有氧阈值配速 (AeT)" : "Aerobic Threshold";
-      Icon = Gauge;
+      metricIcon = DashboardSpeed01Icon;
       isLowerBetter = true;
       if (
         profile?.aerobicThresholdPaceSec &&
@@ -309,7 +310,7 @@ export function ThresholdMetricWidget({
     }
     case "lthr": {
       title = zh ? `${prefix}乳酸阈值心率` : `${prefix}LTHR`;
-      Icon = HeartPulse;
+      metricIcon = HealthIcon;
       if (profile?.lthr && profile.lthr > 0) {
         currentNumeric = profile.lthr;
         value = String(Math.round(profile.lthr));
@@ -319,7 +320,7 @@ export function ThresholdMetricWidget({
     }
     case "maxHeartRate": {
       title = zh ? `${prefix}最大心率` : `${prefix}Max HR`;
-      Icon = HeartPulse;
+      metricIcon = HealthIcon;
       if (profile?.maxHeartRate && profile.maxHeartRate > 0) {
         currentNumeric = profile.maxHeartRate;
         value = String(Math.round(profile.maxHeartRate));
@@ -329,7 +330,7 @@ export function ThresholdMetricWidget({
     }
     case "weight": {
       title = zh ? "体重" : "Weight";
-      Icon = Scale;
+      metricIcon = WeightScale01Icon;
       if (profile?.weight && profile.weight > 0) {
         currentNumeric = profile.weight;
         const displayWeight =
@@ -395,7 +396,8 @@ export function ThresholdMetricWidget({
           <span className="truncate text-body font-medium text-foreground">
             {title}
           </span>
-          <Icon
+          <HugeIcon
+            icon={metricIcon}
             className="size-4 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
@@ -426,7 +428,8 @@ export function ThresholdMetricWidget({
             ariaValueNow={value === "-" ? 0 : percent}
             valueLabel={value === "-" ? "—" : `${percent}%`}
           />
-          <ChevronRight
+          <HugeIcon
+            icon={ArrowRight01Icon}
             className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"
           />

@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
-import { HelpCircle } from "lucide-react";
+import { HelpCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
   AdaptiveDialog,
@@ -66,7 +67,7 @@ export const InfoHelp: React.FC<InfoHelpProps> = ({
           aria-label={t("help")}
           className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors p-1 rounded-full hover:bg-muted cursor-pointer"
         >
-          <HelpCircle className={iconClass} />
+          <HugeIcon icon={HelpCircleIcon} className={iconClass} />
         </button>
       </AdaptiveDialogTrigger>
       <AdaptiveDialogContent desktopClassName="max-w-lg">

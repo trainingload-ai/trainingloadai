@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -115,7 +116,7 @@ export function HomeContinuationProposalCard() {
           onClick={() => applyMutation.mutate(decision)}
         >
           {applyMutation.isPending ? (
-            <Loader2 className="me-2 size-3.5 animate-spin" aria-hidden />
+            <HugeIcon icon={Loading03Icon} className="me-2 size-3.5 animate-spin" aria-hidden />
           ) : null}
           {t("decisionStack.confirm")}
         </Button>

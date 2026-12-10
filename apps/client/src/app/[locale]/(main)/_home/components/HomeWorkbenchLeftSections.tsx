@@ -17,7 +17,13 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripHorizontal, Minus, Plus, X } from "lucide-react";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  DragDropHorizontalIcon,
+  Remove01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import {
   normalizeHomeSectionSpan,
@@ -275,7 +281,7 @@ function SortableWidgetCard({
         <>
           <div className="pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 opacity-0 transition-opacity group-hover/widget:opacity-100 group-focus-within/widget:opacity-100">
             <div className="flex h-5 items-center rounded-control bg-popover px-2 shadow-popover">
-              <GripHorizontal className="size-3.5 text-muted-foreground" />
+              <HugeIcon icon={DragDropHorizontalIcon} className="size-3.5 text-muted-foreground" />
             </div>
           </div>
 
@@ -292,7 +298,7 @@ function SortableWidgetCard({
                   onSpanChange(1);
                 }}
               >
-                <Minus className="size-3.5" />
+                <HugeIcon icon={Remove01Icon} className="size-3.5" />
               </button>
               <button
                 type="button"
@@ -305,7 +311,7 @@ function SortableWidgetCard({
                   onSpanChange(2);
                 }}
               >
-                <Plus className="size-3.5" />
+                <HugeIcon icon={Add01Icon} className="size-3.5" />
               </button>
             </>
           ) : null}
@@ -320,7 +326,7 @@ function SortableWidgetCard({
               onRemove();
             }}
           >
-            <X className="size-3.5 text-destructive" />
+            <HugeIcon icon={Cancel01Icon} className="size-3.5 text-destructive" />
           </button>
         </>
       ) : null}
@@ -412,7 +418,7 @@ function SortableWorkbenchSection({
                 className="absolute left-1 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
                 onClick={() => workbench.setSectionSpan(column, section.id, 1)}
               >
-                <Minus className="size-3.5" />
+                <HugeIcon icon={Remove01Icon} className="size-3.5" />
               </button>
               <button
                 type="button"
@@ -421,7 +427,7 @@ function SortableWorkbenchSection({
                 className="absolute right-1 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
                 onClick={() => workbench.setSectionSpan(column, section.id, 2)}
               >
-                <Plus className="size-3.5" />
+                <HugeIcon icon={Add01Icon} className="size-3.5" />
               </button>
             </>
           ) : null}
@@ -436,7 +442,7 @@ function SortableWorkbenchSection({
                 aria-label={zh ? "拖拽排序区块" : "Drag to reorder section"}
                 className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-control bg-popover text-muted-foreground shadow-card transition-colors hover:text-foreground active:cursor-grabbing"
               >
-                <GripHorizontal className="size-3.5" aria-hidden />
+                <HugeIcon icon={DragDropHorizontalIcon} className="size-3.5" aria-hidden />
               </button>
               <input
                 type="text"
@@ -454,7 +460,7 @@ function SortableWorkbenchSection({
                 className="h-7 shrink-0 gap-1 rounded-control bg-muted/60 px-2 text-caption font-medium text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
                 onClick={() => onOpenAddDialog(section.id)}
               >
-                <Plus className="size-3.5" aria-hidden />
+                <HugeIcon icon={Add01Icon} className="size-3.5" aria-hidden />
                 {zh ? "添加指标" : "Add metric"}
               </Button>
               <button
@@ -463,7 +469,7 @@ function SortableWorkbenchSection({
                 className="flex size-7 shrink-0 items-center justify-center rounded-control bg-destructive-soft text-destructive transition-colors hover:bg-destructive/15"
                 onClick={() => workbench.removeSection(column, section.id)}
               >
-                <X className="size-3.5" />
+                <HugeIcon icon={Cancel01Icon} className="size-3.5" />
               </button>
             </div>
           ) : (
@@ -475,7 +481,7 @@ function SortableWorkbenchSection({
                 aria-label={zh ? "拖拽排序区块" : "Drag to reorder section"}
                 className="flex h-6 cursor-grab items-center rounded-control bg-popover px-2 text-muted-foreground shadow-card transition-colors hover:text-foreground active:cursor-grabbing"
               >
-                <GripHorizontal className="size-3.5" aria-hidden />
+                <HugeIcon icon={DragDropHorizontalIcon} className="size-3.5" aria-hidden />
               </button>
             </div>
           )}
@@ -880,7 +886,7 @@ export function HomeWorkbenchSections({
             variant="ghost"
             className="h-7 shrink-0 gap-1 rounded-control bg-muted/60 px-2 text-caption font-medium text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
           >
-            <Plus className="size-3.5" aria-hidden />
+            <HugeIcon icon={Add01Icon} className="size-3.5" aria-hidden />
             {zh ? "添加区块" : "Add Section"}
           </Button>
         </form>

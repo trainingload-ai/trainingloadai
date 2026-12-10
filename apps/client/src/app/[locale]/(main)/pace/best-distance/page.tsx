@@ -5,7 +5,8 @@ import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useStore, type SportType } from "@/lib/store";
 import { DateSelector } from "@/components/DateSelector/DateSelector";
 import { usePaceBestPerformance } from "@/api/use-pace";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import { DistanceTabs } from "./components/DistanceTabs";
@@ -304,7 +305,7 @@ const BestDistancePage = () => {
         <section>
           {isLoading ? (
             <div className="flex items-center justify-center rounded-md bg-neutral-100 py-12 text-sm text-muted-foreground dark:bg-muted/45">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <HugeIcon icon={Loading03Icon} className="mr-2 h-4 w-4 animate-spin" />
               {t("loading")}
             </div>
           ) : (

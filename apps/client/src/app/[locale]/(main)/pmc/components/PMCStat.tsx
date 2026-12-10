@@ -10,7 +10,8 @@ import {
 } from "@/lib/metric-display";
 import { useStore } from "@/lib/store";
 import type { PMCData } from "@/api/usePMC";
-import { HelpCircle } from "lucide-react";
+import { HelpCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -209,7 +210,7 @@ const PMCStat: React.FC<PMCStatProps> = ({
                 aria-label={t("metricsExplanation")}
                 onClick={(event) => event.stopPropagation()}
               >
-                <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                <HugeIcon icon={HelpCircleIcon} className="h-4 w-4" aria-hidden="true" />
               </button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">

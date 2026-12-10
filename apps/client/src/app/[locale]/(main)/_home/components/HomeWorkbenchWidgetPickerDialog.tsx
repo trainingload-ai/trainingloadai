@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import {
   HOME_WORKBENCH_WIDGET_CATALOG,
@@ -348,7 +349,7 @@ export function HomeWorkbenchWidgetPickerDialog({
                 aria-label={tShared("close")}
                 className="tap-feedback grid size-9 shrink-0 place-items-center rounded-full bg-surface text-muted-foreground ring-offset-background transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pc:size-8 pc:rounded-control pc:bg-transparent pc:hover:bg-muted"
               >
-                <X className="size-4" aria-hidden="true" />
+                <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
               </button>
             </DialogClose>
           </div>
@@ -458,7 +459,7 @@ export function HomeWorkbenchWidgetPickerDialog({
                       className="flex min-h-10 items-center justify-between gap-2 rounded-control bg-surface px-3 py-2 text-left text-caption font-medium text-foreground transition-colors hover:bg-muted"
                     >
                       <span className="truncate">{displayLabel}</span>
-                      <Plus
+                      <HugeIcon icon={Add01Icon}
                         className="size-3.5 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                       />

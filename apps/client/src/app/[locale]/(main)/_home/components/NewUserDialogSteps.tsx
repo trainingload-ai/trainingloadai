@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { Bike, Gauge, HeartPulse, Info } from "lucide-react";
+import {
+  Bicycle01Icon,
+  DashboardSpeed01Icon,
+  HealthIcon,
+  InformationCircleIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type {
   NewUserDialogStep,
   NewUserSportOption,
@@ -74,7 +80,6 @@ export function NewUserDialogStep1({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {sportOptions.map((option) => {
           const selected = preferredSports.includes(option.value);
-          const Icon = option.icon;
 
           return (
             <button
@@ -90,7 +95,7 @@ export function NewUserDialogStep1({
               )}
             >
               <div className={cn("text-primary", selected && "text-primary")}>
-                <Icon className="w-4 h-4" />
+                <HugeIcon icon={option.icon} className="w-4 h-4" />
               </div>
               <div className="flex-1">
                 <div className="text-sm font-semibold flex items-center gap-2">
@@ -161,7 +166,7 @@ export function NewUserDialogStep2({
   return (
     <div className="space-y-4">
       <div className="text-sm font-medium flex items-center gap-2">
-        <HeartPulse className="w-4 h-4" /> {t("step2.title")}
+        <HugeIcon icon={HealthIcon} className="w-4 h-4" /> {t("step2.title")}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-2">
@@ -231,7 +236,7 @@ export function NewUserDialogStep2({
           </Button>
         </div>
         <div className="flex items-start gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
-          <Info className="w-4 h-4 mt-1" />
+          <HugeIcon icon={InformationCircleIcon} className="w-4 h-4 mt-1" />
           <p>{t("info.description")}</p>
         </div>
       </div>
@@ -281,7 +286,7 @@ export function NewUserDialogStep3({
   return (
     <div className="space-y-4">
       <div className="text-sm font-medium flex items-center gap-2">
-        <Bike className="w-4 h-4" /> {t("step3.title")}
+        <HugeIcon icon={Bicycle01Icon} className="w-4 h-4" /> {t("step3.title")}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-2">
@@ -350,7 +355,7 @@ export function NewUserDialogHeader({
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <AdaptiveDialogTitle className="text-lg flex items-center gap-2 font-semibold">
-            <Gauge className="w-5 h-5" /> {t("title")}
+            <HugeIcon icon={DashboardSpeed01Icon} className="w-5 h-5" /> {t("title")}
           </AdaptiveDialogTitle>
           <NewUserDialogStepIndicator step={step} t={t} />
         </div>

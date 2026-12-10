@@ -1,6 +1,11 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import {
+  ArrowDownRight01Icon,
+  ArrowUpRight01Icon,
+  Remove01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations, useFormatter } from "next-intl";
 import { useVdotForecast } from "@/api/vdot-forecast";
 import { Link } from "@/i18n/navigation";
@@ -38,12 +43,12 @@ export function VdotForecastSummary({
         : difference < 0
           ? "lower"
           : "unchanged";
-  const DirectionIcon =
+  const directionIcon =
     direction === "higher"
-      ? ArrowUpRight
+      ? ArrowUpRight01Icon
       : direction === "lower"
-        ? ArrowDownRight
-        : Minus;
+        ? ArrowDownRight01Icon
+        : Remove01Icon;
   const number = (value: number) =>
     format.number(value, {
       minimumFractionDigits: 1,
@@ -68,7 +73,8 @@ export function VdotForecastSummary({
         aria-label={`${t("expected", { value: number(final.point) })}${direction ? `, ${t(direction)}` : ""}`}
       >
         {direction ? (
-          <DirectionIcon
+          <HugeIcon
+            icon={directionIcon}
             className={compact ? "size-4" : "size-5"}
             aria-hidden="true"
           />

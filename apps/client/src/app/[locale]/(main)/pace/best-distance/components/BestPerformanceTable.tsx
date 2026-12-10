@@ -14,7 +14,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ExternalLink, Trophy, Calendar } from "lucide-react";
+import {
+  Calendar03Icon,
+  LinkSquare02Icon,
+  TrophyIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formatter } from "@/lib/utils";
@@ -91,7 +96,7 @@ export function BestPerformanceTable({
       {bestRecord && (
         <section className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
           <div className={`${sectionHeaderInsetClassName} text-sm font-semibold text-foreground`}>
-            <Trophy className="h-4 w-4 text-emerald-500" />
+            <HugeIcon icon={TrophyIcon} className="h-4 w-4 text-emerald-500" />
             <h2 className="min-w-0 flex-1">{t("allTimeBest", { distance: distanceLabel })}</h2>
           </div>
           <div className="rounded-md bg-background/70 p-3 dark:bg-background/35">
@@ -110,7 +115,7 @@ export function BestPerformanceTable({
               <div className="flex-1" />
               {bestRecord.activityId && (
                 <div className="flex flex-wrap items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
-                  <Calendar className="h-3.5 w-3.5" />
+                  <HugeIcon icon={Calendar03Icon} className="h-3.5 w-3.5" />
                   <span>
                     {bestRecord.activityTime
                       ? new Intl.DateTimeFormat(locale, {
@@ -123,7 +128,7 @@ export function BestPerformanceTable({
                     className="flex items-center gap-1 font-medium text-foreground hover:underline"
                   >
                     {t("viewActivity")}
-                    <ExternalLink className="h-3 w-3" />
+                    <HugeIcon icon={LinkSquare02Icon} className="h-3 w-3" />
                   </Link>
                 </div>
               )}
@@ -168,7 +173,7 @@ export function BestPerformanceTable({
                       aria-label={t("viewActivity")}
                       className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-background/75 hover:text-foreground dark:hover:bg-background/35"
                     >
-                      <ExternalLink className="h-4 w-4" />
+                      <HugeIcon icon={LinkSquare02Icon} className="h-4 w-4" />
                     </Link>
                   )}
                 </div>
@@ -220,7 +225,7 @@ export function BestPerformanceTable({
                       href={`/activities/${record.activityId}`}
                       className="text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
                     >
-                      <ExternalLink className="h-4 w-4" />
+                      <HugeIcon icon={LinkSquare02Icon} className="h-4 w-4" />
                     </Link>
                   )}
                 </TableCell>

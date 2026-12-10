@@ -18,7 +18,13 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, Menu, Plus, X } from "lucide-react";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  Menu01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { HomeWidgetItem, HomeWorkbenchSection } from "@shared/home-workbench";
 import { Button } from "@/components/ui/button";
@@ -138,7 +144,7 @@ function CompactSortableWidgetRow({
         {...attributes}
         {...listeners}
       >
-        <Menu className="size-4" aria-hidden="true" />
+        <HugeIcon icon={Menu01Icon} className="size-4" aria-hidden="true" />
       </button>
 
       <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">
@@ -152,7 +158,7 @@ function CompactSortableWidgetRow({
         onClick={onRemove}
         className="tap-feedback flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive active:bg-destructive-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <X className="size-4" aria-hidden="true" />
+        <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
       </button>
     </div>
   );
@@ -232,7 +238,7 @@ function CompactSortableSectionCard({
             {...attributes}
             {...listeners}
           >
-            <Menu className="size-4" aria-hidden="true" />
+            <HugeIcon icon={Menu01Icon} className="size-4" aria-hidden="true" />
           </button>
           <span className="min-w-0 flex-1 truncate text-body font-semibold text-foreground">
             {lockedLabel}
@@ -253,7 +259,7 @@ function CompactSortableSectionCard({
               {...attributes}
               {...listeners}
             >
-              <Menu className="size-4" aria-hidden="true" />
+              <HugeIcon icon={Menu01Icon} className="size-4" aria-hidden="true" />
             </button>
 
             <input
@@ -275,7 +281,7 @@ function CompactSortableSectionCard({
                 onClick={() => onOpenAddMetric(column, section.id)}
                 className="tap-feedback flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-card hover:text-foreground active:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Plus className="size-4" aria-hidden="true" />
+                <HugeIcon icon={Add01Icon} className="size-4" aria-hidden="true" />
               </button>
 
               <button
@@ -285,7 +291,7 @@ function CompactSortableSectionCard({
                 onClick={() => workbench.removeSection(column, section.id)}
                 className="tap-feedback flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive active:bg-destructive-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X className="size-4" aria-hidden="true" />
+                <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -410,7 +416,7 @@ function MobileEditorColumnPane({
           disabled={!newSectionTitle.trim()}
           className="h-10 shrink-0 gap-1 rounded-control px-3 text-caption font-medium"
         >
-          <Plus className="size-4" aria-hidden="true" />
+          <HugeIcon icon={Add01Icon} className="size-4" aria-hidden="true" />
           <span>{t("addSection")}</span>
         </Button>
       </form>
@@ -561,7 +567,7 @@ export function MobileDashboardEditorSheet({
                   onClick={() => handleOpenChange(false)}
                   className="tap-feedback flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-foreground active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <X className="size-5" aria-hidden="true" />
+                  <HugeIcon icon={Cancel01Icon} className="size-5" aria-hidden="true" />
                 </button>
               </div>
 
@@ -585,7 +591,7 @@ export function MobileDashboardEditorSheet({
                   onClick={handleSave}
                   className="tap-feedback flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Check className="size-[18px]" strokeWidth={2.25} aria-hidden="true" />
+                  <HugeIcon icon={Tick02Icon} className="size-[18px]" strokeWidth={2.25} aria-hidden="true" />
                 </button>
               </div>
             </div>

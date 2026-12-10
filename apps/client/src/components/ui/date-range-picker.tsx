@@ -3,7 +3,8 @@
 import * as React from "react";
 import { format, isSameDay } from "date-fns";
 import { zhCN, enUS } from "date-fns/locale";
-import { Calendar as CalendarIcon } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { DateRange, type OnSelectHandler } from "react-day-picker";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -118,7 +119,7 @@ export function DatePickerWithRange({
         !date && "text-muted-foreground",
       )}
     >
-      <CalendarIcon className="mr-2 h-4 w-4" />
+      <HugeIcon icon={Calendar03Icon} className="mr-2 h-4 w-4" />
       {date?.from ? (
         date.to ? (
           <>

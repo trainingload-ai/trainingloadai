@@ -1,6 +1,11 @@
 "use client";
 
-import { Bike, Footprints, Waves, type LucideIcon } from "lucide-react";
+import {
+  Bicycle01Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import type { HugeIconData } from "@/components/ui/huge-icon";
 
 export type NewUserDialogStep = 1 | 2 | 3;
 export type PreferredSport = "CYCLING" | "RUN" | "SWIM" | "STRENGTH";
@@ -9,7 +14,7 @@ type TranslateFn = (key: string) => string;
 
 export type NewUserSportOption = {
   desc?: string;
-  icon: LucideIcon;
+  icon: HugeIconData;
   label: string;
   value: PreferredSport;
 };
@@ -83,17 +88,17 @@ export function getNewUserSportOptions(t: TranslateFn): NewUserSportOption[] {
     {
       value: "CYCLING",
       label: t("sportOptions.cycling"),
-      icon: Bike,
+      icon: Bicycle01Icon,
     },
     {
       value: "RUN",
       label: t("sportOptions.run"),
-      icon: Footprints,
+      icon: RunningShoesIcon,
     },
     {
       value: "SWIM",
       label: t("sportOptions.swim"),
-      icon: Waves,
+      icon: SwimmingIcon,
     },
   ];
 }

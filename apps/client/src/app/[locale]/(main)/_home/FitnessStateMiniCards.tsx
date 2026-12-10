@@ -11,7 +11,12 @@ import {
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { VdotForecastSummary } from "@/components/vdot-forecast-summary";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Plus, Settings } from "lucide-react";
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  Settings01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -418,7 +423,7 @@ export default function FitnessStateMiniCards({
               disabled={!canAddMore}
               onClick={() => setAddDialogOpen(true)}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <HugeIcon icon={Add01Icon} className="h-3.5 w-3.5" />
               {t("addMetric")}
             </Button>
           </div>
@@ -441,7 +446,7 @@ export default function FitnessStateMiniCards({
               setAddDialogOpen(false);
             }}
           >
-            <Settings className="h-4 w-4" />
+            <HugeIcon icon={Settings01Icon} className="h-4 w-4" />
           </Button>
         )}
       </div>
@@ -522,7 +527,7 @@ export default function FitnessStateMiniCards({
                         aria-hidden="true"
                         className="pointer-events-none inline-flex rounded-full p-1 text-muted-foreground opacity-0"
                       >
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <HugeIcon icon={ArrowRight01Icon} className="h-3.5 w-3.5" />
                       </span>
                     }
                   />
@@ -550,7 +555,7 @@ export default function FitnessStateMiniCards({
                     aria-hidden="true"
                     className="inline-flex rounded-full p-1 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground"
                   >
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <HugeIcon icon={ArrowRight01Icon} className="h-3.5 w-3.5" />
                   </span>
                 ) : null
               }

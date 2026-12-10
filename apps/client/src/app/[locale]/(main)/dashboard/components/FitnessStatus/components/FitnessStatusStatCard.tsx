@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import type { FitnessStatCard } from "./SortableFitnessStatCard";
 
@@ -38,7 +39,7 @@ export function FitnessStatusStatCard({
         </CardTitle>
         {headerBadge ?? (
           <div className="shrink-0 text-muted-foreground">
-            <stat.icon className="h-4 w-4" />
+            <HugeIcon icon={stat.icon} className="h-4 w-4" />
           </div>
         )}
       </CardHeader>

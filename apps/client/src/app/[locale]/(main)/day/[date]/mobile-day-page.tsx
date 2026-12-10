@@ -5,7 +5,8 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import dynamic from "next/dynamic";
-import { Plus } from "lucide-react";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -108,7 +109,7 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
         disabled={publicDemo.active}
         onClick={() => editing.createOnDate("workout", date)}
       >
-        <Plus aria-hidden="true" />
+        <HugeIcon icon={Add01Icon} aria-hidden="true" />
       </MobileTopBarAction>
     ),
   });

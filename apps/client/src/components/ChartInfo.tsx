@@ -6,7 +6,8 @@ import {
   AdaptiveDialogTitle,
   AdaptiveDialogTrigger,
 } from "@/components/ui/adaptive-dialog";
-import { HelpCircle } from "lucide-react";
+import { HelpCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 
 interface ChartInfoProps {
@@ -24,7 +25,7 @@ const ChartInfo: React.FC<ChartInfoProps> = ({ title, children }) => {
           onClick={(e) => e.stopPropagation()}
           className="text-muted-foreground transition-colors hover:text-foreground"
         >
-          <HelpCircle className="h-3.5 w-3.5" />
+          <HugeIcon icon={HelpCircleIcon} className="h-3.5 w-3.5" />
           <span className="sr-only">{title}</span>
         </Button>
       </AdaptiveDialogTrigger>

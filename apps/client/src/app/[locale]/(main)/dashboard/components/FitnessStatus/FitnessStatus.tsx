@@ -3,7 +3,8 @@
 import React from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
@@ -305,7 +306,7 @@ const FitnessStatus = () => {
                   rightAccessory={
                     stat.onClick ? (
                       <button className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-full hover:bg-neutral-200 dark:hover:bg-muted cursor-pointer">
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <HugeIcon icon={ArrowRight01Icon} className="h-3.5 w-3.5" />
                       </button>
                     ) : null
                   }

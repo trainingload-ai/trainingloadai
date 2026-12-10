@@ -4,7 +4,13 @@ import React, { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { format } from "date-fns";
 import { zhCN, enUS } from "date-fns/locale";
-import { Clock, MapPin, ChevronDown, ChevronRight } from "lucide-react";
+import {
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  Clock01Icon,
+  Location01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   Dialog,
   DialogContent,
@@ -122,9 +128,9 @@ export function DuplicateActivitiesModal({
                             {file.duplicateActivities.length})
                           </span>
                           {openFiles[fileIndex] ? (
-                            <ChevronDown className="h-4 w-4" />
+                            <HugeIcon icon={ArrowDown01Icon} className="h-4 w-4" />
                           ) : (
-                            <ChevronRight className="h-4 w-4" />
+                            <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" />
                           )}
                         </Button>
                       </CollapsibleTrigger>
@@ -179,7 +185,7 @@ export function DuplicateActivitiesModal({
                                 )}
 
                                 <div className="flex items-center gap-1 text-muted-foreground">
-                                  <Clock className="h-3 w-3" />
+                                  <HugeIcon icon={Clock01Icon} className="h-3 w-3" />
                                   {format(
                                     new Date(activity.startTime),
                                     locale === "zh"
@@ -193,7 +199,7 @@ export function DuplicateActivitiesModal({
 
                                 {activity.totalDistance && (
                                   <div className="flex items-center gap-1 text-muted-foreground">
-                                    <MapPin className="h-3 w-3" />
+                                    <HugeIcon icon={Location01Icon} className="h-3 w-3" />
                                     {formatValue(
                                       activity.totalDistance,
                                       "distance",
@@ -204,7 +210,7 @@ export function DuplicateActivitiesModal({
 
                                 {activity.totalElapsedTime && (
                                   <div className="flex items-center gap-1 text-muted-foreground">
-                                    <Clock className="h-3 w-3" />
+                                    <HugeIcon icon={Clock01Icon} className="h-3 w-3" />
                                     {formatValue(
                                       activity.totalElapsedTime,
                                       "duration",

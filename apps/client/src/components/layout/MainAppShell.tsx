@@ -1,10 +1,10 @@
 "use client";
 
 import { useGuestAccessText } from "@deployment/managed-ui";
-
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 
@@ -134,7 +134,7 @@ function WorkspaceToolbar({ scrolled }: { scrolled: boolean }) {
           disabled={!canGoBack}
           onClick={() => window.history.back()}
         >
-          <ArrowLeft aria-hidden="true" />
+          <HugeIcon icon={ArrowLeft02Icon} aria-hidden="true" />
         </Button>
         <Button
           variant="ghost"
@@ -144,7 +144,7 @@ function WorkspaceToolbar({ scrolled }: { scrolled: boolean }) {
           disabled={!canGoForward}
           onClick={() => window.history.forward()}
         >
-          <ArrowRight aria-hidden="true" />
+          <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" />
         </Button>
       </div>
       <div

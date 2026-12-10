@@ -18,7 +18,8 @@ import {
   rectSortingStrategy,
   SortableContext,
 } from "@dnd-kit/sortable";
-import { Plus } from "lucide-react";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -133,7 +134,7 @@ export function OverviewEditor() {
           aria-label={tOverview("add")}
           title={tOverview("add")}
         >
-          <Plus className="size-4" aria-hidden />
+          <HugeIcon icon={Add01Icon} className="size-4" aria-hidden />
         </Button>
       </div>
 

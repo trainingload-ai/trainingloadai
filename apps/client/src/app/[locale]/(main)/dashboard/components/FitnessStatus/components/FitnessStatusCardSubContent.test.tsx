@@ -1,7 +1,7 @@
 import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Activity } from "lucide-react";
+import { Activity01Icon } from "@hugeicons/core-free-icons";
 import { progressColorsByScheme } from "@trainingloadai/design-tokens/charts";
 import type { FitnessStatusData } from "@/api/usePMC";
 import { FitnessStatusCardSubContent } from "./FitnessStatusCardSubContent";
@@ -29,7 +29,7 @@ function makeStat(key: FitnessStatCard["key"]): FitnessStatCard {
     unit: "",
     description: "",
     details: "",
-    icon: Activity,
+    icon: Activity01Icon,
     color: "",
     bgColor: "",
   };

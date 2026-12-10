@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
@@ -72,14 +73,14 @@ function DefaultErrorFallback({ error, resetError }: ErrorFallbackProps) {
     <div className="flex items-center justify-center min-h-[200px] p-4">
       <div className="max-w-md rounded-card bg-destructive-soft p-5">
         <div className="flex items-center mb-2">
-          <AlertCircle className="h-4 w-4 text-destructive mr-2" />
+          <HugeIcon icon={AlertCircleIcon} className="h-4 w-4 text-destructive mr-2" />
           <h3 className="text-body font-medium text-destructive">{t("title")}</h3>
         </div>
         <p className="text-body text-destructive/90 mb-4">
           {error?.message || t("unknownError")}
         </p>
         <Button onClick={resetError} variant="outline" size="sm">
-          <RefreshCw className="h-4 w-4 mr-2" />
+          <HugeIcon icon={RefreshIcon} className="h-4 w-4 mr-2" />
           {t("retry")}
         </Button>
       </div>
@@ -104,7 +105,7 @@ export function ErrorDisplay({ error, onRetry, className }: ErrorDisplayProps) {
       className={`rounded-card bg-destructive-soft p-4 ${className ?? ""}`}
     >
       <div className="flex items-center mb-2">
-        <AlertCircle className="h-4 w-4 text-destructive mr-2" />
+        <HugeIcon icon={AlertCircleIcon} className="h-4 w-4 text-destructive mr-2" />
         <h3 className="text-body font-medium text-destructive">{t("loadFailed")}</h3>
       </div>
       <p className="text-body text-destructive/90 mb-2">
@@ -112,7 +113,7 @@ export function ErrorDisplay({ error, onRetry, className }: ErrorDisplayProps) {
       </p>
       {onRetry && (
         <Button onClick={onRetry} variant="outline" size="sm">
-          <RefreshCw className="h-4 w-4 mr-2" />
+          <HugeIcon icon={RefreshIcon} className="h-4 w-4 mr-2" />
           {t("retry")}
         </Button>
       )}

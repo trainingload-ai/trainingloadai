@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import dayjs from "dayjs";
-import { Calendar } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -160,7 +161,7 @@ export function DateMultiSelectDropdown({
   const trigger = (
     <Button type="button" variant="secondary" size="sm">
       <span className="flex min-w-0 items-center gap-2">
-        <Calendar className="size-4 shrink-0 opacity-70" />
+        <HugeIcon icon={Calendar03Icon} className="size-4 shrink-0 opacity-70" />
         <span className="truncate">{triggerLabel}</span>
       </span>
     </Button>

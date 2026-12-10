@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   PMC_PROJECTION_SCOPES,
   type PmcProjectionScope,
@@ -187,7 +188,7 @@ export function PmcMetricHistoryPanel({
               className="inline-flex items-center gap-1 self-start text-foreground underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-foreground"
             >
               {link.label}
-              <ArrowUpRight className="h-3 w-3" aria-hidden />
+              <HugeIcon icon={ArrowUpRight01Icon} className="h-3 w-3" aria-hidden />
             </a>
           ))}
         </div>

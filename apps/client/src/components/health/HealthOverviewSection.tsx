@@ -3,14 +3,15 @@
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import {
-  Activity,
-  BatteryCharging,
-  Footprints,
-  HeartPulse,
-  Moon,
-  ShieldPlus,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  BatteryCharging01Icon,
+  FootprintsIcon,
+  HealthIcon,
+  Moon02Icon,
+  ShieldPlusIcon,
+  WavesIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -59,14 +60,14 @@ const HealthMetricMiniChart = dynamic(
 );
 
 export const HEALTH_CARD_ICONS = {
-  sleep: Moon,
-  hrv: Waves,
-  restingHeartRate: HeartPulse,
-  stress: Activity,
-  bodyBattery: BatteryCharging,
-  spo2: ShieldPlus,
-  steps: Footprints,
-} satisfies Record<HealthCardKey, typeof Moon>;
+  sleep: Moon02Icon,
+  hrv: WavesIcon,
+  restingHeartRate: HealthIcon,
+  stress: Activity01Icon,
+  bodyBattery: BatteryCharging01Icon,
+  spo2: ShieldPlusIcon,
+  steps: FootprintsIcon,
+} satisfies Record<HealthCardKey, HugeIconData>;
 
 export function useHealthOverviewCopy() {
   const t = useTranslations("HealthOverview");
@@ -177,7 +178,7 @@ export function HealthMetricCard({
   const isLatestSleep = isLatest && card.key === "sleep";
   const compactOnly = span === 1 ? "" : "@[34rem]/sleep:hidden";
   const recentDate = getRecentHealthDate(card.latestDate, referenceDate);
-  const Icon = HEALTH_CARD_ICONS[card.key];
+  const icon = HEALTH_CARD_ICONS[card.key];
   const accentColor = getMetricColor(card.key);
   const intradayKey: HealthIntradayMetricKey = isHealthIntradayMetricKey(
     card.key,
@@ -383,7 +384,7 @@ export function HealthMetricCard({
           copy[card.key]
         )
       }
-      titleIcon={<Icon className="h-4 w-4" />}
+      titleIcon={<HugeIcon icon={icon} className="h-4 w-4" />}
       accentColor={accentColor}
       className={
         isLatestSleep ? `@container/sleep ${className ?? ""}` : className
@@ -554,11 +555,11 @@ export function HealthMetricCardLoading({
   height?: string;
   appearance?: "default" | "soft";
 }) {
-  const Icon = HEALTH_CARD_ICONS[metricKey];
+  const icon = HEALTH_CARD_ICONS[metricKey];
   return (
     <ChartContainer
       title={copy[metricKey]}
-      titleIcon={<Icon className="h-4 w-4" />}
+      titleIcon={<HugeIcon icon={icon} className="h-4 w-4" />}
       accentColor={getMetricColor(metricKey)}
       height={height}
       appearance={appearance}
@@ -594,7 +595,7 @@ export function HealthMetricCardEmpty({
         : "7"
       : getHealthMetricChartPolicy(metricKey).defaultRangeDays,
   );
-  const Icon = HEALTH_CARD_ICONS[metricKey];
+  const icon = HEALTH_CARD_ICONS[metricKey];
   if (appearance === "canvas") {
     return (
       <div
@@ -625,7 +626,7 @@ export function HealthMetricCardEmpty({
   return (
     <ChartContainer
       title={copy[metricKey]}
-      titleIcon={<Icon className="h-4 w-4" />}
+      titleIcon={<HugeIcon icon={icon} className="h-4 w-4" />}
       accentColor={getMetricColor(metricKey)}
       height={height}
       appearance={appearance}

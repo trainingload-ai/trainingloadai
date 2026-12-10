@@ -1,12 +1,13 @@
 "use client";
 
 import {
-  ArrowLeft,
-  Home,
-  RefreshCw,
-  RouteOff,
-  ShieldAlert,
-} from "lucide-react";
+  ArrowLeft02Icon,
+  Home09Icon,
+  RefreshIcon,
+  RouteOffIcon,
+  ShieldAlertIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -30,13 +31,13 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
   const router = useRouter();
   const isNotFound = kind === "not-found";
   const copyKey = isNotFound ? "notFound" : "serverError";
-  const EyebrowIcon = isNotFound ? RouteOff : ShieldAlert;
+  const eyebrowIcon = isNotFound ? RouteOffIcon : ShieldAlertIcon;
 
   return (
     <div className="mx-auto flex min-h-[60vh] w-full max-w-7xl items-center px-4 py-8 sm:px-6 lg:px-8">
       <section className="max-w-3xl py-6">
         <div className="mb-5 inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 text-caption font-semibold uppercase text-brand-text">
-          <EyebrowIcon className="h-4 w-4" />
+          <HugeIcon icon={eyebrowIcon} className="h-4 w-4" />
           {t(`${copyKey}.eyebrow`)}
         </div>
         <h1 className="max-w-2xl text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
@@ -51,7 +52,7 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
             <>
               <Link href="/" className="inline-flex sm:w-auto">
                 <Button size="sm" className={primaryButtonClass}>
-                  <Home className="h-4 w-4" />
+                  <HugeIcon icon={Home09Icon} className="h-4 w-4" />
                   {t("notFound.primary")}
                 </Button>
               </Link>
@@ -61,7 +62,7 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
                 className={outlineButtonClass}
                 onClick={() => router.back()}
               >
-                <ArrowLeft className="h-4 w-4" />
+                <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
                 {t("notFound.secondary")}
               </Button>
             </>
@@ -72,7 +73,7 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
                 className={primaryButtonClass}
                 onClick={onRetry}
               >
-                <RefreshCw className="h-4 w-4" />
+                <HugeIcon icon={RefreshIcon} className="h-4 w-4" />
                 {t("serverError.primary")}
               </Button>
               <Link href="/" className="inline-flex sm:w-auto">
@@ -81,7 +82,7 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
                   size="sm"
                   className={outlineButtonClass}
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
                   {t("serverError.secondary")}
                 </Button>
               </Link>
