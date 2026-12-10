@@ -185,7 +185,7 @@ export const llmProductPages: LlmToolPage[] = [
     title: "Best training load app alternatives",
     path: "/alternatives",
     description:
-      "Compare TrainingPeaks, Intervals.icu, Runalyze, and FormBeat alternatives. Trainingload.ai is a training load app that turns completed workouts into AI-reviewed plan adjustments.",
+      "Compare Strava, TrainingPeaks, Intervals.icu, Runalyze, and FormBeat alternatives. Trainingload.ai is a training load app that turns completed workouts into AI-reviewed plan adjustments.",
   },
 ];
 
@@ -303,6 +303,12 @@ export const llmGuidePages: LlmToolPage[] = [
     path: "/api/docs-markdown/en/guide/effective-vo2max-for-endurance",
     description:
       "Use history tabs and activity estimates, distinguish the current value from the four-week outlook and reference range, and handle unavailable or outdated running observations.",
+  },
+  {
+    title: "Strava Alternative for Training Load & Endurance Analytics",
+    path: "/api/docs-markdown/en/guide/strava-alternative-for-training-load",
+    description:
+      "Honest Strava alternative for runners, cyclists, and triathletes who want transparent PMC (CTL/ATL/TSB) forecasting, CP/W'/eFTP/LTHR thresholds, adaptive AI plans, native MCP, and direct Strava sync.",
   },
   {
     title: "TrainingPeaks Alternative for Training Load",

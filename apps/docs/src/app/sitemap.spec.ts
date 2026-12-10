@@ -244,5 +244,22 @@ describe("sitemap", () => {
     expect(
       entries.some((entry) => entry.url.endsWith("/zh/running-times/10k")),
     ).toBe(false);
+
+    const stravaEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/docs/guide/strava-alternative-for-training-load",
+    );
+    expect(stravaEntry).toBeDefined();
+    expect(stravaEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/docs/guide/strava-alternative-for-training-load",
+      "x-default":
+        "https://www.trainingload.ai/docs/guide/strava-alternative-for-training-load",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/docs/guide/strava-alternative-for-training-load"),
+      ),
+    ).toBe(false);
   });
 });

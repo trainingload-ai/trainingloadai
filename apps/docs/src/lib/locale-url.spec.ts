@@ -121,6 +121,12 @@ describe("locale URL SEO helpers", () => {
     },
   );
 
+  it("registers /docs/guide/strava-alternative-for-training-load as English-only", () => {
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
+      "/docs/guide/strava-alternative-for-training-load",
+    );
+  });
+
   it("supports content-specific locale sets and x-default locales", () => {
     expect(
       absoluteAlternatesForLocales(

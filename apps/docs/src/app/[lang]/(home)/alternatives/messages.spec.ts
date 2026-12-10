@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
+import { isEnglishOnlyIndexedPath } from "@/lib/locale-url";
 import { optimizeSeoText, seoDisplayUnits } from "@/lib/seo-metadata";
 import de from "../../../../../../../packages/messages/docs/de.json";
 import en from "../../../../../../../packages/messages/docs/en.json";
@@ -30,6 +31,11 @@ const COMPETITOR_HREFS = [
   "/docs/guide/intervals-icu-alternative-for-training-load",
   "/docs/guide/runalyze-alternative-for-training-load",
   "/docs/guide/formbeat-alternative-for-training-load",
+] as const;
+
+const EN_COMPETITOR_HREFS = [
+  "/docs/guide/strava-alternative-for-training-load",
+  ...COMPETITOR_HREFS,
 ] as const;
 
 describe("alternatives hub messages", () => {
@@ -63,13 +69,28 @@ describe("alternatives hub messages", () => {
     }
   });
 
-  it("exposes four named competitor pages and product CTAs in every locale", () => {
+  it("exposes Strava + four named competitor pages in English and keeps non-English locales free of English-only links", () => {
     for (const lang of Object.keys(messages) as Array<keyof typeof messages>) {
       const copy = messages[lang].alternatives;
-      expect(copy.competitors).toHaveLength(4);
-      expect(copy.competitors.map((item) => item.href)).toEqual([
-        ...COMPETITOR_HREFS,
-      ]);
+      if (lang === "en") {
+        expect(copy.competitors).toHaveLength(5);
+        expect(copy.competitors.map((item) => item.href)).toEqual([
+          ...EN_COMPETITOR_HREFS,
+        ]);
+        const stravaCard = copy.competitors.find(
+          (item) =>
+            item.href === "/docs/guide/strava-alternative-for-training-load",
+        );
+        expect(stravaCard?.cta).toBe("Strava alternative for training load");
+      } else {
+        expect(copy.competitors).toHaveLength(4);
+        expect(copy.competitors.map((item) => item.href)).toEqual([
+          ...COMPETITOR_HREFS,
+        ]);
+        for (const item of copy.competitors) {
+          expect(isEnglishOnlyIndexedPath(item.href)).toBe(false);
+        }
+      }
       expect(copy.productLinks.map((item) => item.href)).toEqual([
         "/training-load",
         "/ai-training-plan",

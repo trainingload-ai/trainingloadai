@@ -3740,7 +3740,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
-          "line": 27
+          "line": 28
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/best-efforts/page.tsx",
@@ -4120,7 +4120,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 28
+          "line": 35
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
@@ -4148,7 +4148,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 30
+          "line": 31
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",
