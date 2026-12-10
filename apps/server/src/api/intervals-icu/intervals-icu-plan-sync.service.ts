@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
 import { SportCatalogService } from '@/sports/sport-catalog.service';
 import type {
@@ -24,7 +24,10 @@ import {
   type IntervalsIcuPlanSyncMetadata,
 } from '@/integrations/intervals-icu/intervals-icu-metadata';
 import { WorkoutService } from '@/api/workout/workout.service';
-import { PlanExternalSyncService } from '@/api/plan/application/plan-external-sync.service';
+import {
+  PlanExternalSyncService,
+  PlanWorkoutExternalSyncDispatcher,
+} from '@/api/plan/application/plan-external-sync.service';
 import {
   PlanDeliveryReadService,
   type PlanDeliverySnapshot,
@@ -171,6 +174,8 @@ export type SyncWeekRequest = {
   windowDays?: number;
   timezone?: string | null;
   trigger: IntervalsPlanSyncTrigger;
+  onlyWorkoutId?: string;
+  force?: boolean;
 };
 
 type CalendarWebhookRequest = {
@@ -435,7 +440,7 @@ function fallbackStrengthStructure(workout: SyncWorkout): WorkoutStructure {
  * - Terminal/deleted/MOVED/out-of-window withdrawal with strict history protection
  */
 @Injectable()
-export class IntervalsIcuPlanSyncService {
+export class IntervalsIcuPlanSyncService implements OnModuleInit {
   private readonly logger = new Logger(IntervalsIcuPlanSyncService.name);
 
   constructor(
@@ -449,7 +454,46 @@ export class IntervalsIcuPlanSyncService {
     private readonly syncLock: IntervalsIcuPlanSyncLock,
     @Optional() private readonly deliveryRead?: PlanDeliveryReadService,
     @Optional() private readonly userQuery?: UserQueryService,
-  ) {}
+    @Optional()
+    private readonly externalSyncDispatcher?: PlanWorkoutExternalSyncDispatcher,
+  ) {
+    this.registerExternalSyncAdapter();
+  }
+
+  onModuleInit() {
+    this.registerExternalSyncAdapter();
+  }
+
+  private registerExternalSyncAdapter() {
+    this.externalSyncDispatcher?.registerAdapter({
+      provider: PROVIDER,
+      syncSingleWorkout: ({ userId, workoutId, timezone, localToday }) =>
+        this.syncSingleWorkout({
+          userId,
+          workoutId,
+          timezone,
+          weekStart: localToday,
+        }),
+    });
+  }
+
+  /** Forces an immediate single-workout sync inside the 7-day window even when auto-sync is off. */
+  async syncSingleWorkout(args: {
+    userId: string;
+    workoutId: string;
+    timezone?: string | null;
+    weekStart?: string | null;
+  }) {
+    return this.syncUploadWindow({
+      userId: args.userId,
+      timezone: args.timezone,
+      weekStart: args.weekStart,
+      windowDays: DEFAULT_WINDOW_DAYS,
+      trigger: 'manual',
+      onlyWorkoutId: args.workoutId,
+      force: true,
+    });
+  }
 
   /** Upload-only planned workout sync flags; inbound import is permanently disabled. */
   getPlanSyncFlags(connection: { metadata?: unknown } | null): PlanSyncFlags {
@@ -529,7 +573,7 @@ export class IntervalsIcuPlanSyncService {
       args.windowDays ?? DEFAULT_WINDOW_DAYS,
     );
 
-    if (!flags.exportPlannedWorkouts) {
+    if (!args.force && !flags.exportPlannedWorkouts) {
       return {
         enabled: false,
         window,
@@ -566,6 +610,8 @@ export class IntervalsIcuPlanSyncService {
         credential,
         window,
         trigger: args.trigger,
+        onlyWorkoutId: args.onlyWorkoutId,
+        force: args.force,
       });
 
       const completedAt = new Date();
@@ -625,6 +671,8 @@ export class IntervalsIcuPlanSyncService {
     credential: IntervalsIcuApiCredential;
     window: WeekWindow;
     trigger: IntervalsPlanSyncTrigger;
+    onlyWorkoutId?: string;
+    force?: boolean;
   }) {
     const counters: ExportCounters = {
       discovered: 0,
@@ -651,6 +699,7 @@ export class IntervalsIcuPlanSyncService {
 
     // Strictly enforce single-primary-plan upload eligibility even if mocked repositories omit filters.
     const activeWorkouts = workouts.filter((workout) => {
+      if (args.onlyWorkoutId && workout.id !== args.onlyWorkoutId) return false;
       if (workout.status && workout.status !== 'PLANNED') return false;
       if (Array.isArray(workout.links) && workout.links.length > 0) return false;
       const dateStr = workout.scheduledDate ? ymd(workout.scheduledDate) : null;
@@ -750,6 +799,7 @@ export class IntervalsIcuPlanSyncService {
 
         // Pre-write strict NO-OP short-circuit: 0 external HTTP calls when unchanged & SYNCED.
         if (
+          !args.force &&
           mapping &&
           !unknownState &&
           mapping.syncState === 'SYNCED' &&
@@ -763,6 +813,7 @@ export class IntervalsIcuPlanSyncService {
 
         // D6 = A: do not auto-resurrect a remotely deleted workout until local content changes.
         if (
+          !args.force &&
           mapping &&
           !unknownState &&
           mapping.syncState === 'REMOTE_DELETED' &&
@@ -774,6 +825,7 @@ export class IntervalsIcuPlanSyncService {
 
         // Single-workout payload rejection: do not infinitely retry until local content changes.
         if (
+          !args.force &&
           mapping &&
           !unknownState &&
           mapping.syncState === 'FAILED' &&
@@ -978,15 +1030,17 @@ export class IntervalsIcuPlanSyncService {
     }
 
     // Step C: Withdraw stale/deleted/MOVED/CANCELLED/SKIPPED/out-of-window events (history-safe).
-    counters.deleted += await this.withdrawStaleWindowMappings({
-      userId: args.userId,
-      connection: args.connection,
-      credential: args.credential,
-      window: args.window,
-      claimedMappingIds,
-      activeWorkoutIds,
-      errors,
-    });
+    if (!args.onlyWorkoutId) {
+      counters.deleted += await this.withdrawStaleWindowMappings({
+        userId: args.userId,
+        connection: args.connection,
+        credential: args.credential,
+        window: args.window,
+        claimedMappingIds,
+        activeWorkoutIds,
+        errors,
+      });
+    }
 
     return {
       ...counters,

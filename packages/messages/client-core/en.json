@@ -8203,6 +8203,44 @@
     "emptyHint": "Link an existing activity to see actual training data here.",
     "logStrength": "Log strength activity",
     "linkExisting": "Link existing activity",
-    "processing": "Activity saved. Preparing training data…"
+    "processing": "Activity saved. Preparing training data…",
+    "externalSync": {
+      "groupLabel": "Third-party platform sync status",
+      "lastSyncedAt": "Last synced: {time}",
+      "toastSynced": "Synced to {provider}",
+      "toastQueued": "Queued sync to {provider}",
+      "toastUnsupported": "{provider} does not support this workout",
+      "toastFailed": "Failed to sync to {provider}",
+      "statuses": {
+        "synced": "Synced",
+        "degraded": "Synced (adapted)",
+        "notSynced": "Not synced",
+        "pending": "Syncing",
+        "failed": "Sync failed",
+        "conflict": "Sync conflict",
+        "unsupported": "Unsupported",
+        "outOfWindow": "Outside 7-day window",
+        "pastDate": "Past date"
+      },
+      "reasons": {
+        "outOfWindow": "Only planned workouts within the next 7 days are synced; it will sync automatically once in window.",
+        "pastDate": "Past dates cannot be synced.",
+        "notPlanned": "Only upcoming planned workouts without a linked activity can be synced.",
+        "unsupportedSport": "This sport type is not supported by this platform.",
+        "unsupported": "This workout structure is not supported by this platform.",
+        "degraded": "Some workout targets were adapted for platform compatibility.",
+        "connectionInvalid": "Connection expired or missing permission. Reconnect in settings.",
+        "rateLimited": "Rate limited by the platform. Try again shortly.",
+        "conflict": "A sync conflict occurred. Click to re-sync.",
+        "failed": "Sync failed. Click to retry.",
+        "targetRangeInvalid": "Target zone configuration is invalid. Check your pace, heart rate, or power zones in Account Settings and retry.",
+        "swimPoolRequired": "Pool length is required for swim workouts. Set a pool length and retry.",
+        "stepLimitExceeded": "Workout steps exceed this platform’s limit."
+      },
+      "actions": {
+        "clickSync": "Click to sync now",
+        "clickResync": "Click to re-sync"
+      }
+    }
   }
 }

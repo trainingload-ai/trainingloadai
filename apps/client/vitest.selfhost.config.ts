@@ -89,6 +89,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/calendar/components/MobileActivityMapHero.test.tsx",
       "src/app/[locale]/(main)/calendar/components/calendar-workout-session.test.ts",
       "src/app/[locale]/(main)/calendar/components/CalendarWorkoutInspector.test.tsx",
+      "src/app/[locale]/(main)/calendar/components/CalendarWorkoutExternalSyncIcons.test.tsx",
       "src/api/use-plan-history.test.tsx",
       "src/lib/calendar-week-label.test.ts",
       "src/components/plan/training-completion-model.test.ts",

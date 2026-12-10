@@ -8202,6 +8202,44 @@
     "emptyHint": "关联已有活动后，可以在这里查看实际训练数据。",
     "logStrength": "补录力量活动",
     "linkExisting": "关联已有活动",
-    "processing": "活动已保存，正在处理训练数据…"
+    "processing": "活动已保存，正在处理训练数据…",
+    "externalSync": {
+      "groupLabel": "第三方平台同步状态",
+      "lastSyncedAt": "上次同步：{time}",
+      "toastSynced": "已同步到 {provider}",
+      "toastQueued": "已加入 {provider} 同步队列",
+      "toastUnsupported": "{provider} 暂不支持同步该课表",
+      "toastFailed": "同步到 {provider} 失败",
+      "statuses": {
+        "synced": "已同步",
+        "degraded": "已同步（降级适配）",
+        "notSynced": "未同步",
+        "pending": "同步中",
+        "failed": "同步失败",
+        "conflict": "同步冲突",
+        "unsupported": "不支持",
+        "outOfWindow": "未进入 7 天窗口",
+        "pastDate": "历史日期"
+      },
+      "reasons": {
+        "outOfWindow": "仅同步未来 7 天内的计划课表，进入窗口后将自动同步。",
+        "pastDate": "历史日期不支持同步。",
+        "notPlanned": "仅计划中且未关联活动的课表支持同步。",
+        "unsupportedSport": "该平台暂不支持此运动类型。",
+        "unsupported": "该平台暂不支持此课表结构。",
+        "degraded": "部分训练目标已降级适配以确保同步成功。",
+        "connectionInvalid": "连接授权已失效或缺少权限，请在设置中重新授权。",
+        "rateLimited": "平台接口限流，请稍后再试。",
+        "conflict": "课表同步存在冲突，可点击重新同步。",
+        "failed": "同步失败，可点击重试。",
+        "targetRangeInvalid": "目标区间配置异常，请检查账户中的配速/心率/功率区间设置后重试。",
+        "swimPoolRequired": "缺少泳池长度配置，请补充泳池长度后重试。",
+        "stepLimitExceeded": "训练步骤超出平台上限。"
+      },
+      "actions": {
+        "clickSync": "点击立即同步",
+        "clickResync": "点击重新同步"
+      }
+    }
   }
 }

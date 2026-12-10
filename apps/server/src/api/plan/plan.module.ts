@@ -46,6 +46,10 @@ import { PlanProposalApplyService } from './application/plan-proposal-apply.serv
 import { NotificationDomainModule } from '@/notification/notification-domain.module';
 import { PlanDeliveryReadService } from './application/plan-delivery-read.service';
 import { PlanDeliveryWindowService } from './application/plan-delivery-window.service';
+import { PlanWorkoutExternalSyncDispatcher } from './application/plan-workout-external-sync-dispatcher.service';
+import { PlanWorkoutExternalSyncService } from './application/plan-workout-external-sync.service';
+import { PlanWorkoutExternalSyncController } from './controllers/plan-workout-external-sync.controller';
+import { ExternalProviderIntegrationModule } from '@/integrations/external-provider/external-provider-integration.module';
 
 /**
  * 计划模块。不要在这里 import ReviewModule。
@@ -67,9 +71,11 @@ import { PlanDeliveryWindowService } from './application/plan-delivery-window.se
     WorkoutModule,
     PMCModule,
     NotificationDomainModule,
+    ExternalProviderIntegrationModule,
   ],
   controllers: [
     PlanController,
+    PlanWorkoutExternalSyncController,
     CalendarMarkersController,
     PlanCalendarDraftController,
     CalendarWorkingDraftListController,
@@ -104,6 +110,8 @@ import { PlanDeliveryWindowService } from './application/plan-delivery-window.se
     PlanProposalApplyService,
     PlanDeliveryReadService,
     PlanDeliveryWindowService,
+    PlanWorkoutExternalSyncDispatcher,
+    PlanWorkoutExternalSyncService,
     PlanImportDraftService,
   ],
   exports: [
@@ -125,6 +133,8 @@ import { PlanDeliveryWindowService } from './application/plan-delivery-window.se
     PlanProposalApplyService,
     PlanDeliveryReadService,
     PlanDeliveryWindowService,
+    PlanWorkoutExternalSyncDispatcher,
+    PlanWorkoutExternalSyncService,
   ],
 })
 export class PlanModule {}

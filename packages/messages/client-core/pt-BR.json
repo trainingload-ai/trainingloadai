@@ -7580,7 +7580,45 @@
     "emptyHint": "Vincule uma atividade existente para ver os dados reais do treino.",
     "logStrength": "Registrar atividade de força",
     "linkExisting": "Vincular atividade existente",
-    "processing": "Atividade salva. Processando os dados do treino…"
+    "processing": "Atividade salva. Processando os dados do treino…",
+    "externalSync": {
+      "groupLabel": "Status de sincronização com plataformas externas",
+      "lastSyncedAt": "Última sincronização: {time}",
+      "toastSynced": "Sincronizado com {provider}",
+      "toastQueued": "Sincronização com {provider} na fila",
+      "toastUnsupported": "{provider} não oferece suporte a este treino",
+      "toastFailed": "Falha ao sincronizar com {provider}",
+      "statuses": {
+        "synced": "Sincronizado",
+        "degraded": "Sincronizado (adaptado)",
+        "notSynced": "Não sincronizado",
+        "pending": "Sincronizando",
+        "failed": "Falha na sincronização",
+        "conflict": "Conflito de sincronização",
+        "unsupported": "Não suportado",
+        "outOfWindow": "Fora da janela de 7 dias",
+        "pastDate": "Data passada"
+      },
+      "reasons": {
+        "outOfWindow": "Apenas treinos planejados nos próximos 7 dias são sincronizados; será sincronizado automaticamente ao entrar na janela.",
+        "pastDate": "Datas passadas não podem ser sincronizadas.",
+        "notPlanned": "Apenas treinos planejados sem atividade vinculada podem ser sincronizados.",
+        "unsupportedSport": "Esta modalidade não é suportada por esta plataforma.",
+        "unsupported": "Esta estrutura de treino não é suportada por esta plataforma.",
+        "degraded": "Algumas metas foram adaptadas para compatibilidade.",
+        "connectionInvalid": "Conexão expirada ou permissão ausente. Reconecte nas configurações.",
+        "rateLimited": "Limite de requisições atingido. Tente novamente em breve.",
+        "conflict": "Ocorreu um conflito de sincronização. Clique para ressincronizar.",
+        "failed": "Falha na sincronização. Clique para tentar novamente.",
+        "targetRangeInvalid": "Configuração de zonas-alvo inválida. Verifique suas zonas de ritmo, frequência cardíaca ou potência nas Configurações da conta e tente novamente.",
+        "swimPoolRequired": "Comprimento da piscina obrigatório para treinos de natação. Configure e tente novamente.",
+        "stepLimitExceeded": "As etapas do treino excedem o limite da plataforma."
+      },
+      "actions": {
+        "clickSync": "Clique para sincronizar agora",
+        "clickResync": "Clique para ressincronizar"
+      }
+    }
   },
   "AthleteMemory": {
     "title": "Athlete memory",

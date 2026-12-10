@@ -939,3 +939,25 @@ export class PlanExternalSyncService {
     }
   }
 }
+
+export {
+  PLAN_WORKOUT_EXTERNAL_SYNC_ADAPTERS,
+  PLAN_WORKOUT_EXTERNAL_SYNC_PROVIDERS,
+  PlanWorkoutExternalSyncDispatcher,
+  isPlanWorkoutExternalSyncProvider,
+  type PlanWorkoutAdapterLiveOverlay,
+  type PlanWorkoutExternalSyncAdapter,
+  type PlanWorkoutExternalSyncDeliveryQuality,
+  type PlanWorkoutExternalSyncItem,
+  type PlanWorkoutExternalSyncItemStatus,
+  type PlanWorkoutExternalSyncProvider,
+  type PlanWorkoutExternalSyncStatusResponse,
+  type PlanWorkoutExternalSyncTriggerResponse,
+  type PlanWorkoutExternalSyncWindowEligibility,
+  type PlanWorkoutSupportAssessment,
+  type PlanWorkoutSyncTargetContext,
+} from './plan-workout-external-sync-dispatcher.service';
+export {
+  EXTERNAL_SYNC_WINDOW_DAYS,
+  PlanWorkoutExternalSyncService,
+} from './plan-workout-external-sync.service';

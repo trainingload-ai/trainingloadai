@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { usePcViewport } from "@/hooks/use-mobile";
 import { calendarToday } from "./calendar-move-model";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
+import { CalendarWorkoutExternalSyncIcons } from "./CalendarWorkoutExternalSyncIcons";
 import {
   CalendarWorkoutActivity,
   useCalendarWorkoutActivity,
@@ -299,17 +300,22 @@ export function CalendarWorkoutInspector({
                 <h2 className="truncate text-subheading font-semibold tracking-tight text-foreground">
                   {title}
                 </h2>
-                <p className="mt-1 text-caption text-muted-foreground">
-                  {sportMeta.label}
-                  {workout.scheduledDate
-                    ? ` · ${new Intl.DateTimeFormat(locale, {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                        weekday: "short",
-                      }).format(dayjs(workout.scheduledDate).toDate())}`
-                    : ""}
-                </p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="min-w-0 truncate text-caption text-muted-foreground">
+                    {sportMeta.label}
+                    {workout.scheduledDate
+                      ? ` · ${new Intl.DateTimeFormat(locale, {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          weekday: "short",
+                        }).format(dayjs(workout.scheduledDate).toDate())}`
+                      : ""}
+                  </p>
+                  {!readOnly ? (
+                    <CalendarWorkoutExternalSyncIcons workoutId={workout.id} />
+                  ) : null}
+                </div>
               </div>
             </div>
           ) : null}

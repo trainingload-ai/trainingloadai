@@ -51,6 +51,13 @@ vi.mock("@/api/calendar-markers", () => ({
   useCreateWorkoutComment: () => ({}),
   useDeleteWorkoutComment: () => ({}),
 }));
+vi.mock("@/api/plan-workout-external-sync", () => ({
+  usePlanWorkoutExternalSyncStatus: () => ({ data: undefined }),
+  useTriggerPlanWorkoutExternalSync: () => ({
+    isPending: false,
+    mutateAsync: vi.fn(),
+  }),
+}));
 vi.mock("@/components/plan/use-workout-detail-commands", () => ({
   useWorkoutDetailCommands: () => ({
     pending: false,

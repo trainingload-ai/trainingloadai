@@ -7579,7 +7579,45 @@
     "emptyHint": "기존 활동을 연결하면 실제 훈련 데이터를 볼 수 있습니다.",
     "logStrength": "근력 활동 기록",
     "linkExisting": "기존 활동 연결",
-    "processing": "활동이 저장되었습니다. 훈련 데이터 처리 중…"
+    "processing": "활동이 저장되었습니다. 훈련 데이터 처리 중…",
+    "externalSync": {
+      "groupLabel": "외부 플랫폼 동기화 상태",
+      "lastSyncedAt": "마지막 동기화: {time}",
+      "toastSynced": "{provider}에 동기화되었습니다",
+      "toastQueued": "{provider} 동기화 대기열에 추가되었습니다",
+      "toastUnsupported": "{provider}에서 지원하지 않는 워크아웃입니다",
+      "toastFailed": "{provider} 동기화에 실패했습니다",
+      "statuses": {
+        "synced": "동기화됨",
+        "degraded": "동기화됨(호환 조정)",
+        "notSynced": "미동기화",
+        "pending": "동기화 중",
+        "failed": "동기화 실패",
+        "conflict": "동기화 충돌",
+        "unsupported": "미지원",
+        "outOfWindow": "7일 동기화 범위 밖",
+        "pastDate": "지난 날짜"
+      },
+      "reasons": {
+        "outOfWindow": "향후 7일 이내의 예정 워크아웃만 동기화되며, 기간에 진입하면 자동으로 동기화됩니다.",
+        "pastDate": "지난 날짜는 동기화할 수 없습니다.",
+        "notPlanned": "활동이 연결되지 않은 예정 워크아웃만 동기화할 수 있습니다.",
+        "unsupportedSport": "이 플랫폼에서는 해당 종목을 지원하지 않습니다.",
+        "unsupported": "이 플랫폼에서는 해당 워크아웃 구조를 지원하지 않습니다.",
+        "degraded": "플랫폼 호환을 위해 일부 목표가 조정되었습니다.",
+        "connectionInvalid": "연결 인증이 만료되었거나 권한이 부족합니다. 설정에서 다시 연결하세요.",
+        "rateLimited": "플랫폼 요청 제한에 도달했습니다. 잠시 후 다시 시도하세요.",
+        "conflict": "동기화 충돌이 발생했습니다. 클릭하여 다시 동기화하세요.",
+        "failed": "동기화에 실패했습니다. 클릭하여 다시 시도하세요.",
+        "targetRangeInvalid": "목표 구간 설정에 오류가 있습니다. 계정 설정에서 페이스·심박·파워 구간을 확인한 후 다시 시도하세요.",
+        "swimPoolRequired": "수영장 길이 설정이 필요합니다. 수영장 길이를 입력한 후 다시 시도하세요.",
+        "stepLimitExceeded": "워크아웃 단계 수가 플랫폼 한도를 초과했습니다."
+      },
+      "actions": {
+        "clickSync": "클릭하여 지금 동기화",
+        "clickResync": "클릭하여 다시 동기화"
+      }
+    }
   },
   "AthleteMemory": {
     "title": "Athlete memory",

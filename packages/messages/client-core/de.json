@@ -7580,7 +7580,45 @@
     "emptyHint": "Verknüpfe eine vorhandene Aktivität, um hier tatsächliche Trainingsdaten zu sehen.",
     "logStrength": "Kraftaktivität erfassen",
     "linkExisting": "Vorhandene Aktivität verknüpfen",
-    "processing": "Aktivität gespeichert. Trainingsdaten werden verarbeitet…"
+    "processing": "Aktivität gespeichert. Trainingsdaten werden verarbeitet…",
+    "externalSync": {
+      "groupLabel": "Synchronisierungsstatus externer Plattformen",
+      "lastSyncedAt": "Zuletzt synchronisiert: {time}",
+      "toastSynced": "Mit {provider} synchronisiert",
+      "toastQueued": "Synchronisierung mit {provider} eingereiht",
+      "toastUnsupported": "{provider} unterstützt dieses Training nicht",
+      "toastFailed": "Synchronisierung mit {provider} fehlgeschlagen",
+      "statuses": {
+        "synced": "Synchronisiert",
+        "degraded": "Synchronisiert (angepasst)",
+        "notSynced": "Nicht synchronisiert",
+        "pending": "Wird synchronisiert",
+        "failed": "Synchronisierung fehlgeschlagen",
+        "conflict": "Synchronisierungskonflikt",
+        "unsupported": "Nicht unterstützt",
+        "outOfWindow": "Außerhalb des 7-Tage-Fensters",
+        "pastDate": "Vergangenes Datum"
+      },
+      "reasons": {
+        "outOfWindow": "Nur geplante Trainings innerhalb der nächsten 7 Tage werden synchronisiert; automatische Synchronisierung erfolgt im Zeitfenster.",
+        "pastDate": "Vergangene Daten können nicht synchronisiert werden.",
+        "notPlanned": "Nur bevorstehende geplante Trainings ohne verknüpfte Aktivität können synchronisiert werden.",
+        "unsupportedSport": "Diese Sportart wird von dieser Plattform nicht unterstützt.",
+        "unsupported": "Diese Trainingsstruktur wird von dieser Plattform nicht unterstützt.",
+        "degraded": "Einige Trainingsziele wurden zur Kompatibilität angepasst.",
+        "connectionInvalid": "Verbindung abgelaufen oder Berechtigung fehlt. In den Einstellungen erneut verbinden.",
+        "rateLimited": "Anfragelimit der Plattform erreicht. Bitte kurz warten.",
+        "conflict": "Synchronisierungskonflikt aufgetreten. Zum erneuten Synchronisieren klicken.",
+        "failed": "Synchronisierung fehlgeschlagen. Zum Wiederholen klicken.",
+        "targetRangeInvalid": "Ungültige Zielzonen-Konfiguration. Prüfe Pace-, Herzfrequenz- oder Leistungszonen in den Kontoeinstellungen und versuche es erneut.",
+        "swimPoolRequired": "Für Schwimmtrainings ist eine Beckenlänge erforderlich. Ergänze sie und versuche es erneut.",
+        "stepLimitExceeded": "Die Anzahl der Trainingsschritte überschreitet das Plattformlimit."
+      },
+      "actions": {
+        "clickSync": "Klicken zum sofortigen Synchronisieren",
+        "clickResync": "Klicken zum erneuten Synchronisieren"
+      }
+    }
   },
   "AthleteMemory": {
     "title": "Athlete memory",

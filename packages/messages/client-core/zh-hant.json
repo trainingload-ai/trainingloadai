@@ -7677,7 +7677,45 @@
     "emptyHint": "關聯已有活動後，可以在這裡查看實際訓練資料。",
     "logStrength": "補錄力量活動",
     "linkExisting": "關聯已有活動",
-    "processing": "活動已儲存，正在處理訓練資料…"
+    "processing": "活動已儲存，正在處理訓練資料…",
+    "externalSync": {
+      "groupLabel": "第三方平台同步狀態",
+      "lastSyncedAt": "上次同步：{time}",
+      "toastSynced": "已同步至 {provider}",
+      "toastQueued": "已加入 {provider} 同步佇列",
+      "toastUnsupported": "{provider} 暫不支援同步此課表",
+      "toastFailed": "同步至 {provider} 失敗",
+      "statuses": {
+        "synced": "已同步",
+        "degraded": "已同步（降級適配）",
+        "notSynced": "未同步",
+        "pending": "同步中",
+        "failed": "同步失敗",
+        "conflict": "同步衝突",
+        "unsupported": "不支援",
+        "outOfWindow": "未進入 7 天視窗",
+        "pastDate": "歷史日期"
+      },
+      "reasons": {
+        "outOfWindow": "僅同步未來 7 天內的計畫課表，進入視窗後將自動同步。",
+        "pastDate": "歷史日期不支援同步。",
+        "notPlanned": "僅計畫中且未關聯活動的課表支援同步。",
+        "unsupportedSport": "此平台暫不支援該運動類型。",
+        "unsupported": "此平台暫不支援該課表結構。",
+        "degraded": "部分訓練目標已降級適配以確保同步成功。",
+        "connectionInvalid": "連線授權已失效或缺少權限，請在設定中重新授權。",
+        "rateLimited": "平台介面限流，請稍後再試。",
+        "conflict": "課表同步發生衝突，可點擊重新同步。",
+        "failed": "同步失敗，可點擊重試。",
+        "targetRangeInvalid": "目標區間設定異常，請檢查帳戶中的配速／心率／功率區間設定後重試。",
+        "swimPoolRequired": "缺少泳池長度設定，請補充泳池長度後重試。",
+        "stepLimitExceeded": "訓練步驟超出平台上限。"
+      },
+      "actions": {
+        "clickSync": "點擊立即同步",
+        "clickResync": "點擊重新同步"
+      }
+    }
   },
   "AthleteMemory": {
     "title": "Athlete memory",

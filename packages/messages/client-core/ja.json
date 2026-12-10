@@ -7579,7 +7579,45 @@
     "emptyHint": "既存のアクティビティを連携すると、実際のトレーニングデータを確認できます。",
     "logStrength": "筋力アクティビティを記録",
     "linkExisting": "既存のアクティビティを連携",
-    "processing": "アクティビティを保存しました。トレーニングデータを処理中…"
+    "processing": "アクティビティを保存しました。トレーニングデータを処理中…",
+    "externalSync": {
+      "groupLabel": "外部プラットフォームの同期状態",
+      "lastSyncedAt": "最終同期: {time}",
+      "toastSynced": "{provider} に同期しました",
+      "toastQueued": "{provider} への同期をキューに追加しました",
+      "toastUnsupported": "{provider} はこのワークアウトに対応していません",
+      "toastFailed": "{provider} への同期に失敗しました",
+      "statuses": {
+        "synced": "同期済み",
+        "degraded": "同期済み（一部簡略化）",
+        "notSynced": "未同期",
+        "pending": "同期中",
+        "failed": "同期失敗",
+        "conflict": "同期競合",
+        "unsupported": "非対応",
+        "outOfWindow": "7日間の同期対象外",
+        "pastDate": "過去の日付"
+      },
+      "reasons": {
+        "outOfWindow": "今後7日以内の予定ワークアウトのみ同期されます。対象期間に入ると自動同期されます。",
+        "pastDate": "過去の日付は同期できません。",
+        "notPlanned": "アクティビティ未連携の予定ワークアウトのみ同期できます。",
+        "unsupportedSport": "このプラットフォームはこの種目に対応していません。",
+        "unsupported": "このプラットフォームはこのワークアウト形式に対応していません。",
+        "degraded": "互換性のため一部のターゲットが簡略化されました。",
+        "connectionInvalid": "連携の認証が切れているか権限が不足しています。設定から再連携してください。",
+        "rateLimited": "プラットフォームのレート制限に達しました。しばらくしてからお試しください。",
+        "conflict": "同期の競合が発生しました。クリックして再同期できます。",
+        "failed": "同期に失敗しました。クリックして再試行できます。",
+        "targetRangeInvalid": "ターゲットゾーンの設定に問題があります。アカウント設定でペース・心拍・パワーゾーンを確認して再試行してください。",
+        "swimPoolRequired": "プール長の設定が必要です。プール長を設定して再試行してください。",
+        "stepLimitExceeded": "ワークアウトのステップ数がプラットフォームの上限を超えています。"
+      },
+      "actions": {
+        "clickSync": "クリックして今すぐ同期",
+        "clickResync": "クリックして再同期"
+      }
+    }
   },
   "AthleteMemory": {
     "title": "Athlete memory",
