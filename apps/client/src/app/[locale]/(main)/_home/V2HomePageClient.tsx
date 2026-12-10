@@ -85,8 +85,6 @@ import { useIsMobile, useMobileViewport } from "@/hooks/use-mobile";
 import { useStore, type TimeFormat } from "@/lib/store";
 import { queryKeys } from "@/lib/query-keys";
 import { MobilePullToRefresh } from "@/components/mobile-app/components/MobilePullToRefresh";
-import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
-import ThemeLogo from "@/components/ui/ThemeLogo";
 import { invalidateActivityDerivedCaches } from "@/lib/query-invalidation";
 import { MapThumbnail } from "@/components/activities/map-thumbnail";
 import { formatLocalMonthDayClock } from "@/lib/time-format";
@@ -103,6 +101,7 @@ import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
 import { HomeWorkbenchConfigurator } from "./components/HomeWorkbenchConfigurator";
+import { MobileHomeHeaderControls } from "./components/MobileHomeHeaderControls";
 import {
   HomeEditModeContentGuard,
   HomeWorkbenchSections,
@@ -1327,12 +1326,14 @@ function HomeTwoColumnSection({
             workbench={workbench}
             renderWeeklyLoad={renderWeeklyLoad}
             singleColumn
+            disableInlineEditing
           />
           <HomeWorkbenchSections
             column="right"
             sections={workbench.config.rightSections}
             workbench={workbench}
             singleColumn
+            disableInlineEditing
           />
         </div>
       ) : (
@@ -1436,10 +1437,15 @@ function EmptyHomePage({
   );
 }
 
-function V2HomeDialogs() {
+function V2HomeDialogs({
+  workbench,
+}: {
+  workbench: ReturnType<typeof useHomeWorkbenchConfig>;
+}) {
   return (
     <>
       <TimezoneProfilePromptDialog />
+      <MobileHomeHeaderControls workbench={workbench} />
     </>
   );
 }
@@ -1662,9 +1668,6 @@ export default function V2HomePageClient({
   const canUseAiSuggestion = publicDemo.active || hasAiDataConsent;
   const workbench = useHomeWorkbenchConfig();
   useSetPageTitle(tSidebar("home"));
-  useMobileNavigation({
-    title: <ThemeLogo width={120} height={24} />,
-  });
   const isMobileViewport = useMobileViewport();
   const baseHomeData = useMemo(() => buildHomeData(t), [t]);
   const shouldVerifyEmptyInitialData =
@@ -1992,7 +1995,7 @@ export default function V2HomePageClient({
   if (!activePlan) {
     return (
       <MobilePullToRefresh onRefresh={refreshHome}>
-        <V2HomeDialogs />
+        <V2HomeDialogs workbench={workbench} />
         <div className="mx-auto w-full max-w-6xl px-1 pb-2">
           <AiDataConsentReminder />
         </div>
@@ -2011,7 +2014,7 @@ export default function V2HomePageClient({
 
   return (
     <MobilePullToRefresh onRefresh={refreshHome}>
-      <V2HomeDialogs />
+      <V2HomeDialogs workbench={workbench} />
       <div className="mx-auto flex w-full max-w-6xl flex-col pb-2">
         <div className="flex flex-col gap-2">
         <AiDataConsentReminder />
