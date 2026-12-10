@@ -730,11 +730,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 516
+          "line": 543
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 534
+          "line": 561
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1446,7 +1446,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 451
+          "line": 478
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2082,7 +2082,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 363
+          "line": 373
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3129,7 +3129,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 467
+          "line": 494
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3615,6 +3615,10 @@
           "line": 55
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/watts-per-kg-calculator/page.tsx",
+          "line": 52
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
           "line": 72
         },
@@ -3790,11 +3794,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 349
+          "line": 376
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 443
+          "line": 470
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3890,7 +3894,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 459
+          "line": 486
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3994,7 +3998,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 741
+          "line": 767
         }
       ],
       "capability": "web-asset-or-tooling",

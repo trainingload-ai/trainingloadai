@@ -18330,6 +18330,10 @@
             "label": "FTP Calculator (20-min, Ramp & eFTP)"
           },
           {
+            "href": "/watts-per-kg-calculator",
+            "label": "Watts per Kg (W/kg) Calculator & Coggan Chart"
+          },
+          {
             "href": "/power-zones-calculator",
             "label": "Cycling Power Zones Calculator"
           },
@@ -21080,6 +21084,384 @@
       "paceHandoff": "Need exact kilometer and mile splits for race day?",
       "paceHandoffLink": "Open Running Pace Calculator",
       "copyTemplate": "Running Calorie Estimate ({distance} in {duration} at {pace}, {weight}, {grade}% grade): {gross} gross kcal ({net} net kcal) · {perKm} kcal/km · {perMi} kcal/mi · ~{carbs} g carbs burned ({fueling})."
+    }
+  },
+  "wattsPerKgCalculator": {
+    "metadata": {
+      "title": "Watts per Kg Calculator (W/kg) & Coggan Cycling Power Chart",
+      "description": "Calculate your cycling power-to-weight ratio (W/kg) from FTP and weight. Includes Coggan male/female W/kg charts, Zwift category & gain-watts vs lose-weight.",
+      "keywords": [
+        "watts per kg calculator",
+        "w/kg calculator",
+        "w/kg",
+        "cycling watts per kg chart",
+        "coggan power profile chart",
+        "zwift racing categories w/kg",
+        "cycling power to weight ratio"
+      ],
+      "openGraph": {
+        "title": "Watts per Kg Calculator (W/kg) & Coggan Cycling Power Chart",
+        "description": "Calculate your cycling W/kg from FTP and body weight with full male & female Coggan 5s/1m/5m/FTP tables, Zwift category, and a Gain Watts vs. Lose Weight simulator.",
+        "imageAlt": "Watts per kg (W/kg) calculator and Dr. Andrew Coggan cycling power profile chart"
+      }
+    },
+    "hub": {
+      "title": "Watts per Kg (W/kg) Calculator",
+      "description": "Calculate cycling power-to-weight ratio (W/kg), Dr. Andrew Coggan category, Zwift racing group, 4-duration power profile, and Gain Watts vs. Lose Weight targets.",
+      "signal": "W/KG",
+      "bestFor": "Climbers, racers & Zwift cyclists benchmarking W/kg",
+      "output": "W/kg, Coggan tier, Zwift Cat & Gain Watts vs. Lose Weight",
+      "question": "What is my cycling W/kg and Coggan category?",
+      "docsLabel": "Cycling FTP calculator"
+    },
+    "crossLinks": {
+      "label": "Watts per Kg (W/kg) Calculator & Coggan Chart",
+      "description": "Turn FTP and body weight into W/kg, check full male/female Coggan 5s/1m/5m/FTP charts, Zwift racing categories, and Gain Watts vs. Lose Weight targets.",
+      "ftpSectionCta": "Open the full Watts per Kg (W/kg) Calculator with male/female Coggan 4-duration tables, Zwift categories & Gain Watts vs. Lose Weight simulator"
+    },
+    "jsonLd": {
+      "description": "Calculate cycling power-to-weight ratio (W/kg) from FTP and body weight with full Dr. Andrew Coggan male and female 5s/1m/5m/FTP charts, Zwift racing categories, 4-duration rider profile classification, and a Gain Watts vs. Lose Weight simulator.",
+      "applicationCategory": "SportsApplication",
+      "featureList": [
+        "Instant cycling watts per kilogram (W/kg) calculation with kg and lbs unit switching",
+        "Contiguous 8-tier Dr. Andrew Coggan cycling power profile classification for men and women",
+        "Zwift racing category badge (Cat A, B, C, and D) with Category Enforcement notes",
+        "Gain Watts vs. Lose Weight simulator with healthy body-weight floor safeguards",
+        "Expandable 4-duration Power Profile mode (5s, 1m, 5m, FTP) with rider type classification"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Watts per Kg Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "jumpLinksAria": "On this page",
+      "h1": "Watts per Kg (W/kg) Calculator & Cycling Power-to-Weight Chart",
+      "subtitleBefore": "Use this free cycling ",
+      "subtitleHighlight": "watts per kg calculator (W/kg calculator)",
+      "subtitleAfter": " to turn your FTP and body weight into an exact power-to-weight ratio, match your male or female Dr. Andrew Coggan tier, check your Zwift racing category, and compare adding watts versus losing weight.",
+      "jumpLinks": {
+        "calculator": "W/kg Calculator",
+        "cogganChart": "Coggan W/kg Chart",
+        "zwift": "Zwift Categories",
+        "improve": "Add Watts vs. Lose Weight",
+        "faq": "FAQ",
+        "related": "Related Tools"
+      },
+      "cogganChart": {
+        "title": "Cycling Watts per Kg Chart (Dr. Andrew Coggan Categories)",
+        "intro": "Dr. Andrew Coggan’s cycling power profile chart benchmarks riders across four energy systems—5-second neuromuscular sprint, 1-minute anaerobic capacity, 5-minute VO2max, and Functional Threshold Power (FTP)—from Untrained to World Class. Your active calculator result highlights your matching tier below.",
+        "downloadPng": "Download PNG chart",
+        "maleTitle": "Male Cycling W/kg Table (5s, 1m, 5m & FTP)",
+        "maleCaption": "Male cycling watts per kilogram Coggan power profile reference table across 5s, 1m, 5m, and FTP",
+        "femaleTitle": "Female Cycling W/kg Table (5s, 1m, 5m & FTP)",
+        "femaleCaption": "Female cycling watts per kilogram Coggan power profile reference table across 5s, 1m, 5m, and FTP",
+        "columns": {
+          "category": "Coggan Category",
+          "p5s": "5 sec (W/kg)",
+          "p1m": "1 min (W/kg)",
+          "p5m": "5 min (W/kg)",
+          "ftp": "FTP (W/kg)"
+        },
+        "tiers": {
+          "world_class": {
+            "name": "World Class",
+            "sub": "World Tour / International Pro"
+          },
+          "exceptional": {
+            "name": "Exceptional",
+            "sub": "Domestic Pro"
+          },
+          "excellent": {
+            "name": "Excellent (Cat 1)",
+            "sub": "Elite amateur / Cat 1"
+          },
+          "very_good": {
+            "name": "Very Good (Cat 2)",
+            "sub": "Strong racer / Cat 2"
+          },
+          "good": {
+            "name": "Good (Cat 3)",
+            "sub": "Competitive club / Cat 3"
+          },
+          "moderate": {
+            "name": "Moderate (Cat 4)",
+            "sub": "Trained cyclist / Cat 4"
+          },
+          "fair": {
+            "name": "Fair (Cat 5)",
+            "sub": "Developing rider / Cat 5"
+          },
+          "untrained": {
+            "name": "Untrained",
+            "sub": "Beginner / recreational"
+          }
+        },
+        "note": "Threshold cut points are contiguous between adjacent tiers so every measured W/kg value maps cleanly without gaps. Adapted from Hunter Allen & Dr. Andrew Coggan, Training and Racing with a Power Meter.",
+        "chartAlt": "Cycling watts per kg (W/kg) Coggan power profile chart for men and women",
+        "chartCaption": "Complete Dr. Andrew Coggan male and female cycling W/kg chart across 5s, 1m, 5m, and FTP plus Zwift Cat A–D reference cutoffs."
+      },
+      "zwift": {
+        "title": "Zwift Racing Categories by W/kg (Cat A, B, C & D)",
+        "intro": "Zwift’s traditional pace groups organize virtual racing by FTP W/kg so riders start with peers of similar climbing speed. Modern Zwift events also apply Category Enforcement using 90-day zFTP, zMAP, and minimum absolute watt floors (plus Zwift Racing Score for score-based events), so lighter riders can remain in a lower pen even with a higher W/kg.",
+        "caption": "Zwift cycling racing categories by FTP watts per kilogram and open-race watt floor notes",
+        "columns": {
+          "category": "Zwift Category",
+          "wkgRange": "FTP W/kg Range",
+          "wattFloor": "Typical Open Watt Floor",
+          "profile": "Typical Rider Profile"
+        },
+        "rows": {
+          "A": {
+            "label": "Cat A",
+            "floor": "250+ W zFTP floor",
+            "profile": "Strong Cat 1–3 racers, fast climbers, and front-group virtual racers."
+          },
+          "B": {
+            "label": "Cat B",
+            "floor": "200+ W zFTP floor",
+            "profile": "Trained club riders and Cat 3–4 racers sustaining brisk tempo and climbs."
+          },
+          "C": {
+            "label": "Cat C",
+            "floor": "150+ W zFTP floor",
+            "profile": "Consistent recreational cyclists building structured endurance and threshold power."
+          },
+          "D": {
+            "label": "Cat D",
+            "floor": "No minimum floor",
+            "profile": "Newer cyclists, returning riders, and social group-ride participants."
+          }
+        },
+        "note": "Because flat-road speed depends heavily on raw watts divided by frontal area (W/CdA), a heavier rider in Cat B or C often holds faster flat speeds than a lighter rider with the same W/kg."
+      },
+      "improve": {
+        "title": "How to Improve W/kg: Add Watts vs. Lose Weight",
+        "intro": "Because W/kg = FTP (watts) ÷ body weight (kg), there are two mathematical levers to move up a Coggan or Zwift tier. For most cyclists, building aerobic and threshold power is far more sustainable—and faster on flat and rolling roads—than chasing aggressive weight loss.",
+        "cards": {
+          "watts": {
+            "title": "Lever 1: Build FTP Watts (Primary Lever)",
+            "body": "Increasing raw power raises both your climbing W/kg and your flat-road speed (W/CdA). Structured Zone 2 aerobic volume, sweet-spot / threshold blocks, and targeted VO2max intervals typically deliver repeatable gains without sacrificing recovery.",
+            "eq1": "W/kg = FTP (W) ÷ Body Weight (kg)",
+            "eq2": "Watts Needed = (Target W/kg × Weight kg) − Current FTP",
+            "eq3": "Example (70 kg): 250 W → 280 W lifts 3.57 to 4.00 W/kg (+30 W)"
+          },
+          "weight": {
+            "title": "Lever 2: Sustainable Body Composition (Secondary Lever)",
+            "body": "Trimming excess non-functional mass raises W/kg only if your FTP stays intact. Severe calorie deficits reduce glycogen availability, blunt VO2max adaptations, and increase RED-S and bone-stress risk—so never chase a number below a healthy weight floor.",
+            "eq1": "Weight (kg) = Weight (lbs) × 0.45359237",
+            "eq2": "Weight Delta = Current Weight − (Current FTP ÷ Target W/kg)",
+            "eq3": "Example (250 W): 70.0 kg → 62.5 kg reaches 4.00 W/kg (−7.5 kg)"
+          }
+        },
+        "footnoteBefore": "Not sure about your current threshold? Estimate it first in our ",
+        "footnoteFtpLink": "FTP Calculator",
+        "footnoteMid": ", then translate your FTP into daily workout targets with the ",
+        "footnoteZonesLink": "Cycling Power Zones Calculator",
+        "footnoteAfter": "."
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What is a good watts per kg (W/kg) for cycling?",
+            "answer": "For most recreational road cyclists, 2.5–3.2 W/kg (Coggan Fair / Zwift Cat C) is a solid benchmark. Regular club riders typically sit around 3.3–3.9 W/kg (Coggan Moderate / Cat 4 and Zwift Cat B), competitive amateur racers reach 4.0–4.9 W/kg (Cat 3–2 / Zwift Cat A), and World Tour professionals sustain 6.0+ W/kg for men and 5.3+ W/kg for women."
+          },
+          {
+            "question": "How do you calculate watts per kg (W/kg) from FTP and pounds?",
+            "answer": "Divide your Functional Threshold Power (FTP) in watts by your body weight in kilograms. If you weigh yourself in pounds, multiply pounds by 0.45359237 first to get kilograms (for example, 154.3 lbs × 0.45359237 = 70.0 kg; 250 W ÷ 70.0 kg = 3.57 W/kg)."
+          },
+          {
+            "question": "What W/kg do you need for Zwift Cat A, B, C, and D?",
+            "answer": "Classic Zwift W/kg cutoffs are Cat D under 2.50 W/kg, Cat C from 2.50 to 3.19 W/kg, Cat B from 3.20 to 3.99 W/kg, and Cat A at 4.00 W/kg and above. In races using Category Enforcement, Zwift also considers your 90-day zFTP, zMAP, and minimum absolute watt floors (such as 250 W for open Cat A)."
+          },
+          {
+            "question": "Is it better to gain watts or lose weight to improve W/kg?",
+            "answer": "For most cyclists, gaining watts is safer and more effective. Higher FTP improves climbing W/kg AND flat-road speed (W/CdA), whereas aggressive dieting can erode muscle mass, lower FTP, and raise Relative Energy Deficiency in Sport (RED-S) risk. Keep body weight within a healthy range and prioritize structured aerobic and threshold training."
+          },
+          {
+            "question": "Why does the Coggan power profile chart include 5s, 1m, 5m, and FTP?",
+            "answer": "FTP measures sustained aerobic threshold, but cycling races are often decided by shorter efforts. Comparing your 5-second sprint, 1-minute anaerobic capacity, 5-minute VO2max, and FTP W/kg reveals your natural rider profile—Sprinter, Puncheur, All-Rounder, or Climber / Time Trialist—and highlights which energy system limits your performance."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Cycling & Power Calculators",
+        "items": [
+          {
+            "href": "/ftp-calculator",
+            "label": "FTP Calculator (20-min, Ramp & eFTP)"
+          },
+          {
+            "href": "/power-zones-calculator",
+            "label": "Cycling Power Zones Calculator"
+          },
+          {
+            "href": "/critical-power-calculator",
+            "label": "Critical Power (CP) & W′ Calculator"
+          },
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Cycling Calorie Calculator (Watts & Speed)"
+          },
+          {
+            "href": "/tss-calculator",
+            "label": "Cycling TSS & Intensity Factor Calculator"
+          },
+          {
+            "href": "/cycling-training-plan",
+            "label": "Cycling Training Plan Hub"
+          }
+        ]
+      }
+    },
+    "client": {
+      "calculatorAria": "Cycling watts per kilogram calculator",
+      "errorPrefix": "Error:",
+      "actions": {
+        "copyLink": "Copy share link",
+        "copied": "Link copied",
+        "reset": "Reset defaults",
+        "printPdf": "Print / Save PDF"
+      },
+      "genders": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "units": {
+        "kg": "kg",
+        "lbs": "lbs"
+      },
+      "fields": {
+        "gender": {
+          "label": "Gender"
+        },
+        "weightUnit": {
+          "label": "Weight Unit"
+        },
+        "ftp": {
+          "label": "FTP (Watts)",
+          "hint": "Sustained ~1-hour threshold power (50–700 W)",
+          "placeholder": "250",
+          "error": "Enter an FTP between 50 and 700 W."
+        },
+        "weight": {
+          "labelKg": "Body Weight (kg)",
+          "labelLbs": "Body Weight (lbs)",
+          "hintKg": "Rider weight in kilograms (35–160 kg)",
+          "hintLbs": "Rider weight in pounds (77.2–352.7 lbs)",
+          "placeholderKg": "70",
+          "placeholderLbs": "154.3",
+          "errorKg": "Enter a body weight between 35 and 160 kg.",
+          "errorLbs": "Enter a body weight between 77.2 and 352.7 lbs."
+        },
+        "targetWkg": {
+          "label": "Target W/kg",
+          "hint": "Choose next Coggan tier, a milestone preset, or type 1.0–7.5 W/kg",
+          "nextTierButton": "Next Tier ({wkg} W/kg)",
+          "customPlaceholder": "4.00",
+          "error": "Enter a target W/kg between 1.0 and 7.5."
+        }
+      },
+      "results": {
+        "heading": "Your Cycling Power-to-Weight Profile",
+        "contextSummary": "{gender} · {ftp} W FTP · {weight} {unit} ({weightKg} kg)",
+        "wkgLabel": "Power-to-Weight Ratio",
+        "wkgUnit": "W/kg",
+        "wkgSub": "{ftp} W ÷ {weightKg} kg",
+        "cogganLabel": "Coggan Category",
+        "cogganSub": "{gender} FTP range: {range} W/kg",
+        "zwiftLabel": "Zwift Racing Category",
+        "zwiftBadge": "Zwift Cat {category}",
+        "zwiftSub": "Classic pace group: {range} W/kg",
+        "zwiftEnforcementNote": "Zwift Category Enforcement also evaluates 90-day zFTP, zMAP, and minimum watt floors.",
+        "tiers": {
+          "world_class": "World Class",
+          "exceptional": "Exceptional",
+          "excellent": "Excellent (Cat 1)",
+          "very_good": "Very Good (Cat 2)",
+          "good": "Good (Cat 3)",
+          "moderate": "Moderate (Cat 4)",
+          "fair": "Fair (Cat 5)",
+          "untrained": "Untrained"
+        },
+        "ctas": {
+          "powerZones": "Open {ftp} W in Power Zones Calculator",
+          "ftpCalculator": "Estimate FTP from a 20-Min or Ramp Test",
+          "cogganTable": "Jump to Full Coggan Table"
+        },
+        "invalidNotice": "Enter a valid FTP (50–700 W) and body weight to calculate your cycling W/kg, Coggan tier, Zwift category, and upgrade targets."
+      },
+      "simulator": {
+        "title": "Gain Watts vs. Lose Weight Simulator",
+        "subtitle": "Compare the two paths to reach {targetWkg} W/kg ({targetLabel}):",
+        "nextTierLabel": "Next Coggan tier: {tier}",
+        "customTargetLabel": "Custom target",
+        "presetLabel": "{wkg} W/kg",
+        "gainWattsTitle": "Option A: Add Power (Keep Weight)",
+        "gainWattsValue": "+{watts} W",
+        "gainWattsDetail": "Raise FTP from {currentFtp} W to {targetFtp} W at {weight} {unit}.",
+        "loseWeightTitle": "Option B: Reduce Weight (Keep FTP)",
+        "loseWeightValueKg": "−{lossKg} kg",
+        "loseWeightValueLbs": "−{lossLbs} lbs",
+        "loseWeightDetailKg": "Drop weight from {currentKg} kg to {targetKg} kg (−{pct}%) while holding {currentFtp} W.",
+        "loseWeightDetailLbs": "Drop weight from {currentLbs} lbs to {targetLbs} lbs (−{pct}%) while holding {currentFtp} W.",
+        "alreadyMetNotice": "You already meet or exceed {targetWkg} W/kg ({currentWkg} W/kg). Pick a higher target W/kg preset or enter a custom goal above.",
+        "warningBelowFloor": "Healthy weight floor alert: reaching {targetWkg} W/kg through weight loss alone implies {targetWeight} {unit}, below the conservative {floor} {unit} healthy floor. Focus on gaining FTP watts instead of extreme weight reduction.",
+        "warningLargeDrop": "Cautious weight-loss alert: dropping {pct}% of body weight while holding FTP is aggressive and risks fatigue or RED-S. Prioritize building watts first and keep any weight change gradual.",
+        "disclaimer": "Health note: Cycling performance depends on adequate fueling and recovery. Never pursue unsafe calorie restriction or extreme weight loss to chase a W/kg number."
+      },
+      "powerProfile": {
+        "toggleSummary": "Optional: 4-Duration Power Profile (5s / 1m / 5m / FTP)",
+        "toggleSub": "Add your 5-second, 1-minute, and 5-minute peak watts to classify your rider type.",
+        "fields": {
+          "p5s": {
+            "label": "5-Second Peak (W)",
+            "hint": "Neuromuscular sprint (150–2500 W)",
+            "error": "Enter 5s power between 150 and 2500 W."
+          },
+          "p1m": {
+            "label": "1-Minute Peak (W)",
+            "hint": "Anaerobic capacity (100–1500 W)",
+            "error": "Enter 1m power between 100 and 1500 W."
+          },
+          "p5m": {
+            "label": "5-Minute Peak (W)",
+            "hint": "VO2max aerobic peak (80–1000 W)",
+            "error": "Enter 5m power between 80 and 1000 W."
+          }
+        },
+        "durations": {
+          "5s": "5 sec Sprint",
+          "1m": "1 min Anaerobic",
+          "5m": "5 min VO2max",
+          "ftp": "FTP Threshold"
+        },
+        "riderTypeLabel": "Rider Type Classification",
+        "strongestLabel": "Strongest system: {duration}",
+        "limiterLabel": "Primary limiter: {duration}",
+        "riderTypes": {
+          "sprinter": {
+            "name": "Sprinter",
+            "description": "Your 5-second neuromuscular peak stands well above your longer-duration tiers. You excel in bunch sprints and short surges; building threshold endurance helps you arrive fresher at the finish."
+          },
+          "puncheur": {
+            "name": "Puncheur",
+            "description": "Your 1-minute anaerobic and 5-minute VO2max power lead your profile. You thrive on short steep climbs, criterium attacks, and rolling breakaways."
+          },
+          "all_rounder": {
+            "name": "All-Rounder",
+            "description": "Your 5s, 1m, 5m, and FTP tiers sit closely balanced across the Coggan chart. You handle varied terrain well and can specialize based on your next target event."
+          },
+          "climber_tt": {
+            "name": "Climber / Time Trialist",
+            "description": "Your sustained FTP and 5-minute aerobic capacity outrank your short-duration sprint. You shine on long climbs, gran fondos, and steady solo pacing."
+          }
+        },
+        "invalidProfileNotice": "Enter valid peak wattages for 5s (150–2500 W), 1m (100–1500 W), and 5m (80–1000 W) alongside your FTP and body weight to see your full 4-duration power profile."
+      }
     }
   }
 }

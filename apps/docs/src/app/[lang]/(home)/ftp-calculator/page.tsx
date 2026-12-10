@@ -232,6 +232,13 @@ export default async function FtpCalculatorPage({
     locale: lang,
     namespace: "estimateCp.jsonLd",
   });
+  const tWattsPerKg =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "wattsPerKgCalculator.crossLinks",
+        })
+      : null;
 
   const pageFaq = normalizeFaqItems(tPage.raw("faq"));
   const definitionFaq = pageFaq[0];
@@ -320,7 +327,10 @@ export default async function FtpCalculatorPage({
     }),
   ]);
 
-  const relatedLinks = [
+  const relatedLinks: readonly (readonly [string, string])[] = [
+    ...(tWattsPerKg
+      ? ([["/watts-per-kg-calculator", tWattsPerKg("label")]] as const)
+      : []),
     [`${prefix}/power-zones-calculator`, pageLinks.powerZones],
     [`${prefix}/critical-power-calculator`, pageLinks.criticalPower],
     [`${prefix}/lactate-threshold-calculator`, pageLinks.lactate],
@@ -328,7 +338,7 @@ export default async function FtpCalculatorPage({
     [`${prefix}/cycling-training-plan`, tCommon("cyclingTrainingPlanAction")],
     [`${prefix}/docs/metrics/power/functional-threshold-power`, ui.docs],
     [`${prefix}/tools`, tCommon("allToolsAction")],
-  ] as const;
+  ];
 
   const detailLabels = ["formula", "method", "basis", "limits"] as const;
 
@@ -735,6 +745,22 @@ export default async function FtpCalculatorPage({
             <p className={styles.note}>
               {tPage("sections.categories.wattNote")}
             </p>
+            {tWattsPerKg ? (
+              <div className={styles.inlineLinks}>
+                <TrackedLink
+                  href="/watts-per-kg-calculator"
+                  eventName="related_tool_clicked"
+                  eventProperties={{
+                    href: "/watts-per-kg-calculator",
+                    location: "ftp_calculator_categories",
+                  }}
+                  className={styles.inlineLink}
+                >
+                  {tWattsPerKg("ftpSectionCta")}{" "}
+                  <span aria-hidden="true">→</span>
+                </TrackedLink>
+              </div>
+            ) : null}
             <p className={styles.sourceNote}>
               {tPage("sections.categories.citation")}{" "}
               <a

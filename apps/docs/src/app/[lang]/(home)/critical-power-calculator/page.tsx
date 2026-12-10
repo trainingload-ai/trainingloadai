@@ -199,6 +199,13 @@ export default async function CriticalPowerCalculatorPage({
     locale: lang,
     namespace: "criticalPowerCalculator.jsonLd",
   });
+  const tWattsPerKg =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "wattsPerKgCalculator.crossLinks",
+        })
+      : null;
 
   const pageFaq = normalizeFaqItems(tPage.raw("faq"));
   const definitionFaq = pageFaq[0];
@@ -268,8 +275,11 @@ export default async function CriticalPowerCalculatorPage({
     }),
   ]);
 
-  const relatedLinks = [
+  const relatedLinks: readonly (readonly [string, string])[] = [
     [`${prefix}/ftp-calculator`, pageLinks.ftp],
+    ...(tWattsPerKg
+      ? ([["/watts-per-kg-calculator", tWattsPerKg("label")]] as const)
+      : []),
     [`${prefix}/power-zones-calculator`, pageLinks.powerZones],
     [
       `${prefix}/docs/metrics/power/critical-power`,
@@ -279,7 +289,7 @@ export default async function CriticalPowerCalculatorPage({
       `${prefix}/docs/metrics/power/anaerobic-work-capacity`,
       pageLinks.wPrimeDocs,
     ],
-  ] as const;
+  ];
 
   const detailLabels = ["formula", "method", "basis", "limits"] as const;
 

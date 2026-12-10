@@ -149,6 +149,13 @@ export default async function ToolsPage({
           namespace: "ageGradingCalculator.hub",
         })
       : null;
+  const tWattsPerKg =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "wattsPerKgCalculator.hub",
+        })
+      : null;
   const tHubs = await getTranslations({
     locale: lang,
     namespace: "endurancePlanHubs",
@@ -332,6 +339,26 @@ export default async function ToolsPage({
       docsLabel: toolDetails.criticalPowerCalculator.docsLabel,
       featured: true,
     },
+    ...(tWattsPerKg
+      ? [
+          {
+            key: "wattsPerKgCalculator",
+            title: tWattsPerKg("title"),
+            description: tWattsPerKg("description"),
+            href: "/watts-per-kg-calculator",
+            icon: Bike,
+            tone: toolTones.power,
+            signal: tWattsPerKg("signal"),
+            type: ui.training,
+            bestFor: tWattsPerKg("bestFor"),
+            output: tWattsPerKg("output"),
+            question: tWattsPerKg("question"),
+            docsHref: "/ftp-calculator",
+            docsLabel: tWattsPerKg("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     {
       key: "tssCalculator",
       title: t("tssCalculator.title"),

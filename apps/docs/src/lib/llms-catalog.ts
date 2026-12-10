@@ -392,6 +392,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate cycling FTP from a 20-minute, ramp, 2×8, or 60-minute test, an eFTP best-effort PR or 2-point Critical Power estimate, or an optional GPX, FIT, or TCX ride. Includes W/kg and Coggan 7 power zones.",
   },
   {
+    title: "Watts per Kg Calculator (W/kg) & Coggan Cycling Power Chart",
+    path: "/watts-per-kg-calculator",
+    description:
+      "Calculate cycling power-to-weight ratio (W/kg) from FTP and body weight in kg or lbs, match Dr. Andrew Coggan male and female 5s/1m/5m/FTP categories, check Zwift racing categories (Cat A–D), classify 4-duration rider profiles, and compare Gain Watts vs. Lose Weight targets.",
+  },
+  {
     title: "CSS Calculator",
     path: "/css-calculator",
     description:
