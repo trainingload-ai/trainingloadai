@@ -42,12 +42,7 @@ import {
   HealthMetricCardEmpty,
   useHealthOverviewCopy,
 } from "@/components/health/HealthOverviewSection";
-import {
-  AdaptiveDialog,
-  AdaptiveDialogContent,
-  AdaptiveDialogHeader,
-  AdaptiveDialogTitle,
-} from "@/components/ui/adaptive-dialog";
+import { MetricDetailDialog } from "@/components/metrics/MetricDetailDialog";
 import {
   ChartSkeleton,
   MetricMiniCardSkeleton,
@@ -478,65 +473,55 @@ export function RightColumnStatWidget({
         </div>
       </button>
 
-      <AdaptiveDialog open={chartOpen} onOpenChange={setChartOpen}>
-        <AdaptiveDialogContent
-          desktopLayout="workspace"
-          desktopClassName="sm:max-w-4xl max-h-[85dvh] overflow-y-auto flex flex-col p-0"
-          mobileClassName="max-h-[90dvh] overflow-y-auto"
-        >
-          <AdaptiveDialogHeader className="hidden pc:flex">
-            <AdaptiveDialogTitle>{title}</AdaptiveDialogTitle>
-          </AdaptiveDialogHeader>
-          <AdaptiveDialogTitle className="sr-only pc:hidden">
-            {title}
-          </AdaptiveDialogTitle>
-          <div className="min-h-0 overflow-y-auto p-5 md:p-6 pc:p-5">
-            {isActivity && widget.metricKey ? (
-              <SummaryMetricChart
-                metricKey={
-                  widget.metricKey as
-                    | "count"
-                    | "duration"
-                    | "distance"
-                    | "speed"
-                    | "power"
-                    | "heartRate"
-                    | "climb"
-                    | "calories"
-                }
-                sportTypeOverride={widget.sportType}
-                fallbackSportType={fallbackSportType}
-                appearance="canvas"
-                height="h-[220px] md:h-[260px]"
-              />
-            ) : isHealth && widget.metricKey ? (
-              healthCard ? (
-                <HealthMetricCard
-                  card={healthCard}
-                  span={2}
-                  referenceDate={healthReferenceDate}
-                  locale={locale}
-                  copy={healthCopy}
-                  height="h-[220px] md:h-[260px]"
-                  appearance="canvas"
-                />
-              ) : (
-                <HealthMetricCardEmpty
-                  metricKey={widget.metricKey as HealthCardKey}
-                  copy={healthCopy}
-                  height="h-[220px] md:h-[260px]"
-                  appearance="canvas"
-                />
-              )
-            ) : isStrength ? (
-              <StrengthSummaryWidget
-                metricKey={widget.metricKey ?? "totalVolumeKg"}
-                appearance="canvas"
-              />
-            ) : null}
-          </div>
-        </AdaptiveDialogContent>
-      </AdaptiveDialog>
+      <MetricDetailDialog
+        open={chartOpen}
+        onOpenChange={setChartOpen}
+        title={title}
+      >
+        {isActivity && widget.metricKey ? (
+          <SummaryMetricChart
+            metricKey={
+              widget.metricKey as
+                | "count"
+                | "duration"
+                | "distance"
+                | "speed"
+                | "power"
+                | "heartRate"
+                | "climb"
+                | "calories"
+            }
+            sportTypeOverride={widget.sportType}
+            fallbackSportType={fallbackSportType}
+            appearance="canvas"
+            height="h-[220px] md:h-[260px]"
+          />
+        ) : isHealth && widget.metricKey ? (
+          healthCard ? (
+            <HealthMetricCard
+              card={healthCard}
+              span={2}
+              referenceDate={healthReferenceDate}
+              locale={locale}
+              copy={healthCopy}
+              height="h-[220px] md:h-[260px]"
+              appearance="canvas"
+            />
+          ) : (
+            <HealthMetricCardEmpty
+              metricKey={widget.metricKey as HealthCardKey}
+              copy={healthCopy}
+              height="h-[220px] md:h-[260px]"
+              appearance="canvas"
+            />
+          )
+        ) : isStrength ? (
+          <StrengthSummaryWidget
+            metricKey={widget.metricKey ?? "totalVolumeKg"}
+            appearance="canvas"
+          />
+        ) : null}
+      </MetricDetailDialog>
     </>
   );
 }

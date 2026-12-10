@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { MetricHistoryDialog, MetricHistoryPanel } from "./MetricHistoryDialog";
 import {
   ChartCardSkeleton,
@@ -46,9 +46,23 @@ vi.mock("next-intl", () => ({
   },
 }));
 
+const originalInnerWidth = window.innerWidth;
+
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: width,
+  });
+}
+
 afterEach(() => {
   cleanup();
   chartMock.mockReset();
+  setViewportWidth(originalInnerWidth);
+});
+
+afterAll(() => {
+  setViewportWidth(originalInnerWidth);
 });
 
 describe("MetricHistoryPanel Plan A alignment", () => {
@@ -206,5 +220,76 @@ describe("MetricHistoryPanel Plan A alignment", () => {
       "data-sport",
       "CYCLING",
     );
+  });
+
+  it("renders mobile metric history dialogs as an auto-height seamless compact bottom sheet without split header chrome", () => {
+    setViewportWidth(390);
+    const onOpenChange = vi.fn();
+
+    render(
+      <MetricHistoryDialog
+        open
+        onOpenChange={onOpenChange}
+        metricKey="weight"
+        title="体重"
+        currentValue="67.2"
+        unit="kg"
+        description="体重直接影响推重比。"
+        links={[{ label: "关于体重", href: "https://example.com/weight" }]}
+        mobileSheet
+      />,
+    );
+
+    const sheet = screen.getByRole("dialog");
+    expect(sheet).toHaveAttribute("data-mobile-variant", "compact-sheet");
+    expect(sheet).toHaveClass(
+      "h-auto",
+      "max-h-[85dvh]",
+      "rounded-t-overlay",
+      "bg-popover",
+      "pb-safe",
+    );
+    expect(sheet).not.toHaveClass("h-[85dvh]");
+    expect(document.querySelector("[data-mobile-top-bar]")).toBeNull();
+    expect(
+      document.querySelector('[data-slot="compact-sheet-handle"]'),
+    ).not.toBeNull();
+
+    // Title appears once in the seamless compact header, not duplicated inside the panel
+    const weightHeadings = screen.getAllByText("体重");
+    expect(weightHeadings).toHaveLength(1);
+
+    const body = document.querySelector('[data-slot="metric-detail-sheet-body"]');
+    expect(body).toHaveClass("pb-6");
+
+    const closeBtn = document.querySelector(
+      '[data-slot="metric-detail-sheet-close"]',
+    );
+    expect(closeBtn).not.toBeNull();
+    expect(closeBtn?.className).not.toContain("size-11");
+    expect(closeBtn?.className).not.toContain("rounded-full");
+    fireEvent.click(closeBtn!);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("preserves centered workspace modal chrome on desktop viewports", () => {
+    setViewportWidth(1280);
+
+    render(
+      <MetricHistoryDialog
+        open
+        onOpenChange={() => {}}
+        metricKey="weight"
+        title="体重"
+        currentValue="67.2"
+        unit="kg"
+        mobileSheet
+      />,
+    );
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveAttribute("data-slot", "dialog-content");
+    expect(dialog).toHaveAttribute("data-desktop-layout", "workspace");
+    expect(dialog).not.toHaveAttribute("data-mobile-variant");
   });
 });

@@ -1,6 +1,6 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMetricProgressColors } from "@/lib/chart-data-utils";
 import {
   RightColumnStatWidget,
@@ -146,9 +146,23 @@ beforeEach(() => {
   });
 });
 
+const originalInnerWidth = window.innerWidth;
+
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: width,
+  });
+}
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  setViewportWidth(originalInnerWidth);
+});
+
+afterAll(() => {
+  setViewportWidth(originalInnerWidth);
 });
 
 describe("RightColumnStatWidget units, metric/imperial conversion, and semantic colors", () => {
@@ -507,5 +521,45 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     expect(fill?.className).toContain("h-4");
     expect(fill?.className).toContain("rounded-micro");
     expect(bar.contains(label)).toBe(true);
+  });
+
+  it("opens activity, health, and strength mobile detail drawers as unified compact seamless bottom sheets with comfortable bottom padding", () => {
+    setViewportWidth(390);
+
+    render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-distance-mobile",
+          type: "activity_chart",
+          metricKey: "distance",
+          sportType: "CYCLING",
+          span: 1,
+        }}
+        title="骑行 距离"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /骑行 距离/ }));
+
+    const sheet = screen.getByRole("dialog");
+    expect(sheet).toHaveAttribute("data-mobile-variant", "compact-sheet");
+    expect(sheet).toHaveClass(
+      "h-auto",
+      "max-h-[85dvh]",
+      "rounded-t-overlay",
+      "bg-popover",
+      "pb-safe",
+    );
+    expect(document.querySelector("[data-mobile-top-bar]")).toBeNull();
+    expect(
+      document.querySelector('[data-slot="metric-detail-sheet-header"]'),
+    ).toHaveTextContent("骑行 距离");
+    expect(
+      document.querySelector('[data-slot="metric-detail-sheet-body"]'),
+    ).toHaveClass("pb-6");
+    expect(screen.getByTestId("mock-summary-chart")).toHaveAttribute(
+      "data-appearance",
+      "canvas",
+    );
   });
 });

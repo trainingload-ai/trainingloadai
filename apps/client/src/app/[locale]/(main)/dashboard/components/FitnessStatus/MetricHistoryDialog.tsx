@@ -1,12 +1,6 @@
 import React from "react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  AdaptiveDialog,
-  AdaptiveDialogContent,
-  AdaptiveDialogHeader,
-  AdaptiveDialogTitle,
-} from "@/components/ui/adaptive-dialog";
-import { MobileSheet } from "@/components/mobile-app/components/MobileSheet";
+import { MetricDetailDialog } from "@/components/metrics/MetricDetailDialog";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
 import { ArrowUpRight } from "lucide-react";
 import { MetricHistoryChartByKey } from "./MetricHistoryChart";
@@ -47,7 +41,7 @@ export interface MetricHistoryDialogProps {
   allowedRangeDays?: readonly RangeDays[];
   description?: string;
   links?: Array<{ label: string; href: string }>;
-  /** Use MobileSheet on mobile home view; keep AdaptiveDialog on desktop. */
+  /** Retained for caller compatibility; mobile always uses the compact seamless bottom sheet. */
   mobileSheet?: boolean;
 }
 
@@ -273,80 +267,30 @@ export function MetricHistoryDialog({
   allowedRangeDays,
   description,
   links,
-  mobileSheet = false,
 }: MetricHistoryDialogProps) {
   const isMobile = useIsMobile();
   const isPc = usePcViewport();
-  const titleId = React.useId();
-
-  if (mobileSheet && isMobile) {
-    return (
-      <MobileSheet
-        open={open}
-        onOpenChange={onOpenChange}
-        title={title}
-        className="h-[85dvh]"
-        contentClassName="pt-2"
-      >
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <MetricHistoryPanel
-            enabled={open}
-            metricKey={metricKey}
-            title={title}
-            currentValue={currentValue}
-            unit={unit}
-            valueAccessory={valueAccessory}
-            fallbackCurrentValue={fallbackCurrentValue}
-            sportTypeOverride={sportTypeOverride}
-            fallbackSportType={fallbackSportType}
-            defaultRangeDays={defaultRangeDays}
-            allowedRangeDays={allowedRangeDays}
-            description={description}
-            links={links}
-            showHeader
-            showMetricTitle={false}
-            containerClassName="min-h-0 flex-1"
-          />
-        </div>
-      </MobileSheet>
-    );
-  }
 
   return (
-    <AdaptiveDialog open={open} onOpenChange={onOpenChange}>
-      <AdaptiveDialogContent
-        desktopLayout="workspace"
-        desktopProps={{ "aria-labelledby": titleId }}
-        desktopClassName="sm:max-w-4xl max-h-[85dvh] overflow-y-auto flex flex-col p-0"
-        mobileClassName="max-h-[90dvh] overflow-y-auto"
-      >
-        <AdaptiveDialogHeader className="hidden pc:flex">
-          <AdaptiveDialogTitle id={titleId}>{title}</AdaptiveDialogTitle>
-        </AdaptiveDialogHeader>
-        <AdaptiveDialogTitle className="sr-only pc:hidden">
-          {title}
-        </AdaptiveDialogTitle>
-        <div className="min-h-0 overflow-y-auto p-5 md:p-6 pc:p-5">
-          <MetricHistoryPanel
-            enabled={open}
-            metricKey={metricKey}
-            title={title}
-            currentValue={currentValue}
-            unit={unit}
-            valueAccessory={valueAccessory}
-            fallbackCurrentValue={fallbackCurrentValue}
-            sportTypeOverride={sportTypeOverride}
-            fallbackSportType={fallbackSportType}
-            defaultRangeDays={defaultRangeDays}
-            allowedRangeDays={allowedRangeDays}
-            description={description}
-            links={links}
-            showHeader
-            showMetricTitle={!isPc}
-            containerClassName="min-h-0"
-          />
-        </div>
-      </AdaptiveDialogContent>
-    </AdaptiveDialog>
+    <MetricDetailDialog open={open} onOpenChange={onOpenChange} title={title}>
+      <MetricHistoryPanel
+        enabled={open}
+        metricKey={metricKey}
+        title={title}
+        currentValue={currentValue}
+        unit={unit}
+        valueAccessory={valueAccessory}
+        fallbackCurrentValue={fallbackCurrentValue}
+        sportTypeOverride={sportTypeOverride}
+        fallbackSportType={fallbackSportType}
+        defaultRangeDays={defaultRangeDays}
+        allowedRangeDays={allowedRangeDays}
+        description={description}
+        links={links}
+        showHeader
+        showMetricTitle={!isMobile && !isPc}
+        containerClassName="min-h-0"
+      />
+    </MetricDetailDialog>
   );
 }

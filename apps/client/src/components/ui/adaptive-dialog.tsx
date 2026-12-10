@@ -120,12 +120,15 @@ export function AdaptiveDialogClose(
   );
 }
 
+export type AdaptiveDialogMobileVariant = "default" | "compact-sheet";
+
 export type AdaptiveDialogContentProps = {
   children?: React.ReactNode;
   className?: string;
   desktopClassName?: string;
   desktopLayout?: "default" | "workspace";
   mobileClassName?: string;
+  mobileVariant?: AdaptiveDialogMobileVariant;
   desktopProps?: Omit<
     React.ComponentProps<typeof DialogContent>,
     "children" | "className"
@@ -146,6 +149,7 @@ export const AdaptiveDialogContent = React.forwardRef<
       desktopClassName,
       desktopLayout,
       mobileClassName,
+      mobileVariant = "default",
       desktopProps,
       mobileProps,
       children,
@@ -153,7 +157,11 @@ export const AdaptiveDialogContent = React.forwardRef<
     ref,
   ) => {
     const { variant } = useAdaptiveDialogContext();
+    const isCompactSheet =
+      variant === "drawer" && mobileVariant === "compact-sheet";
     const mergedClassName = cn(
+      isCompactSheet &&
+        "mt-0 h-auto max-h-[85dvh] overflow-hidden rounded-t-overlay bg-popover text-popover-foreground shadow-popover",
       className,
       variant === "drawer" ? mobileClassName : desktopClassName,
     );
@@ -161,9 +169,17 @@ export const AdaptiveDialogContent = React.forwardRef<
     return variant === "drawer" ? (
       <DrawerContent
         ref={ref}
+        data-mobile-variant={mobileVariant}
         className={mergedClassName}
         {...mobileProps}
       >
+        {isCompactSheet ? (
+          <div
+            aria-hidden="true"
+            data-slot="compact-sheet-handle"
+            className="mx-auto mt-3 mb-1 h-1 w-9 shrink-0 rounded-full bg-muted-foreground/25"
+          />
+        ) : null}
         {children}
       </DrawerContent>
     ) : (
