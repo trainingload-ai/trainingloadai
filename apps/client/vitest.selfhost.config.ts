@@ -221,6 +221,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/calendar/components/MobileCalendarTimeline.test.tsx",
       "src/app/[locale]/(main)/calendar/components/CalendarStage.boundaries.test.tsx",
       "src/app/[locale]/(main)/calendar/components/CalendarStage.date-menu.test.tsx",
+      "src/app/[locale]/(main)/calendar/components/CalendarDayShading.test.tsx",
       "src/app/[locale]/(main)/calendar/components/MobileCalendarMonthPanel.test.tsx",
       "src/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-model.test.ts",
       "src/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryDialog.test.tsx",

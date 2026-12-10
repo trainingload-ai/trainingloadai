@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import dayjs, { Dayjs } from "dayjs";
+import type { Dayjs } from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
 import DayCell from "./DayCell";
 import type { Activity } from "@/api/activities";
@@ -9,6 +9,7 @@ import type { PlanWorkout } from "@/api/plans";
 import { cn } from "@/lib/utils";
 import { useSportCatalog } from "@/api/sports";
 
+import { calendarToday } from "./calendar-move-model";
 import { calendarWeekdayLabels } from "./calendar-weekday-labels";
 
 const WeekdaysHeader: React.FC<{ firstWeekday: number }> = ({ firstWeekday }) => {
@@ -54,6 +55,8 @@ const CalendarGrid: React.FC<{
 }) => {
   const t = useTranslations("CalendarExperience");
   const { data: sportCatalog = [] } = useSportCatalog();
+  const todayKey = calendarToday();
+  void currentMonth;
 
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
@@ -74,6 +77,7 @@ const CalendarGrid: React.FC<{
               className="grid grid-cols-7 gap-px"
             >
               {week.map((d) => {
+                const dateKey = d.format("YYYY-MM-DD");
                 const isHighlighted =
                   range &&
                   (d.isSame(range.startOfWeek, "day") ||
@@ -82,7 +86,7 @@ const CalendarGrid: React.FC<{
 
                 return (
                   <div
-                    key={d.toString()}
+                    key={dateKey}
                     className={`min-h-0 ${
                       isHighlighted
                         ? "bg-[hsl(var(--emerald-50))] dark:bg-[hsl(var(--emerald-950))]/55"
@@ -91,15 +95,13 @@ const CalendarGrid: React.FC<{
                   >
                     <DayCell
                       date={d}
-                      isCurrentMonth={d.month() === currentMonth.month()}
-                      isToday={d.isSame(dayjs(), "day")}
+                      isPast={dateKey < todayKey}
+                      isToday={dateKey === todayKey}
                       isSelected={d.isSame(selectedDate, "day")}
                       onSelect={() => onSelectDate(d)}
-                      activities={
-                        (activitiesByDate || {})[d.format("YYYY-MM-DD")]
-                      }
-                      planWorkouts={workoutsByDate[d.format("YYYY-MM-DD")]}
-                      tss={tssByDate[d.format("YYYY-MM-DD")] || 0}
+                      activities={(activitiesByDate || {})[dateKey]}
+                      planWorkouts={workoutsByDate[dateKey]}
+                      tss={tssByDate[dateKey] || 0}
                       sportCatalog={sportCatalog}
                     />
                   </div>

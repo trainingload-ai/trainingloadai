@@ -7,17 +7,18 @@ import type { PlanWorkout } from "@/api/plans";
 import { getSportTypeIcon } from "@/utils/sportTypeUtils";
 import { cn } from "@/lib/utils";
 import { Link } from "@/i18n/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
 import { useStore } from "@/lib/store";
 import { getCalendarSportSurfaceClass } from "./calendar-ui-utils";
+import { calendarMonthFirstDayLabel } from "./calendar-weekday-labels";
 import { getSportDisplayName, type SportDefinition } from "@/api/sports";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { activitySupportsDistance } from "@/lib/activity-presentation";
 
 interface DayCellProps {
   date: Dayjs;
-  isCurrentMonth: boolean;
+  isPast: boolean;
   isToday: boolean;
   activities?: Activity[];
   planWorkouts?: PlanWorkout[];
@@ -30,7 +31,7 @@ interface DayCellProps {
 
 const DayCell: React.FC<DayCellProps> = ({
   date,
-  isCurrentMonth,
+  isPast,
   isToday,
   activities = [],
   planWorkouts = [],
@@ -41,9 +42,13 @@ const DayCell: React.FC<DayCellProps> = ({
   sportCatalog = [],
 }) => {
   const { systemUnit } = useStore();
+  const locale = useLocale();
   const t = useTranslations("DayCell");
   const tActivityTitle = useTranslations("ActivityTitle");
   const tSports = useTranslations("SportCatalog");
+  const dateKey = date.format("YYYY-MM-DD");
+  const isFirstOfMonth = date.date() === 1;
+  const period = isToday ? "today" : isPast ? "past" : "future";
   const activityBars = activities?.slice(0, 1) || [];
   const planBars = planWorkouts?.slice(0, 1) || [];
 
@@ -60,6 +65,8 @@ const DayCell: React.FC<DayCellProps> = ({
     <div
       role="button"
       tabIndex={0}
+      data-calendar-date={dateKey}
+      data-calendar-period={period}
       onClick={onSelect}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -69,28 +76,38 @@ const DayCell: React.FC<DayCellProps> = ({
       }}
       className={cn(
         "relative flex h-full min-h-[108px] flex-col gap-1 p-2 transition-colors",
-        isCurrentMonth
-          ? "bg-card hover:bg-muted/60 dark:bg-surface-strong/85 dark:hover:bg-surface-pressed/80"
-          : "bg-background text-muted-foreground/55 hover:bg-muted/45 dark:bg-surface dark:hover:bg-card",
-        isSelected && "bg-nav-active",
-        isToday && "bg-brand-soft/40",
+        isToday
+          ? "bg-brand-soft/40"
+          : isPast
+            ? "bg-background hover:bg-muted/45 dark:bg-surface dark:hover:bg-card"
+            : "bg-card hover:bg-muted/60 dark:bg-surface-strong/85 dark:hover:bg-surface-pressed/80",
+        isSelected && !isToday && "bg-nav-active",
         className,
       )}
     >
       <div className="flex items-center justify-between shrink-0 gap-2">
         {isToday ? (
-          <div className="inline-flex items-center gap-1 text-caption font-semibold text-foreground">
+          <div
+            data-calendar-date-label=""
+            className="inline-flex items-center gap-1 text-caption font-semibold text-foreground"
+          >
             <span>{date.format("DD")}</span>
             <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
           </div>
         ) : (
           <span
+            data-calendar-date-label=""
             className={cn(
-              "text-caption font-medium",
-              isCurrentMonth ? "text-foreground" : "text-muted-foreground/55",
+              "truncate text-caption",
+              isFirstOfMonth ? "font-semibold" : "font-medium",
+              isPast && !isSelected
+                ? "text-muted-foreground"
+                : "text-foreground",
             )}
           >
-            {date.format("DD")}
+            {isFirstOfMonth
+              ? calendarMonthFirstDayLabel(dateKey, locale)
+              : date.format("DD")}
           </span>
         )}
         {tss > 0 ? (

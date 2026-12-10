@@ -74,6 +74,7 @@ import {
   calendarMarkerColors,
   calendarWorkoutStatusClassName,
 } from "./calendar-colors";
+import { calendarMonthFirstDayLabel } from "./calendar-weekday-labels";
 
 export type CalendarWorkoutInspectorConfig = {
   readOnly?: boolean;
@@ -141,7 +142,7 @@ export const DAY_MARKER_META: Record<
 
 type CalendarDayButtonProps = {
   date: Dayjs;
-  isCurrentMonth: boolean;
+  isPast: boolean;
   isToday: boolean;
   isSelected: boolean;
   isInDragRange?: boolean;
@@ -482,7 +483,7 @@ function ActivityPopoverCard({
 
 export function CalendarDayButton({
   date,
-  isCurrentMonth,
+  isPast,
   isToday,
   isSelected,
   isInDragRange = false,
@@ -615,8 +616,11 @@ export function CalendarDayButton({
   };
 
   const dateKey = date.format("YYYY-MM-DD");
+  const isFirstOfMonth = date.date() === 1;
+  const period = isToday ? "today" : isPast ? "past" : "future";
   const dropHandlers = {
     "data-calendar-date": dateKey,
+    "data-calendar-period": period,
     "data-workout-drop": workoutDrag?.appearance,
     onDragOver: workoutDrag?.acceptsDropEvent
       ? (event: React.DragEvent<HTMLElement>) => {
@@ -697,9 +701,9 @@ export function CalendarDayButton({
           ? "bg-brand/14 dark:bg-brand/18"
           : isToday
             ? todayColumnBgClassName
-            : isCurrentMonth
-              ? "bg-card hover:bg-muted/60 dark:hover:bg-surface-pressed/75"
-              : "bg-background hover:bg-muted/45 dark:bg-card/55 dark:hover:bg-card/85",
+            : isPast
+              ? "bg-background hover:bg-muted/45 dark:bg-card/55 dark:hover:bg-card/85"
+              : "bg-card hover:bg-muted/60 dark:hover:bg-surface-pressed/75",
         isHighlighted && "ring-2 ring-brand animate-pulse",
         dropClass,
       )}
@@ -717,16 +721,26 @@ export function CalendarDayButton({
       <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-1">
         <div className="flex min-w-0 items-center gap-1">
           <span
+            data-calendar-date-label=""
             className={cn(
-              "whitespace-nowrap text-caption font-medium tracking-tight transition-colors duration-200 ease-out md:text-body",
+              "truncate text-caption tracking-tight transition-colors duration-200 ease-out md:text-body",
               isToday
                 ? todayDateLabelClassName
-                : isCurrentMonth || isSelected
-                  ? "text-foreground"
-                  : "text-muted-foreground/55",
+                : cn(
+                    isFirstOfMonth ? "font-semibold" : "font-medium",
+                    !isPast || isSelected
+                      ? "text-foreground"
+                      : "text-muted-foreground",
+                  ),
             )}
           >
-            {isToday ? (zh ? "今天" : "Today") : date.format("D")}
+            {isToday
+              ? zh
+                ? "今天"
+                : "Today"
+              : isFirstOfMonth
+                ? calendarMonthFirstDayLabel(dateKey, locale)
+                : date.format("D")}
           </span>
           {isToday ? <TodayDot /> : null}
         </div>
@@ -764,7 +778,7 @@ export function CalendarDayButton({
                 "text-caption font-medium tabular-nums",
                 tss > 0
                   ? "text-load"
-                  : isCurrentMonth
+                  : !isPast
                     ? "text-muted-foreground/70"
                     : "text-muted-foreground/45",
               )}

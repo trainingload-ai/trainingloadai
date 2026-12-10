@@ -808,7 +808,7 @@ export function CalendarStage({
                 <CalendarDayButton
                   key={key}
                   date={date}
-                  isCurrentMonth={date.isSame(visibleMonth, "month")}
+                  isPast={key < today}
                   isToday={key === today}
                   isSelected={date.isSame(selectedDate, "day")}
                   isInDragRange={
@@ -1105,8 +1105,8 @@ export function CalendarStage({
       onDragEnd={onMoveWorkout ? endDrag : undefined}
       data-calendar-dragging={dragged ? "" : undefined}
       className={cn(
-        "@container/calendar-stage overflow-hidden rounded-surface bg-surface px-3 pb-3 transition-colors md:px-3 md:pb-3",
-        desktopScroll ? "flex min-h-0 flex-1 flex-col pt-0" : "pt-1",
+        "@container/calendar-stage overflow-hidden rounded-surface bg-surface px-3 pb-3 pt-2 transition-colors md:px-3 md:pb-3",
+        desktopScroll && "flex min-h-0 flex-1 flex-col",
         className,
       )}
     >
@@ -1119,7 +1119,7 @@ export function CalendarStage({
       <div
         data-calendar-weekday-header=""
         className={cn(
-          "mb-1 h-6 shrink-0 items-center px-1 py-0",
+          "mb-2 h-6 shrink-0 items-center px-1 py-0",
           showWeekSummary
             ? "grid grid-cols-7 gap-1 md:grid-cols-[minmax(0,1fr)_104px] md:gap-2 @min-[900px]/calendar-stage:grid-cols-[minmax(0,1fr)_148px]"
             : "grid grid-cols-7 gap-1 md:gap-2",
