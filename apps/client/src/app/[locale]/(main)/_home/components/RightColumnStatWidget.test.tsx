@@ -481,7 +481,7 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     expect(chart).toHaveAttribute("data-fallback-sport", "RUN");
   });
 
-  it("uses calibrated dark progress colors and renders percentage labels outside the bar", () => {
+  it("uses calibrated dark progress colors while preserving original h-4 rounded-micro bar with embedded label", () => {
     mockScheme = "dark";
     const { container } = render(
       <RightColumnStatWidget
@@ -497,14 +497,15 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
 
     const expected = getMetricProgressColors("heartRate", "dark");
     const bar = screen.getByRole("progressbar");
+    const fill = container.querySelector("[data-metric-bar-fill]");
     const label = screen.getByText("95%");
 
     expect(bar).toHaveAttribute("data-metric-bar-track", expected.track);
-    expect(
-      container
-        .querySelector("[data-metric-bar-fill]")
-        ?.getAttribute("data-metric-bar-fill"),
-    ).toBe(expected.fill);
-    expect(bar.contains(label)).toBe(false);
+    expect(bar.className).toContain("h-4");
+    expect(bar.className).toContain("rounded-micro");
+    expect(fill?.getAttribute("data-metric-bar-fill")).toBe(expected.fill);
+    expect(fill?.className).toContain("h-4");
+    expect(fill?.className).toContain("rounded-micro");
+    expect(bar.contains(label)).toBe(true);
   });
 });

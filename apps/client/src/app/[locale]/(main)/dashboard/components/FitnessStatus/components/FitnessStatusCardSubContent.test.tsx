@@ -51,7 +51,7 @@ function makeFitnessData(
 }
 
 describe("FitnessStatusCardSubContent progress bars", () => {
-  it("renders CTL and ATL percentage text outside the progressbar using calibrated Scheme A colors", () => {
+  it("renders CTL and ATL with original h-4 rounded-micro embedded percentage text and calibrated Scheme A colors", () => {
     for (const scheme of ["light", "dark"] as const) {
       mockScheme = scheme;
       const { container, unmount } = render(
@@ -70,23 +70,26 @@ describe("FitnessStatusCardSubContent progress bars", () => {
       );
 
       const bar = screen.getByRole("progressbar", { name: "CTL 95%" });
+      const fill = container.querySelector("[data-metric-bar-fill]");
       const label = screen.getByText("95%");
 
       expect(bar).toHaveAttribute(
         "data-metric-bar-track",
         progressColorsByScheme[scheme].fitness.track,
       );
-      expect(
-        container
-          .querySelector("[data-metric-bar-fill]")
-          ?.getAttribute("data-metric-bar-fill"),
-      ).toBe(progressColorsByScheme[scheme].fitness.fill);
-      expect(bar.contains(label)).toBe(false);
+      expect(bar.className).toContain("h-4");
+      expect(bar.className).toContain("rounded-micro");
+      expect(fill?.getAttribute("data-metric-bar-fill")).toBe(
+        progressColorsByScheme[scheme].fitness.fill,
+      );
+      expect(fill?.className).toContain("h-4");
+      expect(fill?.className).toContain("rounded-micro");
+      expect(bar.contains(label)).toBe(true);
       unmount();
     }
   });
 
-  it("renders TSB and ACWR segmented bars with calibrated dark danger fill", () => {
+  it("renders TSB, ACWR, and Monotony segmented bars with original h-4 rounded-micro geometry and calibrated dark colors", () => {
     mockScheme = "dark";
     const { container, rerender } = render(
       <FitnessStatusCardSubContent
@@ -101,15 +104,20 @@ describe("FitnessStatusCardSubContent progress bars", () => {
         tsbFillPercent={8}
         acRatioZone="danger"
         acRatioFillPercent={92}
-        monotonyZone="none"
+        monotonyZone="moderate"
+        monotonyFillPercent={70}
       />,
     );
 
-    expect(
-      container
-        .querySelector("[data-metric-bar-fill]")
-        ?.getAttribute("data-metric-bar-fill"),
-    ).toBe(progressColorsByScheme.dark.danger.fill);
+    const tsbBar = screen.getByRole("progressbar");
+    const tsbFill = container.querySelector("[data-metric-bar-fill]");
+    expect(tsbBar.className).toContain("h-4");
+    expect(tsbBar.className).toContain("rounded-micro");
+    expect(tsbFill?.className).toContain("h-4");
+    expect(tsbFill?.className).toContain("rounded-micro");
+    expect(tsbFill?.getAttribute("data-metric-bar-fill")).toBe(
+      progressColorsByScheme.dark.danger.fill,
+    );
 
     rerender(
       <FitnessStatusCardSubContent
@@ -124,14 +132,43 @@ describe("FitnessStatusCardSubContent progress bars", () => {
         tsbFillPercent={8}
         acRatioZone="danger"
         acRatioFillPercent={92}
-        monotonyZone="none"
+        monotonyZone="moderate"
+        monotonyFillPercent={70}
       />,
     );
 
-    expect(
-      container
-        .querySelector("[data-metric-bar-fill]")
-        ?.getAttribute("data-metric-bar-fill"),
-    ).toBe(progressColorsByScheme.dark.danger.fill);
+    const acwrBar = screen.getByRole("progressbar");
+    const acwrFill = container.querySelector("[data-metric-bar-fill]");
+    expect(acwrBar.className).toContain("h-4");
+    expect(acwrBar.className).toContain("rounded-micro");
+    expect(acwrFill?.getAttribute("data-metric-bar-fill")).toBe(
+      progressColorsByScheme.dark.danger.fill,
+    );
+
+    rerender(
+      <FitnessStatusCardSubContent
+        stat={makeStat("monotony")}
+        t={(k) => k}
+        weeklySummaryPair={null}
+        formatWeeklyValue={() => "0"}
+        fitnessData={makeFitnessData({ monotony: 1.8 })}
+        atlPercent={75}
+        ctlPercent={95}
+        tsbZone="danger"
+        tsbFillPercent={8}
+        acRatioZone="danger"
+        acRatioFillPercent={92}
+        monotonyZone="moderate"
+        monotonyFillPercent={70}
+      />,
+    );
+
+    const monotonyBar = screen.getByRole("progressbar");
+    const monotonyFill = container.querySelector("[data-metric-bar-fill]");
+    expect(monotonyBar.className).toContain("h-4");
+    expect(monotonyBar.className).toContain("rounded-micro");
+    expect(monotonyFill?.getAttribute("data-metric-bar-fill")).toBe(
+      progressColorsByScheme.dark.warning.fill,
+    );
   });
 });

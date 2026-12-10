@@ -9,8 +9,8 @@ afterEach(() => {
 });
 
 describe("MetricProgressBar", () => {
-  it("renders percentage labels outside the progress bar to prevent text/fill collisions", () => {
-    for (const percent of [0, 50, 85, 95, 100]) {
+  it("preserves original h-4 rounded-micro geometry with embedded right percentage labels", () => {
+    for (const percent of [0, 50, 75, 85, 95, 100]) {
       const { container, unmount } = render(
         <MetricProgressBar
           percent={percent}
@@ -22,6 +22,7 @@ describe("MetricProgressBar", () => {
       );
 
       const bar = screen.getByRole("progressbar", { name: `CTL ${percent}%` });
+      const fill = container.querySelector("[data-metric-bar-fill]");
       const label = screen.getByText(`${percent}%`);
 
       expect(bar).toHaveAttribute("aria-valuenow", String(percent));
@@ -29,17 +30,27 @@ describe("MetricProgressBar", () => {
         "data-metric-bar-track",
         progressColorsByScheme.dark.fitness.track,
       );
-      expect(
-        container
-          .querySelector("[data-metric-bar-fill]")
-          ?.getAttribute("data-metric-bar-fill"),
-      ).toBe(progressColorsByScheme.dark.fitness.fill);
-      expect(bar.contains(label)).toBe(false);
+      expect(bar.className).toContain("h-4");
+      expect(bar.className).toContain("rounded-micro");
+      expect(bar.className).not.toContain("h-2");
+      expect(bar.className).not.toContain("rounded-full");
+
+      expect(fill?.getAttribute("data-metric-bar-fill")).toBe(
+        progressColorsByScheme.dark.fitness.fill,
+      );
+      expect(fill?.className).toContain("h-4");
+      expect(fill?.className).toContain("rounded-micro");
+
+      expect(bar.contains(label)).toBe(true);
+      expect(label.className).toContain("right-1");
+      expect(label.className).toContain(
+        percent >= 82 ? "text-foreground" : "text-foreground/85",
+      );
       unmount();
     }
   });
 
-  it("clamps out-of-range percentages and supports placeholder labels", () => {
+  it("clamps out-of-range percentages and supports placeholder labels inside the bar", () => {
     const { container } = render(
       <MetricProgressBar
         percent={140}
@@ -59,6 +70,6 @@ describe("MetricProgressBar", () => {
 
     expect(bar).toHaveAttribute("aria-valuenow", "0");
     expect(fill?.style.width).toBe("100%");
-    expect(bar.contains(label)).toBe(false);
+    expect(bar.contains(label)).toBe(true);
   });
 });

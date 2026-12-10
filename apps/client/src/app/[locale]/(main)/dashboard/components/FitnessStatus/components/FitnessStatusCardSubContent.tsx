@@ -39,7 +39,7 @@ import {
 } from "./RangeGauge";
 
 const FITNESS_STATUS_BAR_CONTAINER_CLASSNAME =
-  "relative h-2 w-full overflow-hidden rounded-full bg-card ring-1 ring-inset ring-foreground/8 dark:bg-surface dark:ring-foreground/12";
+  "relative h-4 w-full overflow-hidden rounded-micro bg-card ring-1 ring-inset ring-foreground/8 dark:bg-surface dark:ring-foreground/12";
 
 function formatSignedDelta(delta: number): string {
   if (Math.abs(delta) < 0.05) return "0.0";
@@ -53,6 +53,7 @@ function SegmentedTrack({
   fillColor,
   showIndicatorLine = false,
   ariaLabel,
+  rightOverlay,
 }: {
   segments: Array<{ left: number; width: number; color: string }>;
   dividers?: number[];
@@ -60,6 +61,7 @@ function SegmentedTrack({
   fillColor?: string;
   showIndicatorLine?: boolean;
   ariaLabel?: string;
+  rightOverlay?: React.ReactNode;
 }) {
   const safeFill = clamp(fillPercent, 0, 100);
   return (
@@ -74,7 +76,7 @@ function SegmentedTrack({
       {segments.map((seg, index) => (
         <div
           key={`${seg.left}-${seg.width}-${index}`}
-          className="absolute inset-y-0"
+          className="absolute top-0 h-4"
           style={{
             left: `${seg.left}%`,
             width: `${seg.width}%`,
@@ -85,14 +87,14 @@ function SegmentedTrack({
       {dividers.map((pos, index) => (
         <div
           key={`divider-${pos}-${index}`}
-          className="absolute inset-y-0 w-px bg-card/85 dark:bg-foreground/15"
+          className="absolute top-0 h-4 w-px bg-card/85 dark:bg-foreground/15"
           style={{ left: `${pos}%` }}
         />
       ))}
       {fillColor && safeFill > 0 ? (
         <div
           data-metric-bar-fill={fillColor}
-          className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
+          className="absolute left-0 top-0 h-4 rounded-micro transition-[width] duration-300"
           style={{
             width: `${safeFill}%`,
             backgroundColor: fillColor,
@@ -101,10 +103,11 @@ function SegmentedTrack({
       ) : null}
       {showIndicatorLine ? (
         <div
-          className="absolute inset-y-0 w-px bg-foreground/50 dark:bg-foreground/45"
+          className="absolute top-0 h-4 w-px bg-foreground/50 dark:bg-foreground/45"
           style={{ left: `${safeFill}%` }}
         />
       ) : null}
+      {rightOverlay}
     </div>
   );
 }
@@ -465,13 +468,16 @@ export function FitnessStatusCardSubContent({
     const tone =
       stat.key === "atl" ? progressColors.fatigue : progressColors.fitness;
     return (
-      <MetricProgressBar
-        ariaLabel={`${stat.key.toUpperCase()} ${percent}%`}
-        percent={percent}
-        fillColor={tone.fill}
-        trackColor={tone.track}
-        valueLabel={`${percent}%`}
-      />
+      <div className="flex flex-1 items-center gap-2">
+        <MetricProgressBar
+          ring
+          ariaLabel={`${stat.key.toUpperCase()} ${percent}%`}
+          percent={percent}
+          fillColor={tone.fill}
+          trackColor={tone.track}
+          valueLabel={`${percent}%`}
+        />
+      </div>
     );
   }
 
