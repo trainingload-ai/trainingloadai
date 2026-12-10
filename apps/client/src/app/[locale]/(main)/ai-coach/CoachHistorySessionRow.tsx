@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Pencil, Pin, PinOff, Trash2 } from "lucide-react";
+import {
+  Delete02Icon,
+  PencilEdit02Icon,
+  PinIcon,
+  PinOffIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   ContextMenu,
@@ -39,7 +45,7 @@ export function CoachHistorySessionRow({
 }) {
   const isActive = session.id === activeSid;
   const isPinned = Boolean(session.pinnedAt);
-  const PinIcon = isPinned ? PinOff : Pin;
+  const pinIcon = isPinned ? PinOffIcon : PinIcon;
   const pinLabel = t(isPinned ? "unpin" : "pin");
   const titleViewport = useRef<HTMLSpanElement>(null);
   const titleText = useRef<HTMLSpanElement>(null);
@@ -131,7 +137,7 @@ export function CoachHistorySessionRow({
                 title={pinLabel}
                 onClick={onPinToggle}
               >
-                <PinIcon aria-hidden="true" />
+                <HugeIcon icon={pinIcon} aria-hidden="true" />
               </Button>
               <Button
                 type="button"
@@ -142,7 +148,7 @@ export function CoachHistorySessionRow({
                 title={t("delete")}
                 onClick={onDelete}
               >
-                <Trash2 aria-hidden="true" />
+                <HugeIcon icon={Delete02Icon} aria-hidden="true" />
               </Button>
             </div>
           )}
@@ -150,18 +156,18 @@ export function CoachHistorySessionRow({
       </ContextMenuTrigger>
       <ContextMenuContent className="w-40" aria-label={menuLabel}>
         <ContextMenuItem onSelect={onEdit}>
-          <Pencil aria-hidden="true" />
+          <HugeIcon icon={PencilEdit02Icon} aria-hidden="true" />
           {t("editTitle")}
         </ContextMenuItem>
         <ContextMenuItem onSelect={onPinToggle}>
-          <PinIcon aria-hidden="true" />
+          <HugeIcon icon={pinIcon} aria-hidden="true" />
           {pinLabel}
         </ContextMenuItem>
         <ContextMenuItem
           className="text-destructive focus:bg-destructive/10 focus:text-destructive"
           onSelect={onDelete}
         >
-          <Trash2 aria-hidden="true" />
+          <HugeIcon icon={Delete02Icon} aria-hidden="true" />
           {t("delete")}
         </ContextMenuItem>
       </ContextMenuContent>

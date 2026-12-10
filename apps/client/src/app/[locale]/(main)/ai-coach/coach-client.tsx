@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { History, MessageSquarePlus } from "lucide-react";
+import { BubbleChatAddIcon, HistoryIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { MobileTopBarAction } from "@/components/mobile-app/components/MobileTopBar";
@@ -144,9 +145,9 @@ export function AiCoachClient() {
         openLabel={th("openSheet")}
         className={cn(MOBILE_COACH_HEADER_ACTION_CLASS, "ml-0")}
       >
-        <History
+        <HugeIcon
+          icon={HistoryIcon}
           className="size-[18px]"
-          strokeWidth={1.75}
           aria-hidden="true"
         />
       </MobileSidePageTrigger>
@@ -159,9 +160,9 @@ export function AiCoachClient() {
         onClick={handleStartNewConversation}
         className={cn(MOBILE_COACH_HEADER_ACTION_CLASS, "mr-0")}
       >
-        <MessageSquarePlus
+        <HugeIcon
+          icon={BubbleChatAddIcon}
           className="size-[18px]"
-          strokeWidth={1.75}
           aria-hidden="true"
         />
       </MobileTopBarAction>

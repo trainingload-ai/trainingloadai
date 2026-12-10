@@ -433,7 +433,8 @@ describe("AiCoachClient mobile route handoff", () => {
     expect(historyButton).not.toHaveClass("size-11", "[&_svg]:size-[22px]");
     const historySvg = historyButton.querySelector("svg");
     expect(historySvg).not.toBeNull();
-    expect(historySvg).toHaveClass("lucide-history", "size-[18px]");
+    expect(historySvg).toHaveClass("size-[18px]");
+    expect(historySvg?.getAttribute("class") ?? "").not.toContain("lucide");
     expect(historySvg).toHaveAttribute("stroke-width", "1.75");
     expect(historySvg).toHaveAttribute("aria-hidden", "true");
 
@@ -450,7 +451,8 @@ describe("AiCoachClient mobile route handoff", () => {
     expect(newChatButton).not.toHaveClass("size-11", "[&_svg]:size-[22px]");
     const newChatSvg = newChatButton.querySelector("svg");
     expect(newChatSvg).not.toBeNull();
-    expect(newChatSvg).toHaveClass("lucide-message-square-plus", "size-[18px]");
+    expect(newChatSvg).toHaveClass("size-[18px]");
+    expect(newChatSvg?.getAttribute("class") ?? "").not.toContain("lucide");
     expect(newChatSvg).toHaveAttribute("stroke-width", "1.75");
     expect(newChatSvg).toHaveAttribute("aria-hidden", "true");
   });

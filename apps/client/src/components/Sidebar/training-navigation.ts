@@ -1,9 +1,13 @@
-import { CalendarDays, House, ListChecks } from "lucide-react";
+import {
+  Activity01Icon,
+  Calendar03Icon,
+  Home09Icon,
+} from "@hugeicons/core-free-icons";
 
 export const TRAINING_LINKS = [
-  { key: "home", href: "/", Icon: House },
-  { key: "calendar", href: "/calendar", Icon: CalendarDays },
-  { key: "activities", href: "/activities", Icon: ListChecks },
+  { key: "home", href: "/", icon: Home09Icon },
+  { key: "calendar", href: "/calendar", icon: Calendar03Icon },
+  { key: "activities", href: "/activities", icon: Activity01Icon },
 ] as const;
 
 export function getTrainingSection(route: string) {

@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell } from "lucide-react";
+import { Notification01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -215,7 +216,7 @@ export function NotificationDrawer({
             aria-label={tN("title")}
           >
             <span className="relative inline-flex size-4" aria-hidden="true">
-              <Bell className="size-4" />
+              <HugeIcon icon={Notification01Icon} className="size-4" />
               <NotificationUnreadDot show={unreadCount > 0} />
             </span>
           </Button>

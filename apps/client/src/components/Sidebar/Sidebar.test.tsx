@@ -511,4 +511,24 @@ describe("workspace sidebar", () => {
       "session-123",
     );
   });
+
+  it("renders Hugeicons across navigation, settings, and collapsed coach trigger without Lucide Sparkles", () => {
+    mocks.collapsed = true;
+    render(<Sidebar />);
+
+    const navIcons = [
+      screen.getByRole("link", { name: "Overview" }).querySelector("svg"),
+      screen.getByRole("link", { name: "Calendar" }).querySelector("svg"),
+      screen.getByRole("link", { name: "Activities" }).querySelector("svg"),
+      screen.getByRole("link", { name: "Settings" }).querySelector("svg"),
+      screen.getByRole("button", { name: "Coach" }).querySelector("svg"),
+    ];
+
+    for (const svg of navIcons) {
+      expect(svg).not.toBeNull();
+      expect(svg).toHaveAttribute("aria-hidden", "true");
+      expect(svg).toHaveAttribute("stroke-width", "1.75");
+      expect(svg?.getAttribute("class") ?? "").not.toContain("lucide");
+    }
+  });
 });

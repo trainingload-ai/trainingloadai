@@ -264,6 +264,7 @@ export default defineConfig({
       "src/components/charts/MetricProgressBar.test.tsx",
       "src/app/[locale]/(main)/dashboard/components/FitnessStatus/components/FitnessStatusCardSubContent.test.tsx",
       "src/components/ui/today-highlight.test.tsx",
+      "src/components/ui/huge-icon.test.tsx",
     ],
   },
 });

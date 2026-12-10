@@ -2,7 +2,8 @@
 
 import { type ReactElement, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MessageSquare, SquarePen } from "lucide-react";
+import { BubbleChatIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   AI_COACH_SESSIONS_SIDEBAR_QUERY_KEY,
@@ -146,7 +147,7 @@ export function CoachSearchDialog({
                   onNewChat();
                 }}
               >
-                <SquarePen aria-hidden="true" />
+                <HugeIcon icon={PencilEdit02Icon} aria-hidden="true" />
                 <span>{actions("newChat")}</span>
               </CommandItem>
             ) : null}
@@ -182,7 +183,7 @@ export function CoachSearchDialog({
                         onSelectSession(session.id);
                       }}
                     >
-                      <MessageSquare aria-hidden="true" />
+                      <HugeIcon icon={BubbleChatIcon} aria-hidden="true" />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate font-medium">{title}</span>
                         {preview ? (

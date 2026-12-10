@@ -131,4 +131,21 @@ describe("MobileTabBar", () => {
     expect(overviewLink).toHaveAttribute("href", "/");
     expect(overviewLink).toHaveAttribute("aria-current", "page");
   });
+
+  it("renders Hugeicons for all four tabs with heavier active stroke width and no Lucide icons", () => {
+    pathname = "/ai-coach";
+    render(<MobileTabBar />);
+
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(4);
+    for (const link of links) {
+      const svg = link.querySelector("svg");
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute("class") ?? "").not.toContain("lucide");
+      expect(svg).toHaveAttribute(
+        "stroke-width",
+        link.getAttribute("href") === "/ai-coach" ? "2.1" : "1.75",
+      );
+    }
+  });
 });

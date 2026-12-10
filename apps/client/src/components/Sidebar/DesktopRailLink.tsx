@@ -1,7 +1,7 @@
 "use client";
 
 import type { MouseEventHandler } from "react";
-import type { LucideIcon } from "lucide-react";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { Link } from "@/i18n/navigation";
 import {
   Tooltip,
@@ -12,13 +12,13 @@ import {
 export function DesktopRailLink({
   href,
   label,
-  icon: IconComponent,
+  icon,
   active,
   onClick,
 }: {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: HugeIconData;
   active: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
@@ -32,7 +32,7 @@ export function DesktopRailLink({
           onClick={onClick}
           className="desktop-rail-control"
         >
-          <IconComponent size={18} aria-hidden="true" />
+          <HugeIcon icon={icon} size={18} aria-hidden="true" />
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={8}>

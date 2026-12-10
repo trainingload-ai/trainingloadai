@@ -4,7 +4,8 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 
 import React from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDown, User } from "lucide-react";
+import { UnfoldMoreIcon, User02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
@@ -328,7 +329,7 @@ function TopBarComponent({
                   />
                   <AvatarFallback>
                     {userName.slice(0, 1).toUpperCase() || (
-                      <User />
+                      <HugeIcon icon={User02Icon} aria-hidden="true" />
                     )}
                   </AvatarFallback>
                 </Avatar>
@@ -337,7 +338,7 @@ function TopBarComponent({
                     <span className="min-w-0 flex-1 truncate text-left">
                       {accountLabel}
                     </span>
-                    <ChevronsUpDown aria-hidden="true" />
+                    <HugeIcon icon={UnfoldMoreIcon} aria-hidden="true" />
                   </span>
                 ) : null}
               </DropdownMenuTrigger>
@@ -394,7 +395,7 @@ function TopBarComponent({
                 aria-label={t("account")}
               >
                 <DeploymentAccountBadge compact />
-                <User className="h-5 w-5" />
+                <HugeIcon icon={User02Icon} className="size-5" aria-hidden="true" />
               </DropdownMenuTrigger>
               {renderAccountMenuContent()}
             </DropdownMenu>
@@ -432,7 +433,7 @@ function TopBarComponent({
                     variant="ghost"
                     size="xs"
                   >
-                    <User className="w-4 h-4" />
+                    <HugeIcon icon={User02Icon} className="size-4" aria-hidden="true" />
                     <span className="hidden pc:inline">
                       {session?.user.name}
                     </span>

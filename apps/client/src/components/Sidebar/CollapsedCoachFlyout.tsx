@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Sparkles } from "lucide-react";
+import { BubbleChatIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   Popover,
   PopoverContent,
@@ -237,7 +238,11 @@ export function CollapsedCoachFlyout({
             handleTriggerHoverLeave();
           }}
         >
-          <Sparkles className="size-4 shrink-0" aria-hidden="true" />
+          <HugeIcon
+            icon={BubbleChatIcon}
+            className="size-4 shrink-0"
+            aria-hidden="true"
+          />
         </button>
       </PopoverTrigger>
       {open ? (

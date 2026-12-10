@@ -11,13 +11,14 @@ import {
 } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
-  ChevronRight,
-  ListFilter,
-  Search,
-  History,
-  LoaderCircle,
-  Plus,
-} from "lucide-react";
+  Add01Icon,
+  ArrowRight01Icon,
+  FilterHorizontalIcon,
+  HistoryIcon,
+  Loading03Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -190,7 +191,7 @@ export function CoachSidebarHistoryList({
           className={cn("size-7 text-muted-foreground", focused && "bg-accent text-foreground")}
           aria-label={sidebarT("focusChats")} title={sidebarT("focusChats")}
           aria-pressed={focused} onClick={() => setFocused(!focused)}>
-          <ListFilter aria-hidden="true" />
+          <HugeIcon icon={FilterHorizontalIcon} aria-hidden="true" />
         </Button>
         <CoachSearchDialog
           open={searchOpen}
@@ -202,7 +203,7 @@ export function CoachSidebarHistoryList({
             <Button type="button" size="icon-compact" variant="ghost"
               className="size-7 text-muted-foreground" aria-label={sidebarT("searchChats")}
               title={sidebarT("searchChats")}>
-              <Search aria-hidden="true" />
+              <HugeIcon icon={Search01Icon} aria-hidden="true" />
             </Button>
           )}
         />
@@ -217,7 +218,7 @@ export function CoachSidebarHistoryList({
           disabled={publicDemo.active}
           title={publicDemo.active ? demoText("aiReadOnly") : undefined}
         >
-          <Plus aria-hidden="true" />
+          <HugeIcon icon={Add01Icon} aria-hidden="true" />
           {tCoach("actions.newChat")}
         </Button>
       </div>
@@ -228,7 +229,12 @@ export function CoachSidebarHistoryList({
       >
         {sidebarQuery.isPending ? (
           <div className="flex justify-center py-4 text-muted-foreground">
-            <LoaderCircle className="size-4 animate-spin" role="status" aria-label={sidebarT("loadingChats")} />
+            <HugeIcon
+              icon={Loading03Icon}
+              className="size-4 animate-spin"
+              role="status"
+              aria-label={sidebarT("loadingChats")}
+            />
           </div>
         ) : groups.length === 0 ? (
           <p className="px-2 py-2 text-xs text-muted-foreground">
@@ -243,7 +249,12 @@ export function CoachSidebarHistoryList({
                 onOpenChange={(open) => setCoachSidebarGroupOpen(key, open)}
               >
                 <CollapsibleTrigger className="group flex h-7 w-full items-center gap-2 rounded-control px-2 text-start text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <ChevronRight className="size-3 shrink-0 group-data-[state=open]:rotate-90" aria-hidden="true" />
+                  <HugeIcon
+                    icon={ArrowRight01Icon}
+                    strokeWidth={1.85}
+                    className="size-3 shrink-0 group-data-[state=open]:rotate-90"
+                    aria-hidden="true"
+                  />
                   <span className="truncate">{label}</span>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-1">
@@ -296,7 +307,7 @@ export function CoachSidebarHistoryList({
             className="h-7 w-full justify-start gap-2 px-2 text-xs text-muted-foreground hover:bg-muted"
             onClick={onViewAll}
           >
-            <History aria-hidden="true" />
+            <HugeIcon icon={HistoryIcon} aria-hidden="true" />
             {t("viewAll")}
           </Button>
         </div>
@@ -415,7 +426,7 @@ function CoachMobileHistoryPanel({
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-surface text-muted-foreground">
-              <History className="h-4 w-4" />
+              <HugeIcon icon={HistoryIcon} className="size-4" aria-hidden="true" />
             </span>
             <div className="truncate text-body font-semibold tracking-tight text-foreground">
               {t("title")}
@@ -430,7 +441,11 @@ function CoachMobileHistoryPanel({
       >
         {historyQuery.isPending ? (
           <div className="flex justify-center py-10 text-muted-foreground">
-            <LoaderCircle className="h-5 w-5 animate-spin" />
+            <HugeIcon
+              icon={Loading03Icon}
+              className="size-5 animate-spin"
+              aria-hidden="true"
+            />
           </div>
         ) : sessions.length === 0 ? (
           <p className="px-3 py-6 text-sm text-muted-foreground">
@@ -490,7 +505,11 @@ function CoachMobileHistoryPanel({
 
         {historyQuery.isFetchingNextPage ? (
           <div className="flex justify-center py-4 text-muted-foreground">
-            <LoaderCircle className="h-4 w-4 animate-spin" />
+            <HugeIcon
+              icon={Loading03Icon}
+              className="size-4 animate-spin"
+              aria-hidden="true"
+            />
           </div>
         ) : null}
       </div>

@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import React from "react";
 import { Resizable } from "re-resizable";
-import { Settings as SettingsIcon, Sparkles } from "lucide-react";
+import { BubbleChatIcon, Settings01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -278,12 +279,12 @@ function DesktopSidebar() {
             aria-label={t("navigationLabel")}
             className="grid shrink-0 gap-1 px-2 pb-3"
           >
-            {TRAINING_LINKS.map(({ key, href, Icon }) => (
+            {TRAINING_LINKS.map(({ key, href, icon }) => (
               <SidebarLink
                 key={key}
                 href={href}
                 label={t(key)}
-                icon={<Icon />}
+                icon={<HugeIcon icon={icon} />}
                 active={key === trainingSection}
                 collapsed={collapsed}
               />
@@ -312,7 +313,7 @@ function DesktopSidebar() {
                     <SidebarLink
                       href={COACH_SPACE_HREF}
                       label={t("coach")}
-                      icon={<Sparkles />}
+                      icon={<HugeIcon icon={BubbleChatIcon} />}
                       active={isCoachSpace}
                       collapsed={collapsed}
                       onClick={(event) => handleCoachLinkClick(event)}
@@ -352,7 +353,7 @@ function DesktopSidebar() {
                     <SidebarLink
                       href="/settings"
                       label={t("settings")}
-                      icon={<SettingsIcon />}
+                      icon={<HugeIcon icon={Settings01Icon} />}
                       active={route === "settings" || route === "account"}
                       collapsed={collapsed}
                     />
