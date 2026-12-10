@@ -56,6 +56,7 @@ export function CoachSidebarHistoryList({
   onSessionDeleted,
   onViewAll,
   onNewChat,
+  onNestedOverlayOpenChange,
 }: {
   activeSid: string;
   heading: ReactNode;
@@ -63,6 +64,7 @@ export function CoachSidebarHistoryList({
   onSessionDeleted: (sid: string) => void;
   onViewAll: () => void;
   onNewChat: () => void;
+  onNestedOverlayOpenChange?: (open: boolean) => void;
 }) {
   const sidebarT = useTranslations("sidebar");
   const t = useTranslations("AiCoachPage.history");
@@ -99,9 +101,27 @@ export function CoachSidebarHistoryList({
 
   const [focused, setFocused] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [openContextMenuSid, setOpenContextMenuSid] = useState<string | null>(
+    null,
+  );
   const historyViewport = useRef<HTMLDivElement>(null);
   const historyEnd = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
+  const hasOpenNestedOverlay =
+    searchOpen ||
+    Boolean(editSession) ||
+    Boolean(deleteTarget) ||
+    openContextMenuSid !== null;
+
+  useEffect(() => {
+    onNestedOverlayOpenChange?.(hasOpenNestedOverlay);
+  }, [hasOpenNestedOverlay, onNestedOverlayOpenChange]);
+
+  useEffect(() => {
+    return () => {
+      onNestedOverlayOpenChange?.(false);
+    };
+  }, [onNestedOverlayOpenChange]);
 
   useEffect(() => {
     const viewport = historyViewport.current;
@@ -235,6 +255,15 @@ export function CoachSidebarHistoryList({
                       menuLabel={t("menuMore")}
                       onDelete={() => setDeleteTarget(session)}
                       onEdit={() => setEditSession(session)}
+                      onMenuOpenChange={(menuOpen) =>
+                        setOpenContextMenuSid((current) =>
+                          menuOpen
+                            ? session.id
+                            : current === session.id
+                              ? null
+                              : current,
+                        )
+                      }
                       onPinToggle={() => patchMutation.mutate({
                         sid: session.id,
                         body: { pinned: !session.pinnedAt },

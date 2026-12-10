@@ -1,7 +1,11 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Sidebar from "./Sidebar";
+import {
+  COACH_FLYOUT_CLOSE_DELAY_MS,
+  COACH_FLYOUT_OPEN_DELAY_MS,
+} from "./CollapsedCoachFlyout";
 import { resetCoachSidStoreForTests } from "@/app/[locale]/(main)/ai-coach/coach-sid-store";
 
 const mocks = vi.hoisted(() => ({
@@ -42,20 +46,32 @@ vi.mock("next/dynamic", () => ({
       heading,
       onSelectSession,
       onNewChat,
+      onViewAll,
+      onNestedOverlayOpenChange,
     }: {
       activeSid: string;
       heading: React.ReactNode;
       onSelectSession: (id: string) => void;
       onNewChat: () => void;
+      onViewAll: () => void;
+      onNestedOverlayOpenChange?: (open: boolean) => void;
     }) {
       return (
         <div data-testid="coach-history">
           {heading}
           {activeSid}
+          <input aria-label="Filter chats" />
           <button onClick={() => onSelectSession("session-124")}>
             Another chat
           </button>
           <button onClick={onNewChat}>New chat</button>
+          <button onClick={onViewAll}>View all</button>
+          <button onClick={() => onNestedOverlayOpenChange?.(true)}>
+            Open nested dialog
+          </button>
+          <button onClick={() => onNestedOverlayOpenChange?.(false)}>
+            Close nested dialog
+          </button>
         </div>
       );
     },
@@ -151,6 +167,10 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("workspace sidebar", () => {
   it.each([false, true])(
     "keeps training links, account and chats together in the workspace (native: %s)",
@@ -191,17 +211,194 @@ describe("workspace sidebar", () => {
     expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
   });
 
-  it("keeps named navigation icons when collapsed", () => {
+  it("keeps named navigation icons when collapsed without bare Coach text", () => {
     mocks.collapsed = true;
     render(<Sidebar />);
     expect(
       screen.getByRole("link", { name: "Overview" }).closest("aside"),
     ).toHaveStyle({ width: "48px" });
-    expect(screen.getByRole("link", { name: "Coach" })).toBeInTheDocument();
+    const coachButton = screen.getByRole("button", { name: "Coach" });
+    expect(coachButton).toBeInTheDocument();
+    expect(coachButton.querySelector("svg")).not.toBeNull();
+    expect(coachButton.textContent).toBe("");
+    expect(screen.queryByText("Coach")).not.toBeInTheDocument();
     expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("separator", { name: "Resize sidebar" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("highlights the collapsed Coach icon with the active indicator on /ai-coach", () => {
+    mocks.collapsed = true;
+    mocks.pathname = "/ai-coach";
+    render(<Sidebar />);
+
+    const coachButton = screen.getByRole("button", { name: "Coach" });
+    expect(coachButton).toHaveAttribute("aria-current", "page");
+    expect(coachButton.className).toContain("bg-nav-active");
+    expect(coachButton.className).toContain("before:bg-brand");
+    expect(coachButton.querySelector("svg")).not.toBeNull();
+  });
+
+  it("opens the Coach flyout on hover with intent delay, keeps it open when moving into the panel, and closes on leave", () => {
+    vi.useFakeTimers();
+    mocks.collapsed = true;
+    mocks.pathname = "/calendar";
+    render(<Sidebar />);
+
+    const trigger = screen.getByRole("button", { name: "Coach" });
+    fireEvent.mouseEnter(trigger);
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_OPEN_DELAY_MS);
+    });
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New chat" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Another chat" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View all" })).toBeInTheDocument();
+
+    // Moving from trigger into the flyout panel cancels the close timer.
+    const flyoutContent = screen.getByRole("dialog", { name: "Coach" });
+    fireEvent.mouseLeave(trigger);
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_CLOSE_DELAY_MS / 2);
+    });
+    fireEvent.mouseEnter(flyoutContent);
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_CLOSE_DELAY_MS * 2);
+    });
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+
+    // Leaving the flyout panel closes it after the close delay.
+    fireEvent.mouseLeave(flyoutContent);
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_CLOSE_DELAY_MS - 10);
+    });
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(20);
+    });
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
+  });
+
+  it("keeps the hover-opened Coach flyout open while a text input is focused or a nested overlay is open", () => {
+    vi.useFakeTimers();
+    mocks.collapsed = true;
+    render(<Sidebar />);
+
+    const trigger = screen.getByRole("button", { name: "Coach" });
+    fireEvent.mouseEnter(trigger);
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_OPEN_DELAY_MS);
+    });
+
+    const flyoutContent = screen.getByRole("dialog", { name: "Coach" });
+    const filterInput = screen.getByLabelText("Filter chats");
+    filterInput.focus();
+
+    fireEvent.mouseLeave(trigger);
+    fireEvent.mouseLeave(flyoutContent);
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_CLOSE_DELAY_MS * 2);
+    });
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+
+    // Even after input blurs, an open nested overlay (e.g. search/rename/delete dialog) keeps it open.
+    fireEvent.click(screen.getByRole("button", { name: "Open nested dialog" }));
+    filterInput.blur();
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_CLOSE_DELAY_MS * 2);
+    });
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+
+    // Once the nested overlay closes and pointer leaves again, it closes normally.
+    fireEvent.click(screen.getByRole("button", { name: "Close nested dialog" }));
+    fireEvent.mouseLeave(flyoutContent);
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_CLOSE_DELAY_MS);
+    });
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
+  });
+
+  it("toggles the Coach flyout on click and closes it after selecting a session, starting a new chat, or viewing all", () => {
+    mocks.collapsed = true;
+    mocks.pathname = "/calendar";
+    render(<Sidebar />);
+
+    const trigger = screen.getByRole("button", { name: "Coach" });
+
+    // Click to open and select a session -> navigates and closes.
+    fireEvent.click(trigger);
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Another chat" }));
+    expect(mocks.push).toHaveBeenCalledWith("/ai-coach?sid=session-124");
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
+
+    // Click to open and start a new chat -> navigates and closes.
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+    expect(mocks.push).toHaveBeenLastCalledWith("/ai-coach");
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
+
+    // Click to open and view all -> navigates and closes.
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "View all" }));
+    expect(mocks.push).toHaveBeenLastCalledWith("/ai-coach?view=history", {
+      scroll: false,
+    });
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
+
+    // Click twice toggles open -> closed.
+    fireEvent.click(trigger);
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+    fireEvent.click(trigger);
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
+
+    // Click to open then press Escape -> closes.
+    fireEvent.click(trigger);
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Coach" }), {
+      key: "Escape",
+    });
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
+  });
+
+  it("does not steal focus from the active page element when opened by hover", () => {
+    vi.useFakeTimers();
+    mocks.collapsed = true;
+    render(
+      <div>
+        <input aria-label="Main editor" />
+        <Sidebar />
+      </div>,
+    );
+
+    const mainEditor = screen.getByLabelText("Main editor");
+    mainEditor.focus();
+    expect(document.activeElement).toBe(mainEditor);
+
+    const trigger = screen.getByRole("button", { name: "Coach" });
+    fireEvent.mouseEnter(trigger);
+    act(() => {
+      vi.advanceTimersByTime(COACH_FLYOUT_OPEN_DELAY_MS);
+    });
+
+    expect(screen.getByTestId("coach-history")).toBeInTheDocument();
+    expect(document.activeElement).toBe(mainEditor);
+  });
+
+  it("renders a Coach icon link instead of bare text when collapsed without full Coach access", () => {
+    mocks.collapsed = true;
+    mocks.canAccess = false;
+    render(<Sidebar />);
+
+    const coachLink = screen.getByRole("link", { name: "Coach" });
+    expect(coachLink).toBeInTheDocument();
+    expect(coachLink.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByTestId("coach-history")).not.toBeInTheDocument();
   });
 
   it("omits the retired Plan navigation entry and highlights Calendar on template routes", () => {

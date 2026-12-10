@@ -18,6 +18,7 @@ export function CoachHistorySessionRow({
   menuLabel,
   onDelete,
   onEdit,
+  onMenuOpenChange,
   onPinToggle,
   onSelect,
   readOnly = false,
@@ -29,6 +30,7 @@ export function CoachHistorySessionRow({
   menuLabel: string;
   onDelete: () => void;
   onEdit: () => void;
+  onMenuOpenChange?: (open: boolean) => void;
   onPinToggle: () => void;
   onSelect: () => void;
   readOnly?: boolean;
@@ -59,7 +61,7 @@ export function CoachHistorySessionRow({
   }, []);
 
   return (
-    <ContextMenu>
+    <ContextMenu onOpenChange={onMenuOpenChange}>
       <ContextMenuTrigger asChild disabled={readOnly}>
         <div
           className={cn(

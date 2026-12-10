@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import React from "react";
 import { Resizable } from "re-resizable";
-import { Settings as SettingsIcon } from "lucide-react";
+import { Settings as SettingsIcon, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -42,6 +42,7 @@ import {
   useRuntimeCapability,
 } from "@/api/runtime-capabilities";
 import { getTrainingSection, TRAINING_LINKS } from "./training-navigation";
+import { CollapsedCoachFlyout } from "./CollapsedCoachFlyout";
 
 const CoachSidebarHistoryList = dynamic(
   () =>
@@ -127,36 +128,77 @@ function DesktopSidebar() {
     }
   };
 
-  const coachNav = (
+  const handleCoachLinkClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    onAfterNavigate?: () => void,
+  ) => {
+    vipGate.guardNavigation(event, COACH_SPACE_HREF);
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    if (isCoachSpace) {
+      event.preventDefault();
+    } else {
+      clearLastCoachSession();
+    }
+    onAfterNavigate?.();
+  };
+
+  const renderCoachHeading = (onAfterNavigate?: () => void) => (
     <Link
       href={COACH_SPACE_HREF}
       aria-current={isCoachSpace ? "page" : undefined}
       className={cn(
         "flex h-8 min-w-0 items-center rounded-control px-2 text-body font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         isCoachSpace && "font-semibold",
-        compactLayout && "justify-center px-0 text-xs",
       )}
       title={t("coach")}
-      onClick={(event) => {
-        vipGate.guardNavigation(event, COACH_SPACE_HREF);
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        )
-          return;
-        if (isCoachSpace) {
-          event.preventDefault();
-        } else {
-          clearLastCoachSession();
-        }
-      }}
+      onClick={(event) => handleCoachLinkClick(event, onAfterNavigate)}
     >
       <span className="truncate">{t("coach")}</span>
     </Link>
+  );
+
+  const renderCoachHistory = (options?: {
+    onAfterNavigate?: () => void;
+    onNestedOverlayOpenChange?: (open: boolean) => void;
+  }) => (
+    <CoachSidebarHistoryList
+      activeSid={activeSid}
+      heading={renderCoachHeading(options?.onAfterNavigate)}
+      onNestedOverlayOpenChange={options?.onNestedOverlayOpenChange}
+      onNewChat={() => {
+        startNewCoachConversation();
+        options?.onAfterNavigate?.();
+      }}
+      onSelectSession={(nextSid) => {
+        if (isCoachSpace) {
+          applySid(nextSid);
+        } else {
+          router.push(
+            `${COACH_SPACE_HREF}?${new URLSearchParams({ sid: nextSid })}`,
+          );
+        }
+        options?.onAfterNavigate?.();
+      }}
+      onSessionDeleted={(deletedSid) => {
+        if (deletedSid === activeSid) startNewCoachConversation();
+      }}
+      onViewAll={() => {
+        const next = new URLSearchParams({ view: "history" });
+        if (activeSid) next.set("sid", activeSid);
+        router.push(`${COACH_SPACE_HREF}?${next}`, {
+          scroll: false,
+        });
+        options?.onAfterNavigate?.();
+      }}
+    />
   );
 
   return (
@@ -249,8 +291,36 @@ function DesktopSidebar() {
           </nav>
           {aiAvailable || isDesktopSelfHost ? (
             <div className="flex min-h-0 flex-1 flex-col pt-3">
-              {compactLayout || !aiAvailable || !vipGate.canAccess ? (
-                <div className={cn("px-2", compactLayout && "w-12")}>{coachNav}</div>
+              {compactLayout ? (
+                <div className="w-12 px-2">
+                  {aiAvailable && vipGate.canAccess ? (
+                    <CollapsedCoachFlyout
+                      active={isCoachSpace}
+                      collapsed={collapsed}
+                      label={t("coach")}
+                      renderContent={({
+                        closeFlyout,
+                        onNestedOverlayOpenChange,
+                      }) =>
+                        renderCoachHistory({
+                          onAfterNavigate: closeFlyout,
+                          onNestedOverlayOpenChange,
+                        })
+                      }
+                    />
+                  ) : (
+                    <SidebarLink
+                      href={COACH_SPACE_HREF}
+                      label={t("coach")}
+                      icon={<Sparkles />}
+                      active={isCoachSpace}
+                      collapsed={collapsed}
+                      onClick={(event) => handleCoachLinkClick(event)}
+                    />
+                  )}
+                </div>
+              ) : !aiAvailable || !vipGate.canAccess ? (
+                <div className="px-2">{renderCoachHeading()}</div>
               ) : (
                 <div
                   inert={collapsed}
@@ -259,30 +329,7 @@ function DesktopSidebar() {
                     collapsed && "opacity-0",
                   )}
                 >
-                  <CoachSidebarHistoryList
-                    activeSid={activeSid}
-                    heading={coachNav}
-                    onNewChat={startNewCoachConversation}
-                    onSelectSession={(nextSid) => {
-                      if (isCoachSpace) {
-                        applySid(nextSid);
-                      } else {
-                        router.push(
-                          `${COACH_SPACE_HREF}?${new URLSearchParams({ sid: nextSid })}`,
-                        );
-                      }
-                    }}
-                    onSessionDeleted={(deletedSid) => {
-                      if (deletedSid === activeSid) startNewCoachConversation();
-                    }}
-                    onViewAll={() => {
-                      const next = new URLSearchParams({ view: "history" });
-                      if (activeSid) next.set("sid", activeSid);
-                      router.push(`${COACH_SPACE_HREF}?${next}`, {
-                        scroll: false,
-                      });
-                    }}
-                  />
+                  {renderCoachHistory()}
                 </div>
               )}
             </div>
