@@ -2691,7 +2691,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 305
+          "line": 309
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2719,7 +2719,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 297
+          "line": 301
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
@@ -3525,6 +3525,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/half-marathon/page.tsx",
           "line": 39
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",

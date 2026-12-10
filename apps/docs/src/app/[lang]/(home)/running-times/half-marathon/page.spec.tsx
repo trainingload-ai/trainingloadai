@@ -229,14 +229,15 @@ describe("/running-times/half-marathon page & SEO contract", () => {
   });
 
   it("verifies zero broken internal links, zero deferred sibling links, and zero hardcoded prose in TS/TSX", () => {
-    for (const deferred of [
-      "/pace-charts/half-marathon/1-45",
-      "/running-times/marathon",
-    ]) {
+    for (const deferred of ["/pace-charts/half-marathon/1-45"]) {
       expect(pageSource).not.toContain(deferred);
       expect(componentSource).not.toContain(deferred);
       expect(JSON.stringify(copy)).not.toContain(deferred);
     }
+
+    expect(
+      copy.related.items.some((item) => item.href === "/running-times/marathon"),
+    ).toBe(true);
 
     for (const item of copy.related.items) {
       expect(routeExistsOnDisk(item.href)).toBe(true);

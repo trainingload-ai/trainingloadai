@@ -67,10 +67,7 @@ describe("/running-times/1-mile page & SEO contract", () => {
     expect(copy.faq.items).toHaveLength(5);
 
     // Ensure deferred non-existent sibling routes are never linked
-    for (const deferred of [
-      "/running-times/half-marathon",
-      "/running-times/marathon",
-    ]) {
+    for (const deferred of ["/running-times/half-marathon"]) {
       expect(pageSource).not.toContain(deferred);
       expect(componentSource).not.toContain(deferred);
       expect(JSON.stringify(copy.related)).not.toContain(deferred);

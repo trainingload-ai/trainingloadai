@@ -1,7 +1,9 @@
 import { vdotFromRace } from "./vdot-calculator";
 import {
   AGE_FACTOR_ANCHORS,
+  BOSTON_QUALIFYING_2026_STANDARDS,
   HALF_MARATHON_TABLE_AGES,
+  MARATHON_TABLE_AGES,
   RUNNING_STANDARDS_DISTANCES,
   RUNNING_STANDARDS_DISTANCE_IDS,
   RUNNING_STANDARDS_GENDERS,
@@ -17,12 +19,16 @@ import {
   getAgeTierBenchmarks,
   getDistanceConfig,
   getTableAgesForDistance,
+  type BostonQualifyingBracket,
+  type BostonQualifyingBracketId,
+  type MarathonTableAge,
   type RunningStandardsDistanceConfig,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
   type RunningStandardsMilestone,
   type RunningStandardsPaceUnit,
   type RunningStandardsPredictorPreset,
+  type RunningStandardsTableAge,
   type RunningStandardsTier,
   type StandardsTableAge,
   type StandardsTableRow,
@@ -32,7 +38,9 @@ import {
 
 export {
   AGE_FACTOR_ANCHORS,
+  BOSTON_QUALIFYING_2026_STANDARDS,
   HALF_MARATHON_TABLE_AGES,
+  MARATHON_TABLE_AGES,
   RUNNING_STANDARDS_DISTANCES,
   RUNNING_STANDARDS_DISTANCE_IDS,
   RUNNING_STANDARDS_GENDERS,
@@ -48,12 +56,16 @@ export {
   getAgeTierBenchmarks,
   getDistanceConfig,
   getTableAgesForDistance,
+  type BostonQualifyingBracket,
+  type BostonQualifyingBracketId,
+  type MarathonTableAge,
   type RunningStandardsDistanceConfig,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
   type RunningStandardsMilestone,
   type RunningStandardsPaceUnit,
   type RunningStandardsPredictorPreset,
+  type RunningStandardsTableAge,
   type RunningStandardsTier,
   type StandardsTableAge,
   type StandardsTableRow,
@@ -109,6 +121,62 @@ export function nearestTableAge(
     }
   }
   return best;
+}
+
+export type BostonQualifyingStatus = "under" | "exact" | "off";
+
+export type BostonQualifyingEvaluation = {
+  bracketId: BostonQualifyingBracketId;
+  minAge: number;
+  maxAge: number | null;
+  standardSeconds: number;
+  /** Signed delta = timeSeconds - standardSeconds (<= 0 means at or faster than standard). */
+  deltaSeconds: number;
+  absDeltaSeconds: number;
+  status: BostonQualifyingStatus;
+};
+
+export function getBostonQualifyingBracket(
+  age: number,
+): BostonQualifyingBracket | null {
+  if (!Number.isFinite(age)) return null;
+  const rounded = Math.round(age);
+  if (rounded < 18) return null;
+  return (
+    BOSTON_QUALIFYING_2026_STANDARDS.find(
+      (bracket) =>
+        rounded >= bracket.minAge &&
+        (bracket.maxAge === null || rounded <= bracket.maxAge),
+    ) ?? null
+  );
+}
+
+export function evaluateBostonQualifyingGap(input: {
+  gender: RunningStandardsGender;
+  age: number;
+  timeSeconds: number;
+}): BostonQualifyingEvaluation | null {
+  if (!Number.isFinite(input.timeSeconds) || input.timeSeconds <= 0) {
+    return null;
+  }
+  const bracket = getBostonQualifyingBracket(input.age);
+  if (!bracket) return null;
+
+  const standardSeconds = bracket.standardsSeconds[input.gender];
+  const deltaSeconds = Math.round(input.timeSeconds - standardSeconds);
+  const absDeltaSeconds = Math.abs(deltaSeconds);
+  const status: BostonQualifyingStatus =
+    deltaSeconds < 0 ? "under" : deltaSeconds === 0 ? "exact" : "off";
+
+  return {
+    bracketId: bracket.id,
+    minAge: bracket.minAge,
+    maxAge: bracket.maxAge,
+    standardSeconds,
+    deltaSeconds,
+    absDeltaSeconds,
+    status,
+  };
 }
 
 /**
@@ -371,6 +439,7 @@ export type MilestonePaceRow = {
   paceSecPerKm: number;
   paceSecPerMile: number;
   vdot: number | null;
+  splitsHref?: string;
 };
 
 export function buildMilestonePaceRows(
@@ -384,6 +453,7 @@ export function buildMilestonePaceRows(
     paceSecPerKm: Math.round(milestone.timeSeconds / config.distanceKm),
     paceSecPerMile: Math.round(milestone.timeSeconds / config.distanceMiles),
     vdot: vdotFromRace(config.distanceMeters, milestone.timeSeconds),
+    ...(milestone.splitsHref ? { splitsHref: milestone.splitsHref } : {}),
   }));
 }
 
@@ -406,6 +476,7 @@ export type RunningStandardEvaluation = {
   percentile: number;
   topPercent: number;
   vdot: number | null;
+  bostonQualifying: BostonQualifyingEvaluation | null;
   riegelPredictions: RiegelPredictionRow[];
   highlightedTableAge: StandardsTableAge;
   paceChartHref: string | null;
@@ -421,16 +492,17 @@ export function evaluateRunningStandard(input: {
   timeSeconds: number;
 }): RunningStandardEvaluation | null {
   const { distanceId, gender, age, timeSeconds } = input;
+  const config = getDistanceConfig(distanceId);
+  const minAge = config.minAge ?? RUNNING_STANDARDS_MIN_AGE;
   if (
     !Number.isFinite(age) ||
-    age < RUNNING_STANDARDS_MIN_AGE ||
+    age < minAge ||
     age > RUNNING_STANDARDS_MAX_AGE ||
     !isTimeInRange(distanceId, timeSeconds)
   ) {
     return null;
   }
 
-  const config = getDistanceConfig(distanceId);
   const safeAge = Math.round(age);
   const ageFactor = getAgeFactor(safeAge);
   const benchmarks = getAgeTierBenchmarks(distanceId, gender, safeAge);
@@ -452,6 +524,10 @@ export function evaluateRunningStandard(input: {
   const percentile = estimatePeerPercentile(timeSeconds, benchmarks);
   const topPercent = Math.max(1, Math.min(99, 100 - percentile));
   const vdot = vdotFromRace(config.distanceMeters, timeSeconds);
+  const bostonQualifying =
+    distanceId === "marathon"
+      ? evaluateBostonQualifyingGap({ gender, age: safeAge, timeSeconds })
+      : null;
   const riegelPredictions = predictRiegelRaceTimes(
     config.distanceMeters,
     timeSeconds,
@@ -475,6 +551,7 @@ export function evaluateRunningStandard(input: {
     percentile,
     topPercent,
     vdot,
+    bostonQualifying,
     riegelPredictions,
     highlightedTableAge: nearestTableAge(safeAge, distanceId),
     paceChartHref: buildPaceChartHrefForStandard(distanceId, ctaTargetSeconds),

@@ -183,6 +183,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/running-times/5k" ||
     pathname === "/running-times/10k" ||
     pathname === "/running-times/half-marathon" ||
+    pathname === "/running-times/marathon" ||
     pathname === "/age-grading-calculator" ||
     pathname === "/race-time-predictor" ||
     pathname === "/daniels-running-formula" ||
@@ -257,6 +258,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/running-times/5k": "2026-12-09",
   "/running-times/10k": "2026-12-09",
   "/running-times/half-marathon": "2026-12-10",
+  "/running-times/marathon": "2026-12-10",
   "/docs/guide/strava-alternative-for-training-load": "2026-12-10",
   "/age-grading-calculator": "2026-12-10",
 };

@@ -30,10 +30,12 @@ import {
   evaluateRunningStandard,
   formatDurationClock,
   getDistanceConfig,
+  getTableAgesForDistance,
   isTimeInRange,
   nearestTableAge,
   parseTimeToSeconds,
   runningStandardsToolId,
+  type BostonQualifyingEvaluation,
   type RiegelTargetKey,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
@@ -42,18 +44,27 @@ import {
 import { useCommittedFields } from "@/lib/use-committed-fields";
 import styles from "./RunningStandards.module.css";
 
-function parseAgeInput(raw: string): number | null {
+function parseAgeInput(raw: string, minAge: number): number | null {
   const trimmed = raw.trim();
   if (!/^\d+$/.test(trimmed)) return null;
   const age = Number(trimmed);
   if (
     !Number.isInteger(age) ||
-    age < RUNNING_STANDARDS_MIN_AGE ||
+    age < minAge ||
     age > RUNNING_STANDARDS_MAX_AGE
   ) {
     return null;
   }
   return age;
+}
+
+function formatBqBracket(
+  bq: BostonQualifyingEvaluation,
+  plusFormatter: (age: number) => string,
+): string {
+  return bq.maxAge === null
+    ? plusFormatter(bq.minAge)
+    : `${bq.minAge}–${bq.maxAge}`;
 }
 
 function riegelLabelKey(
@@ -75,6 +86,9 @@ export function RunningStandards({
   const tCommon = useTranslations("runningStandards.common");
   const tDistance = useTranslations(`runningStandards.distances.${distanceId}`);
   const config = getDistanceConfig(distanceId);
+  const minAge = config.minAge ?? RUNNING_STANDARDS_MIN_AGE;
+  const tableAges = getTableAgesForDistance(distanceId);
+  const plusBracketAge = tableAges[tableAges.length - 1];
   const toolId = runningStandardsToolId(distanceId);
   const idPrefix = useId();
 
@@ -87,7 +101,7 @@ export function RunningStandards({
   const committed = useCommittedFields();
   const started = useRef(false);
 
-  const parsedAge = parseAgeInput(ageText);
+  const parsedAge = parseAgeInput(ageText, minAge);
   const parsedTime = parseTimeToSeconds(timeText);
   const validTime =
     parsedTime != null && isTimeInRange(distanceId, parsedTime)
@@ -100,15 +114,15 @@ export function RunningStandards({
   const showAgeError = ageInvalid && committed.isCommitted("age", ageText);
   const showTimeError = timeInvalid && committed.isCommitted("time", timeText);
 
-  const evaluation = useMemo(() => {
-    if (parsedAge == null || validTime == null) return null;
-    return evaluateRunningStandard({
-      distanceId,
-      gender,
-      age: parsedAge,
-      timeSeconds: validTime,
-    });
-  }, [distanceId, gender, parsedAge, validTime]);
+  const evaluation =
+    parsedAge != null && validTime != null
+      ? evaluateRunningStandard({
+          distanceId,
+          gender,
+          age: parsedAge,
+          timeSeconds: validTime,
+        })
+      : null;
 
   const highlightedAge = nearestTableAge(
     parsedAge ?? config.defaultInput.age,
@@ -149,7 +163,7 @@ export function RunningStandards({
   } as CSSProperties;
 
   const ageErrorText = tCommon("ageError", {
-    min: RUNNING_STANDARDS_MIN_AGE,
+    min: minAge,
     max: RUNNING_STANDARDS_MAX_AGE,
   });
   const timeErrorText = tDistance("calculator.timeError", {
@@ -170,14 +184,14 @@ export function RunningStandards({
   function handleAgeChange(value: string) {
     setAgeText(value);
     markStarted("age");
-    if (parseAgeInput(value) != null) {
+    if (parseAgeInput(value, minAge) != null) {
       setLiveAnnouncement("");
     }
   }
 
   function handleAgeBlur() {
     committed.commit("age", ageText);
-    if (parseAgeInput(ageText) == null) {
+    if (parseAgeInput(ageText, minAge) == null) {
       setLiveAnnouncement(`${tCommon("ageLabel")}: ${ageErrorText}`);
     } else {
       setLiveAnnouncement("");
@@ -206,8 +220,8 @@ export function RunningStandards({
   const genderLabel =
     gender === "male" ? tCommon("genderMale") : tCommon("genderFemale");
   const highlightedAgeLabel =
-    highlightedAge === 70
-      ? tCommon("tableAgePlus", { age: 70 })
+    highlightedAge === plusBracketAge
+      ? tCommon("tableAgePlus", { age: plusBracketAge })
       : String(highlightedAge);
 
   return (
@@ -244,7 +258,7 @@ export function RunningStandards({
             <FieldLabel htmlFor={ageInputId}>{tCommon("ageLabel")}</FieldLabel>
             <FieldDescription id={ageHintId}>
               {tCommon("ageHint", {
-                min: RUNNING_STANDARDS_MIN_AGE,
+                min: minAge,
                 max: RUNNING_STANDARDS_MAX_AGE,
               })}
             </FieldDescription>
@@ -254,7 +268,7 @@ export function RunningStandards({
                 name="running-standards-age"
                 type="number"
                 inputMode="numeric"
-                min={RUNNING_STANDARDS_MIN_AGE}
+                min={minAge}
                 max={RUNNING_STANDARDS_MAX_AGE}
                 step={1}
                 value={ageText}
@@ -267,12 +281,12 @@ export function RunningStandards({
               />
               <input
                 type="range"
-                min={RUNNING_STANDARDS_MIN_AGE}
+                min={minAge}
                 max={RUNNING_STANDARDS_MAX_AGE}
                 step={1}
                 value={parsedAge ?? config.defaultInput.age}
                 aria-label={tCommon("ageSliderAria", {
-                  min: RUNNING_STANDARDS_MIN_AGE,
+                  min: minAge,
                   max: RUNNING_STANDARDS_MAX_AGE,
                 })}
                 className={styles.rangeSlider}
@@ -454,6 +468,61 @@ export function RunningStandards({
                   </span>
                 </div>
               </div>
+
+              {evaluation.bostonQualifying ? (
+                <div
+                  className={styles.bqCard}
+                  data-testid="bq-gap-card"
+                  data-bq-status={evaluation.bostonQualifying.status}
+                >
+                  <div className={styles.bqHeader}>
+                    <span className={styles.bqEyebrow}>
+                      {tDistance("bq.eyebrow", {
+                        gender: genderLabel,
+                        bracket: formatBqBracket(
+                          evaluation.bostonQualifying,
+                          (age) => tCommon("tableAgePlus", { age }),
+                        ),
+                      })}
+                    </span>
+                    <span className={styles.bqStandardBadge}>
+                      {tDistance("bq.standardBadge", {
+                        standard: formatDurationClock(
+                          evaluation.bostonQualifying.standardSeconds,
+                        ),
+                      })}
+                    </span>
+                  </div>
+                  <p className={styles.bqValue} data-testid="bq-gap-value">
+                    {evaluation.bostonQualifying.status === "off"
+                      ? tDistance("bq.gapOff", {
+                          gap: formatDurationClock(
+                            evaluation.bostonQualifying.absDeltaSeconds,
+                          ),
+                          standard: formatDurationClock(
+                            evaluation.bostonQualifying.standardSeconds,
+                          ),
+                        })
+                      : evaluation.bostonQualifying.status === "under"
+                        ? tDistance("bq.gapUnder", {
+                            gap: formatDurationClock(
+                              evaluation.bostonQualifying.absDeltaSeconds,
+                            ),
+                            standard: formatDurationClock(
+                              evaluation.bostonQualifying.standardSeconds,
+                            ),
+                          })
+                        : tDistance("bq.gapExact", {
+                            standard: formatDurationClock(
+                              evaluation.bostonQualifying.standardSeconds,
+                            ),
+                          })}
+                  </p>
+                  <p className={styles.bqNote} data-testid="bq-cutoff-note">
+                    {tDistance("bq.cutoffNote")}
+                  </p>
+                </div>
+              ) : null}
 
               <div className={styles.predictionsBlock}>
                 <p className={styles.predictionsHeading}>

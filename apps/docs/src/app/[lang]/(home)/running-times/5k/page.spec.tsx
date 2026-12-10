@@ -194,10 +194,7 @@ describe("/running-times/5k page & SEO contract", () => {
   });
 
   it("verifies zero broken internal links, zero deferred sibling links, and zero hardcoded prose in TS/TSX", () => {
-    for (const deferred of [
-      "/running-times/half-marathon",
-      "/running-times/marathon",
-    ]) {
+    for (const deferred of ["/running-times/half-marathon"]) {
       expect(pageSource).not.toContain(deferred);
       expect(componentSource).not.toContain(deferred);
       expect(JSON.stringify(copy)).not.toContain(deferred);

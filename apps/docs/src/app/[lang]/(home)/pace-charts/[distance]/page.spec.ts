@@ -58,4 +58,20 @@ describe("pace chart route validation", () => {
     expect(zhHtml).not.toContain("/zh/running-times/half-marathon");
     expect(zhHtml).not.toContain("/running-times/half-marathon");
   });
+
+  it("renders a reciprocal link to /running-times/marathon on English /pace-charts/marathon and never emits non-EN prefixed /running-times/marathon links", async () => {
+    const enElement = await Page({
+      params: Promise.resolve({ lang: "en", distance: "marathon" }),
+    });
+    const enHtml = renderToStaticMarkup(enElement);
+    expect(enHtml).toContain('href="/running-times/marathon"');
+    expect(enHtml).toContain("Average Marathon Time by Age");
+
+    const zhElement = await Page({
+      params: Promise.resolve({ lang: "zh", distance: "marathon" }),
+    });
+    const zhHtml = renderToStaticMarkup(zhElement);
+    expect(zhHtml).not.toContain("/zh/running-times/marathon");
+    expect(zhHtml).not.toContain("/running-times/marathon");
+  });
 });

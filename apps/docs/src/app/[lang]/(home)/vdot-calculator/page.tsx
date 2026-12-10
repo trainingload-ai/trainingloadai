@@ -244,6 +244,10 @@ export default async function VdotCalculatorPage({
       ? ([
           ["/running-times/1-mile", tRunningStandards("reciprocalMileLabel")],
           ["/running-times/10k", tRunningStandards("reciprocal10kLabel")],
+          [
+            "/running-times/marathon",
+            tRunningStandards("reciprocalMarathonLabel"),
+          ],
         ] as const)
       : []),
   ];

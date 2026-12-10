@@ -17001,6 +17001,7 @@
           "vdotCalculator": "VDOT Training Pace Calculator",
           "raceTimePredictor": "Race Time Predictor",
           "marathonTrainingPlan": "Marathon Training Plan",
+          "marathonStandards": "Average Marathon Time by Age & Gender (BQ & VDOT)",
           "runningPaceCalculator": "Running Pace Calculator",
           "preRunFueling": "What to Eat Before a Run"
         }
@@ -18859,6 +18860,8 @@
       "reciprocal10kLabel": "Average 10K Time by Age",
       "reciprocalHalfMarathonLabel": "Average Half Marathon Time by Age",
       "reciprocalHalfMarathonDescription": "Compare your half marathon finish time by age and gender from Beginner to Elite, plus pace, VDOT, and marathon projection.",
+      "reciprocalMarathonLabel": "Average Marathon Time by Age",
+      "reciprocalMarathonDescription": "Compare your 26.2-mile finish time by age and gender from Beginner to Elite, plus BAA 2026 BQ gap, pace, and VDOT.",
       "calculatorLead": "Enter your gender, age, and all-out time to see your fitness tier, pace, age-graded score, Daniels VDOT, and predicted race times.",
       "genderLabel": "Gender",
       "genderMale": "Male",
@@ -19315,6 +19318,10 @@
               "label": "Average 10K Time by Age & Gender — 10K Standards"
             },
             {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender — 26.2 Standards & BQ"
+            },
+            {
               "href": "/pace-charts/5k",
               "label": "5K Pace Chart — Splits by Mile & Kilometer"
             },
@@ -19559,6 +19566,10 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
             },
             {
               "href": "/vdot-calculator",
@@ -19823,6 +19834,10 @@
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
             },
             {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
+            },
+            {
               "href": "/vdot-calculator",
               "label": "VDOT Calculator — Convert Half Marathon Time to Paces"
             }
@@ -19837,6 +19852,244 @@
             "Calculate equivalent Daniels-Gilbert VDOT score from a half marathon time",
             "Project equivalent 5K, 10K, and full marathon times with Riegel's formula",
             "Browse full SSR Male and Female half marathon standards tables for ages 18 to 70+"
+          ]
+        }
+      },
+      "marathon": {
+        "metadata": {
+          "title": "Average Marathon Time by Age & Gender (Good 26.2 Standards)",
+          "description": "What is an average or good marathon time? Compare 26.2-mile running standards by age, gender & skill level (Beginner to Elite), plus BQ gaps & VDOT score.",
+          "ogAlt": "Average marathon finish time standards by age and gender from Beginner to Elite, with Boston Marathon qualifying gaps",
+          "keywords": [
+            "average marathon time",
+            "average marathon time by age and gender",
+            "good marathon time",
+            "good first marathon time",
+            "how long does it take to run a marathon",
+            "boston marathon qualifying times",
+            "marathon time standards",
+            "average marathon time for men",
+            "average marathon time for women"
+          ]
+        },
+        "breadcrumbCurrent": "Average Marathon Time",
+        "calculator": {
+          "heading": "Check your marathon time standard & BQ gap",
+          "timeLabel": "Marathon time (H:MM:SS)",
+          "timeHint": "Format: H:MM:SS (for example 3:55:00 or 4:22:30).",
+          "timeError": "Enter a valid H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "Open Marathon Pace Chart",
+          "ctaTrainingPlan": "Start 18-Week Marathon Plan"
+        },
+        "bq": {
+          "eyebrow": "Boston Marathon Qualifying (BQ 2026) · {gender} {bracket}",
+          "standardBadge": "Standard: {standard}",
+          "gapOff": "{gap} off {standard} standard",
+          "gapUnder": "{gap} under {standard} standard",
+          "gapExact": "Matches {standard} qualifying standard",
+          "cutoffNote": "Official BAA 2026 qualifying standard grants eligibility to apply; actual Boston Marathon acceptance requires beating the annual cut-off buffer (historically several minutes faster when registration exceeds field capacity)."
+        },
+        "jump": {
+          "calculator": "Marathon & BQ calculator",
+          "tables": "Age & gender tables",
+          "firstMarathon": "Good first marathon",
+          "milestones": "Sub-4 to Sub-3 & BQ",
+          "faq": "FAQ"
+        },
+        "hero": {
+          "h1": "Average Marathon Time by Age & Gender (Good & Fast 26.2 Standards)",
+          "subtitle": "How long does it take to run a marathon? Compare your 26.2-mile finish time against both global mass-race averages and trained runner standards by age and gender, then see your exact pace, Daniels VDOT score, and 2026 Boston Marathon qualifying (BQ) gap.",
+          "quickAnswerTitle": "Quick facts: marathon distance & average finish time",
+          "quickAnswerItems": [
+            {
+              "label": "Official marathon distance",
+              "value": "26.2 miles (42.195 km)",
+              "detail": "26.22 miles exact · 42,195 meters across certified road courses"
+            },
+            {
+              "label": "Global Race Avg",
+              "value": "~4:21–4:32",
+              "detail": "Mass-participation marathons average ~4:15–4:21 (men) and ~4:42–4:48 (women)"
+            },
+            {
+              "label": "Trained Median",
+              "value": "3:42 (M) / 4:19 (F)",
+              "detail": "Prime adult (20–35) Intermediate standard: 3:42:39 men · 4:19:06 women"
+            }
+          ]
+        },
+        "standardsSection": {
+          "h2": "Marathon Time Standards by Age & Gender",
+          "intro": "Every row below is rendered for adult marathon ages 18 through 75+ using WMA-style age progression from the prime adult (20–35) RunningLevel benchmark. Adjust your gender, age, and finish time above to highlight your bracket and check your BQ 2026 gap.",
+          "maleHeading": "Male Marathon Times by Age (18–75+)",
+          "maleCaption": "Male marathon running time standards (H:MM:SS) by age bracket from Beginner to Elite",
+          "femaleHeading": "Female Marathon Times by Age (18–75+)",
+          "femaleCaption": "Female marathon running time standards (H:MM:SS) by age bracket from Beginner to Elite",
+          "tableFootnote": "Prime adult (20–35) standards reflect consistent marathon training across five ability levels (Male: Beginner 5:12:01 to Elite 2:47:42; Female: Beginner 5:54:42 to Elite 3:15:48). Mass-participation charity and first-time finishes commonly cluster between Novice and Beginner.",
+          "chartHeading": "Printable Marathon Time Standards Chart (18–75+)",
+          "chartAlt": "Average marathon finish time chart by age and gender from beginner to elite",
+          "chartCaption": "Side-by-side Male and Female 26.2-mile standards (Beginner to Elite) across ages 18–75+.",
+          "chartDownload": "Download Marathon Standards Chart PNG (1200 × 900)"
+        },
+        "firstMarathonSection": {
+          "h2": "What Is a Good First Marathon Time?",
+          "intro": "Searching for a good first marathon time often turns up conflicting numbers because global mass-race datasets and trained-runner standards measure very different pools of runners. Understanding both benchmarks removes unnecessary pace anxiety on race day.",
+          "cards": [
+            {
+              "badge": "Global Mass-Race Average",
+              "range": "~4:21 – 4:32",
+              "pace": "6:11–6:27/km · 9:57–10:22/mi",
+              "body": "Large global race-result studies covering millions of finishers put overall marathon averages near 4:21–4:32 (~4:15–4:21 for men and ~4:42–4:48 for women), reflecting first-timers, run-walk strategies, and tough course weather."
+            },
+            {
+              "badge": "Trained Runner Median",
+              "range": "3:42 (M) / 4:19 (F)",
+              "pace": "5:17–6:08/km · 8:30–9:53/mi",
+              "body": "Among athletes who log structured 16–20 week builds and compare results in running-standards databases, the adult Intermediate median sits at 3:42:39 for men and 4:19:06 for women—roughly 35–40 minutes faster than mass-race averages."
+            },
+            {
+              "badge": "Smart First-Timer Target",
+              "range": "4:30 – 5:30",
+              "pace": "6:24–7:49/km · 10:18–12:35/mi",
+              "body": "For a debut marathon, finishing healthy without hitting the mile-20 wall is a win. Runners coming from a sub-2:00 half marathon often target 4:10–4:30, while brand-new marathoners do best aiming near the Beginner-to-Novice band (4:30–5:30)."
+            }
+          ],
+          "dualBenchmarkNote": "Rule of thumb for debut pacing: start 10–15 seconds per mile slower than your dream finish pace through halfway, fuel 60 g+ carbs per hour from mile 4 onward, and save your strongest push for the final 10K.",
+          "planPrompt": "Ready to turn your target marathon finish time into a structured 18-week build with long-run progression and a 3-week taper?",
+          "planLink": "Follow the Free 18-Week Marathon Training Plan"
+        },
+        "milestonesSection": {
+          "h2": "Iconic Marathon Milestones: Sub-4:00, Sub-3:45, Sub-3:30 & Sub-3:00",
+          "intro": "Most marathoners anchor their training block to a classic finish-time milestone. Use this table for exact even-split paces, equivalent Daniels VDOT scores, and direct links to mile-by-mile and kilometer-by-kilometer split charts.",
+          "tableCaption": "Iconic marathon finish milestones with exact min/km pace, min/mile pace, equivalent VDOT, runner profile, and split chart links",
+          "colMilestone": "Milestone",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mi)",
+          "colVdot": "VDOT",
+          "colLevel": "What It Represents",
+          "colSplits": "Splits & Band",
+          "rows": {
+            "sub430": {
+              "label": "Sub-4:30:00",
+              "level": "Right around the global mass-race average; strong debut goal for steady aerobic finishers.",
+              "linkLabel": "Marathon Pace Chart"
+            },
+            "sub400": {
+              "label": "Sub-4:00:00",
+              "level": "The iconic recreational barrier; Novice-to-Intermediate for men and solidly Intermediate-to-Advanced for women.",
+              "linkLabel": "4-Hour Splits & Band"
+            },
+            "sub345": {
+              "label": "Sub-3:45:00",
+              "level": "Right beside adult male Intermediate (3:42:39) and adult female Advanced (3:43:39).",
+              "linkLabel": "Marathon Pace Chart"
+            },
+            "sub330": {
+              "label": "Sub-3:30:00",
+              "level": "Competitive club standard; hits the BAA 2026 women's 35–39 qualifying mark (before annual cut-off buffer).",
+              "linkLabel": "3:30 Splits & Band"
+            },
+            "sub300": {
+              "label": "Sub-3:00:00",
+              "level": "Gold-standard amateur benchmark; hits the BAA 2026 men's 35–39 qualifying mark and surpasses women's Elite.",
+              "linkLabel": "Sub-3 Splits & Band"
+            }
+          },
+          "paceChartPrompt": "Looking for custom finish times from 2:30 to 5:45 with printable pace bands?",
+          "paceChartLink": "Open the Full Marathon Pace Chart",
+          "bqSubHeading": "Boston Marathon Qualifying Times (BQ 2026) by Age Group",
+          "bqIntro": "The BAA tightened the 2026 Boston Marathon qualifying standards by 5 minutes for ages 18–59. Remember that hitting the published standard only qualifies you to register—actual entry requires beating that year's cut-off buffer.",
+          "bqTableCaption": "Official BAA 2026 Boston Marathon qualifying standards for men and women across ages 18 to 80+ with required average pace",
+          "bqColAgeGroup": "Age group",
+          "bqColMen": "Men's BQ",
+          "bqColMenPace": "Men's pace",
+          "bqColWomen": "Women's BQ",
+          "bqColWomenPace": "Women's pace",
+          "bqFootnote": "BAA 2026 official qualifying standards shown for Men and Women (non-binary standards match Women's times per BAA rules). Always budget a 5–7 minute cut-off buffer when planning a BQ race."
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is the average marathon time for men and women?",
+              "answer": "It depends on the benchmark pool. Across large global mass-participation marathons, overall finish times average roughly 4:21 to 4:32 (~4:15–4:21 for men and ~4:42–4:48 for women). Among regularly trained runners in age-graded standards databases, the prime adult (ages 20–35) Intermediate median is 3:42:39 for men (5:17/km or 8:30/mi) and 4:19:06 for women (6:08/km or 9:53/mi)."
+            },
+            {
+              "question": "What is a good first marathon time for a beginner?",
+              "answer": "For most first-time marathoners, finishing continuously in 4:30 to 5:30—around the Beginner standard of 5:12:01 for men and 5:54:42 for women—is a strong and realistic debut. Runners who already complete a sub-2:00 half marathon comfortably can often aim for 4:10 to 4:30 on a flat course with proper fueling."
+            },
+            {
+              "question": "Is a sub-4-hour marathon considered good?",
+              "answer": "Yes—breaking 4:00:00 (5:41/km or 9:09/mi, VDOT 37.9) is one of the most celebrated milestones in recreational running. It beats the global mass-race average by more than 20 minutes, places an adult man between Novice (4:22:30) and Intermediate (3:42:39), and places an adult woman comfortably faster than the Intermediate standard (4:19:06)."
+            },
+            {
+              "question": "What are the 2026 Boston Marathon qualifying times (BQ)?",
+              "answer": "For the 2026 Boston Marathon, the BAA standard is 2:55:00 for men and 3:25:00 for women aged 18–34, 3:00:00 (men) and 3:30:00 (women) for ages 35–39, 3:05:00 / 3:35:00 for 40–44, 3:15:00 / 3:45:00 for 45–49, and scales progressively up to 4:50:00 / 5:20:00 for ages 80+. Because the field is capped, actual acceptance requires beating the annual BAA cut-off buffer on top of the published standard."
+            },
+            {
+              "question": "How does age affect average marathon finish times?",
+              "answer": "Endurance performance holds remarkably well into a runner's mid-30s (prime adult baseline 20–35) and then slows gradually by roughly 0.5% to 1% per year as maximal aerobic capacity (VO2max) and muscle elasticity decline. Age-graded standards reflect this curve so a 55-year-old man running 4:13:49 achieves the same Intermediate tier as a 35-year-old running 3:42:39."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Marathon Tools, Pace Charts & Running Standards",
+          "items": [
+            {
+              "href": "/pace-charts/marathon",
+              "label": "Marathon Pace Chart — Full 2:30 to 5:45 Splits & Pace Bands"
+            },
+            {
+              "href": "/pace-charts/marathon/4-00",
+              "label": "4-Hour Marathon Pace Chart — Exact 9:09/mi & 5:41/km Splits"
+            },
+            {
+              "href": "/pace-charts/marathon/3-30",
+              "label": "3:30 Marathon Pace Chart — Exact 8:01/mi & 4:59/km Splits"
+            },
+            {
+              "href": "/pace-charts/marathon/3-00",
+              "label": "Sub-3 Hour Marathon Pace Chart — Exact 6:52/mi & 4:16/km Splits"
+            },
+            {
+              "href": "/marathon-training-plan",
+              "label": "18-Week Marathon Training Plan — Free Beginner Schedule"
+            },
+            {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender (13.1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender (6.21 Miles)"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)"
+            },
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert Marathon Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Estimate 5K, 10K & Half from Marathon"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "Marathon Running Time Standards & BQ Calculator",
+          "featureList": [
+            "Compare marathon finish time by age (18–75+) and gender from Beginner to Elite",
+            "Calculate instant per-km and per-mile marathon pace and next-tier gap",
+            "Compute official BAA 2026 Boston Marathon qualifying (BQ) gap with cut-off guidance",
+            "Calculate WMA-style age-graded percentage, peer percentile, and Daniels-Gilbert VDOT",
+            "Project equivalent 5K, 10K, and half marathon times with Riegel's formula",
+            "Browse full SSR Male and Female marathon standards tables plus BAA 2026 BQ overview"
           ]
         }
       }

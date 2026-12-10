@@ -165,7 +165,8 @@ export default async function RacePaceChartPage({
   const tRunningStandards =
     (distance === "5k" ||
       distance === "10k" ||
-      distance === "half-marathon") &&
+      distance === "half-marathon" ||
+      distance === "marathon") &&
     lang === "en"
       ? await getTranslations({
           locale: "en",
@@ -192,6 +193,14 @@ export default async function RacePaceChartPage({
           [
             "/running-calorie-calculator",
             tRunningCalorie("reciprocalLinkLabel"),
+          ],
+        ] as const)
+      : []),
+    ...(tRunningStandards && distance === "marathon"
+      ? ([
+          [
+            "/running-times/marathon",
+            tRunningStandards("reciprocalMarathonLabel"),
           ],
         ] as const)
       : []),
