@@ -335,6 +335,7 @@ export default function CoachSidePanelRuntime({
                       sid={sid}
                       initialMessages={initialMessages}
                       variant="embedded"
+                      containerSurface="sidebar"
                       enableUrlSeed={false}
                       pendingChangesEnabled={visible}
                       persistSid={onPersistSid}

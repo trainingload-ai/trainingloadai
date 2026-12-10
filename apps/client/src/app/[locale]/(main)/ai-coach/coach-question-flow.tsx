@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { safeParseAskUserQuestionData } from "@shared/ai-coach-schema";
 import { useCoachThread } from "./coach-chat-provider";
 import { coachInteractionIndex, runSnapshot } from "./coach-run-view-model";
@@ -133,9 +134,11 @@ export function CoachQuestionFlowProvider({
 export function CoachQuestionDock({
   children,
   embedded,
+  containerSurface = "background",
 }: {
   children: ReactNode;
   embedded?: boolean;
+  containerSurface?: "background" | "sidebar";
 }) {
   const flow = useContext(Context);
   const open = Boolean(flow?.activeId && !flow.dismissed);
@@ -152,7 +155,13 @@ export function CoachQuestionDock({
       >
         <div
           ref={flow?.setTarget}
-          className="pointer-events-auto max-h-[65dvh] overflow-y-auto overscroll-contain rounded-md bg-background shadow-sm"
+          data-coach-question-surface=""
+          className={cn(
+            "pointer-events-auto max-h-[65dvh] overflow-y-auto overscroll-contain rounded-md shadow-sm",
+            containerSurface === "sidebar"
+              ? "bg-background tablet:bg-sidebar"
+              : "bg-background",
+          )}
         />
       </div>
       <div

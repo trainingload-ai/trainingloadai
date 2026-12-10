@@ -165,6 +165,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/ai-coach/desktop-coach-capability-state.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-markdown.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-assistant-composer.test.tsx",
+      "src/app/[locale]/(main)/ai-coach/coach-thread.test.tsx",
       "src/app/[locale]/(main)/ai-coach/cards/CoachMetricCard.test.tsx",
       "src/app/[locale]/(main)/ai-coach/training-visualization-card.test.tsx",
       "src/app/[locale]/(main)/ai-coach/training-exploration-card.test.tsx",

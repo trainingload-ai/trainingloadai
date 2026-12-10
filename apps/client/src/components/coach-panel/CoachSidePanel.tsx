@@ -325,6 +325,7 @@ export function CoachSidePanel() {
             <CoachHistoryFullPage
               embedded
               hideHeader
+              containerSurface="sidebar"
               activeSid={panel.sid}
               onBack={() => setHistoryOpen(false)}
               onPickSession={(nextSid) => {

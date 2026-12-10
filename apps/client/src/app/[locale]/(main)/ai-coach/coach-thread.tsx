@@ -51,6 +51,8 @@ import {
   type CoachTurnRetryControls,
 } from "./coach-turn-retry-context";
 
+export type CoachContainerSurface = "background" | "sidebar";
+
 function MobileCoachActionsPanel() {
   const t = useTranslations("AiCoachPage");
   const queryClient = useQueryClient();
@@ -124,7 +126,11 @@ function MobileCoachEmptyState() {
   );
 }
 
-function EmbeddedCoachEmptyState() {
+function EmbeddedCoachEmptyState({
+  containerSurface = "background",
+}: {
+  containerSurface?: CoachContainerSurface;
+}) {
   const t = useTranslations("AiCoachPage");
   const locale = useLocale();
   const zh = locale.startsWith("zh");
@@ -235,7 +241,13 @@ function EmbeddedCoachEmptyState() {
       <div className="group/starters relative space-y-1 pt-1">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-11 bg-gradient-to-b from-background/85 via-background/35 to-transparent transition-opacity duration-200 group-hover/starters:opacity-15"
+          data-coach-starters-fade=""
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 z-10 h-11 bg-gradient-to-b to-transparent transition-opacity duration-200 group-hover/starters:opacity-15",
+            containerSurface === "sidebar"
+              ? "from-background/85 via-background/35 tablet:from-sidebar/85 tablet:via-sidebar/35"
+              : "from-background/85 via-background/35",
+          )}
         />
         {starters.map((item) => {
           const Icon = item.icon;
@@ -324,6 +336,7 @@ export function CoachThread({
   onThinkingEnabledChange,
   onPrepareTurnRetry,
   variant = "page",
+  containerSurface = "background",
 }: {
   sessionId?: string;
   isLoading: boolean;
@@ -332,6 +345,7 @@ export function CoachThread({
   onThinkingEnabledChange: (enabled: boolean) => void;
   onPrepareTurnRetry?: CoachTurnRetryControls["prepareRetry"];
   variant?: "page" | "embedded";
+  containerSurface?: CoachContainerSurface;
 }) {
   const t = useTranslations("AiCoachPage");
   const turnRetryControls = useMemo<CoachTurnRetryControls | null>(
@@ -412,7 +426,9 @@ export function CoachThread({
                     </div>
                   ) : null}
                   {!isEmpty ? null : embedded ? (
-                    <EmbeddedCoachEmptyState />
+                    <EmbeddedCoachEmptyState
+                      containerSurface={containerSurface}
+                    />
                   ) : (
                     <CoachEmptyThread
                       thinkingEnabled={thinkingEnabled}
@@ -441,20 +457,34 @@ export function CoachThread({
                   ) : null}
                 </ConversationContent>
                 <ConversationScrollButton
-                  className={
-                    !embedded ? "desktop-coach-scroll-button" : undefined
-                  }
+                  className={cn(
+                    !embedded && "desktop-coach-scroll-button",
+                    containerSurface === "sidebar" && "tablet:dark:bg-sidebar",
+                  )}
                   aria-label={t("timeline.scrollToBottom")}
                 />
               </Conversation>
               <footer
+                data-coach-thread-footer=""
                 className={cn(
-                  "relative z-20 shrink-0 bg-background",
-                  !isEmpty && "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-[linear-gradient(to_top_in_oklab,var(--background),transparent)] before:content-['']",
+                  "relative z-20 shrink-0",
+                  containerSurface === "sidebar"
+                    ? "bg-background tablet:bg-sidebar"
+                    : "bg-background",
+                  !isEmpty &&
+                    cn(
+                      "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-gradient-to-t before:to-transparent before:content-['']",
+                      containerSurface === "sidebar"
+                        ? "before:from-background tablet:before:from-sidebar"
+                        : "before:from-background",
+                    ),
                   !embedded && isEmpty && "pc:hidden",
                 )}
               >
-                <CoachQuestionDock embedded={embedded}>
+                <CoachQuestionDock
+                  embedded={embedded}
+                  containerSurface={containerSurface}
+                >
                   <CoachComposer
                     variant={embedded ? "embedded" : "footer"}
                     thinkingEnabled={thinkingEnabled}
@@ -470,7 +500,11 @@ export function CoachThread({
   );
 }
 
-export function CoachThreadLoading() {
+export function CoachThreadLoading({
+  containerSurface = "background",
+}: {
+  containerSurface?: CoachContainerSurface;
+} = {}) {
   const t = useTranslations("AiCoachPage");
 
   return (
@@ -481,7 +515,14 @@ export function CoachThreadLoading() {
           <span>{t("loadingThread")}</span>
         </div>
       </div>
-      <div className="shrink-0 bg-background/95 px-2 pb-safe-or-1 pt-2 sm:px-3">
+      <div
+        className={cn(
+          "shrink-0 px-2 pb-safe-or-1 pt-2 sm:px-3",
+          containerSurface === "sidebar"
+            ? "bg-background/95 tablet:bg-sidebar/95"
+            : "bg-background/95",
+        )}
+      >
         <div className="mx-auto h-12 w-full max-w-lg rounded-overlay bg-surface sm:h-[74px] sm:max-w-[920px]" />
       </div>
     </div>

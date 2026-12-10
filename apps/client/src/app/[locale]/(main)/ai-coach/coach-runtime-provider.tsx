@@ -66,7 +66,7 @@ import {
   type CoachRuntimeEntry,
 } from "./coach-runtime-entry";
 import { CoachSeedAutoStarter } from "./coach-seed-auto-starter";
-import { CoachThread } from "./coach-thread";
+import { CoachThread, type CoachContainerSurface } from "./coach-thread";
 import { CoachConversationWorkspace } from "./coach-conversation-workspace";
 import {
   CoachConversationVariantContext,
@@ -94,6 +94,7 @@ export type CoachConversationRuntimeProps = {
   sid: string;
   initialMessages: CoachUiMessage[];
   variant?: "page" | "embedded";
+  containerSurface?: CoachContainerSurface;
   pendingChangesEnabled?: boolean;
   persistSid?: (sid: string) => void;
   enableUrlSeed?: boolean;
@@ -113,6 +114,7 @@ export function CoachRuntimeProvider({
   sid,
   initialMessages,
   variant = "page",
+  containerSurface = "background",
   pendingChangesEnabled = true,
   persistSid,
   enableUrlSeed = true,
@@ -712,6 +714,7 @@ export function CoachRuntimeProvider({
       onThinkingEnabledChange={updateThinkingEnabled}
       onPrepareTurnRetry={prepareTurnRetry}
       variant={variant}
+      containerSurface={containerSurface}
     />
   );
   return (

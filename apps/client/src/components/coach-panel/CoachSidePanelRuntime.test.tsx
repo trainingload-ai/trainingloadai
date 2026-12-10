@@ -96,8 +96,10 @@ vi.mock("@/app/[locale]/(main)/calendar/components/CalendarWorkoutPreviewDetails
 vi.mock("@/app/[locale]/(main)/ai-coach/coach-rows-to-ui-messages", () => ({
   coachRowsToUiMessages: () => [],
 }));
+const runtimePropsSpy = vi.hoisted(() => vi.fn());
 vi.mock("@/app/[locale]/(main)/ai-coach/coach-runtime-provider", () => ({
-  CoachRuntimeProvider: () => {
+  CoachRuntimeProvider: (props: Record<string, unknown>) => {
+    runtimePropsSpy(props);
     const openActivity = useContext(CoachActivityPreviewContext);
     const openChart = useContext(CoachChartPreviewContext);
     const openLocal = useContext(CoachLocalPreviewContext);
@@ -538,5 +540,25 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     expect(
       screen.queryByRole("button", { name: "Open activity overview" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("mounts CoachRuntimeProvider with embedded variant and sidebar containerSurface", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <CoachSidePanelRuntime sid="sid-surface" onPersistSid={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole("button", { name: "Open activity overview" });
+    expect(runtimePropsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sid: "sid-surface",
+        variant: "embedded",
+        containerSurface: "sidebar",
+      }),
+    );
   });
 });

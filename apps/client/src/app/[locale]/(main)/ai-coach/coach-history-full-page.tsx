@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { CoachHistoryFullPageSessionRow } from "./CoachHistoryFullPageSessionRow";
+import type { CoachContainerSurface } from "./coach-thread";
 import {
   excludeEmptyCoachHistorySessions,
   getCoachHistoryLineText,
@@ -52,6 +53,8 @@ export type CoachHistoryFullPageProps = {
   embedded?: boolean;
   /** 嵌在自带顶栏的侧栏中时隐藏内部标题栏 */
   hideHeader?: boolean;
+  /** Align outer surfaces with the host container canvas ("background" vs "sidebar"). */
+  containerSurface?: CoachContainerSurface;
   /** 左上角返回（关闭全量列表） */
   onBack?: () => void;
   /** 选中会话；调用方负责同时退出历史视图，避免产生两次相互竞争的导航 */
@@ -64,6 +67,7 @@ export type CoachHistoryFullPageProps = {
 export function CoachHistoryFullPage({
   embedded = false,
   hideHeader = false,
+  containerSurface = "background",
   onBack,
   onPickSession,
   onSessionDeleted,
@@ -222,7 +226,14 @@ export function CoachHistoryFullPage({
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       {hideHeader ? null : (
-        <header className="shrink-0 bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80">
+        <header
+          className={cn(
+            "shrink-0 backdrop-blur-sm",
+            containerSurface === "sidebar"
+              ? "bg-background/95 supports-[backdrop-filter]:bg-background/80 tablet:bg-sidebar/95 tablet:supports-[backdrop-filter]:bg-sidebar/80"
+              : "bg-background/95 supports-[backdrop-filter]:bg-background/80",
+          )}
+        >
           <div
             className={cn(
               historyColumnClass,
@@ -248,7 +259,15 @@ export function CoachHistoryFullPage({
         </header>
       )}
 
-      <div className="shrink-0 bg-background">
+      <div
+        data-coach-history-filters=""
+        className={cn(
+          "shrink-0",
+          containerSurface === "sidebar"
+            ? "bg-background tablet:bg-sidebar"
+            : "bg-background",
+        )}
+      >
         <div className={cn(historyColumnClass, "pb-1 pt-2")}>
           <div
             role="group"
@@ -283,9 +302,12 @@ export function CoachHistoryFullPage({
 
       <div
         ref={scrollRef}
+        data-coach-history-scroll=""
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain",
-          "bg-background",
+          containerSurface === "sidebar"
+            ? "bg-background tablet:bg-sidebar"
+            : "bg-background",
         )}
       >
         <div className={cn(historyColumnClass, "pb-6 pt-2 sm:pt-3")}>
