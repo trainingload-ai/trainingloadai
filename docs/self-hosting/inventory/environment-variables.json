@@ -4115,6 +4115,10 @@
           "line": 55
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/watts-per-kg-calculator/page.tsx",
+          "line": 52
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
           "line": 72
         },

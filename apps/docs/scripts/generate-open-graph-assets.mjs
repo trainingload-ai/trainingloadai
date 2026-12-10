@@ -480,6 +480,17 @@ const assets = {
     preview: "zones",
     tabs: ["TEMP + RH%", "DEW POINT", "ACCLIMATED"],
   },
+  "watts-per-kg-calculator": {
+    kicker: "CYCLING TOOL",
+    title: ["Watts per Kg (W/kg)", "Calculator"],
+    description: "Coggan male/female power chart, Zwift cat & watts vs weight",
+    screenTitle: "Male · 250 W FTP · 70 kg",
+    metric: "3.57",
+    unit: "W/KG · CAT 4",
+    detail: "Zwift Cat B · +23 W or −5.9 kg to reach Cat 3",
+    preview: "power",
+    tabs: ["COGGAN", "ZWIFT CAT", "4-DURATION"],
+  },
 };
 
 const escapeXml = (value) =>

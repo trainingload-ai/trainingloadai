@@ -68,7 +68,8 @@ describe("FTP calculator page source", () => {
     expect(page).toContain("/docs/guide/intervals-icu-alternative-for-training-load");
     expect(page).toContain("/features/cp-ftp-lthr-estimator");
     expect(page).toContain('id="what-is-eftp"');
-    expect(page).not.toContain("/watts-per-kg-calculator");
+    expect(page).toContain("/watts-per-kg-calculator");
+    expect(page).toContain('lang === "en"');
     expect(page).toContain('detail.id !== "ten_km"');
     expect(page).not.toMatch(/-copy\.ts/);
     expect(page).not.toContain("sections.answer");

@@ -322,5 +322,21 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/running-times/half-marathon"),
       ),
     ).toBe(false);
+
+    const wattsPerKgEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/watts-per-kg-calculator",
+    );
+    expect(wattsPerKgEntry).toBeDefined();
+    expect(wattsPerKgEntry?.priority).toBe(0.8);
+    expect(Object.keys(wattsPerKgEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/watts-per-kg-calculator"),
+      ),
+    ).toBe(false);
   });
 });

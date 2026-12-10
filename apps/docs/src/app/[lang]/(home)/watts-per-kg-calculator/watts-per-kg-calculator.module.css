@@ -1,0 +1,932 @@
+.page {
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--background);
+  color: var(--foreground);
+  min-width: 0;
+}
+
+.shell {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  display: grid;
+  gap: clamp(2.5rem, 4.5vw, 3.75rem);
+  min-width: 0;
+}
+
+.shell > * {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+.header {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+
+.breadcrumb a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.heroTitle {
+  font-family: var(--tl-font-display);
+  font-size: clamp(2.05rem, 3.8vw, 3rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+  max-width: 56rem;
+  text-wrap: balance;
+}
+
+.heroSubtitle {
+  max-width: 54rem;
+  font-size: 0.98rem;
+  line-height: 1.68;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.heroSubtitle strong {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.jumpLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1.1rem;
+  font-size: 0.85rem;
+}
+
+.jumpLinks a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+}
+
+.jumpLinks a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.breadcrumb a:focus-visible,
+.jumpLinks a:focus-visible,
+.presetButton:focus-visible,
+.profileSummary:focus-visible,
+.tableScroll:focus-visible,
+.inlineLink:focus-visible,
+.resultCtaLink:focus-visible,
+.relatedLink:focus-visible,
+.textLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--tl-radius-xs, 4px);
+}
+
+/* Borderless tonal calculator container */
+.calculator {
+  display: grid;
+  gap: 1.4rem;
+  padding: clamp(1.25rem, 2.8vw, 1.85rem);
+  background: var(--secondary);
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  scroll-margin-top: 6rem;
+  min-width: 0;
+}
+
+.calculatorTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+}
+
+.calculatorLead {
+  font-family: var(--tl-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+}
+
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.inputGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.inputGrid input,
+.profileInputGrid input,
+.targetInputRow input {
+  font-variant-numeric: tabular-nums;
+}
+
+.fieldError {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--destructive);
+}
+
+.errorPrefix {
+  font-weight: 700;
+}
+
+/* Primary Result Panel */
+.resultPanel {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.15rem, 2.5vw, 1.55rem);
+  background: var(--card);
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  min-width: 0;
+}
+
+.resultHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+}
+
+.resultHeadingGroup {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.resultTitle {
+  font-family: var(--tl-font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.resultContext {
+  font-size: 0.84rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.badgeGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.primaryBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.38rem 0.85rem;
+  border-radius: var(--tl-radius-full);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.zwiftBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.38rem 0.85rem;
+  border-radius: var(--tl-radius-full);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.metricCard {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+  padding: 1rem 1.08rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+}
+
+.metricCardPrimary {
+  background: var(--secondary);
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+
+.metricCard dt {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.metricCard dd {
+  margin: 0;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.38rem, 2.5vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.metricSub {
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gain Watts vs Lose Weight Simulator */
+.simulatorBox {
+  display: grid;
+  gap: 1rem;
+  padding: 1.15rem 1.2rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+}
+
+.simulatorHeader {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.simulatorTitle {
+  font-family: var(--tl-font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+}
+
+.simulatorSubtitle {
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.targetControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem 1.1rem;
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.presetButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.44rem 0.78rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.presetButton:hover {
+  background: var(--muted);
+}
+
+.presetButton[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.targetInputRow {
+  width: min(100%, 11.5rem);
+}
+
+.simulatorGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.simCard {
+  display: grid;
+  gap: 0.32rem;
+  align-content: start;
+  padding: 1rem 1.05rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+}
+
+.simCardPrimary {
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+
+.simCardLabel {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.simCardValue {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.38rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.simCardDetail {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.simWarning {
+  padding: 0.82rem 0.95rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--destructive);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.simNotice {
+  padding: 0.82rem 0.95rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--foreground);
+}
+
+.simDisclaimer {
+  font-size: 0.79rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+/* Expandable 4-Duration Power Profile disclosure */
+.profileDetails {
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+  border: 0;
+  padding: 0.2rem;
+}
+
+.profileSummary {
+  list-style: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.95rem 1.05rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.profileSummary::-webkit-details-marker {
+  display: none;
+}
+
+.profileSummary::before {
+  content: "";
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  margin-top: 0.42rem;
+  flex-shrink: 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.profileDetails[open] > .profileSummary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .profileSummary::before {
+    transition: transform 180ms ease;
+  }
+}
+
+.profileSummaryText {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.profileSummaryTitle {
+  font-family: var(--tl-font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.profileSummarySub {
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.profileBody {
+  display: grid;
+  gap: 1.15rem;
+  padding: 0.25rem 1.05rem 1.15rem;
+}
+
+.profileInputGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.profileOutputGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.profileMetricCard {
+  display: grid;
+  gap: 0.24rem;
+  padding: 0.85rem 0.92rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+}
+
+.profileMetricCard[data-strongest="true"] {
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+
+.profileMetricCard dt {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.profileMetricCard dd {
+  margin: 0;
+  font-family: var(--tl-font-display);
+  font-size: 1.32rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.riderTypeBanner {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+
+.riderTypeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.riderTypeName {
+  font-family: var(--tl-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.riderTypeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.riderTypeDesc {
+  font-size: 0.87rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.resultCtas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.resultCtaLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.62rem 0.98rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.resultCtaLink:hover {
+  background: var(--muted);
+}
+
+.resultCtaPrimary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.resultCtaPrimary:hover {
+  background: var(--primary);
+  opacity: 0.92;
+}
+
+.invalidNotice {
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  font-size: 0.88rem;
+  color: var(--muted-foreground);
+}
+
+/* Content sections */
+.section {
+  display: grid;
+  gap: 1.15rem;
+  scroll-margin-top: 6rem;
+  min-width: 0;
+}
+
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+
+.sectionTitle {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.subSectionTitle {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.12rem, 1.9vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin-top: 0.35rem;
+}
+
+.sectionIntro {
+  max-width: 58rem;
+  font-size: 0.95rem;
+  line-height: 1.68;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+
+.textLink {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Responsive reference tables with opaque sticky headers & highlighted-row contrast guardrail */
+.tableScroll {
+  overflow: auto;
+  max-inline-size: 100%;
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+  container-type: inline-size;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.87rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(th, td) {
+  padding: 0.74rem 0.95rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+  white-space: nowrap;
+  text-align: right;
+  background: var(--card);
+}
+
+.table td.textCell {
+  white-space: normal;
+  min-width: 14rem;
+  text-align: left;
+  color: var(--muted-foreground);
+}
+
+.table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.table thead th {
+  background: var(--secondary);
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+.table thead th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  text-align: left;
+}
+
+.table thead th.textCol {
+  text-align: left;
+}
+
+.table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 700;
+}
+
+.table tbody tr:nth-child(even):not([data-highlight="true"]) > * {
+  background: color-mix(in srgb, var(--secondary) 42%, var(--card));
+}
+
+.table tbody tr:not([data-highlight="true"]):hover > * {
+  background: color-mix(in srgb, var(--secondary) 82%, var(--card));
+}
+
+.table tbody tr[data-highlight="true"] > * {
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.table tbody tr[data-highlight="true"] th {
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.cellSub {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.note {
+  max-width: 58rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.inlineLink {
+  font-weight: 650;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Improve W/kg cards */
+.formulaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.formulaCard {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.35rem;
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+}
+
+.formulaCard h3 {
+  font-family: var(--tl-font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.formulaCard p {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+}
+
+.formulaBlock {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--foreground);
+  overflow-x: auto;
+}
+
+/* Static PNG Chart figure */
+.chartFigure {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 1.2rem;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+}
+
+.chartImage {
+  display: block;
+  width: min(100%, 780px);
+  height: auto;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+}
+
+.chartCaption {
+  max-width: 780px;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+/* Related tools */
+.relatedGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.relatedLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.relatedLink:hover {
+  background: var(--muted);
+}
+
+.visuallyHidden {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 960px) {
+  .inputGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metricGrid,
+  .profileOutputGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .simulatorGrid,
+  .formulaGrid,
+  .relatedGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .shell {
+    padding-top: 1.25rem;
+  }
+
+  .inputGrid,
+  .metricGrid,
+  .profileInputGrid,
+  .profileOutputGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table :is(th, td) {
+    padding: 0.62rem 0.72rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .presetButton,
+  .profileSummary {
+    min-height: 2.75rem;
+  }
+}

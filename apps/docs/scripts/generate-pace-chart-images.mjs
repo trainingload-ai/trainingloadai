@@ -1259,6 +1259,161 @@ if (process.argv.includes("--running-standards-marathon")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--watts-per-kg")) {
+  const {
+    COGGAN_POWER_PROFILE,
+    ZWIFT_CATEGORY_BANDS,
+    formatCogganRange,
+    formatZwiftRange,
+  } = await import("../src/lib/watts-per-kg.ts");
+
+  const tierLabels = {
+    world_class: "World Class",
+    exceptional: "Exceptional (Pro)",
+    excellent: "Excellent (Cat 1)",
+    very_good: "Very Good (Cat 2)",
+    good: "Good (Cat 3)",
+    moderate: "Moderate (Cat 4)",
+    fair: "Fair (Cat 5)",
+    untrained: "Untrained",
+  };
+
+  const width = 1200;
+  const height = 900;
+  const padX = 44;
+  const gapX = 24;
+  const panelW = (width - padX * 2 - gapX) / 2;
+  const tableY = 190;
+  const headH = 38;
+  const colH = 32;
+  const rowH = 54;
+  const panelH = headH + colH + 8 * rowH; // 38 + 32 + 432 = 502
+  const zwiftY = tableY + panelH + 22; // 714
+  const zwiftH = 126;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const out = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="maleClip"><rect x="${padX}" y="${tableY}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="femaleClip"><rect x="${padX + panelW + gapX}" y="${tableY}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="zwiftClip"><rect x="${padX}" y="${zwiftY}" width="${width - padX * 2}" height="${zwiftH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="48" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">DR. ANDREW COGGAN CYCLING POWER PROFILE · 5S / 1M / 5M / FTP (W/KG)</text>`,
+    `<text x="${padX}" y="92" font-family="${sans}" font-size="34" font-weight="800" letter-spacing="-0.8" fill="#09090B">Cycling Watts per Kg (W/kg) Chart — Men &amp; Women</text>`,
+    `<text x="${padX}" y="124" font-family="${sans}" font-size="15.5" font-weight="500" fill="#52525B">Contiguous 8-tier Coggan cycling benchmarks across four durations plus Zwift Cat A–D cutoffs</text>`,
+    `<g transform="translate(${width - padX - 204} 34) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="58" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<rect x="${padX}" y="144" width="${width - padX * 2}" height="32" rx="8" fill="#F4F4F5"/>`,
+    `<text x="${padX + 16}" y="165" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">W/kg = FTP (W) ÷ Weight (kg)   |   Weight (kg) = lbs × 0.45359237   |   Example: 250 W ÷ 70 kg = 3.57 W/kg (Male Moderate / Cat 4 · Zwift Cat B)</text>`,
+  ];
+
+  const cols = [16, 232, 332, 432, 528];
+  const headers = ["CATEGORY", "5 SEC", "1 MIN", "5 MIN", "FTP"];
+
+  function renderPanel(gender, x, clipId, heading) {
+    const rows = COGGAN_POWER_PROFILE[gender];
+    out.push(
+      `<g clip-path="url(#${clipId})">`,
+      `  <rect x="${x}" y="${tableY}" width="${panelW}" height="${panelH}" fill="#FFFFFF"/>`,
+      `  <rect x="${x}" y="${tableY}" width="${panelW}" height="${headH}" fill="#18181B"/>`,
+      `  <text x="${x + 16}" y="${tableY + 25}" font-family="${sans}" font-size="13.5" font-weight="800" letter-spacing="0.5" fill="#FFFFFF">${escapeXml(heading)}</text>`,
+      `  <rect x="${x}" y="${tableY + headH}" width="${panelW}" height="${colH}" fill="#F4F4F5"/>`,
+      `  <line x1="${x}" y1="${tableY + headH + colH}" x2="${x + panelW}" y2="${tableY + headH + colH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    );
+    headers.forEach((col, i) => {
+      const align = i === 0 ? "start" : "end";
+      out.push(
+        `  <text x="${x + cols[i]}" y="${tableY + headH + 21}" text-anchor="${align}" font-family="${sans}" font-size="11" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(col)}</text>`,
+      );
+    });
+
+    rows.forEach((row, idx) => {
+      const y = tableY + headH + colH + idx * rowH;
+      const highlight = gender === "male" && row.id === "moderate";
+      const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+      out.push(
+        `  <rect x="${x}" y="${y}" width="${panelW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${x}" y1="${y + rowH}" x2="${x + panelW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+      );
+      if (highlight) {
+        out.push(
+          `  <rect x="${x}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`,
+        );
+      }
+      const cells = [
+        tierLabels[row.id],
+        formatCogganRange(row["5s"]),
+        formatCogganRange(row["1m"]),
+        formatCogganRange(row["5m"]),
+        formatCogganRange(row.ftp),
+      ];
+      cells.forEach((cell, i) => {
+        const align = i === 0 ? "start" : "end";
+        const family = i === 0 ? sans : mono;
+        const weight = highlight || i === 0 || i === 4 ? "700" : "500";
+        const fill = highlight || i === 0 || i === 4 ? "#09090B" : "#3F3F46";
+        out.push(
+          `  <text x="${x + cols[i]}" y="${y + 32}" text-anchor="${align}" font-family="${family}" font-size="${i === 0 ? 12.5 : 12}" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+        );
+      });
+    });
+
+    out.push(
+      `</g>`,
+      `<rect x="${x}" y="${tableY}" width="${panelW}" height="${panelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    );
+  }
+
+  renderPanel("male", padX, "maleClip", "MALE CYCLING W/KG (COGGAN)");
+  renderPanel(
+    "female",
+    padX + panelW + gapX,
+    "femaleClip",
+    "FEMALE CYCLING W/KG (COGGAN)",
+  );
+
+  // Zwift Categories strip
+  const fullW = width - padX * 2;
+  const cardW = (fullW - 24 * 3 - 32) / 4;
+  out.push(
+    `<g clip-path="url(#zwiftClip)">`,
+    `  <rect x="${padX}" y="${zwiftY}" width="${fullW}" height="${zwiftH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${zwiftY}" width="${fullW}" height="34" fill="#18181B"/>`,
+    `  <text x="${padX + 16}" y="${zwiftY + 22}" font-family="${sans}" font-size="12.5" font-weight="800" letter-spacing="0.5" fill="#FFFFFF">ZWIFT RACING CATEGORIES BY FTP W/KG (CLASSIC PACE GROUPS · CATEGORY ENFORCEMENT ALSO CHECKS zFTP &amp; zMAP)</text>`,
+  );
+
+  ZWIFT_CATEGORY_BANDS.forEach((band, i) => {
+    const cx = padX + 16 + i * (cardW + 24);
+    const cy = zwiftY + 46;
+    const isB = band.id === "B";
+    out.push(
+      `  <rect x="${cx}" y="${cy}" width="${cardW}" height="66" rx="8" fill="${isB ? "#F4F4F5" : "#FAFAFA"}" stroke="${isB ? "#18181B" : "#E4E4E7"}" stroke-width="${isB ? 1.5 : 1}"/>`,
+      `  <text x="${cx + 14}" y="${cy + 26}" font-family="${sans}" font-size="14" font-weight="800" fill="#09090B">Zwift Cat ${band.id}</text>`,
+      `  <text x="${cx + cardW - 14}" y="${cy + 26}" text-anchor="end" font-family="${mono}" font-size="13" font-weight="700" fill="#09090B">${escapeXml(formatZwiftRange(band))} W/kg</text>`,
+      `  <text x="${cx + 14}" y="${cy + 50}" font-family="${sans}" font-size="11.5" font-weight="500" fill="#52525B">${band.minFtpWattsMaleFloor > 0 ? `Open floor: ${band.minFtpWattsMaleFloor}+ W zFTP` : "No minimum watt floor"}</text>`,
+    );
+  });
+
+  out.push(
+    `</g>`,
+    `<rect x="${padX}" y="${zwiftY}" width="${fullW}" height="${zwiftH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<text x="${padX}" y="${height - 22}" font-family="${sans}" font-size="13.5" font-weight="700" fill="#18181B">trainingload.ai/watts-per-kg-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 22}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="500" fill="#71717A">Free Cycling Watts per Kg Calculator · Coggan 4-Duration Profile &amp; Gain Watts vs. Lose Weight</text>`,
+    `</svg>`,
+  );
+
+  await writePng("cycling-watts-per-kg-coggan-chart.png", out.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--15k")) {
   const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
   const rows = buildRaceChartRows("15k");
