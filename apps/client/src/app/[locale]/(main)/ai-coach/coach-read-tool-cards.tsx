@@ -7,21 +7,22 @@ import {
 import type { UIMessage } from "ai";
 import { useTranslations } from "next-intl";
 import {
-  Activity,
-  BarChart3,
-  Bike,
-  CalendarDays,
-  ChevronRight,
-  ClipboardList,
-  Footprints,
-  Gauge,
-  CircleCheck,
-  CircleMinus,
-  LayoutDashboard,
-  Waves,
-  Dumbbell,
-  StretchHorizontal,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowRight01Icon,
+  Bicycle01Icon,
+  Calendar03Icon,
+  ChartBarLineIcon,
+  CheckmarkCircle02Icon,
+  DashboardSpeed01Icon,
+  DashboardSquare01Icon,
+  Dumbbell01Icon,
+  RemoveCircleIcon,
+  RunningShoesIcon,
+  StretchHorizontalIcon,
+  SwimmingIcon,
+  Task01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useContext, useId, useState } from "react";
 import { getSportDisplayName } from "@/api/sports";
 import { getPlanStatusLabel } from "@/components/plan/detail/plan-detail-utils";
@@ -68,9 +69,9 @@ function asRecord(v: unknown): Record<string, unknown> | null {
 }
 
 function getSportIcon(sportType?: string) {
-  if (sportType === "CYCLING") return Bike;
-  if (sportType === "SWIM") return Waves;
-  return Footprints;
+  if (sportType === "CYCLING") return Bicycle01Icon;
+  if (sportType === "SWIM") return SwimmingIcon;
+  return RunningShoesIcon;
 }
 
 function formatActivityStart(startTime: unknown, timeFormat: string) {
@@ -238,7 +239,7 @@ function CoachDetailLink({ payload }: { payload: unknown }) {
   if (view.kind === "plan_detail") return <CoachPlanDetailCard view={view} />;
   const title = t("sidebar.dashboard");
   const destination = open ? { onOpen: () => open(view, title) } : { href: "/dashboard" };
-  return <CoachNavigationCard icon={LayoutDashboard} title={title} {...destination} />;
+  return <CoachNavigationCard icon={DashboardSquare01Icon} title={title} {...destination} />;
 }
 
 function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: "plan_detail" }> }) {
@@ -259,7 +260,7 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
   if (!open) {
     return (
       <CoachNavigationCard
-        icon={ClipboardList}
+        icon={Task01Icon}
         title={title}
         subtitle={subtitle}
         href={buildCalendarDateHref(view.startDate ?? undefined)}
@@ -271,7 +272,7 @@ function CoachPlanDetailCard({ view }: { view: Extract<CoachEntityView, { kind: 
     view.completedCount != null ||
     view.plannedCount != null;
   return (
-    <CoachPreviewCard icon={ClipboardList} title={title} subtitle={subtitle} onOpen={() => open(view, title)}>
+    <CoachPreviewCard icon={Task01Icon} title={title} subtitle={subtitle} onOpen={() => open(view, title)}>
       {view.goal ? <p className="line-clamp-2 text-sm text-muted-foreground">{view.goal}</p> : null}
       {hasStats ? (
         <CoachPreviewMetrics items={[
@@ -332,7 +333,7 @@ function CompetitionEventsCard({ payload }: { payload: unknown }) {
     );
     return (
       <CoachPreviewCard
-        icon={CalendarDays}
+        icon={Calendar03Icon}
         title={t("title")}
         subtitle={`${data.startDate} — ${data.endDate}`}
         onOpen={() =>
@@ -353,7 +354,7 @@ function CompetitionEventsCard({ payload }: { payload: unknown }) {
     <CoachCard
       title={t("title")}
       subtitle={`${data.startDate} — ${data.endDate}`}
-      icon={<CalendarDays />}
+      icon={<HugeIcon icon={Calendar03Icon} />}
       collapsible
     >
       {eventsList}
@@ -413,7 +414,7 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
       {workouts.length === 0 ? (
         <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
-            <CalendarDays className="h-4 w-4" />
+            <HugeIcon icon={Calendar03Icon} className="h-4 w-4" />
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold">{date}</p>
@@ -428,11 +429,11 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
             const row = asRecord(w);
             if (!row) return null;
             const sportType = String(row.sportType ?? "RUN");
-            const SportIcon =
+            const sportIcon =
               row.structureKind === "STRENGTH"
-                ? Dumbbell
+                ? Dumbbell01Icon
                 : sportType === "STRETCHING"
-                  ? StretchHorizontal
+                  ? StretchHorizontalIcon
                   : getSportIcon(sportType);
             const label =
               String(row.name ?? "").trim() ||
@@ -482,7 +483,7 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
               >
                 <div className="flex items-start gap-3">
                   <div className="mt-1 shrink-0 text-muted-foreground">
-                    <SportIcon className="h-4 w-4" />
+                    <HugeIcon icon={sportIcon} className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
@@ -501,7 +502,8 @@ function PlanDayViewCard({ payload }: { payload: unknown }) {
                           {meta}
                         </div>
                       </div>
-                      <ChevronRight
+                      <HugeIcon
+                        icon={ArrowRight01Icon}
                         aria-hidden
                         className="mt-1 h-4 w-4 shrink-0 opacity-60"
                       />
@@ -546,7 +548,7 @@ function ActivityRecentCard({ payload }: { payload: unknown }) {
   return (
     <CoachCard
       tone="neutral"
-      icon={<Activity className="h-4 w-4" />}
+      icon={<HugeIcon icon={Activity01Icon} className="h-4 w-4" />}
       title={inlineTitle(t("title"), t("subtitle", { count: items.length }))}
       headerRight={open && totalPages > 1 ? (
         <Pagination
@@ -587,7 +589,7 @@ function ActivityDayViewCard({ payload }: { payload: unknown }) {
   return (
     <CoachCard
       tone="neutral"
-      icon={<CalendarDays className="h-4 w-4" />}
+      icon={<HugeIcon icon={Calendar03Icon} className="h-4 w-4" />}
       title={inlineTitle(
         t("title", { date }),
         t("subtitle", { count: items.length }),
@@ -748,7 +750,7 @@ function PmcRangeCard({ payload }: { payload: unknown }) {
   const subtitle = `${chartValue.provenance.from} – ${chartValue.provenance.to}`;
   const detail = trend ? <TrainingVisualizationContent value={chartValue} /> : null;
   return (
-    <CoachPreviewCard icon={BarChart3} title={t("title")} subtitle={subtitle}
+    <CoachPreviewCard icon={ChartBarLineIcon} title={t("title")} subtitle={subtitle}
       onOpen={trend && openPreview ? () => openPreview(id, t("title"), (
         <div className="space-y-3">
           <CoachPreviewMetrics items={[
@@ -789,11 +791,11 @@ function ProfileZonesCard({ payload }: { payload: unknown }) {
       <CoachPreviewMetrics items={metricItems} />
       <ul className="flex flex-wrap gap-2">
         {available.map(({ label, enabled }) => {
-          const Icon = enabled ? CircleCheck : CircleMinus;
+          const icon = enabled ? CheckmarkCircle02Icon : RemoveCircleIcon;
           return (
             <li key={label} className={cn("inline-flex items-center gap-2 rounded-control px-2 py-1 text-xs",
               enabled ? "bg-success-soft text-success" : "bg-surface text-muted-foreground")}>
-              <Icon size={13} role="img" aria-label={enabled ? "✓" : "—"} />
+              <HugeIcon icon={icon} size={13} role="img" aria-label={enabled ? "✓" : "—"} />
               {label}
             </li>
           );
@@ -803,7 +805,7 @@ function ProfileZonesCard({ payload }: { payload: unknown }) {
   );
   return (
     <CoachPreviewCard
-      icon={Gauge} title={t("title")}
+      icon={DashboardSpeed01Icon} title={t("title")}
       subtitle={[o.timezone, o.heartRateZoneModel]
         .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
         .join(" · ")}
@@ -812,11 +814,11 @@ function ProfileZonesCard({ payload }: { payload: unknown }) {
       <CoachPreviewMetrics items={metricItems} />
       <ul className="flex flex-wrap gap-2">
         {available.map(({ label, enabled }) => {
-          const Icon = enabled ? CircleCheck : CircleMinus;
+          const icon = enabled ? CheckmarkCircle02Icon : RemoveCircleIcon;
           return (
             <li key={label} className={cn("inline-flex items-center gap-2 rounded-control px-2 py-1 text-xs",
               enabled ? "bg-success-soft text-success" : "bg-surface text-muted-foreground")}>
-              <Icon size={13} role="img" aria-label={enabled ? "✓" : "—"} />
+              <HugeIcon icon={icon} size={13} role="img" aria-label={enabled ? "✓" : "—"} />
               {label}
             </li>
           );

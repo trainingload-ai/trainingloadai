@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import {
-  ArrowLeft,
-  History,
-  Maximize2,
-  MessageSquarePlus,
-  X,
-} from "lucide-react";
+  ArrowLeft02Icon,
+  BubbleChatAddIcon,
+  Cancel01Icon,
+  Clock04Icon,
+  Maximize02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -91,7 +92,7 @@ export function CoachSidePanelToggleButton({
       {panel.visible ? (
         <>
           <span>{label}</span>
-          <X className="size-3.5" aria-hidden="true" />
+          <HugeIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
         </>
       ) : (
         <span>{label}</span>
@@ -256,7 +257,7 @@ export function CoachSidePanel() {
                 aria-label={zh ? "返回对话" : "Back to chat"}
                 onClick={() => setHistoryOpen(false)}
               >
-                <ArrowLeft className="size-4" aria-hidden="true" />
+                <HugeIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden="true" />
               </Button>
             ) : null}
             <span className="truncate text-caption font-semibold tracking-tight text-foreground">
@@ -274,7 +275,7 @@ export function CoachSidePanel() {
               aria-pressed={historyOpen}
               onClick={() => setHistoryOpen((prev) => !prev)}
             >
-              <History className="size-4" aria-hidden="true" />
+              <HugeIcon icon={Clock04Icon} className="size-4" aria-hidden="true" />
             </Button>
             <Button
               type="button"
@@ -287,7 +288,7 @@ export function CoachSidePanel() {
                 panel.openNewChat();
               }}
             >
-              <MessageSquarePlus className="size-4" aria-hidden="true" />
+              <HugeIcon icon={BubbleChatAddIcon} className="size-4" aria-hidden="true" />
             </Button>
             <Button
               type="button"
@@ -306,7 +307,7 @@ export function CoachSidePanel() {
                 router.push(target);
               }}
             >
-              <Maximize2 className="size-3.5" aria-hidden="true" />
+              <HugeIcon icon={Maximize02Icon} className="size-3.5" aria-hidden="true" />
             </Button>
             <Button
               type="button"
@@ -316,7 +317,7 @@ export function CoachSidePanel() {
               aria-label={zh ? "关闭" : "Close"}
               onClick={() => panel.setOpen(false)}
             >
-              <X className="size-4" aria-hidden="true" />
+              <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </header>

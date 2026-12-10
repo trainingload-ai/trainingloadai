@@ -13,7 +13,8 @@ import { useActivityId } from "@/hooks/useActivityId";
 import { useAiAnalysisStream } from "@/hooks/useAiAnalysis";
 import { fetchActivityAiReview } from "@/api/activity";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { AiChat02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -316,7 +317,8 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
             <DialogContent desktopLayout="workspace" className="flex h-[92dvh] max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 pc:h-[min(86vh,780px)] pc:max-w-[800px] pc:p-0">
               <DialogHeader className="shrink-0 px-5 py-4 pr-14 text-left">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Sparkles
+                  <HugeIcon
+                    icon={AiChat02Icon}
                     className="size-3.5 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />

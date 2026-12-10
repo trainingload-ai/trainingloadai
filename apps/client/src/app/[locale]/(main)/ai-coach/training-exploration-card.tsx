@@ -3,7 +3,12 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "framer-motion";
-import { BarChart3, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  ChartBarLineIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type {
   ExplorationAxis,
   ExplorationPanel,
@@ -416,7 +421,7 @@ function ExplorationData({ panel }: { panel: ExplorationPanel }) {
           onClick={() => setPage(current - 1)}
           aria-label={t("previous")}
         >
-          <ChevronLeft size={14} />
+          <HugeIcon icon={ArrowLeft01Icon} size={14} />
         </button>
         <button
           className="rounded p-2 disabled:opacity-30 focus-visible:outline-ring"
@@ -424,7 +429,7 @@ function ExplorationData({ panel }: { panel: ExplorationPanel }) {
           onClick={() => setPage(current + 1)}
           aria-label={t("next")}
         >
-          <ChevronRight size={14} />
+          <HugeIcon icon={ArrowRight01Icon} size={14} />
         </button>
       </div>
     </details>
@@ -459,7 +464,7 @@ export function TrainingExplorationCard({
           .filter(Boolean)
           .join(" – ")
       }
-      icon={<BarChart3 size={16} />}
+      icon={<HugeIcon icon={ChartBarLineIcon} size={16} />}
       dense
       showAccent={false}
       className="w-full min-w-0 max-w-full"

@@ -2,7 +2,8 @@
 
 import { sectionHeaderRowClassName } from "@/components/ui/section-header";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { type SupportedMetricKey } from "./activities-stats-model";
@@ -38,7 +39,7 @@ export function ActivityMetricCardHeader({
         <div className="flex items-center gap-1">
           <span className="text-sm font-medium">{periodLabel}</span>
           <Button variant="ghost" size="icon-xs" onClick={onPrev}>
-            <ChevronLeft className="h-4 w-4" />
+            <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
@@ -46,7 +47,7 @@ export function ActivityMetricCardHeader({
             onClick={onNext}
             disabled={disableNext}
           >
-            <ChevronRight className="h-4 w-4" />
+            <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" />
           </Button>
         </div>
       </CardTitle>

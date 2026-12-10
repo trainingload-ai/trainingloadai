@@ -1,6 +1,7 @@
 "use client";
 
-import { Upload } from "lucide-react";
+import { Upload01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type {
   V2ActivityListItem,
@@ -46,7 +47,7 @@ function ProviderBadge({
         >
           <span className="inline-flex size-4 items-center justify-center overflow-hidden rounded-xs bg-white">
             {isManual ? (
-              <Upload className="size-3 text-neutral-600" aria-hidden />
+              <HugeIcon icon={Upload01Icon} className="size-3 text-neutral-600" aria-hidden />
             ) : (
               <ProviderFavicon provider={provider} className="size-4" />
             )}

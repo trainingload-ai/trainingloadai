@@ -8,7 +8,13 @@ import { useDropzone } from "react-dropzone";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useRouter } from "next/navigation";
-import { FileText, Loader2, Upload, X } from "lucide-react";
+import {
+  Cancel01Icon,
+  File02Icon,
+  Loading03Icon,
+  Upload01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -269,7 +275,7 @@ export function FileUploadDialog({
           <AdaptiveDialogTrigger asChild>
             {trigger ?? (
               <Button variant="outline" size="sm">
-                <Upload className="h-4 w-4 lg:mr-2" />
+                <HugeIcon icon={Upload01Icon} className="h-4 w-4 lg:mr-2" />
                 <span className="hidden lg:block">{t("importFiles")}</span>
               </Button>
             )}
@@ -304,7 +310,7 @@ export function FileUploadDialog({
               )}
             >
               <input {...inputProps} />
-              <Upload className="mx-auto mb-4 h-8 w-8 text-muted-foreground" />
+              <HugeIcon icon={Upload01Icon} className="mx-auto mb-4 h-8 w-8 text-muted-foreground" />
               <p className="mb-2 text-base font-medium text-muted-foreground">
                 {isDragActive || dropzoneIsDragActive
                   ? t("dropFilesHere")
@@ -332,7 +338,7 @@ export function FileUploadDialog({
                       className="flex items-center justify-between rounded-control bg-surface px-4 py-3"
                     >
                       <div className="flex items-center space-x-2 flex-1 min-w-0">
-                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <HugeIcon icon={File02Icon} className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <div className="min-w-0 flex-1">
                           <p
                             className="max-w-full truncate text-sm font-medium text-foreground"
@@ -348,7 +354,7 @@ export function FileUploadDialog({
                             if (state?.pending) {
                               return (
                                 <span className="mt-1 inline-flex items-center gap-1 text-mobile-caption text-muted-foreground pc:text-xs">
-                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <HugeIcon icon={Loading03Icon} className="h-3 w-3 animate-spin" />
                                   TrackSwap
                                 </span>
                               );
@@ -388,7 +394,7 @@ export function FileUploadDialog({
                         onClick={() => removeFile(index)}
                         className="shrink-0"
                       >
-                        <X className="h-4 w-4" />
+                        <HugeIcon icon={Cancel01Icon} className="h-4 w-4" />
                       </Button>
                     </div>
                   ))}

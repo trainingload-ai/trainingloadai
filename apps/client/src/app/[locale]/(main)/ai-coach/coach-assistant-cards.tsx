@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useContext, useMemo, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import {
   coachPlanSaveErrorKind,
   type CoachPlanSaveErrorKind,
@@ -489,7 +489,7 @@ function CoachV2AssistantCardsInner({
                   weeks: planDraft.periodWeeks,
                   sessions: planDraft.workouts.length,
                 })}
-                icon={CalendarDays}
+                icon={Calendar03Icon}
                 actionLabel={tPreview("openCalendar")}
                 onOpen={() =>
                   openDraftPreview(

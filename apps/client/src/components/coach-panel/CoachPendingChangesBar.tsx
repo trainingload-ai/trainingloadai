@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertCircle, ChevronUp, Loader2 } from "lucide-react";
+import {
+  AlertCircleIcon,
+  ArrowUp01Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   useIsMutating,
   useMutation,
@@ -564,17 +569,20 @@ export function CoachPendingChangesBar({
               className="h-8 min-w-0 gap-1 px-2 text-caption tabular-nums"
             >
               {blocked ? (
-                <AlertCircle
+                <HugeIcon
+                  icon={AlertCircleIcon}
                   aria-hidden="true"
                   className="size-3.5 shrink-0 text-destructive"
                 />
               ) : checking ? (
-                <Loader2
+                <HugeIcon
+                  icon={Loading03Icon}
                   aria-hidden="true"
                   className="size-3.5 shrink-0 animate-spin text-muted-foreground"
                 />
               ) : (
-                <ChevronUp
+                <HugeIcon
+                  icon={ArrowUp01Icon}
                   aria-hidden="true"
                   className={cn(
                     "size-3.5 shrink-0 transition-transform",
@@ -638,7 +646,8 @@ export function CoachPendingChangesBar({
               }}
             >
               {command.isPending ? (
-                <Loader2
+                <HugeIcon
+                  icon={Loading03Icon}
                   aria-hidden="true"
                   className="size-3.5 animate-spin"
                 />

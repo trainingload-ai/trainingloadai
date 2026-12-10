@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { AiCoachPageSkeleton } from "./coach-page-skeleton";
 import {
   runtimeCapabilityAvailable,
@@ -44,7 +45,8 @@ export function AiCoachClientLoader() {
           aria-live="polite"
         >
           <div className="flex gap-2">
-            <AlertCircle
+            <HugeIcon
+              icon={AlertCircleIcon}
               aria-hidden="true"
               className="mt-1 h-4 w-4 shrink-0 text-warning"
             />
@@ -68,7 +70,8 @@ export function AiCoachClientLoader() {
               disabled={runtime.isFetching}
               onClick={() => void runtime.refetch()}
             >
-              <RefreshCw
+              <HugeIcon
+                icon={RefreshIcon}
                 aria-hidden="true"
                 className={
                   runtime.isFetching

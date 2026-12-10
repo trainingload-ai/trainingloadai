@@ -4453,7 +4453,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
-          "line": 139
+          "line": 144
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/dev-activity-feed-fixture.ts",
@@ -4461,7 +4461,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/training-visualization-card.tsx",
-          "line": 171
+          "line": 176
         },
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",

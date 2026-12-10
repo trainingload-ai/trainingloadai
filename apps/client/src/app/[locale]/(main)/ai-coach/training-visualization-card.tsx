@@ -2,7 +2,12 @@
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 
-import { BarChart3, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  ChartBarLineIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { motion, useReducedMotion } from "framer-motion";
 import { useFormatter, useTranslations } from "next-intl";
 import { useContext, useId, useState } from "react";
@@ -718,7 +723,7 @@ function TrainingVisualizationTable({
               onClick={() => setPage(Math.max(0, safePage - 1))}
               className="inline-flex h-7 w-7 items-center justify-center rounded-control bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <HugeIcon icon={ArrowLeft01Icon} className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -727,7 +732,7 @@ function TrainingVisualizationTable({
               onClick={() => setPage(Math.min(pageCount - 1, safePage + 1))}
               className="inline-flex h-7 w-7 items-center justify-center rounded-control bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35"
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <HugeIcon icon={ArrowRight01Icon} className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -778,7 +783,7 @@ export function TrainingVisualizationCard({
     const requiresFetch = value.detail && chartRef && openChart;
     const hasData = v2 ? v2.panels.length > 0 || metrics.length > 0 : Boolean(v1?.rows.length || metrics.length);
     return (
-      <CoachPreviewCard icon={BarChart3} title={value.title}
+      <CoachPreviewCard icon={ChartBarLineIcon} title={value.title}
         subtitle={[v1?.observationDate ?? dated ?? value.subtitle, v1?.provenance.metricSource
           ? t(`sources.${v1.provenance.metricSource}`) : undefined].filter(Boolean).join(" · ")}
         actionLabel={t("openChart")}
@@ -847,7 +852,7 @@ export function TrainingVisualizationCard({
   return (
     <CoachCard
       tone="neutral"
-      icon={<BarChart3 className="h-4 w-4" />}
+      icon={<HugeIcon icon={ChartBarLineIcon} className="h-4 w-4" />}
       title={payload.title}
       subtitle={[payload.subtitle, payload.observationDate ?? range, sourceLabel]
         .filter(Boolean)

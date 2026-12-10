@@ -2,7 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { CircleHelp, Loader2 } from "lucide-react";
+import { HelpCircleIcon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import type { Activity } from "@/api/activities";
@@ -129,7 +130,7 @@ export function ActivitySessionRpeControl({
           className="inline-flex shrink-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           aria-label={t("helpAriaLabel")}
         >
-          <CircleHelp className="h-3.5 w-3.5" aria-hidden />
+          <HugeIcon icon={HelpCircleIcon} className="h-3.5 w-3.5" aria-hidden />
         </button>
       </TooltipTrigger>
       <TooltipContent
@@ -148,7 +149,8 @@ export function ActivitySessionRpeControl({
         <div className="flex items-center justify-between gap-2 text-mobile-caption font-medium text-muted-foreground pc:text-caption">
           <span className="truncate">{t("label")}</span>
           {mutation.isPending ? (
-            <Loader2
+            <HugeIcon
+              icon={Loading03Icon}
               className="h-3.5 w-3.5 shrink-0 animate-spin"
               aria-hidden
             />
@@ -209,7 +211,8 @@ export function ActivitySessionRpeControl({
         {options}
       </Select>
       {mutation.isPending ? (
-        <Loader2
+        <HugeIcon
+          icon={Loading03Icon}
           className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground"
           aria-hidden
         />

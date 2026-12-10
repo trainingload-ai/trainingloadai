@@ -13,7 +13,8 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { CalendarDays } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { Link } from "@/i18n/navigation";
@@ -203,7 +204,7 @@ export function CoachCourseDetailProvider({
                           setTarget(null);
                         }}
                       >
-                        <CalendarDays aria-hidden="true" className="size-4" />
+                        <HugeIcon icon={Calendar03Icon} aria-hidden="true" className="size-4" />
                         <span>{tWorkspace("openCalendar")}</span>
                       </Link>
                     </Button>

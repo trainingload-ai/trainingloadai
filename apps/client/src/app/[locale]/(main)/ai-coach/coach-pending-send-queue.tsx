@@ -1,6 +1,11 @@
 "use client";
 
-import { Pencil, Trash2, Zap } from "lucide-react";
+import {
+  Delete02Icon,
+  FlashIcon,
+  PencilEdit02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -67,7 +72,7 @@ export function CoachPendingSendQueue({
                 onClick={() => onEdit(item.id)}
                 aria-label={t("edit")}
               >
-                <Pencil />
+                <HugeIcon icon={PencilEdit02Icon} />
               </Button>
               <Button
                 type="button"
@@ -78,7 +83,7 @@ export function CoachPendingSendQueue({
                 onClick={() => onInterruptSend(item.id)}
                 aria-label={t("interruptSend")}
               >
-                <Zap />
+                <HugeIcon icon={FlashIcon} />
               </Button>
               <Button
                 type="button"
@@ -89,7 +94,7 @@ export function CoachPendingSendQueue({
                 onClick={() => onDelete(item.id)}
                 aria-label={t("delete")}
               >
-                <Trash2 />
+                <HugeIcon icon={Delete02Icon} />
               </Button>
             </div>
           </li>

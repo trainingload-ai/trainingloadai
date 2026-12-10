@@ -1,16 +1,17 @@
 "use client";
 
 import {
-  BarChart3,
-  ChartLine,
-  Footprints,
-  Gauge,
-  HeartPulse,
-  ListOrdered,
-  MapPin,
-  Trophy,
-  Zap,
-} from "lucide-react";
+  ChartBarLineIcon,
+  ChartLineData02Icon,
+  DashboardSpeed01Icon,
+  FlashIcon,
+  HealthIcon,
+  LeftToRightListNumberIcon,
+  Location01Icon,
+  RunningShoesIcon,
+  TrophyIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -54,14 +55,14 @@ import { GenericActivityDataNotice } from "@/components/activities/generic-activ
 
 // 详情页 tabs 只维护稳定 value 和图标，显示文案统一从 i18n 读取。
 const tabItems = [
-  { value: "overview", icon: BarChart3 },
-  { value: "lap", icon: ListOrdered },
-  { value: "heartrate", icon: HeartPulse },
-  { value: "power", icon: Zap },
-  { value: "pace", icon: Gauge },
-  { value: "runningDynamics", icon: Footprints },
-  { value: "bestIntervals", icon: Trophy },
-  { value: "timeline", icon: ChartLine },
+  { value: "overview", icon: ChartBarLineIcon },
+  { value: "lap", icon: LeftToRightListNumberIcon },
+  { value: "heartrate", icon: HealthIcon },
+  { value: "power", icon: FlashIcon },
+  { value: "pace", icon: DashboardSpeed01Icon },
+  { value: "runningDynamics", icon: RunningShoesIcon },
+  { value: "bestIntervals", icon: TrophyIcon },
+  { value: "timeline", icon: ChartLineData02Icon },
 ] as const;
 
 function TimelineLoading() {
@@ -168,7 +169,7 @@ export function ActivityDetailContent({
     (availableTabs.includes(item) || item.value === preview?.section),
   );
   const sections = preview?.section === "map"
-    ? [...visibleTabs, { value: "map", icon: MapPin } as const]
+    ? [...visibleTabs, { value: "map", icon: Location01Icon } as const]
     : visibleTabs;
   const activeSection = sections.some((item) => item.value === selectedSection)
     ? selectedSection
@@ -261,7 +262,7 @@ export function ActivityDetailContent({
                 aria-label={t("title")}
                 className="inline-flex h-auto w-max min-w-full flex-nowrap justify-start gap-1 rounded-control bg-surface p-1"
               >
-                {visibleSections.map(({ value, icon: Icon }) => (
+                {visibleSections.map(({ value, icon }) => (
                   <TabsTrigger
                     key={value}
                     ref={(node) => {
@@ -276,7 +277,7 @@ export function ActivityDetailContent({
                     )}
                     value={value}
                   >
-                    <Icon aria-hidden className={embedded ? "size-3 shrink-0" : "size-3.5 shrink-0"} />
+                    <HugeIcon icon={icon} aria-hidden className={embedded ? "size-3 shrink-0" : "size-3.5 shrink-0"} />
                     {value === "map" ? tSidebar("map") : t(`tabs.${value}`)}
                   </TabsTrigger>
                 ))}

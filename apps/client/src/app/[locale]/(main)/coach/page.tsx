@@ -5,16 +5,16 @@ import { SectionHeader, sectionActionClassName } from "@/components/ui/section-h
 import { isRollingPlan } from "@/lib/rolling-plan";
 import { RollingPlanCoverage } from "@/components/plan/rolling-plan-coverage";
 import {
-  ArrowRight,
-  CalendarDays,
-  CircleGauge,
-  Footprints,
-  MessageCircle,
-  Send,
-  Sparkles,
-  Target,
-  TrendingUp,
-} from "lucide-react";
+  ArrowRight02Icon,
+  BubbleChatIcon,
+  Calendar03Icon,
+  DashboardSpeed02Icon,
+  RunningShoesIcon,
+  SentIcon,
+  Target02Icon,
+  TradeUpIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { Link } from "@/i18n/navigation";
@@ -60,7 +60,7 @@ function SectionTitle({ title, action, t }: { title: string; action?: string; t:
             className={sectionActionClassName}
           >
             {action}
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
           </button>
         ) : undefined
       }
@@ -158,7 +158,7 @@ export default function V2CoachPage() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
-              <Sparkles className="h-3.5 w-3.5" />
+              <HugeIcon icon={BubbleChatIcon} className="h-3.5 w-3.5" />
               {t("header.badge")}
             </div>
             <h1 className="mt-1 text-xl font-semibold md:text-2xl">
@@ -224,15 +224,15 @@ export default function V2CoachPage() {
             <SectionTitle title={t("context.title")} t={t} />
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2 rounded-md bg-muted/35 px-3 py-2">
-                <Target className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={Target02Icon} className="h-4 w-4 text-muted-foreground" />
                 {t("context.currentCycle")}
               </div>
               <div className="flex items-center gap-2 rounded-md bg-muted/35 px-3 py-2">
-                <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={Calendar03Icon} className="h-4 w-4 text-muted-foreground" />
                 {t("context.thisWeek")}
               </div>
               <div className="flex items-center gap-2 rounded-md bg-muted/35 px-3 py-2">
-                <Footprints className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={RunningShoesIcon} className="h-4 w-4 text-muted-foreground" />
                 {t("context.recentActivities")}
               </div>
             </div>
@@ -259,7 +259,7 @@ export default function V2CoachPage() {
             />
             <div className="grid gap-2 sm:grid-cols-3">
               <div className="rounded-md bg-neutral-100 dark:bg-muted/45 p-3">
-                <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={Calendar03Icon} className="h-4 w-4 text-muted-foreground" />
                 <div className="mt-2 text-sm font-semibold">
                   {activePlan
                     ? isRollingPlan(activePlan) ? <RollingPlanCoverage plan={activePlan} /> : t("dynamic.week", {
@@ -273,7 +273,7 @@ export default function V2CoachPage() {
                 </div>
               </div>
               <div className="rounded-md bg-neutral-100 dark:bg-muted/45 p-3">
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={TradeUpIcon} className="h-4 w-4 text-muted-foreground" />
                 <div className="mt-2 text-sm font-semibold">
                   {weekDone} / {weekTotal || "--"}
                 </div>
@@ -282,7 +282,7 @@ export default function V2CoachPage() {
                 </div>
               </div>
               <div className="rounded-md bg-neutral-100 dark:bg-muted/45 p-3">
-                <CircleGauge className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={DashboardSpeed02Icon} className="h-4 w-4 text-muted-foreground" />
                 <div className="mt-2 text-sm font-semibold">{stateValue}</div>
                 <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
                   {stateHint}
@@ -316,7 +316,7 @@ export default function V2CoachPage() {
                 {t("entry.intro")}
               </div>
               <div className="flex items-center gap-2 rounded-control bg-card px-3 py-2">
-                <MessageCircle className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={BubbleChatIcon} className="h-4 w-4 text-muted-foreground" />
                 <span className="flex-1 text-sm text-muted-foreground">
                   {t("entry.placeholder")}
                 </span>
@@ -324,7 +324,7 @@ export default function V2CoachPage() {
                   href="/ai-coach"
                   className="rounded-md bg-foreground p-2 text-background transition-opacity hover:opacity-90"
                 >
-                  <Send className="h-3.5 w-3.5" />
+                  <HugeIcon icon={SentIcon} className="h-3.5 w-3.5" />
                 </AccessGuardedLink>
               </div>
             </div>

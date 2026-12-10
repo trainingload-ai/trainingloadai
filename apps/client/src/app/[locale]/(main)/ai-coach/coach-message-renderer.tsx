@@ -2,7 +2,8 @@
 
 import { useContext, useMemo } from "react";
 import { useCoachMessage, useCoachThread } from "./coach-chat-provider";
-import { LoaderCircle } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { CoachAssistantToolData } from "@/lib/ai-coach-ui-parts";
@@ -44,7 +45,7 @@ function AssistantMessageWaiting() {
     : t(progressMessageKey);
   return (
     <div className="inline-flex items-center gap-2 py-1 text-sm text-muted-foreground">
-      <LoaderCircle className="h-4 w-4 animate-spin" />
+      <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
       <span>{waitingLabel}</span>
     </div>
   );

@@ -1,7 +1,8 @@
 "use client";
 
 import { useContext, useId, useMemo } from "react";
-import { ArrowUpRight, Maximize2 } from "lucide-react";
+import { ArrowUpRight01Icon, Maximize02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
   isCoachMetricCardPayload,
@@ -331,9 +332,9 @@ export function CoachMetricCard({
         {isEmbedded ? t("openFullAnalysis") : t("expandDetails")}
       </span>
       {isEmbedded ? (
-        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <HugeIcon icon={ArrowUpRight01Icon} className="h-3.5 w-3.5 shrink-0" aria-hidden />
       ) : (
-        <Maximize2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <HugeIcon icon={Maximize02Icon} className="h-3.5 w-3.5 shrink-0" aria-hidden />
       )}
     </Button>
   ) : null;

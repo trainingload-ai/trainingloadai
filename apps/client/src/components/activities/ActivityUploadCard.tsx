@@ -2,7 +2,8 @@
 
 import { useGuestAccessText } from "@deployment/managed-ui";
 
-import { FileUp } from "lucide-react";
+import { FileUploadIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { LazyFileUploadDialog } from "./LazyFileUploadDialog";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
@@ -29,7 +30,7 @@ export function ActivityUploadCard({
 
   return (
     <div className="rounded-card bg-card p-4 text-center shadow-card">
-      <FileUp className="mx-auto h-6 w-6 text-muted-foreground" />
+      <HugeIcon icon={FileUploadIcon} className="mx-auto h-6 w-6 text-muted-foreground" />
       <div className="mt-2 text-body font-semibold">{cardTitle}</div>
       <p className="mt-1 text-mobile-caption pc:text-caption leading-5 text-muted-foreground">
         {description}

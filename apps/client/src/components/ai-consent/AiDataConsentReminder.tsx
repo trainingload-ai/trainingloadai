@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowRight01Icon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -45,14 +46,14 @@ export function AiDataConsentReminder() {
         }}
       >
         <span className="grid size-6 shrink-0 place-items-center rounded-full bg-card text-info">
-          <ShieldCheck className="size-3.5" aria-hidden="true" />
+          <HugeIcon icon={ShieldCheckIcon} className="size-3.5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 truncate text-body font-semibold text-foreground">
           {t("title")}
         </span>
         <span className="flex shrink-0 items-center gap-1 text-caption font-medium text-info">
           <span className="hidden sm:inline">{t("reviewAction")}</span>
-          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <HugeIcon icon={ArrowRight01Icon} className="size-3.5" aria-hidden="true" />
         </span>
       </button>
 

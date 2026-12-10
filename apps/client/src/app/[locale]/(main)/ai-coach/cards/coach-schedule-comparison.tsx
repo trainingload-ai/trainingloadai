@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
-import { ArrowUpRight, CalendarDays } from "lucide-react";
+import { ArrowUpRight01Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type {
   PlanCalendarMoveImpact,
@@ -107,7 +108,7 @@ export function CoachScheduleComparison({
             >
               <span className="flex w-full items-center justify-between gap-1 text-xs">
                 {t(side)}
-                <ArrowUpRight aria-hidden />
+                <HugeIcon icon={ArrowUpRight01Icon} aria-hidden />
               </span>
               {rows.slice(0, 2).map(({ name, date, number }) => (
                 <span
@@ -142,9 +143,9 @@ export function CoachScheduleComparison({
           className="w-full justify-start"
           onClick={onOpenPreview}
         >
-          <CalendarDays aria-hidden />
+          <HugeIcon icon={Calendar03Icon} aria-hidden />
           {workspace("openCalendar")}
-          <ArrowUpRight className="ms-auto" aria-hidden />
+          <HugeIcon icon={ArrowUpRight01Icon} className="ms-auto" aria-hidden />
         </Button>
       ) : null}
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
@@ -167,7 +168,7 @@ export function CoachScheduleComparison({
           >
             <div className="flex items-start gap-3">
               <div className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand">
-                <CalendarDays aria-hidden className="size-4" />
+                <HugeIcon icon={Calendar03Icon} aria-hidden className="size-4" />
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <DialogTitle id={titleId} className="text-subheading font-semibold">
@@ -202,7 +203,7 @@ export function CoachScheduleComparison({
                   onOpenPreview();
                 }}
               >
-                <CalendarDays aria-hidden className="size-4" />
+                <HugeIcon icon={Calendar03Icon} aria-hidden className="size-4" />
                 {workspace("openCalendar")}
               </Button>
             </DialogFooter>

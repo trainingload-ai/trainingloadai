@@ -2,18 +2,19 @@
 
 import { memo, useEffect, useMemo, useState } from "react";
 import {
-  CheckCircle2,
-  Circle,
-  CircleHelp,
-  FileText,
-  LoaderCircle,
-  Wrench,
-  XCircle,
-  BookOpen,
-  Brain,
-  PauseCircle,
-  ChevronRight,
-} from "lucide-react";
+  ArrowRight01Icon,
+  BookOpen01Icon,
+  Brain02Icon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  CircleIcon,
+  File02Icon,
+  HelpCircleIcon,
+  Loading03Icon,
+  PauseCircleIcon,
+  Wrench01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useTranslations } from "next-intl";
 import { isCoachPlanGeneration } from "@shared/coach-plan-generation";
 import { CoachPlanGenerationCard } from "./coach-plan-generation-calendar";
@@ -70,13 +71,13 @@ import {
 } from "@shared/coach-plan-timeline";
 
 const icons = {
-  analysis: Brain,
-  skill: BookOpen,
-  tool: Wrench,
-  question: CircleHelp,
-  narration: Circle,
-  artifact: FileText,
-  recovery: Circle,
+  analysis: Brain02Icon,
+  skill: BookOpen01Icon,
+  tool: Wrench01Icon,
+  question: HelpCircleIcon,
+  narration: CircleIcon,
+  artifact: File02Icon,
+  recovery: CircleIcon,
 };
 
 function ActivityRow({
@@ -153,7 +154,8 @@ function ActivityRow({
           {label}
         </span>
         {expandable ? (
-          <ChevronRight
+          <HugeIcon
+            icon={ArrowRight01Icon}
             aria-hidden
             className={cn(
               "size-3 shrink-0 text-muted-foreground transition-transform",
@@ -185,9 +187,9 @@ function ActivityRow({
         data-activity-id={activity.activityId}
         icon={
           failed
-            ? XCircle
+            ? CancelCircleIcon
             : activity.status === "running"
-              ? LoaderCircle
+              ? Loading03Icon
               : icons[activity.kind]
         }
         status={
@@ -452,14 +454,14 @@ const RunTimeline = memo(function RunTimeline({
         <ChainOfThoughtHeader
           icon={
             displayStatus === "running"
-              ? LoaderCircle
+              ? Loading03Icon
               : displayStatus === "awaiting_input"
-                ? CircleHelp
+                ? HelpCircleIcon
                 : displayStatus === "completed"
-                  ? CheckCircle2
+                  ? CheckmarkCircle02Icon
                   : displayStatus === "failed"
-                    ? XCircle
-                    : PauseCircle
+                    ? CancelCircleIcon
+                    : PauseCircleIcon
           }
           aria-label={`${t(`run.${displayStatus}`)} · ${t("seconds", { count: Math.floor(duration / 1000) })}`}
           className={cn(

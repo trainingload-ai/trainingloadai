@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { CalendarWorkingDraftStatus } from "../calendar/components/calendar-working-draft-status";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
@@ -21,7 +21,7 @@ export function CoachCalendarWorkingDraftCard({
       renderCard={({ content, actions }) => (
         <CoachPreviewCard
           title={title}
-          icon={CalendarDays}
+          icon={Calendar03Icon}
           actionLabel={t("viewCalendar")}
           onOpen={onOpen}
           actionsClassName="w-full"

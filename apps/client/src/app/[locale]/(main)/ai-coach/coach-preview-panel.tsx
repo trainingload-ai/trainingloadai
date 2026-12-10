@@ -10,7 +10,8 @@ import {
   type Ref,
 } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { PlanCalendarMoveImpact } from "@shared/plan-proposal";
 import type { CoachActivityView, CoachEntityView } from "@shared/ai-coach-schema";
 import type { CoachMetricCardDeepLink } from "@shared/coach-metric-card";
@@ -326,7 +327,7 @@ export function CoachPreviewPanel({
                 aria-label={`${t("SharedUI.close")} ${fullLabel}`}
                 onClick={() => closeTab(id, index)}
               >
-                <X aria-hidden />
+                <HugeIcon icon={Cancel01Icon} aria-hidden />
               </Button>
             ))}
           </div>
@@ -340,7 +341,7 @@ export function CoachPreviewPanel({
           title={t("AiCoachPage.workspace.closePreview")}
           onClick={onClose}
         >
-          <X aria-hidden />
+          <HugeIcon icon={Cancel01Icon} aria-hidden />
         </Button>
       </div>
       {ordered.map(({ id, content, footer, lazy, fillHeight }) => (

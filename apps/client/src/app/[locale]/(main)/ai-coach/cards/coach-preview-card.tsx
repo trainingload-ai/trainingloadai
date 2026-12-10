@@ -1,13 +1,14 @@
 "use client";
 
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function CoachPreviewCard({
   title,
   subtitle,
-  icon: Icon,
+  icon,
   actionLabel,
   onOpen,
   children,
@@ -18,7 +19,7 @@ export function CoachPreviewCard({
 }: {
   title: string;
   subtitle?: string;
-  icon: LucideIcon;
+  icon: HugeIconData;
   actionLabel?: string;
   onOpen?: () => void;
   children?: ReactNode;
@@ -36,7 +37,8 @@ export function CoachPreviewCard({
       )}
     >
       <header className="flex items-center gap-2">
-        <Icon
+        <HugeIcon
+          icon={icon}
           aria-hidden
           className="size-4 shrink-0 text-muted-foreground"
         />
@@ -72,7 +74,8 @@ export function CoachPreviewCard({
           </div>
         ) : null}
         {onOpen && !disabled ? (
-          <ChevronRight
+          <HugeIcon
+            icon={ArrowRight01Icon}
             aria-hidden
             className="size-4 shrink-0 text-muted-foreground"
           />

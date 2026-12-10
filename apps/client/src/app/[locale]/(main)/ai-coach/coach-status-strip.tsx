@@ -2,7 +2,8 @@
 import { palette as tokenPalette, withAlpha as tokenAlpha } from '@trainingloadai/design-tokens/colors';
 
 
-import { Sparkles } from "lucide-react";
+import { AiChat02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
@@ -144,7 +145,7 @@ export function CoachStatusStrip({
         className,
       )}
     >
-      <Sparkles className="h-3.5 w-3.5 shrink-0" />
+      <HugeIcon icon={AiChat02Icon} className="h-3.5 w-3.5 shrink-0" />
       <span>{t("pageTitle")}</span>
       <Tooltip>
         <TooltipTrigger asChild>

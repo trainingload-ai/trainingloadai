@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { CalendarDays } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import { addCalendarDays } from "@shared/plan-calendar";
 import type { CoachPlanCalendar } from "@shared/ai-coach-schema";
@@ -111,7 +111,7 @@ export function CoachPublishedCalendarCard({
             ? `${t("CalendarMove.workingDraft.expired")} · ${subtitle}`
             : subtitle
         }
-        icon={CalendarDays}
+        icon={Calendar03Icon}
         actionLabel={t("AiCoachPage.workspace.viewCalendar")}
         onOpen={() => onOpen(calendar.initialDate)}
         disabled={expired}

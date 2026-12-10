@@ -5,15 +5,16 @@ import dayjs from "dayjs";
 import { calendarIsoWeekday } from "@shared/plan-calendar";
 import { previewMetricsFromStructure } from "@shared/plan-share";
 import {
-  Activity as ActivityIcon,
-  ArrowLeft,
-  Bike,
-  CalendarDays,
-  ChevronDown,
-  Dumbbell,
-  Footprints,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowDown01Icon,
+  ArrowLeft02Icon,
+  Bicycle01Icon,
+  Calendar03Icon,
+  Dumbbell01Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 
 import {
@@ -87,34 +88,34 @@ function getSportVisual(
   });
   if (kind === "strength") {
     return {
-      Icon: Dumbbell,
+      icon: Dumbbell01Icon,
       iconClass: "text-violet-500 dark:text-violet-300",
       pillBg: "bg-violet-500/15 text-violet-700 dark:text-violet-200",
     };
   }
   if (kind === "run") {
     return {
-      Icon: Footprints,
+      icon: RunningShoesIcon,
       iconClass: "text-orange-500 dark:text-orange-300",
       pillBg: "bg-orange-500/15 text-orange-700 dark:text-orange-200",
     };
   }
   if (kind === "cycling") {
     return {
-      Icon: Bike,
+      icon: Bicycle01Icon,
       iconClass: "text-sky-500 dark:text-sky-300",
       pillBg: "bg-sky-500/15 text-sky-700 dark:text-sky-200",
     };
   }
   if (kind === "swim") {
     return {
-      Icon: Waves,
+      icon: SwimmingIcon,
       iconClass: "text-cyan-500 dark:text-cyan-300",
       pillBg: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-200",
     };
   }
   return {
-    Icon: ActivityIcon,
+    icon: Activity01Icon,
     iconClass: "text-emerald-500 dark:text-emerald-300",
     pillBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200",
   };
@@ -328,7 +329,7 @@ export function CoachPlanDraftWorkoutDialog({
     firstWorkout?.structureKind,
     firstWorkout?.sportDefinitionCode,
   );
-  const HeaderIcon = headerVisual.Icon;
+  const headerIcon = headerVisual.icon;
 
   const sportLabel = (
     st: PlanSportType,
@@ -448,7 +449,7 @@ export function CoachPlanDraftWorkoutDialog({
             autoFocus
             onClick={() => onOpenChange(false)}
           >
-            <ArrowLeft className="size-4" aria-hidden="true" />
+            <HugeIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden="true" />
             {t("workoutDialogBackToCalendar")}
           </Button>
         ) : null}
@@ -465,7 +466,8 @@ export function CoachPlanDraftWorkoutDialog({
               headerVisual.pillBg,
             )}
           >
-            <HeaderIcon
+            <HugeIcon
+              icon={headerIcon}
               aria-hidden="true"
               className={cn("size-4", headerVisual.iconClass)}
             />
@@ -543,7 +545,7 @@ export function CoachPlanDraftWorkoutDialog({
                 item.workout.structureKind,
                 item.workout.sportDefinitionCode,
               );
-              const SessionIcon = visual.Icon;
+              const sessionIcon = visual.icon;
               const globalOrdinal =
                 globalOrdinalMap.get(draftWorkoutOrdinalKey(item.workout)) ??
                 item.workout.sessionIndex ??
@@ -561,7 +563,8 @@ export function CoachPlanDraftWorkoutDialog({
                           visual.pillBg,
                         )}
                       >
-                        <SessionIcon
+                        <HugeIcon
+                          icon={sessionIcon}
                           aria-hidden="true"
                           className={cn("size-3", visual.iconClass)}
                         />
@@ -660,7 +663,8 @@ export function CoachPlanDraftWorkoutDialog({
                             variant="ghost"
                             className="group -ms-2 h-8 gap-2 px-2 text-caption text-muted-foreground"
                           >
-                            <ChevronDown
+                            <HugeIcon
+                              icon={ArrowDown01Icon}
                               aria-hidden="true"
                               className="size-4 transition-transform group-data-[state=open]:rotate-180"
                             />
@@ -700,7 +704,7 @@ export function CoachPlanDraftWorkoutDialog({
               className="h-9 gap-2 rounded-control px-4 text-body font-medium"
             >
               <Link href={calendarHref} onClick={() => onOpenChange(false)}>
-                <CalendarDays aria-hidden="true" className="size-4" />
+                <HugeIcon icon={Calendar03Icon} aria-hidden="true" className="size-4" />
                 <span>{tWorkspace("openCalendar")}</span>
               </Link>
             </Button>

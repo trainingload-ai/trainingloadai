@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
-import { CalendarClock, ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowRight01Icon, CalendarClockIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { PlanProposalPresentation } from "@shared/plan-proposal";
 import {
@@ -29,7 +30,7 @@ export function CoachPlanReviewCard({ proposal, status, children, footer }: {
     count: proposal.counts[key] ?? 0,
   })).filter(({ key, count }) => count > 0 || key === "changed" || key === "preserved");
   return <CoachReviewCard title={proposal.title} summary={proposal.summary} status={status}
-    icon={CalendarClock} cardKind="plan-review" footer={footer}
+    icon={CalendarClockIcon} cardKind="plan-review" footer={footer}
     facts={counts.map(({ key, count }) => (
       <span key={key} className="text-muted-foreground">
         {t(key)} <span className="font-semibold tabular-nums text-foreground">{count}</span>
@@ -39,11 +40,11 @@ export function CoachPlanReviewCard({ proposal, status, children, footer }: {
   </CoachReviewCard>;
 }
 
-export function CoachReviewCard({ title: heading, summary, status, icon: Icon, cardKind, facts, children, footer }: {
+export function CoachReviewCard({ title: heading, summary, status, icon, cardKind, facts, children, footer }: {
   title: string;
   summary?: string;
   status: string;
-  icon: LucideIcon;
+  icon: HugeIconData;
   cardKind: string;
   facts: ReactNode;
   children: ReactNode;
@@ -67,12 +68,12 @@ export function CoachReviewCard({ title: heading, summary, status, icon: Icon, c
       <DialogTrigger asChild>
         <button type="button" data-coach-card={cardKind} className="w-full min-w-0 space-y-3 rounded-card bg-card p-4 text-start shadow-card transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex items-start gap-3">
-            <Icon aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={icon} aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm font-semibold">{heading}</span>
               {summary ? <span className="mt-1 block line-clamp-2 text-xs text-muted-foreground">{summary}</span> : null}
             </span>
-            <ChevronRight aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <HugeIcon icon={ArrowRight01Icon} aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
           </span>
           <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
             <span className="flex flex-wrap gap-x-3 gap-y-1">
@@ -100,7 +101,7 @@ export function CoachReviewCard({ title: heading, summary, status, icon: Icon, c
         >
           <div className="flex items-start gap-3">
             <div className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand">
-              <Icon aria-hidden className="size-4" />
+              <HugeIcon icon={icon} aria-hidden className="size-4" />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <DialogTitle id={titleId} ref={title} tabIndex={-1} className="break-words text-subheading font-semibold outline-none">{heading}</DialogTitle>

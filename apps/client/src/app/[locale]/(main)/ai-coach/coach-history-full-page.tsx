@@ -7,7 +7,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { ArrowLeft02Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -249,7 +250,7 @@ export function CoachHistoryFullPage({
                 onClick={onBack}
                 aria-label={t("backToCoach")}
               >
-                <ArrowLeft className="h-4 w-4" />
+                <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
               </Button>
             ) : null}
             <h1 className="min-w-0 flex-1 text-base font-semibold tracking-tight text-foreground sm:text-lg">
@@ -313,7 +314,7 @@ export function CoachHistoryFullPage({
         <div className={cn(historyColumnClass, "pb-6 pt-2 sm:pt-3")}>
           {infinite.isPending ? (
             <div className="flex justify-center py-20 text-muted-foreground">
-              <LoaderCircle className="h-8 w-8 animate-spin" />
+              <HugeIcon icon={Loading03Icon} className="h-8 w-8 animate-spin" />
             </div>
           ) : sessions.length === 0 ? (
             <p className="py-20 text-center text-sm text-muted-foreground">
@@ -377,7 +378,7 @@ export function CoachHistoryFullPage({
           )}
           {infinite.isFetchingNextPage ? (
             <div className="flex justify-center py-6 text-muted-foreground">
-              <LoaderCircle className="h-5 w-5 animate-spin" />
+              <HugeIcon icon={Loading03Icon} className="h-5 w-5 animate-spin" />
             </div>
           ) : null}
         </div>

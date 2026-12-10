@@ -4,17 +4,18 @@ import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 
 import * as React from "react";
 import {
-  AlertTriangle,
-  CalendarPlus,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  GitBranch,
-  LoaderCircle,
-  RefreshCw,
-  ShieldAlert,
-  CircleX,
-} from "lucide-react";
+  Alert02Icon,
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  CalendarAdd01Icon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  GitBranchIcon,
+  Loading03Icon,
+  RefreshIcon,
+  ShieldAlertIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
@@ -877,7 +878,7 @@ export function CoachDecisionDraftCard({
           role="status"
           className="flex items-center gap-2 text-xs leading-5 text-muted-foreground"
         >
-          <CheckCircle2 className="size-3.5 shrink-0" />
+          <HugeIcon icon={CheckmarkCircle02Icon} className="size-3.5 shrink-0" />
           {applied ? t("appliedTitle") : t("approvedHint")}
         </p>
       </ConfirmationAccepted>
@@ -886,7 +887,7 @@ export function CoachDecisionDraftCard({
           role="status"
           className="flex items-center gap-2 text-xs leading-5 text-muted-foreground"
         >
-          <CircleX className="size-3.5 shrink-0" />
+          <HugeIcon icon={CancelCircleIcon} className="size-3.5 shrink-0" />
           {t("rejectedHint")}
         </p>
       </ConfirmationRejected>
@@ -1126,7 +1127,7 @@ export function CoachDecisionDraftCard({
                       aria-expanded={showAllProposalRows}
                       onClick={() => setShowAllProposalRows((value) => !value)}
                     >
-                      {showAllProposalRows ? <ChevronUp /> : <ChevronDown />}
+                      {showAllProposalRows ? <HugeIcon icon={ArrowUp01Icon} /> : <HugeIcon icon={ArrowDown01Icon} />}
                       {showAllProposalRows ? t("showLess") : t("showAll")}
                     </Button>
                   ) : null
@@ -1243,11 +1244,11 @@ export function CoachDecisionDraftCard({
         }
         icon={
           workoutDrafts.length ? (
-            <CalendarPlus className="h-4 w-4" />
+            <HugeIcon icon={CalendarAdd01Icon} className="h-4 w-4" />
           ) : isHighRisk ? (
-            <ShieldAlert className="h-4 w-4" />
+            <HugeIcon icon={ShieldAlertIcon} className="h-4 w-4" />
           ) : (
-            <GitBranch className="h-4 w-4" />
+            <HugeIcon icon={GitBranchIcon} className="h-4 w-4" />
           )
         }
         title={summary}
@@ -1327,9 +1328,9 @@ export function CoachDecisionAppliedCard({
       tone={applied ? "success" : "warning"}
       icon={
         applied ? (
-          <CheckCircle2 className="h-4 w-4" />
+          <HugeIcon icon={CheckmarkCircle02Icon} className="h-4 w-4" />
         ) : (
-          <AlertTriangle className="h-4 w-4" />
+          <HugeIcon icon={Alert02Icon} className="h-4 w-4" />
         )
       }
       title={
@@ -1351,9 +1352,9 @@ export function CoachDecisionAppliedCard({
             onClick={() => onReanalyze(result.decisionId)}
           >
             {rebasePending ? (
-              <LoaderCircle className="mr-2 size-4 animate-spin" />
+              <HugeIcon icon={Loading03Icon} className="mr-2 size-4 animate-spin" />
             ) : (
-              <RefreshCw className="mr-2 size-4" />
+              <HugeIcon icon={RefreshIcon} className="mr-2 size-4" />
             )}
             {rebasePending ? t("rebaseStarting") : t("rebaseButton")}
           </Button>

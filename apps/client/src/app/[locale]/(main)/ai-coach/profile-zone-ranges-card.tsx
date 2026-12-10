@@ -3,7 +3,13 @@ import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 
 import { useLocale, useTranslations } from "next-intl";
-import { Activity, Heart, Layers, Zap } from "lucide-react";
+import {
+  Activity01Icon,
+  FavouriteIcon,
+  FlashIcon,
+  Layers01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useContext, useId, useState } from "react";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 import { CoachCard } from "./cards/CoachCard";
@@ -163,9 +169,9 @@ function formatNumericBoundary(
 
 function MetricIcon({ metric }: { metric: ZoneMetricKey }) {
   const cls = "h-3.5 w-3.5 shrink-0";
-  if (metric === "heartRate") return <Heart className={cls} />;
-  if (metric === "power") return <Zap className={cls} />;
-  return <Activity className={cls} />;
+  if (metric === "heartRate") return <HugeIcon icon={FavouriteIcon} className={cls} />;
+  if (metric === "power") return <HugeIcon icon={FlashIcon} className={cls} />;
+  return <HugeIcon icon={Activity01Icon} className={cls} />;
 }
 
 function ZoneRangeTable({
@@ -373,7 +379,7 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
       type: "conjunction",
     }).format(sortedKeys.map((metric) => metricLabel(t, metric)));
     return (
-      <CoachCard tone="neutral" icon={<Layers className="size-4" />} title={sportTitle}
+      <CoachCard tone="neutral" icon={<HugeIcon icon={Layers01Icon} className="size-4" />} title={sportTitle}
         subtitle={metricSummary ? t("readCards.zoneRanges.summary", { metrics: metricSummary }) : undefined}
         dense collapsible={Boolean(detail)} defaultCollapsed hideDetailsHeader
         toggleAriaLabel={t("readCards.zoneRanges.toggleDetails")}>
@@ -389,7 +395,7 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
   const paceDistance = imperial && sportUpper !== "SWIM" ? 1609.344 : baseDistance;
   const unit = defaultTab === "power" ? "W" : defaultTab === "heartRate" ? "bpm"
     : defaultTab === "pace" ? sportUpper === "SWIM" ? "min/100m" : imperial ? "min/mi" : "min/km" : undefined;
-  const icon = defaultTab === "heartRate" ? Heart : defaultTab === "power" ? Zap : defaultTab === "pace" ? Activity : Layers;
+  const icon = defaultTab === "heartRate" ? FavouriteIcon : defaultTab === "power" ? FlashIcon : defaultTab === "pace" ? Activity01Icon : Layers01Icon;
   return (
     <CoachPreviewCard icon={icon} title={title}
       subtitle={[sportLabel, bundle?.benchmark, unit].filter(Boolean).join(" · ")}

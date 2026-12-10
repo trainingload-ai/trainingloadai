@@ -1,6 +1,7 @@
 "use client";
 
-import { Heart, Zap } from "lucide-react";
+import { FavouriteIcon, FlashIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useEffect, useRef, useState } from "react";
 import {
   Tooltip,
@@ -88,7 +89,8 @@ function SegmentDetails({
           className="flex min-w-0 items-center gap-1"
           title={`${t("dominantHeartRateDescription")} ${group.hrZone?.name ?? "—"}`}
         >
-          <Heart
+          <HugeIcon
+            icon={FavouriteIcon}
             className="size-3 shrink-0"
             aria-hidden
             style={{ color: group.hrZone?.color }}
@@ -103,7 +105,8 @@ function SegmentDetails({
           className="flex min-w-0 items-center gap-1"
           title={`${t("dominantPowerDescription")} ${group.powerZone?.name ?? "—"}`}
         >
-          <Zap
+          <HugeIcon
+            icon={FlashIcon}
             className="size-3 shrink-0"
             aria-hidden
             style={{ color: group.powerZone?.color }}

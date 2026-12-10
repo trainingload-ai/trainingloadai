@@ -12,22 +12,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Activity as ActivityIcon,
-  Bike,
-  CalendarClock,
-  CircleHelp,
-  Database,
-  Dumbbell,
-  Footprints,
-  Loader2,
-  Mountain,
-  Orbit,
-  Pencil,
-  PersonStanding,
-  ShipWheel,
-  StretchHorizontal,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  Bicycle01Icon,
+  CalendarClockIcon,
+  Database01Icon,
+  Dumbbell01Icon,
+  HelpCircleIcon,
+  Loading03Icon,
+  MountainIcon,
+  Orbit01Icon,
+  PencilEdit02Icon,
+  RunningShoesIcon,
+  ShipWheelIcon,
+  StretchHorizontalIcon,
+  SwimmingIcon,
+  WorkoutStretchingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Activity, SportType, setActivitiesSportType } from "@/api/activities";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -83,28 +84,28 @@ function ActivitySportTypeIcon({
 
   switch (visual) {
     case "cycling":
-      return <Bike aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={Bicycle01Icon} aria-hidden className={iconClassName} />;
     case "swim":
-      return <Waves aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={SwimmingIcon} aria-hidden className={iconClassName} />;
     case "hiking":
-      return <Mountain aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={MountainIcon} aria-hidden className={iconClassName} />;
     case "strength":
-      return <Dumbbell aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={Dumbbell01Icon} aria-hidden className={iconClassName} />;
     case "stretching":
-      return <StretchHorizontal aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={StretchHorizontalIcon} aria-hidden className={iconClassName} />;
     case "hiit":
     case "other":
-      return <ActivityIcon aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={Activity01Icon} aria-hidden className={iconClassName} />;
     case "yoga":
-      return <PersonStanding aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={WorkoutStretchingIcon} aria-hidden className={iconClassName} />;
     case "rowing":
-      return <ShipWheel aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={ShipWheelIcon} aria-hidden className={iconClassName} />;
     case "elliptical":
-      return <Orbit aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={Orbit01Icon} aria-hidden className={iconClassName} />;
     case "unknown":
-      return <CircleHelp aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={HelpCircleIcon} aria-hidden className={iconClassName} />;
     default:
-      return <Footprints aria-hidden className={iconClassName} />;
+      return <HugeIcon icon={RunningShoesIcon} aria-hidden className={iconClassName} />;
   }
 }
 
@@ -291,7 +292,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
               </Select>
 
               {setSportTypeMutation.isPending && (
-                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                <HugeIcon icon={Loading03Icon} className="w-4 h-4 animate-spin text-muted-foreground" />
               )}
             </div>
           ) : canEditSportType ? (
@@ -315,7 +316,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
               <span className="max-w-[10rem] truncate">
                 {currentSportLabel}
               </span>
-              <Pencil aria-hidden className="h-3 w-3 text-muted-foreground" />
+              <HugeIcon icon={PencilEdit02Icon} aria-hidden className="h-3 w-3 text-muted-foreground" />
             </button>
           ) : (
             <span className={SPORT_TYPE_CHIP_CLASS}>
@@ -336,7 +337,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-mobile-caption text-muted-foreground pc:text-caption">
           <span className="inline-flex min-w-0 items-center gap-2">
-            <Database className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <HugeIcon icon={Database01Icon} className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="sr-only">{tDetail("source")}：</span>
             <span className="truncate">{source}</span>
           </span>
@@ -344,7 +345,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
             ·
           </span>
           <span className="inline-flex min-w-0 items-center gap-2 tabular-nums">
-            <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <HugeIcon icon={CalendarClockIcon} className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="sr-only">{t("activities.startTime")}：</span>
             <span className="truncate">{startDate}</span>
           </span>
@@ -387,7 +388,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
             >
               {setSportTypeMutation.isPending ? (
                 <span className="inline-flex items-center gap-2">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <HugeIcon icon={Loading03Icon} className="h-3.5 w-3.5 animate-spin" />
                   {t("sportType.setting")}
                 </span>
               ) : (

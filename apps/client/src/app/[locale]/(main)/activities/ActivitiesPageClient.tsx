@@ -2,7 +2,12 @@
 
 import { SectionHeader, sectionActionClassName, sectionStackClassName } from "@/components/ui/section-header";
 
-import { ArrowRight, Dumbbell, Search } from "lucide-react";
+import {
+  ArrowRight02Icon,
+  Dumbbell01Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import * as React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -105,7 +110,7 @@ function SectionTitle({
             className={sectionActionClassName}
           >
             {action}
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
           </Link>
         ) : undefined
       }
@@ -413,7 +418,7 @@ export function ActivitiesPageClient({
                   <p className="text-mobile-caption pc:text-caption text-muted-foreground">
                     {t("map.description")}
                   </p>
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                 </div>
                 <div className="relative h-[200px] overflow-hidden rounded-control bg-surface pc:h-[144px]">
                   <ActivitiesMiniMap />
@@ -444,7 +449,7 @@ export function ActivitiesPageClient({
 
           <Panel>
             <div className="rounded-card bg-card p-4 text-center shadow-card">
-              <Dumbbell className="mx-auto h-6 w-6 text-muted-foreground" />
+              <HugeIcon icon={Dumbbell01Icon} className="mx-auto h-6 w-6 text-muted-foreground" />
               <div className="mt-2 text-body font-semibold">
                 {t("logStrength.cardTitle")}
               </div>
@@ -475,7 +480,7 @@ export function ActivitiesPageClient({
               onFocus={prefetchSearchPage}
               className="flex h-9 items-center gap-2 rounded-control bg-input-surface px-3 transition-colors hover:bg-muted"
             >
-              <Search className="h-4 w-4 text-muted-foreground" />
+              <HugeIcon icon={Search01Icon} className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm text-muted-foreground">
                 {t("searchEntry")}
               </span>

@@ -5,7 +5,11 @@ import { encode } from "@mapbox/polyline";
 import { useTranslations } from "next-intl";
 import MapBoxMap from "@/components/MapBoxMap/MapBoxMap";
 import { Button } from "@/components/ui/button";
-import { Lock, Unlock } from "lucide-react";
+import {
+  SquareLock02Icon,
+  SquareUnlock02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import ThemeLogo from "@/components/ui/ThemeLogo";
 import { useActivityId } from "@/hooks/useActivityId";
 import { useActivityLayer } from "@/api/useActivityLayer";
@@ -107,9 +111,9 @@ const ActivityMap = React.memo(({ showEmpty = false }: { showEmpty?: boolean }) 
         aria-label={isMapLocked ? t("locked") : t("unlocked")}
       >
         {isMapLocked ? (
-          <Lock className="h-4 w-4" />
+          <HugeIcon icon={SquareLock02Icon} className="h-4 w-4" />
         ) : (
-          <Unlock className="h-4 w-4" />
+          <HugeIcon icon={SquareUnlock02Icon} className="h-4 w-4" />
         )}
       </Button>
     </section>

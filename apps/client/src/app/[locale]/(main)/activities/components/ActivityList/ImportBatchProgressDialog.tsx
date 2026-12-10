@@ -6,12 +6,13 @@ import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle,
-  BellRing,
-  CheckCircle2,
-  Clock3,
-  Loader2,
-} from "lucide-react";
+  AlertCircleIcon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  Loading03Icon,
+  Notification02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -291,17 +292,20 @@ export function ImportBatchProgressDialog({
           <div role="status" className="rounded-control bg-surface p-3">
             <div className="flex items-start gap-3">
               {pipelineSuccessful ? (
-                <CheckCircle2
+                <HugeIcon
+                  icon={CheckmarkCircle02Icon}
                   aria-hidden="true"
                   className="mt-1 h-4 w-4 shrink-0 text-success"
                 />
               ) : pipelineFailed ? (
-                <AlertCircle
+                <HugeIcon
+                  icon={AlertCircleIcon}
                   aria-hidden="true"
                   className="mt-1 h-4 w-4 shrink-0 text-destructive"
                 />
               ) : (
-                <BellRing
+                <HugeIcon
+                  icon={Notification02Icon}
                   aria-hidden="true"
                   className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"
                 />
@@ -412,7 +416,7 @@ export function ImportBatchProgressDialog({
                 {t("importProgress.itemListTitle")}
               </h4>
               {(batchQuery.isFetching || itemsQuery.isFetching) && (
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin text-muted-foreground" />
               )}
             </div>
 
@@ -484,7 +488,7 @@ export function ImportBatchProgressDialog({
                       </div>
                       {hasImportItemFailure(item) && (
                         <div className="mt-2 flex items-start gap-2 text-mobile-caption pc:text-caption text-destructive">
-                          <AlertCircle className="mt-1 h-3.5 w-3.5 shrink-0" />
+                          <HugeIcon icon={AlertCircleIcon} className="mt-1 h-3.5 w-3.5 shrink-0" />
                           <span className="break-words">
                             {t(
                               item.lastErrorCode ===
@@ -548,7 +552,7 @@ export function RecentImportBatchButton() {
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Clock3 className="h-4 w-4 lg:mr-2" />
+        <HugeIcon icon={Clock01Icon} className="h-4 w-4 lg:mr-2" />
         <span className="hidden lg:block">{t("importProgress.openEntry")}</span>
       </Button>
       <ImportBatchProgressDialog

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Maximize2 } from "lucide-react";
+import { Maximize02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -64,7 +65,7 @@ const ChartExpandDialog: React.FC<ChartExpandDialogProps> = ({
         )}
         onClick={() => setOpen(true)}
       >
-        <Maximize2 />
+        <HugeIcon icon={Maximize02Icon} />
       </Button>
       <DialogContent
         className={cn(

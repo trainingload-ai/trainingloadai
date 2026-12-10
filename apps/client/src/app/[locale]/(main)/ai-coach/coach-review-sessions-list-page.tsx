@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { ArrowLeft02Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
@@ -229,7 +230,7 @@ export function CoachReviewSessionsListPage() {
           asChild
         >
           <Link href="/ai-coach" aria-label={t("listBack")}>
-            <ArrowLeft className="h-4 w-4" />
+            <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
           </Link>
         </Button>
         <h1 className="min-w-0 truncate text-base font-semibold text-foreground">
@@ -248,7 +249,7 @@ export function CoachReviewSessionsListPage() {
         <div className="mx-auto w-full max-w-lg px-3 py-3 sm:max-w-2xl sm:px-5">
           {infinite.isPending && sessions.length === 0 ? (
             <div className="flex justify-center py-16 text-muted-foreground">
-              <LoaderCircle className="h-7 w-7 animate-spin" />
+              <HugeIcon icon={Loading03Icon} className="h-7 w-7 animate-spin" />
             </div>
           ) : sessions.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">
@@ -328,7 +329,7 @@ export function CoachReviewSessionsListPage() {
               </div>
               {infinite.isFetchingNextPage ? (
                 <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
-                  <LoaderCircle className="mx-auto mb-1 h-4 w-4 animate-spin" />
+                  <HugeIcon icon={Loading03Icon} className="mx-auto mb-1 h-4 w-4 animate-spin" />
                   {t("listLoadingMore")}
                 </div>
               ) : !infinite.hasNextPage && sessions.length > 0 ? (

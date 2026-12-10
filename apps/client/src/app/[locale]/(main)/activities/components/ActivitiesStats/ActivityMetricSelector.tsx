@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronDown } from "lucide-react";
+import { ArrowDown01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ export function ActivityMetricSelector({
           className="px-0 font-normal text-muted-foreground hover:text-foreground"
         >
           <span className="truncate">{currentLabel}</span>
-          <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+          <HugeIcon icon={ArrowDown01Icon} className="h-3.5 w-3.5 opacity-60" />
         </Button>
       </AdaptiveDialogTrigger>
       <AdaptiveDialogContent
@@ -111,7 +112,8 @@ export function ActivityMetricSelector({
                       }}
                     >
                       <span className="flex-1 truncate">{label}</span>
-                      <Check
+                      <HugeIcon
+                        icon={Tick02Icon}
                         className={cn(
                           "ml-2 h-4 w-4",
                           selected ? "opacity-100" : "opacity-0",

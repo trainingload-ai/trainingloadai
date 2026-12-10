@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, CircleDashed, Dumbbell, Loader2 } from "lucide-react";
+import {
+  CheckmarkCircle02Icon,
+  DashedLineCircleIcon,
+  Dumbbell01Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import { fetchActivityStrength } from "@/api/activity";
@@ -143,12 +149,14 @@ function SetRow({
         </div>
       </div>
       {set.completedAt ? (
-        <CheckCircle2
+        <HugeIcon
+          icon={CheckmarkCircle02Icon}
           className="h-4 w-4 text-success"
           aria-label={t("completed")}
         />
       ) : (
-        <CircleDashed
+        <HugeIcon
+          icon={DashedLineCircleIcon}
           className="h-4 w-4 text-muted-foreground"
           aria-label={t("notCompleted")}
         />
@@ -182,7 +190,7 @@ export function ActivityStrengthSection({
     return (
       <Card className={embedded ? "rounded-none bg-transparent shadow-none" : undefined}>
         <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
           {t("loading")}
         </CardContent>
       </Card>
@@ -223,7 +231,7 @@ export function ActivityStrengthSection({
       {!embedded ? <CardHeader className="flex-row items-center justify-between p-4 pb-3">
         <div>
           <CardTitle className="flex items-center gap-2 text-subheading">
-            <Dumbbell className="h-4 w-4" />
+            <HugeIcon icon={Dumbbell01Icon} className="h-4 w-4" />
             {t("title")}
           </CardTitle>
           <p className="mt-1 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">

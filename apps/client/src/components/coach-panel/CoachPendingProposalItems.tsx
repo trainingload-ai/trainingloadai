@@ -1,7 +1,8 @@
 "use client";
 
 import { useContext } from "react";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type {
   ActivityDeleteProposalPayload,
@@ -574,7 +575,7 @@ export function CoachPendingProposalList({
               className="size-6 shrink-0 text-muted-foreground opacity-40 transition-opacity hover:text-foreground group-hover/proposal:opacity-100 group-focus-within/proposal:opacity-100 focus-visible:opacity-100 sm:opacity-20"
               onClick={() => onWithdraw(proposal.id)}
             >
-              <X aria-hidden="true" className="size-3.5" />
+              <HugeIcon icon={Cancel01Icon} aria-hidden="true" className="size-3.5" />
             </Button>
           </li>
         );

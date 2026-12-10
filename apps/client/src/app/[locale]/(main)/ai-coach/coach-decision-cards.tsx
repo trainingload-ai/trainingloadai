@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import type { UIMessage } from "ai";
-import { Check } from "lucide-react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -115,7 +116,7 @@ function CoachDecisionDraftTabs({
                   : "bg-muted text-transparent",
               )}
             >
-              <Check className="h-2.5 w-2.5" />
+              <HugeIcon icon={Tick02Icon} className="h-2.5 w-2.5" />
             </span>
             {t("draftTab", { index: index + 1 })}
           </TabsTrigger>

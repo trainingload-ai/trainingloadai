@@ -1,7 +1,12 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { CheckCircle2, ChevronRight, MinusCircle } from "lucide-react";
+import {
+  ArrowRight01Icon,
+  CheckmarkCircle02Icon,
+  RemoveCircleIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 import { cn } from "@/lib/utils";
 
@@ -31,7 +36,7 @@ export function CoachQuestionAnsweredView({
           className,
         )}
       >
-        <MinusCircle aria-hidden="true" className="size-4 shrink-0" />
+        <HugeIcon icon={RemoveCircleIcon} aria-hidden="true" className="size-4 shrink-0" />
         <span>{t("answeredSkipped")}</span>
       </div>
     );
@@ -56,7 +61,8 @@ export function CoachQuestionAnsweredView({
     >
       <summary className="flex min-h-6 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-xs text-caption text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-2">
-          <CheckCircle2
+          <HugeIcon
+            icon={CheckmarkCircle02Icon}
             aria-hidden="true"
             className="size-4 shrink-0 text-muted-foreground"
           />
@@ -67,7 +73,8 @@ export function CoachQuestionAnsweredView({
             {countLabel}
           </span>
         </span>
-        <ChevronRight
+        <HugeIcon
+          icon={ArrowRight01Icon}
           aria-hidden="true"
           className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
         />

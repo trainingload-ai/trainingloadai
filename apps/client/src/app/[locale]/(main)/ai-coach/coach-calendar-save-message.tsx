@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Loading03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
   readCalendarDraftSaved,
@@ -106,12 +107,13 @@ export function CoachCalendarSaveMessage({
       data-calendar-save-receipt
     >
       {state === "evaluating" ? (
-        <Loader2
+        <HugeIcon
+          icon={Loading03Icon}
           aria-hidden
           className="mt-1 size-4 shrink-0 motion-safe:animate-spin"
         />
       ) : (
-        <Check aria-hidden className="mt-1 size-4 shrink-0" />
+        <HugeIcon icon={Tick02Icon} aria-hidden className="mt-1 size-4 shrink-0" />
       )}
       <div className="min-w-0">
         <p className="truncate font-medium">{saved.title}</p>

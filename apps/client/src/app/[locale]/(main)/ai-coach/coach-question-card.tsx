@@ -2,7 +2,12 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronLeft, X } from "lucide-react";
+import {
+  ArrowLeft01Icon,
+  Cancel01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -192,7 +197,7 @@ export function CoachQuestionCard({
             className="-mr-1 -mt-1 size-7 shrink-0 rounded-full"
             onClick={onDismiss}
           >
-            <X aria-hidden className="size-4" />
+            <HugeIcon icon={Cancel01Icon} aria-hidden className="size-4" />
           </Button>
         ) : null}
       </header>
@@ -245,7 +250,7 @@ export function CoachQuestionCard({
                     )}
                   >
                     {checked ? (
-                      <Check className="size-3" strokeWidth={2.5} />
+                      <HugeIcon icon={Tick02Icon} className="size-3" strokeWidth={2.5} />
                     ) : (
                       optionIndex + 1
                     )}
@@ -303,7 +308,7 @@ export function CoachQuestionCard({
               disabled={disabled}
               onClick={() => setActiveIndex((current) => current - 1)}
             >
-              <ChevronLeft aria-hidden className="size-3.5" />
+              <HugeIcon icon={ArrowLeft01Icon} aria-hidden className="size-3.5" />
             </Button>
           ) : null}
           <Button

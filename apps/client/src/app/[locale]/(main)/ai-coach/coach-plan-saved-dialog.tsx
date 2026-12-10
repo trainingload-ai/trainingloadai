@@ -2,7 +2,13 @@
 
 import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, ArrowRight, Loader2, Play } from "lucide-react";
+import {
+  ArrowRight02Icon,
+  Calendar03Icon,
+  Loading03Icon,
+  PlayIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { confirmPlanStart, fetchPlanStartDraft } from "@/api/plans";
@@ -87,7 +93,8 @@ export function CoachPlanSavedDialog({
             <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <div className="flex items-start gap-3 rounded-card bg-surface p-4">
-          <CalendarDays
+          <HugeIcon
+            icon={Calendar03Icon}
             className="mt-1 size-4 shrink-0 text-muted-foreground"
             aria-hidden
           />
@@ -120,7 +127,7 @@ export function CoachPlanSavedDialog({
             onClick={viewPlan}
           >
             {t("view")}
-            <ArrowRight data-icon="inline-end" aria-hidden />
+            <HugeIcon icon={ArrowRight02Icon} data-icon="inline-end" aria-hidden />
           </Button>
           <Button
             type="button"
@@ -134,13 +141,14 @@ export function CoachPlanSavedDialog({
             }}
           >
             {start.isPending ? (
-              <Loader2
+              <HugeIcon
+                icon={Loading03Icon}
                 className="animate-spin motion-reduce:animate-none"
                 data-icon="inline-start"
                 aria-hidden
               />
             ) : (
-              <Play data-icon="inline-start" aria-hidden />
+              <HugeIcon icon={PlayIcon} data-icon="inline-start" aria-hidden />
             )}
             {t(start.isPending ? "starting" : "start")}
           </Button>

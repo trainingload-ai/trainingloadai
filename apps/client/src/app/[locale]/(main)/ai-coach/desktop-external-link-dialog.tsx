@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import {
+  Copy01Icon,
+  LinkSquare02Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { LinkSafetyModalProps } from "streamdown";
 import {
@@ -72,11 +77,11 @@ export function DesktopExternalLinkDialog({
         {error ? <p role="alert" className="text-sm text-destructive">{t(error)}</p> : null}
         <AdaptiveDialogFooter className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr]">
           <Button variant="outline" onClick={() => void copyLink()}>
-            {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
+            {copied ? <HugeIcon icon={Tick02Icon} data-icon="inline-start" /> : <HugeIcon icon={Copy01Icon} data-icon="inline-start" />}
             {t(copied ? "copied" : "copy")}
           </Button>
           <Button disabled={opening} onClick={() => void openLink()}>
-            <ExternalLink data-icon="inline-start" aria-hidden="true" />
+            <HugeIcon icon={LinkSquare02Icon} data-icon="inline-start" aria-hidden="true" />
             {t(opening ? "opening" : "openInBrowser")}
           </Button>
         </AdaptiveDialogFooter>

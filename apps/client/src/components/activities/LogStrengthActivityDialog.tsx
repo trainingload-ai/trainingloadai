@@ -3,15 +3,16 @@
 import * as React from "react";
 import { StrengthSetTypeBadge } from "./strength-set-type-badge";
 import {
-  Unlink,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  MoreHorizontal,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+  Add01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  Loading03Icon,
+  MoreHorizontalIcon,
+  Unlink01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { enUS, zhCN } from "date-fns/locale";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -856,7 +857,7 @@ export function LogStrengthActivityDialog({
                 disabled={submitting}
                 onClick={() => onOpenChange(false)}
               >
-                <ChevronLeft aria-hidden="true" />
+                <HugeIcon icon={ArrowLeft01Icon} aria-hidden="true" />
               </MobileTopBarAction>
             ) : undefined
           }
@@ -870,7 +871,7 @@ export function LogStrengthActivityDialog({
               onClick={onDismiss ?? (() => onOpenChange(false))}
               className={mobileSheetCloseActionClassName}
             >
-              <X aria-hidden="true" />
+              <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
             </MobileTopBarAction>
           }
         />
@@ -883,7 +884,7 @@ export function LogStrengthActivityDialog({
               onClick={() => onOpenChange(false)}
               className="absolute left-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <ChevronLeft className="size-5" />
+              <HugeIcon icon={ArrowLeft01Icon} className="size-5" />
             </button>
           ) : null}
           {pageTitle}
@@ -925,7 +926,7 @@ export function LogStrengthActivityDialog({
                     className="absolute bottom-2 end-2 z-10 gap-2"
                     onClick={unlinkCourse}
                   >
-                    <Unlink aria-hidden="true" className="size-3.5" />
+                    <HugeIcon icon={Unlink01Icon} aria-hidden="true" className="size-3.5" />
                     {t("unlinkPlanned")}
                   </Button>
                 </div>
@@ -1013,7 +1014,8 @@ export function LogStrengthActivityDialog({
                           <span className="truncate tabular-nums">
                             {dateLabel}
                           </span>
-                          <ChevronRight
+                          <HugeIcon
+                            icon={ArrowRight01Icon}
                             className="size-3 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                           />
@@ -1028,7 +1030,8 @@ export function LogStrengthActivityDialog({
                             {t("fields.date")}
                           </span>
                           <span className="ms-auto">{dateLabel}</span>
-                          <ChevronRight
+                          <HugeIcon
+                            icon={ArrowRight01Icon}
                             className="size-3 text-muted-foreground"
                             aria-hidden="true"
                           />
@@ -1070,7 +1073,8 @@ export function LogStrengthActivityDialog({
                     className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm tabular-nums text-foreground transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="truncate">{timeLabel}</span>
-                    <ChevronRight
+                    <HugeIcon
+                      icon={ArrowRight01Icon}
                       className="size-3 shrink-0 text-muted-foreground"
                       aria-hidden="true"
                     />
@@ -1232,7 +1236,7 @@ export function LogStrengthActivityDialog({
                           className="h-9 w-9 shrink-0 text-muted-foreground pc:size-8"
                           aria-label={t("exerciseOptions")}
                         >
-                          <MoreHorizontal className="h-4 w-4" />
+                          <HugeIcon icon={MoreHorizontalIcon} className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
@@ -1296,7 +1300,7 @@ export function LogStrengthActivityDialog({
                           className="text-destructive focus:text-destructive"
                           onSelect={() => removeExercise(exercise.key)}
                         >
-                          <Trash2 className="mr-2 h-3.5 w-3.5" />
+                          <HugeIcon icon={Delete02Icon} className="mr-2 h-3.5 w-3.5" />
                           {t("removeExercise")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -1512,7 +1516,7 @@ export function LogStrengthActivityDialog({
                                   }
                                     className="inline-flex h-9 w-7 items-center justify-center rounded-control text-destructive opacity-60 transition-opacity hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30"
                                 >
-                                  <X className="h-3.5 w-3.5" />
+                                  <HugeIcon icon={Cancel01Icon} className="h-3.5 w-3.5" />
                                 </button>
                               </td>
                             </tr>
@@ -1527,7 +1531,7 @@ export function LogStrengthActivityDialog({
                       className="group mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-control p-0 text-xs font-medium text-secondary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:min-h-9"
                     >
                       <span className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-control bg-secondary px-3 transition-colors group-hover:bg-muted">
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <HugeIcon icon={Add01Icon} className="h-3.5 w-3.5" aria-hidden="true" />
                         {t("addSet")}
                       </span>
                     </button>
@@ -1544,7 +1548,7 @@ export function LogStrengthActivityDialog({
                 className="h-11 w-full gap-2 rounded-control bg-surface text-sm font-medium text-foreground hover:bg-secondary pc:h-9"
                 onClick={openExercisePicker}
               >
-                <Plus className="size-4" aria-hidden="true" />
+                <HugeIcon icon={Add01Icon} className="size-4" aria-hidden="true" />
                 {t("addExercise")}
               </Button>
             </div>
@@ -1585,7 +1589,7 @@ export function LogStrengthActivityDialog({
               disabled={submitting || association.blocked}
             >
               {submitting ? (
-                <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                <HugeIcon icon={Loading03Icon} className="mr-2 h-3.5 w-3.5 animate-spin" />
               ) : null}
               {t("save")}
             </Button>
@@ -1824,7 +1828,8 @@ function LogMetadataRow({
       </span>
       <span className="text-right tabular-nums">{value}</span>
       {onClick ? (
-        <ChevronRight
+        <HugeIcon
+          icon={ArrowRight01Icon}
           className="size-3 text-muted-foreground"
           aria-hidden="true"
         />

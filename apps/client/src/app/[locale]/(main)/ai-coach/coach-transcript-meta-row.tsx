@@ -1,6 +1,12 @@
 "use client";
 
-import { AlertCircle, ArrowRight, KeyRound, RefreshCw } from "lucide-react";
+import {
+  AlertCircleIcon,
+  ArrowRight02Icon,
+  Key01Icon,
+  RefreshIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -103,7 +109,7 @@ export function CoachTranscriptMetaRow({
 
   const showRetry = item.retryable !== false && typeof onRetry === "function";
   const isAccessIssue = item.reason === "access_required";
-  const Icon = isAccessIssue ? KeyRound : AlertCircle;
+  const icon = isAccessIssue ? Key01Icon : AlertCircleIcon;
 
   return (
     <div
@@ -117,7 +123,8 @@ export function CoachTranscriptMetaRow({
         )}
       >
         <div className="flex gap-2">
-          <Icon
+          <HugeIcon
+            icon={icon}
             className={cn(
               "mt-1 h-4 w-4 shrink-0",
               isAccessIssue ? "text-muted-foreground" : "text-warning",
@@ -148,7 +155,7 @@ export function CoachTranscriptMetaRow({
                 onClick={recoveryAction.onClick}
               >
                 {recoveryAction.label}
-                <ArrowRight className="h-3.5 w-3.5" />
+                <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5" />
               </Button>
             ) : null}
             {secondaryAction ? (
@@ -171,7 +178,7 @@ export function CoachTranscriptMetaRow({
                 disabled={retryDisabled}
                 onClick={() => onRetry?.()}
               >
-                <RefreshCw className="h-3.5 w-3.5" />
+                <HugeIcon icon={RefreshIcon} className="h-3.5 w-3.5" />
                 {t("retry")}
               </Button>
             ) : null}

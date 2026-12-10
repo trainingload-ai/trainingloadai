@@ -1,6 +1,7 @@
 "use client";
 
-import { CloudSun, ExternalLink } from "lucide-react";
+import { LinkSquare02Icon, SunCloud02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { ActivityWeatherSnapshot } from "@shared/activity-weather";
 import { useStore } from "@/lib/store";
@@ -104,7 +105,7 @@ export function ActivityWeatherCard({
       <div className="flex items-center justify-between gap-4 px-5 pt-5 pb-4">
         <div className="flex min-w-0 items-center gap-3">
           <div className="rounded-full bg-info-soft p-2 text-info">
-            <CloudSun className="h-5 w-5" />
+            <HugeIcon icon={SunCloud02Icon} className="h-5 w-5" />
           </div>
           <div>
             <div className="text-mobile-caption text-muted-foreground pc:text-caption">
@@ -144,7 +145,7 @@ export function ActivityWeatherCard({
             rel="noreferrer"
           >
             {t("source", { name: weather.attribution.serviceName })}
-            <ExternalLink className="h-3 w-3" />
+            <HugeIcon icon={LinkSquare02Icon} className="h-3 w-3" />
           </a>
         ) : (
           t("source", { name: weather.attribution.serviceName })

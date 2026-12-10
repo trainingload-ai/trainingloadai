@@ -1,7 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Pin, PinOff, Pencil, Trash2 } from "lucide-react";
+import {
+  Delete02Icon,
+  PencilEdit02Icon,
+  PinIcon,
+  PinOffIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent } from "@/components/ui/item";
@@ -112,9 +118,9 @@ export function CoachHistoryFullPageSessionRow({
           onClick={onTogglePin}
         >
           {isPinned ? (
-            <PinOff className="h-3.5 w-3.5" />
+            <HugeIcon icon={PinOffIcon} className="h-3.5 w-3.5" />
           ) : (
-            <Pin className="h-3.5 w-3.5" />
+            <HugeIcon icon={PinIcon} className="h-3.5 w-3.5" />
           )}
         </HistoryRowIconButton>
         <HistoryRowIconButton
@@ -122,7 +128,7 @@ export function CoachHistoryFullPageSessionRow({
           disabled={readOnly}
           onClick={onEdit}
         >
-          <Pencil className="h-3.5 w-3.5" />
+          <HugeIcon icon={PencilEdit02Icon} className="h-3.5 w-3.5" />
         </HistoryRowIconButton>
         <HistoryRowIconButton
           ariaLabel={deleteAriaLabel}
@@ -130,7 +136,7 @@ export function CoachHistoryFullPageSessionRow({
           disabled={readOnly || deletePending}
           onClick={onDelete}
         >
-          <Trash2 className="h-3.5 w-3.5" />
+          <HugeIcon icon={Delete02Icon} className="h-3.5 w-3.5" />
         </HistoryRowIconButton>
       </div>
 

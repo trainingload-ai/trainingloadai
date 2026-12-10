@@ -1,7 +1,8 @@
 "use client";
 
 import { useContext, useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -229,7 +230,7 @@ export function CoachCalendarMoveRecoveryCard({
                   else if (current.confirmationId) void confirm(current.confirmationId);
                 }}
               >
-                {needsReload && <RefreshCw aria-hidden="true" />}
+                {needsReload && <HugeIcon icon={RefreshIcon} aria-hidden="true" />}
                 {t(pending && action.phase !== "cancelling" ? "working" : needsReload ? "recovery.action" : "confirmAdjustment")}
               </Button>
             </>

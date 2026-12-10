@@ -8,8 +8,12 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import type { LucideIcon } from "lucide-react";
-import { BrainIcon, ChevronDownIcon, DotIcon } from "lucide-react";
+import {
+  ArrowDown01Icon,
+  Brain02Icon,
+  RecordIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, memo, useContext, useMemo } from "react";
 
@@ -75,13 +79,13 @@ export const ChainOfThought = memo(
 
 export type ChainOfThoughtHeaderProps = ComponentProps<
   typeof CollapsibleTrigger
-> & { icon?: LucideIcon };
+> & { icon?: HugeIconData };
 
 export const ChainOfThoughtHeader = memo(
   ({
     className,
     children,
-    icon: Icon = BrainIcon,
+    icon = Brain02Icon,
     ...props
   }: ChainOfThoughtHeaderProps) => {
     const { isOpen } = useChainOfThought();
@@ -94,11 +98,12 @@ export const ChainOfThoughtHeader = memo(
         )}
         {...props}
       >
-        <Icon aria-hidden className="size-4 shrink-0" />
+        <HugeIcon icon={icon} aria-hidden className="size-4 shrink-0" />
         <span className="flex-1 text-left">
           {children ?? "Chain of Thought"}
         </span>
-        <ChevronDownIcon
+        <HugeIcon
+          icon={ArrowDown01Icon}
           className={cn(
             "size-4 transition-transform motion-reduce:transition-none",
             isOpen ? "rotate-180" : "rotate-0",
@@ -110,7 +115,7 @@ export const ChainOfThoughtHeader = memo(
 );
 
 export type ChainOfThoughtStepProps = ComponentProps<"div"> & {
-  icon?: LucideIcon;
+  icon?: HugeIconData;
   label: ReactNode;
   description?: ReactNode;
   status?: "complete" | "active" | "pending";
@@ -125,7 +130,7 @@ const stepStatusStyles = {
 export const ChainOfThoughtStep = memo(
   ({
     className,
-    icon: Icon = DotIcon,
+    icon = RecordIcon,
     label,
     description,
     status = "complete",
@@ -142,7 +147,8 @@ export const ChainOfThoughtStep = memo(
       {...props}
     >
       <div className="relative flex h-6 w-4 shrink-0 items-center justify-center">
-        <Icon
+        <HugeIcon
+          icon={icon}
           aria-hidden
           className={cn(
             "size-3.5",

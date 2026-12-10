@@ -31,7 +31,8 @@ import { useCalendarIsoWeekStart } from "@/lib/calendar-week-start";
 import type { WorkoutExpressionSportType } from "@/components/plan/workout-expression-codec";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
-import { ChevronRight, Dumbbell } from "lucide-react";
+import { ArrowRight01Icon, Dumbbell01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { MobileHorizontalSegmentedControl } from "@/components/mobile-app/components/MobileHorizontalSegmentedControl";
 
 import { CoachPlanDraftWorkoutDialog } from "./coach-plan-draft-workout-dialog";
@@ -679,11 +680,12 @@ export function CoachPlanDraftCalendarPreview({
                                   <span className="shrink-0 text-mobile-caption tabular-nums text-muted-foreground">
                                     S{ordinal}
                                   </span>
-                                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
+                                  <HugeIcon icon={ArrowRight01Icon} className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
                                 </div>
                                 {strengthSummary ? (
                                   <div className="mt-1 flex min-w-0 items-center gap-1 text-caption leading-4 text-muted-foreground">
-                                    <Dumbbell
+                                    <HugeIcon
+                                      icon={Dumbbell01Icon}
                                       className="h-3 w-3 shrink-0"
                                       aria-hidden
                                     />
@@ -851,7 +853,7 @@ export function CoachPlanDraftCalendarPreview({
                                     </span>
                                     <span className="inline-flex items-center gap-1 tabular-nums text-mobile-unit pc:text-caption text-muted-foreground">
                                       S{ordinal}
-                                      <ChevronRight className="h-3 w-3" />
+                                      <HugeIcon icon={ArrowRight01Icon} className="h-3 w-3" />
                                     </span>
                                   </div>
                                   {completedThroughWeek !== undefined &&
@@ -862,7 +864,8 @@ export function CoachPlanDraftCalendarPreview({
                                   ) : null}
                                   {strengthSummary ? (
                                     <div className="mt-1 flex min-w-0 items-center gap-1 text-mobile-unit pc:text-caption font-medium leading-tight text-foreground">
-                                      <Dumbbell
+                                      <HugeIcon
+                                        icon={Dumbbell01Icon}
                                         className="h-3 w-3 shrink-0"
                                         aria-hidden
                                       />

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { V2ExternalActivityMirror } from "@/api/v2-activities";
 import { Link } from "@/i18n/navigation";
 import {
@@ -98,7 +99,8 @@ export function ExternalActivityMirrorCard({
       {mirror.discoveredVia !== mirror.originProvider && (
         <>
           <ProviderMark provider={mirror.discoveredVia} />
-          <ArrowRight
+          <HugeIcon
+            icon={ArrowRight02Icon}
             className="size-3 text-muted-foreground/70"
             aria-hidden="true"
           />
@@ -158,7 +160,7 @@ export function ExternalActivityMirrorCard({
                 className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control bg-secondary px-3 text-caption font-medium text-secondary-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t(connectionActionKey(mirror))}
-                <ArrowRight className="size-3.5" aria-hidden />
+                <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden />
               </Link>
             ) : (
               <span className="inline-flex h-8 shrink-0 items-center rounded-control bg-muted px-3 text-caption text-muted-foreground">

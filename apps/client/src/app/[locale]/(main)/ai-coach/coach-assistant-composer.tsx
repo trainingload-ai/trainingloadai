@@ -15,7 +15,8 @@ import {
   PromptInput,
   PromptInputTextarea,
 } from "@/components/ai-elements/prompt-input";
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUp02Icon, SquareIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { CoachPendingChangesBar } from "@/components/coach-panel/CoachPendingChangesBar";
@@ -108,7 +109,7 @@ export function CoachComposer({
       title={t("actions.stop")}
       onClick={() => void actions.stop()}
     >
-      <Square className="!size-3" fill="currentColor" aria-hidden="true" />
+      <HugeIcon icon={SquareIcon} className="!size-3" fill="currentColor" aria-hidden="true" />
     </Button>
   ) : (
     <Button
@@ -119,7 +120,7 @@ export function CoachComposer({
       aria-label={t("actions.send")}
       title={t("actions.send")}
     >
-      <ArrowUp aria-hidden="true" />
+      <HugeIcon icon={ArrowUp02Icon} aria-hidden="true" />
     </Button>
   );
 

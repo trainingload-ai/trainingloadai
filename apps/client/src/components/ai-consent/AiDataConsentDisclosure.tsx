@@ -1,6 +1,10 @@
 "use client";
 
-import { ArrowUpRight, LockKeyhole } from "lucide-react";
+import {
+  ArrowUpRight01Icon,
+  SquareLock02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 
 export function AiDataConsentDisclosure({
@@ -17,7 +21,7 @@ export function AiDataConsentDisclosure({
     <div>
       <div className="flex items-center gap-3 rounded-card bg-info-soft px-4 py-4">
         <div className="grid size-10 shrink-0 place-items-center rounded-control bg-card text-info">
-          <ArrowUpRight className="size-4" aria-hidden="true" />
+          <HugeIcon icon={ArrowUpRight01Icon} className="size-4" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-caption font-medium text-info">
@@ -65,7 +69,8 @@ export function AiDataConsentDisclosure({
       </dl>
 
       <div className="mt-4 flex items-start gap-3 rounded-card bg-surface px-4 py-3">
-        <LockKeyhole
+        <HugeIcon
+          icon={SquareLock02Icon}
           className="mt-1 size-4 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />

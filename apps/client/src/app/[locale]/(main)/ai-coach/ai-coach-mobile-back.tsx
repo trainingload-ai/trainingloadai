@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export function AiCoachMobileBack() {
         aria-label={t("back")}
         onClick={() => router.back()}
       >
-        <ArrowLeft className="h-4 w-4" />
+        <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
       </Button>
     </div>
   );

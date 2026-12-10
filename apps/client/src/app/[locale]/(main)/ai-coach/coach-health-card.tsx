@@ -4,7 +4,8 @@ import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 
 import { useContext, useId, useState } from "react";
-import { Activity } from "lucide-react";
+import { Activity01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   isCoachHealthVisualization,
@@ -318,7 +319,7 @@ export function CoachHealthCard({
 
   return compact ? (
     <CoachPreviewCard
-      icon={Activity}
+      icon={Activity01Icon}
       title={title}
       subtitle={range}
       trailingValue={compactTrailing}
@@ -341,7 +342,7 @@ export function CoachHealthCard({
     <CoachCard
       tone="neutral"
       dense
-      icon={<Activity className="size-4" />}
+      icon={<HugeIcon icon={Activity01Icon} className="size-4" />}
       title={title}
       subtitle={subtitle}
     >

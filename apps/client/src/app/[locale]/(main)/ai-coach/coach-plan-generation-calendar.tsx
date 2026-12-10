@@ -12,7 +12,8 @@ import {
 import { useTranslations } from "next-intl";
 import type { CoachPlanGeneration } from "@shared/coach-plan-generation";
 import type { CoachRunStatus } from "@shared/ai-coach-run-contract";
-import { CalendarDays, ChevronRight } from "lucide-react";
+import { ArrowRight01Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { CoachPlanGenerationPreviewContext } from "./coach-preview-panel";
 import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
@@ -192,7 +193,7 @@ export function CoachPlanGenerationCard({
       disabled={!open}
       onClick={() => open?.(runId)}
     >
-      <CalendarDays className="size-4 shrink-0" aria-hidden />
+      <HugeIcon icon={Calendar03Icon} className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium">
           {t("scheduled", {
@@ -207,7 +208,7 @@ export function CoachPlanGenerationCard({
           {t(state.key, { week: state.week })}
         </span>
       </span>
-      <ChevronRight className="size-4 shrink-0" aria-hidden />
+      <HugeIcon icon={ArrowRight01Icon} className="size-4 shrink-0" aria-hidden />
     </Button>
   );
 }

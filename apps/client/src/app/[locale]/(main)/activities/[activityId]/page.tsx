@@ -12,7 +12,12 @@ import {
 } from "@/api/activities";
 import { useTranslations } from "next-intl";
 import React, { useEffect } from "react";
-import { AlertCircle, BellRing, Loader2 } from "lucide-react";
+import {
+  AlertCircleIcon,
+  Loading03Icon,
+  Notification02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { getActivityDetailState } from "@shared/activity-detail";
 import { ActivityHeader } from "./components/ActivityHeader";
 import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
@@ -42,7 +47,7 @@ function ActivityDetailLoading() {
   return (
     <div className="flex min-h-[55dvh] items-center justify-center">
       <div className="text-center">
-        <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
+        <HugeIcon icon={Loading03Icon} className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
         <p className="text-sm text-muted-foreground">{t("loading")}</p>
       </div>
     </div>
@@ -74,11 +79,11 @@ function ProcessingPlaceholder({
         <div className="space-y-4 pt-4">
           <div className="flex items-start gap-3">
             {failed ? (
-              <AlertCircle className="mt-1 h-6 w-6 text-destructive" />
+              <HugeIcon icon={AlertCircleIcon} className="mt-1 h-6 w-6 text-destructive" />
             ) : (
               <div className="relative mt-1">
-                <BellRing className="h-6 w-6 text-info" />
-                <Loader2 className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-spin text-info" />
+                <HugeIcon icon={Notification02Icon} className="h-6 w-6 text-info" />
+                <HugeIcon icon={Loading03Icon} className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-spin text-info" />
               </div>
             )}
             <div className="space-y-1">

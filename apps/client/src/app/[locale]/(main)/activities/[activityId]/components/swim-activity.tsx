@@ -1,7 +1,12 @@
 "use client";
 
 import { SectionHeader } from "@/components/ui/section-header";
-import { BarChart3, HeartPulse, Loader2 } from "lucide-react";
+import {
+  ChartBarLineIcon,
+  HealthIcon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import React, { Suspense, useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { notFound, useSearchParams } from "next/navigation";
@@ -77,7 +82,7 @@ const SwimActivityDetail = () => {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
+          <HugeIcon icon={Loading03Icon} className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
           <p className="text-muted-foreground">{t("loading")}</p>
         </div>
       </div>
@@ -108,7 +113,7 @@ const SwimActivityDetail = () => {
               className="gap-2 rounded-control px-3 py-2 text-mobile-caption pc:text-caption data-[state=active]:bg-card data-[state=active]:shadow-card md:px-5"
               value="overview"
             >
-              <BarChart3 className="h-3.5 w-3.5" />
+              <HugeIcon icon={ChartBarLineIcon} className="h-3.5 w-3.5" />
               {t("tabs.overview")}
             </TabsTrigger>
 
@@ -117,7 +122,7 @@ const SwimActivityDetail = () => {
                 className="gap-2 rounded-control px-3 py-2 text-mobile-caption pc:text-caption data-[state=active]:bg-card data-[state=active]:shadow-card md:px-5"
                 value="heartrate"
               >
-                <HeartPulse className="h-3.5 w-3.5" />
+                <HugeIcon icon={HealthIcon} className="h-3.5 w-3.5" />
                 {t("tabs.heartrate")}
               </TabsTrigger>
             ) : null}

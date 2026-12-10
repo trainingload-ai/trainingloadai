@@ -9,7 +9,12 @@ import {
   type PointerEvent,
 } from "react";
 import { useTranslations } from "next-intl";
-import { MoreHorizontal, RotateCcw, Pencil } from "lucide-react";
+import {
+  MoreHorizontalIcon,
+  PencilEdit02Icon,
+  RotateLeft01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { Activity } from "@/api/activities";
 import type { CoachActivityFocus } from "@shared/ai-coach-schema";
 import { useHeartRateZones } from "@/api/use-heart-rate";
@@ -604,7 +609,7 @@ export default function ActivityTimeline({
                     size="icon-xs"
                     aria-label={t("timelineOptions")}
                   >
-                    <MoreHorizontal />
+                    <HugeIcon icon={MoreHorizontalIcon} />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
                     <DropdownMenuRadioGroup
@@ -633,7 +638,7 @@ export default function ActivityTimeline({
                         onSelect={reset}
                         disabled={!zoom && !range}
                       >
-                        <RotateCcw />
+                        <HugeIcon icon={RotateLeft01Icon} />
                         {t("resetZoom")}
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
@@ -647,7 +652,7 @@ export default function ActivityTimeline({
                 disabled={!analysis.canEdit}
                 onClick={beginEdit}
               >
-                <Pencil />
+                <HugeIcon icon={PencilEdit02Icon} />
                 {t("editSegments")}
               </Button> : null}
             </div>

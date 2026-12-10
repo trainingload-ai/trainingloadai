@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, RotateCcw, ShieldAlert, Loader2 } from "lucide-react";
+import {
+  CheckmarkCircle02Icon,
+  Loading03Icon,
+  RotateLeft01Icon,
+  ShieldAlertIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -138,11 +144,11 @@ export function MutationAppliedCard({
 
   const tone = isUndone ? "neutral" : isHighRisk ? "info" : "success";
   const icon = isUndone ? (
-    <RotateCcw className="h-4 w-4" />
+    <HugeIcon icon={RotateLeft01Icon} className="h-4 w-4" />
   ) : isHighRisk ? (
-    <ShieldAlert className="h-4 w-4" />
+    <HugeIcon icon={ShieldAlertIcon} className="h-4 w-4" />
   ) : (
-    <CheckCircle2 className="h-4 w-4" />
+    <HugeIcon icon={CheckmarkCircle02Icon} className="h-4 w-4" />
   );
 
   const headerRight = canUndo ? (
@@ -174,9 +180,9 @@ export function MutationAppliedCard({
             onClick={handleUndo}
           >
             {isUndoing ? (
-              <Loader2 className="mr-2 size-4 animate-spin" />
+              <HugeIcon icon={Loading03Icon} className="mr-2 size-4 animate-spin" />
             ) : (
-              <RotateCcw className="mr-2 size-4" />
+              <HugeIcon icon={RotateLeft01Icon} className="mr-2 size-4" />
             )}
             {isUndoing ? t("undoing") : t("undoButton")}
           </Button>

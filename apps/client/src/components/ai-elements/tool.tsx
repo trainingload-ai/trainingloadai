@@ -3,7 +3,8 @@
 // Adapted from Vercel AI Elements (Apache-2.0). See NOTICE and LICENSE.
 // Coach displays safe domain results, never raw tool inputs or outputs.
 import type { ComponentProps, ReactNode } from "react";
-import { ChevronRightIcon } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   Collapsible,
   CollapsibleContent,
@@ -37,7 +38,8 @@ export function ToolHeader({
       {...props}
     >
       {children}
-      <ChevronRightIcon
+      <HugeIcon
+        icon={ArrowRight01Icon}
         aria-hidden
         className="size-3.5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/tool:rotate-90 motion-reduce:transition-none"
       />

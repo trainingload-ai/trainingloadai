@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Settings2 } from "lucide-react";
+import { PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { RuntimeCapability } from "@/api/runtime-capabilities";
 import { useSelfHostAiConfiguration } from "@/api/self-host-ai-configuration";
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,7 @@ export function DesktopCoachCapabilityState({
           ) : !permissionDenied && configuration.data ? (
             <Button asChild className="mt-2">
               <Link href="/settings#self-host-ai">
-                <Settings2 data-icon="inline-start" aria-hidden="true" />
+                <HugeIcon icon={PreferenceHorizontalIcon} data-icon="inline-start" aria-hidden="true" />
                 {t("configure")}
               </Link>
             </Button>

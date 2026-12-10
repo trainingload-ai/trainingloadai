@@ -3,7 +3,8 @@
 import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 
-import { CheckCircle2, PencilLine } from "lucide-react";
+import { CheckmarkCircle02Icon, PencilEdit01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -91,7 +92,7 @@ export function PlanWorkoutAdjustmentDraftCard({
         t("applying")
       ) : (
         <>
-          <CheckCircle2 className="h-4 w-4" />
+          <HugeIcon icon={CheckmarkCircle02Icon} className="h-4 w-4" />
           {t("apply")}
         </>
       )}
@@ -99,7 +100,7 @@ export function PlanWorkoutAdjustmentDraftCard({
   );
 
   return (
-    <CoachReviewCard title={draft.title} summary={draft.reason} icon={PencilLine}
+    <CoachReviewCard title={draft.title} summary={draft.reason} icon={PencilEdit01Icon}
       cardKind="workout-adjustment-review" status={applied ? t("applied") : review("reviewBadge")}
       facts={<span className="text-muted-foreground">{review("changed")} <strong className="text-foreground">1</strong></span>}
       footer={<>

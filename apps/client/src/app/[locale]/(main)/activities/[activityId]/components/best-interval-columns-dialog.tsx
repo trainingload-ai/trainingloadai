@@ -5,7 +5,12 @@ import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { GripVertical, Plus, Trash2 } from "lucide-react";
+import {
+  Add01Icon,
+  Delete02Icon,
+  DragDropVerticalIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   DndContext,
   closestCenter,
@@ -83,7 +88,7 @@ function SortableColumn({
         {...listeners}
         aria-label={t("dragColumn", { column: name })}
       >
-        <GripVertical className="size-3.5" />
+        <HugeIcon icon={DragDropVerticalIcon} className="size-3.5" />
       </button>
       <span className="flex-1 py-2 text-xs font-medium">{name}</span>
       <Button
@@ -95,7 +100,7 @@ function SortableColumn({
         title={t("removeColumn", { column: name })}
         onClick={onRemove}
       >
-        <Trash2 />
+        <HugeIcon icon={Delete02Icon} />
       </Button>
     </div>
   );
@@ -211,7 +216,8 @@ export function BestIntervalColumnsDialog({
                   onClick={() => setDraft([...draft, column])}
                 >
                   {label(column)}
-                  <Plus
+                  <HugeIcon
+                    icon={Add01Icon}
                     className="size-3.5 shrink-0 text-muted-foreground/60"
                     aria-hidden
                   />

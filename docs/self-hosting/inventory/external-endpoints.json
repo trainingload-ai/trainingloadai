@@ -524,7 +524,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/heartRate/components/EpocInfo.tsx",
-          "line": 53
+          "line": 54
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -664,7 +664,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/EfficiencyFactorInfo.tsx",
-          "line": 83
+          "line": 84
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1029,7 +1029,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/heartRate/components/TrimpInfo.tsx",
-          "line": 69
+          "line": 70
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1892,15 +1892,15 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/BikeScoreInfo.tsx",
-          "line": 74
+          "line": 75
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/RelativeIntensityInfo.tsx",
-          "line": 74
+          "line": 75
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/XPowerInfo.tsx",
-          "line": 74
+          "line": 75
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2545,7 +2545,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/heartRate/components/DecouplingInfo.tsx",
-          "line": 90
+          "line": 91
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2629,7 +2629,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/PowerInfo.tsx",
-          "line": 68
+          "line": 69
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2879,7 +2879,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/heartRate/components/TrimpInfo.tsx",
-          "line": 89
+          "line": 90
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3676,7 +3676,7 @@
       "references": [
         {
           "file": "apps/client/src/components/ai-consent/AiDataConsentDisclosure.tsx",
-          "line": 77
+          "line": 82
         }
       ],
       "capability": "product-internal",
@@ -3690,7 +3690,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/components/ExternalActivityMirrorCard.tsx",
-          "line": 126
+          "line": 128
         }
       ],
       "capability": "product-internal",
@@ -3736,11 +3736,11 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/EfficiencyFactorInfo.tsx",
-          "line": 74
+          "line": 75
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/PowerHeartRateRatioInfo.tsx",
-          "line": 74
+          "line": 75
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3768,15 +3768,15 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/IntensityFactorInfo.tsx",
-          "line": 74
+          "line": 75
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/NormalizedPowerInfo.tsx",
-          "line": 76
+          "line": 77
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/VariabilityIndexInfo.tsx",
-          "line": 74
+          "line": 75
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3790,7 +3790,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/PowerWeightRatioInfo.tsx",
-          "line": 74
+          "line": 75
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3804,7 +3804,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/power/components/info/TSSInfo.tsx",
-          "line": 74
+          "line": 75
         }
       ],
       "capability": "web-asset-or-tooling",

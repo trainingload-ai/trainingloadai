@@ -1,11 +1,15 @@
 "use client";
 
 import { sectionHeaderClassName, sectionActionClassName } from "@/components/ui/section-header";
-import { ArrowRight } from "lucide-react";
+import {
+  AiChat02Icon,
+  ArrowRight02Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { LoaderCircle, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -156,13 +160,13 @@ function ReviewScopeRow({
         >
           <Link href={`/ai-coach/list?type=${listType}`}>
             {t("viewAll")}
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
           </Link>
         </Button>
       </div>
       {loading ? (
         <div className="flex h-[188px] items-center justify-center rounded-card bg-surface">
-          <LoaderCircle className="h-4 w-4 animate-spin text-muted-foreground" />
+          <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin text-muted-foreground" />
         </div>
       ) : sessions.length === 0 ? (
         <div className="flex h-[188px] items-center rounded-card bg-surface px-4 py-5 text-mobile-caption pc:text-xs text-muted-foreground">
@@ -269,7 +273,7 @@ export function CoachReviewHub({
     <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
       <div className="mb-4 flex items-center gap-2">
         <span className="flex h-7 w-7 items-center justify-center rounded-control bg-surface text-muted-foreground">
-          <Sparkles className="h-4 w-4" />
+          <HugeIcon icon={AiChat02Icon} className="h-4 w-4" />
         </span>
         <h2 className="text-base font-semibold text-foreground">
           {t("title")}

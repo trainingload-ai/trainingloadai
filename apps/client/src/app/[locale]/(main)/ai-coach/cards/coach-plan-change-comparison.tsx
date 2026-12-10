@@ -1,5 +1,10 @@
 import { Fragment, type ReactNode, type CSSProperties } from "react";
-import { AlertTriangle, ArrowRight, X } from "lucide-react";
+import {
+  Alert02Icon,
+  ArrowRight02Icon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { isCalendarDate } from "@shared/plan-calendar";
 import type { CalendarDateContext } from "@shared/plan-calendar-draft";
@@ -140,7 +145,7 @@ export function CoachPlanChangeComparisonHeader({
     >
       <div className="flex items-center gap-2 px-3 @min-[40rem]:hidden">
         <span>{move("before")}</span>
-        <ArrowRight className="size-3 rtl:rotate-180" />
+        <HugeIcon icon={ArrowRight02Icon} className="size-3 rtl:rotate-180" />
         <span>{move("after")}</span>
       </div>
       <div className={cn("hidden gap-2 @min-[40rem]:grid", comparisonColumns)}>
@@ -306,7 +311,8 @@ export function CoachPlanChangeComparison({
                             {formatCompactDate(meta.beforeDate)}
                           </time>
                         ) : null}
-                        <ArrowRight
+                        <HugeIcon
+                          icon={ArrowRight02Icon}
                           aria-hidden="true"
                           className="size-3 shrink-0 rtl:rotate-180"
                         />
@@ -357,7 +363,8 @@ export function CoachPlanChangeComparison({
                           key={`${conflict.date}:${conflict.kind}:${cIdx}`}
                           className="flex items-center gap-1 text-caption text-warning"
                         >
-                          <AlertTriangle
+                          <HugeIcon
+                            icon={Alert02Icon}
                             aria-hidden="true"
                             className="size-3 shrink-0"
                           />
@@ -381,7 +388,7 @@ export function CoachPlanChangeComparison({
                     aria-label={`${wd("undo")} · ${displayName}`}
                     className="relative z-10 -me-1 -mt-1 inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground opacity-40 transition-opacity hover:bg-muted hover:text-foreground group-hover/change:opacity-100 group-focus-within/change:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30 sm:opacity-20"
                   >
-                    <X aria-hidden="true" className="size-3.5" />
+                    <HugeIcon icon={Cancel01Icon} aria-hidden="true" className="size-3.5" />
                   </button>
                 ) : null}
               </li>
@@ -584,7 +591,8 @@ export function CoachPlanChangeComparison({
                         ) : null}
                       </ComparisonVersion>
                       {!singleColumn && side === "before" && kind === "CHANGED" ? (
-                        <ArrowRight
+                        <HugeIcon
+                          icon={ArrowRight02Icon}
                           aria-hidden="true"
                           className="hidden size-4 self-center justify-self-center text-muted-foreground rtl:rotate-180 @min-[40rem]:block"
                         />

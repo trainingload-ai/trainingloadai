@@ -9,7 +9,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { CircleHelp } from "lucide-react";
+import { HelpCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { safeParseAskUserQuestionData } from "@shared/ai-coach-schema";
@@ -200,7 +201,7 @@ export function CoachQuestionSurface({
           size="sm"
           onClick={() => flow.open(id)}
         >
-          <CircleHelp aria-hidden className="size-4" />
+          <HugeIcon icon={HelpCircleIcon} aria-hidden className="size-4" />
           {t("resumeAnswering")}
         </Button>
       ) : null}

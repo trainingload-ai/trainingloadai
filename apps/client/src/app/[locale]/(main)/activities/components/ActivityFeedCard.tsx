@@ -11,7 +11,13 @@ import {
 } from "@/lib/query-invalidation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Download, Eye, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  Delete02Icon,
+  Download01Icon,
+  MoreHorizontalIcon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { V2ActivityListItem } from "@/api/v2-activities";
 import { dayjs } from "@/lib/dayjs-tz";
 import { monthDayClockFormat } from "@/lib/time-format";
@@ -196,20 +202,20 @@ export function ActivityFeedCard({
                 size="icon"
                 className="cursor-pointer hover:bg-background active:bg-background"
               >
-                <MoreHorizontal />
+                <HugeIcon icon={MoreHorizontalIcon} />
                 <span className="sr-only">{t("actions.openMenu")}</span>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {href ? (
                   <DropdownMenuItem asChild>
                     <Link href={href} prefetch={false}>
-                      <Eye className="mr-2 h-4 w-4" />
+                      <HugeIcon icon={ViewIcon} className="mr-2 h-4 w-4" />
                       {t("actions.view")}
                     </Link>
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem disabled>
-                    <Eye className="mr-2 h-4 w-4" />
+                    <HugeIcon icon={ViewIcon} className="mr-2 h-4 w-4" />
                     {t("actions.view")}
                   </DropdownMenuItem>
                 )}
@@ -225,7 +231,7 @@ export function ActivityFeedCard({
                     publicDemo.active ? demoText("readOnlyAction") : undefined
                   }
                 >
-                  <Download className="mr-2 h-4 w-4" />
+                  <HugeIcon icon={Download01Icon} className="mr-2 h-4 w-4" />
                   {t("actions.export")}
                 </DropdownMenuItem>
                 <ManagedActivityExportMenuItems
@@ -245,7 +251,7 @@ export function ActivityFeedCard({
                   }
                   className="text-red-600 focus:text-red-600"
                 >
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <HugeIcon icon={Delete02Icon} className="mr-2 h-4 w-4" />
                   {t("actions.delete")}
                 </DropdownMenuItem>
               </DropdownMenuContent>

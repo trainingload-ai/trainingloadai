@@ -1,4 +1,5 @@
-import { Search } from "lucide-react";
+import { Search01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function ActivityCardSkeleton() {
@@ -85,7 +86,7 @@ export default function V2ActivitiesLoading() {
 
         <main className="order-3 flex min-w-0 flex-col gap-4 pc:order-none pc:min-h-0 pc:[grid-area:main]">
           <section className="flex h-9 shrink-0 items-center gap-2 rounded-control bg-input-surface px-3">
-            <Search className="h-4 w-4 text-muted-foreground" />
+            <HugeIcon icon={Search01Icon} className="h-4 w-4 text-muted-foreground" />
             <Skeleton className="h-4 w-36 bg-muted" />
           </section>
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Brain, XCircle } from "lucide-react";
+import { Brain02Icon, CancelCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { CoachActivity } from "@shared/ai-coach-run-contract";
 import { isCoachPublicReasoningSummary } from "@shared/ai-coach-run-contract";
@@ -28,7 +29,7 @@ export function CoachReasoningSummary({
     return null;
   const failed =
     activity.status === "failed" || activity.status === "interrupted";
-  const Icon = failed ? XCircle : Brain;
+  const icon = failed ? CancelCircleIcon : Brain02Icon;
   return (
     <Reasoning
       data-activity-id={activity.activityId}
@@ -43,7 +44,7 @@ export function CoachReasoningSummary({
         title={t("publicSummaryHint")}
         className={cn(failed && "text-destructive")}
       >
-        <Icon aria-hidden className="size-4 shrink-0" />
+        <HugeIcon icon={icon} aria-hidden className="size-4 shrink-0" />
         <span>{t("publicSummary")}</span>
         <span className="text-xs">{t(`activity.${activity.status}`)}</span>
       </ReasoningTrigger>

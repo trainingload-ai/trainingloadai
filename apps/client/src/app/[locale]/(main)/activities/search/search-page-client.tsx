@@ -2,7 +2,8 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import * as React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -342,7 +343,7 @@ export function ActivitiesSearchPageClient() {
             href="/activities"
             className="inline-flex items-center gap-2 text-body text-muted-foreground transition-colors hover:text-foreground tablet:hidden"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
             {t("back")}
           </Link>
         </header>
