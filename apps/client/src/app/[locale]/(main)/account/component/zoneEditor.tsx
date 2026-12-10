@@ -113,6 +113,20 @@ export function ZoneEditor({
     sportType,
     zoneType,
   );
+  const { data: generalHrZoneSetting } = useUserZone(
+    SportType.UNKNOWN,
+    ZONE_TYPES.HEART_RATE,
+  );
+  const isInheritingGeneralHr =
+    zoneType === ZONE_TYPES.HEART_RATE &&
+    sportType !== SportType.UNKNOWN &&
+    !isZonesLoading &&
+    !userZoneSetting;
+  const effectiveZoneSetting =
+    userZoneSetting ??
+    (zoneType === ZONE_TYPES.HEART_RATE && sportType !== SportType.UNKNOWN
+      ? generalHrZoneSetting
+      : undefined);
   const updateZoneMutation = useUpdateUserZone();
 
   const [selectedBenchmark, setSelectedBenchmark] = useState<BenchmarkType>(
@@ -227,16 +241,16 @@ export function ZoneEditor({
     let loadedZones: ExtendedZoneSetting[] = [];
     let loadedBenchmark = benchmarks[0]?.value;
 
-    if (userZoneSetting) {
-      if (Array.isArray(userZoneSetting.zones)) {
-        loadedZones = mapLoadedZones(userZoneSetting.zones);
+    if (effectiveZoneSetting) {
+      if (Array.isArray(effectiveZoneSetting.zones)) {
+        loadedZones = mapLoadedZones(effectiveZoneSetting.zones);
       }
 
       const benchmarkExists = benchmarks.find(
-        (b) => b.value === userZoneSetting.benchmark,
+        (b) => b.value === effectiveZoneSetting.benchmark,
       );
       if (benchmarkExists) {
-        loadedBenchmark = userZoneSetting.benchmark;
+        loadedBenchmark = effectiveZoneSetting.benchmark;
       } else {
         loadedBenchmark = BenchmarkType.CUSTOM;
       }
@@ -270,7 +284,7 @@ export function ZoneEditor({
     sportType,
     zoneType,
     benchmarks,
-    userZoneSetting,
+    effectiveZoneSetting,
     isZonesLoading,
     localProfile,
   ]);
@@ -495,6 +509,16 @@ export function ZoneEditor({
         </div>
       ) : null}
 
+      {isInheritingGeneralHr ? (
+        <div
+          role="status"
+          data-zone-inherited-general=""
+          className="rounded-surface bg-surface px-3 py-2 text-caption text-muted-foreground"
+        >
+          {t("inheritedFromGeneralHrNotice")}
+        </div>
+      ) : null}
+
       {isZonesLoading ? (
         <div className="flex min-h-[220px] items-center justify-center p-8">
           <Loader2 className="h-6 w-6 animate-spin" />
@@ -502,7 +526,7 @@ export function ZoneEditor({
       ) : (
         <div className="space-y-3">
           {benchmarkSwitchMode ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-border bg-surface px-3 py-2 text-caption text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-surface bg-surface px-3 py-2 text-caption text-muted-foreground">
               <span>
                 {benchmarkSwitchMode === "converted"
                   ? t("benchmarkConvertedNotice")
@@ -610,7 +634,7 @@ export function ZoneEditor({
               id={validationErrorId}
               role="alert"
               aria-live="polite"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-destructive/30 bg-destructive/5 px-3 py-2 text-body font-medium text-destructive"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-surface bg-destructive/5 px-3 py-2 text-body font-medium text-destructive"
             >
               <span>{validationErrorMessage}</span>
               <Button

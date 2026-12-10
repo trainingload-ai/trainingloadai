@@ -365,6 +365,14 @@ export function getZoneUnit(args: {
 }
 
 export function getZoneEditorSportOptions(zoneType: string) {
+  if (zoneType === "HEART_RATE") {
+    return [
+      SportType.UNKNOWN,
+      SportType.RUN,
+      SportType.CYCLING,
+      SportType.SWIM,
+    ];
+  }
   return [SportType.RUN, SportType.CYCLING].concat(
     zoneType !== "POWER" ? [SportType.SWIM] : [],
   );
@@ -374,6 +382,7 @@ export function getZoneEditorSportLabel(args: {
   sportType: SportType | string;
   t: (key: string) => string;
 }) {
+  if (args.sportType === SportType.UNKNOWN) return args.t("sports.general");
   if (args.sportType === SportType.RUN) return args.t("sports.run");
   if (args.sportType === SportType.CYCLING) return args.t("sports.cycling");
   if (args.sportType === SportType.SWIM) return args.t("sports.swim");

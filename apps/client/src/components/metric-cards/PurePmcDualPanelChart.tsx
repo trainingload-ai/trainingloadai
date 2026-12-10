@@ -158,7 +158,7 @@ export function PurePmcDualPanelChart({
         className="min-h-0 flex-[3]"
         onMouseEnter={() => setHoveredPanel("top")}
       >
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
           <ComposedChart
             data={bridgedData}
             syncId={syncId}
@@ -302,7 +302,7 @@ export function PurePmcDualPanelChart({
           <span>{labels.optimalBandLabel}</span>
         </div>
         <div className="min-h-0 flex-1">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <ComposedChart
               data={bridgedData}
               syncId={syncId}

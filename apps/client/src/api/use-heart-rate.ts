@@ -236,7 +236,7 @@ export interface HeartRateZonesResponse {
  */
 async function getHeartRateZones(
   activityId?: string | null,
-  sportType?: SportType,
+  sportType?: SportType | "UNKNOWN",
 ) {
   const params = new URLSearchParams();
   if (activityId) params.append("activityId", activityId);
@@ -251,12 +251,16 @@ async function getHeartRateZones(
  */
 export function useHeartRateZones(
   activityId?: string | null,
-  sportType?: SportType,
+  sportType?: SportType | "UNKNOWN",
+  enabled = true,
 ) {
   return useQuery({
-    queryKey: queryKeys.heartRate.zones(activityId, sportType),
+    queryKey: queryKeys.heartRate.zones(
+      activityId,
+      sportType as SportType | undefined,
+    ),
     queryFn: () => getHeartRateZones(activityId, sportType),
-    enabled: !!activityId || !!sportType,
+    enabled: enabled && (!!activityId || !!sportType),
   });
 }
 

@@ -4,10 +4,15 @@ import {
   HOME_WORKBENCH_WIDGET_CATALOG,
   buildHomeWorkbenchPreset,
   extractPreferredEnduranceSports,
+  getCustomizedHomeWorkbenchPresetIds,
+  isHomeWorkbenchPresetCustomized,
   normalizeHomeSectionSpan,
   normalizeHomeWidgetSpan,
   parseHomeWorkbenchConfig,
+  resetHomeWorkbenchPreset,
   resolveDefaultWorkbenchPreset,
+  saveHomeWorkbenchConfig,
+  switchHomeWorkbenchPreset,
   type HomeWorkbenchSectionTitleKey,
 } from "@shared/home-workbench";
 import { resolveLeftWidgetRenderSpan } from "./components/HomeWorkbenchLeftSections";
@@ -570,5 +575,148 @@ describe("parseHomeWorkbenchConfig", () => {
     expect(parsedV2.leftSections[0]?.span).toBe(2);
     expect(parsedV2.leftSections[0]?.widgets.map((w) => w.span)).toEqual([2, 1]);
     expect(parsedV2.rightSections[0]?.widgets[0]?.span).toBe(1);
+  });
+
+  it("persists per-preset customizations across preset switches, reloads, legacy migration, and isolated resets", () => {
+    const cyclingDefault = buildHomeWorkbenchPreset("cycling", "zh");
+    const customizedCycling = saveHomeWorkbenchConfig(
+      {
+        ...cyclingDefault,
+        leftSections: [
+          ...cyclingDefault.leftSections,
+          {
+            id: "sec-cycling-custom",
+            title: "我的骑行专项",
+            span: 2,
+            widgets: [
+              {
+                id: "w-custom-calories",
+                type: "activity_chart",
+                metricKey: "calories",
+                sportType: "CYCLING",
+                span: 2,
+              },
+            ],
+          },
+        ],
+      },
+      "zh",
+    );
+
+    expect(isHomeWorkbenchPresetCustomized(customizedCycling, "cycling", "zh")).toBe(true);
+    expect(getCustomizedHomeWorkbenchPresetIds(customizedCycling, "zh")).toEqual(["cycling"]);
+
+    // Switching to running loads default running preset without losing cycling snapshot
+    const switchedToRunning = switchHomeWorkbenchPreset(
+      customizedCycling,
+      "running",
+      "zh",
+    );
+    expect(switchedToRunning.presetId).toBe("running");
+    expect(
+      switchedToRunning.leftSections.some((s) => s.id === "sec-cycling-custom"),
+    ).toBe(false);
+    expect(
+      isHomeWorkbenchPresetCustomized(switchedToRunning, "running", "zh"),
+    ).toBe(false);
+    expect(
+      isHomeWorkbenchPresetCustomized(switchedToRunning, "cycling", "zh"),
+    ).toBe(true);
+
+    // Customize running preset too
+    const customizedRunning = saveHomeWorkbenchConfig(
+      {
+        ...switchedToRunning,
+        rightSections: [
+          ...switchedToRunning.rightSections,
+          {
+            id: "rsec-run-extra",
+            title: "跑步附加",
+            widgets: [
+              {
+                id: "rw-run-steps",
+                type: "health_metric",
+                metricKey: "steps",
+                span: 1,
+              },
+            ],
+          },
+        ],
+      },
+      "zh",
+    );
+    expect(getCustomizedHomeWorkbenchPresetIds(customizedRunning, "zh")).toEqual([
+      "running",
+      "cycling",
+    ]);
+
+    // Serialize + reload via parseHomeWorkbenchConfig
+    const reloaded = parseHomeWorkbenchConfig(
+      JSON.stringify(customizedRunning),
+      ["RUN"],
+      "zh",
+    );
+    expect(reloaded.presetId).toBe("running");
+    expect(reloaded.rightSections.some((s) => s.id === "rsec-run-extra")).toBe(true);
+
+    // Switch back to cycling -> restores user's customized cycling layout
+    const backToCycling = switchHomeWorkbenchPreset(reloaded, "cycling", "zh");
+    expect(backToCycling.presetId).toBe("cycling");
+    expect(
+      backToCycling.leftSections.some((s) => s.id === "sec-cycling-custom"),
+    ).toBe(true);
+
+    // Resetting cycling restores cycling factory default without touching running customization
+    const resetCycling = resetHomeWorkbenchPreset(backToCycling, "cycling", "zh");
+    expect(resetCycling.presetId).toBe("cycling");
+    expect(
+      resetCycling.leftSections.some((s) => s.id === "sec-cycling-custom"),
+    ).toBe(false);
+    expect(isHomeWorkbenchPresetCustomized(resetCycling, "cycling", "zh")).toBe(false);
+    expect(isHomeWorkbenchPresetCustomized(resetCycling, "running", "zh")).toBe(true);
+
+    const backToRunning = switchHomeWorkbenchPreset(resetCycling, "running", "zh");
+    expect(
+      backToRunning.rightSections.some((s) => s.id === "rsec-run-extra"),
+    ).toBe(true);
+
+    // Legacy single-layout JSON (without presetLayouts) migrates active customized preset cleanly
+    const legacySingleJson = JSON.stringify({
+      version: 2,
+      presetId: "cycling",
+      leftSections: customizedCycling.leftSections,
+      rightSections: customizedCycling.rightSections,
+    });
+    const migrated = parseHomeWorkbenchConfig(legacySingleJson, ["RUN"], "en");
+    expect(migrated.presetId).toBe("cycling");
+    expect(isHomeWorkbenchPresetCustomized(migrated, "cycling", "en")).toBe(true);
+    const migratedThenRun = switchHomeWorkbenchPreset(migrated, "running", "en");
+    const migratedBackCycle = switchHomeWorkbenchPreset(
+      migratedThenRun,
+      "cycling",
+      "en",
+    );
+    expect(
+      migratedBackCycle.leftSections.some((s) => s.id === "sec-cycling-custom"),
+    ).toBe(true);
+  });
+
+  it("exposes general and sport-specific heart rate zone options in the widget catalog", () => {
+    const hrEntries = HOME_WORKBENCH_WIDGET_CATALOG.filter(
+      (entry) =>
+        entry.type === "sport_zones" && entry.metricKey.startsWith("hrZones"),
+    );
+    expect(
+      hrEntries.map((entry) => [
+        entry.metricKey,
+        entry.sportType,
+        entry.relevantSports,
+      ]),
+    ).toEqual([
+      ["hrZones", "all", ["HEALTH"]],
+      ["hrZonesRun", "RUN", ["RUN"]],
+      ["hrZonesCycling", "CYCLING", ["CYCLING"]],
+      ["hrZonesSwim", "SWIM", ["SWIM"]],
+    ]);
   });
 });

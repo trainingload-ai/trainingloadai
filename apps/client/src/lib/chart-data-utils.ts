@@ -1,5 +1,9 @@
 import { chartColorsByScheme } from "@trainingloadai/design-tokens/charts";
-import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
+import {
+  palette as tokenPalette,
+  visualColors as tokenVisual,
+  withAlpha as tokenAlpha,
+} from "@trainingloadai/design-tokens/colors";
 import uPlot from "uplot";
 
 export type ChartColorScheme = keyof typeof chartColorsByScheme;
@@ -280,8 +284,8 @@ const METRIC_COLOR_RULES_BY_SCHEME: Record<
       comparisonColor: tokenPalette["amber-300"],
     },
     power: {
-      color: chartColorsByScheme.light.danger,
-      comparisonColor: tokenPalette["red-300"],
+      color: tokenPalette["violet-600"],
+      comparisonColor: tokenPalette["violet-300"],
     },
     cardio: {
       color: tokenPalette["rose-600"],
@@ -342,8 +346,8 @@ const METRIC_COLOR_RULES_BY_SCHEME: Record<
       comparisonColor: tokenPalette["amber-700"],
     },
     power: {
-      color: chartColorsByScheme.dark.danger,
-      comparisonColor: tokenPalette["red-700"],
+      color: tokenPalette["violet-400"],
+      comparisonColor: tokenPalette["violet-700"],
     },
     cardio: {
       color: tokenPalette["rose-400"],
@@ -442,6 +446,22 @@ const METRIC_COLOR_OVERRIDES_BY_SCHEME: Record<
       color: tokenPalette["lime-600"],
       comparisonColor: tokenPalette["lime-300"],
     },
+    sleep: {
+      color: tokenVisual.sleep.average,
+      comparisonColor: tokenPalette["sky-300"],
+    },
+    totalVolumeKg: {
+      color: chartColorsByScheme.light.warning,
+      comparisonColor: tokenPalette["amber-300"],
+    },
+    sessions: {
+      color: chartColorsByScheme.light.recovery,
+      comparisonColor: tokenPalette["emerald-300"],
+    },
+    totalSets: {
+      color: chartColorsByScheme.light.fatigue,
+      comparisonColor: tokenPalette["violet-300"],
+    },
   },
   dark: {
     atl: {
@@ -487,6 +507,22 @@ const METRIC_COLOR_OVERRIDES_BY_SCHEME: Record<
     flightRatio: {
       color: tokenPalette["lime-400"],
       comparisonColor: tokenPalette["lime-700"],
+    },
+    sleep: {
+      color: tokenVisual.sleep.rem,
+      comparisonColor: tokenPalette["sky-700"],
+    },
+    totalVolumeKg: {
+      color: chartColorsByScheme.dark.warning,
+      comparisonColor: tokenPalette["amber-700"],
+    },
+    sessions: {
+      color: chartColorsByScheme.dark.recovery,
+      comparisonColor: tokenPalette["emerald-700"],
+    },
+    totalSets: {
+      color: chartColorsByScheme.dark.fatigue,
+      comparisonColor: tokenPalette["violet-700"],
     },
   },
 };
@@ -540,7 +576,7 @@ const METRIC_COLOR_GROUPS: Record<string, MetricColorGroup> = {
   restingHeartRate: "cardio",
   stress: "load",
   bodyBattery: "energy",
-  spo2: "cardio",
+  spo2: "mechanics",
   steps: "volume",
   cadence: "mechanics",
   stepLength: "mechanics",
@@ -585,6 +621,21 @@ export const getMetricComparisonColor = (
   scheme: ChartColorScheme = "light",
 ): string => {
   return getMetricColorRule(metric, scheme).comparisonColor;
+};
+
+/**
+ * Derive matched progress bar fill & track colors from the single semantic
+ * metric color source so mini-cards and full charts stay 100% color-aligned.
+ */
+export const getMetricProgressColors = (
+  metric: string,
+  scheme: ChartColorScheme = "light",
+): { fill: string; track: string } => {
+  const base = getMetricColor(metric, scheme);
+  return {
+    fill: tokenAlpha(base, scheme === "dark" ? 0.92 : 0.85),
+    track: tokenAlpha(base, scheme === "dark" ? 0.26 : 0.16),
+  };
 };
 
 /**

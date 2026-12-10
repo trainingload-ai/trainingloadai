@@ -2266,7 +2266,8 @@
       "sports": {
         "run": "跑步",
         "cycling": "骑行",
-        "swim": "游泳"
+        "swim": "游泳",
+        "general": "通用"
       },
       "applyDefaultTemplate": "应用默认模板",
       "benchmarkConvertedNotice": "已按当前基准阈值自动换算区间。",
@@ -2276,7 +2277,8 @@
         "customPaceRange": "自定义配速须在合理生理范围内（{range}）。",
         "monotonicity": "区间下限须小于上限，且各区间需单调有序、不重叠。",
         "invalidBounds": "请输入有效的数字区间边界。"
-      }
+      },
+      "inheritedFromGeneralHrNotice": "当前未单独设置专项心率区间，已自动继承通用心率区间。保存后将为该运动创建独立配置。"
     }
   },
   "ActivityTimeline": {
@@ -5574,6 +5576,39 @@
       "triathlonThresholds": "三项阈值",
       "thisWeek": "本周",
       "strengthStats": "力量周频次"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "编辑仪表盘",
+      "done": "完成",
+      "cancel": "取消",
+      "presets": "预设",
+      "customized": "已自定义",
+      "resetCurrentPreset": "恢复当前预设默认布局",
+      "presetNames": {
+        "running": "跑步",
+        "cycling": "骑行",
+        "swimming": "游泳",
+        "triathlon": "铁三",
+        "strength": "力量"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "跑步配速区间",
+      "paceZonesCycling": "骑行配速区间",
+      "paceZonesSwim": "游泳配速区间",
+      "powerZonesCycling": "骑行功率区间",
+      "hrZones": "心率区间",
+      "hrZonesRun": "跑步心率区间",
+      "hrZonesCycling": "骑行心率区间",
+      "hrZonesSwim": "游泳心率区间",
+      "totalVolumeKg": "力量总容量",
+      "sessions": "力量次数",
+      "totalSets": "力量总组数"
+    },
+    "workbenchUnits": {
+      "sessions": "次",
+      "sets": "组",
+      "steps": "步"
     }
   },
   "PlanActivationDialog": {

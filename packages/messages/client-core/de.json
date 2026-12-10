@@ -2029,7 +2029,8 @@
       "sports": {
         "run": "Laufen",
         "cycling": "Radfahren",
-        "swim": "Schwimmen"
+        "swim": "Schwimmen",
+        "general": "Allgemein"
       },
       "applyDefaultTemplate": "Standardvorlage anwenden",
       "benchmarkConvertedNotice": "Zonen wurden an den gewählten Referenzwert angepasst.",
@@ -2039,7 +2040,8 @@
         "customPaceRange": "Benutzerdefinierte Pace-Werte müssen im physiologischen Bereich ({range}) liegen.",
         "monotonicity": "Das Minimum muss kleiner als das Maximum sein und Zonen dürfen sich nicht überschneiden.",
         "invalidBounds": "Bitte gültige numerische Zonengrenzen eingeben."
-      }
+      },
+      "inheritedFromGeneralHrNotice": "Für diese Sportart sind noch keine eigenen Herzfrequenzzonen festgelegt — es werden automatisch die allgemeinen Herzfrequenzzonen übernommen. Beim Speichern wird eine eigene Konfiguration angelegt."
     }
   },
   "ActivityTimeline": {
@@ -5174,6 +5176,39 @@
       "triathlonThresholds": "Multisport-Schwellen",
       "thisWeek": "Diese Woche",
       "strengthStats": "Kraft-Statistik"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "Dashboard bearbeiten",
+      "done": "Fertig",
+      "cancel": "Abbrechen",
+      "presets": "Vorlagen",
+      "customized": "Angepasst",
+      "resetCurrentPreset": "Aktuelle Vorlage zurücksetzen",
+      "presetNames": {
+        "running": "Laufen",
+        "cycling": "Radfahren",
+        "swimming": "Schwimmen",
+        "triathlon": "Triathlon",
+        "strength": "Kraft"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "Lauf-Pace-Zonen",
+      "paceZonesCycling": "Rad-Geschwindigkeitszonen",
+      "paceZonesSwim": "Schwimm-Pace-Zonen",
+      "powerZonesCycling": "Rad-Leistungszonen",
+      "hrZones": "Herzfrequenzzonen",
+      "hrZonesRun": "Lauf-HF-Zonen",
+      "hrZonesCycling": "Rad-HF-Zonen",
+      "hrZonesSwim": "Schwimm-HF-Zonen",
+      "totalVolumeKg": "Kraftvolumen",
+      "sessions": "Krafteinheiten",
+      "totalSets": "Kraftsätze"
+    },
+    "workbenchUnits": {
+      "sessions": "Einheiten",
+      "sets": "Sätze",
+      "steps": "Schritte"
     }
   },
   "PlanActivationDialog": {

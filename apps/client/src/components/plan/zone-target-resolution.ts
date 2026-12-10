@@ -22,9 +22,13 @@ export function buildZoneResolutionContext(
   userZones: UserZoneSetting[] | undefined,
 ): ZoneResolutionContext | undefined {
   if (!userZones?.length && !profile) return undefined;
-  const hr = userZones?.find(
-    (z) => z.sportType === sportType && z.zoneType === "HEART_RATE",
-  );
+  const hr =
+    userZones?.find(
+      (z) => z.sportType === sportType && z.zoneType === "HEART_RATE",
+    ) ??
+    userZones?.find(
+      (z) => z.sportType === "UNKNOWN" && z.zoneType === "HEART_RATE",
+    );
   const pw = userZones?.find(
     (z) => z.sportType === sportType && z.zoneType === "POWER",
   );

@@ -16,7 +16,7 @@ import { SportType } from "@/lib/store";
 import { Time } from "@/components/DateSelector/types";
 import { getTimeLabel } from "@/components/DateSelector/DateSelector";
 import { useHeartRateZonesDistribution } from "@/api/use-heart-rate";
-import { useUserZone } from "@/hooks/useUserZones";
+import { useResolvedUserZone } from "@/hooks/useUserZones";
 import { ZONE_TYPES } from "@/app/[locale]/(main)/account/component/zoneEditor";
 import { timeToRange } from "@/lib/timeRange";
 import { getPowerZoneColorByZone } from "@/utils/util";
@@ -41,8 +41,8 @@ export function HeartRateZonesChart({
   const tDate = useTranslations("dateSelector");
   const locale = useLocale();
 
-  const zoneSportType = sportType === "all" ? "RUN" : sportType;
-  const { data: zoneSetting } = useUserZone(
+  const zoneSportType = sportType === "all" ? "UNKNOWN" : sportType;
+  const { data: zoneSetting } = useResolvedUserZone(
     zoneSportType,
     ZONE_TYPES.HEART_RATE,
   );

@@ -5,11 +5,15 @@ import dayjs from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  buildHomeWorkbenchPreset,
   extractPreferredEnduranceSports,
+  getCustomizedHomeWorkbenchPresetIds,
+  isHomeWorkbenchPresetCustomized,
   normalizeHomeSectionSpan,
   normalizeHomeWidgetSpan,
   parseHomeWorkbenchConfig,
+  resetHomeWorkbenchPreset,
+  saveHomeWorkbenchConfig,
+  switchHomeWorkbenchPreset,
   type HomeSectionSpan,
   type HomeWidgetItem,
   type HomeWidgetSpan,
@@ -24,6 +28,7 @@ import {
   getUserProfile,
   getUserSettings,
   updateUserSetting,
+  type UserSettings,
 } from "@/api/settings";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
@@ -162,6 +167,34 @@ export function useHomeWorkbenchConfig() {
   const isEditing = draftConfig !== null;
   const config = draftConfig ?? savedConfig;
 
+  const persistConfig = useCallback(
+    (next: HomeWorkbenchConfig) => {
+      const normalized = saveHomeWorkbenchConfig(
+        next,
+        locale,
+        translateSectionTitle,
+      );
+      const serialized = JSON.stringify(normalized);
+      setSavedConfig(normalized);
+      setLocalRaw(serialized);
+      writeLocalRaw(serialized);
+      if (publicDemo.active) return;
+      queryClient.setQueryData<UserSettings | undefined>(
+        ["user-settings"],
+        (prev) =>
+          prev ? { ...prev, HOME_WORKBENCH_LAYOUT: serialized } : prev,
+      );
+      void updateUserSetting("HOME_WORKBENCH_LAYOUT", serialized)
+        .then(() => {
+          void queryClient.invalidateQueries({ queryKey: ["user-settings"] });
+        })
+        .catch(() => {
+          // Keep local optimistic state if network fails.
+        });
+    },
+    [locale, publicDemo.active, queryClient, translateSectionTitle],
+  );
+
   const updateDraft = useCallback(
     (updater: (current: HomeWorkbenchConfig) => HomeWorkbenchConfig) => {
       setDraftConfig((prev) => updater(prev ?? savedConfig));
@@ -173,14 +206,52 @@ export function useHomeWorkbenchConfig() {
     setDraftConfig(savedConfig);
   }, [savedConfig]);
 
-  const previewPreset = useCallback(
+  const selectPreset = useCallback(
     (presetId: HomeWorkbenchPresetId) => {
-      setDraftConfig(
-        buildHomeWorkbenchPreset(presetId, locale, translateSectionTitle),
+      if (draftConfig !== null) {
+        setDraftConfig(
+          switchHomeWorkbenchPreset(
+            draftConfig,
+            presetId,
+            locale,
+            translateSectionTitle,
+          ),
+        );
+        return;
+      }
+      const next = switchHomeWorkbenchPreset(
+        savedConfig,
+        presetId,
+        locale,
+        translateSectionTitle,
       );
+      persistConfig(next);
     },
-    [locale, translateSectionTitle],
+    [draftConfig, locale, persistConfig, savedConfig, translateSectionTitle],
   );
+
+  const previewPreset = selectPreset;
+
+  const resetCurrentPreset = useCallback(() => {
+    if (draftConfig !== null) {
+      setDraftConfig(
+        resetHomeWorkbenchPreset(
+          draftConfig,
+          draftConfig.presetId,
+          locale,
+          translateSectionTitle,
+        ),
+      );
+      return;
+    }
+    const next = resetHomeWorkbenchPreset(
+      savedConfig,
+      savedConfig.presetId,
+      locale,
+      translateSectionTitle,
+    );
+    persistConfig(next);
+  }, [draftConfig, locale, persistConfig, savedConfig, translateSectionTitle]);
 
   const cancelEditing = useCallback(() => {
     setDraftConfig(null);
@@ -189,19 +260,32 @@ export function useHomeWorkbenchConfig() {
   const saveEditing = useCallback(() => {
     if (!draftConfig) return;
     const next = draftConfig;
-    setSavedConfig(next);
     setDraftConfig(null);
-    const serialized = JSON.stringify(next);
-    writeLocalRaw(serialized);
-    if (publicDemo.active) return;
-    void updateUserSetting("HOME_WORKBENCH_LAYOUT", serialized)
-      .then(() => {
-        void queryClient.invalidateQueries({ queryKey: ["user-settings"] });
-      })
-      .catch(() => {
-        // Keep local optimistic state if network fails.
-      });
-  }, [draftConfig, publicDemo.active, queryClient]);
+    persistConfig(next);
+  }, [draftConfig, persistConfig]);
+
+  const isCurrentPresetCustomized = useMemo(
+    () =>
+      isHomeWorkbenchPresetCustomized(
+        config,
+        config.presetId,
+        locale,
+        translateSectionTitle,
+      ),
+    [config, locale, translateSectionTitle],
+  );
+
+  const customizedPresetIds = useMemo(
+    () =>
+      new Set(
+        getCustomizedHomeWorkbenchPresetIds(
+          config,
+          locale,
+          translateSectionTitle,
+        ),
+      ),
+    [config, locale, translateSectionTitle],
+  );
 
   const sectionsKey = (col: HomeWorkbenchColumn) =>
     col === "left" ? "leftSections" : "rightSections";
@@ -389,8 +473,12 @@ export function useHomeWorkbenchConfig() {
   return {
     config,
     isEditing,
+    isCurrentPresetCustomized,
+    customizedPresetIds,
     startEditing,
+    selectPreset,
     previewPreset,
+    resetCurrentPreset,
     saveEditing,
     cancelEditing,
     addSection,

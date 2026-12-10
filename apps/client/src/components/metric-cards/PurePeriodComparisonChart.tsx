@@ -90,7 +90,7 @@ export function PurePeriodComparisonChart({
     const resolvedHeight = heightPx ?? (isCompact ? 156 : 200);
     return (
       <div className="w-full" style={{ height: resolvedHeight }}>
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
           <BarChart
             data={chartData}
             margin={{ top: 12, right: 6, left: 2, bottom: 0 }}
@@ -177,7 +177,7 @@ export function PurePeriodComparisonChart({
   return (
     <div className="space-y-2">
       <div className="w-full" style={{ height: resolvedHeight }}>
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
           <BarChart
             layout="vertical"
             data={data}

@@ -17,7 +17,10 @@ import { getUserFitnessMetricAutoHistory } from "@/api/settings";
 import { getBodyWeightHistory } from "@/api/health-data";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
 import { useUserProfile } from "@/hooks/useUserProfile";
-import { clamp } from "@/lib/utils";
+import { useChartPalette } from "@/hooks/useChartPalette";
+import { getMetricProgressColors } from "@/lib/chart-data-utils";
+import { useStore } from "@/lib/store";
+import { clamp, cn } from "@/lib/utils";
 import type { HomeWidgetSportFilter } from "@shared/home-workbench";
 import type { MetricKey } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-types";
 import { getFitnessMetricType } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-model";
@@ -39,26 +42,10 @@ const HISTORY_KEY_MAP: Partial<Record<string, MetricKey>> = {
   weight: "weight",
 };
 
-type BarPalette = { track: string; fill: string };
-
-const BAR_PALETTES: Record<"power" | "pace" | "hr" | "body", BarPalette> = {
-  power: {
-    track: "bg-[hsl(var(--violet-500)/0.16)] dark:bg-[hsl(var(--violet-500)/0.28)]",
-    fill: "bg-[hsl(var(--violet-500)/0.85)] dark:bg-[hsl(var(--violet-500)/0.95)]",
-  },
-  pace: {
-    track: "bg-[hsl(var(--sky-500)/0.16)] dark:bg-[hsl(var(--sky-500)/0.28)]",
-    fill: "bg-[hsl(var(--sky-500)/0.85)] dark:bg-[hsl(var(--sky-500)/0.95)]",
-  },
-  hr: {
-    track: "bg-[hsl(var(--red-400)/0.16)] dark:bg-[hsl(var(--red-400)/0.28)]",
-    fill: "bg-[hsl(var(--red-400)/0.85)] dark:bg-[hsl(var(--red-400)/0.95)]",
-  },
-  body: {
-    track: "bg-[hsl(var(--emerald-500)/0.16)] dark:bg-[hsl(var(--emerald-500)/0.28)]",
-    fill: "bg-[hsl(var(--emerald-500)/0.85)] dark:bg-[hsl(var(--emerald-500)/0.95)]",
-  },
-};
+const KG_TO_LB = 2.20462;
+const METERS_TO_FEET = 3.28084;
+const METERS_PER_MILE = 1609.344;
+const METERS_PER_100_YARDS = 91.44;
 
 function formatPaceFromSec(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "-";
@@ -71,29 +58,45 @@ function formatPaceFromSec(sec: number): string {
 function toPaceSeconds(
   raw: number | undefined,
   sport: SportType | undefined,
+  systemUnit: "metric" | "imperial" = "metric",
 ): number | null {
   if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) return null;
   if (sport === SportType.SWIM) {
-    return raw < 10 ? 100 / raw : raw;
+    const secPer100m = raw < 10 ? 100 / raw : raw;
+    return systemUnit === "imperial"
+      ? secPer100m * (METERS_PER_100_YARDS / 100)
+      : secPer100m;
   }
-  return raw < 20 ? 1000 / raw : raw;
+  const secPerKm = raw < 20 ? 1000 / raw : raw;
+  return systemUnit === "imperial"
+    ? secPerKm * (METERS_PER_MILE / 1000)
+    : secPerKm;
 }
 
 function formatSpeedOrPace(
   raw: number | undefined,
   sport: SportType | undefined,
+  systemUnit: "metric" | "imperial" = "metric",
 ): { value: string; unit: string; sec: number | null } {
-  const sec = toPaceSeconds(raw, sport);
+  const unit =
+    sport === SportType.SWIM
+      ? systemUnit === "imperial"
+        ? "/100yd"
+        : "/100m"
+      : systemUnit === "imperial"
+        ? "/mi"
+        : "/km";
+  const sec = toPaceSeconds(raw, sport, systemUnit);
   if (sec == null) {
     return {
       value: "-",
-      unit: sport === SportType.SWIM ? "/100m" : "/km",
+      unit,
       sec: null,
     };
   }
   return {
     value: formatPaceFromSec(sec),
-    unit: sport === SportType.SWIM ? "/100m" : "/km",
+    unit,
     sec,
   };
 }
@@ -115,6 +118,8 @@ export function ThresholdMetricWidget({
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const tFitness = useTranslations("dashboard.fitnessStatus");
+  const { systemUnit } = useStore();
+  const { scheme } = useChartPalette();
   const resolvedSport = toSportType(sportType);
   const { data: profile, isPending } = useUserProfile(resolvedSport);
   const [chartOpen, setChartOpen] = useState(false);
@@ -178,7 +183,6 @@ export function ThresholdMetricWidget({
   let currentNumeric: number | null = null;
   let isLowerBetter = false;
   let valueAccessory: string | null = null;
-  let paletteKey: keyof typeof BAR_PALETTES = "power";
   let Icon = Activity;
 
   const weight = profile?.weight;
@@ -188,7 +192,6 @@ export function ThresholdMetricWidget({
     case "ftp": {
       title = `${prefix}FTP`;
       Icon = Zap;
-      paletteKey = "power";
       if (profile?.ftp && profile.ftp > 0) {
         currentNumeric = profile.ftp;
         value = String(Math.round(profile.ftp));
@@ -202,7 +205,6 @@ export function ThresholdMetricWidget({
     case "cp": {
       title = `${prefix}CP`;
       Icon = Zap;
-      paletteKey = "power";
       if (profile?.cp && profile.cp > 0) {
         currentNumeric = profile.cp;
         value = String(Math.round(profile.cp));
@@ -216,7 +218,6 @@ export function ThresholdMetricWidget({
     case "wPrime": {
       title = `${prefix}W'`;
       Icon = Flame;
-      paletteKey = "power";
       if (profile?.wPrime && profile.wPrime > 0) {
         currentNumeric = profile.wPrime;
         if (profile.wPrime >= 1000) {
@@ -232,7 +233,6 @@ export function ThresholdMetricWidget({
     case "pmax": {
       title = `${prefix}Pmax`;
       Icon = Zap;
-      paletteKey = "power";
       if (profile?.Pmax && profile.Pmax > 0) {
         currentNumeric = profile.Pmax;
         value = String(Math.round(profile.Pmax));
@@ -243,9 +243,12 @@ export function ThresholdMetricWidget({
     case "tp": {
       title = zh ? `${prefix}阈值配速 (TP)` : `${prefix}Threshold Pace`;
       Icon = Gauge;
-      paletteKey = "pace";
       isLowerBetter = true;
-      const formatted = formatSpeedOrPace(profile?.tp, resolvedSport);
+      const formatted = formatSpeedOrPace(
+        profile?.tp,
+        resolvedSport,
+        systemUnit,
+      );
       value = formatted.value;
       unit = formatted.unit;
       currentNumeric = formatted.sec;
@@ -261,9 +264,12 @@ export function ThresholdMetricWidget({
             ? `${prefix}临界速度 (CS)`
             : `${prefix}Critical Speed`;
       Icon = Gauge;
-      paletteKey = "pace";
       isLowerBetter = true;
-      const formatted = formatSpeedOrPace(profile?.cs, resolvedSport);
+      const formatted = formatSpeedOrPace(
+        profile?.cs,
+        resolvedSport,
+        systemUnit,
+      );
       value = formatted.value;
       unit = formatted.unit;
       currentNumeric = formatted.sec;
@@ -272,33 +278,38 @@ export function ThresholdMetricWidget({
     case "dPrime": {
       title = `${prefix}D'`;
       Icon = Flame;
-      paletteKey = "pace";
       if (profile?.dPrime && profile.dPrime > 0) {
         currentNumeric = profile.dPrime;
-        value = String(Math.round(profile.dPrime));
-        unit = "m";
+        const displayVal =
+          systemUnit === "imperial"
+            ? Math.round(profile.dPrime * METERS_TO_FEET)
+            : Math.round(profile.dPrime);
+        value = String(displayVal);
+        unit = systemUnit === "imperial" ? "ft" : "m";
       }
       break;
     }
     case "aerobicThresholdPace": {
       title = zh ? "有氧阈值配速 (AeT)" : "Aerobic Threshold";
       Icon = Gauge;
-      paletteKey = "pace";
       isLowerBetter = true;
       if (
         profile?.aerobicThresholdPaceSec &&
         profile.aerobicThresholdPaceSec > 0
       ) {
-        currentNumeric = profile.aerobicThresholdPaceSec;
-        value = formatPaceFromSec(profile.aerobicThresholdPaceSec);
-        unit = "/km";
+        const displaySec =
+          systemUnit === "imperial"
+            ? profile.aerobicThresholdPaceSec * (METERS_PER_MILE / 1000)
+            : profile.aerobicThresholdPaceSec;
+        currentNumeric = displaySec;
+        value = formatPaceFromSec(displaySec);
+        unit = systemUnit === "imperial" ? "/mi" : "/km";
       }
       break;
     }
     case "lthr": {
       title = zh ? `${prefix}乳酸阈值心率` : `${prefix}LTHR`;
       Icon = HeartPulse;
-      paletteKey = "hr";
       if (profile?.lthr && profile.lthr > 0) {
         currentNumeric = profile.lthr;
         value = String(Math.round(profile.lthr));
@@ -309,7 +320,6 @@ export function ThresholdMetricWidget({
     case "maxHeartRate": {
       title = zh ? `${prefix}最大心率` : `${prefix}Max HR`;
       Icon = HeartPulse;
-      paletteKey = "hr";
       if (profile?.maxHeartRate && profile.maxHeartRate > 0) {
         currentNumeric = profile.maxHeartRate;
         value = String(Math.round(profile.maxHeartRate));
@@ -320,11 +330,14 @@ export function ThresholdMetricWidget({
     case "weight": {
       title = zh ? "体重" : "Weight";
       Icon = Scale;
-      paletteKey = "body";
       if (profile?.weight && profile.weight > 0) {
         currentNumeric = profile.weight;
-        value = Number(profile.weight).toFixed(1);
-        unit = "kg";
+        const displayWeight =
+          systemUnit === "imperial"
+            ? Number(profile.weight) * KG_TO_LB
+            : Number(profile.weight);
+        value = displayWeight.toFixed(1);
+        unit = systemUnit === "imperial" ? "lb" : "kg";
       }
       break;
     }
@@ -335,7 +348,9 @@ export function ThresholdMetricWidget({
   const percent = useMemo(() => {
     if (currentNumeric == null || currentNumeric <= 0) return 0;
     const histValues = (historyQuery.data ?? [])
-      .map((r) => (isLowerBetter ? toPaceSeconds(r.value, resolvedSport) : r.value))
+      .map((r) =>
+        isLowerBetter ? toPaceSeconds(r.value, resolvedSport, systemUnit) : r.value,
+      )
       .filter((v): v is number => v != null && Number.isFinite(v) && v > 0);
     if (isLowerBetter) {
       const best = Math.min(currentNumeric, ...histValues);
@@ -345,10 +360,10 @@ export function ThresholdMetricWidget({
     const maxVal = Math.max(currentNumeric, ...histValues);
     if (maxVal <= 0) return 0;
     return clamp(Math.round((currentNumeric / maxVal) * 100), 0, 100);
-  }, [currentNumeric, historyQuery.data, isLowerBetter, resolvedSport]);
+  }, [currentNumeric, historyQuery.data, isLowerBetter, resolvedSport, systemUnit]);
 
-  const colors = BAR_PALETTES[paletteKey];
   const resolvedHistoryKey: MetricKey = historyKey ?? "ftp";
+  const barColors = getMetricProgressColors(resolvedHistoryKey, scheme);
   const description = useMemo(() => {
     const detailsKey = `${resolvedHistoryKey}.details`;
     const translated = tFitness(detailsKey);
@@ -403,13 +418,35 @@ export function ThresholdMetricWidget({
           ) : null}
         </div>
         <div className="flex w-full items-center gap-2">
-          <div className="relative h-4 w-full flex-1 overflow-hidden rounded-micro bg-muted dark:bg-white/[0.08]">
-            <div className={`absolute left-0 top-0 h-4 w-full ${colors.track}`} />
+          <div
+            role="progressbar"
+            aria-label={`${title} ${value === "-" ? "" : `${percent}%`}`.trim()}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={value === "-" ? 0 : percent}
+            data-metric-bar-track={barColors.track}
+            className="relative h-4 w-full flex-1 overflow-hidden rounded-micro bg-muted"
+          >
             <div
-              className={`absolute left-0 top-0 h-4 rounded-micro transition-[width] duration-300 ${colors.fill}`}
-              style={{ width: `${percent}%` }}
+              className="absolute left-0 top-0 h-4 w-full"
+              style={{ backgroundColor: barColors.track }}
             />
-            <span className="absolute right-1 top-1/2 -translate-y-1/2 text-caption font-medium tabular-nums text-background dark:text-foreground">
+            <div
+              data-metric-bar-fill={barColors.fill}
+              className="absolute left-0 top-0 h-4 rounded-micro transition-[width] duration-300"
+              style={{
+                width: `${percent}%`,
+                backgroundColor: barColors.fill,
+              }}
+            />
+            <span
+              className={cn(
+                "pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-caption font-medium leading-none tabular-nums",
+                percent >= 82
+                  ? "text-primary-foreground"
+                  : "text-foreground/85",
+              )}
+            >
               {value === "-" ? "—" : `${percent}%`}
             </span>
           </div>

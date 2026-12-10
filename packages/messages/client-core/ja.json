@@ -2028,7 +2028,8 @@
       "sports": {
         "run": "ラン",
         "cycling": "サイクリング",
-        "swim": "スイム"
+        "swim": "スイム",
+        "general": "共通"
       },
       "applyDefaultTemplate": "デフォルトテンプレートを適用",
       "benchmarkConvertedNotice": "選択した基準に合わせてゾーンを自動換算しました。",
@@ -2038,7 +2039,8 @@
         "customPaceRange": "カスタムペースは生理学的に妥当な範囲（{range}）内で指定してください。",
         "monotonicity": "下限は上限より小さく、各ゾーンは重複なく単調に並べてください。",
         "invalidBounds": "有効な数値のゾーン境界を入力してください。"
-      }
+      },
+      "inheritedFromGeneralHrNotice": "この種目専用の心拍ゾーンはまだ設定されていないため、共通の心拍ゾーンを継承しています。保存すると種目別の設定が作成されます。"
     }
   },
   "ActivityTimeline": {
@@ -5173,6 +5175,39 @@
       "triathlonThresholds": "3種目閾値",
       "thisWeek": "今週",
       "strengthStats": "週間筋トレ統計"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "ダッシュボードを編集",
+      "done": "完了",
+      "cancel": "キャンセル",
+      "presets": "プリセット",
+      "customized": "カスタム",
+      "resetCurrentPreset": "現在のプリセットを初期状態に戻す",
+      "presetNames": {
+        "running": "ランニング",
+        "cycling": "サイクリング",
+        "swimming": "スイミング",
+        "triathlon": "トライアスロン",
+        "strength": "筋力トレーニング"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "ランニングペースゾーン",
+      "paceZonesCycling": "サイクリング速度ゾーン",
+      "paceZonesSwim": "スイムペースゾーン",
+      "powerZonesCycling": "サイクリングパワーゾーン",
+      "hrZones": "心拍ゾーン",
+      "hrZonesRun": "ランニング心拍ゾーン",
+      "hrZonesCycling": "サイクリング心拍ゾーン",
+      "hrZonesSwim": "スイム心拍ゾーン",
+      "totalVolumeKg": "筋力総負荷量",
+      "sessions": "筋力回数",
+      "totalSets": "筋力合計セット数"
+    },
+    "workbenchUnits": {
+      "sessions": "回",
+      "sets": "セット",
+      "steps": "歩"
     }
   },
   "V2PlanPage": {

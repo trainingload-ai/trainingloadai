@@ -16,7 +16,7 @@ import { MobileGroupedList } from "./MobileGroupedList";
 import { MobileSheet } from "./MobileSheet";
 
 type ZoneType = "POWER" | "HEART_RATE" | "PACE";
-type Sport = "RUN" | "CYCLING" | "SWIM";
+type Sport = "UNKNOWN" | "RUN" | "CYCLING" | "SWIM";
 type ZoneRow = ZoneSetting & { id: string };
 type Selector = "sport" | "benchmark" | null;
 
@@ -179,15 +179,34 @@ export function MobileZonesPanel() {
     invalid: zh ? "请检查区间名称和最小/最大值。" : "Check the zone name and min/max values.",
     saved: zh ? "区间已保存" : "Zones saved",
   };
-  const currentSetting = useMemo(() => zonesQuery.data?.find((item) => item.sportType === sport && item.zoneType === zoneType), [sport, zoneType, zonesQuery.data]);
+  const currentSetting = useMemo(
+    () =>
+      zonesQuery.data?.find(
+        (item) => item.sportType === sport && item.zoneType === zoneType,
+      ),
+    [sport, zoneType, zonesQuery.data],
+  );
+  const inheritedGeneralHrSetting = useMemo(
+    () =>
+      zoneType === "HEART_RATE" && sport !== "UNKNOWN" && !currentSetting
+        ? zonesQuery.data?.find(
+            (item) =>
+              item.sportType === "UNKNOWN" && item.zoneType === "HEART_RATE",
+          )
+        : undefined,
+    [currentSetting, sport, zoneType, zonesQuery.data],
+  );
+  const effectiveSetting = currentSetting ?? inheritedGeneralHrSetting;
+  const isInheritingGeneralHr =
+    zoneType === "HEART_RATE" && sport !== "UNKNOWN" && !currentSetting;
   const dirty = serialize(benchmark, rows) !== loadedSignature;
 
   useEffect(() => {
     if (zonesQuery.isLoading) return;
-    const nextBenchmark = currentSetting?.benchmark && BENCHMARKS[zoneType].includes(currentSetting.benchmark)
-      ? currentSetting.benchmark
+    const nextBenchmark = effectiveSetting?.benchmark && BENCHMARKS[zoneType].includes(effectiveSetting.benchmark)
+      ? effectiveSetting.benchmark
       : defaultBenchmark(zoneType);
-    const nextRows = withIds(currentSetting?.zones);
+    const nextRows = withIds(effectiveSetting?.zones);
     const timer = setTimeout(() => {
       setBenchmark(nextBenchmark);
       setRows(nextRows);
@@ -195,7 +214,7 @@ export function MobileZonesPanel() {
       setEditingId(null);
     }, 0);
     return () => clearTimeout(timer);
-  }, [currentSetting, zoneType, zonesQuery.isLoading]);
+  }, [effectiveSetting, zoneType, zonesQuery.isLoading]);
 
   useEffect(() => {
     const row = rows.find((item) => item.id === editingId) ?? null;
@@ -205,7 +224,16 @@ export function MobileZonesPanel() {
   const changeWithGuard = (action: () => void) => {
     if (!dirty || window.confirm(t("unsavedChanges.description"))) action();
   };
-  const sportLabel = (value: Sport) => t(`editor.sports.${value.toLowerCase()}`);
+  const sportOptions: Sport[] =
+    zoneType === "HEART_RATE"
+      ? ["UNKNOWN", "RUN", "CYCLING", "SWIM"]
+      : zoneType === "POWER"
+        ? ["CYCLING", "RUN"]
+        : ["CYCLING", "RUN", "SWIM"];
+  const sportLabel = (value: Sport) =>
+    value === "UNKNOWN"
+      ? t("editor.sports.general")
+      : t(`editor.sports.${value.toLowerCase()}`);
   const benchmarkLabel = (value: ZoneBenchmark) => value === BenchmarkType.CUSTOM ? labels.custom : value === BenchmarkType.MHR ? t("benchmark.maxHr") : value === BenchmarkType.HRR ? t("benchmark.hrr") : value;
   const description = zoneType === "POWER" ? t("power") : zoneType === "HEART_RATE" ? t("heartRate") : t("pace");
   const addRow = () => {
@@ -248,7 +276,23 @@ export function MobileZonesPanel() {
         <div className="flex flex-col space-y-4">
           <div className="grid h-9 grid-cols-3 rounded-control bg-muted p-1 text-mobile-control">
             {(["POWER", "HEART_RATE", "PACE"] as ZoneType[]).map((value) => (
-              <button key={value} type="button" onClick={() => changeWithGuard(() => setZoneType(value))} className={cn("rounded-xs", zoneType === value && "bg-background font-medium shadow-sm")}>{value === "POWER" ? t("power") : value === "HEART_RATE" ? t("heartRate") : t("pace")}</button>
+              <button
+                key={value}
+                type="button"
+                onClick={() =>
+                  changeWithGuard(() => {
+                    setZoneType(value);
+                    if (value !== "HEART_RATE" && sport === "UNKNOWN") {
+                      setSport("CYCLING");
+                    } else if (value === "POWER" && sport === "SWIM") {
+                      setSport("CYCLING");
+                    }
+                  })
+                }
+                className={cn("rounded-xs", zoneType === value && "bg-background font-medium shadow-sm")}
+              >
+                {value === "POWER" ? t("power") : value === "HEART_RATE" ? t("heartRate") : t("pace")}
+              </button>
             ))}
           </div>
         </div>
@@ -260,6 +304,11 @@ export function MobileZonesPanel() {
             <button type="button" onClick={() => setSelector("sport")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.sport}</span><span className="text-mobile-body text-muted-foreground">{sportLabel(sport)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
             <button type="button" onClick={() => setSelector("benchmark")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.benchmark}</span><span className="text-mobile-body text-muted-foreground">{benchmarkLabel(benchmark)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
           </MobileGroupedList>
+          {isInheritingGeneralHr ? (
+            <p className="mt-2 px-1 text-mobile-caption leading-5 text-muted-foreground">
+              {t("editor.inheritedFromGeneralHrNotice")}
+            </p>
+          ) : null}
         </section>
         <section>
           <header className={`${sectionHeaderClassName} px-1`}>
@@ -288,7 +337,7 @@ export function MobileZonesPanel() {
         title={selector === "sport" ? labels.sport : labels.benchmark}
       >
         <MobileGroupedList>
-          {(selector === "sport" ? (["CYCLING", "RUN", "SWIM"] as Sport[]) : BENCHMARKS[zoneType]).map((value) => {
+          {(selector === "sport" ? sportOptions : BENCHMARKS[zoneType]).map((value) => {
             const selected = selector === "sport" ? sport === value : benchmark === value;
             return <button key={value} type="button" onClick={() => { if (selector === "sport") changeWithGuard(() => setSport(value as Sport)); else setBenchmark(value as ZoneBenchmark); setSelector(null); }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <Check className="size-4 text-emerald-600" /> : <span className="size-4" />}</button>;
           })}

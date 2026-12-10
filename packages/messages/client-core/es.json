@@ -2029,7 +2029,8 @@
       "sports": {
         "run": "Correr",
         "cycling": "Ciclismo",
-        "swim": "Nadar"
+        "swim": "Nadar",
+        "general": "General"
       },
       "applyDefaultTemplate": "Aplicar plantilla predeterminada",
       "benchmarkConvertedNotice": "Las zonas se convirtieron para ajustarse a la referencia seleccionada.",
@@ -2039,7 +2040,8 @@
         "customPaceRange": "Los ritmos personalizados deben estar dentro de límites fisiológicos ({range}).",
         "monotonicity": "El mínimo debe ser menor que el máximo y las zonas deben estar ordenadas sin solaparse.",
         "invalidBounds": "Introduce límites numéricos válidos."
-      }
+      },
+      "inheritedFromGeneralHrNotice": "Aún no hay zonas de frecuencia cardíaca específicas para este deporte; se heredan automáticamente las zonas generales. Guardar creará una configuración independiente."
     }
   },
   "ActivityTimeline": {
@@ -5174,6 +5176,39 @@
       "triathlonThresholds": "Umbrales multideporte",
       "thisWeek": "Esta semana",
       "strengthStats": "Estadísticas de fuerza"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "Editar panel",
+      "done": "Listo",
+      "cancel": "Cancelar",
+      "presets": "Preajustes",
+      "customized": "Personalizado",
+      "resetCurrentPreset": "Restablecer preajuste actual",
+      "presetNames": {
+        "running": "Carrera",
+        "cycling": "Ciclismo",
+        "swimming": "Natación",
+        "triathlon": "Triatlón",
+        "strength": "Fuerza"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "Zonas de ritmo (Carrera)",
+      "paceZonesCycling": "Zonas de velocidad (Ciclismo)",
+      "paceZonesSwim": "Zonas de ritmo (Natación)",
+      "powerZonesCycling": "Zonas de potencia (Ciclismo)",
+      "hrZones": "Zonas de frecuencia cardíaca",
+      "hrZonesRun": "Zonas de FC (Carrera)",
+      "hrZonesCycling": "Zonas de FC (Ciclismo)",
+      "hrZonesSwim": "Zonas de FC (Natación)",
+      "totalVolumeKg": "Volumen de fuerza",
+      "sessions": "Sesiones de fuerza",
+      "totalSets": "Series de fuerza"
+    },
+    "workbenchUnits": {
+      "sessions": "sesiones",
+      "sets": "series",
+      "steps": "pasos"
     }
   },
   "PlanActivationDialog": {

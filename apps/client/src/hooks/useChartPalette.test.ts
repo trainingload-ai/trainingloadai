@@ -2,6 +2,7 @@ import {
   chartColorsByScheme,
   progressColorsByScheme,
 } from "@trainingloadai/design-tokens/charts";
+import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -47,7 +48,16 @@ describe("useChartPalette", () => {
       chartColorsByScheme.dark.fitness,
     );
     expect(result.current.getMetricColor("power")).toBe(
-      chartColorsByScheme.dark.danger,
+      tokenPalette["violet-400"],
+    );
+    expect(result.current.getMetricColor("calories")).toBe(
+      tokenPalette["orange-400"],
+    );
+    expect(result.current.getMetricColor("climb")).toBe(
+      tokenPalette["stone-400"],
+    );
+    expect(result.current.getMetricColor("heartRate")).toBe(
+      tokenPalette["rose-400"],
     );
     expect(result.current.getMetricColor("weekPressure")).toBe(
       chartColorsByScheme.dark.actual,

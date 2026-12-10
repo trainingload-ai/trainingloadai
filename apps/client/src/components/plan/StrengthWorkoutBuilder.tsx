@@ -189,7 +189,7 @@ export function StrengthWorkoutBuilder({
           <section data-slot="workout-builder-exercise" aria-label={name} className="pc:rounded-surface pc:bg-surface pc:p-3">
             <div className={`${sectionHeaderInsetClassName} px-1 pc:px-0`}>
               {dragHandle}
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <h3 className="min-w-0 text-sm font-semibold">{name}</h3>
                 <StrengthExerciseSyncHint exercise={exercise} variant="row" />
               </div>

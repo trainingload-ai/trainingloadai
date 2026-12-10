@@ -284,11 +284,11 @@ export class UsersController {
       benchmark: $Enums.ZoneBase;
     },
   ) {
-    if (
-      !(
-        [SportType.RUN, SportType.CYCLING, SportType.SWIM] as SportType[]
-      ).includes(body.sportType)
-    ) {
+    const allowedSports: SportType[] =
+      body.zoneType === ZoneType.HEART_RATE
+        ? [SportType.UNKNOWN, SportType.RUN, SportType.CYCLING, SportType.SWIM]
+        : [SportType.RUN, SportType.CYCLING, SportType.SWIM];
+    if (!allowedSports.includes(body.sportType)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: this.i18n.t('common.error.invalid_sport_type'),

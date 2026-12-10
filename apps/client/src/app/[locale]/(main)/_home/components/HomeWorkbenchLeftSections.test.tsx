@@ -10,7 +10,25 @@ import {
 
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
-  useTranslations: () => (key: string) => key,
+  useTranslations: (ns?: string) => (key: string) => {
+    if (ns === "V2HomePage.workbenchWidgets") {
+      const map: Record<string, string> = {
+        paceZonesRun: "跑步配速区间",
+        paceZonesCycling: "骑行配速区间",
+        paceZonesSwim: "游泳配速区间",
+        powerZonesCycling: "骑行功率区间",
+        hrZones: "心率区间",
+        hrZonesRun: "跑步心率区间",
+        hrZonesCycling: "骑行心率区间",
+        hrZonesSwim: "游泳心率区间",
+        totalVolumeKg: "力量总容量",
+        sessions: "力量次数",
+        totalSets: "力量总组数",
+      };
+      return map[key] ?? key;
+    }
+    return key;
+  },
 }));
 
 vi.mock("next/dynamic", () => ({
@@ -66,8 +84,12 @@ function createMockWorkbench(
       rightSections: [],
     },
     isEditing,
+    isCurrentPresetCustomized: false,
+    customizedPresetIds: new Set(),
     startEditing: vi.fn(),
+    selectPreset: vi.fn(),
     previewPreset: vi.fn(),
+    resetCurrentPreset: vi.fn(),
     saveEditing: vi.fn(),
     cancelEditing: vi.fn(),
     addSection: vi.fn(),
@@ -257,5 +279,44 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
 
     fireEvent.click(strengthButton);
     expect(onStrengthWidgetClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists general and sport-specific heart rate zone options in the add-metric dialog and strips hardcoded (kg) from strength volume", () => {
+    const addWidgetToSection = vi.fn();
+    const workbench = createMockWorkbench(true, { addWidgetToSection });
+
+    render(
+      <HomeWorkbenchSections
+        column="left"
+        sections={[sections[1]]}
+        workbench={workbench}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "添加指标" }));
+
+    expect(screen.getByRole("button", { name: "心率区间" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "跑步心率区间" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "骑行心率区间" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "游泳心率区间" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "力量总容量" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "力量总容量 (kg)" })).toBeNull();
+
+    // Filtering by Swimming shows Swimming HR Zones and hides Running/Cycling HR Zones
+    fireEvent.click(screen.getByRole("button", { name: "游泳" }));
+    expect(screen.getByRole("button", { name: "游泳心率区间" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "跑步心率区间" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "骑行心率区间" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "游泳心率区间" }));
+    expect(addWidgetToSection).toHaveBeenCalledWith(
+      "left",
+      "sec-custom",
+      expect.objectContaining({
+        type: "sport_zones",
+        metricKey: "hrZonesSwim",
+        sportType: "SWIM",
+      }),
+    );
   });
 });

@@ -11,9 +11,11 @@ import {
 } from "@/components/charts/ChartSkeleton";
 import { PureTimeSeriesChart } from "@/components/metric-cards/PureTimeSeriesChart";
 import { useChartPalette } from "@/hooks/useChartPalette";
+import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const DAY_OPTIONS: readonly (7 | 14 | 30)[] = [7, 14, 30];
+const KG_TO_LB = 2.20462;
 
 interface StrengthChartColors {
   warmup: string;
@@ -72,6 +74,9 @@ export function StrengthSummaryWidget({
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const { systemUnit } = useStore();
+  const volumeFactor = systemUnit === "imperial" ? KG_TO_LB : 1;
+  const volumeUnit = systemUnit === "imperial" ? "lb" : "kg";
   const { colors } = useChartPalette();
   const chartColors: StrengthChartColors = useMemo(
     () => ({
@@ -132,11 +137,11 @@ export function StrengthSummaryWidget({
         workingSets: hasBreakdown ? (d.workingSets ?? 0) : d.totalSets,
         failureSets: hasBreakdown ? (d.failureSets ?? 0) : 0,
         totalReps: d.totalReps,
-        totalVolumeKg: Math.round(d.totalVolumeKg),
+        totalVolumeKg: Math.round(d.totalVolumeKg * volumeFactor),
         durationSeconds: d.durationSeconds,
       };
     });
-  }, [data?.daily]);
+  }, [data?.daily, volumeFactor]);
 
   const hasAnyValue = chartData.some((d) =>
     resolvedKey === "sessions"
@@ -170,15 +175,15 @@ export function StrengthSummaryWidget({
           }
         : {
             title: zh ? "力量总容量" : "Strength Volume",
-            value: Math.round(current.totalVolumeKg).toLocaleString(),
-            unit: "kg",
+            value: Math.round(current.totalVolumeKg * volumeFactor).toLocaleString(),
+            unit: volumeUnit,
             delta: computeDeltaBadge(
               current.totalVolumeKg,
               previous.totalVolumeKg,
             ),
             rightNote:
               previous.totalVolumeKg > 0
-                ? `${zh ? "上期" : "Prev"} ${Math.round(previous.totalVolumeKg).toLocaleString()} kg`
+                ? `${zh ? "上期" : "Prev"} ${Math.round(previous.totalVolumeKg * volumeFactor).toLocaleString()} ${volumeUnit}`
                 : null,
           };
 
@@ -323,7 +328,7 @@ export function StrengthSummaryWidget({
                     : "sets"
                   : resolvedKey === "sessions"
                     ? ""
-                    : "kg",
+                    : volumeUnit,
               valueFormat: "number",
               zeroBaseline: true,
               series:

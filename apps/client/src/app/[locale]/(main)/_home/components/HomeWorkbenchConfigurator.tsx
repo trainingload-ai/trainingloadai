@@ -6,9 +6,10 @@ import {
   Check,
   ChevronDown,
   LayoutGrid,
+  RotateCcw,
   X,
 } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
   HOME_WORKBENCH_PRESET_IDS,
   type HomeWorkbenchPresetId,
@@ -35,8 +36,7 @@ export function HomeWorkbenchConfigurator({
 }: {
   workbench: WorkbenchHook;
 }) {
-  const locale = useLocale();
-  const zh = locale.startsWith("zh");
+  const t = useTranslations("V2HomePage.workbenchConfigurator");
   const [menuOpen, setMenuOpen] = useState(false);
   const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -71,8 +71,8 @@ export function HomeWorkbenchConfigurator({
             onClick={workbench.saveEditing}
             className="h-8 gap-1 rounded-control px-3 text-caption"
           >
-            <Check className="size-3.5" aria-hidden />
-            <span>{zh ? "完成" : "Done"}</span>
+            <Check className="size-3.5" aria-hidden="true" />
+            <span>{t("done")}</span>
           </Button>
           <Button
             type="button"
@@ -81,8 +81,8 @@ export function HomeWorkbenchConfigurator({
             onClick={workbench.cancelEditing}
             className="h-7 gap-1 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
           >
-            <X className="size-3.5" aria-hidden />
-            <span>{zh ? "取消" : "Cancel"}</span>
+            <X className="size-3.5" aria-hidden="true" />
+            <span>{t("cancel")}</span>
           </Button>
         </>
       ) : (
@@ -93,8 +93,8 @@ export function HomeWorkbenchConfigurator({
           onClick={workbench.startEditing}
           className="h-8 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
         >
-          <LayoutGrid className="size-3.5" aria-hidden />
-          <span>{zh ? "编辑仪表盘" : "Edit Dashboard"}</span>
+          <LayoutGrid className="size-3.5" aria-hidden="true" />
+          <span>{t("editDashboard")}</span>
         </Button>
       )}
 
@@ -108,42 +108,74 @@ export function HomeWorkbenchConfigurator({
           onClick={() => setMenuOpen((prev) => !prev)}
           className="h-7 gap-1 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
         >
-          <span>{zh ? "预设" : "Presets"}</span>
-          <ChevronDown className="size-3" aria-hidden />
+          <span>{t("presets")}</span>
+          <ChevronDown className="size-3" aria-hidden="true" />
         </Button>
 
         {menuOpen ? (
           <div
             role="menu"
-            className="absolute left-0 top-full z-50 mt-2 w-36 rounded-popover bg-popover p-1 shadow-popover"
+            className="absolute left-0 top-full z-50 mt-2 w-52 rounded-popover bg-popover p-1 shadow-popover"
           >
             {HOME_WORKBENCH_PRESET_IDS.map((presetId) => {
               const selected = workbench.config.presetId === presetId;
+              const isCustomized = workbench.customizedPresetIds.has(presetId);
               return (
                 <button
                   key={presetId}
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    workbench.previewPreset(presetId);
+                    workbench.selectPreset(presetId);
                     setMenuOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-control px-3 py-2 text-left text-caption transition-colors",
+                    "flex w-full items-center justify-between gap-2 rounded-control px-3 py-2 text-left text-caption transition-colors",
                     selected
                       ? "bg-muted font-semibold text-foreground"
                       : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                   )}
                 >
-                  <span>
-                    {zh
-                      ? HOME_PRESET_LABELS[presetId].zh
-                      : HOME_PRESET_LABELS[presetId].en}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate">
+                      {t(`presetNames.${presetId}`)}
+                    </span>
+                    {isCustomized ? (
+                      <span
+                        title={t("customized")}
+                        className="shrink-0 rounded-badge bg-muted px-1 text-caption font-normal text-muted-foreground"
+                      >
+                        {t("customized")}
+                      </span>
+                    ) : null}
                   </span>
-                  {selected ? <Check className="size-3.5" aria-hidden /> : null}
+                  {selected ? (
+                    <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                  ) : null}
                 </button>
               );
             })}
+
+            <div className="mt-1 border-t border-divider pt-1">
+              <button
+                type="button"
+                role="menuitem"
+                disabled={!workbench.isCurrentPresetCustomized}
+                onClick={() => {
+                  workbench.resetCurrentPreset();
+                  setMenuOpen(false);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-caption transition-colors",
+                  workbench.isCurrentPresetCustomized
+                    ? "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    : "cursor-not-allowed text-muted-foreground/45",
+                )}
+              >
+                <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{t("resetCurrentPreset")}</span>
+              </button>
+            </div>
           </div>
         ) : null}
       </div>

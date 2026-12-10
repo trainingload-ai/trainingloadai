@@ -2029,7 +2029,8 @@
       "sports": {
         "run": "Courir",
         "cycling": "Vélo",
-        "swim": "Nager"
+        "swim": "Nager",
+        "general": "Général"
       },
       "applyDefaultTemplate": "Appliquer le modèle par défaut",
       "benchmarkConvertedNotice": "Les zones ont été converties pour correspondre à la référence sélectionnée.",
@@ -2039,7 +2040,8 @@
         "customPaceRange": "Les allures personnalisées doivent rester dans les limites physiologiques ({range}).",
         "monotonicity": "Le minimum doit être inférieur au maximum et les zones doivent être ordonnées sans chevauchement.",
         "invalidBounds": "Veuillez saisir des bornes numériques valides."
-      }
+      },
+      "inheritedFromGeneralHrNotice": "Aucune zone de fréquence cardiaque spécifique n'est définie pour ce sport : les zones générales sont héritées automatiquement. L'enregistrement créera un réglage dédié."
     }
   },
   "ActivityTimeline": {
@@ -5174,6 +5176,39 @@
       "triathlonThresholds": "Seuils multisport",
       "thisWeek": "Cette semaine",
       "strengthStats": "Statistiques de force"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "Modifier le tableau de bord",
+      "done": "Terminer",
+      "cancel": "Annuler",
+      "presets": "Préréglages",
+      "customized": "Personnalisé",
+      "resetCurrentPreset": "Réinitialiser ce préréglage par défaut",
+      "presetNames": {
+        "running": "Course à pied",
+        "cycling": "Cyclisme",
+        "swimming": "Natation",
+        "triathlon": "Triathlon",
+        "strength": "Musculation"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "Zones d'allure (Course)",
+      "paceZonesCycling": "Zones de vitesse (Cyclisme)",
+      "paceZonesSwim": "Zones d'allure (Natation)",
+      "powerZonesCycling": "Zones de puissance (Cyclisme)",
+      "hrZones": "Zones de fréquence cardiaque",
+      "hrZonesRun": "Zones FC (Course)",
+      "hrZonesCycling": "Zones FC (Cyclisme)",
+      "hrZonesSwim": "Zones FC (Natation)",
+      "totalVolumeKg": "Volume de force",
+      "sessions": "Séances de force",
+      "totalSets": "Séries de force"
+    },
+    "workbenchUnits": {
+      "sessions": "séances",
+      "sets": "séries",
+      "steps": "pas"
     }
   },
   "PlanActivationDialog": {

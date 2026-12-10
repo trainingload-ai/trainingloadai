@@ -4,11 +4,41 @@ import {
   updateUserZone,
   resetUserZone,
   ZoneSetting,
+  type UserZoneSetting,
   type ZoneBenchmark,
 } from "../api/settings";
 import { queryKeys, USER_ZONES_QUERY_KEY } from "@/lib/query-keys";
 
 export { USER_ZONES_QUERY_KEY };
+
+/**
+ * Resolves the effective user zone setting for a sport + zoneType.
+ * For HEART_RATE zones, falls back to the general ("UNKNOWN") setting when no
+ * sport-specific override exists.
+ */
+export function resolveUserZoneSetting(
+  allZones: readonly UserZoneSetting[] | undefined,
+  sportType: string,
+  zoneType: string,
+): UserZoneSetting | undefined {
+  if (!allZones?.length) return undefined;
+  const normalizedSport = sportType.toUpperCase();
+  const normalizedZone = zoneType.toUpperCase();
+  const exact = allZones.find(
+    (z) =>
+      z.sportType?.toUpperCase() === normalizedSport &&
+      z.zoneType?.toUpperCase() === normalizedZone,
+  );
+  if (exact) return exact;
+  if (normalizedZone === "HEART_RATE" && normalizedSport !== "UNKNOWN") {
+    return allZones.find(
+      (z) =>
+        z.sportType?.toUpperCase() === "UNKNOWN" &&
+        z.zoneType?.toUpperCase() === "HEART_RATE",
+    );
+  }
+  return undefined;
+}
 
 export function useUserZones(enabled = true) {
   return useQuery({
@@ -24,6 +54,14 @@ export function useUserZone(sportType: string, zoneType: string) {
     queryFn: () => getAllUserZones(),
     select: (data) =>
       data?.find((z) => z.sportType === sportType && z.zoneType === zoneType),
+  });
+}
+
+export function useResolvedUserZone(sportType: string, zoneType: string) {
+  return useQuery({
+    queryKey: USER_ZONES_QUERY_KEY,
+    queryFn: () => getAllUserZones(),
+    select: (data) => resolveUserZoneSetting(data, sportType, zoneType),
   });
 }
 

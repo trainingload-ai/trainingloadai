@@ -763,6 +763,8 @@ export function HealthMetricMiniChart({
         <ResponsiveContainer
           width="100%"
           height="100%"
+          minWidth={0}
+          minHeight={0}
           onResize={(width) => setSleepChartWidth(width)}
         >
           <ComposedChart
@@ -984,7 +986,7 @@ export function HealthMetricMiniChart({
           </table>
         ) : null}
         <div className="h-full" role="img" aria-label={statusLabel}>
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <ComposedChart {...common}>
               {axis}
               {tooltip}
@@ -1057,7 +1059,7 @@ export function HealthMetricMiniChart({
 
   if (card.chartKind === "range") {
     return (
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
         <ComposedChart {...common} barCategoryGap="45%">
           {axis}
           {tooltip}
@@ -1084,7 +1086,7 @@ export function HealthMetricMiniChart({
 
   if (card.chartKind === "bar") {
     return (
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
         <BarChart {...common} barCategoryGap="25%">
           {axis}
           {tooltip}
@@ -1100,7 +1102,7 @@ export function HealthMetricMiniChart({
   }
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
+    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
       <LineChart {...common}>
         {axis}
         {tooltip}

@@ -2,14 +2,17 @@
 
 import { useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import type { SportType } from "@/lib/store";
-import { useUserZones } from "@/hooks/useUserZones";
+import { useStore, type SportType } from "@/lib/store";
+import { resolveUserZoneSetting, useUserZones } from "@/hooks/useUserZones";
 import { useDashboardPMC } from "@/api/usePMC";
 import { usePaceZonesDistribution } from "@/api/use-pace";
 import { usePowerZonesDistribution } from "@/api/use-power";
-import { useHeartRateZonesDistribution } from "@/api/use-heart-rate";
+import {
+  useHeartRateZones,
+  useHeartRateZonesDistribution,
+} from "@/api/use-heart-rate";
 import type { Time } from "@/components/DateSelector/types";
 import type { HomeWidgetSportFilter } from "@shared/home-workbench";
 import {
@@ -54,6 +57,7 @@ function formatZoneRange(
   sportType: string,
   min?: number,
   max?: number,
+  systemUnit: "metric" | "imperial" = "metric",
 ): string {
   if (min == null && max == null) return "";
   const loNum = min ?? 0;
@@ -69,13 +73,26 @@ function formatZoneRange(
       : `${Math.round(loNum)}+ bpm`;
   }
   if (sportType === "CYCLING") {
+    const factor = systemUnit === "imperial" ? 0.621371 : 1;
+    const unit = systemUnit === "imperial" ? "mph" : "km/h";
+    const loDisp = loNum * factor;
+    const hiDisp = hiNum * factor;
     return hiNum > 0
-      ? `${loNum.toFixed(0)}–${hiNum.toFixed(0)} km/h`
-      : `${loNum.toFixed(0)}+ km/h`;
+      ? `${loDisp.toFixed(0)}–${hiDisp.toFixed(0)} ${unit}`
+      : `${loDisp.toFixed(0)}+ ${unit}`;
   }
-  const unit = sportType === "SWIM" ? "/100m" : "/km";
-  const lo = formatSecondsPerUnit(loNum);
-  const hi = hiNum > 0 ? formatSecondsPerUnit(hiNum) : "";
+  const isSwim = sportType === "SWIM";
+  const paceFactor =
+    systemUnit === "imperial" ? (isSwim ? 0.9144 : 1.609344) : 1;
+  const unit = isSwim
+    ? systemUnit === "imperial"
+      ? "/100yd"
+      : "/100m"
+    : systemUnit === "imperial"
+      ? "/mi"
+      : "/km";
+  const lo = formatSecondsPerUnit(loNum * paceFactor);
+  const hi = hiNum > 0 ? formatSecondsPerUnit(hiNum * paceFactor) : "";
   return hi ? `${lo}–${hi}${unit}` : `${lo}${unit}`;
 }
 
@@ -83,6 +100,89 @@ function toApiSport(sport: string): SportType {
   if (sport === "CYCLING") return "CYCLING";
   if (sport === "SWIM") return "SWIM";
   return "RUN";
+}
+
+export function resolveSportZonesMeta(
+  metricKey: string,
+  sportType?: HomeWidgetSportFilter,
+): {
+  titleKey:
+    | "paceZonesRun"
+    | "paceZonesCycling"
+    | "paceZonesSwim"
+    | "powerZonesCycling"
+    | "hrZones"
+    | "hrZonesRun"
+    | "hrZonesCycling"
+    | "hrZonesSwim";
+  sport: "all" | "RUN" | "CYCLING" | "SWIM";
+  zoneType: "PACE" | "POWER" | "HEART_RATE";
+} {
+  switch (metricKey) {
+    case "paceZonesCycling":
+      return {
+        titleKey: "paceZonesCycling",
+        sport: "CYCLING",
+        zoneType: "PACE",
+      };
+    case "paceZonesSwim":
+      return {
+        titleKey: "paceZonesSwim",
+        sport: "SWIM",
+        zoneType: "PACE",
+      };
+    case "powerZonesCycling":
+      return {
+        titleKey: "powerZonesCycling",
+        sport: "CYCLING",
+        zoneType: "POWER",
+      };
+    case "hrZonesRun":
+    case "runningHrZones":
+      return {
+        titleKey: "hrZonesRun",
+        sport: "RUN",
+        zoneType: "HEART_RATE",
+      };
+    case "hrZonesCycling":
+    case "cyclingHrZones":
+      return {
+        titleKey: "hrZonesCycling",
+        sport: "CYCLING",
+        zoneType: "HEART_RATE",
+      };
+    case "hrZonesSwim":
+    case "swimmingHrZones":
+      return {
+        titleKey: "hrZonesSwim",
+        sport: "SWIM",
+        zoneType: "HEART_RATE",
+      };
+    case "hrZones": {
+      const effectiveSport =
+        sportType && sportType !== "all" ? sportType : "all";
+      const titleKey =
+        effectiveSport === "RUN"
+          ? "hrZonesRun"
+          : effectiveSport === "CYCLING"
+            ? "hrZonesCycling"
+            : effectiveSport === "SWIM"
+              ? "hrZonesSwim"
+              : "hrZones";
+      return {
+        titleKey,
+        sport: effectiveSport,
+        zoneType: "HEART_RATE",
+      };
+    }
+    case "paceZonesRun":
+    default:
+      return {
+        titleKey: "paceZonesRun",
+        sport: "RUN",
+        zoneType: "PACE",
+      };
+  }
 }
 
 export function SportZonesWidget({
@@ -94,60 +194,15 @@ export function SportZonesWidget({
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
+  const { systemUnit } = useStore();
   const [days, setDays] = useState<7 | 14 | 30>(7);
 
-  const meta = useMemo(() => {
-    switch (metricKey) {
-      case "paceZonesCycling":
-        return {
-          title: zh ? "骑行配速区间" : "Cycling Speed Zones",
-          sport: "CYCLING",
-          zoneType: "PACE" as const,
-        };
-      case "paceZonesSwim":
-        return {
-          title: zh ? "游泳配速区间" : "Swimming Pace Zones",
-          sport: "SWIM",
-          zoneType: "PACE" as const,
-        };
-      case "powerZonesCycling":
-        return {
-          title: zh ? "骑行功率区间" : "Cycling Power Zones",
-          sport: "CYCLING",
-          zoneType: "POWER" as const,
-        };
-      case "hrZones": {
-        const effectiveSport =
-          sportType && sportType !== "all" ? sportType : "all";
-        const sportPrefix =
-          effectiveSport === "CYCLING"
-            ? zh
-              ? "骑行"
-              : "Cycling "
-            : effectiveSport === "SWIM"
-              ? zh
-                ? "游泳"
-                : "Swimming "
-              : effectiveSport === "RUN"
-                ? zh
-                  ? "跑步"
-                  : "Running "
-                : "";
-        return {
-          title: zh ? `${sportPrefix}心率区间` : `${sportPrefix}HR Zones`,
-          sport: effectiveSport,
-          zoneType: "HEART_RATE" as const,
-        };
-      }
-      case "paceZonesRun":
-      default:
-        return {
-          title: zh ? "跑步配速区间" : "Running Pace Zones",
-          sport: "RUN",
-          zoneType: "PACE" as const,
-        };
-    }
-  }, [metricKey, sportType, zh]);
+  const meta = useMemo(
+    () => resolveSportZonesMeta(metricKey, sportType),
+    [metricKey, sportType],
+  );
+  const title = tWidgets(meta.titleKey);
 
   const timeRanges = useMemo<Time[]>(() => {
     const end = dayjs().endOf("day");
@@ -173,13 +228,20 @@ export function SportZonesWidget({
     meta.zoneType === "HEART_RATE" ? timeRanges : null,
     meta.sport === "all" ? "all" : toApiSport(meta.sport),
   );
+  const resolvedHrQuery = useHeartRateZones(
+    undefined,
+    meta.sport === "all" ? "UNKNOWN" : toApiSport(meta.sport),
+    meta.zoneType === "HEART_RATE",
+  );
   const { data: allZones } = useUserZones();
   const { fitnessData } = useDashboardPMC();
 
   const isLoading =
     (meta.zoneType === "PACE" && paceDist.isLoading) ||
     (meta.zoneType === "POWER" && powerDist.isLoading) ||
-    (meta.zoneType === "HEART_RATE" && hrDist.isLoading);
+    (meta.zoneType === "HEART_RATE" &&
+      (hrDist.isLoading ||
+        (!hrDist.data?.[0]?.zones?.length && resolvedHrQuery.isLoading)));
 
   const rows: ZoneBarRow[] = useMemo(() => {
     const distZones =
@@ -204,7 +266,13 @@ export function SportZonesWidget({
               : 0;
         return {
           name: z.name || `Z${idx + 1}`,
-          range: formatZoneRange(meta.zoneType, meta.sport, z.min, z.max),
+          range: formatZoneRange(
+            meta.zoneType,
+            meta.sport,
+            z.min,
+            z.max,
+            systemUnit,
+          ),
           color: z.color || DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
           durationSec: dur,
           percent: Math.min(100, Math.max(0, pct)),
@@ -212,16 +280,49 @@ export function SportZonesWidget({
       });
     }
 
-    const fallbackSport = meta.sport === "all" ? "RUN" : meta.sport;
-    const matched = allZones?.find(
-      (z) =>
-        z.sportType?.toUpperCase() === fallbackSport &&
-        z.zoneType?.toUpperCase() === meta.zoneType,
+    if (
+      meta.zoneType === "HEART_RATE" &&
+      Array.isArray(resolvedHrQuery.data?.zones) &&
+      resolvedHrQuery.data.zones.length > 0
+    ) {
+      return resolvedHrQuery.data.zones.slice(0, 6).map((z, idx) => ({
+        name: z.name || `Z${idx + 1}`,
+        range: formatZoneRange(
+          "HEART_RATE",
+          meta.sport,
+          z.min,
+          z.max,
+          systemUnit,
+        ),
+        color: z.color || DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
+        durationSec: 0,
+        percent: 0,
+      }));
+    }
+
+    const fallbackSport =
+      meta.zoneType === "HEART_RATE"
+        ? meta.sport === "all"
+          ? "UNKNOWN"
+          : meta.sport
+        : meta.sport === "all"
+          ? "RUN"
+          : meta.sport;
+    const matched = resolveUserZoneSetting(
+      allZones,
+      fallbackSport,
+      meta.zoneType,
     );
     if (matched && Array.isArray(matched.zones) && matched.zones.length > 0) {
       return matched.zones.slice(0, 6).map((z, idx) => ({
         name: z.name || `Z${idx + 1}`,
-        range: formatZoneRange(meta.zoneType, fallbackSport, z.min, z.max),
+        range: formatZoneRange(
+          meta.zoneType,
+          fallbackSport,
+          z.min,
+          z.max,
+          systemUnit,
+        ),
         color: z.color || DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
         durationSec: 0,
         percent: 0,
@@ -236,7 +337,13 @@ export function SportZonesWidget({
     ) {
       return fitnessData.paceZones.slice(0, 6).map((z, idx) => ({
         name: z.name || `Z${idx + 1}`,
-        range: `${formatSecondsPerUnit(z.fastestPaceSecPerKm ?? 0)}–${formatSecondsPerUnit(z.slowestPaceSecPerKm ?? 0)}/km`,
+        range: formatZoneRange(
+          "PACE",
+          "RUN",
+          z.fastestPaceSecPerKm ?? 0,
+          z.slowestPaceSecPerKm ?? 0,
+          systemUnit,
+        ),
         color: DEFAULT_ZONE_COLORS[idx % DEFAULT_ZONE_COLORS.length],
         durationSec: 0,
         percent: 0,
@@ -252,6 +359,8 @@ export function SportZonesWidget({
     meta.zoneType,
     paceDist.data,
     powerDist.data,
+    resolvedHrQuery.data?.zones,
+    systemUnit,
   ]);
 
   const retainedRows = useRetainedData(rows, rows.length === 0);
@@ -264,7 +373,7 @@ export function SportZonesWidget({
       {/* Card Header */}
       <div className="flex shrink-0 items-center justify-between gap-2 p-2">
         <span className="min-w-0 truncate text-xs font-semibold text-foreground sm:text-sm">
-          {meta.title}
+          {title}
         </span>
         <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
           {DAY_OPTIONS.map((option) => (
@@ -307,8 +416,8 @@ export function SportZonesWidget({
         <PureZoneDistributionList
           mode="distribution"
           density="page"
-          rows={displayRows.map((row) => ({
-            key: row.name,
+          rows={displayRows.map((row, idx) => ({
+            key: `${idx}-${row.name}`,
             name: row.name,
             rangeLabel: row.range,
             color: row.color,

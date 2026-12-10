@@ -25,8 +25,54 @@ import type {
   RangeDays,
 } from "./metric-history-chart-types";
 
+const KG_TO_LB = 2.20462;
+const METERS_TO_FEET = 3.28084;
+const METERS_PER_MILE = 1609.344;
+const METERS_PER_100_YARDS = 91.44;
+
 function normalizeWPrimeToKj(value: number): number {
   return value >= 100 ? Number((value / 1000).toFixed(2)) : value;
+}
+
+function normalizeThresholdHistoryValue(args: {
+  metricKey: MetricKey;
+  value: number;
+  sportType: ApiSportType;
+  systemUnit: "metric" | "imperial";
+}): number {
+  const { metricKey, value, sportType, systemUnit } = args;
+  if (!Number.isFinite(value)) return value;
+  if (metricKey === "wPrime") {
+    return normalizeWPrimeToKj(value);
+  }
+  if (metricKey === "weight") {
+    return systemUnit === "imperial"
+      ? Number((value * KG_TO_LB).toFixed(1))
+      : value;
+  }
+  if (metricKey === "dPrime") {
+    return systemUnit === "imperial"
+      ? Math.round(value * METERS_TO_FEET)
+      : value;
+  }
+  if (metricKey === "tp" || metricKey === "cs") {
+    if (sportType === ApiSportType.SWIM) {
+      const secPer100m = value < 10 ? 100 / value : value;
+      return systemUnit === "imperial"
+        ? secPer100m * (METERS_PER_100_YARDS / 100)
+        : secPer100m;
+    }
+    const secPerKm = value < 20 ? 1000 / value : value;
+    return systemUnit === "imperial"
+      ? secPerKm * (METERS_PER_MILE / 1000)
+      : secPerKm;
+  }
+  if (metricKey === "aetPace") {
+    return systemUnit === "imperial"
+      ? value * (METERS_PER_MILE / 1000)
+      : value;
+  }
+  return value;
 }
 
 function useMetricHistoryData({
@@ -36,6 +82,7 @@ function useMetricHistoryData({
   sportType,
   rangeDaysNumber,
   enabled,
+  systemUnit,
 }: {
   metricKey: MetricKey;
   startDate: dayjs.Dayjs;
@@ -43,6 +90,7 @@ function useMetricHistoryData({
   sportType: ApiSportType;
   rangeDaysNumber: number;
   enabled: boolean;
+  systemUnit: "metric" | "imperial";
 }) {
   return useSimpleApiQuery<HistoryItem[]>(
     [
@@ -51,6 +99,7 @@ function useMetricHistoryData({
       endDate.format("YYYY-MM-DD"),
       String(sportType),
       String(rangeDaysNumber),
+      systemUnit,
     ],
     async () => {
       if (metricKey === "weight") {
@@ -60,7 +109,12 @@ function useMetricHistoryData({
         );
         return res.points.map((point) => ({
           date: point.date,
-          value: point.value,
+          value: normalizeThresholdHistoryValue({
+            metricKey,
+            value: point.value,
+            sportType,
+            systemUnit,
+          }),
         }));
       }
 
@@ -80,7 +134,15 @@ function useMetricHistoryData({
               Number.isFinite(r.value2) &&
               r.value2 > 0,
           )
-          .map((r) => ({ date: r.recordedAt, value: r.value2 }));
+          .map((r) => ({
+            date: r.recordedAt,
+            value: normalizeThresholdHistoryValue({
+              metricKey,
+              value: r.value2,
+              sportType,
+              systemUnit,
+            }),
+          }));
       }
 
       if (isFitnessMetricKey(metricKey)) {
@@ -94,8 +156,12 @@ function useMetricHistoryData({
         );
         return rows.map((r) => ({
           date: r.recordedAt,
-          value:
-            metricKey === "wPrime" ? normalizeWPrimeToKj(r.value) : r.value,
+          value: normalizeThresholdHistoryValue({
+            metricKey,
+            value: r.value,
+            sportType,
+            systemUnit,
+          }),
         }));
       }
 
@@ -225,7 +291,7 @@ function MetricHistoryChartData({
   const rangeDays = controlledRangeDays ?? internalRangeDays;
   const setRangeDays = onRangeDaysChange ?? setInternalRangeDays;
   const config = METRIC_HISTORY_CONFIG[metricKey];
-  const { dashboardFilters } = useStore();
+  const { dashboardFilters, systemUnit } = useStore();
   const selectedSportType = sportTypeOverride ?? dashboardFilters.selectedSportType;
   const sportType: ApiSportType =
     selectedSportType === "all"
@@ -263,6 +329,7 @@ function MetricHistoryChartData({
     sportType,
     rangeDaysNumber,
     enabled,
+    systemUnit,
   });
   const {
     data: comparisonHistory,
@@ -275,6 +342,7 @@ function MetricHistoryChartData({
     sportType,
     rangeDaysNumber,
     enabled: enabled && showComparison,
+    systemUnit,
   });
 
   const { data: manualRows, isLoading: manualRowsLoading } = useSimpleApiQuery(
@@ -308,8 +376,12 @@ function MetricHistoryChartData({
           return {
             date: row.recordedAt,
             ms: dayjs(row.recordedAt).valueOf(),
-            value:
-              metricKey === "wPrime" ? normalizeWPrimeToKj(rawVal) : rawVal,
+            value: normalizeThresholdHistoryValue({
+              metricKey,
+              value: rawVal,
+              sportType,
+              systemUnit,
+            }),
           };
         })
         .filter((row): row is NonNullable<typeof row> => row !== null && Number.isFinite(row.ms))
@@ -333,9 +405,14 @@ function MetricHistoryChartData({
       fallbackCurrentValue > 0
     ) {
       const val =
-        metricKey === "wPrime"
-          ? normalizeWPrimeToKj(fallbackCurrentValue)
-          : fallbackCurrentValue;
+        metricKey === "tp" || metricKey === "cs" || metricKey === "aetPace"
+          ? fallbackCurrentValue
+          : normalizeThresholdHistoryValue({
+              metricKey,
+              value: fallbackCurrentValue,
+              sportType,
+              systemUnit,
+            });
       return [{ date: endDate.format("YYYY-MM-DD"), value: val }];
     }
     return history;
@@ -348,7 +425,9 @@ function MetricHistoryChartData({
     manualRows,
     manualRowsLoading,
     metricKey,
+    sportType,
     startDate,
+    systemUnit,
   ]);
 
   const isSynthesizedBaseline =
@@ -426,15 +505,19 @@ function MetricHistoryChartData({
       ?.filter((row) => row.source === "MANUAL")
       .map((row) => ({
         ...row,
-        value:
-          metricKey === "wPrime" ? normalizeWPrimeToKj(row.value) : row.value,
+        value: normalizeThresholdHistoryValue({
+          metricKey,
+          value: row.value,
+          sportType,
+          systemUnit,
+        }),
       }));
     return buildManualMetricSegments({
       endDate,
       manualRows: onlyManual,
       startDate,
     });
-  }, [endDate, isFitnessMetric, manualRows, metricKey, startDate]);
+  }, [endDate, isFitnessMetric, manualRows, metricKey, sportType, startDate, systemUnit]);
 
   const dataValues =
     displayHistory

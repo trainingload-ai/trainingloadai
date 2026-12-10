@@ -6,6 +6,8 @@ import {
   convertZonesOnBenchmarkSwitch,
   displayZoneValueToCanonical,
   formatZoneBenchmarkReferenceValue,
+  getZoneEditorSportLabel,
+  getZoneEditorSportOptions,
   getZoneUnit,
   resolveExternalZoneSourceKey,
   validateZoneEditorRows,
@@ -294,5 +296,21 @@ describe("zone validation, benchmark switching, and imperial conversions", () =>
         systemUnit: "imperial",
       }),
     ).toBe("1:13/100yd");
+  });
+
+  it("includes UNKNOWN general heart rate zones alongside RUN, CYCLING, and SWIM", () => {
+    expect(getZoneEditorSportOptions("HEART_RATE")).toEqual([
+      "UNKNOWN",
+      "RUN",
+      "CYCLING",
+      "SWIM",
+    ]);
+    expect(getZoneEditorSportOptions("POWER")).not.toContain("UNKNOWN");
+    expect(
+      getZoneEditorSportLabel({
+        sportType: "UNKNOWN",
+        t: (key) => (key === "sports.general" ? "General (Default)" : key),
+      }),
+    ).toBe("General (Default)");
   });
 });

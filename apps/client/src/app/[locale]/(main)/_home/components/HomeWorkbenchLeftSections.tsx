@@ -167,6 +167,12 @@ const WIDGET_LABELS: Record<string, { zh: string; en: string }> = {
   paceZonesSwim: { zh: "游泳配速区间", en: "Swimming Pace Zones" },
   powerZonesCycling: { zh: "骑行功率区间", en: "Cycling Power Zones" },
   hrZones: { zh: "心率区间", en: "Heart Rate Zones" },
+  hrZonesRun: { zh: "跑步心率区间", en: "Running HR Zones" },
+  hrZonesCycling: { zh: "骑行心率区间", en: "Cycling HR Zones" },
+  hrZonesSwim: { zh: "游泳心率区间", en: "Swimming HR Zones" },
+  runningHrZones: { zh: "跑步心率区间", en: "Running HR Zones" },
+  cyclingHrZones: { zh: "骑行心率区间", en: "Cycling HR Zones" },
+  swimmingHrZones: { zh: "游泳心率区间", en: "Swimming HR Zones" },
   weekDistance: { zh: "本周距离", en: "Weekly Distance" },
   weekDuration: { zh: "本周时长", en: "Weekly Duration" },
   weekCount: { zh: "本周次数", en: "Weekly Count" },
@@ -192,7 +198,7 @@ const WIDGET_LABELS: Record<string, { zh: string; en: string }> = {
   calories: { zh: "卡路里", en: "Calories" },
   sessions: { zh: "力量次数", en: "Strength Sessions" },
   totalSets: { zh: "力量总组数", en: "Strength Sets" },
-  totalVolumeKg: { zh: "力量总容量 (kg)", en: "Strength Volume (kg)" },
+  totalVolumeKg: { zh: "力量总容量", en: "Strength Volume" },
 };
 
 type DialogSportFilter = "all" | "RUN" | "CYCLING" | "SWIM" | "STRENGTH" | "HEALTH";
@@ -679,6 +685,7 @@ export function HomeWorkbenchSections({
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const tSections = useTranslations("V2HomePage.workbenchSections");
+  const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
   const resolveDisplayTitle = (section: HomeWorkbenchSection) =>
     section.titleKey && isHomeWorkbenchSectionTitleKey(section.titleKey)
       ? tSections(section.titleKey)
@@ -708,11 +715,32 @@ export function HomeWorkbenchSections({
 
   const labelFor = (key?: string) => {
     if (!key) return "";
+    if (
+      key === "totalVolumeKg" ||
+      key === "sessions" ||
+      key === "totalSets" ||
+      key === "hrZones" ||
+      key === "hrZonesRun" ||
+      key === "hrZonesCycling" ||
+      key === "hrZonesSwim" ||
+      key === "paceZonesRun" ||
+      key === "paceZonesCycling" ||
+      key === "paceZonesSwim" ||
+      key === "powerZonesCycling"
+    ) {
+      return tWidgets(key);
+    }
     const entry = WIDGET_LABELS[key];
     return entry ? (zh ? entry.zh : entry.en) : key;
   };
 
   const titleForWidget = (widget: HomeWidgetItem) => {
+    if (widget.type === "sport_zones" && widget.metricKey === "hrZones") {
+      if (widget.sportType === "RUN") return tWidgets("hrZonesRun");
+      if (widget.sportType === "CYCLING") return tWidgets("hrZonesCycling");
+      if (widget.sportType === "SWIM") return tWidgets("hrZonesSwim");
+      return tWidgets("hrZones");
+    }
     const base =
       widget.metricKey === "cs" && widget.sportType === "SWIM"
         ? zh
@@ -1042,7 +1070,10 @@ export function HomeWorkbenchSections({
           }
         }}
       >
-        <DialogContent className="flex max-h-[82vh] max-w-2xl flex-col overflow-hidden">
+        <DialogContent
+          showFallbackTitle={false}
+          className="flex max-h-[82vh] max-w-2xl flex-col overflow-hidden"
+        >
           <DialogHeader className="shrink-0">
             <DialogTitle>{zh ? "添加指标" : "Add Metric"}</DialogTitle>
             <DialogDescription>

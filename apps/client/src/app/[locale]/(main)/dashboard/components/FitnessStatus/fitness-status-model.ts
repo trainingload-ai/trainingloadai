@@ -277,8 +277,21 @@ export function getWeeklyMetricUnit(args: {
   key: WeeklySummaryKey;
   systemUnit: "metric" | "imperial";
   t: TranslateFn;
+  sportType?: "all" | "RUN" | "CYCLING" | "SWIM" | string;
 }) {
   if (args.key === "weekPressure") return args.t("weekPressure.unit");
+  if (args.key === "weekDistance" && args.sportType === "SWIM") {
+    return args.systemUnit === "imperial" ? "yd" : "m";
+  }
+  if (args.key === "weekSpeed") {
+    if (args.sportType === "RUN") {
+      return args.systemUnit === "imperial" ? "/mi" : "/km";
+    }
+    if (args.sportType === "SWIM") {
+      return args.systemUnit === "imperial" ? "/100yd" : "/100m";
+    }
+    return args.systemUnit === "imperial" ? "mph" : "km/h";
+  }
   return getUnit(getWeeklyMetricType(args.key), args.systemUnit);
 }
 

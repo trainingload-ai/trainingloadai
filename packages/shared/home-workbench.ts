@@ -75,11 +75,22 @@ export type HomeWorkbenchSection = {
 
 export type HomeLeftSection = HomeWorkbenchSection;
 
+export type HomeWorkbenchLayoutSnapshot = {
+  leftSections: HomeWorkbenchSection[];
+  rightSections: HomeWorkbenchSection[];
+};
+
+export type HomeWorkbenchPresetLayouts = Partial<
+  Record<HomeWorkbenchPresetId, HomeWorkbenchLayoutSnapshot>
+>;
+
 export type HomeWorkbenchConfig = {
   version: 2;
   presetId: HomeWorkbenchPresetId;
   leftSections: HomeWorkbenchSection[];
   rightSections: HomeWorkbenchSection[];
+  /** Per-preset custom layout snapshots saved by the user. */
+  presetLayouts?: HomeWorkbenchPresetLayouts;
 };
 
 export const HOME_WORKBENCH_PRESET_IDS: readonly HomeWorkbenchPresetId[] = [
@@ -162,7 +173,10 @@ export const HOME_WORKBENCH_WIDGET_CATALOG: ReadonlyArray<HomeWidgetCatalogEntry
   { type: "sport_zones", metricKey: "paceZonesCycling", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
   { type: "sport_zones", metricKey: "paceZonesSwim", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
   { type: "sport_zones", metricKey: "powerZonesCycling", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
-  { type: "sport_zones", metricKey: "hrZones", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "HEALTH"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "hrZones", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "all", relevantSports: ["HEALTH"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "hrZonesRun", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "hrZonesCycling", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "sport_zones", metricKey: "hrZonesSwim", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
 
   // Weekly sport summary stats (support sportType filtering)
   { type: "fitness_stat", metricKey: "weekDistance", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
@@ -1109,6 +1123,230 @@ function sanitizeSections(
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
+function cloneSections(sections: HomeWorkbenchSection[]): HomeWorkbenchSection[] {
+  return sections.map((section) => ({
+    ...section,
+    widgets: section.widgets.map((widget) => ({ ...widget })),
+  }));
+}
+
+function normalizeSectionForComparison(
+  section: HomeWorkbenchSection,
+  column: "left" | "right",
+) {
+  return {
+    id: section.id,
+    titleIdentity: section.titleKey
+      ? `key:${section.titleKey}`
+      : `custom:${normalizeHomeSectionTitle(section.title).trim()}`,
+    span:
+      column === "left" ? normalizeHomeSectionSpan(section.span) : (2 as const),
+    lockedPreset: section.lockedPreset ?? null,
+    widgets: section.widgets.map((widget) => ({
+      id: widget.id,
+      type: widget.type,
+      metricKey: widget.metricKey ?? null,
+      span:
+        column === "right"
+          ? (1 as const)
+          : normalizeHomeWidgetSpan(widget.span),
+      sportType: widget.sportType ?? null,
+      label: widget.label ?? null,
+    })),
+  };
+}
+
+export function areWorkbenchLayoutsEqual(
+  a: HomeWorkbenchLayoutSnapshot,
+  b: HomeWorkbenchLayoutSnapshot,
+): boolean {
+  const normA = {
+    left: a.leftSections.map((s) => normalizeSectionForComparison(s, "left")),
+    right: a.rightSections.map((s) => normalizeSectionForComparison(s, "right")),
+  };
+  const normB = {
+    left: b.leftSections.map((s) => normalizeSectionForComparison(s, "left")),
+    right: b.rightSections.map((s) => normalizeSectionForComparison(s, "right")),
+  };
+  return JSON.stringify(normA) === JSON.stringify(normB);
+}
+
+function buildPresetSnapshot(
+  presetId: HomeWorkbenchPresetId,
+  locale: string = "zh",
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): HomeWorkbenchLayoutSnapshot {
+  const preset = buildHomeWorkbenchPreset(
+    presetId,
+    locale,
+    translateSectionTitle,
+  );
+  return {
+    leftSections: preset.leftSections,
+    rightSections: preset.rightSections,
+  };
+}
+
+function prunePresetLayouts(
+  presetLayouts: HomeWorkbenchPresetLayouts | undefined,
+): HomeWorkbenchPresetLayouts | undefined {
+  if (!presetLayouts) return undefined;
+  const entries = Object.entries(presetLayouts).filter(
+    (entry): entry is [HomeWorkbenchPresetId, HomeWorkbenchLayoutSnapshot] =>
+      HOME_WORKBENCH_PRESET_IDS.includes(entry[0] as HomeWorkbenchPresetId) &&
+      Boolean(entry[1]),
+  );
+  if (entries.length === 0) return undefined;
+  return Object.fromEntries(
+    entries.map(([key, snapshot]) => [
+      key,
+      {
+        leftSections: cloneSections(snapshot.leftSections),
+        rightSections: cloneSections(snapshot.rightSections),
+      },
+    ]),
+  ) as HomeWorkbenchPresetLayouts;
+}
+
+export function isHomeWorkbenchPresetCustomized(
+  config: HomeWorkbenchConfig,
+  presetId: HomeWorkbenchPresetId,
+  locale: string = "zh",
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): boolean {
+  const snapshot: HomeWorkbenchLayoutSnapshot | undefined =
+    config.presetId === presetId
+      ? {
+          leftSections: config.leftSections,
+          rightSections: config.rightSections,
+        }
+      : config.presetLayouts?.[presetId];
+  if (!snapshot) return false;
+  const defaultSnapshot = buildPresetSnapshot(
+    presetId,
+    locale,
+    translateSectionTitle,
+  );
+  return !areWorkbenchLayoutsEqual(snapshot, defaultSnapshot);
+}
+
+export function getCustomizedHomeWorkbenchPresetIds(
+  config: HomeWorkbenchConfig,
+  locale: string = "zh",
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): HomeWorkbenchPresetId[] {
+  return HOME_WORKBENCH_PRESET_IDS.filter((presetId) =>
+    isHomeWorkbenchPresetCustomized(
+      config,
+      presetId,
+      locale,
+      translateSectionTitle,
+    ),
+  );
+}
+
+export function saveHomeWorkbenchConfig(
+  next: HomeWorkbenchConfig,
+  locale: string = "zh",
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): HomeWorkbenchConfig {
+  const currentSnapshot: HomeWorkbenchLayoutSnapshot = {
+    leftSections: cloneSections(next.leftSections),
+    rightSections: cloneSections(next.rightSections),
+  };
+  const nextPresetLayouts: HomeWorkbenchPresetLayouts = {
+    ...(prunePresetLayouts(next.presetLayouts) ?? {}),
+  };
+  const defaultSnapshot = buildPresetSnapshot(
+    next.presetId,
+    locale,
+    translateSectionTitle,
+  );
+  if (areWorkbenchLayoutsEqual(currentSnapshot, defaultSnapshot)) {
+    delete nextPresetLayouts[next.presetId];
+  } else {
+    nextPresetLayouts[next.presetId] = currentSnapshot;
+  }
+  const pruned = prunePresetLayouts(nextPresetLayouts);
+  return {
+    version: 2,
+    presetId: next.presetId,
+    leftSections: cloneSections(currentSnapshot.leftSections),
+    rightSections: cloneSections(currentSnapshot.rightSections),
+    ...(pruned ? { presetLayouts: pruned } : {}),
+  };
+}
+
+export function switchHomeWorkbenchPreset(
+  current: HomeWorkbenchConfig,
+  targetPresetId: HomeWorkbenchPresetId,
+  locale: string = "zh",
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): HomeWorkbenchConfig {
+  const synced = saveHomeWorkbenchConfig(
+    current,
+    locale,
+    translateSectionTitle,
+  );
+  const presetLayouts = prunePresetLayouts(synced.presetLayouts);
+  const savedTarget = presetLayouts?.[targetPresetId];
+  const targetSnapshot = savedTarget
+    ? {
+        leftSections: cloneSections(savedTarget.leftSections),
+        rightSections: cloneSections(savedTarget.rightSections),
+      }
+    : buildPresetSnapshot(targetPresetId, locale, translateSectionTitle);
+
+  return {
+    version: 2,
+    presetId: targetPresetId,
+    leftSections: targetSnapshot.leftSections,
+    rightSections: targetSnapshot.rightSections,
+    ...(presetLayouts ? { presetLayouts } : {}),
+  };
+}
+
+export function resetHomeWorkbenchPreset(
+  current: HomeWorkbenchConfig,
+  targetPresetId: HomeWorkbenchPresetId,
+  locale: string = "zh",
+  translateSectionTitle?: HomeWorkbenchSectionTitleTranslator,
+): HomeWorkbenchConfig {
+  const synced = saveHomeWorkbenchConfig(
+    current,
+    locale,
+    translateSectionTitle,
+  );
+  const nextPresetLayouts: HomeWorkbenchPresetLayouts = {
+    ...(prunePresetLayouts(synced.presetLayouts) ?? {}),
+  };
+  delete nextPresetLayouts[targetPresetId];
+  const pruned = prunePresetLayouts(nextPresetLayouts);
+
+  if (targetPresetId !== synced.presetId) {
+    return {
+      version: 2,
+      presetId: synced.presetId,
+      leftSections: cloneSections(synced.leftSections),
+      rightSections: cloneSections(synced.rightSections),
+      ...(pruned ? { presetLayouts: pruned } : {}),
+    };
+  }
+
+  const defaultSnapshot = buildPresetSnapshot(
+    targetPresetId,
+    locale,
+    translateSectionTitle,
+  );
+  return {
+    version: 2,
+    presetId: targetPresetId,
+    leftSections: defaultSnapshot.leftSections,
+    rightSections: defaultSnapshot.rightSections,
+    ...(pruned ? { presetLayouts: pruned } : {}),
+  };
+}
+
 export type ParseHomeWorkbenchConfigOptions = {
   recentSportDurations?: RecentSportDurationMap | null;
   translateSectionTitle?: HomeWorkbenchSectionTitleTranslator;
@@ -1129,9 +1367,15 @@ export function parseHomeWorkbenchConfig(
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as Partial<
-        Omit<HomeWorkbenchConfig, "version"> & { version?: number }
+        Omit<HomeWorkbenchConfig, "version"> & {
+          version?: number;
+          presetLayouts?: Record<string, Partial<HomeWorkbenchLayoutSnapshot>>;
+        }
       >;
-      const isSupportedVersion = parsed?.version === 1 || parsed?.version === 2;
+      const isSupportedVersion =
+        parsed?.version === 1 ||
+        parsed?.version === 2 ||
+        parsed?.version === 3;
       if (parsed && isSupportedVersion && Array.isArray(parsed.leftSections)) {
         const legacyFourColumnScale = parsed.version === 1;
         const presetId = HOME_WORKBENCH_PRESET_IDS.includes(
@@ -1139,13 +1383,21 @@ export function parseHomeWorkbenchConfig(
         )
           ? (parsed.presetId as HomeWorkbenchPresetId)
           : fallbackPreset.presetId;
+        const activePresetFallback = buildHomeWorkbenchPreset(
+          presetId,
+          locale,
+          translateSectionTitle,
+        );
         const leftSections = sanitizeSections(
           parsed.leftSections,
-          fallbackPreset.leftSections,
+          activePresetFallback.leftSections,
           "left",
           legacyFourColumnScale,
         );
-        const rightFallback = defaultRightSections(locale, translateSectionTitle);
+        const rightFallback = defaultRightSections(
+          locale,
+          translateSectionTitle,
+        );
         const rightSections = Array.isArray(parsed.rightSections)
           ? sanitizeSections(
               parsed.rightSections,
@@ -1154,11 +1406,67 @@ export function parseHomeWorkbenchConfig(
               legacyFourColumnScale,
             )
           : rightFallback;
+
+        const parsedPresetLayouts: HomeWorkbenchPresetLayouts = {};
+        if (
+          parsed.presetLayouts &&
+          typeof parsed.presetLayouts === "object" &&
+          !Array.isArray(parsed.presetLayouts)
+        ) {
+          for (const pid of HOME_WORKBENCH_PRESET_IDS) {
+            const entry = parsed.presetLayouts[pid];
+            if (!entry || !Array.isArray(entry.leftSections)) continue;
+            const pidDefault = buildHomeWorkbenchPreset(
+              pid,
+              locale,
+              translateSectionTitle,
+            );
+            const sanitizedEntry: HomeWorkbenchLayoutSnapshot = {
+              leftSections: sanitizeSections(
+                entry.leftSections,
+                pidDefault.leftSections,
+                "left",
+                legacyFourColumnScale,
+              ),
+              rightSections: Array.isArray(entry.rightSections)
+                ? sanitizeSections(
+                    entry.rightSections,
+                    pidDefault.rightSections,
+                    "right",
+                    legacyFourColumnScale,
+                  )
+                : pidDefault.rightSections,
+            };
+            if (!areWorkbenchLayoutsEqual(sanitizedEntry, pidDefault)) {
+              parsedPresetLayouts[pid] = sanitizedEntry;
+            }
+          }
+        }
+
+        // Legacy migration & active snapshot synchronization: if the active layout differs
+        // from its built-in default, archive it under presetLayouts[presetId] so switching
+        // presets never discards previously customized configurations.
+        const activeSnapshot: HomeWorkbenchLayoutSnapshot = {
+          leftSections,
+          rightSections,
+        };
+        if (
+          !parsedPresetLayouts[presetId] &&
+          !areWorkbenchLayoutsEqual(activeSnapshot, activePresetFallback)
+        ) {
+          parsedPresetLayouts[presetId] = {
+            leftSections: cloneSections(leftSections),
+            rightSections: cloneSections(rightSections),
+          };
+        }
+
+        const prunedLayouts = prunePresetLayouts(parsedPresetLayouts);
         return {
           version: 2,
           presetId,
           leftSections,
           rightSections,
+          ...(prunedLayouts ? { presetLayouts: prunedLayouts } : {}),
         };
       }
     } catch {

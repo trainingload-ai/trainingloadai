@@ -221,13 +221,16 @@ export type WeeklySummaryPairResponse = Record<
  * 获取 Dashboard 周总结对比数据（聚合接口）
  * end 建议传 ISO 字符串，通常是 ISO 周的周末（endOf("isoWeek")）
  */
-export function useWeeklySummaryPair(params?: {
-  end?: string;
-  sportType?: SportType;
-}) {
+export function useWeeklySummaryPair(
+  params?: {
+    end?: string;
+    sportType?: SportType;
+  },
+  enabled = true,
+) {
   return useQuery<WeeklySummaryPairResponse | null>({
     queryKey: queryKeys.charts.weeklySummaryPair(params),
-    enabled: !!params?.end,
+    enabled: enabled && !!params?.end,
     queryFn: async () => {
       if (!params?.end) return null;
       const search = new URLSearchParams();
@@ -244,9 +247,12 @@ export function useWeeklySummaryPair(params?: {
 /**
  * FitnessStatus 专用：自动取 ISO 周末作为 end，并返回周总结对比数据
  */
-export function useDashboardWeeklySummaryPair(sportType: SportType) {
+export function useDashboardWeeklySummaryPair(
+  sportType: SportType,
+  enabled = true,
+) {
   const end = dayjs().endOf("isoWeek").toISOString();
-  return useWeeklySummaryPair({ end, sportType });
+  return useWeeklySummaryPair({ end, sportType }, enabled);
 }
 
 export interface StrengthSummaryBucket {

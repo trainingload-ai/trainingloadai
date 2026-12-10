@@ -68,12 +68,13 @@ function formatPaceFromSpeed(
     };
   }
   if (sportType === "SWIM") {
-    const totalSec = Math.round(100 / metersPerSec);
+    const dist = systemUnit === "imperial" ? 91.44 : 100;
+    const totalSec = Math.round(dist / metersPerSec);
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
     return {
       value: `${mins}:${secs < 10 ? "0" : ""}${secs}`,
-      unit: "/100m",
+      unit: systemUnit === "imperial" ? "/100yd" : "/100m",
     };
   }
   return null;
@@ -114,6 +115,16 @@ function formatMetricDisplay(
   }
 
   if (metricKey === "distance") {
+    if (sportType === "SWIM") {
+      const display =
+        systemUnit === "imperial"
+          ? Math.round(value / 0.9144)
+          : Math.round(value);
+      return {
+        value: display.toLocaleString(),
+        unit: systemUnit === "imperial" ? "yd" : "m",
+      };
+    }
     const kmOrMi =
       systemUnit === "imperial" ? value / 1609.34 : value / 1000;
     const decimals = kmOrMi >= 100 ? 0 : 1;
@@ -172,6 +183,13 @@ function formatAxisTick(
   }
   if (metricKey === "distance") {
     if (value <= 0) return "0";
+    if (sportType === "SWIM") {
+      const display =
+        systemUnit === "imperial"
+          ? Math.round(value / 0.9144)
+          : Math.round(value);
+      return String(display);
+    }
     const kmOrMi =
       systemUnit === "imperial" ? value / 1609.34 : value / 1000;
     return kmOrMi >= 10 ? String(Math.round(kmOrMi)) : kmOrMi.toFixed(1);
@@ -432,7 +450,7 @@ export function SummaryMetricComparisonChart({
         role="img"
         aria-label={ariaLabel}
       >
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
           {additive ? (
             <BarChart
               accessibilityLayer

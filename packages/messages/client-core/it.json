@@ -2029,7 +2029,8 @@
       "sports": {
         "run": "Correre",
         "cycling": "Ciclismo",
-        "swim": "Nuotare"
+        "swim": "Nuotare",
+        "general": "Generale"
       },
       "applyDefaultTemplate": "Applica modello predefinito",
       "benchmarkConvertedNotice": "Le zone sono state convertite in base al riferimento selezionato.",
@@ -2039,7 +2040,8 @@
         "customPaceRange": "I ritmi personalizzati devono rientrare nei limiti fisiologici ({range}).",
         "monotonicity": "Il minimo deve essere inferiore al massimo e le zone devono essere ordinate senza sovrapposizioni.",
         "invalidBounds": "Inserisci limiti numerici validi."
-      }
+      },
+      "inheritedFromGeneralHrNotice": "Nessuna zona di frequenza cardiaca specifica impostata per questo sport: vengono ereditate automaticamente le zone generali. Il salvataggio creerà una configurazione dedicata."
     }
   },
   "ActivityTimeline": {
@@ -5174,6 +5176,39 @@
       "triathlonThresholds": "Soglie multisport",
       "thisWeek": "Questa settimana",
       "strengthStats": "Statistiche di forza"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "Modifica dashboard",
+      "done": "Fatto",
+      "cancel": "Annulla",
+      "presets": "Preimpostazioni",
+      "customized": "Personalizzato",
+      "resetCurrentPreset": "Ripristina preimpostazione corrente",
+      "presetNames": {
+        "running": "Corsa",
+        "cycling": "Ciclismo",
+        "swimming": "Nuoto",
+        "triathlon": "Triathlon",
+        "strength": "Forza"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "Zone passo (Corsa)",
+      "paceZonesCycling": "Zone velocità (Ciclismo)",
+      "paceZonesSwim": "Zone passo (Nuoto)",
+      "powerZonesCycling": "Zone potenza (Ciclismo)",
+      "hrZones": "Zone frequenza cardiaca",
+      "hrZonesRun": "Zone FC (Corsa)",
+      "hrZonesCycling": "Zone FC (Ciclismo)",
+      "hrZonesSwim": "Zone FC (Nuoto)",
+      "totalVolumeKg": "Volume forza",
+      "sessions": "Sessioni forza",
+      "totalSets": "Serie forza"
+    },
+    "workbenchUnits": {
+      "sessions": "sessioni",
+      "sets": "serie",
+      "steps": "passi"
     }
   },
   "PlanActivationDialog": {

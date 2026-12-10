@@ -1800,13 +1800,27 @@ export class UserService {
     sportType: SportType,
     zoneType: ZoneType,
   ) {
-    const [profile, saved] = await Promise.all([
+    const [profile, savedSpecific] = await Promise.all([
       this.getComposedUserProfile(userId, sportType),
       this.prisma.userZoneSetting.findUnique({
         where: { userId_sportType_zoneType: { userId, sportType, zoneType } },
         select: { id: true },
       }),
     ]);
+    const saved =
+      savedSpecific ??
+      (zoneType === ZoneType.HEART_RATE && sportType !== SportType.UNKNOWN
+        ? await this.prisma.userZoneSetting.findUnique({
+            where: {
+              userId_sportType_zoneType: {
+                userId,
+                sportType: SportType.UNKNOWN,
+                zoneType,
+              },
+            },
+            select: { id: true },
+          })
+        : null);
     const models: Record<string, UserZoneSetting> = {};
     const add = (
       model: string,
@@ -1873,7 +1887,7 @@ export class UserService {
    */
   async getHeartRateZoneSetting(
     userId: string,
-    sportType: SportType,
+    sportType: SportType = SportType.UNKNOWN,
     userProfile?: {
       maxHeartRate?: number;
       restingHeartRate?: number;
@@ -1882,14 +1896,15 @@ export class UserService {
     },
     tx?: PrismaTx,
   ): Promise<UserZoneSetting> {
+    const targetSport = sportType ?? SportType.UNKNOWN;
     const profile =
       userProfile ??
-      (await this.getComposedUserProfile(userId, sportType, undefined, tx));
-    const saved = await this.users.zoneSettings(tx).findUnique({
+      (await this.getComposedUserProfile(userId, targetSport, undefined, tx));
+    const savedSpecific = await this.users.zoneSettings(tx).findUnique({
       where: {
         userId_sportType_zoneType: {
           userId,
-          sportType,
+          sportType: targetSport,
           zoneType: ZoneType.HEART_RATE,
         },
       },
@@ -1899,26 +1914,56 @@ export class UserService {
         },
       },
     });
-    if (saved) {
+    const toSavedSetting = (
+      saved: NonNullable<typeof savedSpecific>,
+    ): UserZoneSetting | null => {
+      if (!saved.zones?.length) return null;
       const resolved = resolveHeartRateSettings(saved, profile);
-      if (resolved)
-        return {
-          benchmark: saved?.benchmark,
-          configurationSource: 'saved',
-          model: null,
-          benchmarkSource:
-            saved?.benchmark === ZoneBase.LTHR
-              ? (resolveLthrForCalculation({
-                  lthr: profile?.lthr,
-                  maxHeartRate: profile?.maxHeartRate,
-                })?.source ?? 'UNKNOWN')
-              : saved?.benchmark === ZoneBase.CUSTOM
-                ? 'CUSTOM'
-                : 'PROFILE',
-          zones: resolved,
-        };
+      if (!resolved?.length) return null;
+      return {
+        benchmark: saved?.benchmark,
+        configurationSource: 'saved',
+        model: null,
+        benchmarkSource:
+          saved?.benchmark === ZoneBase.LTHR
+            ? (resolveLthrForCalculation({
+                lthr: profile?.lthr,
+                maxHeartRate: profile?.maxHeartRate,
+              })?.source ?? 'UNKNOWN')
+            : saved?.benchmark === ZoneBase.CUSTOM
+              ? 'CUSTOM'
+              : 'PROFILE',
+        zones: resolved,
+      };
+    };
+
+    if (savedSpecific) {
+      const resolvedSpecific = toSavedSetting(savedSpecific);
+      if (resolvedSpecific) return resolvedSpecific;
     }
-    const generated = generateHeartRateZonesFromProfile(profile, sportType);
+
+    if (targetSport !== SportType.UNKNOWN) {
+      const savedGeneral = await this.users.zoneSettings(tx).findUnique({
+        where: {
+          userId_sportType_zoneType: {
+            userId,
+            sportType: SportType.UNKNOWN,
+            zoneType: ZoneType.HEART_RATE,
+          },
+        },
+        include: {
+          zones: {
+            orderBy: { order: 'asc' },
+          },
+        },
+      });
+      if (savedGeneral) {
+        const resolvedGeneral = toSavedSetting(savedGeneral);
+        if (resolvedGeneral) return resolvedGeneral;
+      }
+    }
+
+    const generated = generateHeartRateZonesFromProfile(profile, targetSport);
     if (!generated) {
       return {
         benchmark: undefined,
@@ -2245,15 +2290,18 @@ export class UserService {
 
     const build = (
       zoneType: ZoneType,
-      zones: Array<{ min?: number; max?: number }> | undefined,
+      setting: UserZoneSetting | undefined,
     ): {
       configured: boolean;
       source: 'custom' | 'derived' | 'none';
       zoneCount: number;
     } => {
+      const zones = setting?.zones;
       const zoneCount = Array.isArray(zones) ? zones.length : 0;
       const configured = zoneCount > 0;
-      const hasCustom = hasCustomByType.has(String(zoneType));
+      const hasCustom =
+        hasCustomByType.has(String(zoneType)) ||
+        setting?.configurationSource === 'saved';
       const source: 'custom' | 'derived' | 'none' = !configured
         ? 'none'
         : hasCustom
@@ -2263,9 +2311,9 @@ export class UserService {
     };
 
     return {
-      heartRate: build(ZoneType.HEART_RATE, heartRateSetting?.zones),
-      pace: build(ZoneType.PACE, paceSetting?.zones),
-      power: build(ZoneType.POWER, powerSetting?.zones),
+      heartRate: build(ZoneType.HEART_RATE, heartRateSetting),
+      pace: build(ZoneType.PACE, paceSetting),
+      power: build(ZoneType.POWER, powerSetting),
     };
   }
   async getUnitSystem(userId: string): Promise<'METRIC' | 'IMPERIAL'> {

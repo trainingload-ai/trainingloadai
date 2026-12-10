@@ -154,15 +154,37 @@ export default function FitnessStateMiniCards({
     (key: WeeklySummaryKey, v: number | undefined) => {
       if (v == null || !Number.isFinite(v)) return EMPTY_METRIC_VALUE;
       if (key === "weekPressure") return String(Math.round(v));
+      if (key === "weekDistance" && selectedSportType === "SWIM") {
+        const display =
+          systemUnit === "imperial" ? Math.round(v / 0.9144) : Math.round(v);
+        return display.toLocaleString();
+      }
+      if (key === "weekSpeed" && selectedSportType === "RUN") {
+        return v > 0 ? formatValue(v, "pace", systemUnit) : EMPTY_METRIC_VALUE;
+      }
+      if (key === "weekSpeed" && selectedSportType === "SWIM") {
+        if (v <= 0) return EMPTY_METRIC_VALUE;
+        const dist = systemUnit === "imperial" ? 91.44 : 100;
+        const totalSec = Math.round(dist / v);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+      }
       const metricType = getWeeklyMetricType(key);
       return formatValue(v, metricType, systemUnit);
     },
-    [systemUnit],
+    [selectedSportType, systemUnit],
   );
 
   const getWeeklyUnit = React.useCallback(
-    (key: WeeklySummaryKey) => getWeeklyMetricUnit({ key, systemUnit, t }),
-    [systemUnit, t],
+    (key: WeeklySummaryKey) =>
+      getWeeklyMetricUnit({
+        key,
+        systemUnit,
+        t,
+        sportType: selectedSportType,
+      }),
+    [selectedSportType, systemUnit, t],
   );
 
   const stats = React.useMemo(
@@ -474,13 +496,12 @@ export default function FitnessStateMiniCards({
                     subContent={subContent(activeDragItem.stat)}
                     valueAccessory={valueAccessory(activeDragItem.stat)}
                     rightAccessory={
-                      <button
-                        type="button"
-                        className="pointer-events-none rounded-full p-1 text-muted-foreground opacity-0"
-                        tabIndex={-1}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none inline-flex rounded-full p-1 text-muted-foreground opacity-0"
                       >
                         <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
+                      </span>
                     }
                   />
                 </div>
@@ -503,9 +524,12 @@ export default function FitnessStateMiniCards({
               valueAccessory={valueAccessory(stat)}
               rightAccessory={
                 stat.onClick ? (
-                  <button className="cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex rounded-full p-1 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground"
+                  >
                     <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
+                  </span>
                 ) : null
               }
             />

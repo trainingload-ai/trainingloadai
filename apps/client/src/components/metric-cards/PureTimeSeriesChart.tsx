@@ -141,7 +141,7 @@ export function PureTimeSeriesChart({
 
   return (
     <div className="w-full" style={{ height: resolvedHeight }}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
         <ChartComponent
           data={chartData}
           margin={{ top: 12, right: 6, left: 2, bottom: 0 }}

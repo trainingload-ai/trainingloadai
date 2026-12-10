@@ -1911,7 +1911,7 @@ export function StructuredWorkoutBuilder({
       {isSwimSport(sportType) && onPoolLengthChange ? (
         <div
           data-slot="swim-pool-length-bar"
-          className="flex flex-wrap items-center gap-2 rounded-control border border-border bg-surface px-3 py-2"
+          className="flex flex-wrap items-center gap-2 rounded-control bg-surface px-3 py-2"
         >
           <span className="text-caption font-medium text-muted-foreground">
             {t("swim.poolLengthLabel")}
@@ -1944,7 +1944,7 @@ export function StructuredWorkoutBuilder({
               </Button>
             );
           })}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Input
               type="number"
               min={10}
@@ -2032,7 +2032,7 @@ export function StructuredWorkoutBuilder({
       {stepLimitExceeded ? (
         <div
           role="alert"
-          className="rounded-control border border-destructive/30 bg-destructive/5 px-3 py-2 text-caption font-medium text-destructive"
+          className="rounded-control bg-destructive/5 px-3 py-2 text-caption font-medium text-destructive"
         >
           {t("states.stepLimitWarning", {
             count: expandedStepCount,

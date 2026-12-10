@@ -2028,7 +2028,8 @@
       "sports": {
         "run": "달리다",
         "cycling": "사이클링",
-        "swim": "헤엄"
+        "swim": "헤엄",
+        "general": "공통"
       },
       "applyDefaultTemplate": "기본 템플릿 적용",
       "benchmarkConvertedNotice": "선택한 기준에 맞게 존을 자동 변환했습니다.",
@@ -2038,7 +2039,8 @@
         "customPaceRange": "사용자 지정 페이스는 생리학적 유효 범위({range}) 내에 있어야 합니다.",
         "monotonicity": "최솟값은 최댓값보다 작아야 하며 각 존은 겹치지 않고 단조롭게 정렬되어야 합니다.",
         "invalidBounds": "유효한 숫자 존 경계를 입력하세요."
-      }
+      },
+      "inheritedFromGeneralHrNotice": "이 종목의 전용 심박수 존이 아직 설정되지 않아 공통 심박수 존을 자동으로 상속하고 있습니다. 저장하면 이 종목의 독립 설정이 생성됩니다."
     }
   },
   "ActivityTimeline": {
@@ -5173,6 +5175,39 @@
       "triathlonThresholds": "3종목 역치",
       "thisWeek": "이번 주",
       "strengthStats": "주간 근력 통계"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "대시보드 편집",
+      "done": "완료",
+      "cancel": "취소",
+      "presets": "프리셋",
+      "customized": "사용자 지정",
+      "resetCurrentPreset": "현재 프리셋을 기본 레이아웃으로 복원",
+      "presetNames": {
+        "running": "러닝",
+        "cycling": "사이클링",
+        "swimming": "수영",
+        "triathlon": "트라이애슬론",
+        "strength": "근력"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "러닝 페이스 존",
+      "paceZonesCycling": "사이클링 속도 존",
+      "paceZonesSwim": "수영 페이스 존",
+      "powerZonesCycling": "사이클링 파워 존",
+      "hrZones": "심박수 존",
+      "hrZonesRun": "러닝 심박수 존",
+      "hrZonesCycling": "사이클링 심박수 존",
+      "hrZonesSwim": "수영 심박수 존",
+      "totalVolumeKg": "근력 총 볼륨",
+      "sessions": "근력 횟수",
+      "totalSets": "근력 총 세트"
+    },
+    "workbenchUnits": {
+      "sessions": "회",
+      "sets": "세트",
+      "steps": "걸음"
     }
   },
   "PlanActivationDialog": {
