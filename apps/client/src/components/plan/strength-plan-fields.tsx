@@ -42,6 +42,7 @@ export function StrengthPlanNumberField({
   formatValue,
   triggerClassName,
   stacked = false,
+  surface = "card",
 }: {
   label: string;
   value: number | undefined;
@@ -60,6 +61,7 @@ export function StrengthPlanNumberField({
   formatValue?: (value: number) => string;
   triggerClassName?: string;
   stacked?: boolean;
+  surface?: "card" | "surface";
 }) {
   const id = useId();
   const [text, setText] = useState(value == null ? "" : String(value));
@@ -107,7 +109,10 @@ export function StrengthPlanNumberField({
   ) : (
     <InputGroup
       className={cn(
-        "pc:h-9 pc:bg-input-surface",
+        "pc:h-9",
+        surface === "surface"
+          ? "pc:bg-card pc:hover:bg-card/90"
+          : "pc:bg-input-surface",
         !cell && !fieldLayout && "w-32",
       )}
     >
@@ -214,6 +219,7 @@ export function StrengthPlanChoices<T extends string>({
   onChange,
   select = false,
   mobile = false,
+  surface = "card",
 }: {
   label: string;
   value: T;
@@ -221,6 +227,7 @@ export function StrengthPlanChoices<T extends string>({
   onChange: (value: T) => void;
   select?: boolean;
   mobile?: boolean;
+  surface?: "card" | "surface";
 }) {
   const name = useId();
   const log = useTranslations("LogStrengthActivityDialog");
@@ -244,7 +251,15 @@ export function StrengthPlanChoices<T extends string>({
           {label}
         </label>
         <Select value={value} onValueChange={(next) => onChange(next as T)}>
-          <SelectTrigger id={name} aria-label={label}>
+          <SelectTrigger
+            id={name}
+            aria-label={label}
+            className={
+              surface === "surface"
+                ? "pc:bg-card pc:hover:bg-card/90"
+                : undefined
+            }
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

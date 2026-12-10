@@ -3779,7 +3779,8 @@
       "noWeekActivity": "今週の記録はありません",
       "selectedDays": "{count}日を選択（{from} – {to}）",
       "askCoach": "AIに調整を依頼",
-      "cancelSelection": "選択を解除"
+      "cancelSelection": "選択を解除",
+      "dayMenuTrigger": "{date} に追加"
     }
   },
   "NewUserDialog": {
@@ -7501,7 +7502,8 @@
       "create": "{type}を追加",
       "edit": "{type}を編集",
       "view": "{type}",
-      "description": "レースとカレンダーの予定を管理します。"
+      "description": "レースとカレンダーの予定を管理します。",
+      "competitionDescription": "レースの日程、重要度、メモを設定します。"
     },
     "fields": {
       "type": "種類",

@@ -33,6 +33,18 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   coachWorkspaceBridge,
   useCoachWorkspaceBridge,
   type CalendarCardDensity,
@@ -158,6 +170,164 @@ const MARKER_MENU_ITEMS: ReadonlyArray<{
 ];
 
 const DENSITY_OPTIONS: readonly CalendarCardDensity[] = ["expanded", "medium", "compact"];
+
+function DropdownCardDensitySubMenu({
+  zh,
+  cardDensity,
+}: {
+  zh: boolean;
+  cardDensity: CalendarCardDensity;
+}) {
+  const t = useTranslations("CalendarExperience");
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <LayoutGrid className="size-3.5" aria-hidden="true" />
+        <span>{zh ? "自定义卡片视图" : "Card view"}</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-60">
+        <DropdownMenuLabel className="text-caption text-muted-foreground">
+          {zh ? "全部卡片" : "All cards"}
+        </DropdownMenuLabel>
+        {DENSITY_OPTIONS.map((opt) => (
+          <DropdownMenuItem
+            key={opt}
+            onSelect={() => coachWorkspaceBridge.setCardDensity(opt)}
+            className="h-auto items-start justify-between gap-2 py-2"
+          >
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="text-body font-medium leading-5 text-foreground">
+                {t(`cardDensity.${opt}.label`)}
+              </div>
+              <div className="text-caption leading-4 text-muted-foreground">
+                {t(`cardDensity.${opt}.description`)}
+              </div>
+            </div>
+            {cardDensity === opt ? (
+              <Check
+                className="mt-1 size-4 shrink-0 text-brand"
+                aria-hidden="true"
+              />
+            ) : (
+              <span className="size-4 shrink-0" aria-hidden="true" />
+            )}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+export function CalendarDateActionMenu({
+  trigger,
+  onCreate,
+  onSetMarker,
+  hasMarker = false,
+  selectedDayCount = 1,
+  workoutOnly,
+}: {
+  trigger: ReactElement;
+  onCreate?: (kind: CalendarCreateKind) => void;
+  onSetMarker?: (type: CalendarDayMarkerType | null) => void;
+  hasMarker?: boolean;
+  selectedDayCount?: number;
+  workoutOnly?: boolean;
+}) {
+  const locale = useLocale();
+  const zh = locale.startsWith("zh");
+  const t = useTranslations("CalendarExperience");
+  const scheduleT = useTranslations("CalendarSchedule");
+  const { cardDensity } = useCoachWorkspaceBridge();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={4}
+        className="w-52"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {onCreate ? (
+          <>
+            <DropdownMenuLabel className="text-caption font-medium text-muted-foreground">
+              {selectedDayCount > 1
+                ? zh
+                  ? `已选 ${selectedDayCount} 天`
+                  : `${selectedDayCount} days selected`
+                : zh
+                  ? "添加到日历"
+                  : "Add to calendar"}
+            </DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onSelect={() => onCreate("workout")}>
+                <CalendarPlus className="size-3.5" aria-hidden="true" />
+                {t("createWorkoutButton")}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </>
+        ) : null}
+
+        {onSetMarker || (onCreate && !workoutOnly) ? (
+          <>
+            {onCreate ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuLabel className="text-caption font-medium text-muted-foreground">
+              {selectedDayCount > 1 && !onCreate
+                ? zh
+                  ? `已选 ${selectedDayCount} 天`
+                  : `${selectedDayCount} days selected`
+                : zh
+                  ? "日程安排"
+                  : "Schedule Status"}
+            </DropdownMenuLabel>
+            <DropdownMenuGroup>
+              {onCreate && !workoutOnly ? (
+                <DropdownMenuItem onSelect={() => onCreate("competition")}>
+                  <Flag
+                    className={`size-3.5 ${calendarCompetitionIconClassName}`}
+                    aria-hidden="true"
+                  />
+                  {scheduleT("types.COMPETITION")}
+                </DropdownMenuItem>
+              ) : null}
+              {onSetMarker
+                ? MARKER_MENU_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <DropdownMenuItem
+                        key={item.type}
+                        onSelect={() => onSetMarker(item.type)}
+                      >
+                        <Icon
+                          className={`size-3.5 ${item.colorClass}`}
+                          aria-hidden="true"
+                        />
+                        <span>{zh ? item.zh : item.en}</span>
+                      </DropdownMenuItem>
+                    );
+                  })
+                : null}
+              {onSetMarker && (hasMarker || selectedDayCount > 1) ? (
+                <DropdownMenuItem onSelect={() => onSetMarker(null)}>
+                  <Eraser
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span>{zh ? "清除日期标记" : "Clear day marker"}</span>
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuGroup>
+          </>
+        ) : null}
+
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownCardDensitySubMenu zh={zh} cardDensity={cardDensity} />
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function CalendarDateContextMenu({
   trigger,

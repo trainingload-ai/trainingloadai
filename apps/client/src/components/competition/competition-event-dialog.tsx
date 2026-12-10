@@ -36,6 +36,7 @@ export function CompetitionEventDialog({
   return (
     <CalendarScheduleItemDialog
       state={state}
+      lockedType="COMPETITION"
       onClose={() => onOpenChange(false)}
     />
   );

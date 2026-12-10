@@ -1,16 +1,25 @@
 [data-workout-editor-panel] {
+  --editor-control-surface: var(--input-surface);
+}
+
+[data-workout-editor-panel] [data-slot="workout-builder-step"],
+[data-workout-editor-panel] [data-slot="workout-builder-repeat"],
+[data-workout-editor-panel] [data-slot="workout-builder-session"],
+[data-workout-editor-panel] [data-slot="workout-builder-exercise"] {
   --editor-control-surface: var(--card);
 }
 
 .dark [data-workout-editor-panel] {
-  --editor-control-surface: var(--surface-strong);
+  --editor-control-surface: var(--input-surface);
 }
 
 .dark [data-workout-editor-panel] [data-slot="workout-builder-repeat"] {
   --editor-control-surface: var(--background);
 }
 
-.dark [data-workout-editor-panel] [data-slot="workout-builder-step"] {
+.dark [data-workout-editor-panel] [data-slot="workout-builder-step"],
+.dark [data-workout-editor-panel] [data-slot="workout-builder-session"],
+.dark [data-workout-editor-panel] [data-slot="workout-builder-exercise"] {
   --editor-control-surface: var(--surface-strong);
 }
 
@@ -66,6 +75,7 @@
 
 [data-workout-editor-panel] [data-slot="select-trigger"],
 [data-workout-editor-panel] [data-slot="input-group"],
+[data-workout-editor-panel] [data-slot="workout-time-field"],
 [data-workout-editor-panel] input:not([type="file"]):not([data-slot="input-group-control"]),
 [data-workout-editor-panel] textarea {
   background-color: var(--editor-control-surface);
@@ -176,6 +186,7 @@
 @media (forced-colors: active) {
   [data-workout-editor-panel] [data-slot="select-trigger"],
   [data-workout-editor-panel] [data-slot="input-group"],
+  [data-workout-editor-panel] [data-slot="workout-time-field"],
   [data-workout-editor-panel] input:not([type="file"]):not([data-slot="input-group-control"]),
   [data-workout-editor-panel] textarea {
     border: 1px solid ButtonText;

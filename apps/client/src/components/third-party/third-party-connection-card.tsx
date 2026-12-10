@@ -20,6 +20,7 @@ export type ThirdPartyConnectionItem = {
   connected?: boolean;
   connectedLabel?: string;
   showName?: boolean;
+  badgeLabel?: string;
   actionLabel: string;
   loadingLabel?: string;
   isLoading?: boolean;
@@ -106,6 +107,7 @@ export function ThirdPartyConnectionCard({
   actionLabel,
   actionSize,
   actionVariant,
+  badgeLabel,
   className,
   connected = false,
   connectedLabel,
@@ -156,6 +158,11 @@ export function ThirdPartyConnectionCard({
               >
                 {name}
               </div>
+              {badgeLabel ? (
+                <span className="inline-flex shrink-0 items-center rounded-badge bg-warning-soft px-2 py-1 text-caption font-medium leading-none text-warning">
+                  {badgeLabel}
+                </span>
+              ) : null}
             </div>
             <p className="mt-1 line-clamp-2 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
               {description}
@@ -209,6 +216,11 @@ export function ThirdPartyConnectionCard({
           >
             {name}
           </div>
+          {badgeLabel ? (
+            <span className="inline-flex shrink-0 items-center rounded-badge bg-warning-soft px-2 py-1 text-caption font-medium leading-none text-warning">
+              {badgeLabel}
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="mt-3 flex flex-1 flex-col gap-4">

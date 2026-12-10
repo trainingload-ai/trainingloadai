@@ -29,7 +29,6 @@ export function usePmcProjection(
       return result;
     },
     staleTime: 60_000,
-    refetchInterval: 60_000,
     retry: 1,
   });
 }

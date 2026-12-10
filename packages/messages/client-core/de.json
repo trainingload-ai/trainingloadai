@@ -3780,7 +3780,8 @@
       "noWeekActivity": "Keine Aktivität in dieser Woche",
       "selectedDays": "{count} Tage ausgewählt ({from} – {to})",
       "askCoach": "KI fragen",
-      "cancelSelection": "Auswahl aufheben"
+      "cancelSelection": "Auswahl aufheben",
+      "dayMenuTrigger": "Zu {date} hinzufügen"
     }
   },
   "NewUserDialog": {
@@ -7502,7 +7503,8 @@
       "create": "{type} hinzufügen",
       "edit": "{type} bearbeiten",
       "view": "{type}",
-      "description": "Wettkämpfe und Kalendereinträge verwalten."
+      "description": "Wettkämpfe und Kalendereinträge verwalten.",
+      "competitionDescription": "Wettkampfdaten, Priorität und Notizen festlegen."
     },
     "fields": {
       "type": "Typ",

@@ -179,7 +179,7 @@ function SingleDateField({
             type="button"
             variant="outline"
             size="touch"
-            className="w-full min-w-0 justify-between px-3 text-left font-normal tabular-nums"
+            className="w-full min-w-0 justify-between bg-input-surface px-3 text-left font-normal tabular-nums hover:bg-muted"
           >
             <span className="truncate">{formatted}</span>
             <CalendarIcon
@@ -217,9 +217,11 @@ function SingleDateField({
 export function CalendarScheduleItemDialog({
   state,
   onClose,
+  lockedType,
 }: {
   state: CalendarScheduleItemDialogState | null;
   onClose: () => void;
+  lockedType?: CalendarScheduleItemType;
 }) {
   const t = useTranslations("CalendarSchedule");
   const competitionT = useTranslations("CompetitionEvents");
@@ -232,7 +234,7 @@ export function CalendarScheduleItemDialog({
   const startRef = useRef<HTMLButtonElement>(null);
   const createKey = useRef("");
   const [type, setType] = useState<CalendarScheduleItemType>(
-    state?.type ?? "REST",
+    lockedType ?? state?.type ?? "REST",
   );
   const [mode, setMode] = useState(state?.mode ?? "create");
   const [event, setEvent] = useState<CompetitionEvent | null>(
@@ -264,7 +266,8 @@ export function CalendarScheduleItemDialog({
   }, []);
   useEffect(() => {
     if (!state?.open) return;
-    setType(state.type);
+    const nextType = lockedType ?? state.type;
+    setType(nextType);
     setMode(state.mode);
     setEvent(state.competition ?? null);
     setError(null);
@@ -279,12 +282,12 @@ export function CalendarScheduleItemDialog({
     setEndDate(state.endDate || state.startDate);
     const [name, ...notes] = (state.note?.trim() ?? "").split("\n");
     setTitle(
-      name || (state.type === "COMPETITION" ? "" : t(`types.${state.type}`)),
+      name || (nextType === "COMPETITION" ? "" : t(`types.${nextType}`)),
     );
     setDescription(notes.join("\n"));
     setSportType("RUN");
     setImportance("HIGH");
-  }, [loadCompetition, state, t]);
+  }, [loadCompetition, lockedType, state, t]);
 
   const invalidateCompetition = () =>
     Promise.all([
@@ -348,9 +351,10 @@ export function CalendarScheduleItemDialog({
     competitionSave.isPending ||
     eventAction.isPending;
   if (!state) return null;
-  const isCompetition = type === "COMPETITION";
+  const effectiveType = lockedType ?? type;
+  const isCompetition = effectiveType === "COMPETITION";
   const isViewing = isCompetition && mode === "view" && Boolean(event);
-  const label = t(`types.${type}`);
+  const label = t(`types.${effectiveType}`);
   const editing = mode !== "create";
   const originalDates =
     state.mode === "edit" && !state.competition
@@ -358,6 +362,7 @@ export function CalendarScheduleItemDialog({
       : [];
 
   const selectType = (value: CalendarScheduleItemType) => {
+    if (lockedType) return;
     if (!title.trim() || title === label)
       setTitle(value === "COMPETITION" ? "" : t(`types.${value}`));
     setType(value);
@@ -393,7 +398,7 @@ export function CalendarScheduleItemDialog({
         await batchMutation.mutateAsync({ dates: removed, type: null });
       await batchMutation.mutateAsync({
         dates,
-        type,
+        type: effectiveType,
         note: scheduleMarkerNote(title, description, label),
       });
       toast.success(t("feedback.saved"));
@@ -446,7 +451,9 @@ export function CalendarScheduleItemDialog({
               </span>
             </AdaptiveDialogTitle>
             <AdaptiveDialogDescription className="text-xs">
-              {t("dialog.description")}
+              {lockedType === "COMPETITION"
+                ? t("dialog.competitionDescription")
+                : t("dialog.description")}
             </AdaptiveDialogDescription>
           </AdaptiveDialogHeader>
           <form
@@ -460,50 +467,52 @@ export function CalendarScheduleItemDialog({
               <CompetitionEventDetails event={event} />
             ) : (
               <>
-                <div className="space-y-2">
-                  <label
-                    htmlFor={`${formId}-type`}
-                    className="text-sm font-medium pc:text-xs"
-                  >
-                    {t("fields.type")}
-                  </label>
-                  <Select
-                    value={type}
-                    disabled={Boolean(event)}
-                    onValueChange={(value) =>
-                      selectType(value as CalendarScheduleItemType)
-                    }
-                  >
-                    <SelectTrigger
-                      id={`${formId}-type`}
-                      name="schedule-type"
-                      className="h-11 pc:h-9"
+                {!lockedType ? (
+                  <div className="space-y-2">
+                    <label
+                      htmlFor={`${formId}-type`}
+                      className="text-sm font-medium pc:text-xs"
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TYPE_OPTIONS.filter(
-                        (option) =>
-                          !editing ||
-                          option.type !== "COMPETITION" ||
-                          isCompetition,
-                      ).map((option) => {
-                        const Icon = option.icon;
-                        return (
-                          <SelectItem key={option.type} value={option.type}>
-                            <span className="inline-flex items-center gap-2">
-                              <Icon
-                                className={cn("size-3.5", option.color)}
-                                aria-hidden="true"
-                              />
-                              {t(`types.${option.type}`)}
-                            </span>
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                </div>
+                      {t("fields.type")}
+                    </label>
+                    <Select
+                      value={effectiveType}
+                      disabled={Boolean(event)}
+                      onValueChange={(value) =>
+                        selectType(value as CalendarScheduleItemType)
+                      }
+                    >
+                      <SelectTrigger
+                        id={`${formId}-type`}
+                        name="schedule-type"
+                        className="h-11 pc:h-9"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TYPE_OPTIONS.filter(
+                          (option) =>
+                            !editing ||
+                            option.type !== "COMPETITION" ||
+                            isCompetition,
+                        ).map((option) => {
+                          const Icon = option.icon;
+                          return (
+                            <SelectItem key={option.type} value={option.type}>
+                              <span className="inline-flex items-center gap-2">
+                                <Icon
+                                  className={cn("size-3.5", option.color)}
+                                  aria-hidden="true"
+                                />
+                                {t(`types.${option.type}`)}
+                              </span>
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
                 <div className="space-y-2">
                   <label
                     htmlFor={`${formId}-name`}

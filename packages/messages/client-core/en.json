@@ -4147,7 +4147,8 @@
       "noWeekActivity": "No activity this week",
       "selectedDays": "{count} days selected ({from} – {to})",
       "askCoach": "Ask AI",
-      "cancelSelection": "Cancel selection"
+      "cancelSelection": "Cancel selection",
+      "dayMenuTrigger": "Add to {date}"
     }
   },
   "NewUserDialog": {
@@ -8125,7 +8126,8 @@
       "create": "Add {type}",
       "edit": "Edit {type}",
       "view": "{type}",
-      "description": "Manage races and calendar schedule items."
+      "description": "Manage races and calendar schedule items.",
+      "competitionDescription": "Set race dates, priority, and notes for your competition."
     },
     "fields": {
       "type": "Type",

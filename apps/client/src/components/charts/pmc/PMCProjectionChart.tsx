@@ -16,6 +16,7 @@ import {
 } from "@/components/charts/uplot/useElementSize";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
+  formatUniquePmcAxisTicks,
   projectionChartPoints,
   projectionChartSeries,
 } from "./pmc-projection-model";
@@ -134,7 +135,7 @@ export default function PMCProjectionChart({
             auto: true,
             range: (_u, min, max) => {
               if (!Number.isFinite(min) || !Number.isFinite(max))
-                return panel === "main" && focus === "tsb" ? [-10, 10] : [0, 1];
+                return panel === "main" && focus === "tsb" ? [-10, 10] : [0, 10];
               if (panel === "load") return [0, Math.max(1, max) * 1.15];
               const pad = Math.max(2, (max - min) * 0.14);
               return [
@@ -167,7 +168,9 @@ export default function PMCProjectionChart({
             size: 42,
             space: panel === "main" ? 45 : 35,
             values: (_u, ticks) =>
-              ticks.map((v) => format.number(v, { maximumFractionDigits: 0 })),
+              formatUniquePmcAxisTicks(ticks, (v, opts) =>
+                format.number(v, opts),
+              ),
           },
         ],
         series:

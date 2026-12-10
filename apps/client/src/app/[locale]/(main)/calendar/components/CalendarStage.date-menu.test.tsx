@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CalendarStage } from "./CalendarStage";
 
@@ -26,6 +27,14 @@ vi.mock("@/api/useCalendarMarkers", () => ({
   useCalendarDayMarkers: () => ({ data: [] }),
   useBatchUpsertCalendarDayMarkers: () => ({ mutate: vi.fn() }),
 }));
+vi.mock("./calendar-move-model", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("./calendar-move-model")>();
+  return {
+    ...original,
+    calendarToday: () => TODAY_KEY,
+  };
+});
 vi.mock("@/components/calendar/calendar-schedule-model", async (importOriginal) => {
   const original =
     await importOriginal<
@@ -99,17 +108,29 @@ async function expectDateMenuOpen() {
   expect(screen.getByText("自定义卡片视图")).toBeInTheDocument();
 }
 
-describe("CalendarStage day cell left-click and right-click context menu", () => {
-  it("opens the date menu on left-click and right-click in week view (regular day and today)", async () => {
-    const { onCreateOnDate } = renderCalendar({ displayMode: "week" });
+describe("CalendarStage day cell hover add button and right-click context menu", () => {
+  it("does not open the date menu on blank left-click, and opens it via the + button or right-click in week view", async () => {
+    const user = userEvent.setup();
+    const { container, onCreateOnDate, onSelectDate } = renderCalendar({
+      displayMode: "week",
+    });
 
-    // Regular day — left-click
+    // Regular day — blank left-click selects the day without abruptly opening a menu
     const regularBtn = screen.getByRole("button", { name: "2026-12-08" });
     fireEvent.click(regularBtn, { clientX: 140, clientY: 220 });
+    expect(onSelectDate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
+
+    // Explicit click on the day header + button opens the date menu
+    const regularAddBtn = container.querySelector(
+      '[data-calendar-date-add="2026-12-08"]',
+    ) as HTMLButtonElement;
+    expect(regularAddBtn).toBeTruthy();
+    await user.click(regularAddBtn);
     await expectDateMenuOpen();
 
     // Selecting "Add workout" invokes onCreateOnDate for that day
-    fireEvent.click(screen.getByText("createWorkoutButton"));
+    await user.click(screen.getByText("createWorkoutButton"));
     expect(onCreateOnDate).toHaveBeenCalledTimes(1);
     expect(onCreateOnDate.mock.calls[0]?.[0]).toBe("workout");
     expect(onCreateOnDate.mock.calls[0]?.[1].format("YYYY-MM-DD")).toBe(
@@ -119,7 +140,7 @@ describe("CalendarStage day cell left-click and right-click context menu", () =>
       expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
     });
 
-    // Regular day — right-click
+    // Regular day — right-click opens the context menu
     fireEvent.contextMenu(regularBtn, { clientX: 160, clientY: 240 });
     await expectDateMenuOpen();
     fireEvent.keyDown(document, { key: "Escape" });
@@ -127,12 +148,18 @@ describe("CalendarStage day cell left-click and right-click context menu", () =>
       expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
     });
 
-    // Today column — left-click and right-click
+    // Today column — blank left-click stays quiet; + button and right-click open menu
     const todayBtn = screen.getByRole("button", { name: TODAY_KEY });
     expect(todayBtn).toHaveAttribute("aria-current", "date");
     fireEvent.click(todayBtn, { clientX: 280, clientY: 220 });
+    expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
+
+    const todayAddBtn = container.querySelector(
+      `[data-calendar-date-add="${TODAY_KEY}"]`,
+    ) as HTMLButtonElement;
+    await user.click(todayAddBtn);
     await expectDateMenuOpen();
-    fireEvent.keyDown(document, { key: "Escape" });
+    await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
     });
@@ -141,8 +168,9 @@ describe("CalendarStage day cell left-click and right-click context menu", () =>
     await expectDateMenuOpen();
   });
 
-  it("opens the date menu on left-click and right-click in month view with desktop scroll (regular day and today)", async () => {
-    renderCalendar({
+  it("opens the date menu via + button and right-click in month view with desktop scroll without left-click popups", async () => {
+    const user = userEvent.setup();
+    const { container } = renderCalendar({
       displayMode: "month",
       onScrollMonth: vi.fn(),
       scrollMaxHeight: "100%",
@@ -150,8 +178,14 @@ describe("CalendarStage day cell left-click and right-click context menu", () =>
 
     const regularBtn = screen.getByRole("button", { name: "2026-12-10" });
     fireEvent.click(regularBtn, { clientX: 320, clientY: 220 });
+    expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
+
+    const regularAddBtn = container.querySelector(
+      '[data-calendar-date-add="2026-12-10"]',
+    ) as HTMLButtonElement;
+    await user.click(regularAddBtn);
     await expectDateMenuOpen();
-    fireEvent.keyDown(document, { key: "Escape" });
+    await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
     });
@@ -166,29 +200,32 @@ describe("CalendarStage day cell left-click and right-click context menu", () =>
     const todayBtn = screen.getByRole("button", { name: TODAY_KEY });
     expect(todayBtn).toHaveAttribute("aria-current", "date");
     fireEvent.click(todayBtn, { clientX: 240, clientY: 220 });
-    await expectDateMenuOpen();
-    fireEvent.keyDown(document, { key: "Escape" });
-    await waitFor(() => {
-      expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
-    });
+    expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
 
     fireEvent.contextMenu(todayBtn, { clientX: 240, clientY: 240 });
     await expectDateMenuOpen();
   });
 
-  it("keeps schedule status and card view menu accessible even when onCreateOnDate is omitted", async () => {
-    renderCalendar({
+  it("keeps schedule status and card view menu accessible via + button and right-click when onCreateOnDate is omitted", async () => {
+    const user = userEvent.setup();
+    const { container } = renderCalendar({
       displayMode: "month",
       onCreateOnDate: undefined,
     });
 
     const todayBtn = screen.getByRole("button", { name: TODAY_KEY });
     fireEvent.click(todayBtn, { clientX: 240, clientY: 220 });
+    expect(screen.queryByText("日程安排")).not.toBeInTheDocument();
+
+    const todayAddBtn = container.querySelector(
+      `[data-calendar-date-add="${TODAY_KEY}"]`,
+    ) as HTMLButtonElement;
+    await user.click(todayAddBtn);
     expect(await screen.findByText("日程安排")).toBeInTheDocument();
     expect(screen.getByText("自定义卡片视图")).toBeInTheDocument();
     expect(screen.queryByText("添加到日历")).not.toBeInTheDocument();
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(screen.queryByText("日程安排")).not.toBeInTheDocument();
     });

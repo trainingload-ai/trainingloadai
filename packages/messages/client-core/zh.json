@@ -4128,7 +4128,8 @@
       "noWeekActivity": "本周暂无记录",
       "selectedDays": "已选 {count} 天（{from} – {to}）",
       "askCoach": "问 AI 调整",
-      "cancelSelection": "取消选择"
+      "cancelSelection": "取消选择",
+      "dayMenuTrigger": "添加到 {date}"
     }
   },
   "NewUserDialog": {
@@ -8124,7 +8125,8 @@
       "create": "添加{type}",
       "edit": "编辑{type}",
       "view": "{type}",
-      "description": "管理日历中的赛事与日程安排。"
+      "description": "管理日历中的赛事与日程安排。",
+      "competitionDescription": "设置比赛日期、重要程度与备注信息。"
     },
     "fields": {
       "type": "类型",

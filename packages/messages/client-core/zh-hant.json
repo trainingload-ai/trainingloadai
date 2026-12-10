@@ -3872,7 +3872,8 @@
       "noWeekActivity": "本週暫無紀錄",
       "selectedDays": "已選 {count} 天（{from} – {to}）",
       "askCoach": "請 AI 調整",
-      "cancelSelection": "取消選取"
+      "cancelSelection": "取消選取",
+      "dayMenuTrigger": "新增到 {date}"
     }
   },
   "NewUserDialog": {
@@ -7599,7 +7600,8 @@
       "create": "新增{type}",
       "edit": "編輯{type}",
       "view": "{type}",
-      "description": "管理日曆中的賽事與日程安排。"
+      "description": "管理日曆中的賽事與日程安排。",
+      "competitionDescription": "設定比賽日期、重要程度與備註資訊。"
     },
     "fields": {
       "type": "類型",

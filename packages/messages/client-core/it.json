@@ -3780,7 +3780,8 @@
       "noWeekActivity": "Nessuna attività questa settimana",
       "selectedDays": "{count} giorni selezionati ({from} – {to})",
       "askCoach": "Chiedi all’IA",
-      "cancelSelection": "Annulla selezione"
+      "cancelSelection": "Annulla selezione",
+      "dayMenuTrigger": "Aggiungi al {date}"
     }
   },
   "NewUserDialog": {
@@ -7502,7 +7503,8 @@
       "create": "Aggiungi {type}",
       "edit": "Modifica {type}",
       "view": "{type}",
-      "description": "Gestisci le gare e gli eventi del calendario."
+      "description": "Gestisci le gare e gli eventi del calendario.",
+      "competitionDescription": "Imposta date, priorità e note della gara."
     },
     "fields": {
       "type": "Tipo",

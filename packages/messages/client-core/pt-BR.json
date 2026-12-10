@@ -3780,7 +3780,8 @@
       "noWeekActivity": "Nenhuma atividade nesta semana",
       "selectedDays": "{count} dias selecionados ({from} – {to})",
       "askCoach": "Perguntar à IA",
-      "cancelSelection": "Cancelar seleção"
+      "cancelSelection": "Cancelar seleção",
+      "dayMenuTrigger": "Adicionar em {date}"
     }
   },
   "NewUserDialog": {
@@ -7502,7 +7503,8 @@
       "create": "Adicionar {type}",
       "edit": "Editar {type}",
       "view": "{type}",
-      "description": "Gerencie provas e eventos do calendário."
+      "description": "Gerencie provas e eventos do calendário.",
+      "competitionDescription": "Defina datas, prioridade e notas da sua prova."
     },
     "fields": {
       "type": "Tipo",

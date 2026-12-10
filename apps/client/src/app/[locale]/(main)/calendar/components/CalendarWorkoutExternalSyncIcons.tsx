@@ -350,7 +350,7 @@ export function CalendarWorkoutExternalSyncIcons({
         role="group"
         aria-label={t("groupLabel")}
         data-testid="workout-external-sync-icons"
-        className="flex shrink-0 items-center gap-1"
+        className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1"
       >
         {data.providers.map((item) => {
           const providerName = resolveProviderDisplayName(item.provider);
@@ -421,7 +421,7 @@ export function CalendarWorkoutExternalSyncIcons({
               <TooltipTrigger asChild>
                 <span
                   tabIndex={clickable ? undefined : 0}
-                  className="inline-flex rounded-badge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex shrink-0 rounded-badge focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {buttonElement}
                 </span>

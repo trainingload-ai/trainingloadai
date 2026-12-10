@@ -16,6 +16,7 @@ import {
   pmcAccentToken,
   type PmcMetric,
 } from "@/components/charts/pmc/pmc-visuals";
+import { hasPlottablePmcMetric } from "@/components/charts/pmc/pmc-projection-model";
 import { useStore } from "@/lib/store";
 import { MetricHistoryRangeTabs } from "./MetricHistoryRangeTabs";
 import { formatMetricRangeLabel } from "./metric-history-chart-view-model";
@@ -144,7 +145,7 @@ export function PmcMetricHistoryPanel({
         </div>
       ) : null}
       {result ? (
-        result.history.length ? (
+        result.history.length && hasPlottablePmcMetric(result, metricKey) ? (
           <Chart
             result={result}
             metric={metricKey}

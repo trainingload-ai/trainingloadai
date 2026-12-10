@@ -33,6 +33,9 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
   usePublicDemo: () => mocks.publicDemo,
 }));
 vi.mock("next-intl", () => ({
+  useFormatter: () => ({
+    dateTime: () => "08:00",
+  }),
   useTranslations: () => (key: string, args?: Record<string, string>) =>
     [key, ...Object.values(args ?? {})].join(" "),
 }));
@@ -279,6 +282,60 @@ describe("HomeSuggestionCardStack", () => {
         name: "todaySuggestionActions.askTrainingloadAi",
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it("opens a full-content dialog when clicking or pressing Enter/Space on the card, without opening it when clicking Ask AI", async () => {
+    const longSummary =
+      "Tonight do 15 minutes of plantar recovery only. No extra running. Keep load controlled across the whole week and review leg feel tomorrow morning.";
+    mount({
+      ...suggestion,
+      summary: longSummary,
+      details: adviceDetails({ summary: longSummary }),
+    });
+
+    // Clicking top-right Ask AI must NOT open the full-content modal
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "todaySuggestionActions.askTrainingloadAi",
+      }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(mocks.openPanel).toHaveBeenCalledTimes(1));
+
+    // Clicking the card opens the full-content dialog with untruncated summary
+    const card = screen.getByTestId("today-advice");
+    fireEvent.click(card);
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(screen.getByTestId("today-advice-full-summary")).toHaveTextContent(
+      longSummary,
+    );
+
+    // Close dialog via Close button
+    const closeButtons = screen.getAllByRole("button", { name: "close" });
+    fireEvent.click(closeButtons[closeButtons.length - 1]);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    // Keyboard Enter opens dialog
+    fireEvent.keyDown(card, { key: "Enter" });
+    expect(await screen.findByRole("dialog")).toBeVisible();
+
+    // Ask AI inside dialog closes dialog and opens Coach panel
+    const dialogButtons = screen.getAllByRole("button", {
+      name: "todaySuggestionActions.askTrainingloadAi",
+    });
+    fireEvent.click(dialogButtons[dialogButtons.length - 1]);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(mocks.openPanel).toHaveBeenCalledTimes(2));
+
+    // Keyboard Space opens on keyUp
+    fireEvent.keyDown(card, { key: " " });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.keyUp(card, { key: " " });
+    expect(await screen.findByRole("dialog")).toBeVisible();
   });
 
   it("does not record presented interactions or open coach in public demo mode", async () => {

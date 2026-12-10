@@ -37,6 +37,7 @@ import {
   type WorkoutEditorPayload,
 } from "@/components/plan/WorkoutEditorSheet";
 import { CalendarMonthView } from "./CalendarMonthView";
+import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
 import { canDropCalendarWorkout } from "./calendar-workout-drop";
 import { CalendarMoveDatePicker } from "./calendar-move-date-picker";
 import { MobileCalendarMonthPanel } from "./MobileCalendarMonthPanel";
@@ -415,9 +416,47 @@ export function CalendarMovePreviewCalendar({
           createWorkoutOnly: true,
           presentWorkout: (workout) => {
             const mark = projected.marks.get(workout.id);
+            const editable = Boolean(
+              draft && !draft.disabled && canEdit?.(workout),
+            );
+            const deletable = Boolean(
+              editable && draft?.remove && workout.capabilities?.delete !== false,
+            );
+            const isOriginalPreview =
+              mark?.side === "before" || workout.id.startsWith("original:");
             return {
               caption: workoutChangeLabel(workout),
               mark,
+              readOnly: isOriginalPreview || !draft,
+              inspector: {
+                readOnly: isOriginalPreview || !draft,
+                canEdit: editable,
+                canDelete: deletable,
+                onEdit: editable
+                  ? (trigger) => {
+                      openWorkout(workout, trigger ?? null);
+                      setEditing(true);
+                    }
+                  : undefined,
+                onDelete: deletable
+                  ? () => {
+                      draft?.remove?.(workout);
+                      requestAnimationFrame(() =>
+                        calendar.current?.focus({ preventScroll: true }),
+                      );
+                    }
+                  : undefined,
+                onMove:
+                  stageMove && editable
+                    ? (trigger) => requestMove(workout, trigger)
+                    : undefined,
+                onUndo:
+                  mark && draft?.undo
+                    ? () => draft.undo?.(workout)
+                    : undefined,
+                undoLabel: tm("workingDraft.undo"),
+                undoDisabled: draft?.disabled,
+              },
               contextMenu:
                 draft && (canEdit?.(workout) || (mark && draft.undo))
                   ? (trigger) => (
@@ -481,76 +520,85 @@ export function CalendarMovePreviewCalendar({
       />
       {!editingInPanel && renderActions?.(reloadSchedule)}
       {renderScheduleOverlay?.(reloadSchedule)}
-      {selectedWorkout ? (
+      {selectedWorkout && editing ? (
         <WorkoutEditorSheet
           editScope={"content"}
           open
           inline={inlineWorkoutEditor && editing}
           onOpenChange={closeWorkout}
           title={selectedWorkout.name || t("plannedTraining")}
-          readOnly={!editing || !canEdit?.(selectedWorkout)}
+          readOnly={!canEdit?.(selectedWorkout)}
           initialValue={initialValue}
-          showNameField={editing}
+          showNameField
           saveLabel={saveLabel ?? tm(draft ? "stageEdit" : "updateDraft")}
           onSave={async (update) => onEdit?.(selectedWorkout, update)}
-          footerActions={
-            !editing && draft ? (
-              <div className="flex w-full flex-wrap items-center gap-2">
-                {draft.undo && projected.marks.has(selectedWorkout.id) ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={draft.disabled}
-                    onClick={() => {
+        />
+      ) : selectedWorkout ? (
+        <Dialog open onOpenChange={closeWorkout}>
+          <DialogContent className="flex h-[46rem] max-h-[min(80dvh,46rem)] w-[min(380px,calc(100vw-2rem))] max-w-[min(380px,calc(100vw-2rem))] flex-col gap-0 overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover">
+            <DialogTitle className="sr-only">
+              {selectedWorkout.name || t("plannedTraining")}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {t("workoutDetails")}
+            </DialogDescription>
+            <CalendarWorkoutInspector
+              workout={selectedWorkout}
+              readOnly={
+                !draft ||
+                projected.marks.get(selectedWorkout.id)?.side === "before" ||
+                selectedWorkout.id.startsWith("original:")
+              }
+              canEditOverride={Boolean(
+                draft && !draft.disabled && canEdit?.(selectedWorkout),
+              )}
+              canDeleteOverride={Boolean(
+                draft &&
+                  !draft.disabled &&
+                  canEdit?.(selectedWorkout) &&
+                  draft.remove &&
+                  selectedWorkout.capabilities?.delete !== false,
+              )}
+              onEditWorkout={
+                draft && !draft.disabled && canEdit?.(selectedWorkout)
+                  ? () => setEditing(true)
+                  : undefined
+              }
+              onDeleteWorkout={
+                draft &&
+                !draft.disabled &&
+                canEdit?.(selectedWorkout) &&
+                draft.remove &&
+                selectedWorkout.capabilities?.delete !== false
+                  ? () => {
+                      draft.remove?.(selectedWorkout);
+                      closeWorkout(false);
+                    }
+                  : undefined
+              }
+              onMoveWorkout={
+                stageMove && draft && !draft.disabled && canEdit?.(selectedWorkout)
+                  ? () => {
+                      requestMove(selectedWorkout, detailsTrigger.current);
+                      setSelectedWorkout(null);
+                    }
+                  : undefined
+              }
+              onUndoWorkout={
+                draft?.undo && projected.marks.has(selectedWorkout.id)
+                  ? () => {
                       draft.undo?.(selectedWorkout);
                       closeWorkout(false);
-                    }}
-                  >
-                    {tm("workingDraft.undo")}
-                  </Button>
-                ) : null}
-                {canEdit?.(selectedWorkout) ? (
-                  <>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={draft.disabled}
-                      onClick={() => setEditing(true)}
-                    >
-                      {tm("editWorkout")}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={draft.disabled}
-                      onClick={() => {
-                        requestMove(selectedWorkout, detailsTrigger.current);
-                        setSelectedWorkout(null);
-                      }}
-                    >
-                      {tm("moveWorkout")}
-                    </Button>
-                    {draft.remove &&
-                    selectedWorkout.capabilities?.delete !== false ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive"
-                        disabled={draft.disabled}
-                        onClick={() => {
-                          draft.remove?.(selectedWorkout);
-                          closeWorkout(false);
-                        }}
-                      >
-                        {td("actionDelete")}
-                      </Button>
-                    ) : null}
-                  </>
-                ) : null}
-              </div>
-            ) : undefined
-          }
-        />
+                    }
+                  : undefined
+              }
+              undoLabel={tm("workingDraft.undo")}
+              undoDisabled={draft?.disabled}
+              onClose={() => closeWorkout(false)}
+              onDeleted={() => closeWorkout(false)}
+            />
+          </DialogContent>
+        </Dialog>
       ) : null}
       {creatingDate && draft?.add ? (
         <WorkoutEditorSheet

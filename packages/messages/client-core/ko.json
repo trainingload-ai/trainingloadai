@@ -3779,7 +3779,8 @@
       "noWeekActivity": "이번 주 기록 없음",
       "selectedDays": "{count}일 선택 ({from} – {to})",
       "askCoach": "AI에 요청",
-      "cancelSelection": "선택 취소"
+      "cancelSelection": "선택 취소",
+      "dayMenuTrigger": "{date}에 추가"
     }
   },
   "NewUserDialog": {
@@ -7501,7 +7502,8 @@
       "create": "{type} 추가",
       "edit": "{type} 수정",
       "view": "{type}",
-      "description": "대회와 캘린더 일정을 관리합니다."
+      "description": "대회와 캘린더 일정을 관리합니다.",
+      "competitionDescription": "대회 날짜, 중요도 및 메모를 설정합니다."
     },
     "fields": {
       "type": "유형",

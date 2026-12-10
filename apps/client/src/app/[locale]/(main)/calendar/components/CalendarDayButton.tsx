@@ -13,6 +13,7 @@ import {
   Moon,
   Mountain,
   Palmtree,
+  Plus,
   Sparkles,
   StickyNote,
   Thermometer,
@@ -52,6 +53,7 @@ import {
   todayDateLabelClassName,
 } from "@/components/ui/today-highlight";
 import {
+  CalendarDateActionMenu,
   CalendarDateContextMenu,
   CalendarWorkoutContextMenu,
   type CalendarCreateKind,
@@ -73,12 +75,26 @@ import {
   calendarWorkoutStatusClassName,
 } from "./calendar-colors";
 
+export type CalendarWorkoutInspectorConfig = {
+  readOnly?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  onEdit?: (trigger?: HTMLElement | null) => void;
+  onDelete?: () => void | Promise<void | boolean>;
+  onMove?: (trigger?: HTMLElement | null) => void;
+  onUndo?: () => void;
+  undoLabel?: string;
+  undoDisabled?: boolean;
+  onAskCoach?: (prompt: string) => void;
+};
+
 export type CalendarWorkoutPresentation = {
   revealed?: boolean;
   caption?: string;
   mark?: CalendarProposalMark;
   readOnly?: boolean;
   contextMenu?: (trigger: React.ReactElement) => React.ReactElement;
+  inspector?: CalendarWorkoutInspectorConfig;
 };
 
 export const DAY_MARKER_META: Record<
@@ -189,12 +205,16 @@ function WorkoutPopoverCard({
   trigger,
   onMove,
   readOnly = false,
+  contextMenu,
+  inspector,
 }: {
   workout: PlanWorkout;
   activity?: Activity;
   trigger: React.ReactElement;
   onMove?: (workout: PlanWorkout, trigger?: HTMLElement | null) => void;
   readOnly?: boolean;
+  contextMenu?: (trigger: React.ReactElement) => React.ReactElement;
+  inspector?: CalendarWorkoutInspectorConfig;
 }) {
   const [open, setOpen] = React.useState(false);
   const [editorOpen, setEditorOpen] = React.useState(false);
@@ -223,6 +243,12 @@ function WorkoutPopoverCard({
   const { triggerRef, onInteractOutside, onCloseAutoFocus } =
     useCalendarPopoverFocus();
 
+  const popoverTrigger = (
+    <PopoverTrigger ref={triggerRef} asChild>
+      {trigger}
+    </PopoverTrigger>
+  );
+
   return (
     <Popover
       open={open}
@@ -232,26 +258,24 @@ function WorkoutPopoverCard({
         setOpen(next);
       }}
     >
-      {readOnly ? (
-        <PopoverTrigger ref={triggerRef} asChild>
-          {trigger}
-        </PopoverTrigger>
+      {contextMenu ? (
+        contextMenu(popoverTrigger)
+      ) : readOnly ? (
+        popoverTrigger
       ) : (
         <CalendarWorkoutContextMenu
           workout={workout}
           onMove={onMove}
-          trigger={
-            <PopoverTrigger ref={triggerRef} asChild>
-              {trigger}
-            </PopoverTrigger>
-          }
+          trigger={popoverTrigger}
         />
       )}
       <PopoverContent
         ref={contentRef}
         animated={false}
         style={{
-          width: expanded ? "min(1140px, calc(100vw - 2rem))" : "380px",
+          width: expanded
+            ? "min(1140px, calc(100vw - 2rem))"
+            : "min(380px, calc(100vw - 2rem))",
         }}
         side="right"
         align="start"
@@ -264,9 +288,9 @@ function WorkoutPopoverCard({
         onInteractOutside={onInteractOutside}
         onCloseAutoFocus={onCloseAutoFocus}
         onClick={(e) => e.stopPropagation()}
-        className="@container/workout-inspector group/workout-inspector flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[380px] max-w-[var(--radix-popover-content-available-width)] flex-col overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover"
+        className="@container/workout-inspector group/workout-inspector flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[min(380px,calc(100vw-2rem))] max-w-[min(calc(100vw-2rem),var(--radix-popover-content-available-width))] flex-col overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover"
       >
-        {readOnly ? (
+        {readOnly && !inspector ? (
           <CalendarWorkoutPreviewDetails
             workout={workout}
             onClose={() => setOpen(false)}
@@ -275,6 +299,45 @@ function WorkoutPopoverCard({
           <CalendarWorkoutInspector
             workout={workout}
             activity={activity}
+            readOnly={inspector?.readOnly ?? readOnly}
+            canEditOverride={inspector?.canEdit}
+            canDeleteOverride={inspector?.canDelete}
+            onEditWorkout={
+              inspector?.onEdit
+                ? () => {
+                    const triggerEl = triggerRef.current;
+                    setOpen(false);
+                    inspector.onEdit?.(triggerEl);
+                  }
+                : undefined
+            }
+            onDeleteWorkout={inspector?.onDelete}
+            onMoveWorkout={
+              inspector?.onMove
+                ? () => {
+                    const triggerEl = triggerRef.current;
+                    setOpen(false);
+                    inspector.onMove?.(triggerEl);
+                  }
+                : onMove
+                  ? () => {
+                      const triggerEl = triggerRef.current;
+                      setOpen(false);
+                      onMove(workout, triggerEl);
+                    }
+                  : undefined
+            }
+            onUndoWorkout={
+              inspector?.onUndo
+                ? () => {
+                    inspector.onUndo?.();
+                    setOpen(false);
+                  }
+                : undefined
+            }
+            undoLabel={inspector?.undoLabel}
+            undoDisabled={inspector?.undoDisabled}
+            onAskCoach={inspector?.onAskCoach}
             onClose={() => setOpen(false)}
             onDeleted={() => setOpen(false)}
             onInlineEditorOpenChange={setExpanded}
@@ -409,9 +472,6 @@ export function CalendarDayButton({
           : undefined,
       onClick: (event: React.MouseEvent<HTMLElement>) => {
         event.stopPropagation();
-        if (presentation?.contextMenu && onSelectWorkout) {
-          onSelectWorkout(workout);
-        }
       },
     };
     const dragClass = draggable && "cursor-grab active:cursor-grabbing";
@@ -458,7 +518,6 @@ export function CalendarDayButton({
         />
       </button>
     );
-    if (presentation?.contextMenu) return presentation.contextMenu(card);
     return (
       <WorkoutPopoverCard
         workout={workout}
@@ -466,6 +525,8 @@ export function CalendarDayButton({
         trigger={card}
         onMove={onRequestMove}
         readOnly={presentation?.readOnly}
+        contextMenu={presentation?.contextMenu}
+        inspector={presentation?.inspector}
       />
     );
   };
@@ -535,7 +596,11 @@ export function CalendarDayButton({
           !event.currentTarget.contains(target)
         )
           return;
-        if (target.closest("[data-calendar-workout], [data-calendar-activity]"))
+        if (
+          target.closest(
+            "[data-calendar-workout], [data-calendar-activity], [data-calendar-date-add]",
+          )
+        )
           return;
         onPointerDownCell?.(dateKey, event);
       }}
@@ -561,21 +626,8 @@ export function CalendarDayButton({
         aria-label={dateKey}
         aria-current={isToday ? "date" : undefined}
         aria-pressed={isSelected}
-        onClick={(event) => {
-          const result = onSelect();
-          if (result === false || !hasDateMenu) return;
-          const rect = event.currentTarget.getBoundingClientRect();
-          const hasPoint = event.clientX !== 0 || event.clientY !== 0;
-          event.currentTarget.dispatchEvent(
-            new MouseEvent("contextmenu", {
-              bubbles: true,
-              cancelable: true,
-              clientX: hasPoint ? event.clientX : rect.left + rect.width / 2,
-              clientY: hasPoint
-                ? event.clientY
-                : rect.top + Math.min(rect.height / 2, 48),
-            }),
-          );
+        onClick={() => {
+          onSelect();
         }}
         className="absolute inset-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       />
@@ -595,7 +647,34 @@ export function CalendarDayButton({
           </span>
           {isToday ? <TodayDot /> : null}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
+          {hasDateMenu ? (
+            <CalendarDateActionMenu
+              onCreate={onCreate}
+              workoutOnly={createWorkoutOnly}
+              onSetMarker={onSetMarker}
+              hasMarker={Boolean(dayMarker)}
+              selectedDayCount={selectedRangeCount}
+              trigger={
+                <button
+                  type="button"
+                  data-calendar-date-add={dateKey}
+                  aria-label={t("interactions.dayMenuTrigger", {
+                    date: dateKey,
+                  })}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={(event) => event.stopPropagation()}
+                  className={cn(
+                    "pointer-events-auto inline-flex size-5 shrink-0 items-center justify-center rounded-micro text-muted-foreground transition-opacity duration-150",
+                    "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 focus-visible:opacity-100",
+                    "hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
+                >
+                  <Plus className="size-3.5" aria-hidden="true" />
+                </button>
+              }
+            />
+          ) : null}
           {tss !== undefined ? (
             <div
               className={cn(

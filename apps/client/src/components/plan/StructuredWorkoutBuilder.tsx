@@ -261,9 +261,9 @@ const BUILDER_SELECT_TRIGGER_CLASS_NAME =
 const DURATION_VALUE_FIELD_CLASS_NAME =
   "h-10 rounded-control bg-input-surface shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-base pc:h-9 pc:bg-card pc:[&_[data-slot=input-group-control]]:h-9 pc:[&_[data-slot=input-group-control]]:text-body";
 const TARGET_SELECT_TRIGGER_CLASS_NAME =
-  "bg-card shadow-none focus-visible:ring-2 focus-visible:ring-ring data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-base pc:bg-card pc:data-[size=sm]:h-9 pc:data-[size=sm]:rounded-control pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-caption";
+  "bg-card shadow-none focus-visible:ring-2 focus-visible:ring-ring data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-base pc:bg-input-surface pc:data-[size=sm]:h-9 pc:data-[size=sm]:rounded-control pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-caption";
 const TARGET_VALUE_FIELD_CLASS_NAME =
-  "h-10 rounded-control bg-card shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-base pc:h-9 pc:bg-card pc:[&_[data-slot=input-group-control]]:h-9 pc:[&_[data-slot=input-group-control]]:text-body";
+  "h-10 rounded-control bg-card shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-base pc:h-9 pc:bg-input-surface pc:[&_[data-slot=input-group-control]]:h-9 pc:[&_[data-slot=input-group-control]]:text-body";
 const TARGET_SINGLE_VALUE_COLUMN_WIDTH = 92;
 const TARGET_PACE_VALUE_COLUMN_WIDTH = 92;
 const TARGET_RANGE_VALUE_COLUMN_WIDTH = 192;
@@ -351,8 +351,15 @@ const DurationTimeInput = ({
       />
     );
   return (
-    <WorkoutTimeField compact={compact} value={value} onChange={onChange} hours disabled={disabled}
-      label={t("fields.durationValue")} />
+    <WorkoutTimeField
+      compact={compact}
+      value={value}
+      onChange={onChange}
+      hours
+      disabled={disabled}
+      label={t("fields.durationValue")}
+      className="bg-input-surface pc:bg-card hover:bg-muted pc:hover:bg-card/90"
+    />
   );
 };
 
@@ -707,10 +714,13 @@ const TargetFields = React.memo(function TargetFields({
     }
     if (isSwimSport(sportType) || isRunSport(sportType)) {
       return (
-        <WorkoutTimeField compact={compact} value={numericValue}
+        <WorkoutTimeField
+          compact={compact}
+          value={numericValue}
           onChange={(next) => updateCustomValue(side, next == null ? "" : String(next))}
           disabled={readOnly}
           label={`${t("fields.targetValue")} (min${paceSuffix}) · ${placeholder}`}
+          className="bg-card pc:bg-input-surface hover:bg-muted"
         />
       );
     }

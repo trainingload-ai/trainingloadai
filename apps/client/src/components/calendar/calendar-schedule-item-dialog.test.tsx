@@ -68,6 +68,7 @@ afterEach(() => {
 function mount(
   state: Partial<CalendarScheduleItemDialogState> = {},
   viewportWidth = 1440,
+  lockedType?: CalendarScheduleItemDialogState["type"],
 ) {
   Object.defineProperty(window, "innerWidth", {
     configurable: true,
@@ -93,6 +94,7 @@ function mount(
             endDate: "2026-12-10",
             ...state,
           }}
+          lockedType={lockedType}
           onClose={onClose}
         />
       </NextIntlClientProvider>
@@ -236,5 +238,28 @@ describe("one dialog for races and schedule markers", () => {
         expect.objectContaining({ title: "已更新赛事" }),
       ),
     );
+  });
+
+  it("locks pure competition mode by hiding the type selector and using competition copy", async () => {
+    const { user, onClose } = mount(
+      { type: "REST", mode: "create" },
+      1440,
+      "COMPETITION",
+    );
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("添加赛事");
+    expect(screen.queryByRole("combobox", { name: "类型" })).toBeNull();
+    expect(
+      screen.getByText(zh.CalendarSchedule.dialog.competitionDescription),
+    ).toBeVisible();
+    await user.type(screen.getByLabelText("赛事名称"), "春季半马");
+    await user.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() =>
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "春季半马" }),
+        expect.any(String),
+      ),
+    );
+    expect(mocks.marker).not.toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 });

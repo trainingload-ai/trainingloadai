@@ -110,12 +110,42 @@ describe('PMC projection evidence service', () => {
     expect(f.loads.batchGetActualLoad).toHaveBeenCalledWith([]);
     expect(result.todayProjection?.plannedLoad).toBe(50);
   });
-  it('preserves unknown actual load and stops metric projections', async () => {
+  it('treats unscored activities (actualLoad: null) as zero load like PMCService instead of nulling out CTL/ATL/TSB', async () => {
     const f = fixture();
-    f.readouts.set(1, {
+    f.activities.findMany.mockResolvedValue([
+      {
+        id: 1,
+        startTime: new Date('2026-11-11T01:00:00Z'),
+        elapsedTime: 3600,
+        timerTime: 3600,
+        timezone: 'Asia/Shanghai',
+        fitnessMetricsSnapshot: { pmcLocalDate: '2026-11-11' },
+      },
+      {
+        id: 2,
+        startTime: new Date('2026-11-11T02:00:00Z'),
+        elapsedTime: 1800,
+        timerTime: 1800,
+        timezone: 'Asia/Shanghai',
+        fitnessMetricsSnapshot: { pmcLocalDate: '2026-11-11' },
+      },
+    ]);
+    f.readouts.set(1, { actualLoad: 30, actualLoadSource: 'POWER' });
+    f.readouts.set(2, {
       actualLoad: null as never,
       actualLoadSource: null as never,
     });
+    const result = await f.service.get('athlete-a', { scenario: 'REST' }, now);
+    expect(result.current?.load).toBe(30);
+    expect(result.current?.ctl).not.toBeNull();
+    expect(result.current?.atl).not.toBeNull();
+    expect(result.current?.tsb).not.toBeNull();
+    expect(result.issues).not.toContain('ACTUAL_LOAD_MISSING');
+    expect(result.availability).toBe('READY');
+  });
+  it('preserves unknown actual load and stops metric projections when a readout is missing or invalid', async () => {
+    const f = fixture();
+    f.readouts.delete(1);
     const result = await f.service.get('athlete-a', { scenario: 'REST' }, now);
     expect(result.current?.load).toBeNull();
     expect(result.current?.ctl).toBeNull();

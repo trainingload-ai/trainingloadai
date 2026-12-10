@@ -116,6 +116,7 @@ export function StrengthWorkoutBuilder({
       <div data-slot="workout-builder-session" className="space-y-1 rounded-surface bg-surface px-3 py-2">
         <StrengthPlanNumberField
           disabled={readOnly}
+          surface="surface"
           label={t("session.durationMinutes")}
           value={
             value.durationSeconds == null
@@ -137,6 +138,7 @@ export function StrengthWorkoutBuilder({
         />
         <StrengthPlanNumberField
           disabled={readOnly}
+          surface="surface"
           label={t("session.plannedSessionRpe")}
           value={value.plannedSessionRpe}
           min={0}
@@ -298,6 +300,7 @@ export function StrengthWorkoutBuilder({
                           <StrengthPlanNumberField
                             disabled={readOnly}
                             cell
+                            surface="surface"
                             label={log("table.weight")}
                             value={
                               load.kind === "ABSOLUTE" ? load.value : undefined
@@ -339,6 +342,7 @@ export function StrengthWorkoutBuilder({
                         <StrengthPlanNumberField
                           disabled={readOnly}
                           cell
+                          surface="surface"
                           label={amountTitle}
                           value={amount}
                           min={1}

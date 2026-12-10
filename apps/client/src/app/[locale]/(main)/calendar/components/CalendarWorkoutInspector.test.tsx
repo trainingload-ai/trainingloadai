@@ -153,10 +153,9 @@ const workout = {
 } as unknown as PlanWorkout;
 const renderInspector = (
   course = workout,
-  callbacks: {
-    onInlineEditorOpenChange?: (open: boolean) => void;
-    readOnly?: boolean;
-  } = {},
+  callbacks: Partial<
+    Omit<React.ComponentProps<typeof CalendarWorkoutInspector>, "workout">
+  > = {},
 ) =>
   render(
     <QueryClientProvider
@@ -439,4 +438,34 @@ it("expands the desktop editor inside the inspector instead of opening a dialog"
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus(),
   );
+});
+
+it("delegates edit, delete, and undo actions to embedded draft callbacks without direct published writes", async () => {
+  const onEditWorkout = vi.fn();
+  const onDeleteWorkout = vi.fn();
+  const onUndoWorkout = vi.fn();
+  renderInspector(workout, {
+    canEditOverride: true,
+    canDeleteOverride: true,
+    onEditWorkout,
+    onDeleteWorkout,
+    onUndoWorkout,
+    undoLabel: "Undo change",
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  expect(onEditWorkout).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("region", { name: "Workout editor" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Undo change" }));
+  expect(onUndoWorkout).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "actionDelete" }));
+  fireEvent.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "actionDelete",
+    }),
+  );
+  await waitFor(() => expect(onDeleteWorkout).toHaveBeenCalledTimes(1));
+  expect(state.deleteWorkout).not.toHaveBeenCalled();
 });

@@ -60,6 +60,13 @@ export function CalendarWorkoutInspector({
   onClose,
   onEditorOpenChange,
   onInlineEditorOpenChange,
+  onEditWorkout,
+  onDeleteWorkout,
+  canEditOverride,
+  canDeleteOverride,
+  onUndoWorkout,
+  undoLabel,
+  undoDisabled = false,
   onMoveWorkout,
   onAskCoach,
 }: {
@@ -72,15 +79,28 @@ export function CalendarWorkoutInspector({
   onClose?: () => void;
   onEditorOpenChange?: (open: boolean) => void;
   onInlineEditorOpenChange?: (open: boolean) => void;
+  onEditWorkout?: () => void;
+  onDeleteWorkout?: () => void | Promise<void | boolean>;
+  canEditOverride?: boolean;
+  canDeleteOverride?: boolean;
+  onUndoWorkout?: () => void;
+  undoLabel?: string;
+  undoDisabled?: boolean;
   onMoveWorkout?: () => void;
   onAskCoach?: (prompt: string) => void;
 }) {
+  const isSyntheticId = /^(original:|candidate:|independent-draft:)/.test(
+    initialWorkout.id,
+  );
+  const fetchPublishedDetails = !readOnly && !isSyntheticId;
   const { data: liveWorkout } = usePlanWorkoutDetail(
     initialWorkout.planId ?? undefined,
     initialWorkout.id,
-    !readOnly,
+    fetchPublishedDetails,
   );
-  const workout = readOnly ? initialWorkout : (liveWorkout ?? initialWorkout);
+  const workout = fetchPublishedDetails
+    ? (liveWorkout ?? initialWorkout)
+    : initialWorkout;
   const activityQuery = useCalendarWorkoutActivity(workout, activity);
   const ts = useTranslations("CalendarWorkoutSession");
   const tActions = useTranslations("ViewWorkoutDialog");
@@ -125,7 +145,7 @@ export function CalendarWorkoutInspector({
   const [commentDraft, setCommentDraft] = useState("");
 
   const commands = useWorkoutDetailCommands(
-    readOnly ? undefined : workout,
+    fetchPublishedDetails ? workout : undefined,
     onDeleted,
   );
   const historical = Boolean(
@@ -133,12 +153,17 @@ export function CalendarWorkoutInspector({
     workout.scheduledDate.slice(0, 10) <
       (workout.calendarTodayYmd ?? calendarToday()),
   );
-  const canDelete = !readOnly && !historical && commands.capabilities.delete;
+  const canDelete =
+    canDeleteOverride !== undefined
+      ? canDeleteOverride
+      : !readOnly && !historical && commands.capabilities.delete;
   const canEdit =
-    !readOnly &&
-    !historical &&
-    (workout.capabilities?.edit ??
-      (!workout.planId && commands.capabilities.delete));
+    canEditOverride !== undefined
+      ? canEditOverride
+      : !readOnly &&
+        !historical &&
+        (workout.capabilities?.edit ??
+          (!workout.planId && commands.capabilities.delete));
   const inlineEditing = desktop && editorOpen;
   useEffect(() => {
     if (!inlineEditing) {
@@ -155,6 +180,10 @@ export function CalendarWorkoutInspector({
   }, [inlineEditing]);
   const changeEditorOpen = (next: boolean) => {
     if (next && !canEdit) return;
+    if (next && onEditWorkout) {
+      onEditWorkout();
+      return;
+    }
     setEditorOpen(next);
     if (desktop) onInlineEditorOpenChange?.(next);
     else onEditorOpenChange?.(next);
@@ -164,9 +193,13 @@ export function CalendarWorkoutInspector({
       );
   };
   const { data: comments = [], isLoading: commentsLoading } =
-    useWorkoutComments(readOnly ? null : workout.id);
-  const createComment = useCreateWorkoutComment(readOnly ? null : workout.id);
-  const deleteComment = useDeleteWorkoutComment(readOnly ? null : workout.id);
+    useWorkoutComments(fetchPublishedDetails ? workout.id : null);
+  const createComment = useCreateWorkoutComment(
+    fetchPublishedDetails ? workout.id : null,
+  );
+  const deleteComment = useDeleteWorkoutComment(
+    fetchPublishedDetails ? workout.id : null,
+  );
 
   useEffect(() => {
     const element =
@@ -270,7 +303,7 @@ export function CalendarWorkoutInspector({
         <div
           data-inspector-header
           className={cn(
-            "relative z-10 shrink-0 space-y-3 bg-popover px-4 pb-0 pt-4 transition-shadow duration-150",
+            "relative z-10 w-full min-w-0 shrink-0 space-y-3 bg-popover px-4 pb-0 pt-4 transition-shadow duration-150",
             scrollEdge.top &&
               "shadow-[0_4px_12px_-4px_hsl(var(--black)/0.12)] dark:shadow-[0_4px_12px_-4px_hsl(var(--black)/0.4)]",
           )}
@@ -287,7 +320,7 @@ export function CalendarWorkoutInspector({
           ) : null}
 
           {showHeader ? (
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 items-start gap-3">
               <div
                 className={cn(
                   "mt-1 flex size-9 shrink-0 items-center justify-center rounded-control",
@@ -300,8 +333,8 @@ export function CalendarWorkoutInspector({
                 <h2 className="truncate text-subheading font-semibold tracking-tight text-foreground">
                   {title}
                 </h2>
-                <div className="mt-1 flex items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-caption text-muted-foreground">
+                <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <p className="min-w-[8rem] max-w-full flex-1 truncate text-caption text-muted-foreground">
                     {sportMeta.label}
                     {workout.scheduledDate
                       ? ` · ${new Intl.DateTimeFormat(locale, {
@@ -312,7 +345,7 @@ export function CalendarWorkoutInspector({
                         }).format(dayjs(workout.scheduledDate).toDate())}`
                       : ""}
                   </p>
-                  {!readOnly ? (
+                  {fetchPublishedDetails ? (
                     <CalendarWorkoutExternalSyncIcons workoutId={workout.id} />
                   ) : null}
                 </div>
@@ -548,7 +581,7 @@ export function CalendarWorkoutInspector({
               </div>
 
               {/* Comment Composer */}
-              {!readOnly ? (
+              {fetchPublishedDetails ? (
                 <div className="shrink-0 pt-2">
                   <div className="flex items-end gap-2 rounded-xl bg-muted/45 p-2">
                     <textarea
@@ -592,7 +625,19 @@ export function CalendarWorkoutInspector({
               : "shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]",
           )}
         >
-          <div>
+          <div className="flex items-center gap-1">
+            {onUndoWorkout && undoLabel ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={undoDisabled}
+                onClick={onUndoWorkout}
+                className="h-9 px-2 text-caption text-muted-foreground hover:text-foreground"
+              >
+                <span>{undoLabel}</span>
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
@@ -665,6 +710,14 @@ export function CalendarWorkoutInspector({
             deleteTrigger.current?.focus({ preventScroll: true });
           }}
           onConfirm={async () => {
+            if (onDeleteWorkout) {
+              const result = await onDeleteWorkout();
+              if (result !== false) {
+                changeDeleteOpen(false);
+                onDeleted?.();
+              }
+              return;
+            }
             if (commands.pending) return;
             if ((await commands.onDelete()) !== false) changeDeleteOpen(false);
           }}

@@ -118,6 +118,7 @@ export function StrengthExerciseEditor({
   const countField = (
     <StrengthPlanNumberField
       stacked={!mobile}
+      surface="surface"
       label={t("strength.setGroup.sets")}
       value={rows.length}
       min={minimumSets}
@@ -216,6 +217,7 @@ export function StrengthExerciseEditor({
                 value={group}
                 mobile={mobile}
                 unit={unit}
+                surface="surface"
                 onChange={(next) =>
                   setDraft(updateStrengthPlanSet(draft, index, () => next))
                 }

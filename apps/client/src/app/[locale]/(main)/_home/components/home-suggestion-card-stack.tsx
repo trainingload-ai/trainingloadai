@@ -1,9 +1,17 @@
 "use client";
 
 import { CalendarDays, Loader2, MessageCircle } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import type { V2HomeTodayAdvice } from "@/api/v2-home";
+import {
+  AdaptiveDialog,
+  AdaptiveDialogContent,
+  AdaptiveDialogDescription,
+  AdaptiveDialogFooter,
+  AdaptiveDialogHeader,
+  AdaptiveDialogTitle,
+} from "@/components/ui/adaptive-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
@@ -35,22 +43,43 @@ export function HomeSuggestionCardStack({
   suggestionPreviewLeading?: ReactNode;
 }) {
   const t = useTranslations("V2HomePage");
+  const tShared = useTranslations("SharedUI");
+  const format = useFormatter();
   const publicDemo = usePublicDemo();
   const coachPanel = useCoachPanel();
   const presented = useRef(new Set<string>());
+  const headlineId = useId();
   const [openingCoach, setOpeningCoach] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
 
   const details = suggestion.details ?? null;
-  const evidenceLabels =
+  const headline = details?.headline || suggestion.title;
+  const fullSummary = details?.summary || suggestion.summary;
+  const allEvidenceLabels =
     details?.evidence
       .map((evidence) => evidence.label.trim())
-      .filter(Boolean)
-      .slice(0, 3) ?? [];
-  const previewTags = (details ? evidenceLabels : suggestion.tags).slice(0, 2);
+      .filter(Boolean) ?? [];
+  const detailTags = details ? allEvidenceLabels : suggestion.tags;
+  const previewTags = detailTags.slice(0, 2);
   const canAskCoach =
     !details ||
     details.delivery.state !== "AI_UNAVAILABLE" ||
     Boolean(details.primaryIntent);
+
+  const generatedTimeLabel = (() => {
+    const raw = details?.generatedAt ?? details?.delivery.generatedAt;
+    if (!raw) return null;
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return format.dateTime(parsed, { hour: "2-digit", minute: "2-digit" });
+  })();
+
+  const detailSubtitle = [
+    `${suggestion.date} ${suggestion.weekday}`.trim(),
+    generatedTimeLabel,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const recordPresented = useCallback(() => {
     if (
@@ -74,11 +103,9 @@ export function HomeSuggestionCardStack({
 
   const handleAskTrainingloadAi = async () => {
     if (openingCoach || publicDemo.active) return;
-    const headline = details?.headline || suggestion.title;
-    const summary = details?.summary || suggestion.summary;
     const basePrompt = t("todaySuggestionActions.coachPrompt");
-    const prompt = summary
-      ? `${basePrompt}\n\n${headline}\n${summary}`
+    const prompt = fullSummary
+      ? `${basePrompt}\n\n${headline}\n${fullSummary}`
       : basePrompt;
 
     if (!details) {
@@ -145,14 +172,64 @@ export function HomeSuggestionCardStack({
         {suggestionPreviewLeading}
         <div className="flex min-w-0 flex-1">
           <article
-            className="relative isolate flex min-h-[150px] min-w-0 flex-1 flex-col rounded-card bg-card p-4 shadow-card transition-colors pc:min-h-0 pc:px-5 pc:py-4"
+            role="button"
+            tabIndex={0}
+            aria-labelledby={headlineId}
+            aria-haspopup="dialog"
             data-testid="today-advice"
+            onClick={() => setDetailOpen(true)}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === "Enter") {
+                event.preventDefault();
+                setDetailOpen(true);
+              } else if (event.key === " ") {
+                event.preventDefault();
+              }
+            }}
+            onKeyUp={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === " ") {
+                event.preventDefault();
+                setDetailOpen(true);
+              }
+            }}
+            className="relative isolate flex min-h-[150px] min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-4 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background pc:min-h-0 pc:px-5 pc:py-4"
           >
-            <h2 className="truncate text-base font-semibold leading-[22px] pc:overflow-visible pc:whitespace-normal pc:text-sm pc:leading-5">
-              {details?.headline || suggestion.title}
-            </h2>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <h2
+                id={headlineId}
+                className="min-w-0 flex-1 truncate text-base font-semibold leading-[22px] pc:overflow-visible pc:whitespace-normal pc:text-sm pc:leading-5"
+              >
+                {headline}
+              </h2>
+              {canAskCoach ? (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  className="relative z-10 -mr-1 -mt-1 h-auto min-h-7 shrink-0 gap-1 whitespace-nowrap px-2 text-left text-muted-foreground hover:text-foreground disabled:pointer-events-auto"
+                  disabled={openingCoach || publicDemo.active}
+                  aria-busy={openingCoach}
+                  data-front="true"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void handleAskTrainingloadAi();
+                  }}
+                  onKeyDown={(event) => event.stopPropagation()}
+                  onKeyUp={(event) => event.stopPropagation()}
+                >
+                  {openingCoach ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  ) : (
+                    <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+                  )}
+                  {t("todaySuggestionActions.askTrainingloadAi")}
+                </Button>
+              ) : null}
+            </div>
             <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-5 text-muted-foreground pc:mt-2 pc:leading-6">
-              {details?.summary || suggestion.summary}
+              {fullSummary}
             </p>
             {suggestion.weatherAttribution ? (
               <p className="mt-2 text-xs text-muted-foreground">
@@ -161,6 +238,7 @@ export function HomeSuggestionCardStack({
                     href={suggestion.weatherAttribution.legalPageUrl}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={(event) => event.stopPropagation()}
                     className="relative z-10 underline underline-offset-2"
                   >
                     {t("aiTodaySuggestion.weatherAttribution", {
@@ -174,43 +252,121 @@ export function HomeSuggestionCardStack({
                 )}
               </p>
             ) : null}
-            <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 pt-3 pc:justify-start pc:pt-2">
-              {previewTags.length > 0 ? (
-                <div className="flex min-w-0 flex-1 basis-auto gap-2 pc:hidden">
-                  {previewTags.map((tag) => (
-                    <Badge
-                      key={tag}
-                      variant="outline"
-                      className="min-w-0 shrink bg-muted text-muted-foreground"
-                    >
-                      <span className="truncate">{tag}</span>
-                    </Badge>
-                  ))}
-                </div>
-              ) : null}
-              {canAskCoach ? (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  className="relative z-10 ms-auto h-auto min-h-8 min-w-0 max-w-full shrink-0 gap-2 whitespace-normal break-words text-left disabled:pointer-events-auto pc:ms-0"
-                  disabled={openingCoach || publicDemo.active}
-                  aria-busy={openingCoach}
-                  data-front="true"
-                  onClick={() => void handleAskTrainingloadAi()}
-                >
-                  {openingCoach ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                  ) : (
-                    <MessageCircle className="h-3.5 w-3.5" aria-hidden />
-                  )}
-                  {t("todaySuggestionActions.askTrainingloadAi")}
-                </Button>
-              ) : null}
-            </div>
+            {previewTags.length > 0 ? (
+              <div className="mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-3 pc:hidden">
+                {previewTags.map((tag) => (
+                  <Badge
+                    key={tag}
+                    variant="outline"
+                    className="min-w-0 shrink bg-muted text-muted-foreground"
+                  >
+                    <span className="truncate">{tag}</span>
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
           </article>
         </div>
       </div>
+
+      <AdaptiveDialog open={detailOpen} onOpenChange={setDetailOpen}>
+        <AdaptiveDialogContent
+          desktopLayout="workspace"
+          desktopClassName="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl pc:p-0"
+          mobileClassName="max-h-[88dvh] p-0"
+        >
+          <AdaptiveDialogHeader className="shrink-0 space-y-1 px-5 pb-3 pt-5 text-left">
+            <AdaptiveDialogTitle className="pr-8 text-base font-semibold leading-snug">
+              {headline}
+            </AdaptiveDialogTitle>
+            {detailSubtitle ? (
+              <AdaptiveDialogDescription className="text-xs text-muted-foreground">
+                {detailSubtitle}
+              </AdaptiveDialogDescription>
+            ) : (
+              <AdaptiveDialogDescription className="sr-only">
+                {t("todaySuggestionActions.viewSuggestion")}
+              </AdaptiveDialogDescription>
+            )}
+          </AdaptiveDialogHeader>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-5">
+            <p
+              data-testid="today-advice-full-summary"
+              className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground"
+            >
+              {fullSummary}
+            </p>
+            {detailTags.length > 0 ? (
+              <div className="space-y-2 rounded-control bg-surface p-3">
+                <div className="text-caption font-medium text-muted-foreground">
+                  {t("todaySuggestionActions.reasoning")}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {detailTags.map((tag) => (
+                    <Badge
+                      key={tag}
+                      variant="outline"
+                      className="bg-card text-foreground"
+                    >
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {suggestion.weatherAttribution ? (
+              <p className="text-xs text-muted-foreground">
+                {suggestion.weatherAttribution.legalPageUrl ? (
+                  <a
+                    href={suggestion.weatherAttribution.legalPageUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {t("aiTodaySuggestion.weatherAttribution", {
+                      serviceName: suggestion.weatherAttribution.serviceName,
+                    })}
+                  </a>
+                ) : (
+                  t("aiTodaySuggestion.weatherAttribution", {
+                    serviceName: suggestion.weatherAttribution.serviceName,
+                  })
+                )}
+              </p>
+            ) : null}
+          </div>
+          <AdaptiveDialogFooter className="shrink-0 flex-row items-center justify-end gap-2 bg-surface px-5 py-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDetailOpen(false)}
+            >
+              {tShared("close")}
+            </Button>
+            {canAskCoach ? (
+              <Button
+                type="button"
+                size="sm"
+                className="gap-2"
+                disabled={openingCoach || publicDemo.active}
+                aria-busy={openingCoach}
+                onClick={() => {
+                  setDetailOpen(false);
+                  void handleAskTrainingloadAi();
+                }}
+              >
+                {openingCoach ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                ) : (
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+                )}
+                {t("todaySuggestionActions.askTrainingloadAi")}
+              </Button>
+            ) : null}
+          </AdaptiveDialogFooter>
+        </AdaptiveDialogContent>
+      </AdaptiveDialog>
     </div>
   );
 }

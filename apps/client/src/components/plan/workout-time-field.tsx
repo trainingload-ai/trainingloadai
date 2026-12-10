@@ -10,6 +10,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { WheelColumn } from "@/components/ui/wheel-column";
+import { cn } from "@/lib/utils";
 import { WORKOUT_CONTROL_STYLE } from "./workout-control-style";
 
 const MINUTES = Array.from({ length: 60 }, (_, n) => n);
@@ -27,6 +28,7 @@ export function WorkoutTimeField({
   hours = false,
   disabled = false,
   compact = false,
+  className,
 }: {
   value: number | undefined;
   onChange: (value: number | undefined) => void;
@@ -34,6 +36,7 @@ export function WorkoutTimeField({
   hours?: boolean;
   disabled?: boolean;
   compact?: boolean;
+  className?: string;
 }) {
   const locale = useLocale();
   const t = useTranslations("LogStrengthActivityDialog");
@@ -111,7 +114,10 @@ export function WorkoutTimeField({
             minWidth: hours ? "7rem" : "5.25rem",
             flex: "0 0 auto",
           }}
-          className="flex h-9 min-w-0 items-center justify-between gap-2 rounded-control bg-transparent px-2 text-body tabular-nums hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+          className={cn(
+            "flex h-9 min-w-0 items-center justify-between gap-2 rounded-control bg-card px-2 text-body tabular-nums transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50",
+            className,
+          )}
         >
           <span id={valueId}>{display}</span>
           <ChevronDown

@@ -130,13 +130,21 @@ export class PmcProjectionService {
       if (date < loadStart || date > today) continue;
       activityDays.set(row.id, date);
       if (!firstRecorded || date < firstRecorded) firstRecorded = date;
+      const hasReadout = readouts.has(row.id);
       const load = readouts.get(row.id)?.actualLoad;
+      // Activities without a measurable load source (e.g. strength without RPE/HR,
+      // stretching, or unscored manual sessions) return `{ actualLoad: null }` from
+      // LoadReadoutService and contribute 0 in PMCService.calculateDailyLoad.
+      // Only a missing readout entry or an invalid/negative number marks the day unknown.
+      const loadMissingOrInvalid =
+        !hasReadout ||
+        (load != null && (!Number.isFinite(load) || load < 0));
       const previous = daily.get(date);
       daily.set(
         date,
-        previous === null || load == null || !Number.isFinite(load) || load < 0
+        previous === null || loadMissingOrInvalid
           ? null
-          : (previous ?? 0) + load,
+          : (previous ?? 0) + (load ?? 0),
       );
     }
     let seed = { ctl: 0, atl: 0 };
