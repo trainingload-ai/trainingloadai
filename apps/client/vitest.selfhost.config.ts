@@ -72,6 +72,7 @@ export default defineConfig({
       "src/components/coach-panel/CoachSidePanelRuntime.test.tsx",
       "src/app/[locale]/(main)/calendar/components/calendar-create-workout-sheet.test.tsx",
       "src/app/[locale]/(main)/calendar/components/calendar-date-focus.test.tsx",
+      "src/app/[locale]/(main)/calendar/components/calendar-infinite-scroll.test.tsx",
       "src/app/[locale]/(main)/calendar/components/useCalendarViewModel.test.tsx",
       "src/providers/QueryProvider.test.ts",
       "src/api/useActivityMetric.test.tsx",

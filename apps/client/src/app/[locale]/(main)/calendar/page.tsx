@@ -498,6 +498,44 @@ export default function PMCPage() {
     }).format(labelDate.toDate());
   }, [locale, displayedMonth, effectiveDisplayMode, selectedDate]);
 
+  const handlePcSelectWorkout = React.useCallback(
+    (workout: PlanWorkout, date: dayjs.Dayjs) => {
+      setSelectedActivity(null);
+      handleSelectWorkout(workout, date);
+    },
+    [handleSelectWorkout],
+  );
+
+  const handlePcSelectActivity = React.useCallback(
+    (activity: Activity, date: dayjs.Dayjs) => {
+      setSelectedPlanWorkout(null);
+      setSelectedDate(date);
+      setSelectedActivity(activity);
+      setDaySheetOpen(true);
+    },
+    [setSelectedDate],
+  );
+
+  const presentCalendarWorkout = React.useCallback(
+    (workout: PlanWorkout) => {
+      const mark = projection?.marks.get(workout.id);
+      const revealed =
+        revealedWorkout?.id ===
+          workout.id.replace(/^(original:|candidate:)/, "") &&
+        revealedWorkout.date === workout.scheduledDate &&
+        (!mark || revealedWorkout.side === mark.side);
+      return mark
+        ? {
+            mark,
+            caption: calendarChangeLabel(mark, tMove),
+            readOnly: true,
+            revealed,
+          }
+        : { revealed };
+    },
+    [projection, revealedWorkout, tMove],
+  );
+
   const editing = useCalendarEditing({ onSelectDate: applySelectedDate });
 
   return (
@@ -554,16 +592,8 @@ export default function PMCPage() {
               showWeekSummary: true,
               scrollMaxHeight: "100%",
               onSelectCompetition: setSelectedCompetitionEvent,
-              onSelectWorkout: (workout, date) => {
-                setSelectedActivity(null);
-                handleSelectWorkout(workout, date);
-              },
-              onSelectActivity: (activity, date) => {
-                setSelectedPlanWorkout(null);
-                setSelectedDate(date);
-                setSelectedActivity(activity);
-                setDaySheetOpen(true);
-              },
+              onSelectWorkout: handlePcSelectWorkout,
+              onSelectActivity: handlePcSelectActivity,
               onMoveWorkout: projection ? undefined : editing.moveWorkout,
               ...scroll,
               onScrollMonth: navigateMonth,
@@ -574,22 +604,7 @@ export default function PMCPage() {
               onNext: handleNext,
               activitiesByDate,
               workoutsByDate,
-              presentWorkout: (workout) => {
-                const mark = projection?.marks.get(workout.id);
-                const revealed =
-                  revealedWorkout?.id ===
-                    workout.id.replace(/^(original:|candidate:)/, "") &&
-                  revealedWorkout.date === workout.scheduledDate &&
-                  (!mark || revealedWorkout.side === mark.side);
-                return mark
-                  ? {
-                      mark,
-                      caption: calendarChangeLabel(mark, tMove),
-                      readOnly: true,
-                      revealed,
-                    }
-                  : { revealed };
-              },
+              presentWorkout: presentCalendarWorkout,
               competitionEventsByDate,
               tssByDate,
               range,

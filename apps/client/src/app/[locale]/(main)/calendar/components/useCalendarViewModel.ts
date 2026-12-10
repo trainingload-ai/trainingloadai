@@ -2,7 +2,7 @@
 
 import React from "react";
 import dayjs, { type Dayjs } from "dayjs";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import { getScheduledWorkouts, type PlanWorkout } from "@/api/plans";
@@ -133,6 +133,7 @@ export function useCalendarSchedule(
     queryKey: queryKeys.plans.scheduled(fetchStart, fetchEnd),
     queryFn: () => getScheduledWorkouts(fetchStart!, fetchEnd!),
     enabled: enabled && Boolean(fetchStart && fetchEnd),
+    placeholderData: keepPreviousData,
     meta,
   });
   const scheduledWorkouts = scheduleQuery.data;
@@ -255,6 +256,7 @@ export function useCalendarViewModel(
         includeCancelled: true,
       }),
     enabled: enabled && Boolean(fetchStart && fetchEnd),
+    placeholderData: keepPreviousData,
   });
   const competitionEventsByDate = React.useMemo(() => {
     const map: Record<string, CompetitionEvent[]> = {};
@@ -283,6 +285,7 @@ export function useCalendarViewModel(
     orderBy: "startTime",
     orderDirection: "asc",
     enabled: enabled && Boolean(fetchStart && fetchEnd),
+    keepPrevious: true,
   });
 
   const activitiesByDate: Record<string, Activity[]> = React.useMemo(() => {

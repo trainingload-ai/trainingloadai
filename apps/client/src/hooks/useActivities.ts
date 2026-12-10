@@ -1,7 +1,11 @@
 "use client";
 
 import dayjs from "dayjs";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { Activity } from "@/api/activities";
 import {
   ACTIVITY_ANALYSIS_CACHE,
@@ -89,9 +93,16 @@ export function useMonthlyActivities(
     orderBy?: string;
     orderDirection?: "asc" | "desc";
     enabled?: boolean;
+    keepPrevious?: boolean;
   },
 ) {
-  const { sportType, orderBy, orderDirection, enabled = true } = options || {};
+  const {
+    sportType,
+    orderBy,
+    orderDirection,
+    enabled = true,
+    keepPrevious = false,
+  } = options || {};
   return useQuery({
     queryKey: queryKeys.activity.monthly(
       startDate,
@@ -123,6 +134,7 @@ export function useMonthlyActivities(
       };
     },
     enabled: enabled && Boolean(startDate && endDate),
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
     refetchOnWindowFocus: false,
   });
 }

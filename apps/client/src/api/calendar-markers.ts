@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 
 export type CalendarDayMarkerType =
@@ -42,6 +47,7 @@ export function useCalendarDayMarkers(
     queryKey: [...CALENDAR_MARKER_QUERY_KEY, start ?? "", end ?? ""],
     enabled: enabled && Boolean(start && end),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const qs = new URLSearchParams();
       if (start) qs.set("start", start);

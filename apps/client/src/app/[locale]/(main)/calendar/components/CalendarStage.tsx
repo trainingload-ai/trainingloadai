@@ -35,114 +35,48 @@ import {
   type ScheduleDialogMarkerType,
 } from "./CalendarScheduleItemDialog";
 import { cn } from "@/lib/utils";
-import { calendarWeekLabel } from "@/lib/calendar-week-label";
 import { useCalendarWeekStartsOn } from "@/lib/calendar-week-start";
 import { startOfCalendarWeek } from "./utils";
-import {
-  CalendarDayButton,
-  DAY_MARKER_META,
-  type CalendarWorkoutPresentation,
-} from "./CalendarDayButton";
+import type { CalendarWorkoutPresentation } from "./CalendarDayButton";
 import {
   calendarToday,
   calendarWorkoutDropRejection,
 } from "./calendar-move-model";
-import {
-  calendarDropAppearance,
-  canDropCalendarWorkout,
-} from "./calendar-workout-drop";
+import { canDropCalendarWorkout } from "./calendar-workout-drop";
 import type { CalendarCreateKind } from "./calendar-context-actions";
 import {
   useCalendarWeekScroll,
+  type CalendarScrollWindowActions,
   type NavigateCalendar,
   type SyncCalendarWeek,
 } from "./use-calendar-week-scroll";
+import {
+  CALENDAR_WINDOW_MAX_WEEKS,
+  addWeeksYmd,
+  countWindowWeeks,
+  createInitialWeekWindow,
+  diffWeeksYmd,
+  ensureAnchorInWindow,
+  extendWeekWindowAfter,
+  extendWeekWindowBefore,
+  trimWeekWindowAround,
+  type CalendarWeekWindow,
+} from "./calendar-scroll-window";
+import {
+  CalendarWeekRow,
+  type CalendarMarkerSegment,
+  type CalendarWeekRowActions,
+} from "./CalendarWeekRow";
 import type { CompetitionEvent } from "@/api/competition-events";
-import {
-  calendarCompetitionClassName,
-  calendarCompetitionHighlightClassName,
-  calendarMarkerColors,
-} from "./calendar-colors";
-
-import {
-  calendarMonthDayLabel,
-  calendarWeekdayLabels,
-} from "./calendar-weekday-labels";
-import {
-  formatCalendarSummaryDistance,
-  formatCalendarSummaryDuration,
-  summarizeCalendarWeek,
-} from "./calendar-week-summary";
-
-type CompetitionSegment = {
-  event: CompetitionEvent;
-  startColumn: number;
-  span: number;
-  lane: number;
-  continuesBefore: boolean;
-  continuesAfter: boolean;
-};
+import { calendarMarkerColors } from "./calendar-colors";
+import { calendarWeekdayLabels } from "./calendar-weekday-labels";
 
 const SCROLL_WINDOW_WEEKS = 6;
+const EMPTY_MASK = "0000000";
 
-function buildCompetitionSegments(
-  week: Dayjs[],
-  eventsByDate: Record<string, CompetitionEvent[]>,
-): CompetitionSegment[] {
-  const weekStart = week[0]?.startOf("day");
-  const weekEnd = week[6]?.startOf("day");
-  if (!weekStart || !weekEnd) return [];
-
-  const uniqueEvents = new Map<string, CompetitionEvent>();
-  for (const date of week) {
-    for (const event of eventsByDate[date.format("YYYY-MM-DD")] ?? []) {
-      uniqueEvents.set(event.id, event);
-    }
-  }
-
-  const pending = [...uniqueEvents.values()]
-    .map((event) => {
-      const eventStart = dayjs(event.startDate).startOf("day");
-      const eventEnd = dayjs(event.endDate || event.startDate).startOf("day");
-      const segmentStart = eventStart.isBefore(weekStart)
-        ? weekStart
-        : eventStart;
-      const segmentEnd = eventEnd.isAfter(weekEnd) ? weekEnd : eventEnd;
-      const startColumn = segmentStart.diff(weekStart, "day");
-      const endColumn = segmentEnd.diff(weekStart, "day");
-      return {
-        event,
-        startColumn,
-        span: endColumn - startColumn + 1,
-        lane: 0,
-        continuesBefore: eventStart.isBefore(weekStart),
-        continuesAfter: eventEnd.isAfter(weekEnd),
-      };
-    })
-    .filter((segment) => segment.span > 0)
-    .sort((a, b) => a.startColumn - b.startColumn || b.span - a.span);
-
-  const laneEndColumns: number[] = [];
-  for (const segment of pending) {
-    const lane = laneEndColumns.findIndex(
-      (endColumn) => endColumn < segment.startColumn,
-    );
-    segment.lane = lane === -1 ? laneEndColumns.length : lane;
-    laneEndColumns[segment.lane] = segment.startColumn + segment.span - 1;
-  }
-  return pending;
-}
-
-type MarkerSegment = {
-  key: string;
-  type: CalendarDayMarkerType;
-  note: string | null;
-  startColumn: number;
-  span: number;
-  continuesBefore: boolean;
-  continuesAfter: boolean;
-  fullStartDate: string;
-  fullEndDate: string;
+type CachedWeekEntry = {
+  week: Dayjs[];
+  dayKeys: string[];
 };
 
 function enumerateYmdRange(startYmd: string, endYmd: string): string[] {
@@ -160,84 +94,19 @@ function enumerateYmdRange(startYmd: string, endYmd: string): string[] {
   return out;
 }
 
-function sameMarkerSignature(
-  a: CalendarDayMarker | undefined,
-  b: CalendarDayMarker | undefined,
-): boolean {
-  if (!a || !b) return false;
-  return a.type === b.type && (a.note ?? "") === (b.note ?? "");
-}
-
-function buildMarkerSegments(
-  week: Dayjs[],
-  markersByDate: Record<string, CalendarDayMarker>,
-): MarkerSegment[] {
-  const segments: MarkerSegment[] = [];
-  let col = 0;
-  while (col < week.length) {
-    const startDay = week[col];
-    const startKey = startDay.format("YYYY-MM-DD");
-    const marker = markersByDate[startKey];
-    if (!marker) {
-      col += 1;
-      continue;
+function buildDayMask(dayKeys: string[], set: ReadonlySet<string>): string {
+  if (set.size === 0) return EMPTY_MASK;
+  let hasAny = false;
+  let mask = "";
+  for (let i = 0; i < dayKeys.length; i += 1) {
+    if (set.has(dayKeys[i])) {
+      hasAny = true;
+      mask += "1";
+    } else {
+      mask += "0";
     }
-    let endCol = col;
-    while (endCol + 1 < week.length) {
-      const nextKey = week[endCol + 1].format("YYYY-MM-DD");
-      if (!sameMarkerSignature(marker, markersByDate[nextKey])) break;
-      endCol += 1;
-    }
-
-    const prevKey = startDay.subtract(1, "day").format("YYYY-MM-DD");
-    const continuesBefore = sameMarkerSignature(marker, markersByDate[prevKey]);
-    const nextAfterKey = week[endCol].add(1, "day").format("YYYY-MM-DD");
-    const continuesAfter = sameMarkerSignature(
-      marker,
-      markersByDate[nextAfterKey],
-    );
-
-    let fullStart = startDay;
-    for (let i = 0; i < 60; i++) {
-      const candidate = fullStart.subtract(1, "day");
-      if (
-        !sameMarkerSignature(
-          marker,
-          markersByDate[candidate.format("YYYY-MM-DD")],
-        )
-      ) {
-        break;
-      }
-      fullStart = candidate;
-    }
-    let fullEnd = week[endCol];
-    for (let i = 0; i < 60; i++) {
-      const candidate = fullEnd.add(1, "day");
-      if (
-        !sameMarkerSignature(
-          marker,
-          markersByDate[candidate.format("YYYY-MM-DD")],
-        )
-      ) {
-        break;
-      }
-      fullEnd = candidate;
-    }
-
-    segments.push({
-      key: `${startKey}-${marker.type}-${col}`,
-      type: marker.type,
-      note: marker.note ?? null,
-      startColumn: col,
-      span: endCol - col + 1,
-      continuesBefore,
-      continuesAfter,
-      fullStartDate: fullStart.format("YYYY-MM-DD"),
-      fullEndDate: fullEnd.format("YYYY-MM-DD"),
-    });
-    col = endCol + 1;
   }
-  return segments;
+  return hasAny ? mask : EMPTY_MASK;
 }
 
 type CalendarStageProps = {
@@ -335,7 +204,6 @@ export function CalendarStage({
   const t = useTranslations("CalendarExperience");
   const u = useTranslations();
   const tMove = useTranslations("CalendarMove");
-  const tCompetition = useTranslations("CompetitionEvents");
   const touchStartRef = React.useRef<{ x: number; y: number } | null>(null);
   const [highlightedCompetitionId, setHighlightedCompetitionId] =
     React.useState<string | null>(null);
@@ -429,19 +297,27 @@ export function CalendarStage({
     return map;
   }, [pendingBatch]);
 
+  const desktopScroll = Boolean(onScrollMonth);
   const markerRangeStart = React.useMemo(
     () =>
-      (weeks[0]?.[0] ?? currentMonth.startOf("month"))
-        .subtract(42, "day")
-        .format("YYYY-MM-DD"),
-    [currentMonth, weeks],
+      desktopScroll
+        ? currentMonth
+            .startOf("month")
+            .subtract(12, "week")
+            .format("YYYY-MM-DD")
+        : (weeks[0]?.[0] ?? currentMonth.startOf("month"))
+            .subtract(42, "day")
+            .format("YYYY-MM-DD"),
+    [currentMonth, desktopScroll, weeks],
   );
   const markerRangeEnd = React.useMemo(
     () =>
-      (weeks[weeks.length - 1]?.[6] ?? currentMonth.endOf("month"))
-        .add(42, "day")
-        .format("YYYY-MM-DD"),
-    [currentMonth, weeks],
+      desktopScroll
+        ? currentMonth.endOf("month").add(14, "week").format("YYYY-MM-DD")
+        : (weeks[weeks.length - 1]?.[6] ?? currentMonth.endOf("month"))
+            .add(42, "day")
+            .format("YYYY-MM-DD"),
+    [currentMonth, desktopScroll, weeks],
   );
   const { data: dayMarkers = [] } = useCalendarDayMarkers(
     markerRangeStart,
@@ -560,12 +436,134 @@ export function CalendarStage({
   );
 
   const today = calendarToday();
-  const desktopScroll = Boolean(onScrollMonth);
   const monthStart = weeks[0]?.[0];
+  const monthStartKey = monthStart?.format("YYYY-MM-DD");
   const anchorDay = scrollAnchor
     ? startOfCalendarWeek(scrollAnchor, weekStartsOn)
     : monthStart;
   const anchor = anchorDay?.format("YYYY-MM-DD");
+
+  // Decoupled infinite-scroll week window: grows smoothly without trimming top rows
+  // during active scrolling, resets immediately on explicit jumps (scrollRequest),
+  // and reclaims distant weeks only when scrolling is completely idle.
+  const [windowState, setWindowState] = React.useState<{
+    scrollRequest: number | undefined;
+    weekStartsOn: 0 | 1;
+    window: CalendarWeekWindow | null;
+  }>(() => ({
+    scrollRequest,
+    weekStartsOn,
+    window: monthStartKey
+      ? createInitialWeekWindow(monthStartKey, weeks.length)
+      : null,
+  }));
+
+  const effectiveWindow = React.useMemo<CalendarWeekWindow | null>(() => {
+    if (!desktopScroll || !monthStartKey) return null;
+    const isFreshJump =
+      windowState.window === null ||
+      windowState.scrollRequest !== scrollRequest ||
+      windowState.weekStartsOn !== weekStartsOn;
+    const base = isFreshJump
+      ? createInitialWeekWindow(monthStartKey, weeks.length)
+      : windowState.window!;
+    return anchor ? ensureAnchorInWindow(base, anchor) : base;
+  }, [
+    anchor,
+    desktopScroll,
+    monthStartKey,
+    scrollRequest,
+    weekStartsOn,
+    weeks.length,
+    windowState,
+  ]);
+
+  const effectiveWindowRef = React.useRef<CalendarWeekWindow | null>(
+    effectiveWindow,
+  );
+  effectiveWindowRef.current = effectiveWindow;
+
+  const extendWindowAfter = React.useCallback(() => {
+    setWindowState((prev) => {
+      const base =
+        prev.scrollRequest === scrollRequest &&
+        prev.weekStartsOn === weekStartsOn &&
+        prev.window
+          ? prev.window
+          : effectiveWindowRef.current;
+      if (!base) return prev;
+      return {
+        scrollRequest,
+        weekStartsOn,
+        window: extendWeekWindowAfter(base),
+      };
+    });
+  }, [scrollRequest, weekStartsOn]);
+
+  const extendWindowBefore = React.useCallback(() => {
+    setWindowState((prev) => {
+      const base =
+        prev.scrollRequest === scrollRequest &&
+        prev.weekStartsOn === weekStartsOn &&
+        prev.window
+          ? prev.window
+          : effectiveWindowRef.current;
+      if (!base) return prev;
+      return {
+        scrollRequest,
+        weekStartsOn,
+        window: extendWeekWindowBefore(base),
+      };
+    });
+  }, [scrollRequest, weekStartsOn]);
+
+  const trimWindowAround = React.useCallback(
+    (visibleStartWeek: string, visibleEndWeek: string) => {
+      setWindowState((prev) => {
+        const base =
+          prev.scrollRequest === scrollRequest &&
+          prev.weekStartsOn === weekStartsOn &&
+          prev.window
+            ? prev.window
+            : effectiveWindowRef.current;
+        if (!base) return prev;
+        const trimmed = trimWeekWindowAround(
+          base,
+          visibleStartWeek,
+          visibleEndWeek,
+        );
+        if (trimmed === base && prev.window === base) return prev;
+        return {
+          scrollRequest,
+          weekStartsOn,
+          window: trimmed,
+        };
+      });
+    },
+    [scrollRequest, weekStartsOn],
+  );
+
+  const windowActions = React.useMemo<CalendarScrollWindowActions | undefined>(
+    () =>
+      desktopScroll && effectiveWindow
+        ? {
+            extendAfter: extendWindowAfter,
+            extendBefore: extendWindowBefore,
+            trimAround: trimWindowAround,
+            needsTrim:
+              countWindowWeeks(effectiveWindow) > CALENDAR_WINDOW_MAX_WEEKS,
+            windowSignature: `${effectiveWindow.start}:${effectiveWindow.end}`,
+          }
+        : undefined,
+    [
+      desktopScroll,
+      effectiveWindow,
+      extendWindowAfter,
+      extendWindowBefore,
+      trimWindowAround,
+    ],
+  );
+
   const navigate: NavigateCalendar = (direction, unit, fromMonth) => {
     if (unit === "month") {
       onScrollMonth?.(direction, fromMonth);
@@ -586,517 +584,251 @@ export function CalendarStage({
     onVisibleMonth,
     Boolean(draggedDate),
     scrollRequest,
+    windowActions,
   );
-  const endDrag = () => {
+  const endDrag = React.useCallback(() => {
     setDragged(null);
     setHoveredDropDate(null);
-  };
+  }, []);
 
   const weekdayLabels = React.useMemo(
     () => calendarWeekdayLabels(locale, weekStartsOn),
     [locale, weekStartsOn],
   );
 
-  const visibleWeeks = displayMode === "week" ? [selectedWeek] : weeks;
-  const bufferedWeeks = React.useMemo(() => {
-    if (!desktopScroll || !monthStart) return [];
-    const span = 8;
-    const first = monthStart.subtract(span, "week");
-    const total = weeks.length + span * 2;
-    const starts = Array.from({ length: total }, (_, index) =>
-      first.add(index, "week"),
-    );
-    if (draggedDate) {
-      const source = startOfCalendarWeek(
-        dayjs(draggedDate).locale(monthStart.locale()),
-        weekStartsOn,
+  const weekCacheRef = React.useRef<Map<string, CachedWeekEntry>>(new Map());
+  const getCachedWeekEntry = React.useCallback(
+    (weekStartYmd: string, dayjsLocale: string): CachedWeekEntry => {
+      const cacheKey = `${dayjsLocale}:${weekStartYmd}`;
+      const existing = weekCacheRef.current.get(cacheKey);
+      if (existing) return existing;
+      const start = dayjs(weekStartYmd).locale(dayjsLocale);
+      const week = Array.from({ length: 7 }, (_, index) =>
+        start.add(index, "day"),
       );
-      if (source.isBefore(starts[0], "day")) starts.unshift(source);
-      if (source.isAfter(starts[starts.length - 1], "day")) starts.push(source);
+      const dayKeys = week.map((date) => date.format("YYYY-MM-DD"));
+      const entry: CachedWeekEntry = { week, dayKeys };
+      weekCacheRef.current.set(cacheKey, entry);
+      return entry;
+    },
+    [],
+  );
+
+  const visibleWeeks = displayMode === "week" ? [selectedWeek] : weeks;
+  const bufferedWeekEntries = React.useMemo<CachedWeekEntry[]>(() => {
+    if (!desktopScroll || !monthStart || !effectiveWindow) return [];
+    const dayjsLocale = monthStart.locale();
+    const total = countWindowWeeks(effectiveWindow);
+    const startKeys: string[] = [];
+    for (let index = 0; index < total; index += 1) {
+      startKeys.push(addWeeksYmd(effectiveWindow.start, index));
     }
-    return starts.map((start) =>
-      Array.from({ length: 7 }, (_, index) => start.add(index, "day")),
+    if (draggedDate) {
+      const sourceYmd = startOfCalendarWeek(
+        dayjs(draggedDate).locale(dayjsLocale),
+        weekStartsOn,
+      ).format("YYYY-MM-DD");
+      if (diffWeeksYmd(sourceYmd, effectiveWindow.start) > 0) {
+        startKeys.unshift(sourceYmd);
+      } else if (diffWeeksYmd(effectiveWindow.end, sourceYmd) > 0) {
+        startKeys.push(sourceYmd);
+      }
+    }
+    const entries = startKeys.map((startKey) =>
+      getCachedWeekEntry(startKey, dayjsLocale),
     );
-  }, [desktopScroll, draggedDate, monthStart, weekStartsOn, weeks.length]);
+    if (weekCacheRef.current.size > 200) {
+      const keep = new Set(
+        startKeys.map((startKey) => `${dayjsLocale}:${startKey}`),
+      );
+      for (const cacheKey of weekCacheRef.current.keys()) {
+        if (!keep.has(cacheKey)) {
+          weekCacheRef.current.delete(cacheKey);
+        }
+      }
+    }
+    return entries;
+  }, [
+    desktopScroll,
+    draggedDate,
+    effectiveWindow,
+    getCachedWeekEntry,
+    monthStart,
+    weekStartsOn,
+  ]);
+
+  const visibleWeekEntries = React.useMemo<CachedWeekEntry[]>(
+    () =>
+      visibleWeeks.map((week) => ({
+        week,
+        dayKeys: week.map((date) => date.format("YYYY-MM-DD")),
+      })),
+    [visibleWeeks],
+  );
+
   const contentKey =
     displayMode === "week"
       ? `${displayMode}-${selectedWeek[0]?.format("YYYY-MM-DD")}`
       : `${displayMode}-${currentMonth.format("YYYY-MM")}`;
 
-  const renderWeekSummary = (week: Dayjs[]) => {
-    const {
-      totalLoad,
-      totalDurationSec,
-      totalDistanceMeters,
-      completedCount,
-      plannedCount,
-      plannedLoad,
-      plannedDurationSec,
-      plannedDistanceMeters,
-      sportCounts,
-    } = summarizeCalendarWeek(
-      week.map((date) => date.format("YYYY-MM-DD")),
-      activitiesByDate,
-      workoutsByDate,
-      tssByDate,
-    );
-    const durationText = formatCalendarSummaryDuration(totalDurationSec);
-    const distanceText = formatCalendarSummaryDistance(totalDistanceMeters);
+  const selectedDateKey = selectedDate.format("YYYY-MM-DD");
+  const hasMultiDayRange = selectedRangeDates.length > 1;
 
-    const sportChips = [
-      sportCounts.RUN
-        ? { label: t("sportLabels.run"), count: sportCounts.RUN }
-        : null,
-      sportCounts.CYCLING
-        ? { label: t("sportLabels.cycling"), count: sportCounts.CYCLING }
-        : null,
-      sportCounts.SWIM
-        ? { label: t("sportLabels.swim"), count: sportCounts.SWIM }
-        : null,
-      sportCounts.STRENGTH
-        ? { label: t("sportLabels.strength"), count: sportCounts.STRENGTH }
-        : null,
-    ].filter(Boolean) as Array<{ label: string; count: number }>;
-
-    const hasAny = completedCount > 0 || plannedCount > 0 || totalLoad > 0;
-
-    /**
-     * Week summary column responsive tiers (driven by `@container/week-summary`
-     * inside an adaptive 104px -> 148px 8th column on `@container/calendar-stage`):
-     * - Full (`>= 112px` content width): `actual / planned` inline on single
-     *   truncated lines (`tabular-nums`, right-aligned).
-     * - Compact (`< 112px` content width, e.g. 1280/1440px with Coach Side Panel):
-     *   labels stay `shrink-0 whitespace-nowrap`, actual values stay on one
-     *   truncated line while `/ planned` moves into the native `title` tooltip.
-     */
-    const plannedDurationText = formatCalendarSummaryDuration(plannedDurationSec);
-    const plannedDistanceText = formatCalendarSummaryDistance(plannedDistanceMeters);
-    const durationFullText =
-      plannedCount > 0 ? `${durationText} / ${plannedDurationText}` : durationText;
-    const distanceFullText =
-      plannedCount > 0 ? `${distanceText} / ${plannedDistanceText}` : distanceText;
-
-    return (
-      <div
-        data-calendar-week-summary=""
-        className="@container/week-summary hidden min-w-0 flex-col gap-2 overflow-hidden rounded-card bg-card p-2 text-caption shadow-card md:flex @min-[900px]/calendar-stage:gap-3 @min-[900px]/calendar-stage:p-3"
-      >
-        <div className="truncate text-caption font-medium tabular-nums text-foreground">
-          {calendarWeekLabel(week.find((date) => date.day() === 1) ?? week[0])}
-        </div>
-        <div
-          title={
-            plannedLoad > 0
-              ? `${Math.round(totalLoad)} / ${Math.round(plannedLoad)}`
-              : `${Math.round(totalLoad)}`
-          }
-          className="flex min-w-0 items-baseline justify-between gap-1"
-        >
-          <span className="shrink-0 whitespace-nowrap text-caption font-medium text-muted-foreground">
-            {u("PlanSummary.weekly")}
-          </span>
-          <span className="min-w-0 truncate text-right text-body font-semibold tabular-nums text-foreground">
-            {Math.round(totalLoad)}
-            {plannedLoad > 0 ? (
-              <span className="text-caption font-normal text-muted-foreground">
-                /{Math.round(plannedLoad)}
-              </span>
-            ) : null}
-          </span>
-        </div>
-
-        {hasAny ? (
-          <div className="space-y-1">
-            <div
-              title={durationFullText}
-              className="flex min-w-0 items-center justify-between gap-1 text-muted-foreground"
-            >
-              <span className="shrink-0 whitespace-nowrap">
-                {u("WeekSummaryCell.duration")}
-              </span>
-              <span className="min-w-0 truncate text-right font-medium tabular-nums text-foreground">
-                {durationText}
-                {plannedCount > 0 ? (
-                  <span className="hidden @min-[112px]/week-summary:inline">
-                    {` / ${plannedDurationText}`}
-                  </span>
-                ) : null}
-              </span>
-            </div>
-            <div
-              title={distanceFullText}
-              className="flex min-w-0 items-center justify-between gap-1 text-muted-foreground"
-            >
-              <span className="shrink-0 whitespace-nowrap">
-                {u("WeekSummaryCell.distance")}
-              </span>
-              <span className="min-w-0 truncate text-right font-medium tabular-nums text-foreground">
-                {distanceText}
-                {plannedCount > 0 ? (
-                  <span className="hidden @min-[112px]/week-summary:inline">
-                    {` / ${plannedDistanceText}`}
-                  </span>
-                ) : null}
-              </span>
-            </div>
-            <div className="flex min-w-0 items-center justify-between gap-1 text-muted-foreground">
-              <span className="shrink-0 whitespace-nowrap">
-                {u("WeekSummaryCell.count")}
-              </span>
-              <span className="min-w-0 truncate text-right font-medium tabular-nums text-foreground">
-                {completedCount}
-                {plannedCount > 0 ? `/${plannedCount}` : ""}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="my-auto text-center text-caption text-muted-foreground">
-            {t("interactions.noWeekActivity")}
-          </div>
-        )}
-
-        {sportChips.length > 0 ? (
-          <div className="mt-1 flex flex-wrap gap-1 @min-[112px]/week-summary:mt-2">
-            {sportChips.map((chip) => (
-              <span
-                key={chip.label}
-                className={cn(
-                  "inline-flex items-center whitespace-nowrap rounded-badge px-1 py-1 text-caption font-medium tabular-nums leading-none @min-[112px]/week-summary:px-2",
-                  "text-muted-foreground",
-                )}
-              >
-                {chip.label}
-                {chip.count}
-              </span>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    );
+  const rowActionsRef = React.useRef<CalendarWeekRowActions>(null!);
+  rowActionsRef.current = {
+    onSelectDate: (date) => {
+      if (suppressNextClickRef.current) return false;
+      setDragSelectAnchor(null);
+      setDragSelectCurrent(null);
+      onSelectDate(date);
+      return true;
+    },
+    onSelectCompetition,
+    onSelectWorkout,
+    onSelectActivity,
+    getMoveWorkout,
+    onCreateOnDate,
+    onAdjustSchedule,
+    onRequestMove,
+    onPointerDownCell: (cellDateKey) => {
+      setDragSelectAnchor(cellDateKey);
+      setDragSelectCurrent(cellDateKey);
+      setIsPointerDraggingRange(true);
+    },
+    onPointerEnterCell: (cellDateKey) => {
+      if (isPointerDraggingRange) {
+        setDragSelectCurrent(cellDateKey);
+      }
+    },
+    onSetMarker: (cellDateKey, markerType) => {
+      const targetDates =
+        selectedRangeDates.length > 1 && selectedRangeSet.has(cellDateKey)
+          ? selectedRangeDates
+          : [cellDateKey];
+      if (markerType === null) {
+        applyMarkerToDates(targetDates, null);
+      } else {
+        openMarkerDialogForDates(
+          targetDates,
+          markerType === "AVAILABILITY" ? "NOTE" : markerType,
+          "create",
+        );
+      }
+    },
+    onEditMarker: (cellDateKey, marker) => {
+      openMarkerDialogForDates(
+        [cellDateKey],
+        marker.type === "AVAILABILITY" ? "NOTE" : marker.type,
+        "edit",
+        marker.note ?? undefined,
+      );
+    },
+    onDeleteMarker: (cellDateKey) => {
+      applyMarkerToDates([cellDateKey], null);
+    },
+    onAskCoach: (cellDateKey) => {
+      const targetDates =
+        selectedRangeDates.length > 1 && selectedRangeSet.has(cellDateKey)
+          ? selectedRangeDates
+          : [cellDateKey];
+      askCoachForDates(targetDates);
+    },
+    onAskCoachActivity: askCoachForActivity,
+    onDeleteActivity: (act) => void handleDeleteActivity(act),
+    onHoverCompetition: setHighlightedCompetitionId,
+    onStartDrag: (dateKey, workout) => setDragged({ date: dateKey, workout }),
+    onHoverDrop: (dateKey) => setHoveredDropDate(dateKey),
+    onLeaveDrop: (dateKey) =>
+      setHoveredDropDate((current) => (current === dateKey ? null : current)),
+    onDropWorkout: (dateKey, id) => {
+      endDrag();
+      if (dragged?.workout.id !== id) return;
+      const reason = calendarWorkoutDropRejection(dragged.workout);
+      if (reason) toast.info(tMove(reason));
+      else if (canDropCalendarWorkout(dragged.workout, dateKey))
+        onMoveWorkout?.(dragged.workout, dateKey);
+    },
+    onOpenMarkerSegment: (segment: CalendarMarkerSegment) => {
+      openMarkerDialogForDates(
+        enumerateYmdRange(segment.fullStartDate, segment.fullEndDate),
+        segment.type === "AVAILABILITY" ? "NOTE" : segment.type,
+        "edit",
+        segment.note ?? undefined,
+      );
+    },
   };
 
-  const renderRows = (shownWeeks: Dayjs[][]) =>
-    shownWeeks.map((week, weekIndex) => {
-      const competitionSegments = buildCompetitionSegments(
-        week,
-        competitionEventsByDate,
-      );
-      const markerSegments = buildMarkerSegments(week, markersByDate);
-      const maxCompetitionLanes = competitionSegments.reduce(
-        (max, segment) => Math.max(max, segment.lane + 1),
-        0,
-      );
-      const weekDaysBlock = (
-        <div className="relative min-w-0">
-          <div className="grid grid-cols-7 gap-1 md:gap-2">
-            {week.map((date, columnIndex) => {
-              const key = date.format("YYYY-MM-DD");
-              const dropAppearance = calendarDropAppearance(
-                dragged?.workout,
-                key,
-                hoveredDropDate === key,
-              );
-              const dayCompLanes = competitionSegments.reduce(
-                (laneCount, segment) =>
-                  columnIndex >= segment.startColumn &&
-                  columnIndex < segment.startColumn + segment.span
-                    ? Math.max(laneCount, segment.lane + 1)
-                    : laneCount,
-                0,
-              );
-              return (
-                <CalendarDayButton
-                  key={key}
-                  date={date}
-                  isPast={key < today}
-                  isToday={key === today}
-                  isSelected={date.isSame(selectedDate, "day")}
-                  isInDragRange={
-                    selectedRangeDates.length > 1 && selectedRangeSet.has(key)
-                  }
-                  isHighlighted={highlightedDateSet.has(key)}
-                  selectedRangeCount={
-                    selectedRangeDates.length > 1 && selectedRangeSet.has(key)
-                      ? selectedRangeDates.length
-                      : 1
-                  }
-                  dayMarker={markersByDate[key]}
-                  cardDensity={cardDensity}
-                  pendingChanges={pendingChangesByDate[key]}
-                  activities={activitiesByDate[key]}
-                  planWorkouts={
-                    workoutsByDate[key] ??
-                    (dragged?.date === key ? [dragged.workout] : undefined)
-                  }
-                  competitionLaneCount={
-                    markersByDate[key]
-                      ? Math.max(dayCompLanes, maxCompetitionLanes)
-                      : dayCompLanes
-                  }
-                  tss={tssByDate && (tssByDate[key] ?? 0)}
-                  presentWorkout={presentWorkout}
-                  onPointerDownCell={(cellDateKey) => {
-                    setDragSelectAnchor(cellDateKey);
-                    setDragSelectCurrent(cellDateKey);
-                    setIsPointerDraggingRange(true);
-                  }}
-                  onPointerEnterCell={(cellDateKey) => {
-                    if (isPointerDraggingRange) {
-                      setDragSelectCurrent(cellDateKey);
-                    }
-                  }}
-                  onSetMarker={(markerType) => {
-                    const targetDates =
-                      selectedRangeDates.length > 1 && selectedRangeSet.has(key)
-                        ? selectedRangeDates
-                        : [key];
-                    if (markerType === null) {
-                      applyMarkerToDates(targetDates, null);
-                    } else {
-                      openMarkerDialogForDates(
-                        targetDates,
-                        markerType === "AVAILABILITY" ? "NOTE" : markerType,
-                        "create",
-                      );
-                    }
-                  }}
-                  onEditMarker={
-                    markersByDate[key]
-                      ? () =>
-                          openMarkerDialogForDates(
-                            [key],
-                            markersByDate[key].type === "AVAILABILITY"
-                              ? "NOTE"
-                              : markersByDate[key].type,
-                            "edit",
-                            markersByDate[key].note ?? undefined,
-                          )
-                      : undefined
-                  }
-                  onDeleteMarker={
-                    markersByDate[key]
-                      ? () => applyMarkerToDates([key], null)
-                      : undefined
-                  }
-                  onAskCoach={() => {
-                    const targetDates =
-                      selectedRangeDates.length > 1 && selectedRangeSet.has(key)
-                        ? selectedRangeDates
-                        : [key];
-                    askCoachForDates(targetDates);
-                  }}
-                  onAskCoachActivity={askCoachForActivity}
-                  onDeleteActivity={(act) => void handleDeleteActivity(act)}
-                  onSelectActivity={
-                    onSelectActivity
-                      ? (act) => onSelectActivity(act, date)
-                      : undefined
-                  }
-                  onCreate={
-                    onCreateOnDate
-                      ? (kind) => onCreateOnDate(kind, date)
-                      : undefined
-                  }
-                  onRequestMove={onRequestMove}
-                  onAdjustSchedule={
-                    onAdjustSchedule ? () => onAdjustSchedule(date) : undefined
-                  }
-                  getMoveWorkout={getMoveWorkout}
-                  createWorkoutOnly={createWorkoutOnly}
-                  workoutDrag={
-                    onMoveWorkout
-                      ? {
-                          acceptsDropEvent:
-                            dropAppearance === "available" ||
-                            dropAppearance === "target",
-                          appearance: dropAppearance,
-                          onStart: (workout) =>
-                            setDragged({ date: key, workout }),
-                          onHover: () => setHoveredDropDate(key),
-                          onLeave: () =>
-                            setHoveredDropDate((current) =>
-                              current === key ? null : current,
-                            ),
-                          onDrop: (id) => {
-                            endDrag();
-                            if (dragged?.workout.id !== id) return;
-                            const reason = calendarWorkoutDropRejection(
-                              dragged.workout,
-                            );
-                            if (reason) toast.info(tMove(reason));
-                            else if (
-                              canDropCalendarWorkout(dragged.workout, key)
-                            )
-                              onMoveWorkout(dragged.workout, key);
-                          },
-                        }
-                      : undefined
-                  }
-                  onSelect={() => {
-                    if (suppressNextClickRef.current) return false;
-                    setDragSelectAnchor(null);
-                    setDragSelectCurrent(null);
-                    onSelectDate(date);
-                    return true;
-                  }}
-                  onSelectWorkout={
-                    onSelectWorkout
-                      ? (workout) => onSelectWorkout(workout, date)
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </div>
-          {competitionSegments.length > 0 ? (
-            <div
-              aria-label={tCompetition("calendar.title")}
-              className="pointer-events-none absolute inset-x-0 top-8 z-20 hidden grid-cols-7 gap-x-2 gap-y-1 md:grid"
-              style={{ gridAutoRows: "20px" }}
-            >
-              {competitionSegments.map((segment) => (
-                <button
-                  key={segment.event.id}
-                  type="button"
-                  disabled={!onSelectCompetition}
-                  onClick={(clickEvent) => {
-                    clickEvent.stopPropagation();
-                    onSelectCompetition?.(segment.event);
-                  }}
-                  onPointerEnter={() =>
-                    setHighlightedCompetitionId(segment.event.id)
-                  }
-                  onPointerLeave={() => setHighlightedCompetitionId(null)}
-                  onFocus={() => setHighlightedCompetitionId(segment.event.id)}
-                  onBlur={() => setHighlightedCompetitionId(null)}
-                  className={cn(
-                    "flex h-5 min-w-0 items-center gap-1 overflow-hidden px-2 text-left text-caption font-medium transition-colors focus-visible:z-30 focus-visible:outline-none md:px-2",
-                    calendarCompetitionClassName,
-                    !draggedDate && "pointer-events-auto",
-                    !segment.continuesBefore && "ml-2 rounded-l-md",
-                    !segment.continuesAfter && "mr-2 rounded-r-md",
-                    highlightedCompetitionId === segment.event.id &&
-                      calendarCompetitionHighlightClassName,
-                    segment.event.status === "CANCELLED" &&
-                      "bg-muted text-muted-foreground line-through dark:bg-muted/70",
-                  )}
-                  style={{
-                    gridColumn: `${segment.startColumn + 1} / span ${segment.span}`,
-                    gridRow: segment.lane + 1,
-                  }}
-                  title={segment.event.title}
-                >
-                  <span className="truncate">{segment.event.title}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {markerSegments.length > 0 ? (
-            <div
-              className="pointer-events-none absolute inset-x-0 z-20 hidden grid-cols-7 gap-x-2 md:grid"
-              style={{ top: `${32 + maxCompetitionLanes * 22}px` }}
-            >
-              {markerSegments.map((segment) => {
-                const meta = DAY_MARKER_META[segment.type];
-                const Icon = meta.icon;
-                return (
-                  <button
-                    key={segment.key}
-                    type="button"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openMarkerDialogForDates(
-                        enumerateYmdRange(
-                          segment.fullStartDate,
-                          segment.fullEndDate,
-                        ),
-                        segment.type === "AVAILABILITY" ? "NOTE" : segment.type,
-                        "edit",
-                        segment.note ?? undefined,
-                      );
-                    }}
-                    style={{
-                      gridColumn: `${segment.startColumn + 1} / span ${segment.span}`,
-                    }}
-                    className={cn(
-                      "pointer-events-auto flex h-6 min-w-0 items-center gap-2 px-2 text-left text-caption font-medium transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      meta.className,
-                      !segment.continuesBefore && "ml-2 rounded-l-md",
-                      !segment.continuesAfter && "mr-2 rounded-r-md",
-                    )}
-                    title={
-                      segment.note ||
-                      u(
-                        `CalendarSchedule.types.${segment.type === "AVAILABILITY" ? "NOTE" : segment.type}`,
-                      )
-                    }
-                  >
-                    <Icon className="size-3 shrink-0" aria-hidden="true" />
-                    <span className="truncate">
-                      {segment.note?.split("\n")[0] ||
-                        u(
-                          `CalendarSchedule.types.${segment.type === "AVAILABILITY" ? "NOTE" : segment.type}`,
-                        )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-          {competitionSegments.length > 0 ? (
-            <div
-              aria-label={tCompetition("calendar.title")}
-              className="mt-2 space-y-1 md:hidden"
-            >
-              {competitionSegments.map((segment) => (
-                <button
-                  key={segment.event.id}
-                  type="button"
-                  disabled={!onSelectCompetition}
-                  onClick={(clickEvent) => {
-                    clickEvent.stopPropagation();
-                    onSelectCompetition?.(segment.event);
-                  }}
-                  className={cn(
-                    "flex w-full min-w-0 items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2",
-                    calendarCompetitionClassName,
-                    segment.event.status === "CANCELLED" &&
-                      "bg-muted text-muted-foreground line-through dark:bg-muted/70",
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate text-mobile-caption pc:text-caption font-medium">
-                    {segment.event.title}
-                  </span>
-                  <span className="shrink-0 text-caption font-medium opacity-70">
-                    {calendarMonthDayLabel(segment.event.startDate, locale)}
-                    {segment.event.endDate &&
-                    segment.event.endDate !== segment.event.startDate
-                      ? ` – ${calendarMonthDayLabel(segment.event.endDate, locale)}`
-                      : ""}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      );
+  const renderRows = (entries: CachedWeekEntry[]) =>
+    entries.map(({ week, dayKeys }, weekIndex) => {
+      const weekStartKey = dayKeys[0];
+      const weekEndKey = dayKeys[dayKeys.length - 1];
+      const selectedDateInWeek =
+        weekStartKey &&
+        weekEndKey &&
+        selectedDateKey >= weekStartKey &&
+        selectedDateKey <= weekEndKey
+          ? selectedDateKey
+          : null;
+      const hoveredDropDateInWeek =
+        hoveredDropDate &&
+        weekStartKey &&
+        weekEndKey &&
+        hoveredDropDate >= weekStartKey &&
+        hoveredDropDate <= weekEndKey
+          ? hoveredDropDate
+          : null;
+      const selectedRangeMask = hasMultiDayRange
+        ? buildDayMask(dayKeys, selectedRangeSet)
+        : EMPTY_MASK;
+      const highlightedMask = buildDayMask(dayKeys, highlightedDateSet);
+      const highlightedCompetitionIdInWeek =
+        highlightedCompetitionId &&
+        dayKeys.some((key) =>
+          (competitionEventsByDate[key] ?? []).some(
+            (event) => event.id === highlightedCompetitionId,
+          ),
+        )
+          ? highlightedCompetitionId
+          : null;
+
       return (
-        <div
-          key={week[0]?.format("YYYY-MM-DD") ?? weekIndex}
-          data-calendar-week={week[0]?.format("YYYY-MM-DD")}
-          data-calendar-week-end={
-            desktopScroll ? week[6]?.format("YYYY-MM-DD") : undefined
+        <CalendarWeekRow
+          key={weekStartKey ?? weekIndex}
+          week={week}
+          dayKeys={dayKeys}
+          today={today}
+          selectedDateInWeek={selectedDateInWeek}
+          selectedRangeMask={selectedRangeMask}
+          selectedRangeCount={
+            selectedRangeMask !== EMPTY_MASK ? selectedRangeDates.length : 1
           }
-          className={cn(
-            "relative",
-            showWeekSummary &&
-              "md:grid md:grid-cols-[minmax(0,1fr)_104px] md:gap-2 @min-[900px]/calendar-stage:grid-cols-[minmax(0,1fr)_148px]",
-          )}
-        >
-          {weekDaysBlock}
-          {showWeekSummary ? renderWeekSummary(week) : null}
-        </div>
+          highlightedMask={highlightedMask}
+          highlightedCompetitionIdInWeek={highlightedCompetitionIdInWeek}
+          dragged={dragged}
+          hoveredDropDateInWeek={hoveredDropDateInWeek}
+          cardDensity={cardDensity}
+          showWeekSummary={showWeekSummary}
+          desktopScroll={desktopScroll}
+          locale={locale}
+          createWorkoutOnly={createWorkoutOnly}
+          canSelectCompetition={Boolean(onSelectCompetition)}
+          canSelectWorkout={Boolean(onSelectWorkout)}
+          canSelectActivity={Boolean(onSelectActivity)}
+          canMoveWorkout={Boolean(onMoveWorkout)}
+          canCreateOnDate={Boolean(onCreateOnDate)}
+          canAdjustSchedule={Boolean(onAdjustSchedule)}
+          canRequestMove={Boolean(onRequestMove)}
+          hasGetMoveWorkout={Boolean(getMoveWorkout)}
+          hasTssByDate={Boolean(tssByDate)}
+          activitiesByDate={activitiesByDate}
+          workoutsByDate={workoutsByDate}
+          competitionEventsByDate={competitionEventsByDate}
+          markersByDate={markersByDate}
+          tssByDate={tssByDate}
+          pendingChangesByDate={pendingChangesByDate}
+          presentWorkout={presentWorkout}
+          actionsRef={rowActionsRef}
+        />
       );
     });
 
@@ -1194,7 +926,7 @@ export function CalendarStage({
         }}
       >
         {desktopScroll ? (
-          <div className="grid gap-1">{renderRows(bufferedWeeks)}</div>
+          <div className="grid gap-1">{renderRows(bufferedWeekEntries)}</div>
         ) : (
           <AnimatePresence mode="wait" custom={navigationDirection}>
             <motion.div
@@ -1207,7 +939,7 @@ export function CalendarStage({
               transition={{ duration: 0.22, ease: "easeOut" }}
               className="space-y-1"
             >
-              {renderRows(visibleWeeks)}
+              {renderRows(visibleWeekEntries)}
             </motion.div>
           </AnimatePresence>
         )}

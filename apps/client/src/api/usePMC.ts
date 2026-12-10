@@ -249,6 +249,7 @@ export function usePMCData(
       return data;
     },
     enabled: options?.enabled ?? true,
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
   });
 }

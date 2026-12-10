@@ -3,8 +3,8 @@ import "dayjs/locale/zh-cn";
 
 export function calendarScrollFetchRange(month: Dayjs) {
   return {
-    start: month.startOf("month").subtract(9, "week"),
-    end: month.endOf("month").add(9, "week"),
+    start: month.startOf("month").subtract(12, "week"),
+    end: month.endOf("month").add(14, "week"),
   };
 }
 

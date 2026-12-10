@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -17,7 +18,27 @@ export type NavigateCalendar = (
 ) => void;
 export type SyncCalendarWeek = (week: string, month: string) => void;
 
-const SCROLL_IDLE_MS = 160;
+export type CalendarScrollWindowActions = {
+  /** Append weeks to the bottom without trimming the top or modifying scrollTop. */
+  extendAfter: () => void;
+  /** Prepend weeks to the top; scrollTop is compensated by exact offsetTop delta. */
+  extendBefore: () => void;
+  /** Reclaim distant weeks only after scrolling has completely come to rest. */
+  trimAround: (visibleStartWeek: string, visibleEndWeek: string) => void;
+  /** True when the rendered window exceeds the idle reclamation limit. */
+  needsTrim: boolean;
+  /** Changes whenever window bounds update so layout compensation runs once per commit. */
+  windowSignature?: string;
+};
+
+const SCROLL_IDLE_MS = 180;
+const SCROLL_TRIM_AFTER_FINISH_MS = 160;
+const SCROLLEND_TRIM_DELAY_MS = 250;
+const SCROLLEND_FALLBACK_IDLE_MS = 350;
+const BOTTOM_PRELOAD_WEEKS = 8;
+const TOP_PRELOAD_WEEKS = 8;
+const EDGE_PRELOAD_PX_FACTOR = 1.5;
+const MIN_EDGE_PRELOAD_PX = 1200;
 const SNAP_PROXIMITY_PX = 48;
 const SNAP_BASE_MS = 100;
 const SNAP_EXTRA_MS = 40;
@@ -34,7 +55,8 @@ const USER_SCROLL_KEYS = new Set([
   "Spacebar",
 ]);
 
-type WeekPosition = { week: string; offset: number };
+type WeekPosition = { week: string; offset: number; offsetTop: number };
+type PendingTopShift = { week: string; previousOffsetTop: number };
 
 let pendingCenterDate: string | null = null;
 
@@ -77,6 +99,7 @@ function getVisibleMonth(
     const rowTop = row.offsetTop;
     if (rowTop >= top + height) break;
     const rowHeight = row.offsetHeight;
+    if (rowHeight <= 0) continue;
     const overlap =
       Math.min(rowTop + rowHeight, top + height) - Math.max(rowTop, top);
     const start = row.dataset.calendarWeek;
@@ -137,6 +160,7 @@ export function useCalendarWeekScroll(
   onVisibleMonth: ((month: string) => void) | undefined,
   dragging: boolean,
   scrollRequest = 0,
+  windowActions?: CalendarScrollWindowActions,
 ) {
   const viewport = useRef<HTMLDivElement>(null);
   const previousRequest = useRef(scrollRequest);
@@ -146,13 +170,21 @@ export function useCalendarWeekScroll(
   const draggingRef = useRef(dragging);
   draggingRef.current = dragging;
   const settledMonth = useRef(visibleMonth);
+  const lastSyncedMonth = useRef(visibleMonth);
   const position = useRef<WeekPosition | null>(null);
-  const rebasing = useRef<string | null>(null);
+  const pendingScrollSyncAnchors = useRef<Set<string>>(new Set());
+  const pendingTopShiftRef = useRef<PendingTopShift | null>(null);
+  const lastExtendedAfterFromRef = useRef<string | null>(null);
+  const lastExtendedBeforeFromRef = useRef<string | null>(null);
   const programmaticTop = useRef<number | null>(null);
   const snapFrame = useRef<number | undefined>(undefined);
   const navigateRef = useRef(navigate);
   const syncWeekRef = useRef(syncWeek);
   const onVisibleMonthRef = useRef(onVisibleMonth);
+  const windowActionsRef = useRef(windowActions);
+  windowActionsRef.current = windowActions;
+  const pointerDownRef = useRef(false);
+  const touchActiveRef = useRef(false);
   // Keep the viewport anchored across async row height growth until the user scrolls.
   const anchorLocked = useRef(false);
   const anchorCentered = useRef(false);
@@ -162,6 +194,7 @@ export function useCalendarWeekScroll(
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const observedElementsRef = useRef<Set<Element>>(new Set());
   const scrollEnabled = Boolean(navigate);
+  const windowSignature = windowActions?.windowSignature;
 
   const cancelSnap = useCallback(() => {
     if (snapFrame.current !== undefined)
@@ -181,6 +214,7 @@ export function useCalendarWeekScroll(
       element: HTMLElement,
       rows = getWeekRows(element),
       scrollTop = element.scrollTop,
+      asTransition = false,
     ) => {
       const month = getVisibleMonth(
         rows,
@@ -190,7 +224,13 @@ export function useCalendarWeekScroll(
       );
       if (month !== settledMonth.current) {
         settledMonth.current = month;
-        onVisibleMonthRef.current?.(month);
+        if (asTransition) {
+          startTransition(() => {
+            onVisibleMonthRef.current?.(month);
+          });
+        } else {
+          onVisibleMonthRef.current?.(month);
+        }
       }
       return month;
     },
@@ -257,6 +297,7 @@ export function useCalendarWeekScroll(
       position.current = {
         week: targetAnchor,
         offset: targetTop - next.offsetTop,
+        offsetTop: next.offsetTop,
       };
       publishMonth(element, undefined, targetTop);
       return true;
@@ -275,6 +316,32 @@ export function useCalendarWeekScroll(
     settledMonth.current = visibleMonth;
   }, [visibleMonth]);
 
+  // Compensate scrollTop strictly when DOM above the reference week changed
+  // (upward prepend or idle top trim). Pure downward tail appends leave delta === 0
+  // and never touch scrollTop, preserving native browser scroll momentum.
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    lastExtendedAfterFromRef.current = null;
+    lastExtendedBeforeFromRef.current = null;
+    const shift = pendingTopShiftRef.current;
+    pendingTopShiftRef.current = null;
+    if (!element || !shift) return;
+    const row = element.querySelector<HTMLElement>(
+      `[data-calendar-week="${shift.week}"]`,
+    );
+    if (!row) return;
+    const delta = row.offsetTop - shift.previousOffsetTop;
+    if (Math.abs(delta) > 0.5) {
+      const nextTop = Math.max(0, element.scrollTop + delta);
+      element.scrollTo({ top: nextTop, behavior: "instant" });
+      position.current = {
+        week: shift.week,
+        offset: nextTop - row.offsetTop,
+        offsetTop: row.offsetTop,
+      };
+    }
+  }, [windowSignature]);
+
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element || !anchor) return;
@@ -283,25 +350,48 @@ export function useCalendarWeekScroll(
         element.querySelector<HTMLElement>(`[data-calendar-week="${date}"]`);
       const next = findRow(anchor);
       if (!next) return;
-      cancelSnap();
       const requested = previousRequest.current !== scrollRequest;
       previousRequest.current = scrollRequest;
       const isInitialAlignment = !hasInitialAligned.current;
       const previous = position.current;
       const prevAnchor = previousAnchor.current;
       previousAnchor.current = anchor;
-      const start = previous ? findRow(previous.week) : null;
-      if (start && previous && prevAnchor !== anchor) {
-        // The rendered window can shift without changing the date under the pointer.
-        const visualTop = start.offsetTop + previous.offset;
-        if (Math.abs(visualTop - element.scrollTop) > 1)
-          element.scrollTo({ top: visualTop, behavior: "instant" });
-      }
-      if (!requested && rebasing.current === anchor) {
-        rebasing.current = null;
+
+      if (!requested && pendingScrollSyncAnchors.current.has(anchor)) {
+        pendingScrollSyncAnchors.current.delete(anchor);
+        // Only adjust scrollTop if a legacy caller without windowActions actually shifted top rows.
+        if (!windowActionsRef.current && previous) {
+          const start = findRow(previous.week);
+          if (start) {
+            const delta = start.offsetTop - previous.offsetTop;
+            if (Math.abs(delta) > 0.5) {
+              const nextTop = Math.max(0, element.scrollTop + delta);
+              element.scrollTo({ top: nextTop, behavior: "instant" });
+              position.current = {
+                week: previous.week,
+                offset: nextTop - start.offsetTop,
+                offsetTop: start.offsetTop,
+              };
+            }
+          }
+        }
         return;
       }
-      rebasing.current = null;
+
+      cancelSnap();
+      pendingScrollSyncAnchors.current.clear();
+      pendingTopShiftRef.current = null;
+
+      const start = previous ? findRow(previous.week) : null;
+      if (start && previous && prevAnchor !== anchor) {
+        const delta = start.offsetTop - previous.offsetTop;
+        if (Math.abs(delta) > 0.5) {
+          // The rendered window shifted above the current week; preserve visual continuity.
+          const visualTop = Math.max(0, element.scrollTop + delta);
+          element.scrollTo({ top: visualTop, behavior: "instant" });
+        }
+      }
+
       const weekStart = next.dataset.calendarWeek;
       const weekEnd = next.dataset.calendarWeekEnd;
       const shouldCenter = Boolean(
@@ -331,8 +421,13 @@ export function useCalendarWeekScroll(
         lastLockedTop.current = anchorLocked.current ? top : null;
         scrollTopTracked.current =
           anchorLocked.current && Math.abs(element.scrollTop - top) <= 1;
-        position.current = { week: anchor, offset: top - next.offsetTop };
-        publishMonth(element, undefined, top);
+        position.current = {
+          week: anchor,
+          offset: top - next.offsetTop,
+          offsetTop: next.offsetTop,
+        };
+        const month = publishMonth(element, undefined, top);
+        lastSyncedMonth.current = month;
       } else {
         lastLockedTop.current = anchorLocked.current ? top : null;
         scrollTopTracked.current = false;
@@ -365,34 +460,108 @@ export function useCalendarWeekScroll(
     if (!element || !scrollEnabled) return;
     const supportsScrollEnd = "onscrollend" in element;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let trimTimer: ReturnType<typeof setTimeout> | undefined;
     let frame: number | undefined;
     let viewportMonth = settledMonth.current;
 
+    const clearTrimTimer = () => {
+      if (trimTimer !== undefined) {
+        clearTimeout(trimTimer);
+        trimTimer = undefined;
+      }
+    };
+
     const canSettle = () =>
-      !dragging &&
+      !draggingRef.current &&
       programmaticTop.current === null &&
       snapFrame.current === undefined;
 
     const readRows = () => {
       if (!element.clientHeight) return;
       const rows = getWeekRows(element);
+      if (rows.length === 0) return;
       const top = element.scrollTop;
+      const viewportBottom = top + element.clientHeight;
       const index = Math.max(
         0,
         rows.findLastIndex((row) => row.offsetTop <= top + 1),
       );
+      let bottomIndex = index;
+      for (let i = index; i < rows.length; i += 1) {
+        if (rows[i].offsetTop >= viewportBottom) break;
+        bottomIndex = i;
+      }
       const row = rows[index];
+      const bottomRow = rows[bottomIndex] ?? row;
       const week = row?.dataset.calendarWeek;
-      if (!week) return;
+      const bottomWeek = bottomRow?.dataset.calendarWeek ?? week;
+      if (!week || !bottomWeek) return;
       const offset = top - row.offsetTop;
-      position.current = { week, offset };
+      position.current = { week, offset, offsetTop: row.offsetTop };
       viewportMonth = getVisibleMonth(
         rows,
         top,
         element.clientHeight,
         viewportMonth,
       );
-      return { rows, row, week, month: viewportMonth, offset, index };
+      return {
+        rows,
+        row,
+        week,
+        bottomRow,
+        bottomWeek,
+        month: viewportMonth,
+        offset,
+        index,
+        bottomIndex,
+        remainingTopRows: index,
+        remainingBottomRows: Math.max(0, rows.length - 1 - bottomIndex),
+        remainingTopPx: Math.max(0, top),
+        remainingBottomPx: Math.max(0, element.scrollHeight - viewportBottom),
+      };
+    };
+
+    const syncMonthForFetch = (week: string, month: string) => {
+      if (month === lastSyncedMonth.current) return;
+      lastSyncedMonth.current = month;
+      pendingScrollSyncAnchors.current.add(week);
+      startTransition(() => {
+        syncWeekRef.current?.(week, month);
+      });
+    };
+
+    const runIdleTrim = () => {
+      trimTimer = undefined;
+      if (
+        !hasInitialAligned.current ||
+        anchorLocked.current ||
+        draggingRef.current ||
+        pointerDownRef.current ||
+        touchActiveRef.current ||
+        !canSettle()
+      ) {
+        return;
+      }
+      const actions = windowActionsRef.current;
+      if (!actions?.needsTrim) return;
+      const current = readRows();
+      if (!current) return;
+      pendingTopShiftRef.current = {
+        week: current.week,
+        previousOffsetTop: current.row.offsetTop,
+      };
+      actions.trimAround(current.week, current.bottomWeek);
+    };
+
+    const scheduleTrim = (delayMs?: number) => {
+      clearTrimTimer();
+      if (!windowActionsRef.current?.needsTrim) return;
+      const waitMs =
+        delayMs ??
+        (supportsScrollEnd
+          ? SCROLLEND_TRIM_DELAY_MS
+          : SCROLL_TRIM_AFTER_FINISH_MS);
+      trimTimer = setTimeout(runIdleTrim, waitMs);
     };
 
     const completeNavigation = () => {
@@ -406,7 +575,8 @@ export function useCalendarWeekScroll(
       }
       clearTimeout(timer);
       timer = undefined;
-      publishMonth(element);
+      const month = publishMonth(element);
+      lastSyncedMonth.current = month;
       return true;
     };
 
@@ -438,7 +608,7 @@ export function useCalendarWeekScroll(
       snapFrame.current = requestAnimationFrame(animate);
     };
 
-    const finish = () => {
+    const finish = (trimDelayMs?: number) => {
       timer = undefined;
       if (completeNavigation()) return;
       if (!hasInitialAligned.current) return;
@@ -465,7 +635,11 @@ export function useCalendarWeekScroll(
         const settled = readRows();
         if (!settled) return;
         // Updating the month label/background must never become a scroll command.
-        publishMonth(element, settled.rows);
+        const month = publishMonth(element, settled.rows);
+        if (windowActionsRef.current) {
+          syncMonthForFetch(settled.week, month);
+          scheduleTrim(trimDelayMs);
+        }
       };
 
       // Tall weeks remain readable between boundaries; only settle near a row edge.
@@ -485,12 +659,13 @@ export function useCalendarWeekScroll(
         SNAP_BASE_MS + Math.min(SNAP_EXTRA_MS, Math.abs(distance) * 1.4);
       animateScroll(targetTop, duration, 2, alignWeek);
     };
-    const scheduleFinish = (idleMs = SCROLL_IDLE_MS) => {
+    const scheduleFinish = (idleMs = SCROLL_IDLE_MS, trimDelayMs?: number) => {
       clearTimeout(timer);
-      timer = setTimeout(finish, idleMs);
+      timer = setTimeout(() => finish(trimDelayMs), idleMs);
     };
 
     const onScroll = () => {
+      clearTrimTimer();
       if (frame !== undefined) return;
       frame = requestAnimationFrame(() => {
         frame = undefined;
@@ -503,33 +678,103 @@ export function useCalendarWeekScroll(
         const current = readRows();
         if (!current) return;
         if (programmaticTop.current !== null) {
-          scheduleFinish();
+          scheduleFinish(
+            supportsScrollEnd ? SCROLLEND_FALLBACK_IDLE_MS : SCROLL_IDLE_MS,
+            supportsScrollEnd ? 0 : SCROLL_TRIM_AFTER_FINISH_MS,
+          );
           return;
         }
         if (!canSettle()) return;
-        // Extend only at the actual buffered edges, independent of a tall week's height.
-        if (
-          (current.index < 2 || current.index >= current.rows.length - 3) &&
+
+        const edgeThresholdPx = Math.max(
+          element.clientHeight * EDGE_PRELOAD_PX_FACTOR,
+          MIN_EDGE_PRELOAD_PX,
+        );
+        const nearBottom =
+          current.remainingBottomRows <= BOTTOM_PRELOAD_WEEKS ||
+          current.remainingBottomPx <= edgeThresholdPx;
+        const nearTop =
+          current.remainingTopRows <= TOP_PRELOAD_WEEKS ||
+          current.remainingTopPx <= edgeThresholdPx;
+
+        const actions = windowActionsRef.current;
+        if (actions) {
+          // Downward scrolling appends only to the tail so scrollTop and native momentum are untouched.
+          if (nearBottom) {
+            const lastWeek =
+              current.rows[current.rows.length - 1]?.dataset.calendarWeek ??
+              null;
+            if (lastWeek && lastExtendedAfterFromRef.current !== lastWeek) {
+              lastExtendedAfterFromRef.current = lastWeek;
+              actions.extendAfter();
+            }
+          } else if (nearTop) {
+            const firstWeek = current.rows[0]?.dataset.calendarWeek ?? null;
+            if (firstWeek && lastExtendedBeforeFromRef.current !== firstWeek) {
+              lastExtendedBeforeFromRef.current = firstWeek;
+              pendingTopShiftRef.current = {
+                week: current.week,
+                previousOffsetTop: current.row.offsetTop,
+              };
+              actions.extendBefore();
+            }
+          }
+          // Keep the header month and background query window synced without blocking scroll frames.
+          publishMonth(element, current.rows, element.scrollTop, true);
+          syncMonthForFetch(current.week, current.month);
+        } else if (
+          (nearTop || nearBottom) &&
           current.week !== previousAnchor.current &&
-          rebasing.current !== current.week
+          !pendingScrollSyncAnchors.current.has(current.week)
         ) {
-          rebasing.current = current.week;
+          pendingScrollSyncAnchors.current.add(current.week);
           syncWeekRef.current?.(current.week, current.month);
         }
-        scheduleFinish();
+
+        scheduleFinish(
+          supportsScrollEnd ? SCROLLEND_FALLBACK_IDLE_MS : SCROLL_IDLE_MS,
+          supportsScrollEnd ? 0 : SCROLL_TRIM_AFTER_FINISH_MS,
+        );
       });
     };
 
-    const onScrollEnd = () => scheduleFinish();
+    const onScrollEnd = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      finish(SCROLLEND_TRIM_DELAY_MS);
+    };
 
     const interruptScroll = () => {
       unlockAnchor();
       cancelSnap();
+      clearTrimTimer();
       if (programmaticTop.current !== null)
         element.scrollTo({ top: element.scrollTop, behavior: "instant" });
       programmaticTop.current = null;
       clearTimeout(timer);
       timer = undefined;
+    };
+    const onPointerDown = () => {
+      pointerDownRef.current = true;
+      interruptScroll();
+    };
+    const onPointerUp = () => {
+      if (!pointerDownRef.current) return;
+      pointerDownRef.current = false;
+      if (timer === undefined && canSettle()) {
+        scheduleTrim();
+      }
+    };
+    const onTouchStart = () => {
+      touchActiveRef.current = true;
+      interruptScroll();
+    };
+    const onTouchEnd = () => {
+      if (!touchActiveRef.current) return;
+      touchActiveRef.current = false;
+      if (timer === undefined && canSettle()) {
+        scheduleTrim();
+      }
     };
     const onWheel = (event: WheelEvent) => {
       if (
@@ -539,7 +784,9 @@ export function useCalendarWeekScroll(
       )
         return;
       interruptScroll();
-      scheduleFinish();
+      if (!supportsScrollEnd) {
+        scheduleFinish();
+      }
     };
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (!USER_SCROLL_KEYS.has(event.key) || isEditableTarget(event.target)) {
@@ -549,12 +796,17 @@ export function useCalendarWeekScroll(
     };
     // Native scrolling owns momentum; wheel speed never means a month navigation.
     element.addEventListener("wheel", onWheel, { passive: true });
-    element.addEventListener("pointerdown", interruptScroll, { passive: true });
-    element.addEventListener("mousedown", interruptScroll, { passive: true });
-    element.addEventListener("touchstart", interruptScroll, { passive: true });
+    element.addEventListener("pointerdown", onPointerDown, { passive: true });
+    element.addEventListener("mousedown", onPointerDown, { passive: true });
+    element.addEventListener("touchstart", onTouchStart, { passive: true });
     element.addEventListener("keydown", onKeyDown);
     element.addEventListener("scroll", onScroll, { passive: true });
     if (supportsScrollEnd) element.addEventListener("scrollend", onScrollEnd);
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onPointerUp, { passive: true });
+    window.addEventListener("mouseup", onPointerUp, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     const resize = new ResizeObserver(() => {
       if (!hasInitialAligned.current) return;
       if (anchorLocked.current && !draggingRef.current) {
@@ -570,18 +822,26 @@ export function useCalendarWeekScroll(
     syncObservedTargets(element);
     return () => {
       clearTimeout(timer);
+      clearTrimTimer();
       if (frame !== undefined) cancelAnimationFrame(frame);
       cancelSnap();
       resize.disconnect();
       resizeObserverRef.current = null;
       observedElementsRef.current.clear();
+      pointerDownRef.current = false;
+      touchActiveRef.current = false;
       element.removeEventListener("wheel", onWheel);
-      element.removeEventListener("pointerdown", interruptScroll);
-      element.removeEventListener("mousedown", interruptScroll);
-      element.removeEventListener("touchstart", interruptScroll);
+      element.removeEventListener("pointerdown", onPointerDown);
+      element.removeEventListener("mousedown", onPointerDown);
+      element.removeEventListener("touchstart", onTouchStart);
       element.removeEventListener("keydown", onKeyDown);
       element.removeEventListener("scroll", onScroll);
       element.removeEventListener("scrollend", onScrollEnd);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("mouseup", onPointerUp);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
     };
   }, [
     cancelSnap,
