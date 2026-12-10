@@ -1,6 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import {
@@ -106,7 +107,7 @@ export function MobileSheet({
                       aria-label={t("close")}
                       className={mobileSheetCloseActionClassName}
                     >
-                      <X className="size-[18px]" aria-hidden="true" />
+                      <HugeIcon icon={Cancel01Icon} className="size-[18px]" aria-hidden="true" />
                     </MobileTopBarAction>
                   )
                 }

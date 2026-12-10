@@ -7,7 +7,14 @@ import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronRight, GripHorizontal, PlusCircle, Trash2 } from "lucide-react";
+import {
+  AddCircleIcon,
+  ArrowRight01Icon,
+  Delete02Icon,
+  DragDropHorizontalIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import { BenchmarkType, type ZoneBenchmark, type ZoneSetting } from "@/api/settings";
 import { useUpdateUserZone, useUserZones } from "@/hooks/useUserZones";
@@ -131,7 +138,7 @@ function ZoneRowItem({ row, index, description, deleteLabel, onEdit, onDelete, o
         style={{ transform: dragging ? `translateY(${dragY}px) scale(1.015)` : `translateX(${offset}px)` }}
         className={cn("relative z-10 flex min-h-[58px] w-full touch-pan-y items-center gap-2 bg-card px-3 text-left transition-transform", dragging && "touch-none rounded-lg shadow-xl")}
       >
-        <span className="grid h-10 w-8 shrink-0 place-items-center text-muted-foreground"><GripHorizontal className="size-[18px]" /></span>
+        <span className="grid h-10 w-8 shrink-0 place-items-center text-muted-foreground"><HugeIcon icon={DragDropHorizontalIcon} className="size-[18px]" /></span>
         <span className="grid h-9 w-7 shrink-0 place-items-center"><span className="size-[18px] rounded-full" style={{ backgroundColor: row.color }} /></span>
         <span className="min-w-0 flex-1">
           <strong className="block truncate text-mobile-subtitle font-medium">{row.name || `Z${index + 1}`}</strong>
@@ -139,7 +146,7 @@ function ZoneRowItem({ row, index, description, deleteLabel, onEdit, onDelete, o
         </span>
         <span className="w-[46px] text-right text-mobile-body tabular-nums text-muted-foreground">{row.min}</span>
         <span className="w-[46px] text-right text-mobile-body tabular-nums text-muted-foreground">{row.max}</span>
-        <ChevronRight className="size-[13px] text-muted-foreground/45" />
+        <HugeIcon icon={ArrowRight01Icon} className="size-[13px] text-muted-foreground/45" />
       </button>
     </div>
   );
@@ -301,8 +308,8 @@ export function MobileZonesPanel() {
             <h2 className="px-1 text-mobile-caption font-medium text-muted-foreground">{labels.benchmarkSection}</h2>
           </header>
           <MobileGroupedList>
-            <button type="button" onClick={() => setSelector("sport")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.sport}</span><span className="text-mobile-body text-muted-foreground">{sportLabel(sport)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
-            <button type="button" onClick={() => setSelector("benchmark")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.benchmark}</span><span className="text-mobile-body text-muted-foreground">{benchmarkLabel(benchmark)}</span><ChevronRight className="ml-2 size-[13px] text-muted-foreground/45" /></button>
+            <button type="button" onClick={() => setSelector("sport")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.sport}</span><span className="text-mobile-body text-muted-foreground">{sportLabel(sport)}</span><HugeIcon icon={ArrowRight01Icon} className="ml-2 size-[13px] text-muted-foreground/45" /></button>
+            <button type="button" onClick={() => setSelector("benchmark")} className="flex min-h-[50px] w-full items-center px-4 text-left"><span className="flex-1 text-mobile-subtitle">{labels.benchmark}</span><span className="text-mobile-body text-muted-foreground">{benchmarkLabel(benchmark)}</span><HugeIcon icon={ArrowRight01Icon} className="ml-2 size-[13px] text-muted-foreground/45" /></button>
           </MobileGroupedList>
           {isInheritingGeneralHr ? (
             <p className="mt-2 px-1 text-mobile-caption leading-5 text-muted-foreground">
@@ -321,7 +328,7 @@ export function MobileZonesPanel() {
             <MobileGroupedList>
               {rows.map((row, index) => <ZoneRowItem key={row.id} row={row} index={index} description={description} deleteLabel={labels.delete} onEdit={() => setEditingId(row.id)} onDelete={() => setRows((current) => current.filter((item) => item.id !== row.id))} onMove={moveRow} />)}
             </MobileGroupedList>
-            <button type="button" onClick={addRow} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-control-lg bg-card text-mobile-subtitle font-medium active:bg-muted"><PlusCircle className="size-[18px] text-muted-foreground" />{labels.add}</button>
+            <button type="button" onClick={addRow} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-control-lg bg-card text-mobile-subtitle font-medium active:bg-muted"><HugeIcon icon={AddCircleIcon} className="size-[18px] text-muted-foreground" />{labels.add}</button>
                     </div>
         </section>
         <div className="flex flex-col space-y-4 mt-4">
@@ -339,7 +346,7 @@ export function MobileZonesPanel() {
         <MobileGroupedList>
           {(selector === "sport" ? sportOptions : BENCHMARKS[zoneType]).map((value) => {
             const selected = selector === "sport" ? sport === value : benchmark === value;
-            return <button key={value} type="button" onClick={() => { if (selector === "sport") changeWithGuard(() => setSport(value as Sport)); else setBenchmark(value as ZoneBenchmark); setSelector(null); }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <Check className="size-4 text-emerald-600" /> : <span className="size-4" />}</button>;
+            return <button key={value} type="button" onClick={() => { if (selector === "sport") changeWithGuard(() => setSport(value as Sport)); else setBenchmark(value as ZoneBenchmark); setSelector(null); }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-emerald-600" /> : <span className="size-4" />}</button>;
           })}
         </MobileGroupedList>
       </MobileSheet>
@@ -359,7 +366,7 @@ export function MobileZonesPanel() {
               <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.min}</span><input type="number" value={editDraft.min} onChange={(event) => setEditDraft({ ...editDraft, min: Number(event.target.value) })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
               <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.max}</span><input type="number" value={editDraft.max} onChange={(event) => setEditDraft({ ...editDraft, max: Number(event.target.value) })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
             </MobileGroupedList>
-            <button type="button" onClick={() => { setRows((current) => current.filter((row) => row.id !== editDraft.id)); setEditingId(null); }} className="flex min-h-12 items-center justify-center gap-2 rounded-control-lg bg-red-500/10 text-mobile-subtitle font-medium text-red-500"><Trash2 className="size-[18px]" />{labels.delete}</button>
+            <button type="button" onClick={() => { setRows((current) => current.filter((row) => row.id !== editDraft.id)); setEditingId(null); }} className="flex min-h-12 items-center justify-center gap-2 rounded-control-lg bg-red-500/10 text-mobile-subtitle font-medium text-red-500"><HugeIcon icon={Delete02Icon} className="size-[18px]" />{labels.delete}</button>
             <button type="button" onClick={saveEdit} className="mt-auto min-h-12 rounded-control-lg bg-zinc-900 text-mobile-subtitle font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">{labels.save}</button>
           </div>
         ) : null}

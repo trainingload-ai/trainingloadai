@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, ChevronLeft } from "lucide-react";
+import { ArrowLeft01Icon, Notification01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { getRouteRoot, isMobileTabRoot } from "../models/mobile-route-model";
@@ -68,7 +69,7 @@ export function MobileNavigationHeader() {
         aria-label={t("actions.back")}
         edge="leading"
       >
-        <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+        <HugeIcon icon={ArrowLeft01Icon} className="h-6 w-6" aria-hidden="true" />
       </MobileTopBarAction>
     ) : null);
   let trailing = registered?.trailing;
@@ -79,7 +80,7 @@ export function MobileNavigationHeader() {
           href="/notifications"
           aria-label={t("actions.openNotifications", { count })}
         >
-          <Bell className="h-5 w-5" />
+          <HugeIcon icon={Notification01Icon} className="h-5 w-5" />
           {count > 0 ? (
             <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-badge bg-destructive px-1 text-caption font-semibold text-destructive-foreground ring-2 ring-background">
               {count > 9 ? "9+" : count}

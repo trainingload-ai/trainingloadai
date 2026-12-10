@@ -1,6 +1,13 @@
 "use client";
 
-import { Bike, Dumbbell, Footprints, Route, Waves } from "lucide-react";
+import {
+  Bicycle01Icon,
+  Dumbbell01Icon,
+  Route02Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useEffect,
@@ -24,15 +31,15 @@ import { getLocalizedActivityTitle } from "@/lib/activity-title";
 function activityIcon(activity: V2ActivityListItem) {
   const definition = String(activity.subSportType ?? "").toUpperCase();
   return activity.sportType === "CYCLING"
-    ? Bike
+    ? Bicycle01Icon
     : activity.sportType === "RUN"
-      ? Footprints
+      ? RunningShoesIcon
       : activity.sportType === "SWIM"
-        ? Waves
+        ? SwimmingIcon
         : activity.sportType === "FITNESS" ||
             MOBILE_ME_FITNESS_DEFINITIONS.has(definition)
-          ? Dumbbell
-          : Route;
+          ? Dumbbell01Icon
+          : Route02Icon;
 }
 
 function ActivityThumbnail({
@@ -44,7 +51,7 @@ function ActivityThumbnail({
   masonry?: boolean;
   tall?: boolean;
 }) {
-  const Icon = activityIcon(activity);
+  const icon = activityIcon(activity);
   const lightUrl = activity.mapThumbnailUrl;
   const darkUrl = activity.mapThumbnailDarkUrl ?? lightUrl;
   return (
@@ -70,7 +77,7 @@ function ActivityThumbnail({
           <span className="absolute -right-5 -top-5 size-16 rounded-full bg-muted/50" />
           <span className="absolute -bottom-7 -left-7 size-16 rounded-full bg-muted/40" />
           <span className="relative grid size-10 place-items-center rounded-full bg-card text-brand-text shadow-card">
-            <Icon className="size-5" aria-hidden="true" />
+            <HugeIcon icon={icon} className="size-5" aria-hidden="true" />
           </span>
         </>
       )}

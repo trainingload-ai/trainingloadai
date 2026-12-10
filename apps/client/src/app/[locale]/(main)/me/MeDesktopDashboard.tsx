@@ -5,19 +5,20 @@ import { SectionHeader, sectionActionClassName } from "@/components/ui/section-h
 import { isRollingPlan } from "@/lib/rolling-plan";
 import { RollingPlanCoverage } from "@/components/plan/rolling-plan-coverage";
 import {
-  ArrowRight,
-  Bell,
-  Bike,
-  CheckCircle2,
-  Database,
-  Footprints,
-  HeartPulse,
-  LockKeyhole,
-  Settings,
-  ShieldCheck,
-  Target,
-  User,
-} from "lucide-react";
+  ArrowRight02Icon,
+  Bicycle01Icon,
+  CheckmarkCircle02Icon,
+  Database01Icon,
+  HealthIcon,
+  Notification01Icon,
+  RunningShoesIcon,
+  Settings01Icon,
+  ShieldCheckIcon,
+  SquareLock02Icon,
+  Target02Icon,
+  User02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
@@ -81,7 +82,7 @@ function SectionTitle({
         action && actionHref ? (
           <Link href={actionHref} className={sectionActionClassName}>
             {action}
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
           </Link>
         ) : undefined
       }
@@ -133,7 +134,7 @@ export function MeDesktopDashboard() {
     const linkedRows = [...linkedProviders].map((provider) => ({
       name: toDisplayProvider(provider),
       status: t("connections.connected"),
-      icon: Database,
+      icon: Database01Icon,
     }));
 
     return [
@@ -141,7 +142,7 @@ export function MeDesktopDashboard() {
       {
         name: t("connections.upload"),
         status: t("connections.available"),
-        icon: Database,
+        icon: Database01Icon,
       },
     ];
   }, [accounts, t]);
@@ -157,7 +158,7 @@ export function MeDesktopDashboard() {
       <header className="rounded-surface bg-muted/45 px-4 py-3">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-foreground text-background">
-            <User className="h-5 w-5" />
+            <HugeIcon icon={User02Icon} className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-mobile-caption pc:text-xs text-muted-foreground">
@@ -182,24 +183,20 @@ export function MeDesktopDashboard() {
               actionHref="/account#connections"
             />
             <div className="space-y-2">
-              {connections.map((connection) => {
-                const Icon = connection.icon;
-
-                return (
+              {connections.map((connection) => (
                   <div
                     key={connection.name}
                     className="flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3"
                   >
                     <span className="flex items-center gap-2 text-sm font-medium">
-                      <Icon className="h-4 w-4 text-muted-foreground" />
+                      <HugeIcon icon={connection.icon} className="h-4 w-4 text-muted-foreground" />
                       {connection.name}
                     </span>
                     <span className="text-mobile-caption pc:text-xs text-muted-foreground">
                       {connection.status}
                     </span>
                   </div>
-                );
-              })}
+                ))}
             </div>
           </Panel>
         </div>
@@ -209,15 +206,15 @@ export function MeDesktopDashboard() {
             <SectionTitle title={t("privacy.title")} />
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2 rounded-md bg-muted/35 px-3 py-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                <HugeIcon icon={ShieldCheckIcon} className="h-4 w-4 text-emerald-500" />
                 {t("privacy.defaultPrivate")}
               </div>
               <div className="flex items-center gap-2 rounded-md bg-muted/35 px-3 py-2">
-                <LockKeyhole className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={SquareLock02Icon} className="h-4 w-4 text-muted-foreground" />
                 {t("privacy.deletable")}
               </div>
               <div className="flex items-center gap-2 rounded-md bg-muted/35 px-3 py-2">
-                <Database className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={Database01Icon} className="h-4 w-4 text-muted-foreground" />
                 {t("privacy.aiScope")}
               </div>
             </div>
@@ -233,32 +230,32 @@ export function MeDesktopDashboard() {
                 className="flex min-h-10 w-full items-center justify-between rounded-md bg-muted/35 px-3 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="flex items-center gap-2">
-                  <Bell className="h-4 w-4 text-muted-foreground" />
+                  <HugeIcon icon={Notification01Icon} className="h-4 w-4 text-muted-foreground" />
                   {t("settings.trainingReminder")} · {profile?.timezone ?? "--"}
                 </span>
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                <HugeIcon icon={CheckmarkCircle02Icon} className="h-4 w-4 text-emerald-500" />
               </Link>
               <Link
                 href="/settings"
                 className="flex min-h-10 w-full items-center justify-between rounded-md bg-muted/35 px-3 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="flex items-center gap-2">
-                  <HeartPulse className="h-4 w-4 text-muted-foreground" />
+                  <HugeIcon icon={HealthIcon} className="h-4 w-4 text-muted-foreground" />
                   {t("settings.recoveryReminder")} ·{" "}
                   {session.data?.user?.email ?? "--"}
                 </span>
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                <HugeIcon icon={CheckmarkCircle02Icon} className="h-4 w-4 text-emerald-500" />
               </Link>
               <Link
                 href="/settings"
                 className="flex min-h-10 w-full items-center justify-between rounded-md bg-muted/35 px-3 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="flex items-center gap-2">
-                  <Settings className="h-4 w-4 text-muted-foreground" />
+                  <HugeIcon icon={Settings01Icon} className="h-4 w-4 text-muted-foreground" />
                   {t("settings.unitsAndDisplay")} ·{" "}
                   {userSettings?.UNIT_SYSTEM ?? "--"}
                 </span>
-                <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={ArrowRight02Icon} className="h-4 w-4 text-muted-foreground" />
               </Link>
             </div>
           </Panel>
@@ -274,7 +271,7 @@ export function MeDesktopDashboard() {
             <div className="rounded-control-lg bg-background/70 p-4">
               <div className="flex items-start gap-3">
                 <div className="rounded-md bg-brand-soft p-2 text-brand-foreground">
-                  <Target className="h-5 w-5" />
+                  <HugeIcon icon={Target02Icon} className="h-5 w-5" />
                 </div>
                 <div>
                   <h2 className="text-base font-semibold">{goalName}</h2>
@@ -315,7 +312,7 @@ export function MeDesktopDashboard() {
             />
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="rounded-md bg-background/70 p-3">
-                <Footprints className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={RunningShoesIcon} className="h-4 w-4 text-muted-foreground" />
                 <div className="mt-2 text-sm font-semibold">
                   {t("preferences.runFirst.title")}
                 </div>
@@ -324,7 +321,7 @@ export function MeDesktopDashboard() {
                 </p>
               </div>
               <div className="rounded-md bg-background/70 p-3">
-                <Bike className="h-4 w-4 text-muted-foreground" />
+                <HugeIcon icon={Bicycle01Icon} className="h-4 w-4 text-muted-foreground" />
                 <div className="mt-2 text-sm font-semibold">
                   {t("preferences.cycleSupport.title")}
                 </div>

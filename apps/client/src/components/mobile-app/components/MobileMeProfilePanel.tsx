@@ -4,7 +4,8 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronRight } from "lucide-react";
+import { ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { UserProfile } from "@/api/settings";
 import type { SportType } from "@/api/activities";
 import { useUpdateUserProfile, useUserProfile } from "@/hooks/useUserProfile";
@@ -63,7 +64,7 @@ function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fiel
               >
                 {value}
               </span>
-              <ChevronRight className="size-[13px] shrink-0 text-muted-foreground/45" />
+              <HugeIcon icon={ArrowRight01Icon} className="size-[13px] shrink-0 text-muted-foreground/45" />
             </button>
           );
         })}
@@ -205,7 +206,7 @@ export function MobileProfilePanel() {
                   const selected = editing.kind === "multi" ? multiDraft.includes(item.value) : draft === item.value;
                   return (
                     <button key={item.value} type="button" onClick={() => editing.kind === "multi" ? setMultiDraft((current) => current.includes(item.value) ? current.filter((value) => value !== item.value) : [...current, item.value]) : setDraft(item.value)} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left">
-                      <span className="flex-1 text-mobile-subtitle">{item.label}</span>{selected ? <Check className="size-4 text-emerald-600" /> : <span className="size-4" />}
+                      <span className="flex-1 text-mobile-subtitle">{item.label}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-emerald-600" /> : <span className="size-4" />}
                     </button>
                   );
                 })}

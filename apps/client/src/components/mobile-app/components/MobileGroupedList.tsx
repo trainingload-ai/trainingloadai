@@ -1,5 +1,6 @@
 import { sectionHeaderClassName } from "@/components/ui/section-header";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,7 @@ function RowContent({
         </span>
       ) : null}
       {navigates ? (
-        <ChevronRight
+        <HugeIcon icon={ArrowRight01Icon}
           className="size-3.5 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />

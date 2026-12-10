@@ -5,7 +5,8 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Trophy } from "lucide-react";
+import { ArrowRight01Icon, TrophyIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { usePaceBestPerformance, type PaceBestPerformanceItem } from "@/api/use-pace";
 import type { Time } from "@/components/DateSelector/types";
 import { Link } from "@/i18n/navigation";
@@ -224,7 +225,7 @@ export function MobileBestDistancePanel() {
                     <p className="text-mobile-caption font-medium text-emerald-600">{labelFor(active)} · {mode === "time" ? labels.completedDistance : labels.completedTime}</p>
                     <p className="mt-2 text-metric font-semibold tabular-nums">{mode === "time" ? formatDistance(records[0].distanceM) : formatDuration(records[0].timeSec)}</p>
                   </div>
-                  <span className="grid size-12 place-items-center rounded-full bg-emerald-500/10"><Trophy className="size-[22px] text-emerald-600" /></span>
+                  <span className="grid size-12 place-items-center rounded-full bg-emerald-500/10"><HugeIcon icon={TrophyIcon} className="size-[22px] text-emerald-600" /></span>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-3 pt-3 text-mobile-control text-muted-foreground">
                   <span>{records[0].activityTime ? new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(new Date(records[0].activityTime)) : "--"}</span>
@@ -232,7 +233,7 @@ export function MobileBestDistancePanel() {
                 </div>
                 {records[0].activityId ? (
                   <Link href={`/activities/${records[0].activityId}`} className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-control-lg bg-muted text-mobile-body font-medium active:bg-muted/75">
-                    {t("viewActivity")}<ChevronRight className="size-[13px] text-muted-foreground" />
+                    {t("viewActivity")}<HugeIcon icon={ArrowRight01Icon} className="size-[13px] text-muted-foreground" />
                   </Link>
                 ) : null}
               </div>
@@ -254,7 +255,7 @@ export function MobileBestDistancePanel() {
                       </span>
                       <span className="mt-1 block text-mobile-caption text-muted-foreground">{record.activityTime ? new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(new Date(record.activityTime)) : "--"}</span>
                     </span>
-                    {record.activityId ? <ChevronRight className="size-[13px] text-muted-foreground/45" /> : null}
+                    {record.activityId ? <HugeIcon icon={ArrowRight01Icon} className="size-[13px] text-muted-foreground/45" /> : null}
                   </div>
                 );
                 return record.activityId ? <Link key={`${record.rank}-${record.activityId}`} href={`/activities/${record.activityId}`}>{row}</Link> : <div key={`${record.rank}-${record.activityTime}`}>{row}</div>;

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Pencil } from "lucide-react";
+import { Download01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -180,7 +181,7 @@ export function AthleteMemorySettings() {
                 size="sm"
                 onClick={download}
               >
-                <Download aria-hidden="true" />
+                <HugeIcon icon={Download01Icon} aria-hidden="true" />
                 {t("export")}
               </Button>
               <Button
@@ -196,7 +197,7 @@ export function AthleteMemorySettings() {
                   setSaveError(null);
                 }}
               >
-                <Pencil aria-hidden="true" />
+                <HugeIcon icon={PencilEdit02Icon} aria-hidden="true" />
                 {t("edit")}
               </Button>
             </div>

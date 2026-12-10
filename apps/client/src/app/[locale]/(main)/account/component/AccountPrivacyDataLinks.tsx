@@ -3,12 +3,12 @@
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import {
-  Archive,
-  BrainCircuit,
-  ChevronRight,
-  Database,
-  type LucideIcon,
-} from "lucide-react";
+  AiBrain01Icon,
+  ArchiveIcon,
+  ArrowRight01Icon,
+  Database01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 
 import { useAiDataConsent } from "@/api/ai-data-consent";
@@ -23,7 +23,7 @@ type SettingsLinkProps = {
     | "/account/privacy-ai"
     | "/account/athlete-memory"
     | "/account/data-export";
-  icon: LucideIcon;
+  icon: HugeIconData;
   title: string;
   value?: string;
 };
@@ -31,7 +31,7 @@ type SettingsLinkProps = {
 function SettingsLink({
   description,
   href,
-  icon: Icon,
+  icon,
   title,
   value,
 }: SettingsLinkProps) {
@@ -40,7 +40,8 @@ function SettingsLink({
       href={href}
       className="group flex min-h-16 items-center gap-3 px-3 py-3 outline-none transition-colors hover:bg-black/[0.035] focus-visible:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:hover:bg-white/[0.045] dark:focus-visible:bg-white/[0.045]"
     >
-      <Icon
+      <HugeIcon
+        icon={icon}
         className="size-4 shrink-0 text-muted-foreground"
         aria-hidden="true"
       />
@@ -57,7 +58,8 @@ function SettingsLink({
           {description}
         </span>
       </span>
-      <ChevronRight
+      <HugeIcon
+        icon={ArrowRight01Icon}
         className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
         aria-hidden="true"
       />
@@ -98,7 +100,7 @@ export function AccountPrivacyDataLinks() {
       >
         <SettingsLink
           href="/account/privacy-ai"
-          icon={BrainCircuit}
+          icon={AiBrain01Icon}
           title={showSelfHostAi ? tSelfHostAi("title") : t("ai.title")}
           description={
             showSelfHostAi ? tSelfHostAi("privacySummaryDescription") : t("ai.description")
@@ -117,7 +119,7 @@ export function AccountPrivacyDataLinks() {
         />
         <SettingsLink
           href="/account/athlete-memory"
-          icon={Database}
+          icon={Database01Icon}
           title={t("memory.title")}
           description={t("memory.description")}
           value={
@@ -130,7 +132,7 @@ export function AccountPrivacyDataLinks() {
         />
         <SettingsLink
           href="/account/data-export"
-          icon={Archive}
+          icon={ArchiveIcon}
           title={t("export.title")}
           description={t("export.description")}
         />

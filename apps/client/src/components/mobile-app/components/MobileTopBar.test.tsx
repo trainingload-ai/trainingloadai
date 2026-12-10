@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Menu } from "lucide-react";
+import { Menu01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -16,7 +17,7 @@ describe("MobileTopBar", () => {
           title="My"
           leading={
             <MobileTopBarAction aria-label="Open menu" edge="leading">
-              <Menu />
+              <HugeIcon icon={Menu01Icon} />
             </MobileTopBarAction>
           }
         />
@@ -70,7 +71,7 @@ describe("MobileTopBar", () => {
           edge="leading"
           onClick={onClick}
         >
-          <Menu />
+          <HugeIcon icon={Menu01Icon} />
         </MobileTopBarAction>
         <MobileTopBarAction asChild edge="trailing">
           <a href="#notifications">Notifications</a>

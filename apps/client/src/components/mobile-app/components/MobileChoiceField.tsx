@@ -2,7 +2,8 @@
 
 import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronRight, X } from "lucide-react";
+import { ArrowRight01Icon, Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -66,7 +67,7 @@ export function MobileChoiceField<T extends string>({
             <span id={`${name}-value`} className="truncate">
               {options.find((option) => option.value === value)?.label}
             </span>
-            <ChevronRight aria-hidden="true" />
+            <HugeIcon icon={ArrowRight01Icon} aria-hidden="true" />
           </span>
         </Button>
       </DialogTrigger>
@@ -94,7 +95,7 @@ export function MobileChoiceField<T extends string>({
               className={mobileSheetCloseActionClassName}
               onClick={() => setOpen(false)}
             >
-              <X aria-hidden="true" />
+              <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
             </MobileTopBarAction>
           }
         />
@@ -115,7 +116,7 @@ export function MobileChoiceField<T extends string>({
                     />
                     <span className="flex-1">{option.label}</span>
                     {draft === option.value ? (
-                      <Check aria-hidden="true" />
+                      <HugeIcon icon={Tick02Icon} aria-hidden="true" />
                     ) : null}
                   </FieldLabel>
                 </Field>

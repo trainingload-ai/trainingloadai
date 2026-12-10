@@ -29,7 +29,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2 } from "lucide-react";
+import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { BodyMetricType, BodyMetricTypes } from "@/api/settings";
 import {
   useReplaceUserBodyMetrics,
@@ -348,7 +349,7 @@ export function UserBaseMetricField({
               onClick={addRow}
               disabled={!canAddRow}
             >
-              <Plus className="h-4 w-4" />
+              <HugeIcon icon={Add01Icon} className="h-4 w-4" />
             </Button>
           </div>
           <div className="overflow-hidden rounded-card bg-card shadow-card">
@@ -411,7 +412,7 @@ export function UserBaseMetricField({
                             className="text-muted-foreground hover:text-destructive"
                             onClick={() => removeRow(index)}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
                           </Button>
                         </TableCell>
                       </TableRow>

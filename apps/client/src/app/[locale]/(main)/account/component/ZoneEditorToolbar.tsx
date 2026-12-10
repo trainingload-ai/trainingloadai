@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Cancel01Icon, Tick02Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,7 +86,7 @@ export function ZoneEditorToolbar({
               <span className="truncate">
                 {getZoneEditorSportLabel({ sportType, t })}
               </span>
-              <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+              <HugeIcon icon={UnfoldMoreIcon} className="h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </AdaptiveDialogTrigger>
             <AdaptiveDialogContent mobileClassName="p-0">
@@ -113,7 +114,7 @@ export function ZoneEditorToolbar({
                               setSportPickerOpen(false);
                             }}
                           >
-                            <Check
+                            <HugeIcon icon={Tick02Icon}
                               className={cn(
                                 "mr-2 h-4 w-4",
                                 selected ? "opacity-100" : "opacity-0",
@@ -161,7 +162,7 @@ export function ZoneEditorToolbar({
                   {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??
                     t("selectBenchmark")}
                 </span>
-                <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                <HugeIcon icon={UnfoldMoreIcon} className="h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </AdaptiveDialogTrigger>
             <AdaptiveDialogContent mobileClassName="p-0">
@@ -201,13 +202,13 @@ export function ZoneEditorToolbar({
                               {benchmark.label}
                             </span>
                             {benchmark.disabled ? (
-                              <X
+                              <HugeIcon icon={Cancel01Icon}
                                 data-zone-benchmark-unavailable=""
                                 className="h-4 w-4 shrink-0 text-muted-foreground"
                                 aria-hidden="true"
                               />
                             ) : selected ? (
-                              <Check
+                              <HugeIcon icon={Tick02Icon}
                                 className="h-4 w-4 shrink-0"
                                 aria-hidden="true"
                               />
@@ -257,7 +258,7 @@ export function ZoneEditorToolbar({
                         aria-hidden="true"
                         className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center"
                       >
-                        <X
+                        <HugeIcon icon={Cancel01Icon}
                           data-zone-benchmark-unavailable=""
                           className="h-4 w-4 text-muted-foreground"
                         />

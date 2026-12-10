@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { KeyRound, Settings2 } from "lucide-react";
-
+import { Key01Icon, PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   useRuntimeCapabilities,
   type RuntimeCapability,
@@ -51,7 +51,7 @@ function SelfHostUsagePage({
       <h1 className="sr-only">{t("title")}</h1>
       <header className="max-w-3xl px-1 pb-5 pt-2 sm:pb-6 sm:pt-4">
         <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <KeyRound className="size-3.5" aria-hidden="true" />
+          <HugeIcon icon={Key01Icon} className="size-3.5" aria-hidden="true" />
           <span>{t("selfHost.eyebrow")}</span>
         </div>
         <h2 className="mt-3 text-xl font-semibold tracking-tight sm:text-2xl">
@@ -127,7 +127,7 @@ function SelfHostUsagePage({
           <Button asChild size="sm" className="mt-5 w-full justify-between">
             <Link href="/settings">
               {t("selfHost.openSettings")}
-              <Settings2 className="size-3.5" aria-hidden="true" />
+              <HugeIcon icon={PreferenceHorizontalIcon} className="size-3.5" aria-hidden="true" />
             </Link>
           </Button>
         </aside>

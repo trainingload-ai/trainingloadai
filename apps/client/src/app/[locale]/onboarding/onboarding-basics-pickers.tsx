@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarDays, X } from "lucide-react";
+import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useEffect,
@@ -75,7 +76,7 @@ function PickerSheet({
           {unit ? (
             <span className="text-muted-foreground">{unit}</span>
           ) : (
-            <CalendarDays data-icon="inline-end" />
+            <HugeIcon icon={Calendar03Icon} data-icon="inline-end" />
           )}
         </Button>
       </DrawerTrigger>
@@ -92,7 +93,7 @@ function PickerSheet({
                 onPointerDown={(event) => event.stopPropagation()}
                 onPointerUp={(event) => event.stopPropagation()}
               >
-                <X />
+                <HugeIcon icon={Cancel01Icon} />
               </Button>
             </DrawerClose>
           </div>

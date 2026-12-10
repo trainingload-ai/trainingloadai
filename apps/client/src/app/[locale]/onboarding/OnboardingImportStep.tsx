@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Link2, UploadCloud } from "lucide-react";
+import { CloudUploadIcon, Link02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -172,7 +173,7 @@ export function OnboardingImportStep({
         connected: Boolean(status.connected),
         connectedLabel: t("step5.connected"),
         showName: true,
-        actionIcon: <Link2 className="mr-2 h-4 w-4" />,
+        actionIcon: <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />,
         actionLabel: status.connected
           ? t("step5.connected")
           : t("step5.connect"),
@@ -201,7 +202,7 @@ export function OnboardingImportStep({
         connectedLabel: t("step5.connected"),
         // Wordmark badges already include the brand name.
         showName: false,
-        actionIcon: connected ? undefined : <Link2 className="mr-2 h-4 w-4" />,
+        actionIcon: connected ? undefined : <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />,
         actionLabel: connected ? t("step5.connected") : t("step5.connect"),
         actionVariant: connected ? "outline" : "default",
         disabled: connected,
@@ -225,7 +226,7 @@ export function OnboardingImportStep({
         <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <section className="rounded-surface bg-background/70 p-4">
             <ImportMethodHeader
-              icon={<UploadCloud className="h-5 w-5 text-muted-foreground" />}
+              icon={<HugeIcon icon={CloudUploadIcon} className="h-5 w-5 text-muted-foreground" />}
               title={t("step5.uploadMethod.title")}
               description={t("step5.uploadMethod.description")}
             />
@@ -241,7 +242,7 @@ export function OnboardingImportStep({
           {platformsAvailable ? (
             <section className="rounded-surface bg-background/70 p-4">
               <ImportMethodHeader
-                icon={<Link2 className="h-5 w-5 text-muted-foreground" />}
+                icon={<HugeIcon icon={Link02Icon} className="h-5 w-5 text-muted-foreground" />}
                 title={t("step5.platforms.title")}
                 description={t("step5.platforms.description")}
               />

@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Tick02Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,7 +75,7 @@ function TimezoneCommandList({
                 value={`${tz} ${offset}`}
                 onSelect={() => onSelect(tz)}
               >
-                <Check
+                <HugeIcon icon={Tick02Icon}
                   className={cn(
                     "mr-2 h-4 w-4",
                     value === tz ? "opacity-100" : "opacity-0",
@@ -116,7 +117,7 @@ export function TimezoneValueEditor({
       <span className="min-w-0 truncate">
         {value ? `${value} · ${formatTimezoneOffset(value)}` : placeholder}
       </span>
-      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+      <HugeIcon icon={UnfoldMoreIcon} className="ml-2 h-4 w-4 shrink-0 opacity-50" />
     </Button>
   );
 

@@ -28,8 +28,13 @@ import {
 import { CalendarSelect } from "@/components/calendar-select";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { Plus, Trash2 } from "lucide-react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import {
+  Add01Icon,
+  ArrowDown02Icon,
+  ArrowUp02Icon,
+  Delete02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   getUserEstimatedFitnessMetric,
   getUserFitnessMetricEffectiveHistory,
@@ -331,9 +336,9 @@ export function UserFitnessMetricField({
       >
         {displayedEstimated}
         {isUp ? (
-          <ArrowUp className="h-2.5 w-2.5" />
+          <HugeIcon icon={ArrowUp02Icon} className="h-2.5 w-2.5" />
         ) : (
-          <ArrowDown className="h-2.5 w-2.5" />
+          <HugeIcon icon={ArrowDown02Icon} className="h-2.5 w-2.5" />
         )}
       </span>
     );
@@ -408,7 +413,7 @@ export function UserFitnessMetricField({
                 onClick={addRow}
                 disabled={!canAddRow || isSaving}
               >
-                <Plus className="h-4 w-4" />
+                <HugeIcon icon={Add01Icon} className="h-4 w-4" />
               </Button>
             </div>
             <div className="overflow-hidden rounded-card bg-card shadow-card">
@@ -501,7 +506,7 @@ export function UserFitnessMetricField({
                                 onClick={() => removeRow(index)}
                                 disabled={isSaving}
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
                               </Button>
                             ) : null}
                           </TableCell>

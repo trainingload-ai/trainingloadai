@@ -1,10 +1,10 @@
 "use client";
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
-
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Bot, KeyRound, Loader2, Save, Settings2 } from "lucide-react";
+import { AiChat02Icon, FloppyDiskIcon, Key01Icon, Loading03Icon, PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import { ApiFetchError } from "@/lib/api";
 import {
@@ -417,7 +417,7 @@ export function SelfHostAiSettings({
                 <FieldContent className="min-w-0 gap-1">
                   <InputGroup className="h-8 bg-background shadow-none dark:bg-black/20">
                     <InputGroupAddon aria-hidden="true">
-                      <KeyRound />
+                      <HugeIcon icon={Key01Icon} />
                     </InputGroupAddon>
                     <InputGroupInput
                       id="self-host-ai-api-key"
@@ -773,9 +773,9 @@ export function SelfHostAiSettings({
                 disabled={!canSubmit}
               >
                 {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <HugeIcon icon={Loading03Icon} className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Save className="h-3.5 w-3.5" />
+                  <HugeIcon icon={FloppyDiskIcon} className="h-3.5 w-3.5" />
                 )}
                 {busy ? t("saving") : t("save")}
               </Button>
@@ -798,7 +798,7 @@ export function SelfHostAiSettings({
     <section id="self-host-ai" className="min-w-0 scroll-mt-4">
       <div className={sectionHeaderClassName}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-foreground dark:bg-muted/45">
-          <Bot className="h-4 w-4" aria-hidden="true" />
+          <HugeIcon icon={AiChat02Icon} className="h-4 w-4" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -843,7 +843,7 @@ export function SelfHostAiSettings({
             </div>
             <AdaptiveDialogTrigger asChild>
               <Button type="button" variant="outline" size="sm" className="shrink-0">
-                <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <HugeIcon icon={PreferenceHorizontalIcon} className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("manage")}
               </Button>
             </AdaptiveDialogTrigger>

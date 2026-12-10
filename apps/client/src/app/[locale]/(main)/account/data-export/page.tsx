@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { sectionTitleSpacingClassName } from "@/components/ui/section-header";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { getTranslations } from "next-intl/server";
 
 import { MainScrollPageShell } from "@/components/layout/MainScrollPageShell";
@@ -19,7 +20,7 @@ export default async function AccountDataExportPage() {
       <header className={cn("mb-4 flex items-start gap-2", sectionTitleSpacingClassName)}>
         <Button asChild variant="ghost" size="icon-sm" className="tablet:hidden">
           <Link href="/account" aria-label={t("backToAccount")}>
-            <ArrowLeft aria-hidden="true" />
+            <HugeIcon icon={ArrowLeft02Icon} aria-hidden="true" />
           </Link>
         </Button>
         <div className="min-w-0 pt-1">

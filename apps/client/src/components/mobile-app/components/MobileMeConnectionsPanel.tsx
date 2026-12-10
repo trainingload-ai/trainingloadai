@@ -3,7 +3,8 @@
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 
-import { ChevronRight, Link2, RefreshCw } from "lucide-react";
+import { ArrowRight01Icon, Link02Icon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -64,7 +65,7 @@ export function MobileConnectionsPanel() {
                 className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left active:bg-muted/65"
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-compact bg-visual-providers-intervals text-white">
-                  <RefreshCw className="size-[18px]" />
+                  <HugeIcon icon={RefreshIcon} className="size-[18px]" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-mobile-body font-semibold">
@@ -81,13 +82,13 @@ export function MobileConnectionsPanel() {
                       ? labels.connected
                       : labels.notConnected}
                 </span>
-                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/45" />
+                <HugeIcon icon={ArrowRight01Icon} className="size-3.5 shrink-0 text-muted-foreground/45" />
               </button>
             </MobileGroupedList>
           </section>
         ) : (
           <div className="flex items-center gap-2 rounded-surface bg-card px-4 py-3 text-mobile-caption text-muted-foreground">
-            <Link2 className="size-4" />
+            <HugeIcon icon={Link02Icon} className="size-4" />
             {t("trainingDataGroup")}
           </div>
         )}

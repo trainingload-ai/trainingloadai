@@ -1,6 +1,7 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { ReactNode, TouchEvent } from "react";
 import { useRef, useState } from "react";
@@ -128,7 +129,7 @@ export function MobilePullToRefresh({
             }}
           >
             {refreshing ? (
-              <LoaderCircle
+              <HugeIcon icon={Loading03Icon}
                 className="mr-2 size-3.5 animate-spin text-brand"
                 aria-hidden="true"
               />

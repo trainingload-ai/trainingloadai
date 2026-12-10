@@ -5,7 +5,8 @@ import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { AppWindow, ShieldCheck } from "lucide-react";
+import { AppWindowIcon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -121,7 +122,7 @@ export function AuthorizedApplications({
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-muted text-foreground">
-                    <AppWindow className="h-5 w-5" aria-hidden="true" />
+                    <HugeIcon icon={AppWindowIcon} className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -129,7 +130,7 @@ export function AuthorizedApplications({
                         {authorization.clientName}
                       </span>
                       <Badge variant="secondary">
-                        <ShieldCheck
+                        <HugeIcon icon={ShieldCheckIcon}
                           className="mr-1 h-3 w-3"
                           aria-hidden="true"
                         />

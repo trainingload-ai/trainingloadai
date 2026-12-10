@@ -1,7 +1,8 @@
 "use client";
 
 import type { ComponentType, ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -95,7 +96,7 @@ function ConnectionStatusMark({
         aria-label={label}
         className="absolute right-3 top-3 z-10 text-[hsl(var(--emerald-500))]"
       >
-        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        <HugeIcon icon={Loading03Icon} className="size-3.5 animate-spin" aria-hidden />
       </span>
     );
   }

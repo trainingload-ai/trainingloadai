@@ -3,21 +3,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  Activity,
-  BarChart3,
-  Bike,
-  Brain,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Dumbbell,
-  Footprints,
-  Gauge,
-  HeartPulse,
-  Loader2,
-  UploadCloud,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Bicycle01Icon,
+  Brain02Icon,
+  Calendar03Icon,
+  ChartBarLineIcon,
+  CloudUploadIcon,
+  DashboardSpeed01Icon,
+  Dumbbell01Icon,
+  HealthIcon,
+  Loading03Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -491,7 +492,7 @@ function Navigation({
           onClick={onBack}
           disabled={isSaving}
         >
-          <ChevronLeft data-icon="inline-start" />
+          <HugeIcon icon={ArrowLeft01Icon} data-icon="inline-start" />
           {backLabel}
         </Button>
       ) : null}
@@ -503,9 +504,9 @@ function Navigation({
       >
         {nextLabel}
         {isSaving ? (
-          <Loader2 data-icon="inline-end" className="animate-spin" />
+          <HugeIcon icon={Loading03Icon} data-icon="inline-end" className="animate-spin" />
         ) : (
-          <ChevronRight data-icon="inline-end" />
+          <HugeIcon icon={ArrowRight01Icon} data-icon="inline-end" />
         )}
       </Button>
     </div>
@@ -522,12 +523,12 @@ function IntroStep({
   t: TranslateFn;
 }) {
   const features = [
-    { icon: Gauge, key: "load" },
-    { icon: HeartPulse, key: "zones" },
-    { icon: BarChart3, key: "thresholds" },
-    { icon: Brain, key: "ai" },
-    { icon: UploadCloud, key: "import" },
-    { icon: Activity, key: "plan" },
+    { icon: DashboardSpeed01Icon, key: "load" },
+    { icon: HealthIcon, key: "zones" },
+    { icon: ChartBarLineIcon, key: "thresholds" },
+    { icon: Brain02Icon, key: "ai" },
+    { icon: CloudUploadIcon, key: "import" },
+    { icon: Activity01Icon, key: "plan" },
   ];
 
   return (
@@ -547,10 +548,10 @@ function IntroStep({
       <div className="mt-5 rounded-surface bg-muted/55 p-4 sm:mt-6 sm:p-6">
         <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-3">
           {features.map((feature) => {
-            const Icon = feature.icon;
+            const icon = feature.icon;
             return (
               <div key={feature.key} className="flex items-start gap-3">
-                <Icon className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
+                <HugeIcon icon={icon} className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
                 <div>
                   <div className="text-sm font-semibold text-foreground">
                     {t(`intro.features.${feature.key}.title`)}
@@ -574,9 +575,9 @@ function IntroStep({
         >
           {t("buttons.getStarted")}
           {isSaving ? (
-            <Loader2 data-icon="inline-end" className="animate-spin" />
+            <HugeIcon icon={Loading03Icon} data-icon="inline-end" className="animate-spin" />
           ) : (
-            <ChevronRight data-icon="inline-end" />
+            <HugeIcon icon={ArrowRight01Icon} data-icon="inline-end" />
           )}
         </Button>
       </div>
@@ -714,17 +715,16 @@ function SportStep({
   t: TranslateFn;
 }) {
   const options = [
-    { icon: Footprints, value: "RUN" as const },
-    { icon: Bike, value: "CYCLING" as const },
-    { icon: Waves, value: "SWIM" as const },
-    { icon: Dumbbell, value: "STRENGTH" as const },
+    { icon: RunningShoesIcon, value: "RUN" as const },
+    { icon: Bicycle01Icon, value: "CYCLING" as const },
+    { icon: SwimmingIcon, value: "SWIM" as const },
+    { icon: Dumbbell01Icon, value: "STRENGTH" as const },
   ];
 
   return (
     <StepShell title={t("step1.title")} subtitle={t("step1.subtitle")}>
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {options.map((option) => {
-          const Icon = option.icon;
           const selected = preferredSports.includes(option.value);
           return (
             <button
@@ -745,7 +745,7 @@ function SportStep({
                 );
               }}
             >
-              <Icon className="size-6 shrink-0" />
+              <HugeIcon icon={option.icon} className="size-6 shrink-0" />
               <div className="mt-3 text-sm font-semibold sm:mt-4">
                 {t(`step1.sports.${option.value}.title`)}
               </div>
@@ -826,7 +826,7 @@ function BasicsStep({
                   <span>
                     {birthMonth || t("fields.birthMonth.placeholder")}
                   </span>
-                  <CalendarDays className="h-4 w-4 opacity-60" />
+                  <HugeIcon icon={Calendar03Icon} className="h-4 w-4 opacity-60" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
@@ -1212,7 +1212,7 @@ function SelfHostAiStep({
                 disabled={busy || formBusy}
                 onClick={onBack}
               >
-                <ChevronLeft className="mr-1 size-4" aria-hidden="true" />
+                <HugeIcon icon={ArrowLeft01Icon} className="mr-1 size-4" aria-hidden="true" />
                 {backLabel}
               </Button>
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -1226,7 +1226,7 @@ function SelfHostAiStep({
                 </Button>
                 <Button type="submit" disabled={busy || formBusy || !canSubmit}>
                   {busy || formBusy ? (
-                    <Loader2 className="mr-2 size-4 animate-spin" />
+                    <HugeIcon icon={Loading03Icon} className="mr-2 size-4 animate-spin" />
                   ) : null}
                   {settingsT(
                     busy || formBusy ? "onboardingSaving" : "onboardingSave",

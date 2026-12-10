@@ -2,7 +2,8 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { ChevronRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -96,7 +97,7 @@ export function PrivacyAiSettings() {
               {t("reviewDescription")}
             </span>
           </span>
-          <ChevronRight
+          <HugeIcon icon={ArrowRight01Icon}
             className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
             aria-hidden="true"
           />
@@ -122,7 +123,7 @@ export function PrivacyAiSettings() {
               {t("memoryDescription")}
             </span>
           </span>
-          <ChevronRight
+          <HugeIcon icon={ArrowRight01Icon}
             className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
             aria-hidden="true"
           />

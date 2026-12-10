@@ -5,23 +5,24 @@ import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
-  Activity,
-  Bell,
-  Check,
-  ChevronLeft,
-  Clock3,
-  Dumbbell,
-  Languages,
-  LineChart,
-  Link2,
-  MessageSquareText,
-  RefreshCw,
-  Ruler,
-  SlidersHorizontal,
-  Trophy,
-  User,
-  Zap,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowLeft01Icon,
+  ChartLineData02Icon,
+  Clock01Icon,
+  Dumbbell01Icon,
+  FlashIcon,
+  Link02Icon,
+  Message02Icon,
+  Notification01Icon,
+  PreferenceHorizontalIcon,
+  RefreshIcon,
+  RulerIcon,
+  Tick02Icon,
+  TranslateIcon,
+  TrophyIcon,
+  User02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { updatePreferredLocale } from "@/api/settings";
 import {
   DeploymentAccountNavigation,
@@ -93,7 +94,7 @@ function BackButton({
 }) {
   return (
     <MobileTopBarAction aria-label={label} onClick={onClick} className="-ml-1">
-      <ChevronLeft className="size-6" aria-hidden="true" />
+      <HugeIcon icon={ArrowLeft01Icon} className="size-6" aria-hidden="true" />
     </MobileTopBarAction>
   );
 }
@@ -257,13 +258,13 @@ export function MobileMeMenu({
         <div className="space-y-6 pb-6 [&_section>header]:min-h-7 [&_section>header>h2]:px-3">
           <MobileGroupedList title={t("mobile.account.title")}>
             <MobileButtonRow
-              icon={<User />}
+              icon={<HugeIcon icon={User02Icon} />}
               label={t("mobile.account.profile")}
               onClick={() => setPanel("account")}
             />
             <DeploymentAccountNavigation />
             <MobileButtonRow
-              icon={<Bell />}
+              icon={<HugeIcon icon={Notification01Icon} />}
               label={t("mobile.account.notifications")}
               value={
                 unreadCount > 0 ? (
@@ -273,32 +274,32 @@ export function MobileMeMenu({
               onClick={() => setPanel("notifications")}
             />
             <MobileButtonRow
-              icon={<Link2 />}
+              icon={<HugeIcon icon={Link02Icon} />}
               label={t("mobile.account.connections")}
               onClick={() => setPanel("connections")}
             />
             <MobileButtonRow
-              icon={<RefreshCw />}
+              icon={<HugeIcon icon={RefreshIcon} />}
               label={t("mobile.account.autoUpdate")}
               onClick={() => setPanel("auto-update")}
             />
             <MobileButtonRow
-              icon={<MessageSquareText />}
+              icon={<HugeIcon icon={Message02Icon} />}
               label={t("mobile.account.reviewAutomation")}
               onClick={() => setPanel("review-automation")}
             />
             <MobileButtonRow
-              icon={<Activity />}
+              icon={<HugeIcon icon={Activity01Icon} />}
               label={t("mobile.account.activities")}
               onClick={() => setPanel("activities")}
             />
             <MobileNavigationRow
-              icon={<Dumbbell />}
+              icon={<HugeIcon icon={Dumbbell01Icon} />}
               label={libraryT("title")}
               href="/exercise-library"
             />
             <MobileButtonRow
-              icon={<Trophy />}
+              icon={<HugeIcon icon={TrophyIcon} />}
               label={t("mobile.account.bestDistance")}
               onClick={() => setPanel("best-distance")}
             />
@@ -306,37 +307,37 @@ export function MobileMeMenu({
 
           <MobileGroupedList title={t("mobile.settings.title")}>
             <MobileButtonRow
-              icon={<SlidersHorizontal />}
+              icon={<HugeIcon icon={PreferenceHorizontalIcon} />}
               label={t("mobile.settings.theme")}
               value={preferenceValueLabel("theme")}
               onClick={() => setPreference("theme")}
             />
             <MobileButtonRow
-              icon={<Languages />}
+              icon={<HugeIcon icon={TranslateIcon} />}
               label={t("mobile.settings.language")}
               value={preferenceValueLabel("language")}
               onClick={() => setPreference("language")}
             />
             <MobileButtonRow
-              icon={<Ruler />}
+              icon={<HugeIcon icon={RulerIcon} />}
               label={t("mobile.settings.units")}
               value={preferenceValueLabel("unit-system")}
               onClick={() => setPreference("unit-system")}
             />
             <MobileButtonRow
-              icon={<Zap />}
+              icon={<HugeIcon icon={FlashIcon} />}
               label={t("mobile.settings.powerUnit")}
               value={preferenceValueLabel("power-unit")}
               onClick={() => setPreference("power-unit")}
             />
             <MobileButtonRow
-              icon={<LineChart />}
+              icon={<HugeIcon icon={ChartLineData02Icon} />}
               label={t("mobile.settings.chartAxis")}
               value={preferenceValueLabel("chart-xaxis")}
               onClick={() => setPreference("chart-xaxis")}
             />
             <MobileButtonRow
-              icon={<Clock3 />}
+              icon={<HugeIcon icon={Clock01Icon} />}
               label={t("mobile.settings.timeFormat")}
               value={preferenceValueLabel("time-format")}
               onClick={() => setPreference("time-format")}
@@ -398,19 +399,19 @@ export function MobileMeMenu({
           <MobileGroupedList>
             <MobileButtonRow
               tall
-              icon={<SlidersHorizontal />}
+              icon={<HugeIcon icon={PreferenceHorizontalIcon} />}
               label={accountT("innerTitle")}
               onClick={() => setPanel("account-settings")}
             />
             <MobileButtonRow
               tall
-              icon={<User />}
+              icon={<HugeIcon icon={User02Icon} />}
               label={profileT("title")}
               onClick={() => setPanel("personal-info")}
             />
             <MobileButtonRow
               tall
-              icon={<Zap />}
+              icon={<HugeIcon icon={FlashIcon} />}
               label={t("trainingZones.title")}
               onClick={() => setPanel("zones")}
             />
@@ -458,7 +459,7 @@ export function MobileMeMenu({
                     {option.label}
                   </span>
                   {selected ? (
-                    <Check
+                    <HugeIcon icon={Tick02Icon}
                       className="size-[17px] text-emerald-600"
                       aria-hidden="true"
                     />

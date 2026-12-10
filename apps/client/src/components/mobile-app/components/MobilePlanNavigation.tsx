@@ -1,6 +1,7 @@
 "use client";
 
-import { Library, Plus } from "lucide-react";
+import { Add01Icon, LibraryIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
@@ -53,13 +54,13 @@ export function MobilePlanNavigation() {
         onToggle={() => setOpen((current) => !current)}
         openLabel={t("allPlans")}
       >
-        <Library aria-hidden="true" />
+        <HugeIcon icon={LibraryIcon} aria-hidden="true" />
       </MobileSidePageTrigger>
     ),
     trailing: (
       <MobileTopBarAction asChild edge="trailing">
         <PlanCreateLauncher variant="ghost" size="icon">
-          <Plus className="size-5" aria-hidden="true" />
+          <HugeIcon icon={Add01Icon} className="size-5" aria-hidden="true" />
           <span className="sr-only">{t("create")}</span>
         </PlanCreateLauncher>
       </MobileTopBarAction>
@@ -77,7 +78,7 @@ export function MobilePlanNavigation() {
       trailing={
         <MobileTopBarAction asChild>
           <PlanCreateLauncher variant="ghost" size="icon">
-            <Plus className="size-5" aria-hidden="true" />
+            <HugeIcon icon={Add01Icon} className="size-5" aria-hidden="true" />
             <span className="sr-only">{t("create")}</span>
           </PlanCreateLauncher>
         </MobileTopBarAction>

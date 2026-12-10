@@ -22,7 +22,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check } from "lucide-react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { MetricTileButton } from "./MetricTileButton";
 
 export function UserProfileSelectTileField<T extends string>({
@@ -95,7 +96,7 @@ export function UserProfileSelectTileField<T extends string>({
                       )}
                       onSelect={() => setDraft(option.value)}
                     >
-                      <Check
+                      <HugeIcon icon={Tick02Icon}
                         className={cn(
                           "mr-2 h-4 w-4 shrink-0",
                           selected ? "opacity-100" : "opacity-0",

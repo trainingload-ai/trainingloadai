@@ -4,14 +4,15 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
-  Archive,
-  Download,
-  FileJson2,
-  Loader2,
-  RefreshCw,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react";
+  ArchiveIcon,
+  Delete02Icon,
+  Download01Icon,
+  FileScriptIcon,
+  Loading03Icon,
+  RefreshIcon,
+  ShieldCheckIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 
 import {
@@ -113,7 +114,7 @@ export function AccountDataExportSection({
       {showHeader ? (
         <div className="flex items-start gap-3">
           <div className="mt-1 rounded-control bg-muted p-2 text-foreground">
-            <Archive className="h-4 w-4" />
+            <HugeIcon icon={ArchiveIcon} className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">{t("title")}</h2>
@@ -213,9 +214,9 @@ export function AccountDataExportSection({
           }
         >
           {createMutation.isPending ? (
-            <Loader2 className="animate-spin" />
+            <HugeIcon icon={Loading03Icon} className="animate-spin" />
           ) : (
-            <FileJson2 />
+            <HugeIcon icon={FileScriptIcon} />
           )}
           {activeJob ? t("alreadyRunning") : t("createAction")}
         </Button>
@@ -225,7 +226,7 @@ export function AccountDataExportSection({
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
         >
-          <RefreshCw className={query.isFetching ? "animate-spin" : ""} />
+          <HugeIcon icon={RefreshIcon} className={query.isFetching ? "animate-spin" : ""} />
           {t("refresh")}
         </Button>
       </div>
@@ -233,7 +234,7 @@ export function AccountDataExportSection({
       <div className="mt-4 rounded-surface bg-surface p-4">
         {query.isLoading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
             {t("loading")}
           </div>
         ) : !latestJob ? (
@@ -256,7 +257,7 @@ export function AccountDataExportSection({
                 {latestJob.status === "READY" && latestJob.artifact ? (
                   <Button asChild size="sm">
                     <a href={userDataExportDownloadUrl(latestJob.id)} download>
-                      <Download />
+                      <HugeIcon icon={Download01Icon} />
                       {t("download", {
                         size: formatBytes(latestJob.artifact.sizeBytes),
                       })}
@@ -272,7 +273,7 @@ export function AccountDataExportSection({
                     disabled={deleteMutation.isPending}
                     onClick={() => deleteMutation.mutate(latestJob.id)}
                   >
-                    <Trash2 />
+                    <HugeIcon icon={Delete02Icon} />
                   </Button>
                 ) : null}
               </div>
@@ -313,7 +314,7 @@ export function AccountDataExportSection({
       </div>
 
       <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-        <ShieldCheck className="mt-1 h-4 w-4 shrink-0" />
+        <HugeIcon icon={ShieldCheckIcon} className="mt-1 h-4 w-4 shrink-0" />
         <span>{t("boundary")}</span>
       </div>
     </section>

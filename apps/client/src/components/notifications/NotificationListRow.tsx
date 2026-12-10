@@ -1,7 +1,12 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, Bell, CheckCircle2, Sparkles } from "lucide-react";
+import {
+  AiChat02Icon,
+  Alert02Icon,
+  CheckmarkCircle02Icon,
+  Notification01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -21,7 +26,7 @@ const toneStyles: Record<
     iconWrap: string;
     icon: string;
     chip: string;
-    Icon: LucideIcon;
+    iconData: HugeIconData;
   }
 > = {
   success: {
@@ -30,7 +35,7 @@ const toneStyles: Record<
       "bg-[hsl(var(--emerald-500)/0.1)] text-[hsl(var(--emerald-700))] dark:text-[hsl(var(--emerald-300))]",
     icon: "text-[hsl(var(--emerald-700))] dark:text-[hsl(var(--emerald-300))]",
     chip: "bg-[hsl(var(--emerald-500)/0.1)] text-[hsl(var(--emerald-700))] dark:bg-[hsl(var(--emerald-500)/0.15)] dark:text-[hsl(var(--emerald-300))]",
-    Icon: CheckCircle2,
+    iconData: CheckmarkCircle02Icon,
   },
   warning: {
     row: "bg-warning-soft hover:bg-warning/15",
@@ -38,7 +43,7 @@ const toneStyles: Record<
       "bg-[hsl(var(--amber-500)/0.12)] text-[hsl(var(--amber-700))] dark:text-[hsl(var(--amber-300))]",
     icon: "text-[hsl(var(--amber-700))] dark:text-[hsl(var(--amber-300))]",
     chip: "bg-[hsl(var(--amber-500)/0.12)] text-[hsl(var(--amber-800))] dark:bg-[hsl(var(--amber-500)/0.15)] dark:text-[hsl(var(--amber-300))]",
-    Icon: AlertTriangle,
+    iconData: Alert02Icon,
   },
   insight: {
     row: "bg-info-soft hover:bg-info/15",
@@ -46,14 +51,14 @@ const toneStyles: Record<
       "bg-[hsl(var(--sky-500)/0.1)] text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]",
     icon: "text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]",
     chip: "bg-[hsl(var(--sky-500)/0.1)] text-[hsl(var(--sky-700))] dark:bg-[hsl(var(--sky-500)/0.15)] dark:text-[hsl(var(--sky-300))]",
-    Icon: Sparkles,
+    iconData: AiChat02Icon,
   },
   neutral: {
     row: "bg-card shadow-card hover:bg-muted/60",
     iconWrap: "bg-neutral-500/10 text-neutral-700 dark:text-neutral-300",
     icon: "text-neutral-700 dark:text-neutral-300",
     chip: "bg-neutral-500/10 text-neutral-700 dark:bg-white/10 dark:text-neutral-300",
-    Icon: Bell,
+    iconData: Notification01Icon,
   },
 };
 
@@ -107,7 +112,6 @@ export function NotificationListRow({
   );
   const isUnread = !item.readAt;
   const tone = toneStyles[display.tone];
-  const Icon = tone.Icon;
   return (
     <button
       type="button"
@@ -125,7 +129,8 @@ export function NotificationListRow({
           )}
           aria-hidden
         >
-          <Icon
+          <HugeIcon
+            icon={tone.iconData}
             className={cn(
               "h-4 w-4",
               isUnread ? tone.icon : toneStyles.neutral.icon,

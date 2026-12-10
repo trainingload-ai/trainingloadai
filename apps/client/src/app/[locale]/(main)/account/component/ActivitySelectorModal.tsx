@@ -5,12 +5,13 @@ import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
-  Loader2,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Check,
-} from "lucide-react";
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Loading03Icon,
+  Search01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   AdaptiveDialog,
   AdaptiveDialogContent,
@@ -160,7 +161,7 @@ export function ActivitySelectorModal({
                   onClick={() => setSportTypeOpen(true)}
                 >
                   <span className="truncate">{sportTypeLabel}</span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4 text-muted-foreground" />
                 </Button>
                 <AdaptiveDialogContent>
                   <AdaptiveDialogHeader>
@@ -206,7 +207,7 @@ export function ActivitySelectorModal({
                             >
                               <span>{item.label}</span>
                               {sportTypeValue === item.value && (
-                                <Check className="h-4 w-4" />
+                                <HugeIcon icon={Tick02Icon} className="h-4 w-4" />
                               )}
                             </CommandItem>
                           ))}
@@ -351,14 +352,14 @@ export function ActivitySelectorModal({
           </div>
 
           <Button onClick={handleSearch} size="sm">
-            <Search className="w-4 h-4" />
+            <HugeIcon icon={Search01Icon} className="w-4 h-4" />
           </Button>
         </div>
 
         <div className="relative h-[400px] overflow-y-auto rounded-surface bg-surface">
           {isLoading ? (
             <div className="flex justify-center items-center h-full">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              <HugeIcon icon={Loading03Icon} className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
           ) : activities.length === 0 ? (
             <div className="flex justify-center items-center h-full text-muted-foreground">
@@ -442,7 +443,7 @@ export function ActivitySelectorModal({
                         onClick={() => handleCalibrate(activity)}
                       >
                         {calibratingId === activity.hashId ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
                         ) : (
                           t("activitySelector.actions.confirm")
                         )}
@@ -463,7 +464,7 @@ export function ActivitySelectorModal({
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1 || isLoading}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" />
           </Button>
           <span className="text-sm text-muted-foreground">
             {page} / {Math.ceil((data?.total || 0) / 20)}
@@ -474,7 +475,7 @@ export function ActivitySelectorModal({
             onClick={() => setPage((p) => p + 1)}
             disabled={page >= Math.ceil((data?.total || 0) / 20) || isLoading}
           >
-            <ChevronRight className="h-4 w-4" />
+            <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" />
           </Button>
         </div>
       </AdaptiveDialogContent>

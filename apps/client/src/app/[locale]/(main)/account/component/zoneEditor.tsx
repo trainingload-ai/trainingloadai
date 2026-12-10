@@ -12,7 +12,8 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { useUserZone, useUpdateUserZone } from "@/hooks/useUserZones";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
-import { Loader2, Plus, RotateCcw } from "lucide-react";
+import { Add01Icon, Loading03Icon, RotateLeft01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   KeyboardSensor,
   PointerSensor,
@@ -521,7 +522,7 @@ export function ZoneEditor({
 
       {isZonesLoading ? (
         <div className="flex min-h-[220px] items-center justify-center p-8">
-          <Loader2 className="h-6 w-6 animate-spin" />
+          <HugeIcon icon={Loading03Icon} className="h-6 w-6 animate-spin" />
         </div>
       ) : (
         <div className="space-y-3">
@@ -659,7 +660,7 @@ export function ZoneEditor({
                 size="sm"
                 onClick={onReset}
               >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <HugeIcon icon={RotateLeft01Icon} className="h-4 w-4" aria-hidden="true" />
                 {resetLabel}
               </Button>
             ) : (
@@ -667,7 +668,7 @@ export function ZoneEditor({
             )}
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={addZone}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <HugeIcon icon={Add01Icon} className="h-4 w-4" aria-hidden="true" />
                 {t("addZone")}
               </Button>
               <Button
@@ -679,7 +680,7 @@ export function ZoneEditor({
               >
                 {isSaving ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" aria-hidden="true" />
                     {t("saving")}
                   </>
                 ) : (

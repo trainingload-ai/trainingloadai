@@ -21,7 +21,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check } from "lucide-react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { MetricTileButton } from "./MetricTileButton";
 import {
   normalizeLoadSources,
@@ -117,7 +118,7 @@ export function UserProfileLoadSourcesField({
                         {orderIndex + 1}
                       </span>
                       <span className="flex-1 truncate">{option.label}</span>
-                      <Check
+                      <HugeIcon icon={Tick02Icon}
                         className={cn(
                           "ml-2 h-4 w-4",
                           selected ? "opacity-100" : "opacity-0",

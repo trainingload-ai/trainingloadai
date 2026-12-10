@@ -6,7 +6,8 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   listNotifications,
   markAllNotificationsRead,
@@ -240,7 +241,7 @@ export function MobileNotificationsPanel() {
                         getNotificationPreview(display.bodyMarkdown)}
                     </span>
                   </span>
-                  <ChevronRight
+                  <HugeIcon icon={ArrowRight01Icon}
                     className="ml-2 size-[13px] shrink-0 text-muted-foreground/45"
                     aria-hidden="true"
                   />

@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,7 @@ export function ThirdPartyAuthorizationNotice({
   return (
     <div className="rounded-surface bg-surface p-4 text-body">
       <div className="flex items-start gap-2">
-        <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-success" />
+        <HugeIcon icon={ShieldCheckIcon} className="mt-1 h-4 w-4 shrink-0 text-success" />
         <div className="min-w-0 space-y-1">
           <div className="break-words font-medium">{title}</div>
           <p className="break-words text-mobile-caption leading-5 text-muted-foreground pc:text-xs">

@@ -1,14 +1,14 @@
 "use client";
 import { fitnessNotificationTarget } from "@shared/fitness-assessment";
 
-import type { LucideIcon } from "lucide-react";
 import {
-  AlertTriangle,
-  Bell,
-  CheckCircle2,
-  ExternalLink,
-  Sparkles,
-} from "lucide-react";
+  AiChat02Icon,
+  Alert02Icon,
+  CheckmarkCircle02Icon,
+  LinkSquare02Icon,
+  Notification01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
@@ -41,7 +41,7 @@ const toneStyles: Record<
     iconWrap: string;
     icon: string;
     chip: string;
-    Icon: LucideIcon;
+    iconData: HugeIconData;
   }
 > = {
   success: {
@@ -49,27 +49,27 @@ const toneStyles: Record<
       "bg-[hsl(var(--emerald-500)/0.1)] text-[hsl(var(--emerald-700))] dark:text-[hsl(var(--emerald-300))]",
     icon: "text-[hsl(var(--emerald-700))] dark:text-[hsl(var(--emerald-300))]",
     chip: "bg-[hsl(var(--emerald-500)/0.1)] text-[hsl(var(--emerald-700))] dark:bg-[hsl(var(--emerald-500)/0.15)] dark:text-[hsl(var(--emerald-300))]",
-    Icon: CheckCircle2,
+    iconData: CheckmarkCircle02Icon,
   },
   warning: {
     iconWrap:
       "bg-[hsl(var(--amber-500)/0.12)] text-[hsl(var(--amber-700))] dark:text-[hsl(var(--amber-300))]",
     icon: "text-[hsl(var(--amber-700))] dark:text-[hsl(var(--amber-300))]",
     chip: "bg-[hsl(var(--amber-500)/0.12)] text-[hsl(var(--amber-800))] dark:bg-[hsl(var(--amber-500)/0.15)] dark:text-[hsl(var(--amber-300))]",
-    Icon: AlertTriangle,
+    iconData: Alert02Icon,
   },
   insight: {
     iconWrap:
       "bg-[hsl(var(--sky-500)/0.1)] text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]",
     icon: "text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]",
     chip: "bg-[hsl(var(--sky-500)/0.1)] text-[hsl(var(--sky-700))] dark:bg-[hsl(var(--sky-500)/0.15)] dark:text-[hsl(var(--sky-300))]",
-    Icon: Sparkles,
+    iconData: AiChat02Icon,
   },
   neutral: {
     iconWrap: "bg-neutral-500/10 text-neutral-700 dark:text-neutral-300",
     icon: "text-neutral-700 dark:text-neutral-300",
     chip: "bg-neutral-500/10 text-neutral-700 dark:bg-white/10 dark:text-neutral-300",
-    Icon: Bell,
+    iconData: Notification01Icon,
   },
 };
 
@@ -110,7 +110,6 @@ export function NotificationDetailModal(props: {
   const body = resolved ? (resolved.bodyMarkdown ?? "").trim() : "";
   const titleText = resolved?.title ?? "";
   const tone = toneStyles[resolved?.tone ?? "neutral"];
-  const Icon = tone.Icon;
   const fitnessTarget = fitnessNotificationTarget(item);
   const isReview = isReviewReport(item);
   const reviewSid =
@@ -155,7 +154,7 @@ export function NotificationDetailModal(props: {
                     tone.chip,
                   )}
                 >
-                  <Icon className={cn("h-3 w-3", tone.icon)} aria-hidden />
+                  <HugeIcon icon={tone.iconData} className={cn("h-3 w-3", tone.icon)} aria-hidden />
                   {resolved.eyebrow}
                 </span>
                 <span aria-hidden className="text-muted-foreground/40">
@@ -218,7 +217,7 @@ export function NotificationDetailModal(props: {
                   onClick={openReview}
                 >
                   {fitnessTarget ? fitnessT("openAssessment") : t("openReview")}
-                  <ExternalLink className="ml-2 h-4 w-4" />
+                  <HugeIcon icon={LinkSquare02Icon} className="ml-2 h-4 w-4" />
                 </Button>
               </ResponsiveModalFooter>
             ) : resolved.actionHref && resolved.actionLabel ? (
@@ -230,7 +229,7 @@ export function NotificationDetailModal(props: {
                   onClick={openAction}
                 >
                   {resolved.actionLabel}
-                  <ExternalLink className="ml-2 h-4 w-4" />
+                  <HugeIcon icon={LinkSquare02Icon} className="ml-2 h-4 w-4" />
                 </Button>
               </ResponsiveModalFooter>
             ) : item && isThirdPartyExportFailureNotification(item) ? (

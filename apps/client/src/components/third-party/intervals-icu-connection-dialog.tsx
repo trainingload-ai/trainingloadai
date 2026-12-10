@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, KeyRound, ShieldCheck } from "lucide-react";
+import { Key01Icon, LinkSquare02Icon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import {
   type ConnectIntervalsIcuInput,
@@ -39,7 +40,6 @@ import {
 } from "@/lib/third-party-oauth-result";
 import { thirdPartySettingsFromStatus } from "@/api/third-party-connection";
 import { ThirdPartySyncOptions } from "./third-party-connection-dialog-ui";
-
 const intervalsIcuPlannedWorkoutSyncEnabled = true;
 const intervalsIcuSettingsUrl = "https://intervals.icu/settings";
 
@@ -356,7 +356,7 @@ export function IntervalsIcuConnectionDialog({
             title={t("intervalsIcu.openApiKeySettings")}
           >
             {t("intervalsIcu.getApiKey")}
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <HugeIcon icon={LinkSquare02Icon} className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </Button>
       </div>
@@ -470,11 +470,11 @@ export function IntervalsIcuConnectionDialog({
               >
                 <TabsList className="grid min-w-0 w-full grid-cols-2">
                   <TabsTrigger value="oauth" className="min-w-0 px-2 sm:px-3">
-                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    <HugeIcon icon={ShieldCheckIcon} className="mr-2 h-4 w-4" />
                     {t("intervalsIcu.oauthTab")}
                   </TabsTrigger>
                   <TabsTrigger value="api_key" className="min-w-0 px-2 sm:px-3">
-                    <KeyRound className="mr-2 h-4 w-4" />
+                    <HugeIcon icon={Key01Icon} className="mr-2 h-4 w-4" />
                     {t("intervalsIcu.apiKeyTab")}
                   </TabsTrigger>
                 </TabsList>
@@ -482,7 +482,7 @@ export function IntervalsIcuConnectionDialog({
                   {!viewingCurrentAuthMode ? (
                     <div className="rounded-surface bg-surface p-4 text-body">
                       <div className="flex items-start gap-2">
-                        <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-success" />
+                        <HugeIcon icon={ShieldCheckIcon} className="mt-1 h-4 w-4 shrink-0 text-success" />
                         <div className="min-w-0 space-y-1">
                           <div className="break-words font-medium">
                             {t("intervalsIcu.oauthTitle")}

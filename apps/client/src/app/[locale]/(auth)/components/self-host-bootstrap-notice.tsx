@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowClockwise } from "@phosphor-icons/react";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -97,7 +98,7 @@ export default function SelfHostBootstrapNotice({
     <div className="space-y-4">
       <p role="alert" className="text-sm text-muted-foreground">{t("localSessionFailed")}</p>
       <Button type="button" variant="outline" className="w-full" disabled={isRefreshing} onClick={onRefresh}>
-        <ArrowClockwise aria-hidden className={isRefreshing ? "animate-spin" : undefined} />
+        <HugeIcon icon={RefreshIcon} aria-hidden className={isRefreshing ? "animate-spin" : undefined} />
         {t("localSessionRetry")}
       </Button>
     </div>

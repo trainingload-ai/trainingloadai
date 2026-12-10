@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { MobilePushSidePage } from "./MobilePushSidePage";
 import { MobileTopBar, MobileTopBarAction } from "./MobileTopBar";
@@ -48,7 +49,7 @@ export function MobileSidePage({
         descriptionId={descriptionId}
         leading={leading ?? (
           <MobileTopBarAction aria-label={t("close")} onClick={() => onOpenChange(false)}>
-            <ChevronLeft aria-hidden="true" />
+            <HugeIcon icon={ArrowLeft01Icon} aria-hidden="true" />
           </MobileTopBarAction>
         )}
         trailing={trailing}

@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronLeft, Loader2 } from "lucide-react";
+import { ArrowLeft01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -33,7 +34,7 @@ export function OnboardingAiConsentActions({
       disabled={busy}
       onClick={onBack}
     >
-      <ChevronLeft data-icon="inline-start" aria-hidden="true" />
+      <HugeIcon icon={ArrowLeft01Icon} data-icon="inline-start" aria-hidden="true" />
       {backLabel}
     </Button>
   );
@@ -61,7 +62,7 @@ export function OnboardingAiConsentActions({
       onClick={onAccept}
     >
       {busy ? (
-        <Loader2 data-icon="inline-start" className="animate-spin" />
+        <HugeIcon icon={Loading03Icon} data-icon="inline-start" className="animate-spin" />
       ) : null}
       {t.has("acceptShort") ? t("acceptShort") : t("accept")}
     </Button>

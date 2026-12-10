@@ -5,7 +5,8 @@ import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 import { useTranslations } from "next-intl";
 import { CSS } from "@dnd-kit/utilities";
 import { useSortable } from "@dnd-kit/sortable";
-import { GripVertical, Trash2 } from "lucide-react";
+import { Delete02Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,7 +91,7 @@ export function ZoneEditorSortableRow({
         {...attributes}
         {...listeners}
       >
-        <GripVertical className="h-4 w-4" />
+        <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" />
       </div>
       <div className="col-span-4 flex min-w-0 items-center gap-2">
         <ColorPicker
@@ -175,7 +176,7 @@ export function ZoneEditorSortableRow({
           className="text-muted-foreground/70 hover:text-destructive opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all"
           onClick={() => removeZone(index)}
         >
-          <Trash2 className="h-4 w-4" />
+          <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
         </Button>
       </div>
     </div>

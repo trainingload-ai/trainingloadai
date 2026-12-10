@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight, Loader2 } from "lucide-react";
+import { ArrowRight01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { MobileGroupedList } from "@/components/mobile-app/components/MobileGroupedList";
 import {
   thirdPartyProviderLogoFrameClassName,
@@ -52,12 +53,12 @@ export function OnboardingProviderList({
             {item.connected ? item.connectedLabel : item.actionLabel}
           </span>
           {item.isLoading ? (
-            <Loader2
+            <HugeIcon icon={Loading03Icon}
               className="size-4 shrink-0 animate-spin"
               aria-hidden="true"
             />
           ) : (
-            <ChevronRight
+            <HugeIcon icon={ArrowRight01Icon}
               className="size-4 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />

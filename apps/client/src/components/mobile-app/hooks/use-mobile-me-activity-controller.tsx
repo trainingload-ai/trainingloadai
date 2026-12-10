@@ -15,7 +15,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { removeActivityAnalysisCaches } from "@/lib/activity-analysis-cache";
-import { Trash2 } from "lucide-react";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -219,7 +220,7 @@ export function MobileMeActivityProvider({
           onClick={() => setDeleteConfirmOpen(true)}
           className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 text-left text-red-600 active:bg-red-50 disabled:opacity-45 dark:text-red-400 dark:active:bg-red-950/20"
         >
-          <Trash2 className="size-[18px]" aria-hidden="true" />
+          <HugeIcon icon={Delete02Icon} className="size-[18px]" aria-hidden="true" />
           <span className="text-mobile-subtitle font-medium">
             {deleting ? t("deleting") : t("delete")}
           </span>

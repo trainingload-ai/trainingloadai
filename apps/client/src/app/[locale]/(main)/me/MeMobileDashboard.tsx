@@ -1,6 +1,7 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { Menu01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export function MeMobileDashboard() {
           ) : null
         }
       >
-        <Menu className="size-5" aria-hidden="true" />
+        <HugeIcon icon={Menu01Icon} className="size-5" aria-hidden="true" />
       </MobileSidePageTrigger>
     ),
     trailing: <span />,
