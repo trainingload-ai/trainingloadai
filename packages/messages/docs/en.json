@@ -17985,6 +17985,7 @@
         "title": "Related Treadmill & Running Calculators",
         "items": {
           "treadmillPace": "Treadmill Pace Chart & Calculator",
+          "runningCalorie": "Running Calorie Calculator",
           "walkingCalorie": "Walking Calorie Calculator",
           "cyclingCalorie": "Cycling Calorie Calculator",
           "runningPace": "Running Pace Calculator",
@@ -18354,6 +18355,10 @@
           {
             "href": "/walking-calorie-calculator",
             "label": "Walking Calorie Calculator (Time, Distance & Steps)"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator (5K, 10K, Marathon & Pace Burn)"
           }
         ]
       }
@@ -18655,6 +18660,10 @@
           {
             "href": "/treadmill-calorie-calculator",
             "label": "Treadmill Calorie Calculator — Speed, Incline & 12-3-30 Burn"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator — 5K, 10K, Marathon & Fueling Burn"
           },
           {
             "href": "/cycling-calorie-calculator",
@@ -20486,6 +20495,338 @@
         "tieTag": "Tied",
         "invalidNotice": "Enter valid ages (8–100) and finish times for both Runner A and Runner B to compare their age-graded scores."
       }
+    }
+  },
+  "runningCalorieCalculator": {
+    "metadata": {
+      "title": "Running Calorie Calculator — 5K, 10K, Marathon & Pace Burn",
+      "description": "Calculate exact calories burned running by distance, pace, time, weight & grade (ACSM formula). Includes 5K to marathon charts, net vs. gross burn & fueling.",
+      "keywords": [
+        "running calorie calculator",
+        "calorie calculator for running",
+        "calorie burn calculator running",
+        "calories burned running 5k",
+        "calories burned running 10k",
+        "calories burned running half marathon",
+        "calories burned running a marathon",
+        "acsm running calorie formula"
+      ],
+      "ogTitle": "Running Calorie Calculator — 5K, 10K, Marathon & Pace Burn",
+      "ogDescription": "Calculate gross and net calories burned running by distance, pace, duration, weight, and grade (ACSM formula), plus glycogen carbs burned and race fueling.",
+      "ogAlt": "Running Calorie Calculator — ACSM gross and net calories burned by distance, pace, weight, and incline grade"
+    },
+    "page": {
+      "breadcrumb": {
+        "ariaLabel": "Breadcrumb",
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Running Calorie Calculator"
+      },
+      "h1": "Running Calorie Calculator (By Distance, Pace & Weight)",
+      "subtitle": "Use this calorie burn calculator for running to compute gross and net calories by distance or duration, pace, body weight, and uphill grade or elevation gain using the ACSM running metabolic equation — complete with 5K, 10K, half marathon, and marathon presets plus carb fueling targets.",
+      "reciprocalLinkLabel": "Running Calorie Calculator — 5K, 10K, Marathon & Fueling Burn",
+      "jumpLinks": {
+        "ariaLabel": "On this page",
+        "calculator": "Calculator",
+        "chart": "Distance Chart",
+        "paceVsBurn": "Faster Pace Myth",
+        "fueling": "Fueling & Carbs",
+        "faq": "FAQ"
+      },
+      "chartSection": {
+        "title": "Calories Burned Running Chart: 1 Mile, 5K, 10K, Half & Full Marathon",
+        "lead": "Reference calories burned running across six classic race distances and four body weights at 5:30 /km (8:51 /mi) on flat 0% grade. Each cell lists gross (total) calories first and net activity calories above resting metabolism underneath.",
+        "tableAriaLabel": "Calories burned running chart by distance and body weight",
+        "tableCaption": "ACSM running metabolic equation at 5:30 /km (8:51 /mi), 0% grade. Gross kcal includes resting metabolism; net kcal isolates running cost (~1.0 kcal/kg/km).",
+        "colDistance": "Distance",
+        "colDetail": "Time & Distance",
+        "colWeight": "{weight} lbs ({kg} kg)",
+        "detailFormat": "{duration} · {miles} mi ({km} km)",
+        "cellGross": "{gross} kcal",
+        "cellNet": "{net} net",
+        "rows": {
+          "dist_1mi": "1 Mile",
+          "dist_5k": "5K Run",
+          "dist_10k": "10K Run",
+          "dist_10mi": "10 Miles",
+          "dist_half": "Half Marathon",
+          "dist_marathon": "Marathon"
+        },
+        "pngHeading": "Downloadable Running Calorie Reference Chart (PNG)",
+        "downloadPng": "Download Chart PNG",
+        "pngAlt": "Calories burned running chart for 1 mile, 5K, 10K, half marathon, and marathon by body weight",
+        "pngCaption": "1200 × 900 px reference card calculated directly from the ACSM running equation at 5:30 /km (8:51 /mi), flat terrain."
+      },
+      "paceSection": {
+        "title": "Does Running Faster Burn More Calories per Mile?",
+        "lead": "Running faster burns dramatically more calories per minute and per hour, but net calories burned per kilometer or per mile stay nearly constant (~1.0 kcal/kg/km or ~0.73 kcal/lb/mile on flat ground). Because faster running finishes the same distance in fewer minutes, you even spend slightly less resting (basal) energy along the way.",
+        "formulaHeading": "Exact ACSM Running Metabolic Equation",
+        "formulaCode": "VO2 (ml/kg/min) = 3.5 + (0.2 × v) + (0.9 × v × grade)   |   gross_kcal = (VO2 × kg / 1000) × 5.0 × min",
+        "formulaBody": "Here v is running speed in meters per minute (for example, 5:00 /km = 200 m/min) and grade is decimal slope (5% uphill = 0.05). Subtracting resting oxygen uptake (3.5 ml/kg/min) yields net running calories, which algebraically simplifies to exactly (1.0 + 4.5 × grade) × weight_kg × distance_km.",
+        "tableHeading": "10K Calorie Burn Comparison Across Paces (70 kg / 154 lbs, Flat 0% Grade)",
+        "tableAriaLabel": "10K calorie burn comparison across running paces",
+        "tableCaption": "Net calories for a 10K stay locked at 700 kcal across all four paces while hourly burn rate climbs from 674 to 1,124 kcal/hr.",
+        "colPace": "Running Pace",
+        "colDuration": "10K Time",
+        "colRate": "Burn Rate",
+        "colGross": "Gross 10K",
+        "colNet": "Net 10K",
+        "colPerMile": "Per Mile (Gross / Net)",
+        "paceFormat": "{km} /km ({mi} /mi)",
+        "rateFormat": "{kcal} kcal/hr",
+        "perMileFormat": "{gross} / {net} kcal",
+        "cards": [
+          {
+            "title": "More calories per hour, not per mile",
+            "body": "Speeding up from 7:00 /km to 4:00 /km lifts hourly burn from 674 to 1,124 kcal/hr (+67%), making faster sessions far more time-efficient when you have a fixed 30- or 45-minute window."
+          },
+          {
+            "title": "Uphill grade multiplies per-mile cost",
+            "body": "Unlike speed, climbing changes energy per kilometer dramatically. A 5% uphill grade adds 22.5% to net running cost (from 1.00 to 1.225 kcal/kg/km), and a 10% trail climb raises net cost by 45%."
+          },
+          {
+            "title": "Body weight scales linearly",
+            "body": "Moving mass against gravity dominates running cost, so a 180 lb (82 kg) runner burns roughly 20% more calories over a 5K or marathon than a 150 lb (68 kg) runner at the exact same pace."
+          }
+        ],
+        "paceCalcLink": "Calculate your exact race splits in the Running Pace Calculator",
+        "marathonChartLink": "See mile and km splits on the Marathon Pace Chart"
+      },
+      "fuelingSection": {
+        "title": "Fueling Your Run: Converting Calories Burned to Carbs",
+        "lead": "Your muscles store roughly 350–500 grams of glycogen (about 1,400–2,000 kcal), while moderate-to-hard running draws 60%–82% of its energy from carbohydrates. Runs under 60 minutes rarely need mid-run gels, but half marathons and marathons quickly outpace stored glycogen without a fueling plan.",
+        "tableAriaLabel": "Race distance carbohydrate burn and fueling guide",
+        "tableCaption": "Estimated glycogen carbohydrate oxidation and in-run fueling targets for a 70 kg runner at 5:30 /km (0% grade).",
+        "colDistance": "Race Distance",
+        "colDuration": "Est. Time",
+        "colGross": "Gross Burn",
+        "colCarbsBurned": "Carbs Burned",
+        "colIntakeRate": "In-Run Target",
+        "colGels": "25 g Gels",
+        "noFuelNeeded": "Water / electrolytes",
+        "intakeRateFormat": "{rate} g/hr ({total} g)",
+        "gelsFormat": "{gels} gels",
+        "gramsFormat": "{grams} g",
+        "cards": [
+          {
+            "title": "Under 60 minutes (5K & most 10Ks)",
+            "body": "A 70 kg runner burns ~384 kcal (~67 g carbs) in a 27:30 5K. Existing muscle glycogen easily covers the effort — focus on pre-run hydration and a light carb snack if running fasted."
+          },
+          {
+            "title": "60–150 minutes (Long Runs & Half Marathon)",
+            "body": "Aim for 30–60 g of easily digested carbohydrates per hour (1–2.5 gels/hr) starting around 30–40 minutes in so glycogen depletion does not force late-race pacing fade."
+          },
+          {
+            "title": "150+ minutes (Marathon & Trail Ultras)",
+            "body": "A 70 kg marathon burns ~3,238 gross kcal (~567 g carbs). Target 60–90 g carbs/hr (modeled at 75 g/hr, ~3 gels/hr) trained in long runs beforehand to avoid hitting the wall."
+          }
+        ],
+        "preRunGuideCta": "Read our complete guide: What to Eat Before a Run (Timing, Carb Calculator & Foods)"
+      },
+      "faqSection": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many calories do you burn running a 5K?",
+            "answer": "Using the ACSM running equation at 5:30 /km (8:51 /mi) on flat terrain, a 70 kg (154 lb) runner burns about 384 gross calories (350 net calories above rest) during a 27:30 5K. A 120 lb runner burns ~298 gross kcal (272 net), while a 180 lb runner burns ~448 gross kcal (408 net)."
+          },
+          {
+            "question": "How many calories do you burn running a marathon?",
+            "answer": "A 150 lb (68 kg) runner burns roughly 3,147 gross calories (2,871 net calories) over 26.2 miles (42.2 km) at 5:30 /km. A 70 kg runner burns ~3,238 gross kcal (2,954 net), and a 180 lb (82 kg) runner burns ~3,777 gross kcal (3,445 net). Uphill courses add 4.5% net burn per 1% average grade."
+          },
+          {
+            "question": "What is the difference between gross and net running calories?",
+            "answer": "Gross calories represent your total energy expenditure during the run, including the resting metabolic rate (3.5 ml/kg/min, or ~1 MET) you would have burned sitting still. Net calories subtract resting burn to show only the extra energy caused by running — roughly 1.0 kcal per kg per km on flat ground."
+          },
+          {
+            "question": "Does running faster burn more calories per mile?",
+            "answer": "Not significantly on flat terrain. Running faster raises your calorie burn rate per minute and per hour, so you burn more in a fixed 30-minute workout. Over a fixed distance like 10K, however, net energy cost stays almost identical across paces (700 net kcal for a 70 kg runner), with small real-world variations from wind drag and running economy."
+          },
+          {
+            "question": "How accurate is a running calorie calculator compared to a GPS watch?",
+            "answer": "The ACSM running metabolic equation typically estimates steady-state aerobic running within 5%–10% for average running economy on roads. Optical wrist heart-rate watches can drift by 10%–25% when cadence lock, heat, caffeine, or dehydration elevates heart rate without changing mechanical work. Both remain estimates rather than lab calorimetry."
+          }
+        ]
+      },
+      "relatedSection": {
+        "title": "Related Running & Calorie Calculators",
+        "allTools": "Browse all free endurance calculators",
+        "links": [
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator — Speed, Incline & 12-3-30 Burn"
+          },
+          {
+            "href": "/walking-calorie-calculator",
+            "label": "Walking Calorie Calculator — Distance, Steps, Incline & Rucking"
+          },
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Cycling Calorie Calculator — Road, MTB, Stationary & Watts (kJ)"
+          },
+          {
+            "href": "/running-pace-calculator",
+            "label": "Running Pace Calculator — Pace, Splits & Race Time Matrix"
+          },
+          {
+            "href": "/pace-charts/marathon",
+            "label": "Marathon Pace Chart — Goal Splits & Printable Wristband"
+          },
+          {
+            "href": "/blog/what-to-eat-before-running",
+            "label": "What to Eat Before Running — Pre-Run Carb Calculator & Timing"
+          }
+        ]
+      },
+      "schema": {
+        "featureList": [
+          "Calculate gross and net calories burned running via the ACSM running metabolic equation",
+          "Switch between Distance + Pace and Duration + Pace input modes",
+          "One-click 5K, 10K, Half Marathon, and Marathon distance presets",
+          "Adjust for uphill incline grade (%) or total elevation gain (m / ft)",
+          "Estimate carbohydrate glycogen grams burned and mid-run gel fueling targets for runs over 60 minutes",
+          "Browse 6-distance by 4-weight SSR charts and download a printable 1200x900 PNG card"
+        ]
+      },
+      "promo": {
+        "title": "Turn every run into smarter endurance training.",
+        "lead": "Sync Garmin, COROS, Apple Watch, or FIT/GPX runs to track aerobic training load, fitness trends, and adaptive race plans in Trainingload.ai.",
+        "actionTitle": "Review completed runs alongside fitness and fatigue",
+        "actionBody": "Import your runs to connect weekly mileage, intensity distribution, and race pacing with evidence-based AI coaching.",
+        "steps": [
+          {
+            "title": "Sync road, trail & treadmill runs",
+            "body": "Keep pace, elevation gain, heart rate, and weekly volume in one clean training log."
+          },
+          {
+            "title": "Track CTL, ATL, and readiness",
+            "body": "See when mileage builds durable aerobic fitness and when recovery protects race day."
+          },
+          {
+            "title": "Adapt 5K to marathon plans",
+            "body": "Adjust upcoming workouts from real completed runs rather than following a static PDF."
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "Run details",
+      "reset": "Reset",
+      "modeLabel": "Calculation mode",
+      "modes": {
+        "distance": "By Distance + Pace",
+        "duration": "By Duration + Pace"
+      },
+      "presetsLabel": "Quick race presets",
+      "presets": {
+        "5k": "5K",
+        "10k": "10K",
+        "half": "Half Marathon",
+        "marathon": "Marathon"
+      },
+      "weightLabel": "Body weight",
+      "weightUnitLabel": "Body weight unit",
+      "weightUnits": {
+        "kg": "kg",
+        "lbs": "lbs"
+      },
+      "distanceLabel": "Running distance",
+      "distanceUnitLabel": "Distance unit",
+      "distanceUnits": {
+        "km": "km",
+        "mi": "mi"
+      },
+      "durationLabel": "Run duration (minutes)",
+      "durationPresetsLabel": "Quick duration presets",
+      "durationPresetChip": "{minutes} min",
+      "paceLabel": "Average pace",
+      "paceUnitLabel": "Pace unit",
+      "paceUnits": {
+        "min_per_km": "min/km",
+        "min_per_mi": "min/mi"
+      },
+      "paceMinutesLabel": "Minutes",
+      "paceSecondsLabel": "Seconds",
+      "terrainLabel": "Terrain incline or elevation",
+      "terrainModeLabel": "Terrain input mode",
+      "terrainModes": {
+        "grade": "Grade %",
+        "elevation": "Elevation gain"
+      },
+      "terrainPresetsLabel": "Terrain grade presets",
+      "terrainPresets": {
+        "flat": "Flat 0%",
+        "rolling": "Rolling 2%",
+        "hilly": "Hilly 5%",
+        "steep": "Steep 10%"
+      },
+      "gradeLabel": "Average incline grade (%)",
+      "gradeHint": "ACSM uphill slope adjustment from 0% (flat road) to 15% (steep trail).",
+      "elevationLabel": "Total elevation gain",
+      "elevationUnitLabel": "Elevation unit",
+      "elevationUnits": {
+        "m": "m",
+        "ft": "ft"
+      },
+      "elevationHint": "Converted to average uphill grade across your run distance (capped at 15% ACSM slope).",
+      "gradeCappedNote": "Effective uphill slope exceeded 15%, so ACSM grade adjustment is capped at 15%.",
+      "errors": {
+        "weight": "Enter body weight between {min} and {max} {unit}.",
+        "distance": "Enter distance between {min} and {max} {unit}.",
+        "duration": "Enter duration between {min} and {max} minutes.",
+        "pace": "Enter pace between {min} and {max} {unit} (seconds 0–59).",
+        "grade": "Enter incline grade between {min}% and {max}%.",
+        "elevation": "Enter elevation gain between {min} and {max} {unit}.",
+        "invalidBanner": "Fix the highlighted inputs to calculate running calories."
+      },
+      "resultsTitle": "Estimated calorie burn",
+      "actions": {
+        "copy": "Copy summary",
+        "copied": "Copied",
+        "copyError": "Copy failed",
+        "share": "Share link",
+        "linkCopied": "Link copied",
+        "print": "Print chart"
+      },
+      "metrics": {
+        "grossLabel": "Gross calories",
+        "grossSub": "Total burn incl. {resting} kcal rest",
+        "netLabel": "Net calories",
+        "netSub": "Active running burn above rest",
+        "perKmLabel": "Per kilometer",
+        "perKmSub": "{net} net kcal/km",
+        "perMileLabel": "Per mile",
+        "perMileSub": "{net} net kcal/mi",
+        "perHourLabel": "Burn rate",
+        "perHourSub": "{met} METs · VO2 {vo2}",
+        "kcalValue": "{kcal} kcal",
+        "kcalPerHrValue": "{kcal} kcal/hr"
+      },
+      "summary": {
+        "duration": "Run time",
+        "distance": "Distance",
+        "pace": "Pace",
+        "grade": "Effective grade",
+        "distancePair": "{km} km ({mi} mi)",
+        "pacePair": "{km} /km ({mi} /mi)",
+        "gradeValue": "{grade}% (+{elev} m)"
+      },
+      "fueling": {
+        "eyebrow": "Glycogen & race fueling",
+        "carbsBurned": "{grams} g carbs burned",
+        "carbShare": "~{pct}% of energy from glycogen",
+        "shortHeadline": "No mid-run gels required (under 60 min)",
+        "shortDetail": "Stored muscle glycogen covers runs under 60 minutes. Hydrate normally and eat a light carb snack beforehand if running early.",
+        "fuelHeadline": "Target {rate} g carbs/hr ({total} g total · ~{gels} gels)",
+        "standardDetail": "For 60–90 minute runs, take ~1 gel (25 g carbs) around the 40–45 minute mark with water to hold steady pace.",
+        "extendedDetail": "For 90–150 minute runs and half marathons, fuel 60 g/hr (~2–2.5 gels/hr) starting at 30 minutes to prevent late glycogen fade.",
+        "ultraDetail": "For marathons and 2.5+ hour efforts, aim for 60–90 g/hr (modeled at 75 g/hr, ~3 gels/hr) practiced during long runs.",
+        "guideLink": "What to eat before running"
+      },
+      "acsmNote": "Calculated with the ACSM running metabolic equation (VO2 = 3.5 + 0.2·v + 0.9·v·grade, 5.0 kcal/L O2). Real-world burn varies ±5–10% with running economy, wind, and temperature.",
+      "paceHandoff": "Need exact kilometer and mile splits for race day?",
+      "paceHandoffLink": "Open Running Pace Calculator",
+      "copyTemplate": "Running Calorie Estimate ({distance} in {duration} at {pace}, {weight}, {grade}% grade): {gross} gross kcal ({net} net kcal) · {perKm} kcal/km · {perMi} kcal/mi · ~{carbs} g carbs burned ({fueling})."
     }
   }
 }

@@ -71,14 +71,10 @@ describe("/cycling-calorie-calculator page, SEO, and message contract", () => {
       internalHrefs.add(match[1]);
     }
 
-    // Live sibling calorie calculators are now wired; only unshipped running-calorie-calculator stays deferred
+    // All 4 calorie calculators are live and cross-linked
     expect(internalHrefs.has("/treadmill-calorie-calculator")).toBe(true);
     expect(internalHrefs.has("/walking-calorie-calculator")).toBe(true);
-
-    const deferredMissingRoutes = ["/running-calorie-calculator"];
-    for (const deferred of deferredMissingRoutes) {
-      expect(internalHrefs.has(deferred)).toBe(false);
-    }
+    expect(internalHrefs.has("/running-calorie-calculator")).toBe(true);
 
     for (const href of internalHrefs) {
       if (href === "/") continue;

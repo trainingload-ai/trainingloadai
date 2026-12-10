@@ -470,6 +470,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate gross and net calories burned walking by distance, duration, or steps using the ACSM metabolic walking equation. Adjusts for walking speed, 0%–15% incline grade, and 0–40 lbs (0–18 kg) rucking backpack weight, with an 8-row body-weight chart and printable PNG.",
   },
   {
+    title: "Running Calorie Calculator",
+    path: "/running-calorie-calculator",
+    description:
+      "Calculate gross and net calories burned running by distance or duration, pace, body weight, and incline grade or elevation gain using the ACSM running metabolic equation. Includes 5K, 10K, half marathon, and marathon quick presets, carbohydrate/glycogen burn and gel fueling guidance, a 6-distance body-weight chart, and a printable PNG.",
+  },
+  {
     title: "Race Time Predictor",
     path: "/race-time-predictor",
     description:

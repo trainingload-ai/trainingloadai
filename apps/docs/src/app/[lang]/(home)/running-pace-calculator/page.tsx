@@ -252,6 +252,14 @@ export default async function RunningPaceCalculatorPage({
         })
       : null;
 
+  const tRunningCalorie =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "runningCalorieCalculator.page",
+        })
+      : null;
+
   const tRunningStandards =
     lang === "en"
       ? await getTranslations({
@@ -267,6 +275,14 @@ export default async function RunningPaceCalculatorPage({
     [`${prefix}/marathon-training-plan`, tPage("related.marathon")],
     [`${prefix}/vdot-calculator`, tPage("related.vdot")],
     [`${prefix}/race-time-predictor`, tPage("related.predictor")],
+    ...(tRunningCalorie
+      ? ([
+          [
+            "/running-calorie-calculator",
+            tRunningCalorie("reciprocalLinkLabel"),
+          ],
+        ] as const)
+      : []),
     ...(tWalking
       ? ([
           ["/walking-calorie-calculator", tWalking("reciprocalLinkLabel")],

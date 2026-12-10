@@ -173,10 +173,26 @@ export default async function RacePaceChartPage({
         })
       : null;
 
+  const tRunningCalorie =
+    distance === "marathon" && lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "runningCalorieCalculator.page",
+        })
+      : null;
+
   const relatedLinks: Array<readonly [string, string]> = [
     ...(tRunningStandards && distance === "5k"
       ? ([
           ["/running-times/5k", tRunningStandards("reciprocalFiveKLabel")],
+        ] as const)
+      : []),
+    ...(tRunningCalorie && distance === "marathon"
+      ? ([
+          [
+            "/running-calorie-calculator",
+            tRunningCalorie("reciprocalLinkLabel"),
+          ],
         ] as const)
       : []),
     ["/race-pace-conversion-chart", "Race Pace Conversion Chart"],
