@@ -30,6 +30,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/fit-to-csv",
   "/combine-fit-files",
   "/cycling-calorie-calculator",
+  "/heat-adjusted-pace-calculator",
   "/race-pace-conversion-chart",
   "/steps-to-miles-calculator",
   "/treadmill-pace-calculator",

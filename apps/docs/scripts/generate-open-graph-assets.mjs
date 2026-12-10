@@ -425,6 +425,17 @@ const assets = {
     preview: "power",
     tabs: ["SPEED", "STATIONARY", "WATTS (KJ)"],
   },
+  "heat-adjusted-pace-calculator": {
+    kicker: "RUNNING TOOL",
+    title: ["Heat-Adjusted", "Pace Calculator"],
+    description: "Adjust running pace for heat, humidity & dew point (°F / °C)",
+    screenTitle: "80°F · 70% RH · Dew point 69.3°F",
+    metric: "8:21",
+    unit: "/MILE (+4.4%)",
+    detail: "8:00/mi cool pace · Combined 149.3°F · Zones & cautions",
+    preview: "zones",
+    tabs: ["TEMP + RH%", "DEW POINT", "ACCLIMATED"],
+  },
 };
 
 const escapeXml = (value) =>

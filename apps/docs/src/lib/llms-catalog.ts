@@ -440,6 +440,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate running pace, time, or distance; convert min/km, min/mile, km/h, and mph; and use goal-time pace charts and even splits for 5K, 10K, half marathon, and marathon. Times at the same pace are arithmetic conversions, not fitness-based race predictions. Includes formulas, examples, and print/share results.",
   },
   {
+    title: "Heat Adjusted Pace Calculator (Temperature & Dew Point)",
+    path: "/heat-adjusted-pace-calculator",
+    description:
+      "Adjust running pace for heat, relative humidity, and dew point in °F or °C and min/mi or min/km. Uses Magnus-Tetens dew point conversion, piecewise temperature-plus-dew-point slowdown interpolation, heat acclimation toggle, adjusted Easy/Marathon/Threshold/Interval training paces, extreme heat warnings, and a 9-band reference chart.",
+  },
+  {
     title: "Treadmill Calorie Calculator (With Incline, Walk & Run)",
     path: "/treadmill-calorie-calculator",
     description:
