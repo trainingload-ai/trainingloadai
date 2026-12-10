@@ -1969,6 +1969,10 @@
           "line": 318
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
+          "line": 44
+        },
+        {
           "file": "apps/docs/src/lib/heart-rate-llm.ts",
           "line": 89
         }
@@ -1984,7 +1988,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 34
+          "line": 52
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2202,7 +2206,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 42
+          "line": 60
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2244,7 +2248,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 38
+          "line": 56
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2871,7 +2875,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 30
+          "line": 48
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3496,7 +3500,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 48
+          "line": 66
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",

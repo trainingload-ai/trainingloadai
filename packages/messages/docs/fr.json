@@ -168,6 +168,14 @@
       "toc": "Sur cette page",
       "tocItems": [
         [
+          "srpe-calculator",
+          "Calculateur sRPE et zones"
+        ],
+        [
+          "borg-comparison",
+          "Tableau 1–10 vs Borg 6–20"
+        ],
+        [
           "what-is-rpe",
           "Ce que signifie RPE"
         ],
@@ -399,6 +407,14 @@
         [
           "Combien de temps faut-il pour maîtriser le RPE ?",
           "La plupart des coureurs gagnent en régularité après deux à trois semaines d'évaluation de séances comparables. Utilisez toujours la même échelle, les mêmes consignes et le même moment de notation."
+        ],
+        [
+          "Comment convertir l'échelle RPE 1–10 vers l'échelle de Borg 6–20 ?",
+          "RPE 1 correspond à Borg 6–7 (très léger), RPE 2–3 à Borg 9–11 (léger/facile), RPE 4–5 à Borg 12–13 (modéré), RPE 6–7 à Borg 14–16 (difficile/tempo-seuil), RPE 8–9 à Borg 17–18 (très difficile/VO2 max) et RPE 10 à Borg 19–20 (maximal). Chez un adulte sain de 20 à 40 ans, Borg × 10 estime approximativement la fréquence cardiaque en bpm."
+        ],
+        [
+          "Comment calculer la charge Session RPE (sRPE) ?",
+          "Selon Foster et al. (1998), multipliez le RPE global de la séance (1–10) par la durée active en minutes : Charge sRPE = RPE × Durée (min), en unités arbitraires (AU). Par exemple, RPE 6 × 45 min = 270 AU (Modérée). Les repères par séance sont < 150 AU (Récupération), 150–300 AU (Modérée), 301–500 AU (Élevée) et > 500 AU (Très élevée)."
         ]
       ],
       "sourcesTitle": "Sources et portée",
@@ -434,7 +450,193 @@
       ],
       "homeLabel": "Accueil",
       "scheduleGuideLabel": "Vous hésitez sur le RPE ? Consultez le guide d'effort RPE 1–10.",
-      "intensityLinkLabel": "Ouvrir le guide d'effort RPE"
+      "intensityLinkLabel": "Ouvrir le guide d'effort RPE",
+      "meaningBoxLabel": "Signification du RPE",
+      "meaningBoxBody": "RPE signifie Rate of Perceived Exertion (perception de l'effort) : une échelle subjective (modifiée 1–10 ou originale de Borg 6–20) permettant aux coureurs, cyclistes et athlètes d'évaluer l'intensité d'une séance selon la respiration, la fréquence cardiaque et la fatigue musculaire.",
+      "borgSectionTitle": "Tableau comparatif : RPE modifié 1–10 vs Échelle de Borg 6–20",
+      "borgSectionIntro": "Comparez l'échelle RPE modifiée 1–10 avec l'échelle originale de Gunnar Borg (6–20), les zones cardiaques estimées et le test de la parole. Changer le RPE ci-dessus met en surbrillance la ligne correspondante.",
+      "borgHeaders": [
+        "RPE mod. (1–10)",
+        "Borg original (6–20)",
+        "FC approx. (Borg × 10)",
+        "Zone FC (% FC max)",
+        "Effort et séance",
+        "Test de la parole"
+      ],
+      "borgRuleTitle": "Lien entre l'échelle de Borg 6–20 et la fréquence cardiaque",
+      "borgRuleFormula": "Score Borg × 10 ≈ Fréquence cardiaque approximative (bpm)",
+      "borgRuleBody": "Gunnar Borg a conçu l'échelle 6–20 afin qu'un score multiplié par 10 estime grossièrement la fréquence cardiaque en battements par minute chez un adulte sain de 20 à 40 ans (par ex. Borg 6 ≈ 60 bpm au repos, Borg 15 ≈ 150 bpm au tempo). L'âge, la forme, la chaleur et certains médicaments modifient ce repère.",
+      "borgActiveTag": "Actif",
+      "borgBands": {
+        "band_1": {
+          "effort": "Très léger",
+          "session": "Récupération / Échauffement",
+          "talkTest": "Conversation libre"
+        },
+        "band_2_3": {
+          "effort": "Léger / Facile",
+          "session": "Endurance fondamentale",
+          "talkTest": "Phrases complètes aisées"
+        },
+        "band_4_5": {
+          "effort": "Modéré",
+          "session": "Aérobie soutenu",
+          "talkTest": "Phrases rythmées"
+        },
+        "band_6_7": {
+          "effort": "Difficile",
+          "session": "Tempo / Seuil",
+          "talkTest": "Courtes bribes de phrases"
+        },
+        "band_8_9": {
+          "effort": "Très difficile",
+          "session": "Intervalles VO2 max",
+          "talkTest": "1 à 2 mots seulement"
+        },
+        "band_10": {
+          "effort": "Maximal",
+          "session": "Sprint maximal",
+          "talkTest": "Impossible de parler"
+        }
+      },
+      "chartSectionTitle": "Tableau imprimable RPE 1–10 vs Borg 6–20",
+      "chartSectionIntro": "Téléchargez ou imprimez cette fiche 4-en-1 réunissant RPE 1–10, Borg 6–20, zones cardiaques, test de la parole et niveaux de charge Session RPE.",
+      "chartImageAlt": "Graphique RPE comparant RPE modifié 1-10, échelle Borg 6-20, zones de fréquence cardiaque et test de la parole",
+      "chartCaption": "Fiche 4-en-1 : RPE modifié 1–10 vs Borg 6–20, zones cardiaques, test de la parole et formule Session RPE de Foster (1998).",
+      "chartDownloadLabel": "Télécharger le graphique PNG",
+      "toolsSectionTitle": "Calculateurs et plans associés",
+      "toolsSectionIntro": "Associez le RPE aux zones de fréquence cardiaque, au score de stress et aux plans d'entraînement structurés.",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "Calculateur de zones cardiaques",
+          "description": "Calculez 5 zones de fréquence cardiaque depuis votre FC max ou la méthode Karvonen."
+        },
+        "zone2": {
+          "title": "Calculateur Zone 2",
+          "description": "Déterminez votre plage d'endurance fondamentale pour vos séances faciles RPE 2–4."
+        },
+        "tss": {
+          "title": "Calculateur TSS",
+          "description": "Comparez la charge subjective Session RPE (sRPE) au TSS basé sur la puissance ou l'allure."
+        },
+        "trainingLoad": {
+          "title": "Calculateur de charge (CTL / ATL / TSB)",
+          "description": "Modélisez forme, fatigue et fraîcheur au fil des semaines."
+        },
+        "plan5k": {
+          "title": "Plan 5 km sur 8 semaines",
+          "description": "Appliquez les footings RPE 3–4 et séances clés RPE 6–8 dans un plan 5 km structuré."
+        }
+      },
+      "jsonLd": {
+        "appName": "Calculateur d'échelle RPE et Session RPE (sRPE)",
+        "appDescription": "Calculateur interactif RPE 1–10 vers Borg 6–20, zone cardiaque, test de la parole et charge Session RPE de Foster (1998).",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "Curseur RPE 1–10 interactif et sélection rapide",
+          "Calcul de charge Session RPE (sRPE) en UA selon Foster (1998)",
+          "Tableau comparatif RPE 1–10 vs Borg 6–20",
+          "Correspondance zones de fréquence cardiaque et test de la parole"
+        ],
+        "toolsBreadcrumb": "Outils"
+      }
+    },
+    "calculator": {
+      "title": "Calculateur RPE ↔ Zone cardiaque & Session RPE (sRPE)",
+      "subtitle": "Sélectionnez votre RPE (1–10) et la durée pour obtenir la charge Session RPE (Foster 1998), l'équivalent Borg 6–20, la zone cardiaque et le test de la parole.",
+      "rpeLabel": "Perception de l'effort (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} sur 10 — {effort}",
+      "quickSelectLabel": "Sélection rapide RPE 1 à 10",
+      "durationLabel": "Durée de la séance",
+      "durationUnit": "min",
+      "durationHint": "Saisissez une durée active entre 1 et 600 minutes.",
+      "durationError": "Veuillez saisir une durée valide entre 1 et 600 minutes.",
+      "srpeLabel": "Charge Session RPE (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration} min",
+      "srpeUnit": "AU",
+      "invalidResult": "Saisissez une durée entre 1 et 600 minutes pour calculer la charge Session RPE.",
+      "tierLegendLabel": "Niveaux de charge sRPE",
+      "tiers": {
+        "recovery": "Récupération",
+        "moderate": "Modérée",
+        "hard": "Élevée",
+        "very_high": "Très élevée"
+      },
+      "cards": {
+        "borgLabel": "Équivalent Borg 6–20",
+        "borgSub": "≈ {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "Zone de fréquence cardiaque",
+        "hrZoneFormat": "{zone} · {pct} FC max",
+        "talkTestLabel": "Test de la parole",
+        "sessionLabel": "Séance typique course / vélo"
+      },
+      "zones": {
+        "zone1": "Zone 1",
+        "zone2": "Zone 2",
+        "zone2_3": "Zone 2–3",
+        "zone3_4": "Zone 3–4",
+        "zone5": "Zone 5",
+        "max": "Zone 5+ / Max"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "Très léger",
+          "talkTest": "Conversation fluide sans effort",
+          "session": "Marche / Récupération active"
+        },
+        "rpe2": {
+          "effort": "Léger",
+          "talkTest": "Phrases complètes confortables",
+          "session": "Footing léger / Moulinage facile"
+        },
+        "rpe3": {
+          "effort": "Facile",
+          "talkTest": "Phrases complètes confortables",
+          "session": "Endurance fondamentale"
+        },
+        "rpe4": {
+          "effort": "Modéré",
+          "talkTest": "Phrases rythmées",
+          "session": "Aérobie soutenu / Sortie longue"
+        },
+        "rpe5": {
+          "effort": "Soutenu",
+          "talkTest": "Phrases plus courtes",
+          "session": "Allure constante / Allure marathon"
+        },
+        "rpe6": {
+          "effort": "Difficile",
+          "talkTest": "Courtes expressions seulement",
+          "session": "Tempo / Seuil"
+        },
+        "rpe7": {
+          "effort": "Difficile–Seuil",
+          "talkTest": "Bribes de phrases",
+          "session": "Seuil / Intervalles au seuil"
+        },
+        "rpe8": {
+          "effort": "Très difficile",
+          "talkTest": "1 à 2 mots seulement",
+          "session": "Intervalles VO2 max / Allure 5 km"
+        },
+        "rpe9": {
+          "effort": "Quasi maximal",
+          "talkTest": "Un seul mot au maximum",
+          "session": "Répétitions courtes VO2 / Anaérobie"
+        },
+        "rpe10": {
+          "effort": "Maximal",
+          "talkTest": "Impossible de parler",
+          "session": "Sprint maximal / Sprint final"
+        }
+      },
+      "actions": {
+        "jumpToChart": "Voir le tableau 1–10 vs Borg 6–20",
+        "copyLink": "Copier le lien",
+        "copied": "Lien copié",
+        "copyError": "Échec de copie",
+        "print": "Imprimer le tableau"
+      }
     }
   },
   "lactateCurveCalculator": {

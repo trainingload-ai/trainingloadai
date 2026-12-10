@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import type { RpeBandId } from "@/lib/rpe-scale";
 
 export const RPE_SCALE_PATH = "/rpe-scale";
 
@@ -24,6 +25,17 @@ export type RpeScaleRow = {
   training: string;
 };
 
+export type RpeBorgBandCopy = {
+  effort: string;
+  session: string;
+  talkTest: string;
+};
+
+export type RpeToolLinkCopy = {
+  title: string;
+  description: string;
+};
+
 export type RpeScaleContent = {
   metadataTitle: string;
   metadataDescription: string;
@@ -33,11 +45,42 @@ export type RpeScaleContent = {
   title: string;
   subtitle: string;
   directAnswer: string;
+  meaningBoxLabel: string;
+  meaningBoxBody: string;
   effortFirstLabel: string;
   primaryCta: string;
   secondaryCta: string;
   toc: string;
   tocItems: Array<[string, string]>;
+  borgSectionTitle: string;
+  borgSectionIntro: string;
+  borgHeaders: [string, string, string, string, string, string];
+  borgRuleTitle: string;
+  borgRuleFormula: string;
+  borgRuleBody: string;
+  borgActiveTag: string;
+  borgBands: Record<RpeBandId, RpeBorgBandCopy>;
+  chartSectionTitle: string;
+  chartSectionIntro: string;
+  chartImageAlt: string;
+  chartCaption: string;
+  chartDownloadLabel: string;
+  toolsSectionTitle: string;
+  toolsSectionIntro: string;
+  toolLinks: {
+    heartRateZones: RpeToolLinkCopy;
+    zone2: RpeToolLinkCopy;
+    tss: RpeToolLinkCopy;
+    trainingLoad: RpeToolLinkCopy;
+    plan5k: RpeToolLinkCopy;
+  };
+  jsonLd: {
+    appName: string;
+    appDescription: string;
+    applicationCategory: string;
+    featureList: string[];
+    toolsBreadcrumb: string;
+  };
   definitionTitle: string;
   definitionParagraphs: string[];
   scaleTitle: string;

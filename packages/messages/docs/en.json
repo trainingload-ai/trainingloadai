@@ -145,28 +145,39 @@
   },
   "rpeScale": {
     "content": {
-      "metadataTitle": "RPE Scale for Running: 1–10 Effort Chart | Trainingload.ai",
-      "metadataDescription": "Use the running RPE 1–10 scale and talk test to guide easy runs, tempo runs, intervals, and 5K training. Compare RPE with pace and heart rate.",
+      "metadataTitle": "RPE Scale & Meaning: 1–10 & Borg 6–20 Effort Chart + sRPE",
+      "metadataDescription": "What does RPE mean? RPE (Rate of Perceived Exertion) measures workout intensity from 1–10 or Borg 6–20. Use our RPE chart, HR zone map & Session RPE calculator.",
       "keywords": [
         "RPE scale",
-        "RPE scale running",
+        "RPE meaning",
+        "what does RPE mean",
+        "RPE chart",
+        "Borg RPE scale 6-20",
         "rate of perceived exertion",
-        "running effort scale",
-        "RPE 3-4",
+        "session RPE calculator",
+        "sRPE",
+        "RPE scale running",
         "talk test running",
-        "RPE vs heart rate",
-        "RPE vs pace"
+        "RPE vs heart rate"
       ],
       "shortTitle": "RPE effort scale",
       "eyebrow": "Training intensity guide",
-      "title": "RPE scale for running: understand effort from 1 to 10",
-      "subtitle": "Learn what RPE 3–4, 5–6, and 7–9 should feel like, how the talk test keeps effort honest, and why a useful plan does not always need a pace target.",
+      "title": "RPE Scale & Meaning: 1–10 and Borg 6–20 Effort Charts",
+      "subtitle": "Use our interactive Session RPE (sRPE) calculator and Modified 1–10 vs. Borg 6–20 effort chart to map perceived exertion to heart rate zones, talk test cues, and training load.",
       "directAnswer": "RPE means Rating of Perceived Exertion: a score for how hard exercise feels. Trainingload.ai uses a practical 1–10 scale, where 1 is almost no effort and 10 is a brief maximal effort. It describes internal effort, not a fixed pace.",
       "effortFirstLabel": "Effort first. Pace second.",
       "primaryCta": "See the RPE chart",
       "secondaryCta": "Choose a 5K plan",
       "toc": "On this page",
       "tocItems": [
+        [
+          "srpe-calculator",
+          "sRPE & Zone Calculator"
+        ],
+        [
+          "borg-comparison",
+          "1–10 vs. Borg 6–20 chart"
+        ],
         [
           "what-is-rpe",
           "What RPE means"
@@ -399,6 +410,14 @@
         [
           "How long does it take to learn RPE?",
           "Most runners become more consistent after two to three weeks of rating comparable sessions. Use the same scale, instructions, and timing so the observations remain comparable."
+        ],
+        [
+          "How do you convert the 1–10 RPE scale to the Borg 6–20 scale?",
+          "The modified 1–10 scale maps smoothly to Gunnar Borg's original 6–20 scale: RPE 1 corresponds to Borg 6–7 (very light), RPE 2–3 to Borg 9–11 (light/easy), RPE 4–5 to Borg 12–13 (moderate), RPE 6–7 to Borg 14–16 (hard/tempo-threshold), RPE 8–9 to Borg 17–18 (very hard/VO2 max), and RPE 10 to Borg 19–20 (maximal). Multiplying the Borg 6–20 rating by 10 estimates heart rate in bpm for healthy adults aged 20–40."
+        ],
+        [
+          "How do you calculate Session RPE (sRPE) training load?",
+          "Following Foster et al. (1998), multiply your overall session rating (1–10) by total active workout duration in minutes: sRPE Load = RPE × Duration (min), expressed in Arbitrary Units (AU). For example, a 45-minute tempo session rated RPE 6 produces 270 AU (Moderate load). Typical single-session tiers are < 150 AU (Recovery), 150–300 AU (Moderate), 301–500 AU (Hard), and > 500 AU (Very High)."
         ]
       ],
       "sourcesTitle": "Sources and scope",
@@ -434,7 +453,193 @@
       ],
       "homeLabel": "Home",
       "scheduleGuideLabel": "Not sure what RPE means? Read the 1–10 RPE effort guide.",
-      "intensityLinkLabel": "Open the RPE effort guide"
+      "intensityLinkLabel": "Open the RPE effort guide",
+      "meaningBoxLabel": "RPE Meaning",
+      "meaningBoxBody": "RPE stands for Rate of Perceived Exertion—a subjective scale (modified 1–10 or original Borg 6–20) used by runners, cyclists, and athletes to rate how hard a workout feels based on breathing, heart rate, and muscle fatigue.",
+      "borgSectionTitle": "Modified RPE 1–10 vs. Original Borg 6–20 Effort Chart",
+      "borgSectionIntro": "Compare the modified 1–10 RPE scale with Gunnar Borg's original 6–20 scale, estimated heart rate zones, and talk-test cues. Adjust the calculator above to highlight your current intensity band.",
+      "borgHeaders": [
+        "Modified RPE (1–10)",
+        "Original Borg (6–20)",
+        "Approx. HR (Borg × 10)",
+        "HR Zone & % Max HR",
+        "Effort & Typical Session",
+        "Talk Test"
+      ],
+      "borgRuleTitle": "How the Original Borg 6–20 Scale Relates to Heart Rate",
+      "borgRuleFormula": "Borg Score × 10 ≈ Approximate Heart Rate (bpm)",
+      "borgRuleBody": "Gunnar Borg designed the 6–20 scale so multiplying any rating by 10 estimates heart rate in beats per minute for healthy adults aged 20–40 (for example, Borg 6 ≈ 60 bpm at rest and Borg 15 ≈ 150 bpm at tempo effort). Individual max heart rate varies with age, fitness, heat, and medications such as beta-blockers.",
+      "borgActiveTag": "Selected",
+      "borgBands": {
+        "band_1": {
+          "effort": "Very Light",
+          "session": "Recovery / Warm-up",
+          "talkTest": "Full conversation"
+        },
+        "band_2_3": {
+          "effort": "Light / Easy",
+          "session": "Easy Aerobic / Base",
+          "talkTest": "Full sentences comfortably"
+        },
+        "band_4_5": {
+          "effort": "Moderate",
+          "session": "Steady Aerobic",
+          "talkTest": "Rhythmic sentences"
+        },
+        "band_6_7": {
+          "effort": "Hard",
+          "session": "Tempo–Threshold",
+          "talkTest": "Broken phrases"
+        },
+        "band_8_9": {
+          "effort": "Very Hard",
+          "session": "VO2 Max Intervals",
+          "talkTest": "1–2 words only"
+        },
+        "band_10": {
+          "effort": "Maximal",
+          "session": "All-out sprint",
+          "talkTest": "Unable to talk"
+        }
+      },
+      "chartSectionTitle": "Printable RPE 1–10 vs. Borg 6–20 Reference Chart",
+      "chartSectionIntro": "Download or print this 4-in-1 reference chart pairing Modified 1–10 RPE, Original Borg 6–20, heart rate zones, talk test cues, and Session RPE load tiers.",
+      "chartImageAlt": "RPE scale chart comparing modified 1-10 RPE meaning, Borg 6-20 scale, heart rate zones, and talk test",
+      "chartCaption": "4-in-1 RPE Scale Reference: Modified 1–10 vs. Original Borg 6–20, Heart Rate Zones, Talk Test, and Foster (1998) Session RPE formula.",
+      "chartDownloadLabel": "Download PNG chart",
+      "toolsSectionTitle": "Related Training Calculators & Plans",
+      "toolsSectionIntro": "Combine perceived exertion with heart rate zones, training stress scores, and structured running plans.",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "Heart Rate Zones Calculator",
+          "description": "Calculate 5 heart rate training zones from Max HR or Karvonen Heart Rate Reserve."
+        },
+        "zone2": {
+          "title": "Zone 2 Heart Rate Calculator",
+          "description": "Find your aerobic base heart rate range to pair with RPE 2–4 easy runs and rides."
+        },
+        "tss": {
+          "title": "TSS Calculator",
+          "description": "Compare subjective Session RPE (sRPE) load against power- and pace-based Training Stress Score."
+        },
+        "trainingLoad": {
+          "title": "Training Load Calculator (CTL / ATL / TSB)",
+          "description": "Model fitness, fatigue, and form across weeks using daily workout loads."
+        },
+        "plan5k": {
+          "title": "8-Week 5K Training Plan",
+          "description": "Apply RPE 3–4 easy days and RPE 6–8 quality workouts inside a structured 5K schedule."
+        }
+      },
+      "jsonLd": {
+        "appName": "RPE Scale & Session RPE (sRPE) Calculator",
+        "appDescription": "Interactive RPE 1–10 to Borg 6–20, heart rate zone, talk test, and Foster (1998) Session RPE training load calculator.",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "Interactive RPE 1–10 slider and quick-select buttons",
+          "Foster (1998) Session RPE (sRPE) training load calculation in AU",
+          "Modified 1–10 to Original Borg 6–20 conversion chart",
+          "Heart rate zone and talk test intensity mapping"
+        ],
+        "toolsBreadcrumb": "Tools"
+      }
+    },
+    "calculator": {
+      "title": "RPE ↔ Training Zone & Session RPE (sRPE) Calculator",
+      "subtitle": "Select your RPE (1–10) and workout duration to calculate Foster (1998) Session RPE load, Borg 6–20 score, heart rate zone, and talk test cue.",
+      "rpeLabel": "Perceived Exertion (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} of 10 — {effort}",
+      "quickSelectLabel": "Quick select RPE 1 to 10",
+      "durationLabel": "Workout Duration",
+      "durationUnit": "min",
+      "durationHint": "Enter active session duration from 1 to 600 minutes.",
+      "durationError": "Enter a duration between 1 and 600 minutes.",
+      "srpeLabel": "Session RPE Load (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration} min",
+      "srpeUnit": "AU",
+      "invalidResult": "Enter a valid duration between 1 and 600 minutes to calculate Session RPE load.",
+      "tierLegendLabel": "sRPE load tiers",
+      "tiers": {
+        "recovery": "Recovery",
+        "moderate": "Moderate",
+        "hard": "Hard",
+        "very_high": "Very High"
+      },
+      "cards": {
+        "borgLabel": "Borg 6–20 Equivalent",
+        "borgSub": "≈ {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "Heart Rate Zone",
+        "hrZoneFormat": "{zone} · {pct} Max HR",
+        "talkTestLabel": "Talk Test",
+        "sessionLabel": "Typical Running / Cycling Session"
+      },
+      "zones": {
+        "zone1": "Zone 1",
+        "zone2": "Zone 2",
+        "zone2_3": "Zone 2–3",
+        "zone3_4": "Zone 3–4",
+        "zone5": "Zone 5",
+        "max": "Zone 5+ / Max"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "Very Light",
+          "talkTest": "Full conversation effortlessly",
+          "session": "Walking / Active Recovery"
+        },
+        "rpe2": {
+          "effort": "Light",
+          "talkTest": "Full sentences comfortably",
+          "session": "Recovery Jog / Easy Spin"
+        },
+        "rpe3": {
+          "effort": "Easy",
+          "talkTest": "Full sentences comfortably",
+          "session": "Easy Aerobic / Base Run"
+        },
+        "rpe4": {
+          "effort": "Moderate",
+          "talkTest": "Rhythmic sentences",
+          "session": "Steady Aerobic / Long Run"
+        },
+        "rpe5": {
+          "effort": "Moderate-Hard",
+          "talkTest": "Shorter sentences",
+          "session": "Steady State / Marathon Pace"
+        },
+        "rpe6": {
+          "effort": "Hard",
+          "talkTest": "Short phrases only",
+          "session": "Tempo / Threshold"
+        },
+        "rpe7": {
+          "effort": "Hard–Threshold",
+          "talkTest": "Broken phrases",
+          "session": "Threshold / Cruise Intervals"
+        },
+        "rpe8": {
+          "effort": "Very Hard",
+          "talkTest": "1–2 words only",
+          "session": "VO2 Max Intervals / 5K Pace"
+        },
+        "rpe9": {
+          "effort": "Near Maximal",
+          "talkTest": "Single word at most",
+          "session": "Short VO2 / Anaerobic Repeats"
+        },
+        "rpe10": {
+          "effort": "Maximal",
+          "talkTest": "Unable to talk",
+          "session": "All-Out Sprint / Final Kick"
+        }
+      },
+      "actions": {
+        "jumpToChart": "Compare 1–10 vs. Borg 6–20",
+        "copyLink": "Copy link",
+        "copied": "Link copied",
+        "copyError": "Could not copy",
+        "print": "Print chart"
+      }
     }
   },
   "lactateCurveCalculator": {

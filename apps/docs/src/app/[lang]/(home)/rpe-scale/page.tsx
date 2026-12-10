@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, TriangleAlert } from "lucide-react";
+import { ArrowRight, Download, TriangleAlert } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { ToolFaqItem } from "@/components/ToolPageLayout";
+import { TrackedLink } from "@/components/TrackedLink";
 import {
-  ToolFaqSection,
-  ToolHero,
-  ToolPageMain,
-  ToolSection,
-} from "@/components/ToolPageLayout";
-import { isSeoIndexedLanguage } from "@/lib/i18n";
-import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
+  absoluteAlternatesForPath,
+  localePrefix,
+  robotsForPublicPath,
+} from "@/lib/locale-url";
+import {
+  DEFAULT_RPE_VALUE,
+  RPE_BORG_BANDS,
+  getBandIdForRpe,
+} from "@/lib/rpe-scale";
 import {
   getRpeScaleContent,
   RPE_SCALE_PATH,
@@ -20,11 +27,22 @@ import {
   schemaGraph,
   schemaId,
   schemaLanguage,
+  webApplicationSchema,
+  webPageSchema,
 } from "@/lib/seo-schema";
+import { RpeScaleClient } from "./client";
+import { RpeTableHighlight } from "./highlight";
+import styles from "./rpe-scale.module.css";
 
 const PUBLISHED_AT = "2026-08-20";
+const MODIFIED_AT = "2026-12-10";
+const CHART_IMAGE_PATH = "/images/charts/rpe-scale-1-10-vs-borg-6-20-chart.png";
 
 const sources = [
+  {
+    name: "Foster et al. (2001) — A New Approach to Monitoring Exercise Training (Session RPE)",
+    url: "https://pubmed.ncbi.nlm.nih.gov/11153730/",
+  },
   {
     name: "CDC — Measuring Physical Activity Intensity",
     url: "https://www.cdc.gov/physicalactivity/basics/measuring/index.html",
@@ -58,6 +76,7 @@ export async function generateMetadata({
   const copy = await getRpeScaleContent(lang);
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${localePrefix(lang)}${RPE_SCALE_PATH}`;
+  const chartImageUrl = `${siteUrl}${CHART_IMAGE_PATH}`;
 
   return {
     title: copy.metadataTitle,
@@ -67,21 +86,28 @@ export async function generateMetadata({
       canonical: pageUrl,
       languages: absoluteAlternatesForPath(siteUrl, RPE_SCALE_PATH),
     },
-    robots: isSeoIndexedLanguage(lang)
-      ? { index: true, follow: true }
-      : { index: false, follow: true },
+    robots: robotsForPublicPath(lang, RPE_SCALE_PATH),
     openGraph: {
       type: "article",
       title: copy.metadataTitle,
       description: copy.metadataDescription,
       url: pageUrl,
       publishedTime: PUBLISHED_AT,
-      modifiedTime: PUBLISHED_AT,
+      modifiedTime: MODIFIED_AT,
+      images: [
+        {
+          url: chartImageUrl,
+          width: 1200,
+          height: 900,
+          alt: copy.chartImageAlt,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: copy.metadataTitle,
       description: copy.metadataDescription,
+      images: [chartImageUrl],
     },
   };
 }
@@ -93,22 +119,37 @@ export default async function RpeScalePage({
 }) {
   const { lang } = await params;
   const copy = await getRpeScaleContent(lang);
+  const tZones = await getTranslations({
+    locale: lang,
+    namespace: "rpeScale.calculator.zones",
+  });
   const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${prefix}${RPE_SCALE_PATH}`;
+  const chartImageUrl = `${siteUrl}${CHART_IMAGE_PATH}`;
+  const defaultBandId = getBandIdForRpe(DEFAULT_RPE_VALUE);
+
   const faq = copy.faq.map(([question, answer]) => ({ question, answer }));
+  const appId = schemaId(pageUrl, "app");
+
   const jsonLd = schemaGraph([
-    {
-      "@type": "WebPage",
-      "@id": schemaId(pageUrl, "webpage"),
+    webPageSchema({
+      id: schemaId(pageUrl, "webpage"),
+      url: pageUrl,
       name: copy.title,
       description: copy.metadataDescription,
+      lang,
+      mainEntityId: appId,
+      primaryImageUrl: chartImageUrl,
+    }),
+    webApplicationSchema({
+      id: appId,
       url: pageUrl,
-      inLanguage: schemaLanguage(lang),
-      datePublished: PUBLISHED_AT,
-      dateModified: PUBLISHED_AT,
-      mainEntity: { "@id": schemaId(pageUrl, "article") },
-    },
+      name: copy.jsonLd.appName,
+      description: copy.jsonLd.appDescription,
+      applicationCategory: copy.jsonLd.applicationCategory,
+      featureList: copy.jsonLd.featureList,
+    }),
     {
       "@type": "Article",
       "@id": schemaId(pageUrl, "article"),
@@ -117,7 +158,8 @@ export default async function RpeScalePage({
       url: pageUrl,
       inLanguage: schemaLanguage(lang),
       datePublished: PUBLISHED_AT,
-      dateModified: PUBLISHED_AT,
+      dateModified: MODIFIED_AT,
+      image: chartImageUrl,
       mainEntityOfPage: {
         "@type": "WebPage",
         "@id": schemaId(pageUrl, "webpage"),
@@ -137,8 +179,9 @@ export default async function RpeScalePage({
         },
       },
       about: [
-        { "@type": "Thing", name: "Rating of Perceived Exertion" },
-        { "@type": "Thing", name: "Running intensity" },
+        { "@type": "Thing", name: "Rate of Perceived Exertion" },
+        { "@type": "Thing", name: "Borg RPE scale 6-20" },
+        { "@type": "Thing", name: "Session RPE training load" },
         { "@type": "Thing", name: "Talk test" },
       ],
       citation: sources.map((source) => source.url),
@@ -151,352 +194,529 @@ export default async function RpeScalePage({
       id: schemaId(pageUrl, "breadcrumb"),
       items: [
         { name: copy.homeLabel, item: `${siteUrl}${prefix}/` },
+        {
+          name: copy.jsonLd.toolsBreadcrumb,
+          item: `${siteUrl}${prefix}/tools`,
+        },
         { name: copy.shortTitle, item: pageUrl },
       ],
     }),
   ]);
 
+  const verifiedToolLinks = [
+    {
+      href: "/heart-rate-zones-calculator",
+      ...copy.toolLinks.heartRateZones,
+    },
+    {
+      href: "/zone-2-heart-rate-calculator",
+      ...copy.toolLinks.zone2,
+    },
+    {
+      href: "/tss-calculator",
+      ...copy.toolLinks.tss,
+    },
+    {
+      href: "/training-load-calculator",
+      ...copy.toolLinks.trainingLoad,
+    },
+    {
+      href: "/5k-training-plan",
+      ...copy.toolLinks.plan5k,
+    },
+  ] as const;
+
   return (
-    <ToolPageMain>
+    <div className={styles.page}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
 
-      <ToolHero
-        badge={copy.eyebrow}
-        title={copy.title}
-        subtitle={copy.subtitle}
-        primary={{ href: "#rpe-scale", label: copy.primaryCta }}
-        secondary={{ href: `${prefix}/plan`, label: copy.secondaryCta }}
-        visual={
-          <div
-            aria-label={copy.scaleTitle}
-            className="overflow-hidden rounded-surface border border-border bg-card"
-          >
-            <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
-              <span className="text-sm font-semibold tabular-nums">
-                RPE / 10
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {copy.scaleHeaders[3]}
-              </span>
+      <div className={styles.shell}>
+        <div className={styles.stack}>
+          <header className={styles.hero}>
+            <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+              <Link href={`${prefix}/`}>{copy.homeLabel}</Link>
+              <span aria-hidden="true">/</span>
+              <Link href={`${prefix}/tools`}>
+                {copy.jsonLd.toolsBreadcrumb}
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{copy.shortTitle}</span>
+            </nav>
+
+            <p className={styles.eyebrow}>{copy.eyebrow}</p>
+            <h1 className={styles.heroTitle}>{copy.title}</h1>
+            <p className={styles.heroSubtitle}>{copy.subtitle}</p>
+
+            <div className={styles.meaningBox} data-testid="rpe-meaning-box">
+              <p className={styles.meaningBoxText}>
+                <strong className={styles.meaningBoxLabel}>
+                  {copy.meaningBoxLabel}:
+                </strong>{" "}
+                {copy.meaningBoxBody}
+              </p>
             </div>
-            <ol className="divide-y divide-border">
-              {copy.scaleRows.map((row) => (
-                <li key={row.id}>
-                  <a
-                    href={`#${row.id}`}
-                    className="grid grid-cols-[3rem_1fr] items-center gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[3rem_5rem_1fr]"
-                  >
-                    <span className="row-span-2 font-display text-xl font-semibold tabular-nums sm:row-span-1">
-                      {row.range}
-                    </span>
-                    <span className="text-sm font-medium">{row.label}</span>
-                    <span className="text-xs leading-5 text-muted-foreground sm:text-right">
-                      {row.talkTest}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-            <p className="border-t border-border bg-muted/40 px-5 py-4 text-sm text-muted-foreground">
-              {copy.effortFirstLabel}
-            </p>
-          </div>
-        }
-      >
-        <p className="mt-6 max-w-2xl border-l-2 border-brand pl-4 text-sm leading-7 text-muted-foreground">
-          {copy.directAnswer}
-        </p>
-      </ToolHero>
+          </header>
 
-      <div className="grid min-w-0 gap-10 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-12">
-        <div className="min-w-0 lg:sticky lg:top-40 lg:self-start">
-          <nav
-            aria-label={copy.toc}
-            className="border-y border-border py-5 lg:border-y-0 lg:border-l lg:py-0 lg:pl-4"
-          >
-            <p className="text-xs font-semibold text-muted-foreground">
-              {copy.toc}
-            </p>
-            <ol className="mt-3 flex flex-wrap gap-x-5 gap-y-3 lg:flex-col lg:gap-1">
-              {copy.tocItems.map(([id, label]) => (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    className="block rounded-control text-sm leading-6 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:py-1.5"
-                  >
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        </div>
+          <RpeScaleClient />
 
-        <article className="flex min-w-0 flex-col gap-12 md:gap-16">
-          <ToolSection id="what-is-rpe" title={copy.definitionTitle}>
-            <div className="flex max-w-3xl flex-col gap-4 text-[15px] leading-8 text-muted-foreground">
-              {copy.definitionParagraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </div>
-          </ToolSection>
-
-          <ToolSection
-            id="rpe-scale"
-            title={copy.scaleTitle}
-            description={copy.scaleIntro}
-          >
-            <div
-              role="region"
-              aria-label={copy.scaleTitle}
-              tabIndex={0}
-              className="overflow-x-auto rounded-surface border border-border bg-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            >
-              <table className="w-full min-w-[700px] border-collapse text-left text-sm leading-6">
-                <caption className="sr-only">{copy.scaleTitle}</caption>
-                <thead className="border-b border-border bg-muted/60 text-muted-foreground">
-                  <tr>
-                    {copy.scaleHeaders.map((header) => (
-                      <th
-                        key={header}
-                        scope="col"
-                        className="px-4 py-3 font-medium"
-                      >
-                        {header}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {copy.scaleRows.map((row) => (
-                    <tr
-                      key={row.id}
-                      id={row.id}
-                      className="scroll-mt-40 transition-colors hover:bg-muted/40"
-                    >
-                      <th
-                        scope="row"
-                        className="px-4 py-5 font-display text-xl font-semibold tabular-nums"
-                      >
-                        {row.range}
-                      </th>
-                      <td className="px-4 py-5 font-medium">{row.label}</td>
-                      <td className="px-4 py-5 text-muted-foreground">
-                        {row.feel}
-                      </td>
-                      <td className="px-4 py-5 text-muted-foreground">
-                        {row.talkTest}
-                      </td>
-                      <td className="px-4 py-5 text-muted-foreground">
-                        {row.training}
-                      </td>
-                    </tr>
+          <div className={styles.contentGrid}>
+            <div className={styles.tocSticky}>
+              <nav aria-label={copy.toc} className={styles.tocNav}>
+                <p className={styles.tocTitle}>{copy.toc}</p>
+                <ol className={styles.tocList}>
+                  {copy.tocItems.map(([id, label]) => (
+                    <li key={id}>
+                      <a href={`#${id}`} className={styles.tocLink}>
+                        {label}
+                      </a>
+                    </li>
                   ))}
-                </tbody>
-              </table>
+                </ol>
+              </nav>
             </div>
-            <div className="flex items-start gap-3 rounded-control bg-muted px-4 py-4 text-sm leading-7 text-muted-foreground">
-              <TriangleAlert
-                aria-hidden="true"
-                className="mt-1 size-4 shrink-0"
-              />
-              <p>{copy.scaleCaution}</p>
-            </div>
-          </ToolSection>
 
-          <ToolSection
-            id="5k-plans"
-            title={copy.plansTitle}
-            description={copy.plansIntro}
-          >
-            <div className="divide-y divide-border overflow-hidden rounded-surface border border-border bg-card">
-              {copy.plans.map((plan) => (
-                <Link
-                  key={plan.href}
-                  href={`${prefix}${plan.href}`}
-                  className="group grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-3 p-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[minmax(9rem,1fr)_2fr_auto]"
+            <article className={styles.article}>
+              <section id="borg-comparison" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>
+                    {copy.borgSectionTitle}
+                  </h2>
+                  <p className={styles.sectionLead}>{copy.borgSectionIntro}</p>
+                </div>
+
+                <ScrollableRegion
+                  label={copy.borgSectionTitle}
+                  className={styles.tableWrap}
                 >
-                  <div>
-                    <h3 className="font-semibold">{plan.title}</h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {plan.range}
-                    </p>
-                  </div>
-                  <p className="col-start-1 row-start-2 text-sm leading-6 text-muted-foreground sm:col-start-2 sm:row-start-1">
-                    {plan.description}
+                  <table className={styles.table}>
+                    <caption className="sr-only">
+                      {copy.borgSectionTitle}
+                    </caption>
+                    <thead>
+                      <tr>
+                        {copy.borgHeaders.map((header) => (
+                          <th key={header} scope="col">
+                            {header}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {RPE_BORG_BANDS.map((band) => {
+                        const bandCopy = copy.borgBands[band.id];
+                        const isDefault = band.id === defaultBandId;
+                        return (
+                          <tr
+                            key={band.id}
+                            data-rpe-band={band.id}
+                            data-active={isDefault ? "true" : "false"}
+                            aria-current={isDefault ? "true" : undefined}
+                          >
+                            <th scope="row">
+                              <span>RPE {band.rpeRange}</span>
+                              <span className={styles.activeTag}>
+                                {copy.borgActiveTag}
+                              </span>
+                            </th>
+                            <td className={styles.monoCell}>
+                              {band.borgRange}
+                            </td>
+                            <td className={styles.monoCell}>
+                              {band.approxHrRange} bpm
+                            </td>
+                            <td>
+                              <span className={styles.cellPrimary}>
+                                {tZones(band.zoneKey)}
+                              </span>
+                              <span className={styles.cellSub}>
+                                {band.hrPctRange} Max HR
+                              </span>
+                            </td>
+                            <td>
+                              <span className={styles.cellPrimary}>
+                                {bandCopy.effort}
+                              </span>
+                              <span className={styles.cellSub}>
+                                {bandCopy.session}
+                              </span>
+                            </td>
+                            <td>{bandCopy.talkTest}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </ScrollableRegion>
+
+                <div className={styles.formulaCallout}>
+                  <p className={styles.formulaCalloutTitle}>
+                    {copy.borgRuleTitle}
                   </p>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="col-start-2 row-start-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:col-start-3"
+                  <code className={styles.equationCode}>
+                    {copy.borgRuleFormula}
+                  </code>
+                  <p className={styles.formulaCalloutBody}>
+                    {copy.borgRuleBody}
+                  </p>
+                </div>
+              </section>
+
+              <section id="printable-chart" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>
+                    {copy.chartSectionTitle}
+                  </h2>
+                  <p className={styles.sectionLead}>{copy.chartSectionIntro}</p>
+                </div>
+
+                <figure className={styles.chartFigure}>
+                  <Image
+                    src={CHART_IMAGE_PATH}
+                    alt={copy.chartImageAlt}
+                    width={1200}
+                    height={900}
+                    sizes="(max-width: 1024px) 100vw, 920px"
+                    className={styles.chartImage}
                   />
-                </Link>
-              ))}
-            </div>
-          </ToolSection>
+                  <figcaption className={styles.chartFooter}>
+                    <span className={styles.chartCaption}>
+                      {copy.chartCaption}
+                    </span>
+                    <a
+                      href={CHART_IMAGE_PATH}
+                      download="rpe-scale-1-10-vs-borg-6-20-chart.png"
+                      className={styles.downloadLink}
+                    >
+                      <Download aria-hidden="true" className="size-4" />
+                      {copy.chartDownloadLabel}
+                    </a>
+                  </figcaption>
+                </figure>
+              </section>
 
-          <ToolSection
-            id="rpe-vs-pace-heart-rate"
-            title={copy.compareTitle}
-            description={copy.compareIntro}
-          >
-            <div className="grid gap-6 md:grid-cols-3">
-              {copy.comparisons.map((item) => (
-                <article
-                  key={item.title}
-                  className="border-t border-border pt-4"
+              <section id="what-is-rpe" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>
+                    {copy.definitionTitle}
+                  </h2>
+                </div>
+                <div className={styles.proseStack}>
+                  {copy.definitionParagraphs.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+
+              <section id="rpe-scale" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>{copy.scaleTitle}</h2>
+                  <p className={styles.sectionLead}>{copy.scaleIntro}</p>
+                </div>
+
+                <ScrollableRegion
+                  label={copy.scaleTitle}
+                  className={styles.tableWrap}
                 >
-                  <h3 className="text-base font-semibold">{item.title}</h3>
-                  <p className="mt-3 text-sm leading-7">{item.strength}</p>
-                  <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                    {item.limitation}
-                  </p>
-                </article>
-              ))}
-            </div>
-            <p className="border-l-2 border-brand pl-4 text-sm leading-7 text-muted-foreground">
-              {copy.compareConclusion}
-            </p>
-          </ToolSection>
+                  <table className={styles.table}>
+                    <caption className="sr-only">{copy.scaleTitle}</caption>
+                    <thead>
+                      <tr>
+                        {copy.scaleHeaders.map((header) => (
+                          <th key={header} scope="col">
+                            {header}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {copy.scaleRows.map((row) => (
+                        <tr
+                          key={row.id}
+                          id={row.id}
+                          className="scroll-mt-40"
+                        >
+                          <th scope="row">{row.range}</th>
+                          <td>
+                            <span className={styles.cellPrimary}>
+                              {row.label}
+                            </span>
+                          </td>
+                          <td>{row.feel}</td>
+                          <td>{row.talkTest}</td>
+                          <td>{row.training}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </ScrollableRegion>
 
-          <ToolSection id="ai-coach" title={copy.coachTitle}>
-            <div className="flex max-w-3xl flex-col gap-4 text-[15px] leading-8 text-muted-foreground">
-              {copy.coachParagraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </div>
-            <ol className="mt-2 grid gap-6 md:grid-cols-3">
-              {copy.coachSteps.map((step, index) => (
-                <li key={step.title} className="border-t border-border pt-4">
-                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <h3 className="mt-3 text-base font-semibold">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                    {step.description}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </ToolSection>
+                <div className={styles.cautionCallout}>
+                  <TriangleAlert
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0"
+                  />
+                  <p>{copy.scaleCaution}</p>
+                </div>
+              </section>
 
-          <ToolSection
-            id="rpe-meanings"
-            title={copy.meaningsTitle}
-            description={copy.meaningsIntro}
-          >
-            <div className="divide-y divide-border border-y border-border">
-              {copy.meanings.map((item) => {
-                const content = (
-                  <>
-                    <div>
-                      <h3 className="text-base font-semibold">{item.title}</h3>
-                      <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                        {item.description}
+              <section id="5k-plans" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>{copy.plansTitle}</h2>
+                  <p className={styles.sectionLead}>{copy.plansIntro}</p>
+                </div>
+
+                <div className={styles.tonalList}>
+                  {copy.plans.map((plan) => (
+                    <Link
+                      key={plan.href}
+                      href={`${prefix}${plan.href}`}
+                      className={styles.tonalLinkRow}
+                    >
+                      <div>
+                        <h3 className={styles.tonalCardTitle}>{plan.title}</h3>
+                        <p className={styles.cellSub}>{plan.range}</p>
+                      </div>
+                      <p className={styles.tonalCardBody}>{plan.description}</p>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                      />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+
+              <section id="rpe-vs-pace-heart-rate" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>{copy.compareTitle}</h2>
+                  <p className={styles.sectionLead}>{copy.compareIntro}</p>
+                </div>
+
+                <div className={styles.cardGridThree}>
+                  {copy.comparisons.map((item) => (
+                    <div key={item.title} className={styles.tonalCard}>
+                      <h3 className={styles.tonalCardTitle}>{item.title}</h3>
+                      <p className="text-sm leading-7 text-foreground">
+                        {item.strength}
                       </p>
+                      <p className={styles.tonalCardBody}>{item.limitation}</p>
                     </div>
-                    {item.href ? (
+                  ))}
+                </div>
+
+                <p className={styles.conclusionNote}>
+                  {copy.compareConclusion}
+                </p>
+              </section>
+
+              <section id="ai-coach" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>{copy.coachTitle}</h2>
+                </div>
+                <div className={styles.proseStack}>
+                  {copy.coachParagraphs.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
+                </div>
+                <ol className={styles.cardGridThree}>
+                  {copy.coachSteps.map((step, index) => (
+                    <li key={step.title} className={styles.tonalCard}>
+                      <span className={styles.stepIndex}>
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <h3 className={styles.tonalCardTitle}>{step.title}</h3>
+                      <p className={styles.tonalCardBody}>{step.description}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section id="rpe-meanings" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>{copy.meaningsTitle}</h2>
+                  <p className={styles.sectionLead}>{copy.meaningsIntro}</p>
+                </div>
+
+                <div className={styles.tonalList}>
+                  {copy.meanings.map((item) => {
+                    const inner = (
+                      <>
+                        <div>
+                          <h3 className={styles.tonalCardTitle}>
+                            {item.title}
+                          </h3>
+                          <p className={styles.tonalCardBody}>
+                            {item.description}
+                          </p>
+                        </div>
+                        {item.href ? (
+                          <ArrowRight
+                            aria-hidden="true"
+                            className="mt-1 size-4 shrink-0 text-muted-foreground"
+                          />
+                        ) : null}
+                      </>
+                    );
+                    return item.href ? (
+                      <Link
+                        key={item.title}
+                        href={`${prefix}${item.href}`}
+                        className={styles.tonalRowItem}
+                      >
+                        {inner}
+                      </Link>
+                    ) : (
+                      <div key={item.title} className={styles.tonalRowItem}>
+                        {inner}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <div className={styles.cardGridTwo}>
+                <section className={styles.tonalCard}>
+                  <h2 className={styles.tonalCardTitle}>
+                    {copy.calibrateTitle}
+                  </h2>
+                  <p className={styles.tonalCardBody}>{copy.calibrateIntro}</p>
+                  <ol className="mt-2 flex flex-col gap-3">
+                    {copy.calibrateSteps.map((step, index) => (
+                      <li
+                        key={step}
+                        className="flex gap-3 text-sm leading-7 text-muted-foreground"
+                      >
+                        <span className="font-semibold tabular-nums text-foreground">
+                          {index + 1}.
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+
+                <section className={styles.tonalCard}>
+                  <h2 className={styles.tonalCardTitle}>
+                    {copy.mistakesTitle}
+                  </h2>
+                  <ul className="ml-4 mt-1 flex list-disc flex-col gap-3 text-sm leading-7 text-muted-foreground">
+                    {copy.mistakes.map((mistake) => (
+                      <li key={mistake}>{mistake}</li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
+
+              <section id="faq" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>{copy.faqTitle}</h2>
+                </div>
+                <div className={styles.faqGrid}>
+                  {faq.map((item, index) => (
+                    <ToolFaqItem
+                      key={item.question}
+                      open={index < 4}
+                      question={item.question}
+                    >
+                      <p>{item.answer}</p>
+                    </ToolFaqItem>
+                  ))}
+                </div>
+              </section>
+
+              <section id="related-tools" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>
+                    {copy.toolsSectionTitle}
+                  </h2>
+                  <p className={styles.sectionLead}>{copy.toolsSectionIntro}</p>
+                </div>
+
+                <div className={styles.cardGridTwo}>
+                  {verifiedToolLinks.map((tool) => (
+                    <TrackedLink
+                      key={tool.href}
+                      href={`${prefix}${tool.href}`}
+                      eventName="related_tool_clicked"
+                      eventProperties={{
+                        href: `${prefix}${tool.href}`,
+                        location: "rpe_scale_tools",
+                      }}
+                      className={styles.relatedCard}
+                    >
+                      <div>
+                        <h3 className={styles.relatedCardTitle}>
+                          {tool.title}
+                        </h3>
+                        <p className={styles.relatedCardBody}>
+                          {tool.description}
+                        </p>
+                      </div>
                       <ArrowRight
                         aria-hidden="true"
                         className="mt-1 size-4 shrink-0 text-muted-foreground"
                       />
-                    ) : null}
-                  </>
-                );
-                const className = "flex items-start justify-between gap-5 py-5";
-                return item.href ? (
-                  <Link
-                    key={item.title}
-                    href={`${prefix}${item.href}`}
-                    className={`${className} rounded-control transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring`}
-                  >
-                    {content}
-                  </Link>
-                ) : (
-                  <article key={item.title} className={className}>
-                    {content}
-                  </article>
-                );
-              })}
-            </div>
-          </ToolSection>
+                    </TrackedLink>
+                  ))}
+                </div>
+              </section>
 
-          <div className="grid gap-10 xl:grid-cols-2">
-            <ToolSection
-              title={copy.calibrateTitle}
-              description={copy.calibrateIntro}
-            >
-              <ol className="flex flex-col gap-4">
-                {copy.calibrateSteps.map((step, index) => (
-                  <li
-                    key={step}
-                    className="flex gap-3 text-sm leading-7 text-muted-foreground"
-                  >
-                    <span className="font-medium tabular-nums text-foreground">
-                      {index + 1}.
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </ToolSection>
-            <ToolSection title={copy.mistakesTitle}>
-              <ul className="ml-4 flex list-disc flex-col gap-4 text-sm leading-7 text-muted-foreground marker:text-muted-foreground">
-                {copy.mistakes.map((mistake) => (
-                  <li key={mistake}>{mistake}</li>
-                ))}
-              </ul>
-            </ToolSection>
+              <section id="sources" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>{copy.sourcesTitle}</h2>
+                  <p className={styles.sectionLead}>{copy.sourceNote}</p>
+                </div>
+                <ul className="flex flex-col gap-2.5 text-sm leading-6">
+                  {sources.map((source) => (
+                    <li key={source.url}>
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                      >
+                        {source.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <p className={styles.cautionCallout}>{copy.safety}</p>
+              </section>
+
+              <section id="related" className={styles.section}>
+                <div className={styles.sectionHeading}>
+                  <h2 className={styles.sectionTitle}>{copy.relatedTitle}</h2>
+                </div>
+                <div className={styles.cardGridTwo}>
+                  {copy.related.map(([title, href, description]) => (
+                    <Link
+                      key={href}
+                      href={`${prefix}${href}`}
+                      className={styles.relatedCard}
+                    >
+                      <div>
+                        <h3 className={styles.relatedCardTitle}>{title}</h3>
+                        <p className={styles.relatedCardBody}>{description}</p>
+                      </div>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="mt-1 size-4 shrink-0 text-muted-foreground"
+                      />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            </article>
           </div>
-
-          <ToolFaqSection id="faq" title={copy.faqTitle} items={faq} />
-
-          <ToolSection title={copy.sourcesTitle} description={copy.sourceNote}>
-            <ul className="flex flex-col gap-3 text-sm leading-6">
-              {sources.map((source) => (
-                <li key={source.url}>
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-control text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                  >
-                    {source.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 border-t border-border pt-5 text-sm leading-7 text-muted-foreground">
-              {copy.safety}
-            </p>
-          </ToolSection>
-
-          <ToolSection title={copy.relatedTitle}>
-            <div className="grid gap-3 md:grid-cols-2">
-              {copy.related.map(([title, href, description]) => (
-                <Link
-                  key={href}
-                  href={`${prefix}${href}`}
-                  className="group flex items-start justify-between gap-4 rounded-surface border border-border bg-card p-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                >
-                  <div>
-                    <h3 className="text-sm font-semibold">{title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      {description}
-                    </p>
-                  </div>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                  />
-                </Link>
-              ))}
-            </div>
-          </ToolSection>
-        </article>
+        </div>
       </div>
-    </ToolPageMain>
+
+      <RpeTableHighlight />
+    </div>
   );
 }
