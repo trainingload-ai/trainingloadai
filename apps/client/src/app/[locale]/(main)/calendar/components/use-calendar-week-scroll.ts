@@ -23,6 +23,16 @@ const SNAP_BASE_MS = 100;
 const SNAP_EXTRA_MS = 40;
 const EDGE_BAND = 32;
 const EDGE_STEP_MS = 540;
+const USER_SCROLL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+  "Spacebar",
+]);
 
 type WeekPosition = { week: string; offset: number };
 
@@ -96,6 +106,29 @@ function scrollBehavior(smooth: boolean): ScrollBehavior {
     : "instant";
 }
 
+function computeAnchorScrollTop(
+  element: HTMLElement,
+  row: HTMLElement,
+  centered: boolean,
+) {
+  const maxScrollTop = Math.max(0, element.scrollHeight - element.clientHeight);
+  const rawTop = centered
+    ? row.offsetTop -
+      Math.max(0, (element.clientHeight - row.offsetHeight) / 2)
+    : row.offsetTop;
+  return Math.max(0, Math.min(maxScrollTop, rawTop));
+}
+
+function isEditableTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
 export function useCalendarWeekScroll(
   anchor: string | undefined,
   visibleMonth: string,
@@ -108,6 +141,10 @@ export function useCalendarWeekScroll(
   const viewport = useRef<HTMLDivElement>(null);
   const previousRequest = useRef(scrollRequest);
   const previousAnchor = useRef<string>(undefined);
+  const anchorRef = useRef(anchor);
+  anchorRef.current = anchor;
+  const draggingRef = useRef(dragging);
+  draggingRef.current = dragging;
   const settledMonth = useRef(visibleMonth);
   const position = useRef<WeekPosition | null>(null);
   const rebasing = useRef<string | null>(null);
@@ -116,6 +153,14 @@ export function useCalendarWeekScroll(
   const navigateRef = useRef(navigate);
   const syncWeekRef = useRef(syncWeek);
   const onVisibleMonthRef = useRef(onVisibleMonth);
+  // Keep the viewport anchored across async row height growth until the user scrolls.
+  const anchorLocked = useRef(false);
+  const anchorCentered = useRef(false);
+  const lastLockedTop = useRef<number | null>(null);
+  const scrollTopTracked = useRef(false);
+  const hasInitialAligned = useRef(false);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  const observedElementsRef = useRef<Set<Element>>(new Set());
   const scrollEnabled = Boolean(navigate);
 
   const cancelSnap = useCallback(() => {
@@ -124,11 +169,22 @@ export function useCalendarWeekScroll(
     snapFrame.current = undefined;
   }, []);
 
+  const unlockAnchor = useCallback(() => {
+    anchorLocked.current = false;
+    anchorCentered.current = false;
+    lastLockedTop.current = null;
+    scrollTopTracked.current = false;
+  }, []);
+
   const publishMonth = useCallback(
-    (element: HTMLElement, rows = getWeekRows(element)) => {
+    (
+      element: HTMLElement,
+      rows = getWeekRows(element),
+      scrollTop = element.scrollTop,
+    ) => {
       const month = getVisibleMonth(
         rows,
-        element.scrollTop,
+        scrollTop,
         element.clientHeight,
         settledMonth.current,
       );
@@ -139,6 +195,73 @@ export function useCalendarWeekScroll(
       return month;
     },
     [],
+  );
+
+  const syncObservedTargets = useCallback((element: HTMLElement) => {
+    const observer = resizeObserverRef.current;
+    if (!observer) return;
+    const nextTargets = new Set<Element>([
+      element,
+      ...Array.from(element.children),
+      ...getWeekRows(element),
+    ]);
+    for (const target of observedElementsRef.current) {
+      if (!nextTargets.has(target)) {
+        observer.unobserve?.(target);
+        observedElementsRef.current.delete(target);
+      }
+    }
+    for (const target of nextTargets) {
+      if (!observedElementsRef.current.has(target)) {
+        observer.observe(target);
+        observedElementsRef.current.add(target);
+      }
+    }
+  }, []);
+
+  const realignLockedAnchor = useCallback(
+    (element: HTMLElement) => {
+      if (
+        !anchorLocked.current ||
+        draggingRef.current ||
+        !element.clientHeight
+      ) {
+        return false;
+      }
+      const targetAnchor = anchorRef.current;
+      if (!targetAnchor) return false;
+      const next = element.querySelector<HTMLElement>(
+        `[data-calendar-week="${targetAnchor}"]`,
+      );
+      if (!next) return false;
+      const targetTop = computeAnchorScrollTop(
+        element,
+        next,
+        anchorCentered.current,
+      );
+      const targetChanged =
+        lastLockedTop.current === null ||
+        Math.abs(targetTop - lastLockedTop.current) > 1;
+      const viewportDrifted =
+        scrollTopTracked.current &&
+        programmaticTop.current === null &&
+        Math.abs(element.scrollTop - targetTop) > 1;
+      if (!targetChanged && !viewportDrifted) {
+        return false;
+      }
+      cancelSnap();
+      programmaticTop.current = null;
+      element.scrollTo({ top: targetTop, behavior: "instant" });
+      lastLockedTop.current = targetTop;
+      scrollTopTracked.current = Math.abs(element.scrollTop - targetTop) <= 1;
+      position.current = {
+        week: targetAnchor,
+        offset: targetTop - next.offsetTop,
+      };
+      publishMonth(element, undefined, targetTop);
+      return true;
+    },
+    [cancelSnap, publishMonth],
   );
 
   useLayoutEffect(() => {
@@ -163,10 +286,12 @@ export function useCalendarWeekScroll(
       cancelSnap();
       const requested = previousRequest.current !== scrollRequest;
       previousRequest.current = scrollRequest;
+      const isInitialAlignment = !hasInitialAligned.current;
       const previous = position.current;
+      const prevAnchor = previousAnchor.current;
       previousAnchor.current = anchor;
       const start = previous ? findRow(previous.week) : null;
-      if (start && previous) {
+      if (start && previous && prevAnchor !== anchor) {
         // The rendered window can shift without changing the date under the pointer.
         const visualTop = start.offsetTop + previous.offset;
         if (Math.abs(visualTop - element.scrollTop) > 1)
@@ -189,23 +314,28 @@ export function useCalendarWeekScroll(
       if (shouldCenter) {
         pendingCenterDate = null;
       }
-      const maxScrollTop = Math.max(
-        0,
-        element.scrollHeight - element.clientHeight,
-      );
-      const rawTop = shouldCenter
-        ? next.offsetTop -
-          Math.max(0, (element.clientHeight - next.offsetHeight) / 2)
-        : next.offsetTop;
-      const top = Math.max(0, Math.min(maxScrollTop, rawTop));
+      hasInitialAligned.current = true;
+      if (isInitialAlignment || requested) {
+        anchorLocked.current = true;
+        anchorCentered.current = shouldCenter;
+      } else {
+        unlockAnchor();
+      }
+      const top = computeAnchorScrollTop(element, next, shouldCenter);
       const behavior = scrollBehavior(
         Boolean(start) && Math.abs(top - element.scrollTop) > 1,
       );
       programmaticTop.current = behavior === "smooth" ? top : null;
       element.scrollTo({ top, behavior });
       if (behavior === "instant") {
+        lastLockedTop.current = anchorLocked.current ? top : null;
+        scrollTopTracked.current =
+          anchorLocked.current && Math.abs(element.scrollTop - top) <= 1;
         position.current = { week: anchor, offset: top - next.offsetTop };
-        publishMonth(element);
+        publishMonth(element, undefined, top);
+      } else {
+        lastLockedTop.current = anchorLocked.current ? top : null;
+        scrollTopTracked.current = false;
       }
     };
     if (element.clientHeight) {
@@ -219,7 +349,16 @@ export function useCalendarWeekScroll(
     });
     resize.observe(element);
     return () => resize.disconnect();
-  }, [anchor, cancelSnap, publishMonth, scrollRequest]);
+  }, [anchor, cancelSnap, publishMonth, scrollRequest, unlockAnchor]);
+
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    syncObservedTargets(element);
+    if (anchorLocked.current && !draggingRef.current && element.clientHeight) {
+      realignLockedAnchor(element);
+    }
+  });
 
   useEffect(() => {
     const element = viewport.current;
@@ -261,6 +400,10 @@ export function useCalendarWeekScroll(
       if (target === null || Math.abs(element.scrollTop - target) > 1)
         return false;
       programmaticTop.current = null;
+      if (anchorLocked.current && lastLockedTop.current !== null) {
+        scrollTopTracked.current =
+          Math.abs(element.scrollTop - lastLockedTop.current) <= 1;
+      }
       clearTimeout(timer);
       timer = undefined;
       publishMonth(element);
@@ -298,6 +441,11 @@ export function useCalendarWeekScroll(
     const finish = () => {
       timer = undefined;
       if (completeNavigation()) return;
+      if (!hasInitialAligned.current) return;
+      if (anchorLocked.current && programmaticTop.current === null) {
+        realignLockedAnchor(element);
+        return;
+      }
       programmaticTop.current = null;
       if (!canSettle()) return;
       const current = readRows();
@@ -346,6 +494,12 @@ export function useCalendarWeekScroll(
       if (frame !== undefined) return;
       frame = requestAnimationFrame(() => {
         frame = undefined;
+        if (!hasInitialAligned.current) return;
+        // Ignore non-user scroll drift while anchored so async row growth never rebases or switches months.
+        if (anchorLocked.current && programmaticTop.current === null) {
+          realignLockedAnchor(element);
+          return;
+        }
         const current = readRows();
         if (!current) return;
         if (programmaticTop.current !== null) {
@@ -369,6 +523,7 @@ export function useCalendarWeekScroll(
     const onScrollEnd = () => scheduleFinish();
 
     const interruptScroll = () => {
+      unlockAnchor();
       cancelSnap();
       if (programmaticTop.current !== null)
         element.scrollTo({ top: element.scrollTop, behavior: "instant" });
@@ -386,28 +541,57 @@ export function useCalendarWeekScroll(
       interruptScroll();
       scheduleFinish();
     };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (!USER_SCROLL_KEYS.has(event.key) || isEditableTarget(event.target)) {
+        return;
+      }
+      interruptScroll();
+    };
     // Native scrolling owns momentum; wheel speed never means a month navigation.
     element.addEventListener("wheel", onWheel, { passive: true });
     element.addEventListener("pointerdown", interruptScroll, { passive: true });
+    element.addEventListener("mousedown", interruptScroll, { passive: true });
+    element.addEventListener("touchstart", interruptScroll, { passive: true });
+    element.addEventListener("keydown", onKeyDown);
     element.addEventListener("scroll", onScroll, { passive: true });
     if (supportsScrollEnd) element.addEventListener("scrollend", onScrollEnd);
     const resize = new ResizeObserver(() => {
+      if (!hasInitialAligned.current) return;
+      if (anchorLocked.current && !draggingRef.current) {
+        realignLockedAnchor(element);
+        return;
+      }
       const current = readRows();
       if (current && timer === undefined && canSettle())
         publishMonth(element, current.rows);
     });
-    resize.observe(element);
+    resizeObserverRef.current = resize;
+    observedElementsRef.current = new Set();
+    syncObservedTargets(element);
     return () => {
       clearTimeout(timer);
       if (frame !== undefined) cancelAnimationFrame(frame);
       cancelSnap();
       resize.disconnect();
+      resizeObserverRef.current = null;
+      observedElementsRef.current.clear();
       element.removeEventListener("wheel", onWheel);
       element.removeEventListener("pointerdown", interruptScroll);
+      element.removeEventListener("mousedown", interruptScroll);
+      element.removeEventListener("touchstart", interruptScroll);
+      element.removeEventListener("keydown", onKeyDown);
       element.removeEventListener("scroll", onScroll);
       element.removeEventListener("scrollend", onScrollEnd);
     };
-  }, [cancelSnap, dragging, publishMonth, scrollEnabled]);
+  }, [
+    cancelSnap,
+    dragging,
+    publishMonth,
+    realignLockedAnchor,
+    scrollEnabled,
+    syncObservedTargets,
+    unlockAnchor,
+  ]);
 
   useEffect(() => {
     const element = viewport.current;
@@ -468,6 +652,7 @@ export function useCalendarWeekScroll(
           : null;
     if (direction) {
       event.preventDefault();
+      unlockAnchor();
       navigateRef.current?.(
         direction,
         event.key.startsWith("Page") ? "month" : "week",

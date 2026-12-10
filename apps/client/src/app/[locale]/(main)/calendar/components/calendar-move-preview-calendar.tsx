@@ -117,9 +117,10 @@ export function CalendarMovePreviewCalendar({
   const previousView = instanceId
     ? queryClient.getQueryData<{ date: string; month: string }>(viewKey)
     : undefined;
-  const [date, setDate] = useState(() =>
-    dayjs(previousView?.date ?? initialDate),
-  );
+  const [date, setDate] = useState(() => {
+    const initial = dayjs(previousView?.date ?? initialDate);
+    return initial.isValid() ? initial : dayjs();
+  });
   const {
     currentMonth,
     setCurrentMonth,
@@ -127,8 +128,11 @@ export function CalendarMovePreviewCalendar({
     scroll,
     resetScrollAnchor,
   } = useCalendarScrollPosition(
-    () => dayjs(previousView?.month ?? date).startOf("month"),
-    schedule ? date : undefined,
+    () => {
+      const month = dayjs(followDate ?? previousView?.month ?? date);
+      return (month.isValid() ? month : dayjs()).startOf("month");
+    },
+    followDate && dayjs(followDate).isValid() ? dayjs(followDate) : date,
   );
   const [direction, setDirection] = useState<1 | -1>(1);
   const [selectedWorkout, setSelectedWorkout] = useState<PlanWorkout | null>(

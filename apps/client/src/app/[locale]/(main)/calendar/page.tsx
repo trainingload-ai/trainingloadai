@@ -153,7 +153,7 @@ export default function PMCPage() {
     resetScrollAnchor,
   } = useCalendarScrollPosition(
     () => initialDateRef.current.startOf("month"),
-    urlDateParam ? initialDateRef.current : undefined,
+    initialDateRef.current,
   );
   const displayedMonth = isPc ? scrolledMonth : currentMonth;
   const [displayMode, setDisplayMode] = React.useState<"week" | "month">(
