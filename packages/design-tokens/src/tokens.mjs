@@ -198,10 +198,11 @@ export const chartColorsByScheme = {
 export const chartColors = chartColorsByScheme.light;
 
 /**
- * Bright, airy progress bar fill & track tokens matched to 2db26de5's visual
- * lightness (mid-bright 400-500 fills + soft 100-level / dark-tinted tracks).
- * Kept separate from `chartColorsByScheme` so line/stroke charts preserve >= 3:1
- * WCAG non-text contrast while horizontal progress bars stay clear and light.
+ * Scheme A calibrated progress bar fill & track tokens for solid-fill bars.
+ * - Light mode: airy, mid-bright fills with whisper-soft tinted tracks (no muddy dark strokes).
+ * - Dark mode: calm, lower-luminance, desaturated fills on recessed dark tracks (no neon glare).
+ * Kept separate from `chartColorsByScheme` so 2px line/stroke charts preserve >= 3:1
+ * WCAG non-text contrast while large horizontal progress bars stay visually balanced.
  */
 export const progressColorsByScheme = {
   light: {
@@ -210,19 +211,65 @@ export const progressColorsByScheme = {
     optimal: { fill: "#34C796", track: palette["emerald-100"] },
     warning: { fill: "#F5B138", track: palette["amber-100"] },
     danger: { fill: palette["red-400"], track: palette["red-100"] },
-    neutral: { fill: palette["slate-300"], track: palette["slate-100"] },
+    neutral: { fill: palette["slate-400"], track: palette["slate-100"] },
   },
   dark: {
-    fitness: { fill: palette["sky-400"], track: "#163344" },
-    fatigue: { fill: palette["violet-400"], track: "#2E2448" },
-    optimal: { fill: palette["emerald-400"], track: "#15352B" },
-    warning: { fill: palette["amber-400"], track: "#3C2D15" },
-    danger: { fill: palette["red-400"], track: "#3F2022" },
-    neutral: { fill: palette["slate-400"], track: "#242933" },
+    fitness: { fill: "#2E7DA6", track: "#172936" },
+    fatigue: { fill: "#6F59A8", track: "#262038" },
+    optimal: { fill: "#2C855D", track: "#162D24" },
+    warning: { fill: "#A87932", track: "#302514" },
+    danger: { fill: "#A84A50", track: "#331D20" },
+    neutral: { fill: "#636B78", track: "#23272F" },
   },
 };
 
 export const progressColors = progressColorsByScheme.light;
+
+/**
+ * Per-metric-domain progress bar fill & track tokens calibrated under Scheme A
+ * (inverted light/dark luminance for large solid-fill progress bars, independent
+ * from 2px line chart strokes in `chartColorsByScheme`).
+ */
+export const metricProgressColorsByScheme = {
+  light: {
+    volume: { fill: "#5B8DF2", track: "#EBF2FE" },
+    duration: { fill: "#4CC7B4", track: "#E6F7F4" },
+    locomotion: { fill: "#F2A950", track: "#FEF3E2" },
+    power: { fill: "#9B7BF7", track: "#F3EFFE" },
+    cardio: { fill: "#F4728C", track: "#FEECEF" },
+    terrain: { fill: "#94A3B8", track: "#F1F5F9" },
+    energy: { fill: "#FB923C", track: "#FFF2E6" },
+    load: { fill: "#8F7AF4", track: "#F1EEFD" },
+    fitness: { fill: "#38B2EC", track: "#E0F2FE" },
+    sleep: { fill: "#4AA8E8", track: "#EAF5FD" },
+    recovery: { fill: "#EBB042", track: "#FEF5E0" },
+    efficiency: { fill: "#34C796", track: "#E6F8F1" },
+    consistency: { fill: "#F2994A", track: "#FEF1E4" },
+    mechanics: { fill: "#38BDD4", track: "#E6F7FA" },
+    environment: { fill: "#E5B83B", track: "#FEF7E1" },
+    neutral: { fill: "#94A3B8", track: "#F1F5F9" },
+  },
+  dark: {
+    volume: { fill: "#3B6EB5", track: "#182538" },
+    duration: { fill: "#2A827A", track: "#152C2A" },
+    locomotion: { fill: "#A87932", track: "#302514" },
+    power: { fill: "#6F59A8", track: "#262038" },
+    cardio: { fill: "#A84A5D", track: "#331D22" },
+    terrain: { fill: "#636B78", track: "#23272F" },
+    energy: { fill: "#B36334", track: "#332016" },
+    load: { fill: "#6160AD", track: "#232238" },
+    fitness: { fill: "#2E7DA6", track: "#172936" },
+    sleep: { fill: "#327BA8", track: "#172836" },
+    recovery: { fill: "#9E7F34", track: "#2F2615" },
+    efficiency: { fill: "#2C855D", track: "#162D24" },
+    consistency: { fill: "#AD6D34", track: "#322316" },
+    mechanics: { fill: "#28859A", track: "#152C32" },
+    environment: { fill: "#9E822B", track: "#2E2713" },
+    neutral: { fill: "#636B78", track: "#23272F" },
+  },
+};
+
+export const metricProgressColors = metricProgressColorsByScheme.light;
 
 export const typeScale = {
   caption: {

@@ -82,6 +82,7 @@ import { usePlanWorkoutActions } from "@/hooks/usePlanWorkoutActions";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useDeviceTimezone } from "@/hooks/use-device-timezone";
 import { useIsMobile, useMobileViewport } from "@/hooks/use-mobile";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import { useStore, type TimeFormat } from "@/lib/store";
 import { queryKeys } from "@/lib/query-keys";
 import { MobilePullToRefresh } from "@/components/mobile-app/components/MobilePullToRefresh";
@@ -373,6 +374,7 @@ function LoadComparisonChart({
 }) {
   const locale = useLocale();
   const isMobileViewport = useMobileViewport();
+  const { progressColors } = useChartPalette();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const todayKey = String(homeData.today.isoDate).slice(0, 10);
   const { startDate, endDate, dateKeys } = useMemo(
@@ -503,15 +505,23 @@ function LoadComparisonChart({
           </div>
           {plannedLoadRounded > 0 ? (
             <div className="mt-2">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-track">
+              <div
+                data-progress-track={progressColors.optimal.track}
+                className="h-2 w-full overflow-hidden rounded-full"
+                style={{ backgroundColor: progressColors.optimal.track }}
+              >
                 <div
                   aria-label={t("load.weeklyTrainingLoad")}
                   aria-valuemax={100}
                   aria-valuemin={0}
                   aria-valuenow={loadProgress}
-                  className="h-full rounded-full bg-success"
+                  data-progress-fill={progressColors.optimal.fill}
+                  className="h-full rounded-full transition-[width] duration-300"
                   role="progressbar"
-                  style={{ width: `${loadProgress}%` }}
+                  style={{
+                    width: `${loadProgress}%`,
+                    backgroundColor: progressColors.optimal.fill,
+                  }}
                 />
               </div>
             </div>
@@ -567,8 +577,12 @@ function LoadComparisonChart({
                     style={{ height: plannedHeight }}
                   >
                     <div
-                      className="w-full bg-success"
-                      style={{ height: plannedHeight * completedRatio }}
+                      data-progress-fill={progressColors.optimal.fill}
+                      className="w-full"
+                      style={{
+                        height: plannedHeight * completedRatio,
+                        backgroundColor: progressColors.optimal.fill,
+                      }}
                     />
                   </div>
                   <div

@@ -5,6 +5,7 @@ import {
   chartColors,
   chartColorsByScheme,
   colors,
+  metricProgressColorsByScheme,
   motion,
   progressColorsByScheme,
   radii,
@@ -139,31 +140,59 @@ test("training chart colors remain separate from the brand token", () => {
   }
 });
 
-test("progress bar tokens stay bright and airy with readable overlay text", () => {
-  for (const [role, pair] of Object.entries(progressColorsByScheme.light)) {
-    // Light tracks stay soft (100-level) and fills stay brighter than dark chart strokes.
-    assert.ok(luminance(pair.track) > 0.75, `light.${role}.track should stay soft and airy`);
-    assert.ok(luminance(pair.fill) > 0.2, `light.${role}.fill should stay mid-bright`);
-    assert.ok(
-      contrast(colors.light.foreground, pair.track) >= 4.5,
-      `light.${role}.track must keep foreground readable`,
+test("progress bar tokens follow Scheme A light/dark luminance calibration", () => {
+  for (const [name, schemeSet] of [
+    ["progressColorsByScheme", progressColorsByScheme],
+    ["metricProgressColorsByScheme", metricProgressColorsByScheme],
+  ]) {
+    const lightEntries = Object.entries(schemeSet.light);
+    const darkEntries = Object.entries(schemeSet.dark);
+    assert.deepEqual(
+      lightEntries.map(([role]) => role),
+      darkEntries.map(([role]) => role),
+      `${name}: light and dark schemes must declare matching roles`,
     );
-    assert.ok(
-      contrast(colors.light.foreground, pair.fill) >= 4.5,
-      `light.${role}.fill must keep foreground readable`,
-    );
-  }
-  for (const [role, pair] of Object.entries(progressColorsByScheme.dark)) {
-    assert.ok(luminance(pair.track) < 0.08, `dark.${role}.track should stay subtle on dark cards`);
-    assert.ok(luminance(pair.fill) > 0.25, `dark.${role}.fill should stay luminous on dark cards`);
-    assert.ok(
-      contrast(colors.dark.foreground, pair.track) >= 4.5,
-      `dark.${role}.track must keep light foreground readable`,
-    );
-    assert.ok(
-      contrast(colors.dark.primaryForeground, pair.fill) >= 4.5,
-      `dark.${role}.fill must keep dark overlay text readable`,
-    );
+
+    for (const [role, lightPair] of lightEntries) {
+      const darkPair = schemeSet.dark[role];
+      // Light mode: airy mid-bright fills + whisper-soft tracks (no muddy dark strokes).
+      assert.ok(
+        luminance(lightPair.track) > 0.78,
+        `${name}.light.${role}.track should stay soft and airy`,
+      );
+      assert.ok(
+        luminance(lightPair.fill) > 0.22,
+        `${name}.light.${role}.fill should stay airy and mid-bright`,
+      );
+      assert.ok(
+        contrast(lightPair.fill, lightPair.track) >= 1.65,
+        `${name}.light.${role} fill must remain clearly distinguishable from its track`,
+      );
+
+      // Dark mode: calm, lower-luminance fills (no neon glare) on subtle recessed tracks.
+      assert.ok(
+        luminance(darkPair.track) < 0.05,
+        `${name}.dark.${role}.track should stay recessed on dark cards`,
+      );
+      assert.ok(
+        luminance(darkPair.fill) >= 0.1 && luminance(darkPair.fill) <= 0.25,
+        `${name}.dark.${role}.fill should stay calm and non-neon on dark cards`,
+      );
+      assert.ok(
+        contrast(darkPair.fill, darkPair.track) >= 2.4,
+        `${name}.dark.${role} fill must remain clearly distinguishable from its dark track`,
+      );
+      assert.ok(
+        contrast(darkPair.fill, colors.dark.card) >= 2.4,
+        `${name}.dark.${role} fill must stand out cleanly against dark cards`,
+      );
+
+      // Scheme A luminance inversion: solid dark bars stay dimmer than solid light bars.
+      assert.ok(
+        luminance(darkPair.fill) < luminance(lightPair.fill),
+        `${name}.${role}: dark fill luminance must be lower than light fill luminance`,
+      );
+    }
   }
 });
 

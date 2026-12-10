@@ -256,6 +256,8 @@ export default defineConfig({
       "src/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-thresholds.test.ts",
       "src/app/[locale]/(main)/_home/components/pmc-dual-panel-model.test.ts",
       "src/lib/metric-display.test.ts",
+      "src/components/charts/MetricProgressBar.test.tsx",
+      "src/app/[locale]/(main)/dashboard/components/FitnessStatus/components/FitnessStatusCardSubContent.test.tsx",
       "src/components/ui/today-highlight.test.tsx",
     ],
   },

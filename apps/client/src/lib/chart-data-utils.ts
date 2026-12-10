@@ -1,8 +1,12 @@
-import { chartColorsByScheme } from "@trainingloadai/design-tokens/charts";
+import {
+  chartColorsByScheme,
+  metricProgressColorsByScheme,
+  type MetricProgressColorRole,
+  type ProgressColorPair,
+} from "@trainingloadai/design-tokens/charts";
 import {
   palette as tokenPalette,
   visualColors as tokenVisual,
-  withAlpha as tokenAlpha,
 } from "@trainingloadai/design-tokens/colors";
 import uPlot from "uplot";
 
@@ -623,19 +627,32 @@ export const getMetricComparisonColor = (
   return getMetricColorRule(metric, scheme).comparisonColor;
 };
 
+const METRIC_PROGRESS_ROLE_OVERRIDES: Record<string, MetricProgressColorRole> = {
+  atl: "power",
+  ctl: "fitness",
+  tsb: "recovery",
+  sleep: "sleep",
+  totalVolumeKg: "locomotion",
+  sessions: "efficiency",
+  totalSets: "power",
+};
+
+export const getMetricProgressRole = (
+  metric: string,
+): MetricProgressColorRole => {
+  return METRIC_PROGRESS_ROLE_OVERRIDES[metric] ?? getMetricColorGroup(metric);
+};
+
 /**
- * Derive matched progress bar fill & track colors from the single semantic
- * metric color source so mini-cards and full charts stay 100% color-aligned.
+ * Resolve Scheme A calibrated progress bar fill & track tokens for a metric.
+ * Keeps large solid-fill progress bars distinct from 2px line chart strokes so
+ * light mode stays airy and dark mode stays calm without neon glare.
  */
 export const getMetricProgressColors = (
   metric: string,
   scheme: ChartColorScheme = "light",
-): { fill: string; track: string } => {
-  const base = getMetricColor(metric, scheme);
-  return {
-    fill: tokenAlpha(base, scheme === "dark" ? 0.92 : 0.85),
-    track: tokenAlpha(base, scheme === "dark" ? 0.26 : 0.16),
-  };
+): ProgressColorPair => {
+  return metricProgressColorsByScheme[scheme][getMetricProgressRole(metric)];
 };
 
 /**

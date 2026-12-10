@@ -10,6 +10,8 @@ import {
   chartColors,
   chartColorsByScheme,
   colors,
+  metricProgressColors,
+  metricProgressColorsByScheme,
   motion,
   progressColors,
   progressColorsByScheme,
@@ -38,6 +40,8 @@ const canonical = JSON.stringify({
   chartColorsByScheme,
   progressColors,
   progressColorsByScheme,
+  metricProgressColors,
+  metricProgressColorsByScheme,
   typeScale,
   typography,
   paletteHsl,
@@ -67,7 +71,7 @@ const radiusCss = cssDeclarations(radii, "tl-radius-");
 const motionCss = cssDeclarations(motion, "motion-", "ms");
 const chartCssLight = cssDeclarations(chartColorsByScheme.light, "chart-");
 const chartCssDark = cssDeclarations(chartColorsByScheme.dark, "chart-");
-const flattenProgressCss = (scheme) =>
+const flattenProgressCss = (scheme, prefix = "progress-") =>
   cssDeclarations(
     Object.fromEntries(
       Object.entries(scheme).flatMap(([role, pair]) => [
@@ -75,10 +79,18 @@ const flattenProgressCss = (scheme) =>
         [`${role}Track`, pair.track],
       ]),
     ),
-    "progress-",
+    prefix,
   );
 const progressCssLight = flattenProgressCss(progressColorsByScheme.light);
 const progressCssDark = flattenProgressCss(progressColorsByScheme.dark);
+const metricProgressCssLight = flattenProgressCss(
+  metricProgressColorsByScheme.light,
+  "metric-progress-",
+);
+const metricProgressCssDark = flattenProgressCss(
+  metricProgressColorsByScheme.dark,
+  "metric-progress-",
+);
 const typeScaleThemeCss = Object.entries(typeScale)
   .flatMap(([name, entry]) => {
     const key = kebab(name);
@@ -198,6 +210,7 @@ ${radiusCss}
 ${motionCss}
 ${chartCssLight}
 ${progressCssLight}
+${metricProgressCssLight}
   --chart-1: var(--chart-actual);
   --chart-2: var(--chart-planned);
   --chart-3: var(--chart-fitness);
@@ -216,6 +229,7 @@ ${dark}
 ${shadowDarkCss}
 ${chartCssDark}
 ${progressCssDark}
+${metricProgressCssDark}
   --chart-1: var(--chart-actual);
   --chart-2: var(--chart-planned);
   --chart-3: var(--chart-fitness);
@@ -270,6 +284,8 @@ const chartsJs = [
   jsExport("chartColorsByScheme", chartColorsByScheme),
   jsExport("progressColors", progressColors),
   jsExport("progressColorsByScheme", progressColorsByScheme),
+  jsExport("metricProgressColors", metricProgressColors),
+  jsExport("metricProgressColorsByScheme", metricProgressColorsByScheme),
 ].join("\n");
 const metaJs = `export const designTokenMeta = Object.freeze(${JSON.stringify({ schemaVersion, digest }, null, 2)});\n`;
 
@@ -295,12 +311,32 @@ function colorTypes(value) {
 }
 const chartTypes = `export type ChartColorScheme = 'light' | 'dark';
 export type ProgressColorRole = 'fitness' | 'fatigue' | 'optimal' | 'warning' | 'danger' | 'neutral';
+export type MetricProgressColorRole =
+  | 'volume'
+  | 'duration'
+  | 'locomotion'
+  | 'power'
+  | 'cardio'
+  | 'terrain'
+  | 'energy'
+  | 'load'
+  | 'fitness'
+  | 'sleep'
+  | 'recovery'
+  | 'efficiency'
+  | 'consistency'
+  | 'mechanics'
+  | 'environment'
+  | 'neutral';
 export type ProgressColorPair = Readonly<{ fill: string; track: string }>;
 export type ProgressPalette = Readonly<Record<ProgressColorRole, ProgressColorPair>>;
+export type MetricProgressPalette = Readonly<Record<MetricProgressColorRole, ProgressColorPair>>;
 export declare const chartColors: Readonly<Record<string, string>>;
 export declare const chartColorsByScheme: Readonly<Record<ChartColorScheme, Readonly<Record<string, string>>>>;
 export declare const progressColors: ProgressPalette;
 export declare const progressColorsByScheme: Readonly<Record<ChartColorScheme, ProgressPalette>>;
+export declare const metricProgressColors: MetricProgressPalette;
+export declare const metricProgressColorsByScheme: Readonly<Record<ChartColorScheme, MetricProgressPalette>>;
 `;
 const metaTypes = `export type DesignTokenMeta = { schemaVersion: number; digest: string };
 export declare const designTokenMeta: Readonly<DesignTokenMeta>;

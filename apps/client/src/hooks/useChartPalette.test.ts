@@ -1,5 +1,6 @@
 import {
   chartColorsByScheme,
+  metricProgressColorsByScheme,
   progressColorsByScheme,
 } from "@trainingloadai/design-tokens/charts";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
@@ -25,6 +26,22 @@ describe("useChartPalette", () => {
     expect(result.current.scheme).toBe("light");
     expect(result.current.colors).toEqual(chartColorsByScheme.light);
     expect(result.current.progressColors).toEqual(progressColorsByScheme.light);
+    expect(result.current.metricProgressColors).toEqual(
+      metricProgressColorsByScheme.light,
+    );
+    expect(result.current.getMetricProgressColors("duration")).toEqual(
+      metricProgressColorsByScheme.light.duration,
+    );
+    expect(result.current.getMetricProgressColors("heartRate")).toEqual(
+      metricProgressColorsByScheme.light.cardio,
+    );
+    expect(result.current.getMetricProgressColors("sleep")).toEqual(
+      metricProgressColorsByScheme.light.sleep,
+    );
+    // Large solid progress bars stay decoupled from 2px line stroke colors.
+    expect(result.current.getMetricProgressColors("duration").fill).not.toBe(
+      result.current.getMetricColor("duration"),
+    );
     expect(result.current.getMetricColor("ctl")).toBe(
       chartColorsByScheme.light.fitness,
     );
@@ -44,6 +61,21 @@ describe("useChartPalette", () => {
     expect(result.current.scheme).toBe("dark");
     expect(result.current.colors).toEqual(chartColorsByScheme.dark);
     expect(result.current.progressColors).toEqual(progressColorsByScheme.dark);
+    expect(result.current.metricProgressColors).toEqual(
+      metricProgressColorsByScheme.dark,
+    );
+    expect(result.current.getMetricProgressColors("power")).toEqual(
+      metricProgressColorsByScheme.dark.power,
+    );
+    expect(result.current.getMetricProgressColors("calories")).toEqual(
+      metricProgressColorsByScheme.dark.energy,
+    );
+    expect(result.current.getMetricProgressColors("duration")).toEqual(
+      metricProgressColorsByScheme.dark.duration,
+    );
+    expect(result.current.getMetricProgressColors("power").fill).not.toBe(
+      result.current.getMetricColor("power"),
+    );
     expect(result.current.getMetricColor("ctl")).toBe(
       chartColorsByScheme.dark.fitness,
     );

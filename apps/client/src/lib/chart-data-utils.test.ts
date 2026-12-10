@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { chartColorsByScheme } from "@trainingloadai/design-tokens/charts";
+import {
+  chartColorsByScheme,
+  metricProgressColorsByScheme,
+} from "@trainingloadai/design-tokens/charts";
 import {
   calculatePercentilePaceYRange,
   getMetricColor,
+  getMetricProgressColors,
   getSemanticDeltaTextClass,
   getSemanticDeltaTone,
   resolvePaceAreaFillBaseline,
@@ -68,5 +72,35 @@ describe("theme-aware metric colors and semantic delta tones", () => {
     expect(getSemanticDeltaTextClass("warning")).toBe("text-warning");
     expect(getSemanticDeltaTextClass("danger")).toBe("text-destructive");
     expect(getSemanticDeltaTextClass("neutral")).toBe("text-muted-foreground");
+  });
+
+  it("resolves Scheme A calibrated metric progress colors independently of 2px chart strokes", () => {
+    expect(getMetricProgressColors("duration", "light")).toEqual(
+      metricProgressColorsByScheme.light.duration,
+    );
+    expect(getMetricProgressColors("speed", "light")).toEqual(
+      metricProgressColorsByScheme.light.locomotion,
+    );
+    expect(getMetricProgressColors("heartRate", "light")).toEqual(
+      metricProgressColorsByScheme.light.cardio,
+    );
+    expect(getMetricProgressColors("climb", "light")).toEqual(
+      metricProgressColorsByScheme.light.terrain,
+    );
+    expect(getMetricProgressColors("sleep", "light")).toEqual(
+      metricProgressColorsByScheme.light.sleep,
+    );
+    expect(getMetricProgressColors("totalVolumeKg", "dark")).toEqual(
+      metricProgressColorsByScheme.dark.locomotion,
+    );
+    expect(getMetricProgressColors("sessions", "dark")).toEqual(
+      metricProgressColorsByScheme.dark.efficiency,
+    );
+    expect(getMetricProgressColors("totalSets", "dark")).toEqual(
+      metricProgressColorsByScheme.dark.power,
+    );
+    expect(getMetricProgressColors("unknownMetric", "dark")).toEqual(
+      metricProgressColorsByScheme.dark.neutral,
+    );
   });
 });

@@ -30,7 +30,8 @@ import { formatValue } from "@/hooks/useFormatterBySettings";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import { getMetricProgressColors } from "@/lib/chart-data-utils";
 import { useStore } from "@/lib/store";
-import { clamp, cn } from "@/lib/utils";
+import { clamp } from "@/lib/utils";
+import { MetricProgressBar } from "@/components/charts/MetricProgressBar";
 import {
   formatHealthCardValue,
   type HealthCardKey,
@@ -462,38 +463,14 @@ export function RightColumnStatWidget({
           ) : null}
         </div>
         <div className="flex w-full items-center gap-2">
-          <div
-            role="progressbar"
-            aria-label={`${title} ${displayValue === "-" ? "" : `${percent}%`}`.trim()}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={displayValue === "-" ? 0 : percent}
-            data-metric-bar-track={barColors.track}
-            className="relative h-4 w-full flex-1 overflow-hidden rounded-micro bg-muted"
-          >
-            <div
-              className="absolute left-0 top-0 h-4 w-full"
-              style={{ backgroundColor: barColors.track }}
-            />
-            <div
-              data-metric-bar-fill={barColors.fill}
-              className="absolute left-0 top-0 h-4 rounded-micro transition-[width] duration-300"
-              style={{
-                width: `${percent}%`,
-                backgroundColor: barColors.fill,
-              }}
-            />
-            <span
-              className={cn(
-                "pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-caption font-medium leading-none tabular-nums",
-                percent >= 82
-                  ? "text-primary-foreground"
-                  : "text-foreground/85",
-              )}
-            >
-              {displayValue === "-" ? "—" : `${percent}%`}
-            </span>
-          </div>
+          <MetricProgressBar
+            percent={percent}
+            fillColor={barColors.fill}
+            trackColor={barColors.track}
+            ariaLabel={`${title} ${displayValue === "-" ? "" : `${percent}%`}`.trim()}
+            ariaValueNow={displayValue === "-" ? 0 : percent}
+            valueLabel={displayValue === "-" ? "—" : `${percent}%`}
+          />
           <ChevronRight
             className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"

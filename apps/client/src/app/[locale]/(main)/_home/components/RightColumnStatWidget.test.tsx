@@ -9,6 +9,7 @@ import {
 } from "./RightColumnStatWidget";
 
 let mockSystemUnit: "metric" | "imperial" = "metric";
+let mockScheme: "light" | "dark" = "light";
 const mockWeeklyPair = vi.fn();
 const mockStrengthSummary = vi.fn();
 const mockSummaryChartProps = vi.fn();
@@ -48,7 +49,7 @@ vi.mock("@/lib/store", () => ({
 
 vi.mock("@/hooks/useChartPalette", () => ({
   useChartPalette: () => ({
-    scheme: "light" as const,
+    scheme: mockScheme,
   }),
 }));
 
@@ -94,6 +95,7 @@ vi.mock("./StrengthSummaryWidget", () => ({
 
 beforeEach(() => {
   mockSystemUnit = "metric";
+  mockScheme = "light";
   mockWeeklyPair.mockReturnValue({
     isPending: false,
     data: {
@@ -477,5 +479,32 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
     const chart = screen.getByTestId("mock-summary-chart");
     expect(chart).toHaveAttribute("data-appearance", "canvas");
     expect(chart).toHaveAttribute("data-fallback-sport", "RUN");
+  });
+
+  it("uses calibrated dark progress colors and renders percentage labels outside the bar", () => {
+    mockScheme = "dark";
+    const { container } = render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-hr-dark",
+          type: "activity_chart",
+          metricKey: "heartRate",
+          span: 1,
+        }}
+        title="心率"
+      />,
+    );
+
+    const expected = getMetricProgressColors("heartRate", "dark");
+    const bar = screen.getByRole("progressbar");
+    const label = screen.getByText("95%");
+
+    expect(bar).toHaveAttribute("data-metric-bar-track", expected.track);
+    expect(
+      container
+        .querySelector("[data-metric-bar-fill]")
+        ?.getAttribute("data-metric-bar-fill"),
+    ).toBe(expected.fill);
+    expect(bar.contains(label)).toBe(false);
   });
 });
