@@ -328,7 +328,7 @@ test("opens an activity in the conversation sidebar after history reload", async
     await expect(card.getByLabel("Intervals.icu", { exact: true })).toBeVisible();
     const workout = card.getByRole("button", { name: afterReload ? "关联训练" : "轻松跑课次", exact: true });
     await expect(workout).toBeVisible();
-    const arrow = open.locator(".lucide-chevron-right");
+    const arrow = open.locator("svg");
     await expect(arrow).toBeVisible();
     if (afterReload) {
       await open.press("Enter");

@@ -88,8 +88,11 @@ describe("ActivityHeader sport type chip", () => {
     expect(chip.className).not.toContain("border-border");
     expect(chip.className).toContain("bg-muted");
     expect(chip.className).not.toMatch(/emerald|cyan|orange|violet|ring-2/);
-    expect(chip.querySelector(".lucide-footprints")).not.toBeNull();
-    expect(chip.querySelector(".lucide-pencil")).not.toBeNull();
+    const icons = chip.querySelectorAll("svg");
+    expect(icons).toHaveLength(2);
+    for (const icon of icons) {
+      expect(icon.getAttribute("class") ?? "").not.toContain("lucide");
+    }
     expect(screen.getByText("手动上传")).toBeVisible();
     expect(screen.getByText(/2026年8月25日/)).toBeVisible();
   });
