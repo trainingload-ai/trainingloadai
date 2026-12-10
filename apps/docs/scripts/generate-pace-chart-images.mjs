@@ -378,6 +378,133 @@ if (process.argv.includes("--heat-adjusted-pace")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--rpe-scale")) {
+  const { RPE_BORG_BANDS } = await import("../src/lib/rpe-scale.ts");
+  const enMessages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), "../../packages/messages/docs/en.json"),
+      "utf8",
+    ),
+  );
+  const content = enMessages.rpeScale.content;
+  const calc = enMessages.rpeScale.calculator;
+
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableW = width - padX * 2;
+  const headerH = 154;
+  const tableHeadH = 52;
+  const rowH = 74;
+  const tableH = tableHeadH + RPE_BORG_BANDS.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const colXs = [72, 214, 344, 510, 704, 928];
+  const columns = [
+    "MODIFIED RPE",
+    "BORG 6–20",
+    "APPROX. HR",
+    "HR ZONE (% MAX)",
+    "EFFORT & SESSION",
+    "TALK TEST",
+  ];
+  const accentColors = [
+    "#64748B",
+    "#0EA5E9",
+    "#10B981",
+    "#009689",
+    "#F59E0B",
+    "#DC2626",
+  ];
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="rpeBorgClip"><rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="48" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="2" fill="#71717A">RATE OF PERCEIVED EXERTION · 4-IN-1 EFFORT CHART</text>`,
+    `<text x="${padX}" y="94" font-family="${sans}" font-size="34" font-weight="800" letter-spacing="-0.8" fill="#09090B">RPE Scale 1–10 vs. Borg 6–20 Chart</text>`,
+    `<text x="${padX}" y="128" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">Compare Modified 1–10 RPE meaning, Original Borg 6–20 scores, heart rate zones, talk test &amp; Session RPE load</text>`,
+    `<g transform="translate(${width - padX - 204} 36) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="60" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#rpeBorgClip)">`,
+    `  <rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableHeadH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${headerH + tableHeadH}" x2="${padX + tableW}" y2="${headerH + tableHeadH}" stroke="#D4D4D8" stroke-width="1"/>`,
+  ];
+
+  columns.forEach((col, i) => {
+    lines.push(
+      `  <text x="${colXs[i]}" y="${headerH + 32}" text-anchor="start" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(col)}</text>`,
+    );
+  });
+
+  RPE_BORG_BANDS.forEach((band, idx) => {
+    const y = headerH + tableHeadH + idx * rowH;
+    const isTempoHighlight = band.id === "band_6_7";
+    const bg = isTempoHighlight
+      ? "#ECFDF5"
+      : idx % 2 === 1
+        ? "#FAFAFA"
+        : "#FFFFFF";
+    const bandCopy = content.borgBands[band.id];
+    const zoneLabel = calc.zones[band.zoneKey];
+    const accent = accentColors[idx] ?? "#09090B";
+
+    lines.push(
+      `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+      `  <rect x="${padX}" y="${y}" width="5" height="${rowH}" fill="${accent}"/>`,
+      `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+      `  <text x="${colXs[0]}" y="${y + 44}" text-anchor="start" font-family="${mono}" font-size="20" font-weight="800" fill="#09090B">RPE ${escapeXml(band.rpeRange)}</text>`,
+      `  <text x="${colXs[1]}" y="${y + 44}" text-anchor="start" font-family="${mono}" font-size="19" font-weight="800" fill="#18181B">${escapeXml(band.borgRange)}</text>`,
+      `  <text x="${colXs[2]}" y="${y + 43}" text-anchor="start" font-family="${mono}" font-size="16" font-weight="600" fill="#3F3F46">${escapeXml(band.approxHrRange)} bpm</text>`,
+      `  <text x="${colXs[3]}" y="${y + 34}" text-anchor="start" font-family="${sans}" font-size="15.5" font-weight="700" fill="#09090B">${escapeXml(zoneLabel)}</text>`,
+      `  <text x="${colXs[3]}" y="${y + 56}" text-anchor="start" font-family="${mono}" font-size="13.5" font-weight="500" fill="#52525B">${escapeXml(band.hrPctRange)} Max HR</text>`,
+      `  <text x="${colXs[4]}" y="${y + 34}" text-anchor="start" font-family="${sans}" font-size="15.5" font-weight="700" fill="#09090B">${escapeXml(bandCopy.effort)}</text>`,
+      `  <text x="${colXs[4]}" y="${y + 56}" text-anchor="start" font-family="${sans}" font-size="13.5" font-weight="500" fill="#52525B">${escapeXml(bandCopy.session)}</text>`,
+      `  <text x="${colXs[5]}" y="${y + 43}" text-anchor="start" font-family="${sans}" font-size="14.5" font-weight="600" fill="#27272A">${escapeXml(bandCopy.talkTest)}</text>`,
+    );
+  });
+
+  const boxY = headerH + tableH + 28;
+  const boxH = 148;
+  const halfW = (tableW - 20) / 2;
+  lines.push(
+    `</g>`,
+    `<rect x="${padX}" y="${headerH}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+
+    // Left callout: Borg 6-20 Heart Rate Rule
+    `<rect x="${padX}" y="${boxY}" width="${halfW}" height="${boxH}" rx="12" fill="#F4F4F5"/>`,
+    `<rect x="${padX}" y="${boxY}" width="5" height="${boxH}" rx="2" fill="#09090B"/>`,
+    `<text x="${padX + 24}" y="${boxY + 34}" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1" fill="#52525B">BORG 6–20 HEART RATE RULE</text>`,
+    `<text x="${padX + 24}" y="${boxY + 66}" font-family="${mono}" font-size="18" font-weight="800" fill="#09090B">Borg Score × 10 ≈ Heart Rate (bpm)</text>`,
+    `<text x="${padX + 24}" y="${boxY + 98}" font-family="${sans}" font-size="14" font-weight="500" fill="#3F3F46">Designed for healthy adults aged 20–40: Borg 6 ≈ 60 bpm rest,</text>`,
+    `<text x="${padX + 24}" y="${boxY + 120}" font-family="${sans}" font-size="14" font-weight="500" fill="#3F3F46">Borg 15 ≈ 150 bpm tempo, Borg 20 ≈ 200 bpm maximal effort.</text>`,
+
+    // Right callout: Foster (1998) Session RPE Load Formula
+    `<rect x="${padX + halfW + 20}" y="${boxY}" width="${halfW}" height="${boxH}" rx="12" fill="#ECFDF5"/>`,
+    `<rect x="${padX + halfW + 20}" y="${boxY}" width="5" height="${boxH}" rx="2" fill="#009689"/>`,
+    `<text x="${padX + halfW + 44}" y="${boxY + 34}" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1" fill="#0F766E">SESSION RPE LOAD (FOSTER 1998)</text>`,
+    `<text x="${padX + halfW + 44}" y="${boxY + 66}" font-family="${mono}" font-size="18" font-weight="800" fill="#09090B">sRPE Load = RPE × Duration (min)</text>`,
+    `<text x="${padX + halfW + 44}" y="${boxY + 98}" font-family="${sans}" font-size="14" font-weight="600" fill="#18181B">Example: RPE 6 × 45 min = 270 AU (Moderate)</text>`,
+    `<text x="${padX + halfW + 44}" y="${boxY + 120}" font-family="${sans}" font-size="13.5" font-weight="500" fill="#3F3F46">&lt;150 Recovery · 150–300 Moderate · 301–500 Hard · &gt;500 Very High</text>`,
+
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="14" font-weight="600" fill="#52525B">trainingload.ai/rpe-scale</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="14" font-weight="500" fill="#71717A">Borg (1982) &amp; Foster (1998) · Free printable RPE chart</text>`,
+    `</svg>`,
+  );
+
+  await writePng("rpe-scale-1-10-vs-borg-6-20-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--cycling-calories")) {
   const { buildCyclingCalorieChartRows, REFERENCE_WEIGHTS_LBS } = await import(
     "../src/lib/cycling-calories.ts"

@@ -168,6 +168,14 @@
       "toc": "이 페이지의 내용",
       "tocItems": [
         [
+          "srpe-calculator",
+          "sRPE·존 계산기"
+        ],
+        [
+          "borg-comparison",
+          "1–10 대 Borg 6–20 비교표"
+        ],
+        [
           "what-is-rpe",
           "RPE의 의미"
         ],
@@ -399,6 +407,14 @@
         [
           "RPE 감각을 익히는 데 얼마나 걸리나요?",
           "대부분의 러너는 비슷한 세션을 2~3주 동안 꾸준히 평가하면 기준이 안정됩니다. 관찰 결과를 비교할 수 있도록 같은 척도, 같은 기준, 비슷한 기록 시점을 유지하세요."
+        ],
+        [
+          "1–10 RPE 척도를 Borg 6–20 척도로 어떻게 변환하나요?",
+          "RPE 1은 Borg 6–7(매우 가벼움), RPE 2–3은 Borg 9–11(이지), RPE 4–5는 Borg 12–13(보통), RPE 6–7은 Borg 14–16(힘듦/템포·역치), RPE 8–9는 Borg 17–18(매우 힘듦/VO2 Max), RPE 10은 Borg 19–20(최대)에 해당합니다. 20–40세 건강한 성인에서는 Borg 점수 × 10이 대략적인 분당 심박수(bpm)와 일치합니다."
+        ],
+        [
+          "Session RPE (sRPE) 훈련 부하는 어떻게 계산하나요?",
+          "Foster 등(1998)의 공식에 따라 전체 운동 자각도(1–10)에 총 운동 시간(분)을 곱합니다: sRPE 부하 = RPE × 시간(분), 단위는 AU(임의 단위)입니다. 예컨대 RPE 6으로 45분 운동하면 270 AU(보통 부하)이며, 150 AU 미만 회복, 150–300 AU 보통, 301–500 AU 높음, 500 AU 초과는 매우 높음으로 구분합니다."
         ]
       ],
       "sourcesTitle": "출처 및 적용 범위",
@@ -434,7 +450,193 @@
       ],
       "homeLabel": "홈",
       "scheduleGuideLabel": "RPE가 낯선가요? 1–10 RPE 강도 가이드를 먼저 읽어보세요.",
-      "intensityLinkLabel": "RPE 강도 가이드 열기"
+      "intensityLinkLabel": "RPE 강도 가이드 열기",
+      "meaningBoxLabel": "RPE 의미",
+      "meaningBoxBody": "RPE(Rate of Perceived Exertion, 운동 자각도)는 호흡, 심박수, 근육 피로도를 바탕으로 운동이 얼마나 힘들게 느껴지는지 평가하는 주관적 강도 척도(수정 1–10 또는 원조 Borg 6–20)입니다.",
+      "borgSectionTitle": "수정 RPE 1–10 대 원조 Borg 6–20 4-in-1 비교표",
+      "borgSectionIntro": "수정 1–10 RPE 척도와 Gunnar Borg의 원조 6–20 척도, 예상 심박 존, 대화 테스트를 한눈에 비교하세요. 위 계산기에서 RPE를 변경하면 해당 구간이 강조됩니다.",
+      "borgHeaders": [
+        "수정 RPE (1–10)",
+        "원조 Borg (6–20)",
+        "예상 심박 (Borg × 10)",
+        "심박 존 (% 최대심박)",
+        "강도 및 대표 훈련",
+        "대화 테스트"
+      ],
+      "borgRuleTitle": "원조 Borg 6–20 척도와 심박수의 관계",
+      "borgRuleFormula": "Borg 점수 × 10 ≈ 예상 심박수 (bpm)",
+      "borgRuleBody": "Gunnar Borg는 20–40세 건강한 성인에서 점수에 10을 곱하면 분당 심박수(bpm)와 비슷해지도록 6–20 척도를 설계했습니다(예: Borg 6 ≈ 안정 시 60 bpm, Borg 15 ≈ 템포 구간 150 bpm). 실제 최대 심박수는 연령, 체력, 더위, 베타차단제 등에 따라 달라집니다.",
+      "borgActiveTag": "선택됨",
+      "borgBands": {
+        "band_1": {
+          "effort": "매우 가벼움",
+          "session": "회복 / 워업",
+          "talkTest": "편안한 일상 대화"
+        },
+        "band_2_3": {
+          "effort": "가벼움 / 이지",
+          "session": "유산소 기초 / 이지",
+          "talkTest": "완전한 문장으로 편안히 대화"
+        },
+        "band_4_5": {
+          "effort": "보통",
+          "session": "꾸준한 유산소",
+          "talkTest": "리듬감 있는 문장 대화"
+        },
+        "band_6_7": {
+          "effort": "힘듦",
+          "session": "템포–역치",
+          "talkTest": "끊어지는 짧은 구절"
+        },
+        "band_8_9": {
+          "effort": "매우 힘듦",
+          "session": "VO2 Max 인터벌",
+          "talkTest": "1–2단어만 가능"
+        },
+        "band_10": {
+          "effort": "최대 강도",
+          "session": "전력 스프린트",
+          "talkTest": "대화 불가"
+        }
+      },
+      "chartSectionTitle": "인쇄용 RPE 1–10 대 Borg 6–20 참고 차트",
+      "chartSectionIntro": "수정 1–10 RPE, 원조 Borg 6–20, 심박 존, 대화 테스트, Session RPE 부하 구간을 담은 4-in-1 참고 차트를 저장하거나 인쇄하세요.",
+      "chartImageAlt": "수정 1-10 RPE, Borg 6-20 척도, 심박 존, 대화 테스트를 비교한 RPE 차트",
+      "chartCaption": "4-in-1 RPE 참고 차트: 수정 1–10 대 원조 Borg 6–20, 심박 존, 대화 테스트 및 Foster (1998) Session RPE 공식.",
+      "chartDownloadLabel": "PNG 차트 다운로드",
+      "toolsSectionTitle": "관련 지구력 계산기 및 훈련 계획",
+      "toolsSectionIntro": "운동 자각도(RPE)를 심박 존, 훈련 스트레스 점수, 체계적인 러닝 플랜과 함께 활용하세요.",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "심박 존 계산기",
+          "description": "최대 심박수 또는 카보넨 공식으로 5단계 심박 훈련 존을 계산합니다."
+        },
+        "zone2": {
+          "title": "Zone 2 심박수 계산기",
+          "description": "RPE 2–4 이지런·라이딩에 맞는 유산소 기초 심박 범위를 찾습니다."
+        },
+        "tss": {
+          "title": "TSS 계산기",
+          "description": "주관적 Session RPE (sRPE) 부하와 파워/페이스 기반 TSS를 비교합니다."
+        },
+        "trainingLoad": {
+          "title": "훈련 부하 계산기 (CTL / ATL / TSB)",
+          "description": "일일 훈련 부하를 바탕으로 체력·피로·폼 추이를 모델링합니다."
+        },
+        "plan5k": {
+          "title": "8주 5K 훈련 계획",
+          "description": "구조화된 5K 일정에서 RPE 3–4 이지런과 RPE 6–8 포인트 훈련을 적용하세요."
+        }
+      },
+      "jsonLd": {
+        "appName": "RPE 척도 및 Session RPE (sRPE) 계산기",
+        "appDescription": "RPE 1–10 대 Borg 6–20 변환, 심박 존, 대화 테스트, Foster (1998) Session RPE 훈련 부하 계산기.",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "대화형 RPE 1–10 슬라이더 및 빠른 선택 버튼",
+          "Foster (1998) Session RPE (sRPE) 훈련 부하(AU) 계산",
+          "수정 1–10 대 원조 Borg 6–20 비교표",
+          "심박 존 및 대화 테스트 강도 매핑"
+        ],
+        "toolsBreadcrumb": "도구"
+      }
+    },
+    "calculator": {
+      "title": "RPE ↔ 훈련 존 & Session RPE (sRPE) 계산기",
+      "subtitle": "RPE(1–10)와 운동 시간을 입력하면 Foster (1998) Session RPE 부하, Borg 6–20 점수, 심박 존, 대화 테스트 기준을 즉시 계산합니다.",
+      "rpeLabel": "운동 자각도 (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} / 10 — {effort}",
+      "quickSelectLabel": "RPE 1~10 빠른 선택",
+      "durationLabel": "운동 시간",
+      "durationUnit": "분",
+      "durationHint": "1분에서 600분 사이의 실제 운동 시간을 입력하세요.",
+      "durationError": "1에서 600분 사이의 유효한 시간을 입력하세요.",
+      "srpeLabel": "Session RPE 부하 (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration}분",
+      "srpeUnit": "AU",
+      "invalidResult": "Session RPE 부하를 계산하려면 1–600분 사이의 시간을 입력하세요.",
+      "tierLegendLabel": "sRPE 부하 단계",
+      "tiers": {
+        "recovery": "회복",
+        "moderate": "보통",
+        "hard": "높음",
+        "very_high": "매우 높음"
+      },
+      "cards": {
+        "borgLabel": "Borg 6–20 환산값",
+        "borgSub": "≈ {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "심박 존",
+        "hrZoneFormat": "{zone} · 최대심박 {pct}",
+        "talkTestLabel": "대화 테스트",
+        "sessionLabel": "대표 러닝 / 사이클링 세션"
+      },
+      "zones": {
+        "zone1": "존 1",
+        "zone2": "존 2",
+        "zone2_3": "존 2–3",
+        "zone3_4": "존 3–4",
+        "zone5": "존 5",
+        "max": "존 5+ / 최대"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "매우 가벼움",
+          "talkTest": "부담 없이 자유로운 대화",
+          "session": "걷기 / 적극적 회복"
+        },
+        "rpe2": {
+          "effort": "가벼움",
+          "talkTest": "편안히 완전한 문장 말하기",
+          "session": "회복 조깅 / 가벼운 페달링"
+        },
+        "rpe3": {
+          "effort": "이지",
+          "talkTest": "편안히 완전한 문장 말하기",
+          "session": "이지 유산소 / 기초 러닝"
+        },
+        "rpe4": {
+          "effort": "보통",
+          "talkTest": "리듬감 있는 문장",
+          "session": "꾸준한 유산소 / 장거리"
+        },
+        "rpe5": {
+          "effort": "보통–강함",
+          "talkTest": "짧은 문장 가능",
+          "session": "스테디 런 / 마라톤 페이스"
+        },
+        "rpe6": {
+          "effort": "힘듦",
+          "talkTest": "짧은 구절만 가능",
+          "session": "템포 / 역치 훈련"
+        },
+        "rpe7": {
+          "effort": "힘듦–역치",
+          "talkTest": "끊어지는 구절",
+          "session": "젖산 역치 / 크루즈 인터벌"
+        },
+        "rpe8": {
+          "effort": "매우 힘듦",
+          "talkTest": "1–2단어만 가능",
+          "session": "VO2 Max 인터벌 / 5K 페이스"
+        },
+        "rpe9": {
+          "effort": "최대 근접",
+          "talkTest": "최대 한 단어",
+          "session": "단거리 VO2 / 무산소 반복"
+        },
+        "rpe10": {
+          "effort": "최대",
+          "talkTest": "대화 불가",
+          "session": "전력 스프린트 / 피니시 킥"
+        }
+      },
+      "actions": {
+        "jumpToChart": "1–10 대 Borg 6–20 표 보기",
+        "copyLink": "링크 복사",
+        "copied": "링크 복사됨",
+        "copyError": "복사 실패",
+        "print": "차트 인쇄"
+      }
     }
   },
   "lactateCurveCalculator": {

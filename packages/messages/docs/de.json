@@ -168,6 +168,14 @@
       "toc": "Auf dieser Seite",
       "tocItems": [
         [
+          "srpe-calculator",
+          "sRPE- & Zonen-Rechner"
+        ],
+        [
+          "borg-comparison",
+          "1–10 vs. Borg 6–20 Tabelle"
+        ],
+        [
           "what-is-rpe",
           "Was RPE bedeutet"
         ],
@@ -399,6 +407,14 @@
         [
           "Wie lange dauert es, RPE sicher einzuschätzen?",
           "Die meisten Läufer werden nach zwei bis drei Wochen regelmäßiger Bewertung vergleichbarer Einheiten deutlich sicherer. Nutze dabei stets dieselbe Skala, dieselben Kriterien und einen einheitlichen Zeitpunkt."
+        ],
+        [
+          "Wie rechnet man die 1–10-RPE-Skala in die Borg-6–20-Skala um?",
+          "RPE 1 entspricht Borg 6–7 (sehr leicht), RPE 2–3 entspricht Borg 9–11 (leicht/locker), RPE 4–5 entspricht Borg 12–13 (moderat), RPE 6–7 entspricht Borg 14–16 (hart/Tempo-Schwelle), RPE 8–9 entspricht Borg 17–18 (sehr hart/VO2max) und RPE 10 entspricht Borg 19–20 (maximal). Borg-Wert × 10 ergibt bei gesunden Erwachsenen von 20–40 Jahren die ungefähre Herzfrequenz in bpm."
+        ],
+        [
+          "Wie berechnet man die Session-RPE-Trainingsbelastung (sRPE)?",
+          "Nach Foster et al. (1998) multipliziert man den gesamten Session-RPE-Wert (1–10) mit der Trainingsdauer in Minuten: sRPE-Last = RPE × Dauer (Min.) in Arbitrary Units (AU). Beispiel: RPE 6 × 45 Min. = 270 AU (Moderat). Typische Stufen sind < 150 AU (Regeneration), 150–300 AU (Moderat), 301–500 AU (Hart) und > 500 AU (Sehr hoch)."
         ]
       ],
       "sourcesTitle": "Quellen und Geltungsbereich",
@@ -434,7 +450,193 @@
       ],
       "homeLabel": "Startseite",
       "scheduleGuideLabel": "Unsicher, was RPE bedeutet? Lies den 1–10 RPE-Belastungsleitfaden.",
-      "intensityLinkLabel": "RPE-Belastungsleitfaden öffnen"
+      "intensityLinkLabel": "RPE-Belastungsleitfaden öffnen",
+      "meaningBoxLabel": "RPE Bedeutung",
+      "meaningBoxBody": "RPE steht für Rate of Perceived Exertion (subjektives Belastungsempfinden) — eine Skala (modifiziert 1–10 oder Original-Borg 6–20), mit der Läufer, Radfahrer und Ausdauersportler bewerten, wie anstrengend eine Einheit anhand von Atmung, Herzfrequenz und Muskelermüdung ist.",
+      "borgSectionTitle": "Modifizierte RPE 1–10 vs. Original Borg 6–20 Vergleichstabelle",
+      "borgSectionIntro": "Vergleiche die modifizierte 1–10-RPE-Skala mit Gunnar Borgs Original-Skala (6–20), geschätzten Herzfrequenzzonen und dem Sprechtest. Eine Änderung im Rechner hebt die passende Zeile hervor.",
+      "borgHeaders": [
+        "Mod. RPE (1–10)",
+        "Original Borg (6–20)",
+        "Ca. HF (Borg × 10)",
+        "HF-Zone (% Max-HF)",
+        "Belastung & Einheit",
+        "Sprechtest"
+      ],
+      "borgRuleTitle": "Die Borg-6–20-Herzfrequenzregel",
+      "borgRuleFormula": "Borg-Wert × 10 ≈ ungefähre Herzfrequenz (bpm)",
+      "borgRuleBody": "Gunnar Borg entwickelte die 6–20-Skala so, dass der Wert mal 10 bei gesunden Erwachsenen (ca. 20–40 Jahre) grob der Herzfrequenz in Schlägen pro Minute entspricht (z. B. Borg 6 ≈ 60 bpm in Ruhe, Borg 15 ≈ 150 bpm im Tempodauerlauf). Alter, Fitness, Hitze und Betablocker verändern die individuelle Herzfrequenz.",
+      "borgActiveTag": "Aktiv",
+      "borgBands": {
+        "band_1": {
+          "effort": "Sehr leicht",
+          "session": "Regeneration / Warm-up",
+          "talkTest": "Freie Unterhaltung"
+        },
+        "band_2_3": {
+          "effort": "Leicht / Locker",
+          "session": "Grundlagenausdauer",
+          "talkTest": "Ganze Sätze mühelos"
+        },
+        "band_4_5": {
+          "effort": "Moderat",
+          "session": "Aerobe Dauerbelastung",
+          "talkTest": "Rhythmische Sätze"
+        },
+        "band_6_7": {
+          "effort": "Hart",
+          "session": "Tempo / Schwelle",
+          "talkTest": "Kurze Wortgruppen"
+        },
+        "band_8_9": {
+          "effort": "Sehr hart",
+          "session": "VO2max-Intervalle",
+          "talkTest": "Nur 1–2 Wörter"
+        },
+        "band_10": {
+          "effort": "Maximal",
+          "session": "All-out-Sprint",
+          "talkTest": "Sprechen unmöglich"
+        }
+      },
+      "chartSectionTitle": "Druckbare RPE 1–10 vs. Borg 6–20 Übersicht",
+      "chartSectionIntro": "Speichere oder drucke diese 4-in-1-Referenzgrafik mit modifizierter 1–10-RPE, Original Borg 6–20, HF-Zonen, Sprechtest und Session-RPE-Stufen.",
+      "chartImageAlt": "RPE-Skala-Grafik zum Vergleich von modifizierter 1-10 RPE, Borg 6-20 Skala, Herzfrequenzzonen und Sprechtest",
+      "chartCaption": "4-in-1-RPE-Referenz: Modifizierte 1–10 vs. Original Borg 6–20, Herzfrequenzzonen, Sprechtest und Foster-sRPE-Formel.",
+      "chartDownloadLabel": "PNG-Grafik herunterladen",
+      "toolsSectionTitle": "Verwandte Trainingsrechner & Pläne",
+      "toolsSectionIntro": "Kombiniere subjektive Belastung mit Herzfrequenzzonen, Trainingsstress-Werten und strukturierten Laufplänen.",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "Herzfrequenzzonen-Rechner",
+          "description": "Berechne 5 Herzfrequenzzonen aus Maximalpuls oder Karvonen-Herzfrequenzreserve."
+        },
+        "zone2": {
+          "title": "Zone-2-Herzfrequenz-Rechner",
+          "description": "Bestimme deinen aeroben Grundlagenbereich passend zu RPE 2–4."
+        },
+        "tss": {
+          "title": "TSS-Rechner",
+          "description": "Vergleiche subjektive Session-RPE-Last (sRPE) mit leistungs- oder pacebasiertem TSS."
+        },
+        "trainingLoad": {
+          "title": "Trainingsbelastungs-Rechner (CTL / ATL / TSB)",
+          "description": "Modelliere Fitness, Ermüdung und Form über mehrere Trainingswochen."
+        },
+        "plan5k": {
+          "title": "8-Wochen-5K-Trainingsplan",
+          "description": "Setze lockere RPE-3–4-Tage und RPE-6–8-Qualitätseinheiten strukturiert im 5K-Plan um."
+        }
+      },
+      "jsonLd": {
+        "appName": "RPE-Skala & Session-RPE (sRPE) Rechner",
+        "appDescription": "Interaktiver RPE 1–10 zu Borg 6–20 Umrechner mit Herzfrequenzzonen, Sprechtest und Foster (1998) Session-RPE-Belastungsrechner.",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "Interaktiver RPE 1–10 Schieberegler und Schnellwahl",
+          "Foster (1998) Session-RPE (sRPE) Trainingslast in AU",
+          "Modifizierte 1–10 vs. Original Borg 6–20 Vergleichstabelle",
+          "Herzfrequenzzonen- und Sprechtest-Zuordnung"
+        ],
+        "toolsBreadcrumb": "Rechner"
+      }
+    },
+    "calculator": {
+      "title": "RPE ↔ Trainingszonen & Session-RPE (sRPE) Rechner",
+      "subtitle": "Wähle deine RPE (1–10) und die Trainingsdauer für Foster (1998) Session-RPE-Belastung, Borg-6–20-Wert, Herzfrequenzzone und Sprechtest.",
+      "rpeLabel": "Subjektive Belastung (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} von 10 — {effort}",
+      "quickSelectLabel": "RPE 1 bis 10 schnell wählen",
+      "durationLabel": "Trainingsdauer",
+      "durationUnit": "Min.",
+      "durationHint": "Aktive Dauer zwischen 1 und 600 Minuten eingeben.",
+      "durationError": "Bitte eine Dauer zwischen 1 und 600 Minuten eingeben.",
+      "srpeLabel": "Session-RPE-Last (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration} Min.",
+      "srpeUnit": "AU",
+      "invalidResult": "Gib eine gültige Dauer zwischen 1 und 600 Minuten ein, um die Session-RPE-Last zu berechnen.",
+      "tierLegendLabel": "sRPE-Belastungsstufen",
+      "tiers": {
+        "recovery": "Regeneration",
+        "moderate": "Moderat",
+        "hard": "Hart",
+        "very_high": "Sehr hoch"
+      },
+      "cards": {
+        "borgLabel": "Borg 6–20 Entsprechung",
+        "borgSub": "≈ {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "Herzfrequenzzone",
+        "hrZoneFormat": "{zone} · {pct} Max-HF",
+        "talkTestLabel": "Sprechtest",
+        "sessionLabel": "Typische Lauf- / Radeinheit"
+      },
+      "zones": {
+        "zone1": "Zone 1",
+        "zone2": "Zone 2",
+        "zone2_3": "Zone 2–3",
+        "zone3_4": "Zone 3–4",
+        "zone5": "Zone 5",
+        "max": "Zone 5+ / Max"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "Sehr leicht",
+          "talkTest": "Mühelose Unterhaltung",
+          "session": "Gehen / Aktive Erholung"
+        },
+        "rpe2": {
+          "effort": "Leicht",
+          "talkTest": "Ganze Sätze mühelos",
+          "session": "Regenerationslauf / Lockeres Rollen"
+        },
+        "rpe3": {
+          "effort": "Locker",
+          "talkTest": "Ganze Sätze mühelos",
+          "session": "Lockerer Dauerlauf / Grundlage"
+        },
+        "rpe4": {
+          "effort": "Moderat",
+          "talkTest": "Rhythmische Sätze",
+          "session": "Aerobe Ausdauer / Langer Lauf"
+        },
+        "rpe5": {
+          "effort": "Zügig",
+          "talkTest": "Kürzere Sätze",
+          "session": "Steady State / Marathontempo"
+        },
+        "rpe6": {
+          "effort": "Hart",
+          "talkTest": "Nur kurze Phrasen",
+          "session": "Tempo / Schwelle"
+        },
+        "rpe7": {
+          "effort": "Hart–Schwelle",
+          "talkTest": "Abgehackte Wortgruppen",
+          "session": "Schwellen- / Cruise-Intervalle"
+        },
+        "rpe8": {
+          "effort": "Sehr hart",
+          "talkTest": "Nur 1–2 Wörter",
+          "session": "VO2max-Intervalle / 5K-Tempo"
+        },
+        "rpe9": {
+          "effort": "Fast maximal",
+          "talkTest": "Höchstens ein Wort",
+          "session": "Kurze VO2max- / Anaerobe Wiederholungen"
+        },
+        "rpe10": {
+          "effort": "Maximal",
+          "talkTest": "Kein Sprechen möglich",
+          "session": "All-out-Sprint / Endspurt"
+        }
+      },
+      "actions": {
+        "jumpToChart": "1–10 vs. Borg 6–20 ansehen",
+        "copyLink": "Link kopieren",
+        "copied": "Link kopiert",
+        "copyError": "Kopieren fehlgeschlagen",
+        "print": "Tabelle drucken"
+      }
     }
   },
   "lactateCurveCalculator": {

@@ -74,10 +74,10 @@ export const llmProductPages: LlmToolPage[] = [
       "Browse reviewed official 5K templates plus 10K, half-marathon, and marathon planning workflows that can connect to AI Coach review.",
   },
   {
-    title: "RPE Scale for Running",
+    title: "RPE Scale & Meaning: 1–10 & Borg 6–20 Effort Chart + sRPE",
     path: "/rpe-scale",
     description:
-      "Understand the 1–10 rating of perceived exertion scale, talk-test cues, RPE use in official 5K plans, and the differences between workout RPE, session RPE, pace, and heart rate.",
+      "Understand RPE meaning with a 1–10 vs. Borg 6–20 effort chart, heart-rate zone and talk-test mapping, and an interactive Foster (1998) Session RPE (sRPE) training load calculator.",
   },
   {
     title: "Couch to 5K Training Plan",

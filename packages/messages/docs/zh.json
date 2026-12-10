@@ -168,6 +168,14 @@
       "toc": "本文内容",
       "tocItems": [
         [
+          "srpe-calculator",
+          "sRPE 与区间计算器"
+        ],
+        [
+          "borg-comparison",
+          "1–10 与 Borg 6–20 对照表"
+        ],
+        [
           "what-is-rpe",
           "RPE 是什么"
         ],
@@ -399,6 +407,14 @@
         [
           "初学者多久能学会判断 RPE？",
           "多数跑者在连续两到三周评价相似训练后会更加稳定。关键是使用相同量表、相同问题和相近记录时机。"
+        ],
+        [
+          "改良 1–10 RPE 如何换算为原始 Borg 6–20 量表？",
+          "改良 1–10 与 Gunnar Borg 原始 6–20 量表可按档位对应：RPE 1 ≈ Borg 6–7（非常轻松），RPE 2–3 ≈ Borg 9–11（轻松/有氧），RPE 4–5 ≈ Borg 12–13（中等），RPE 6–7 ≈ Borg 14–16（较吃力/节奏阈值），RPE 8–9 ≈ Borg 17–18（非常吃力/VO2 Max），RPE 10 ≈ Borg 19–20（极限全力）。对 20–40 岁健康成人，Borg 分值 × 10 可粗略估算每分钟心率。"
+        ],
+        [
+          "Session RPE (sRPE) 训练负荷如何计算？",
+          "根据 Foster 等人（1998）的公式，将整次训练的主观 RPE（1–10）乘以有效训练时长（分钟），即 sRPE 负荷 = RPE × 时长（分钟），单位为 AU（任意单位）。例如 RPE 6、时长 45 分钟对应 270 AU（中等负荷）。常见单次负荷分层为 < 150 AU 恢复、150–300 AU 中等、301–500 AU 高负荷、> 500 AU 极高负荷。"
         ]
       ],
       "sourcesTitle": "资料来源与适用范围",
@@ -434,7 +450,193 @@
       ],
       "homeLabel": "首页",
       "scheduleGuideLabel": "不熟悉 RPE？先看 RPE 1–10 主观强度表。",
-      "intensityLinkLabel": "打开 RPE 主观强度指南"
+      "intensityLinkLabel": "打开 RPE 主观强度指南",
+      "meaningBoxLabel": "RPE 含义",
+      "meaningBoxBody": "RPE（Rate of Perceived Exertion，主观运动强度 / 自觉用力程度）是一种主观强度量表（改良 1–10 分制或原始 Borg 6–20 分制），跑者、骑行者和耐力运动员结合呼吸、心率与肌肉疲劳感评估一次训练有多吃力。",
+      "borgSectionTitle": "改良 RPE 1–10 与原始 Borg 6–20 四合一对照表",
+      "borgSectionIntro": "将改良 1–10 RPE 与 Gunnar Borg 原始 6–20 量表、估算心率区间和谈话测试并列对比。调整上方计算器的 RPE 数值，即可同步高亮对应强度档位。",
+      "borgHeaders": [
+        "改良 RPE (1–10)",
+        "原始 Borg (6–20)",
+        "估算心率 (Borg × 10)",
+        "心率区间与 %最大心率",
+        "强度与典型课型",
+        "谈话测试"
+      ],
+      "borgRuleTitle": "原始 Borg 6–20 量表的心率设计原理",
+      "borgRuleFormula": "Borg 分值 × 10 ≈ 估算心率 (bpm)",
+      "borgRuleBody": "Gunnar Borg 设计 6–20 量表时，将分值乘以 10 即可大致对应 20–40 岁健康成人的每分钟心率（例如 Borg 6 约 60 bpm 静息心率，Borg 15 约 150 bpm 节奏跑强度）。个体最大心率会随年龄、体能、高温及 β 受体阻滞剂等药物而变化。",
+      "borgActiveTag": "当前选中",
+      "borgBands": {
+        "band_1": {
+          "effort": "非常轻松",
+          "session": "恢复 / 热身",
+          "talkTest": "可完整自由交谈"
+        },
+        "band_2_3": {
+          "effort": "轻松 / 易跑",
+          "session": "有氧基础 / 轻松跑骑",
+          "talkTest": "轻松说出完整句子"
+        },
+        "band_4_5": {
+          "effort": "中等",
+          "session": "稳态有氧",
+          "talkTest": "有节奏地说完整句子"
+        },
+        "band_6_7": {
+          "effort": "较吃力",
+          "session": "节奏 / 乳酸阈值",
+          "talkTest": "只能说零碎短语"
+        },
+        "band_8_9": {
+          "effort": "非常吃力",
+          "session": "最大摄氧量间歇",
+          "talkTest": "只能说 1–2 个词"
+        },
+        "band_10": {
+          "effort": "极限",
+          "session": "全力冲刺",
+          "talkTest": "无法说话"
+        }
+      },
+      "chartSectionTitle": "可打印 RPE 1–10 与 Borg 6–20 参考图",
+      "chartSectionIntro": "下载或打印这张四合一参考卡，随时查阅改良 1–10 RPE、原始 Borg 6–20、心率区间、谈话测试与 Session RPE 负荷等级。",
+      "chartImageAlt": "改良 RPE 1-10 与原始 Borg 6-20、心率区间和谈话测试对照图",
+      "chartCaption": "RPE 四合一参考图：改良 1–10 与原始 Borg 6–20、心率区间、谈话测试及 Foster (1998) Session RPE 负荷公式。",
+      "chartDownloadLabel": "下载 PNG 图表",
+      "toolsSectionTitle": "相关耐力训练计算器与计划",
+      "toolsSectionIntro": "将主观 RPE 与心率区间、训练压力分数及结构化跑步计划结合使用。",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "心率区间计算器",
+          "description": "按最大心率或卡沃宁储备心率法计算 5 个训练心率区间。"
+        },
+        "zone2": {
+          "title": "Zone 2 有氧心率计算器",
+          "description": "定位你的有氧基础心率范围，与 RPE 2–4 轻松跑骑相互校验。"
+        },
+        "tss": {
+          "title": "TSS 训练压力计算器",
+          "description": "对比主观 Session RPE (sRPE) 负荷与功率/配速 TSS 指标。"
+        },
+        "trainingLoad": {
+          "title": "训练负荷计算器 (CTL / ATL / TSB)",
+          "description": "基于每日训练负荷推演多周体能、疲劳与竞技状态曲线。"
+        },
+        "plan5k": {
+          "title": "8 周 5K 训练计划",
+          "description": "在结构化 5K 课表中落实 RPE 3–4 轻松跑与 RPE 6–8 质量课。"
+        }
+      },
+      "jsonLd": {
+        "appName": "RPE 主观强度与 Session RPE (sRPE) 计算器",
+        "appDescription": "在线 RPE 1–10 与 Borg 6–20 换算、心率区间、谈话测试及 Foster (1998) Session RPE 训练负荷计算器。",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "交互式 RPE 1–10 滑块与快捷按钮",
+          "Foster (1998) Session RPE (sRPE) 训练负荷 (AU) 计算",
+          "改良 1–10 与原始 Borg 6–20 完整对照表",
+          "心率区间与谈话测试等效映射"
+        ],
+        "toolsBreadcrumb": "工具"
+      }
+    },
+    "calculator": {
+      "title": "RPE ↔ 训练区间与 Session RPE (sRPE) 计算器",
+      "subtitle": "选择当前 RPE（1–10）并输入训练时长，即时计算 Foster (1998) Session RPE 负荷、Borg 6–20 对应值、心率区间与谈话测试。",
+      "rpeLabel": "主观运动强度 (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} / 10 — {effort}",
+      "quickSelectLabel": "快捷选择 RPE 1 至 10",
+      "durationLabel": "训练时长",
+      "durationUnit": "分钟",
+      "durationHint": "请输入 1 至 600 分钟的有效训练时长。",
+      "durationError": "请输入 1 至 600 分钟之间的有效时长。",
+      "srpeLabel": "Session RPE 负荷 (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration} 分钟",
+      "srpeUnit": "AU",
+      "invalidResult": "请输入 1 至 600 分钟的有效时长以计算 Session RPE 负荷。",
+      "tierLegendLabel": "sRPE 负荷等级",
+      "tiers": {
+        "recovery": "恢复",
+        "moderate": "中等",
+        "hard": "高负荷",
+        "very_high": "极高负荷"
+      },
+      "cards": {
+        "borgLabel": "对应 Borg 6–20",
+        "borgSub": "约 {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "对应心率区间",
+        "hrZoneFormat": "{zone} · {pct} 最大心率",
+        "talkTestLabel": "谈话测试",
+        "sessionLabel": "典型跑步 / 骑行课型"
+      },
+      "zones": {
+        "zone1": "Zone 1",
+        "zone2": "Zone 2",
+        "zone2_3": "Zone 2–3",
+        "zone3_4": "Zone 3–4",
+        "zone5": "Zone 5",
+        "max": "Zone 5+ / 极限"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "非常轻松",
+          "talkTest": "轻松自如地完整交谈",
+          "session": "步行 / 积极恢复"
+        },
+        "rpe2": {
+          "effort": "很轻松",
+          "talkTest": "舒适地说完整句子",
+          "session": "恢复慢跑 / 轻松踩踏"
+        },
+        "rpe3": {
+          "effort": "轻松",
+          "talkTest": "舒适地说完整句子",
+          "session": "轻松有氧 / 基础跑"
+        },
+        "rpe4": {
+          "effort": "中等",
+          "talkTest": "有节奏地说句子",
+          "session": "稳态有氧 / 长距离"
+        },
+        "rpe5": {
+          "effort": "中偏强",
+          "talkTest": "只能说较短句子",
+          "session": "稳态跑 / 马拉松配速"
+        },
+        "rpe6": {
+          "effort": "较吃力",
+          "talkTest": "仅能说简短短语",
+          "session": "节奏跑 / 阈值训练"
+        },
+        "rpe7": {
+          "effort": "吃力–阈值",
+          "talkTest": "断续短语",
+          "session": "乳酸阈值 / 巡航间歇"
+        },
+        "rpe8": {
+          "effort": "非常吃力",
+          "talkTest": "仅能说 1–2 个词",
+          "session": "VO2 Max 间歇 / 5K 配速"
+        },
+        "rpe9": {
+          "effort": "接近极限",
+          "talkTest": "最多说单个词",
+          "session": "短距离 VO2 / 无氧重复跑"
+        },
+        "rpe10": {
+          "effort": "极限全力",
+          "talkTest": "完全无法说话",
+          "session": "全力冲刺 / 终点冲线"
+        }
+      },
+      "actions": {
+        "jumpToChart": "查看 1–10 与 Borg 6–20 对照表",
+        "copyLink": "复制链接",
+        "copied": "已复制链接",
+        "copyError": "复制失败",
+        "print": "打印图表"
+      }
     }
   },
   "lactateCurveCalculator": {

@@ -166,6 +166,14 @@
       "toc": "このページの内容",
       "tocItems": [
         [
+          "srpe-calculator",
+          "sRPE・ゾーン計算機"
+        ],
+        [
+          "borg-comparison",
+          "1〜10 と Borg 6〜20 対照表"
+        ],
+        [
           "what-is-rpe",
           "RPEとは"
         ],
@@ -397,6 +405,14 @@
         [
           "RPEを学ぶのにどれくらいかかりますか？",
           "多くのランナーは似た練習を2〜3週間評価すると安定します。同じ尺度とタイミングを使ってください。"
+        ],
+        [
+          "修正 1〜10 の RPE を原版 Borg 6〜20 尺度へ換算するには？",
+          "RPE 1 は Borg 6〜7（非常に軽い）、RPE 2〜3 は Borg 9〜11（イージー）、RPE 4〜5 は Borg 12〜13（中強度）、RPE 6〜7 は Borg 14〜16（ハード／テンポ・閾値）、RPE 8〜9 は Borg 17〜18（非常にハード／VO2 Max）、RPE 10 は Borg 19〜20（最大努力）に対応します。20〜40 歳の健康な成人では Borg 値 × 10 が目安心拍数（bpm）になります。"
+        ],
+        [
+          "Session RPE (sRPE) トレーニング負荷はどう計算しますか？",
+          "Foster ら（1998）の式では、セッション全体の RPE（1〜10）に運動時間（分）を掛けて sRPE 負荷 = RPE × 時間（分）［AU：任意単位］を求めます。例えば RPE 6 で 45 分なら 270 AU（中負荷）です。1 回あたりの目安は 150 AU 未満が回復、150〜300 AU が中負荷、301〜500 AU が高負荷、500 AU 超が非常に高い負荷です。"
         ]
       ],
       "sourcesTitle": "出典と適用範囲",
@@ -432,7 +448,193 @@
       ],
       "homeLabel": "ホーム",
       "scheduleGuideLabel": "RPEが分からない場合は、1〜10の運動強度ガイドを確認してください。",
-      "intensityLinkLabel": "RPE運動強度ガイドを開く"
+      "intensityLinkLabel": "RPE運動強度ガイドを開く",
+      "meaningBoxLabel": "RPE の意味",
+      "meaningBoxBody": "RPE（Rate of Perceived Exertion：自覚的運動強度）は、呼吸・心拍数・筋疲労の感覚をもとにトレーニングのきつさを数値化する主観的指標（修正 1〜10 尺度または原版 Borg 6〜20 尺度）です。",
+      "borgSectionTitle": "修正 RPE 1〜10 と原版 Borg 6〜20 対照表",
+      "borgSectionIntro": "修正 1〜10 尺度と Gunnar Borg 原版 6〜20 尺度、推定心拍ゾーン、トークテストを一覧で比較できます。上の計算機で RPE を選ぶと該当する行がハイライトされます。",
+      "borgHeaders": [
+        "修正 RPE (1–10)",
+        "原版 Borg (6–20)",
+        "目安心拍 (Borg × 10)",
+        "心拍ゾーン (%最大心拍)",
+        "強度・代表的な練習",
+        "トークテスト"
+      ],
+      "borgRuleTitle": "Borg 6〜20 尺度と心拍数の設計ルール",
+      "borgRuleFormula": "Borg 値 × 10 ≈ 推定心拍数 (bpm)",
+      "borgRuleBody": "Gunnar Borg は 20〜40 歳の健康な成人で「スコア × 10 ≒ 心拍数（bpm）」となるよう 6〜20 尺度を設計しました（例：安静時 Borg 6 ≒ 60 bpm、テンポ走 Borg 15 ≒ 150 bpm）。実際の最大心拍数は年齢、体力、暑熱、β遮断薬などの影響を受けます。",
+      "borgActiveTag": "選択中",
+      "borgBands": {
+        "band_1": {
+          "effort": "非常に軽い",
+          "session": "回復 / ウォームアップ",
+          "talkTest": "普通に会話できる"
+        },
+        "band_2_3": {
+          "effort": "軽い / イージー",
+          "session": "有酸素ベース / イージー",
+          "talkTest": "楽に文章で話せる"
+        },
+        "band_4_5": {
+          "effort": "中強度",
+          "session": "ステディ有酸素",
+          "talkTest": "リズムよく文章で話せる"
+        },
+        "band_6_7": {
+          "effort": "ハード",
+          "session": "テンポ・閾値",
+          "talkTest": "途切れた短いフレーズ"
+        },
+        "band_8_9": {
+          "effort": "非常にハード",
+          "session": "VO2 Max インターバル",
+          "talkTest": "1〜2 語のみ"
+        },
+        "band_10": {
+          "effort": "最大努力",
+          "session": "全力スプリント",
+          "talkTest": "話せない"
+        }
+      },
+      "chartSectionTitle": "印刷用 RPE 1〜10・Borg 6〜20 早見チャート",
+      "chartSectionIntro": "修正 1〜10 RPE、原版 Borg 6〜20、心拍ゾーン、トークテスト、Session RPE 負荷区分を 1 枚にまとめた参照チャートを保存・印刷できます。",
+      "chartImageAlt": "修正 1-10 RPE と Borg 6-20 尺度、心拍ゾーン、トークテストを比較する RPE チャート",
+      "chartCaption": "RPE 早見チャート：修正 1〜10 と原版 Borg 6〜20、心拍ゾーン、トークテスト、Foster (1998) Session RPE 負荷式。",
+      "chartDownloadLabel": "PNG チャートをダウンロード",
+      "toolsSectionTitle": "関連する計算機・トレーニング計画",
+      "toolsSectionIntro": "自覚的運動強度（RPE）と心拍ゾーン、トレーニング負荷スコア、体系的なプランを組み合わせて活用しましょう。",
+      "toolLinks": {
+        "heartRateZones": {
+          "title": "心拍ゾーン計算機",
+          "description": "最大心拍数またはカルボーネン法で 5 つの心拍ゾーンを算出します。"
+        },
+        "zone2": {
+          "title": "Zone 2 心拍数計算機",
+          "description": "RPE 2〜4 のイージー走・ライドに対応する有酸素ベース心拍域を確認します。"
+        },
+        "tss": {
+          "title": "TSS 計算機",
+          "description": "主観的な Session RPE (sRPE) 負荷とパワー・ペース基準の TSS を比較します。"
+        },
+        "trainingLoad": {
+          "title": "トレーニング負荷計算機 (CTL / ATL / TSB)",
+          "description": "日々の負荷からフィットネス・疲労・フォームの推移をシミュレーションします。"
+        },
+        "plan5k": {
+          "title": "8 週間 5K トレーニングプラン",
+          "description": "RPE 3〜4 のイージー日と RPE 6〜8 のポイント練習を 5K 計画に組み込みます。"
+        }
+      },
+      "jsonLd": {
+        "appName": "RPE 強度表・Session RPE (sRPE) 計算機",
+        "appDescription": "RPE 1〜10 と Borg 6〜20 の換算、心拍ゾーン、トークテスト、Foster (1998) Session RPE 負荷を計算できるインタラクティブツール。",
+        "applicationCategory": "HealthApplication",
+        "featureList": [
+          "RPE 1〜10 スライダーおよびワンタップ選択",
+          "Foster (1998) Session RPE (sRPE) トレーニング負荷 (AU) 計算",
+          "修正 1〜10 と原版 Borg 6〜20 の対応表",
+          "心拍ゾーンとトークテストの目安マッピング"
+        ],
+        "toolsBreadcrumb": "ツール"
+      }
+    },
+    "calculator": {
+      "title": "RPE ↔ トレーニングゾーン・Session RPE (sRPE) 計算機",
+      "subtitle": "RPE（1〜10）と運動時間を入力すると、Foster (1998) Session RPE 負荷、Borg 6〜20 相当値、心拍ゾーン、トークテストを即時に算出します。",
+      "rpeLabel": "自覚的運動強度 (RPE 1–10)",
+      "rpeValueText": "RPE {rpe} / 10 — {effort}",
+      "quickSelectLabel": "RPE 1〜10 クイック選択",
+      "durationLabel": "運動時間",
+      "durationUnit": "分",
+      "durationHint": "1〜600 分の範囲で運動時間を入力してください。",
+      "durationError": "1〜600 分の範囲で有効な時間を入力してください。",
+      "srpeLabel": "Session RPE 負荷 (Foster 1998)",
+      "srpeFormula": "RPE {rpe} × {duration} 分",
+      "srpeUnit": "AU",
+      "invalidResult": "Session RPE 負荷を計算するには 1〜600 分の時間を入力してください。",
+      "tierLegendLabel": "sRPE 負荷レベル",
+      "tiers": {
+        "recovery": "回復",
+        "moderate": "中負荷",
+        "hard": "高負荷",
+        "very_high": "超高負荷"
+      },
+      "cards": {
+        "borgLabel": "Borg 6–20 相当値",
+        "borgSub": "約 {hr} bpm (Borg × 10)",
+        "hrZoneLabel": "心拍ゾーン",
+        "hrZoneFormat": "{zone} · 最大心拍の {pct}",
+        "talkTestLabel": "トークテスト",
+        "sessionLabel": "代表的なラン / ライド練習"
+      },
+      "zones": {
+        "zone1": "ゾーン 1",
+        "zone2": "ゾーン 2",
+        "zone2_3": "ゾーン 2–3",
+        "zone3_4": "ゾーン 3–4",
+        "zone5": "ゾーン 5",
+        "max": "ゾーン 5+ / 最大"
+      },
+      "levels": {
+        "rpe1": {
+          "effort": "非常に軽い",
+          "talkTest": "楽に普通に会話できる",
+          "session": "ウォーキング / アクティブリカバリー"
+        },
+        "rpe2": {
+          "effort": "軽い",
+          "talkTest": "楽に文章で話せる",
+          "session": "リカバリージョグ / 軽いスピン"
+        },
+        "rpe3": {
+          "effort": "イージー",
+          "talkTest": "楽に文章で話せる",
+          "session": "イージー有酸素 / ベースラン"
+        },
+        "rpe4": {
+          "effort": "中強度",
+          "talkTest": "リズムよく文章で話せる",
+          "session": "ステディ有酸素 / ロング走"
+        },
+        "rpe5": {
+          "effort": "ややきつい",
+          "talkTest": "短めの文章なら話せる",
+          "session": "ステディ走 / マラソンペース"
+        },
+        "rpe6": {
+          "effort": "ハード",
+          "talkTest": "短いフレーズのみ",
+          "session": "テンポ / 閾値トレーニング"
+        },
+        "rpe7": {
+          "effort": "ハード〜閾値",
+          "talkTest": "途切れたフレーズ",
+          "session": "乳酸閾値 / クルーズインターバル"
+        },
+        "rpe8": {
+          "effort": "非常にハード",
+          "talkTest": "1〜2 語のみ",
+          "session": "VO2 Max インターバル / 5K ペース"
+        },
+        "rpe9": {
+          "effort": "ほぼ最大",
+          "talkTest": "せいぜい 1 語",
+          "session": "短時間 VO2 / 無酸素リピート"
+        },
+        "rpe10": {
+          "effort": "最大努力",
+          "talkTest": "話せない",
+          "session": "全力スプリント / ラストスパート"
+        }
+      },
+      "actions": {
+        "jumpToChart": "1〜10 と Borg 6〜20 を比較",
+        "copyLink": "リンクをコピー",
+        "copied": "コピーしました",
+        "copyError": "コピーできませんでした",
+        "print": "チャートを印刷"
+      }
     }
   },
   "lactateCurveCalculator": {
