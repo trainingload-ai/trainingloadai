@@ -89,6 +89,11 @@
     "collapse": "Comprimi barra laterale",
     "resize": "Ridimensiona barra laterale"
   },
+  "MobileApp": {
+    "tabs": {
+      "today": "Panoramica"
+    }
+  },
   "MobileCalendarTimeline": {
     "durationMinutes": "{minutes} min",
     "durationHoursMinutes": "{hours} h {minutes} min",

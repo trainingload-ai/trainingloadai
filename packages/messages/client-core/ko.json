@@ -94,6 +94,11 @@
     "collapse": "사이드바 접기",
     "resize": "사이드바 너비 조절"
   },
+  "MobileApp": {
+    "tabs": {
+      "today": "개요"
+    }
+  },
   "MobileCalendarTimeline": {
     "durationMinutes": "{minutes}분",
     "durationHoursMinutes": "{hours}시간 {minutes}분",

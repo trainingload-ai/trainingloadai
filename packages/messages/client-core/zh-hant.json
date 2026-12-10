@@ -94,6 +94,11 @@
     "collapse": "收起側邊欄",
     "resize": "調整側邊欄寬度"
   },
+  "MobileApp": {
+    "tabs": {
+      "today": "概覽"
+    }
+  },
   "MobileCalendarTimeline": {
     "durationMinutes": "{minutes} 分鐘",
     "durationHoursMinutes": "{hours} 小時 {minutes} 分鐘",

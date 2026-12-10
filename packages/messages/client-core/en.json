@@ -97,7 +97,7 @@
   "MobileApp": {
     "tabs": {
       "navigationLabel": "App navigation",
-      "today": "Today",
+      "today": "Overview",
       "plan": "Plan",
       "coach": "Coach",
       "calendar": "Calendar",

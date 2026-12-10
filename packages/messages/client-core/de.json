@@ -94,6 +94,11 @@
     "collapse": "Seitenleiste einklappen",
     "resize": "Seitenleiste skalieren"
   },
+  "MobileApp": {
+    "tabs": {
+      "today": "Überblick"
+    }
+  },
   "MobileCalendarTimeline": {
     "durationMinutes": "{minutes} Min.",
     "durationHoursMinutes": "{hours} Std. {minutes} Min.",

@@ -94,6 +94,11 @@
     "collapse": "サイドバーを折りたたむ",
     "resize": "サイドバーの幅を変更"
   },
+  "MobileApp": {
+    "tabs": {
+      "today": "概要"
+    }
+  },
   "MobileCalendarTimeline": {
     "durationMinutes": "{minutes} 分",
     "durationHoursMinutes": "{hours} 時間 {minutes} 分",
