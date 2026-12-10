@@ -69,4 +69,27 @@ describe("SummaryMetricComparisonChart KPI header", () => {
     expect(comparison.textContent).toContain("历史");
     expect(comparison.textContent).toContain("5h 42m");
   });
+
+  it("hides the inner KPI header when hideHeader is enabled for TSB Plan A canvas dialogs", () => {
+    render(
+      <SummaryMetricComparisonChart
+        metricKey="distance"
+        sportType="RUN"
+        primaryColor="#3b82f6"
+        comparisonColor="#94a3b8"
+        hideHeader
+        data={[
+          {
+            time: "2026-12-03T00:00:00.000Z",
+            previousTime: "2026-11-26T00:00:00.000Z",
+            current: 12_000,
+            previous: 10_000,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByTestId("summary-metric-kpi-header")).toBeNull();
+    expect(screen.getByTestId("recharts-bar-chart")).toBeInTheDocument();
+  });
 });

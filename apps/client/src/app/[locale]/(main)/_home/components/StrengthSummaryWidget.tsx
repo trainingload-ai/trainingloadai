@@ -69,8 +69,10 @@ interface StrengthChartPoint {
 
 export function StrengthSummaryWidget({
   metricKey = "totalVolumeKg",
+  appearance = "card",
 }: {
   metricKey?: string;
+  appearance?: "card" | "canvas";
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
@@ -197,6 +199,213 @@ export function StrengthSummaryWidget({
     current.failureSets ??
     chartData.reduce((acc, d) => acc + d.failureSets, 0);
 
+  const rangeTabs = (
+    <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
+      {DAY_OPTIONS.map((option) => (
+        <button
+          key={option}
+          type="button"
+          onClick={() => setDays(option)}
+          className={cn(
+            "rounded-control px-2 py-1 transition-all",
+            days === option
+              ? "bg-background font-medium text-foreground shadow-xs dark:bg-foreground/15"
+              : "text-muted-foreground/80 hover:text-foreground",
+          )}
+        >
+          {zh ? `${option}天` : `${option}d`}
+        </button>
+      ))}
+    </div>
+  );
+
+  const legendNode =
+    resolvedKey === "totalSets" ? (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption">
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: chartColors.warmup }}
+          />
+          <span>{zh ? "热身" : "Warmup"}</span>
+          <strong className="font-semibold tabular-nums text-foreground">
+            {warmupTotal}
+          </strong>
+        </span>
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: chartColors.working }}
+          />
+          <span>{zh ? "正式" : "Work"}</span>
+          <strong className="font-semibold tabular-nums text-foreground">
+            {workingTotal}
+          </strong>
+        </span>
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: chartColors.failure }}
+          />
+          <span>{zh ? "力竭" : "Fail"}</span>
+          <strong className="font-semibold tabular-nums text-foreground">
+            {failureTotal}
+          </strong>
+        </span>
+      </div>
+    ) : meta.rightNote ? (
+      <span className="flex items-center gap-2 text-caption tabular-nums text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/25"
+        />
+        <span>{meta.rightNote}</span>
+      </span>
+    ) : null;
+
+  const chartBody = {
+    chartVariant: (resolvedKey === "totalSets" ? "stacked_bar" : "bar") as
+      | "stacked_bar"
+      | "bar",
+    valueUnit:
+      resolvedKey === "totalSets"
+        ? zh
+          ? "组"
+          : "sets"
+        : resolvedKey === "sessions"
+          ? ""
+          : volumeUnit,
+    valueFormat: "number" as const,
+    zeroBaseline: true,
+    series:
+      resolvedKey === "totalSets"
+        ? [
+            {
+              key: "warmupSets",
+              label: zh ? "热身组" : "Warmup",
+              colorToken: "fitness" as const,
+              role: "stack" as const,
+            },
+            {
+              key: "workingSets",
+              label: zh ? "正式组" : "Working",
+              colorToken: "fatigue" as const,
+              role: "stack" as const,
+            },
+            {
+              key: "failureSets",
+              label: zh ? "力竭组" : "Failure",
+              colorToken: "warning" as const,
+              role: "stack" as const,
+            },
+          ]
+        : [
+            {
+              key: resolvedKey,
+              label: meta.title,
+              colorToken: (resolvedKey === "sessions"
+                ? "recovery"
+                : "warning") as "recovery" | "warning",
+              role: "primary" as const,
+            },
+          ],
+    buckets: chartData.map((d) => ({
+      key: d.date,
+      label: d.label,
+      values:
+        resolvedKey === "totalSets"
+          ? {
+              warmupSets: d.warmupSets,
+              workingSets: d.workingSets,
+              failureSets: d.failureSets,
+            }
+          : {
+              [resolvedKey]:
+                resolvedKey === "sessions" ? d.sessions : d.totalVolumeKg,
+            },
+    })),
+  };
+
+  if (appearance === "canvas") {
+    return (
+      <div
+        className="flex min-h-0 flex-col gap-5"
+        data-testid={`strength-summary-panel-${resolvedKey}`}
+        data-appearance="canvas"
+      >
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div
+            className={cn(
+              "flex flex-wrap items-baseline gap-2 transition-opacity duration-200",
+              isRefetching ? "opacity-60" : "opacity-100",
+            )}
+          >
+            {isInitialLoading ? (
+              <div className="flex motion-safe:animate-pulse items-baseline gap-2">
+                <div className="h-8 w-24 rounded-md bg-foreground/[0.08]" />
+                <div className="h-4 w-8 rounded-full bg-foreground/[0.06]" />
+              </div>
+            ) : (
+              <>
+                <p
+                  className="text-3xl font-semibold leading-none tabular-nums text-foreground"
+                  data-testid="strength-dialog-current"
+                >
+                  {meta.value}
+                </p>
+                {meta.unit ? (
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {meta.unit}
+                  </span>
+                ) : null}
+                {meta.delta ? (
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                    {meta.delta.text}
+                  </span>
+                ) : null}
+              </>
+            )}
+          </div>
+          {rangeTabs}
+        </header>
+
+        <div className="relative overflow-hidden rounded-surface bg-surface px-3 pt-3 pb-2">
+          {!isInitialLoading && legendNode ? (
+            <div
+              className={cn(
+                "mb-1 flex justify-end transition-opacity duration-200",
+                isRefetching ? "opacity-60" : "opacity-100",
+              )}
+            >
+              {legendNode}
+            </div>
+          ) : null}
+          <div className="h-[220px] md:h-[260px]">
+            <SmoothChartFrame
+              isInitialLoading={isInitialLoading}
+              isRefetching={isRefetching}
+              isEmpty={!isLoading && !hasAnyValue}
+              skeleton={<ChartSkeleton variant="bar" />}
+              empty={
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  {zh
+                    ? "所选时间范围内暂无力量记录"
+                    : "No strength sessions in range"}
+                </div>
+              }
+            >
+              <PureTimeSeriesChart
+                density="page"
+                heightPx={220}
+                body={chartBody}
+              />
+            </SmoothChartFrame>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-[288px] flex-col rounded-card bg-card p-3 shadow-card">
       {/* Header */}
@@ -204,23 +413,7 @@ export function StrengthSummaryWidget({
         <span className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
           {meta.title}
         </span>
-        <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
-          {DAY_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => setDays(option)}
-              className={cn(
-                "rounded-control px-2 py-1 transition-all",
-                days === option
-                  ? "bg-background font-medium text-foreground shadow-xs dark:bg-foreground/15"
-                  : "text-muted-foreground/80 hover:text-foreground",
-              )}
-            >
-              {zh ? `${option}天` : `${option}d`}
-            </button>
-          ))}
-        </div>
+        {rangeTabs}
       </div>
 
       {/* KPI + Set Type Legend */}
@@ -260,44 +453,7 @@ export function StrengthSummaryWidget({
               ) : null}
             </div>
 
-            {resolvedKey === "totalSets" ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1 text-caption">
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: chartColors.warmup }}
-                  />
-                  <span>{zh ? "热身" : "Warmup"}</span>
-                  <strong className="font-semibold tabular-nums text-foreground">
-                    {warmupTotal}
-                  </strong>
-                </span>
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: chartColors.working }}
-                  />
-                  <span>{zh ? "正式" : "Work"}</span>
-                  <strong className="font-semibold tabular-nums text-foreground">
-                    {workingTotal}
-                  </strong>
-                </span>
-                <span className="flex items-center gap-1 text-muted-foreground">
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: chartColors.failure }}
-                  />
-                  <span>{zh ? "力竭" : "Fail"}</span>
-                  <strong className="font-semibold tabular-nums text-foreground">
-                    {failureTotal}
-                  </strong>
-                </span>
-              </div>
-            ) : meta.rightNote ? (
-              <span className="pb-1 text-caption tabular-nums text-muted-foreground">
-                {meta.rightNote}
-              </span>
-            ) : null}
+            {legendNode ? <div className="pb-1">{legendNode}</div> : null}
           </>
         )}
       </div>
@@ -318,68 +474,7 @@ export function StrengthSummaryWidget({
           <PureTimeSeriesChart
             density="page"
             heightPx={192}
-            body={{
-              chartVariant:
-                resolvedKey === "totalSets" ? "stacked_bar" : "bar",
-              valueUnit:
-                resolvedKey === "totalSets"
-                  ? zh
-                    ? "组"
-                    : "sets"
-                  : resolvedKey === "sessions"
-                    ? ""
-                    : volumeUnit,
-              valueFormat: "number",
-              zeroBaseline: true,
-              series:
-                resolvedKey === "totalSets"
-                  ? [
-                      {
-                        key: "warmupSets",
-                        label: zh ? "热身组" : "Warmup",
-                        colorToken: "fitness",
-                        role: "stack",
-                      },
-                      {
-                        key: "workingSets",
-                        label: zh ? "正式组" : "Working",
-                        colorToken: "fatigue",
-                        role: "stack",
-                      },
-                      {
-                        key: "failureSets",
-                        label: zh ? "力竭组" : "Failure",
-                        colorToken: "warning",
-                        role: "stack",
-                      },
-                    ]
-                  : [
-                      {
-                        key: resolvedKey,
-                        label: meta.title,
-                        colorToken:
-                          resolvedKey === "sessions" ? "recovery" : "warning",
-                        role: "primary",
-                      },
-                    ],
-              buckets: chartData.map((d) => ({
-                key: d.date,
-                label: d.label,
-                values:
-                  resolvedKey === "totalSets"
-                    ? {
-                        warmupSets: d.warmupSets,
-                        workingSets: d.workingSets,
-                        failureSets: d.failureSets,
-                      }
-                    : {
-                        [resolvedKey]:
-                          resolvedKey === "sessions"
-                            ? d.sessions
-                            : d.totalVolumeKg,
-                      },
-              })),
-            }}
+            body={chartBody}
           />
         </SmoothChartFrame>
       </div>

@@ -5221,7 +5221,13 @@
       "hrZonesSwim": "Schwimm-HF-Zonen",
       "totalVolumeKg": "Kraftvolumen",
       "sessions": "Krafteinheiten",
-      "totalSets": "Kraftsätze"
+      "totalSets": "Kraftsätze",
+      "speedRun": "Lauf-Pace",
+      "speedCycling": "Rad-Geschwindigkeit",
+      "speedSwim": "Schwimm-Pace",
+      "weekSpeedRun": "Wöchentliche Lauf-Pace",
+      "weekSpeedCycling": "Wöchentliche Rad-Geschwindigkeit",
+      "weekSpeedSwim": "Wöchentliche Schwimm-Pace"
     },
     "workbenchUnits": {
       "sessions": "Einheiten",

@@ -5221,7 +5221,13 @@
       "hrZonesSwim": "Zone FC (Nuoto)",
       "totalVolumeKg": "Volume forza",
       "sessions": "Sessioni forza",
-      "totalSets": "Serie forza"
+      "totalSets": "Serie forza",
+      "speedRun": "Passo (Corsa)",
+      "speedCycling": "Velocità (Ciclismo)",
+      "speedSwim": "Passo (Nuoto)",
+      "weekSpeedRun": "Passo settimanale (Corsa)",
+      "weekSpeedCycling": "Velocità settimanale (Ciclismo)",
+      "weekSpeedSwim": "Passo settimanale (Nuoto)"
     },
     "workbenchUnits": {
       "sessions": "sessioni",

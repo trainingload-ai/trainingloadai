@@ -77,10 +77,14 @@ export default function FitnessStateMiniCards({
   embedded = false,
   metricKeys,
   sportType,
+  titleOverride,
+  fallbackSportType = "RUN",
 }: {
   embedded?: boolean;
   metricKeys?: string[];
   sportType?: "all" | "RUN" | "CYCLING" | "SWIM";
+  titleOverride?: string;
+  fallbackSportType?: "RUN" | "CYCLING" | "SWIM";
 } = {}) {
   const t = useTranslations("dashboard.fitnessStatus");
   const tHome = useTranslations("V2HomePage.currentState");
@@ -89,7 +93,13 @@ export default function FitnessStateMiniCards({
   const publicDemo = usePublicDemo();
   const locale = useLocale();
   const { dashboardFilters, systemUnit } = useStore();
-  const selectedSportType = sportType ?? dashboardFilters.selectedSportType;
+  const isSingleLegacyWeekSpeed =
+    metricKeys?.length === 1 &&
+    metricKeys[0] === "weekSpeed" &&
+    (!sportType || sportType === "all");
+  const selectedSportType = isSingleLegacyWeekSpeed
+    ? fallbackSportType
+    : (sportType ?? dashboardFilters.selectedSportType);
 
   const {
     layout,
@@ -138,17 +148,23 @@ export default function FitnessStateMiniCards({
   const [activeDragKey, setActiveDragKey] =
     React.useState<FitnessStatusMetricKey | null>(null);
 
-  const handleMetricClick = React.useCallback((stat: MetricClickData) => {
-    setMetricDialogOpen({
-      open: true,
-      key: stat.key,
-      title: stat.title,
-      currentValue: stat.value,
-      unit: stat.unit,
-      description: stat.details,
-      links: stat.links,
-    });
-  }, []);
+  const handleMetricClick = React.useCallback(
+    (stat: MetricClickData) => {
+      setMetricDialogOpen({
+        open: true,
+        key: stat.key,
+        title:
+          titleOverride && metricKeys?.length === 1
+            ? titleOverride
+            : stat.title,
+        currentValue: stat.value,
+        unit: stat.unit,
+        description: stat.details,
+        links: stat.links,
+      });
+    },
+    [metricKeys?.length, titleOverride],
+  );
 
   const formatWeeklyValue = React.useCallback(
     (key: WeeklySummaryKey, v: number | undefined) => {
@@ -225,10 +241,16 @@ export default function FitnessStateMiniCards({
       .map((key) => {
         const stat = statsByKey.get(key);
         if (!stat) return null;
+        if (titleOverride && keys.length === 1) {
+          return {
+            ...stat,
+            title: titleOverride,
+          };
+        }
         return stat;
       })
       .filter((x): x is FitnessStatCard => !!x);
-  }, [layout, metricKeys, statsByKey]);
+  }, [layout, metricKeys, statsByKey, titleOverride]);
 
   const selectedMetricKeys = React.useMemo(() => {
     return new Set(draftLayout.map((i) => i.key));
@@ -595,6 +617,8 @@ export default function FitnessStateMiniCards({
         title={metricDialogOpen.title}
         currentValue={metricDialogOpen.currentValue}
         unit={metricDialogOpen.unit}
+        sportTypeOverride={sportType}
+        fallbackSportType={fallbackSportType}
         description={metricDialogOpen.description}
         links={metricDialogOpen.links}
         mobileSheet

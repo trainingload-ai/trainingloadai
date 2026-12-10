@@ -117,7 +117,7 @@ export default function PMCProjectionChart({
       return {
         width,
         height,
-        padding: [10, 12, 4, 0],
+        padding: [10, 26, 4, 0],
         legend: { show: false },
         tzDate: (timestamp) =>
           uPlot.tzDate(new Date(timestamp * 1000), "Etc/UTC"),

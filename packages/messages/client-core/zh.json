@@ -5621,7 +5621,13 @@
       "hrZonesSwim": "游泳心率区间",
       "totalVolumeKg": "力量总容量",
       "sessions": "力量次数",
-      "totalSets": "力量总组数"
+      "totalSets": "力量总组数",
+      "speedRun": "跑步配速",
+      "speedCycling": "骑行速度",
+      "speedSwim": "游泳配速",
+      "weekSpeedRun": "跑步本周配速",
+      "weekSpeedCycling": "骑行本周速度",
+      "weekSpeedSwim": "游泳本周配速"
     },
     "workbenchUnits": {
       "sessions": "次",

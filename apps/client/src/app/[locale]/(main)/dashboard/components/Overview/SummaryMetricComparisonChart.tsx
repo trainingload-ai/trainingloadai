@@ -93,7 +93,7 @@ function formatCompactDuration(seconds: number): { value: string; unit: string }
   return { value: `${mins}m`, unit: "" };
 }
 
-function formatMetricDisplay(
+export function formatMetricDisplay(
   metricKey: OverviewSummaryKey,
   value: number,
   systemUnit: "metric" | "imperial",
@@ -106,7 +106,7 @@ function formatMetricDisplay(
     if (pace) return pace;
     return {
       value: formatValue(value, "speed", systemUnit),
-      unit: getUnit("speed", systemUnit),
+      unit: systemUnit === "imperial" ? "mph" : "km/h",
     };
   }
 
@@ -194,10 +194,17 @@ function formatAxisTick(
       systemUnit === "imperial" ? value / 1609.34 : value / 1000;
     return kmOrMi >= 10 ? String(Math.round(kmOrMi)) : kmOrMi.toFixed(1);
   }
+  if (metricKey === "climb") {
+    const display =
+      systemUnit === "imperial"
+        ? Math.round(value * 3.28084)
+        : Math.round(value);
+    return String(display);
+  }
   return String(Math.round(value));
 }
 
-function formatDeltaBadge(
+export function formatDeltaBadge(
   metricKey: OverviewSummaryKey,
   current: number | null,
   previous: number | null,
@@ -210,7 +217,9 @@ function formatDeltaBadge(
     if (current <= 0 || previous <= 0) return null;
     const dist =
       sportType === "SWIM"
-        ? 100
+        ? systemUnit === "imperial"
+          ? 91.44
+          : 100
         : systemUnit === "imperial"
           ? 1609.34
           : 1000;
@@ -343,12 +352,14 @@ export function SummaryMetricComparisonChart({
   sportType,
   primaryColor,
   comparisonColor,
+  hideHeader = false,
 }: {
   data: SummaryComparisonPoint[];
   metricKey: OverviewSummaryKey;
   sportType?: ChartSportType;
   primaryColor: string;
   comparisonColor: string;
+  hideHeader?: boolean;
 }) {
   const uid = useId().replace(/:/g, "");
   const locale = useLocale();
@@ -395,54 +406,56 @@ export function SummaryMetricComparisonChart({
   return (
     <div className="flex h-full flex-col">
       {/* Compact high-contrast KPI header */}
-      <div
-        data-testid="summary-metric-kpi-header"
-        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 pb-2 pt-1"
-      >
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span
-            data-testid="summary-metric-primary-value"
-            className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl"
-          >
-            {currentFormatted?.value ?? "—"}
-          </span>
-          {currentFormatted?.unit ? (
-            <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground">
-              {currentFormatted.unit}
-            </span>
-          ) : null}
-          {deltaBadge ? (
+      {!hideHeader ? (
+        <div
+          data-testid="summary-metric-kpi-header"
+          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 pb-2 pt-1"
+        >
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span
-              className={cn(
-                "ml-1 inline-flex shrink-0 items-center whitespace-nowrap rounded-badge px-2 py-1 text-caption font-medium tabular-nums",
-                deltaBadge.tone === "positive"
-                  ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
-                  : deltaBadge.tone === "negative"
-                    ? "bg-amber-500/12 text-amber-600 dark:text-amber-400"
-                    : "bg-foreground/[0.06] text-muted-foreground",
-              )}
+              data-testid="summary-metric-primary-value"
+              className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl"
             >
-              {deltaBadge.text}
+              {currentFormatted?.value ?? "—"}
             </span>
+            {currentFormatted?.unit ? (
+              <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground">
+                {currentFormatted.unit}
+              </span>
+            ) : null}
+            {deltaBadge ? (
+              <span
+                className={cn(
+                  "ml-1 inline-flex shrink-0 items-center whitespace-nowrap rounded-badge px-2 py-1 text-caption font-medium tabular-nums",
+                  deltaBadge.tone === "positive"
+                    ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                    : deltaBadge.tone === "negative"
+                      ? "bg-amber-500/12 text-amber-600 dark:text-amber-400"
+                      : "bg-foreground/[0.06] text-muted-foreground",
+                )}
+              >
+                {deltaBadge.text}
+              </span>
+            ) : null}
+          </div>
+          {previousFormatted ? (
+            <div
+              data-testid="summary-metric-comparison-value"
+              className="flex min-w-0 max-w-full items-center gap-2 text-caption text-muted-foreground"
+            >
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/25"
+              />
+              <span className="shrink-0">{t("comparison")}</span>
+              <span className="truncate font-medium tabular-nums text-foreground/75">
+                {previousFormatted.value}
+                {previousFormatted.unit ? ` ${previousFormatted.unit}` : ""}
+              </span>
+            </div>
           ) : null}
         </div>
-        {previousFormatted ? (
-          <div
-            data-testid="summary-metric-comparison-value"
-            className="flex min-w-0 max-w-full items-center gap-2 text-caption text-muted-foreground"
-          >
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/25"
-            />
-            <span className="shrink-0">{t("comparison")}</span>
-            <span className="truncate font-medium tabular-nums text-foreground/75">
-              {previousFormatted.value}
-              {previousFormatted.unit ? ` ${previousFormatted.unit}` : ""}
-            </span>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
 
       {/* Chart canvas */}
       <div
@@ -457,7 +470,7 @@ export function SummaryMetricComparisonChart({
               data={chartData}
               barCategoryGap="28%"
               barGap={2}
-              margin={{ top: 14, right: 6, bottom: 0, left: 2 }}
+              margin={{ top: 14, right: 14, bottom: 0, left: 10 }}
             >
               <defs>
                 <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
@@ -540,7 +553,7 @@ export function SummaryMetricComparisonChart({
             <ComposedChart
               accessibilityLayer
               data={chartData}
-              margin={{ top: 14, right: 6, bottom: 0, left: 2 }}
+              margin={{ top: 14, right: 18, bottom: 0, left: 16 }}
             >
               <defs>
                 <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
@@ -559,7 +572,7 @@ export function SummaryMetricComparisonChart({
                 tickLine={false}
                 tickMargin={6}
                 height={22}
-                padding={{ left: 12, right: 12 }}
+                padding={{ left: 20, right: 16 }}
                 interval="preserveStartEnd"
                 minTickGap={18}
                 tickFormatter={(value: string) => formatDate(value, locale)}

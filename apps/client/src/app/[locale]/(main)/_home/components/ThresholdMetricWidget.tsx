@@ -11,7 +11,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { SportType } from "@/api/activities";
 import { getUserFitnessMetricAutoHistory } from "@/api/settings";
 import { getBodyWeightHistory } from "@/api/health-data";
@@ -472,15 +471,6 @@ export function ThresholdMetricWidget({
         description={description}
         links={docsLinks}
         mobileSheet
-        headerAction={
-          <Link
-            href="/settings"
-            onClick={() => setChartOpen(false)}
-            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            {tFitness("editInSettings")}
-          </Link>
-        }
       />
     </>
   );

@@ -2,11 +2,12 @@
 
 import React, { useMemo } from "react";
 import dayjs from "dayjs";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useChartSummaryRows } from "@/api/charts";
 import { useStore } from "@/lib/store";
 import ChartContainer from "@/components/ChartContainer";
 import { useChartPalette } from "@/hooks/useChartPalette";
+import { cn } from "@/lib/utils";
 import {
   MetricHistoryChartByKey,
   RangeDays,
@@ -18,9 +19,32 @@ import {
   asMetricHistoryKey,
   isOverviewSummaryKey,
 } from "./overview-model";
-import { ChartSkeleton, SmoothChartFrame, useRetainedData } from "@/components/charts/ChartSkeleton";
-import { SummaryMetricComparisonChart } from "./SummaryMetricComparisonChart";
-import { normalizeSummaryPointValue } from "./summary-comparison-model";
+import {
+  ChartSkeleton,
+  SmoothChartFrame,
+  useRetainedData,
+} from "@/components/charts/ChartSkeleton";
+import {
+  SummaryMetricComparisonChart,
+  formatDeltaBadge,
+  formatMetricDisplay,
+} from "./SummaryMetricComparisonChart";
+import {
+  normalizeSummaryPointValue,
+  summarizeComparisonSeries,
+} from "./summary-comparison-model";
+
+type EnduranceSport = "RUN" | "CYCLING" | "SWIM";
+
+const SPEED_SPORT_OPTIONS: ReadonlyArray<{
+  id: EnduranceSport;
+  zh: string;
+  en: string;
+}> = [
+  { id: "RUN", zh: "跑步", en: "Run" },
+  { id: "CYCLING", zh: "骑行", en: "Cycling" },
+  { id: "SWIM", zh: "游泳", en: "Swim" },
+];
 
 export function SummaryMetricChart({
   metricKey,
@@ -32,6 +56,7 @@ export function SummaryMetricChart({
   defaultRangeDays = "7",
   appearance = "default",
   sportTypeOverride,
+  fallbackSportType = "RUN",
 }: {
   metricKey: OverviewSummaryKey;
   height?: string;
@@ -40,12 +65,26 @@ export function SummaryMetricChart({
   comparisonColor?: string;
   titleIcon?: React.ReactNode;
   defaultRangeDays?: RangeDays;
-  appearance?: "default" | "soft";
+  appearance?: "default" | "soft" | "canvas";
   sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
+  fallbackSportType?: EnduranceSport;
 }) {
+  const locale = useLocale();
+  const zh = locale.startsWith("zh");
   const t = useTranslations("dashboard");
-  const { dashboardFilters } = useStore();
-  const selectedSportType = (sportTypeOverride ?? dashboardFilters.selectedSportType) as typeof dashboardFilters.selectedSportType;
+  const { dashboardFilters, systemUnit } = useStore();
+  const rawSelectedSportType = (sportTypeOverride ??
+    dashboardFilters.selectedSportType) as typeof dashboardFilters.selectedSportType;
+  const needsSpeedSportFallback =
+    metricKey === "speed" && rawSelectedSportType === "all";
+  const [legacySpeedSport, setLegacySpeedSport] =
+    React.useState<EnduranceSport>(fallbackSportType);
+  React.useEffect(() => {
+    setLegacySpeedSport(fallbackSportType);
+  }, [fallbackSportType]);
+  const selectedSportType = (
+    needsSpeedSportFallback ? legacySpeedSport : rawSelectedSportType
+  ) as typeof dashboardFilters.selectedSportType;
   const [rangeDays, setRangeDays] = React.useState<RangeDays>(defaultRangeDays);
   const rangeDaysNumber = Number(rangeDays);
 
@@ -140,20 +179,172 @@ export function SummaryMetricChart({
       ? "bar"
       : "area";
 
-  if (metricKey === "speed" && selectedSportType === "all") {
+  const sportFallbackControl = needsSpeedSportFallback ? (
+    <div
+      className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption"
+      role="group"
+      aria-label={zh ? "选择运动" : "Select sport"}
+    >
+      {SPEED_SPORT_OPTIONS.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          onClick={() => setLegacySpeedSport(option.id)}
+          className={cn(
+            "rounded-control px-2 py-1 transition-all",
+            legacySpeedSport === option.id
+              ? "bg-background font-medium text-foreground shadow-xs dark:bg-foreground/15"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {zh ? option.zh : option.en}
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  const currentSummary = useMemo(
+    () =>
+      summarizeComparisonSeries(
+        metricKey,
+        displayData.map((point) => point.current),
+      ),
+    [displayData, metricKey],
+  );
+  const previousSummary = useMemo(
+    () =>
+      summarizeComparisonSeries(
+        metricKey,
+        displayData.map((point) => point.previous),
+      ),
+    [displayData, metricKey],
+  );
+  const currentFormatted =
+    currentSummary == null
+      ? null
+      : formatMetricDisplay(
+          metricKey,
+          currentSummary,
+          systemUnit,
+          selectedSportType,
+        );
+  const previousFormatted =
+    previousSummary == null
+      ? null
+      : formatMetricDisplay(
+          metricKey,
+          previousSummary,
+          systemUnit,
+          selectedSportType,
+        );
+  const deltaBadge = formatDeltaBadge(
+    metricKey,
+    currentSummary,
+    previousSummary,
+    systemUnit,
+    selectedSportType,
+  );
+
+  if (appearance === "canvas") {
     return (
-      <ChartContainer
-        accentColor={accentColor}
-        height={height}
-        title={title}
-        titleIcon={titleIcon}
-        appearance={appearance}
-        infoContent={rangeControl}
+      <div
+        className="flex min-h-0 flex-col gap-5"
+        data-testid={`summary-metric-panel-${metricKey}`}
+        data-appearance="canvas"
       >
-        <div className="flex h-full items-center justify-center px-6 text-center text-sm leading-6 text-muted-foreground">
-          {t("overview.selectSportForComparableSpeed")}
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div
+            className={cn(
+              "flex flex-wrap items-baseline gap-2 transition-opacity duration-200",
+              isRefetching ? "opacity-60" : "opacity-100",
+            )}
+          >
+            {isInitialLoading ? (
+              <div className="flex motion-safe:animate-pulse items-baseline gap-2">
+                <div className="h-8 w-24 rounded-md bg-foreground/[0.08]" />
+                <div className="h-4 w-8 rounded-full bg-foreground/[0.06]" />
+              </div>
+            ) : (
+              <>
+                <p
+                  className="text-3xl font-semibold leading-none tabular-nums text-foreground"
+                  data-testid="summary-metric-primary-value"
+                >
+                  {currentFormatted?.value ?? "—"}
+                </p>
+                {currentFormatted?.unit ? (
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {currentFormatted.unit}
+                  </span>
+                ) : null}
+                {deltaBadge ? (
+                  <span
+                    data-testid="summary-metric-delta"
+                    className="text-xs font-medium tabular-nums text-muted-foreground"
+                  >
+                    {deltaBadge.text}
+                  </span>
+                ) : null}
+              </>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {sportFallbackControl}
+            {rangeControl}
+          </div>
+        </header>
+
+        <div className="relative overflow-hidden rounded-surface bg-surface px-3 pt-3 pb-2">
+          {previousFormatted && !isInitialLoading ? (
+            <div
+              data-testid="summary-metric-comparison-value"
+              className={cn(
+                "mb-1 flex items-center justify-end gap-2 text-caption text-muted-foreground transition-opacity duration-200",
+                isRefetching ? "opacity-60" : "opacity-100",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/25"
+              />
+              <span>{t("comparison")}</span>
+              <span className="font-medium tabular-nums text-foreground/80">
+                {previousFormatted.value}
+                {previousFormatted.unit ? ` ${previousFormatted.unit}` : ""}
+              </span>
+            </div>
+          ) : null}
+          <div className={cn("relative w-full", height)}>
+            <SmoothChartFrame
+              isInitialLoading={isInitialLoading}
+              isRefetching={isRefetching}
+              isEmpty={!isLoading && !hasDisplayData}
+              skeleton={
+                <ChartSkeleton
+                  variant={loadingVariant}
+                  className="px-1 pt-2 pb-1"
+                />
+              }
+              empty={
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  {t("noData")}
+                </div>
+              }
+            >
+              <SummaryMetricComparisonChart
+                data={displayData}
+                metricKey={metricKey}
+                sportType={selectedSportType}
+                primaryColor={accentColor ?? getMetricColor(metricKey)}
+                comparisonColor={
+                  comparisonColor ?? getMetricComparisonColor(metricKey)
+                }
+                hideHeader
+              />
+            </SmoothChartFrame>
+          </div>
         </div>
-      </ChartContainer>
+      </div>
     );
   }
 
@@ -166,7 +357,16 @@ export function SummaryMetricChart({
       title={title}
       titleIcon={titleIcon}
       appearance={appearance}
-      infoContent={rangeControl}
+      infoContent={
+        sportFallbackControl ? (
+          <div className="flex items-center gap-1">
+            {sportFallbackControl}
+            {rangeControl}
+          </div>
+        ) : (
+          rangeControl
+        )
+      }
     >
       <SmoothChartFrame
         isInitialLoading={isInitialLoading}

@@ -243,12 +243,14 @@ export function RightColumnStatWidget({
   healthCard,
   healthReferenceDate,
   healthLoading = false,
+  fallbackSportType = "RUN",
 }: {
   widget: HomeWidgetItem;
   title: string;
   healthCard?: HealthOverviewCard;
   healthReferenceDate?: string;
   healthLoading?: boolean;
+  fallbackSportType?: "RUN" | "CYCLING" | "SWIM";
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
@@ -262,8 +264,15 @@ export function RightColumnStatWidget({
   const isStrength = widget.type === "strength_summary";
   const isHealth = widget.type === "health_metric";
 
+  const effectiveActivitySport =
+    isActivity &&
+    widget.metricKey === "speed" &&
+    (!widget.sportType || widget.sportType === "all")
+      ? fallbackSportType
+      : (widget.sportType ?? "all");
+
   const weeklyPairQuery = useDashboardWeeklySummaryPair(
-    widget.sportType ?? "all",
+    effectiveActivitySport,
     isActivity,
   );
   const strengthQuery = useStrengthSummary(7, isStrength);
@@ -337,7 +346,7 @@ export function RightColumnStatWidget({
       const formatted = formatRightColumnActivityMetric({
         metricKey: widget.metricKey,
         raw,
-        sportType: widget.sportType,
+        sportType: effectiveActivitySport,
         systemUnit,
         sessionsUnit: tUnits("sessions"),
       });
@@ -354,7 +363,7 @@ export function RightColumnStatWidget({
       const zeroFormatted = formatRightColumnActivityMetric({
         metricKey: widget.metricKey,
         raw: 0,
-        sportType: widget.sportType,
+        sportType: effectiveActivitySport,
         systemUnit,
         sessionsUnit: tUnits("sessions"),
       });
@@ -495,8 +504,8 @@ export function RightColumnStatWidget({
       <AdaptiveDialog open={chartOpen} onOpenChange={setChartOpen}>
         <AdaptiveDialogContent
           desktopLayout="workspace"
-          desktopClassName="sm:max-w-3xl max-h-[85dvh] overflow-y-auto flex flex-col p-0"
-          mobileClassName="max-h-[88dvh] overflow-y-auto"
+          desktopClassName="sm:max-w-4xl max-h-[85dvh] overflow-y-auto flex flex-col p-0"
+          mobileClassName="max-h-[90dvh] overflow-y-auto"
         >
           <AdaptiveDialogHeader className="hidden pc:flex">
             <AdaptiveDialogTitle>{title}</AdaptiveDialogTitle>
@@ -504,7 +513,7 @@ export function RightColumnStatWidget({
           <AdaptiveDialogTitle className="sr-only pc:hidden">
             {title}
           </AdaptiveDialogTitle>
-          <div className="min-h-0 overflow-y-auto p-5">
+          <div className="min-h-0 overflow-y-auto p-5 md:p-6 pc:p-5">
             {isActivity && widget.metricKey ? (
               <SummaryMetricChart
                 metricKey={
@@ -519,8 +528,9 @@ export function RightColumnStatWidget({
                     | "calories"
                 }
                 sportTypeOverride={widget.sportType}
-                appearance="soft"
-                height="h-[280px]"
+                fallbackSportType={fallbackSportType}
+                appearance="canvas"
+                height="h-[220px] md:h-[260px]"
               />
             ) : isHealth && widget.metricKey ? (
               healthCard ? (
@@ -530,20 +540,21 @@ export function RightColumnStatWidget({
                   referenceDate={healthReferenceDate}
                   locale={locale}
                   copy={healthCopy}
-                  height="h-[260px]"
-                  appearance="soft"
+                  height="h-[220px] md:h-[260px]"
+                  appearance="canvas"
                 />
               ) : (
                 <HealthMetricCardEmpty
                   metricKey={widget.metricKey as HealthCardKey}
                   copy={healthCopy}
-                  height="h-[220px]"
-                  appearance="soft"
+                  height="h-[220px] md:h-[260px]"
+                  appearance="canvas"
                 />
               )
             ) : isStrength ? (
               <StrengthSummaryWidget
                 metricKey={widget.metricKey ?? "totalVolumeKg"}
+                appearance="canvas"
               />
             ) : null}
           </div>

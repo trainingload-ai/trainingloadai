@@ -5221,7 +5221,13 @@
       "hrZonesSwim": "Zones FC (Natation)",
       "totalVolumeKg": "Volume de force",
       "sessions": "Séances de force",
-      "totalSets": "Séries de force"
+      "totalSets": "Séries de force",
+      "speedRun": "Allure (Course)",
+      "speedCycling": "Vitesse (Cyclisme)",
+      "speedSwim": "Allure (Natation)",
+      "weekSpeedRun": "Allure hebdo (Course)",
+      "weekSpeedCycling": "Vitesse hebdo (Cyclisme)",
+      "weekSpeedSwim": "Allure hebdo (Natation)"
     },
     "workbenchUnits": {
       "sessions": "séances",

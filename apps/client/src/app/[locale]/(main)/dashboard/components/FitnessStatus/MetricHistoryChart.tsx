@@ -580,6 +580,7 @@ function MetricHistoryChartData({
       appearance={appearance}
       isSynthesizedBaseline={isSynthesizedBaseline}
       unit={unit}
+      sportType={selectedSportType}
     />
   );
 }

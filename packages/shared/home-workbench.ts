@@ -178,21 +178,25 @@ export const HOME_WORKBENCH_WIDGET_CATALOG: ReadonlyArray<HomeWidgetCatalogEntry
   { type: "sport_zones", metricKey: "hrZonesCycling", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
   { type: "sport_zones", metricKey: "hrZonesSwim", defaultSpan: 1, allowedSpans: [1, 2], category: "zones", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
 
-  // Weekly sport summary stats (support sportType filtering)
+  // Weekly sport summary stats (support sportType filtering; speed/pace split by sport at selection time)
   { type: "fitness_stat", metricKey: "weekDistance", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
   { type: "fitness_stat", metricKey: "weekDuration", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
   { type: "fitness_stat", metricKey: "weekCount", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
-  { type: "fitness_stat", metricKey: "weekSpeed", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekSpeed", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekSpeed", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "fitness_stat", metricKey: "weekSpeed", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
   { type: "fitness_stat", metricKey: "weekPower", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
   { type: "fitness_stat", metricKey: "weekHeartRate", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
   { type: "fitness_stat", metricKey: "weekClimb", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
   { type: "fitness_stat", metricKey: "weekCalories", defaultSpan: 1, allowedSpans: [1, 2], category: "weekly", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
 
-  // Activity trend charts (support per-card sportType override)
+  // Activity trend charts (support per-card sportType override; speed/pace split by sport at selection time)
   { type: "activity_chart", metricKey: "distance", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
   { type: "activity_chart", metricKey: "duration", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
   { type: "activity_chart", metricKey: "count", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
-  { type: "activity_chart", metricKey: "speed", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "speed", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "RUN", relevantSports: ["RUN"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "speed", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "CYCLING", relevantSports: ["CYCLING"], columns: ["left", "right"] },
+  { type: "activity_chart", metricKey: "speed", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "SWIM", relevantSports: ["SWIM"], columns: ["left", "right"] },
   { type: "activity_chart", metricKey: "power", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },
   { type: "activity_chart", metricKey: "heartRate", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING", "SWIM", "STRENGTH"], columns: ["left", "right"] },
   { type: "activity_chart", metricKey: "climb", defaultSpan: 1, allowedSpans: [1, 2], category: "activity", sportType: "all", supportsSportFilter: true, relevantSports: ["RUN", "CYCLING"], columns: ["left", "right"] },

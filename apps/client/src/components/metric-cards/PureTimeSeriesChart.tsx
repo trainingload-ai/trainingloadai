@@ -144,7 +144,7 @@ export function PureTimeSeriesChart({
       <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
         <ChartComponent
           data={chartData}
-          margin={{ top: 12, right: 6, left: 2, bottom: 0 }}
+          margin={{ top: 12, right: 14, left: 10, bottom: 0 }}
         >
           <defs>
             {resolvedSeries.map((s) => (
@@ -180,6 +180,7 @@ export function PureTimeSeriesChart({
             tickLine={false}
             tickMargin={6}
             height={22}
+            padding={{ left: 8, right: 8 }}
             interval={isCompact ? "preserveStartEnd" : "preserveEnd"}
             minTickGap={isCompact ? 44 : 28}
             tick={METRIC_AXIS_TICK_STYLE}

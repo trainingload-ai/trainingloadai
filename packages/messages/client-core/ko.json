@@ -5220,7 +5220,13 @@
       "hrZonesSwim": "수영 심박수 존",
       "totalVolumeKg": "근력 총 볼륨",
       "sessions": "근력 횟수",
-      "totalSets": "근력 총 세트"
+      "totalSets": "근력 총 세트",
+      "speedRun": "러닝 페이스",
+      "speedCycling": "사이클링 속도",
+      "speedSwim": "수영 페이스",
+      "weekSpeedRun": "주간 러닝 페이스",
+      "weekSpeedCycling": "주간 사이클링 속도",
+      "weekSpeedSwim": "주간 수영 페이스"
     },
     "workbenchUnits": {
       "sessions": "회",

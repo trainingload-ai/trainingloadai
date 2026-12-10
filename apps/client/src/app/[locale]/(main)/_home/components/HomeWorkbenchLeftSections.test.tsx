@@ -24,6 +24,12 @@ vi.mock("next-intl", () => ({
         totalVolumeKg: "力量总容量",
         sessions: "力量次数",
         totalSets: "力量总组数",
+        speedRun: "跑步配速",
+        speedCycling: "骑行速度",
+        speedSwim: "游泳配速",
+        weekSpeedRun: "跑步本周配速",
+        weekSpeedCycling: "骑行本周速度",
+        weekSpeedSwim: "游泳本周配速",
       };
       return map[key] ?? key;
     }
@@ -316,6 +322,69 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
         type: "sport_zones",
         metricKey: "hrZonesSwim",
         sportType: "SWIM",
+      }),
+    );
+  });
+
+  it("splits pace/speed and weekly speed/pace by sport in the add-metric dialog without generic speed options", () => {
+    const addWidgetToSection = vi.fn();
+    const workbench = createMockWorkbench(true, { addWidgetToSection });
+
+    render(
+      <HomeWorkbenchSections
+        column="right"
+        sections={[sections[1]]}
+        workbench={workbench}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "添加指标" }));
+
+    // Generic unscoped pace/speed options must not appear
+    expect(screen.queryByRole("button", { name: "配速/速度" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "本周速度/配速" })).toBeNull();
+
+    // All tab shows all 3 sport-specific options for both activity trends and weekly summaries
+    expect(screen.getByRole("button", { name: "跑步配速" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "骑行速度" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "游泳配速" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "跑步本周配速" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "骑行本周速度" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "游泳本周配速" })).toBeInTheDocument();
+
+    // Filtering by Cycling shows only cycling speed options
+    fireEvent.click(screen.getByRole("button", { name: "骑行" }));
+    expect(screen.getByRole("button", { name: "骑行速度" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "骑行本周速度" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "跑步配速" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "游泳配速" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "跑步本周配速" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "游泳本周配速" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "骑行本周速度" }));
+    expect(addWidgetToSection).toHaveBeenCalledWith(
+      "right",
+      "sec-custom",
+      expect.objectContaining({
+        type: "fitness_stat",
+        metricKey: "weekSpeed",
+        sportType: "CYCLING",
+      }),
+    );
+
+    // Re-open and add Running Pace under Running tab
+    fireEvent.click(screen.getByRole("button", { name: "添加指标" }));
+    fireEvent.click(screen.getByRole("button", { name: "跑步" }));
+    expect(screen.getByRole("button", { name: "跑步配速" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "骑行速度" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "跑步配速" }));
+    expect(addWidgetToSection).toHaveBeenCalledWith(
+      "right",
+      "sec-custom",
+      expect.objectContaining({
+        type: "activity_chart",
+        metricKey: "speed",
+        sportType: "RUN",
       }),
     );
   });

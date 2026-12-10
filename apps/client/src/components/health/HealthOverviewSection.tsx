@@ -108,12 +108,14 @@ function HealthRangeTabs({
   disabled = false,
   rangeDays,
   setRangeDays,
+  size = "compact",
 }: {
   copy: HealthOverviewCopy;
   metricKey: HealthCardKey;
   disabled?: boolean;
   rangeDays: HealthRange;
   setRangeDays: (rangeDays: HealthRange) => void;
+  size?: "compact" | "dialog";
 }) {
   return (
     <Tabs
@@ -121,7 +123,7 @@ function HealthRangeTabs({
       onValueChange={(next) => setRangeDays(next as HealthRange)}
     >
       <TabsList
-        className="h-7"
+        className={size === "dialog" ? "h-8" : "h-7"}
         aria-label={`${copy[metricKey]} · ${copy.range}`}
       >
         {HEALTH_RANGES.map((days) => (
@@ -129,7 +131,11 @@ function HealthRangeTabs({
             key={days}
             value={days}
             disabled={disabled}
-            className="h-6 px-2 text-caption"
+            className={
+              size === "dialog"
+                ? "px-2 py-1 text-caption"
+                : "h-6 px-2 text-caption"
+            }
           >
             {days === "latest" ? copy.latest : copy.rangeDays(Number(days))}
           </TabsTrigger>
@@ -156,11 +162,16 @@ export function HealthMetricCard({
   copy: HealthOverviewCopy;
   className?: string;
   height?: string;
-  appearance?: "default" | "soft";
+  appearance?: "default" | "soft" | "canvas";
 }) {
   const t = useTranslations("HealthOverview");
-  const [rangeDays, setRangeDays] = useState(
-    getHealthMetricChartPolicy(card.key).defaultRangeDays,
+  const isCanvasAppearance = appearance === "canvas";
+  const [rangeDays, setRangeDays] = useState<HealthRange>(
+    isCanvasAppearance
+      ? card.key === "sleep"
+        ? "latest"
+        : "7"
+      : getHealthMetricChartPolicy(card.key).defaultRangeDays,
   );
   const isLatest = rangeDays === "latest";
   const isLatestSleep = isLatest && card.key === "sleep";
@@ -240,6 +251,122 @@ export function HealthMetricCard({
           (day) => day.date === recentDate,
         )
       : undefined;
+
+  if (isCanvasAppearance) {
+    const isIntradayFetching = showIntraday && intradayQuery.isFetching;
+    const canvasHeaderNote =
+      isLatest && recentDate
+        ? card.key === "sleep" && card.secondaryValue != null
+          ? `${copy.sleepScoreShort} ${Math.round(card.secondaryValue)} · ${formatHealthDate(recentDate, locale)}`
+          : [periodContext, formatHealthDate(recentDate, locale)]
+              .filter(Boolean)
+              .join(" · ")
+        : periodContext;
+
+    return (
+      <div
+        className={`flex min-h-0 flex-col gap-5 ${className ?? ""}`}
+        data-testid={`health-metric-panel-${card.key}`}
+        data-appearance="canvas"
+      >
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <p
+              className={`text-3xl font-semibold leading-none tabular-nums ${card.key === "hrv" ? valueColorClass : "text-foreground"}`}
+              data-health-period-value={card.key}
+            >
+              {value}
+            </p>
+            {card.key !== "sleep" && card.latestUnit && value !== "—" ? (
+              <span className="text-sm font-normal text-muted-foreground">
+                {card.latestUnit}
+              </span>
+            ) : null}
+            {!showsLatestValueSummary && comparison ? (
+              <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                {comparison}
+              </span>
+            ) : null}
+          </div>
+          <HealthRangeTabs
+            copy={copy}
+            metricKey={card.key}
+            rangeDays={rangeDays}
+            setRangeDays={setRangeDays}
+            size="dialog"
+          />
+        </header>
+
+        <div className="relative overflow-hidden rounded-surface bg-surface px-3 pt-3 pb-2">
+          {period.currentAggregate == null ? (
+            <div
+              className={`flex ${height} items-center justify-center px-4 text-center text-sm text-muted-foreground`}
+            >
+              {rangeDays === "7" ? copy.noPeriodData : copy.noRecentData}
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-col gap-2">
+              {sleepSummary || (!showsLatestValueSummary && canvasHeaderNote) ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-caption text-muted-foreground">
+                  {sleepSummary ? (
+                    <p className="min-w-0 truncate">
+                      {t("sleepRole.MAIN")}{" "}
+                      {formatHealthCardValue(
+                        card,
+                        locale,
+                        sleepSummary.mainAsleepSeconds,
+                      )}
+                      {" · "}
+                      {t("sleepRole.NAP")}{" "}
+                      {formatHealthCardValue(
+                        card,
+                        locale,
+                        sleepSummary.napAsleepSeconds,
+                      )}
+                      {sleepSummary.unknownAsleepSeconds > 0
+                        ? ` · ${t("sleepRole.UNKNOWN")} ${formatHealthCardValue(card, locale, sleepSummary.unknownAsleepSeconds)}`
+                        : ""}
+                      {sleepSummary.conflictCount > 0
+                        ? ` · ${t("sleepRole.conflict")}`
+                        : ""}
+                    </p>
+                  ) : (
+                    <span />
+                  )}
+                  {canvasHeaderNote ? (
+                    <span
+                      className={`shrink-0 ${card.key === "hrv" ? valueColorClass : ""}`}
+                      data-health-period-status={
+                        card.key === "hrv" ? hrvReference?.status : undefined
+                      }
+                    >
+                      {canvasHeaderNote}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              <div
+                className={`relative w-full transition-opacity duration-200 ${height} ${isIntradayFetching ? "opacity-60" : "opacity-100"}`}
+              >
+                <HealthMetricMiniChart
+                  card={card}
+                  locale={locale}
+                  rangeDays={rangeDays}
+                  currentPoints={period.currentPoints}
+                  previousPoints={period.previousPoints}
+                  baseline={baseline}
+                  intraday={intraday}
+                  span={span}
+                  hideLatestPrimaryValue
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ChartContainer
       title={
@@ -458,12 +585,43 @@ export function HealthMetricCardEmpty({
   metricKey: HealthCardKey;
   copy: HealthOverviewCopy;
   height?: string;
-  appearance?: "default" | "soft";
+  appearance?: "default" | "soft" | "canvas";
 }) {
-  const [rangeDays, setRangeDays] = useState(
-    getHealthMetricChartPolicy(metricKey).defaultRangeDays,
+  const [rangeDays, setRangeDays] = useState<HealthRange>(
+    appearance === "canvas"
+      ? metricKey === "sleep"
+        ? "latest"
+        : "7"
+      : getHealthMetricChartPolicy(metricKey).defaultRangeDays,
   );
   const Icon = HEALTH_CARD_ICONS[metricKey];
+  if (appearance === "canvas") {
+    return (
+      <div
+        className="flex min-h-0 flex-col gap-5"
+        data-testid={`health-metric-panel-${metricKey}`}
+        data-appearance="canvas"
+      >
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <p className="text-3xl font-semibold leading-none tabular-nums text-foreground">
+            —
+          </p>
+          <HealthRangeTabs
+            copy={copy}
+            metricKey={metricKey}
+            rangeDays={rangeDays}
+            setRangeDays={setRangeDays}
+            size="dialog"
+          />
+        </header>
+        <div
+          className={`flex ${height} items-center justify-center rounded-surface bg-surface px-4 text-center text-sm text-muted-foreground`}
+        >
+          {rangeDays === "7" ? copy.noPeriodData : copy.noRecentData}
+        </div>
+      </div>
+    );
+  }
   return (
     <ChartContainer
       title={copy[metricKey]}

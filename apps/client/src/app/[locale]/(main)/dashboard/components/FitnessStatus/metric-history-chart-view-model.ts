@@ -46,16 +46,52 @@ export function formatWeeklyMetricValue(args: {
   metricKey: MetricKey;
   systemUnit: "metric" | "imperial";
   value: number;
+  sportType?: "all" | "RUN" | "CYCLING" | "SWIM";
 }) {
   if (!Number.isFinite(args.value)) return "--";
   if (args.metricKey === "weekPressure") {
     return args.integerFormatter.format(Math.round(args.value));
+  }
+  if (args.metricKey === "weekDistance" && args.sportType === "SWIM") {
+    const display =
+      args.systemUnit === "imperial"
+        ? Math.round(args.value / 0.9144)
+        : Math.round(args.value);
+    return args.integerFormatter.format(display);
+  }
+  if (args.metricKey === "weekSpeed") {
+    if (args.sportType === "RUN") {
+      return args.value > 0
+        ? formatValue(args.value, "pace", args.systemUnit)
+        : "--";
+    }
+    if (args.sportType === "SWIM") {
+      if (args.value <= 0) return "--";
+      const dist = args.systemUnit === "imperial" ? 91.44 : 100;
+      const totalSec = Math.round(dist / args.value);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+    }
   }
   return formatValue(
     args.value,
     getWeeklySummaryMetricKey(args.metricKey),
     args.systemUnit,
   );
+}
+
+export const METRIC_HISTORY_CANVAS_Y_AXIS_SIZE = 48;
+
+/**
+ * Horizontal/vertical padding for uPlot metric history charts so first/last
+ * centered date labels (e.g. "11月23日", "12月10日", "Nov 23") are never
+ * clipped at the canvas edges.
+ */
+export function resolveMetricHistoryChartPadding(
+  isCanvasAppearance: boolean,
+): [number, number, number, number] {
+  return isCanvasAppearance ? [12, 32, 6, 8] : [8, 28, 8, 24];
 }
 
 export function formatMetricRangeLabel(args: {

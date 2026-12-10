@@ -599,6 +599,13 @@ export function HomeWorkbenchSections({
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
+  const fallbackSportType: "RUN" | "CYCLING" | "SWIM" =
+    workbench.config.presetId === "cycling"
+      ? "CYCLING"
+      : workbench.config.presetId === "swimming"
+        ? "SWIM"
+        : "RUN";
+
   const titleForWidget = (widget: HomeWidgetItem) =>
     resolveHomeWidgetTitle(widget, tWidgets, zh);
 
@@ -620,11 +627,16 @@ export function HomeWorkbenchSections({
         if (column === "left") {
           const historyKey = FITNESS_TO_HISTORY_KEY[widget.metricKey];
           if (historyKey) {
+            const effectiveSport =
+              widget.metricKey === "weekSpeed" &&
+              (!widget.sportType || widget.sportType === "all")
+                ? fallbackSportType
+                : widget.sportType;
             return (
               <MetricHistoryChartByKey
                 metricKey={historyKey}
                 title={widgetTitle}
-                sportTypeOverride={widget.sportType}
+                sportTypeOverride={effectiveSport}
                 allowedRangeDays={["7", "14", "30"]}
                 defaultRangeDays="7"
                 showComparison
@@ -640,6 +652,10 @@ export function HomeWorkbenchSections({
             embedded
             metricKeys={[widget.metricKey]}
             sportType={widget.sportType}
+            fallbackSportType={fallbackSportType}
+            titleOverride={
+              widget.metricKey === "weekSpeed" ? widgetTitle : undefined
+            }
           />
         );
       case "threshold_metric":
@@ -701,6 +717,7 @@ export function HomeWorkbenchSections({
             <RightColumnStatWidget
               widget={widget}
               title={widgetTitle}
+              fallbackSportType={fallbackSportType}
             />
           );
         }
@@ -719,6 +736,7 @@ export function HomeWorkbenchSections({
             }
             title={widgetTitle}
             sportTypeOverride={widget.sportType}
+            fallbackSportType={fallbackSportType}
             appearance="soft"
             height="h-[220px]"
           />

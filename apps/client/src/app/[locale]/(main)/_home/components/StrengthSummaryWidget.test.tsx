@@ -93,4 +93,17 @@ describe("StrengthSummaryWidget", () => {
     }
     expect(container.querySelectorAll(".recharts-bar").length).toBe(3);
   });
+
+  it("renders TSB Plan A canvas layout without outer card border or duplicate title when appearance is canvas", () => {
+    const { container } = render(
+      <StrengthSummaryWidget metricKey="totalVolumeKg" appearance="canvas" />,
+    );
+
+    const root = container.querySelector('[data-appearance="canvas"]');
+    expect(root).not.toBeNull();
+    expect(root?.className).not.toContain("shadow-card");
+    expect(root?.className).not.toContain("rounded-card");
+    expect(container.textContent).not.toContain("力量总容量");
+    expect(container.querySelector(".rounded-surface.bg-surface")).not.toBeNull();
+  });
 });

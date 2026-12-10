@@ -5640,7 +5640,13 @@
       "hrZonesSwim": "Swimming HR Zones",
       "totalVolumeKg": "Strength Volume",
       "sessions": "Strength Sessions",
-      "totalSets": "Strength Sets"
+      "totalSets": "Strength Sets",
+      "speedRun": "Running Pace",
+      "speedCycling": "Cycling Speed",
+      "speedSwim": "Swimming Pace",
+      "weekSpeedRun": "Weekly Running Pace",
+      "weekSpeedCycling": "Weekly Cycling Speed",
+      "weekSpeedSwim": "Weekly Swimming Pace"
     },
     "workbenchUnits": {
       "sessions": "sessions",

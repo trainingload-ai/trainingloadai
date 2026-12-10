@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMetricProgressColors } from "@/lib/chart-data-utils";
 import {
@@ -11,6 +11,9 @@ import {
 let mockSystemUnit: "metric" | "imperial" = "metric";
 const mockWeeklyPair = vi.fn();
 const mockStrengthSummary = vi.fn();
+const mockSummaryChartProps = vi.fn();
+const mockHealthCardProps = vi.fn();
+const mockStrengthWidgetProps = vi.fn();
 
 vi.mock("next-intl", () => ({
   useLocale: () => "zh",
@@ -25,7 +28,18 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("next/dynamic", () => ({
-  default: () => () => null,
+  default: () => (props: Record<string, unknown>) => {
+    mockSummaryChartProps(props);
+    return (
+      <div
+        data-testid="mock-summary-chart"
+        data-appearance={String(props.appearance)}
+        data-metric={String(props.metricKey)}
+        data-sport={String(props.sportTypeOverride ?? "")}
+        data-fallback-sport={String(props.fallbackSportType ?? "")}
+      />
+    );
+  },
 }));
 
 vi.mock("@/lib/store", () => ({
@@ -44,13 +58,38 @@ vi.mock("@/api/charts", () => ({
 }));
 
 vi.mock("@/components/health/HealthOverviewSection", () => ({
-  HealthMetricCard: () => null,
-  HealthMetricCardEmpty: () => null,
+  HealthMetricCard: (props: Record<string, unknown>) => {
+    mockHealthCardProps(props);
+    return (
+      <div
+        data-testid="mock-health-card"
+        data-appearance={String(props.appearance)}
+      />
+    );
+  },
+  HealthMetricCardEmpty: (props: Record<string, unknown>) => {
+    mockHealthCardProps(props);
+    return (
+      <div
+        data-testid="mock-health-card-empty"
+        data-appearance={String(props.appearance)}
+      />
+    );
+  },
   useHealthOverviewCopy: () => ({}),
 }));
 
 vi.mock("./StrengthSummaryWidget", () => ({
-  StrengthSummaryWidget: () => null,
+  StrengthSummaryWidget: (props: Record<string, unknown>) => {
+    mockStrengthWidgetProps(props);
+    return (
+      <div
+        data-testid="mock-strength-widget"
+        data-appearance={String(props.appearance)}
+        data-metric={String(props.metricKey)}
+      />
+    );
+  },
 }));
 
 beforeEach(() => {
@@ -346,5 +385,97 @@ describe("RightColumnStatWidget units, metric/imperial conversion, and semantic 
         field: "sessions",
       }),
     ).toBe(48); // 100 / 210
+  });
+
+  it("opens activity, health, and strength dialogs in Plan A canvas appearance without Z watermark", () => {
+    const { unmount: unmountActivity } = render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-distance",
+          type: "activity_chart",
+          metricKey: "distance",
+          sportType: "RUN",
+          span: 1,
+        }}
+        title="跑步 距离"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /跑步 距离/ }));
+    expect(screen.getByTestId("mock-summary-chart")).toHaveAttribute(
+      "data-appearance",
+      "canvas",
+    );
+    expect(document.querySelector('img[src="/LOGO.png"]')).toBeNull();
+    unmountActivity();
+
+    const { unmount: unmountHealth } = render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-sleep",
+          type: "health_metric",
+          metricKey: "sleep",
+          span: 1,
+        }}
+        title="睡眠"
+        healthCard={{
+          key: "sleep",
+          chartKind: "sleep",
+          latestValue: 27360,
+          latestUnit: "",
+          latestDate: "2026-12-07",
+          provider: null,
+          points: [{ date: "2026-12-07", value: 27360 }],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /睡眠/ }));
+    expect(screen.getByTestId("mock-health-card")).toHaveAttribute(
+      "data-appearance",
+      "canvas",
+    );
+    unmountHealth();
+
+    const { unmount: unmountStrength } = render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-str-vol",
+          type: "strength_summary",
+          metricKey: "totalVolumeKg",
+          span: 1,
+        }}
+        title="力量总容量"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /力量总容量/ }));
+    expect(screen.getByTestId("mock-strength-widget")).toHaveAttribute(
+      "data-appearance",
+      "canvas",
+    );
+    unmountStrength();
+  });
+
+  it("falls back gracefully for legacy unscoped speed cards using preset fallbackSportType", () => {
+    render(
+      <RightColumnStatWidget
+        widget={{
+          id: "w-legacy-speed",
+          type: "activity_chart",
+          metricKey: "speed",
+          sportType: "all",
+          span: 1,
+        }}
+        title="配速/速度"
+        fallbackSportType="RUN"
+      />,
+    );
+
+    // Queries RUN weekly summary and formats pace in /km instead of mixed km/h
+    expect(mockWeeklyPair).toHaveBeenCalledWith("RUN", true);
+    expect(screen.getByText("/km")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /配速\/速度/ }));
+    const chart = screen.getByTestId("mock-summary-chart");
+    expect(chart).toHaveAttribute("data-appearance", "canvas");
+    expect(chart).toHaveAttribute("data-fallback-sport", "RUN");
   });
 });

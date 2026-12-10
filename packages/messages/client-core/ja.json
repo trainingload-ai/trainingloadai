@@ -5220,7 +5220,13 @@
       "hrZonesSwim": "スイム心拍ゾーン",
       "totalVolumeKg": "筋力総負荷量",
       "sessions": "筋力回数",
-      "totalSets": "筋力合計セット数"
+      "totalSets": "筋力合計セット数",
+      "speedRun": "ランニングペース",
+      "speedCycling": "サイクリング速度",
+      "speedSwim": "スイムペース",
+      "weekSpeedRun": "今週のランニングペース",
+      "weekSpeedCycling": "今週のサイクリング速度",
+      "weekSpeedSwim": "今週のスイムペース"
     },
     "workbenchUnits": {
       "sessions": "回",

@@ -6,12 +6,15 @@ import {
   isSlowMovingTrendMetricKey,
 } from "./metric-history-chart-model";
 import {
+  METRIC_HISTORY_CANVAS_Y_AXIS_SIZE,
   aggregateHistoryByDay,
   computeNonOverlappingZoneLabelPositions,
   computeUniqueDateAxisSplits,
   formatMetricRangeLabel,
   formatUniqueAxisTickLabels,
+  formatWeeklyMetricValue,
   getMetricYRange,
+  resolveMetricHistoryChartPadding,
 } from "./metric-history-chart-view-model";
 import dayjs from "dayjs";
 
@@ -126,5 +129,67 @@ describe("metric history chart model", () => {
         t: (key) => (key === "rangeYear" ? "1y" : "d"),
       }),
     ).toBe("1y");
+  });
+
+  it("reserves safe horizontal padding and dedicated left Y-axis gutter so edge date labels never clip or overlap", () => {
+    const [top, right, bottom, left] = resolveMetricHistoryChartPadding(true);
+    expect(top).toBeGreaterThanOrEqual(10);
+    expect(right).toBeGreaterThanOrEqual(28);
+    expect(bottom).toBeGreaterThanOrEqual(6);
+    expect(left).toBeGreaterThanOrEqual(6);
+    expect(METRIC_HISTORY_CANVAS_Y_AXIS_SIZE).toBeGreaterThanOrEqual(44);
+
+    const [, softRight, , softLeft] = resolveMetricHistoryChartPadding(false);
+    expect(softRight).toBeGreaterThanOrEqual(24);
+    expect(softLeft).toBeGreaterThanOrEqual(20);
+  });
+
+  it("formats sport-specific weekly pace/speed and swim distance across metric and imperial units", () => {
+    const intFmt = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
+    expect(
+      formatWeeklyMetricValue({
+        integerFormatter: intFmt,
+        metricKey: "weekSpeed",
+        systemUnit: "metric",
+        sportType: "RUN",
+        value: 1000 / 300,
+      }),
+    ).toBe("5:00");
+    expect(
+      formatWeeklyMetricValue({
+        integerFormatter: intFmt,
+        metricKey: "weekSpeed",
+        systemUnit: "metric",
+        sportType: "SWIM",
+        value: 1,
+      }),
+    ).toBe("1:40");
+    expect(
+      formatWeeklyMetricValue({
+        integerFormatter: intFmt,
+        metricKey: "weekSpeed",
+        systemUnit: "imperial",
+        sportType: "SWIM",
+        value: 1,
+      }),
+    ).toBe("1:31");
+    expect(
+      formatWeeklyMetricValue({
+        integerFormatter: intFmt,
+        metricKey: "weekSpeed",
+        systemUnit: "metric",
+        sportType: "CYCLING",
+        value: 10,
+      }),
+    ).toBe("36.0");
+    expect(
+      formatWeeklyMetricValue({
+        integerFormatter: intFmt,
+        metricKey: "weekDistance",
+        systemUnit: "metric",
+        sportType: "SWIM",
+        value: 1500,
+      }),
+    ).toBe("1,500");
   });
 });

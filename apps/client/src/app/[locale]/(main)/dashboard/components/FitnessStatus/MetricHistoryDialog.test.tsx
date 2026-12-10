@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MetricHistoryPanel } from "./MetricHistoryDialog";
+import { MetricHistoryDialog, MetricHistoryPanel } from "./MetricHistoryDialog";
 import {
   ChartCardSkeleton,
   ChartSkeleton,
@@ -21,6 +21,7 @@ vi.mock("./MetricHistoryChart", () => ({
         data-appearance={String(props.appearance)}
         data-range={String(props.rangeDays)}
         data-hide-tabs={String(Boolean(props.hideRangeTabs))}
+        data-sport={String(props.sportTypeOverride ?? "")}
       />
     );
   },
@@ -165,5 +166,45 @@ describe("MetricHistoryPanel Plan A alignment", () => {
     expect(
       container.querySelectorAll('[aria-busy="true"]').length,
     ).toBeGreaterThanOrEqual(6);
+  });
+
+  it("renders a clean dialog header without an edit-in-settings link and provides sport switcher fallback for legacy weekSpeed", () => {
+    render(
+      <MetricHistoryDialog
+        open
+        onOpenChange={() => {}}
+        metricKey="weight"
+        title="体重"
+        currentValue="67.2"
+        unit="kg"
+        description="体重说明"
+      />,
+    );
+
+    expect(screen.queryByText(/前往设置修改/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /设置/ })).toBeNull();
+    cleanup();
+
+    render(
+      <MetricHistoryPanel
+        metricKey="weekSpeed"
+        title="本周速度/配速"
+        currentValue="4:30"
+        unit="/km"
+        sportTypeOverride="all"
+        fallbackSportType="RUN"
+        showMetricTitle={false}
+      />,
+    );
+
+    expect(screen.getByTestId("mock-metric-history-chart")).toHaveAttribute(
+      "data-sport",
+      "RUN",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "骑行" }));
+    expect(screen.getByTestId("mock-metric-history-chart")).toHaveAttribute(
+      "data-sport",
+      "CYCLING",
+    );
   });
 });

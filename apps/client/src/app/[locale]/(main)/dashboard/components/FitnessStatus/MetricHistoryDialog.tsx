@@ -17,9 +17,20 @@ import type { MetricKey, RangeDays } from "./metric-history-chart-types";
 import { VdotForecastSummary } from "@/components/vdot-forecast-summary";
 import { isPmcMetric } from "@/components/charts/pmc/pmc-visuals";
 import { PmcMetricHistoryPanel } from "./PmcMetricHistoryPanel";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_SHORT_RANGES: readonly RangeDays[] = ["7", "14", "30", "60"];
 const DEFAULT_TREND_RANGES: readonly RangeDays[] = ["30", "90", "180", "365"];
+type EnduranceSport = "RUN" | "CYCLING" | "SWIM";
+const WEEKLY_SPEED_SPORTS: ReadonlyArray<{
+  id: EnduranceSport;
+  zh: string;
+  en: string;
+}> = [
+  { id: "RUN", zh: "跑步", en: "Run" },
+  { id: "CYCLING", zh: "骑行", en: "Cycling" },
+  { id: "SWIM", zh: "游泳", en: "Swim" },
+];
 
 export interface MetricHistoryDialogProps {
   open: boolean;
@@ -31,9 +42,9 @@ export interface MetricHistoryDialogProps {
   valueAccessory?: string | null;
   fallbackCurrentValue?: number | null;
   sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
+  fallbackSportType?: EnduranceSport;
   defaultRangeDays?: RangeDays;
   allowedRangeDays?: readonly RangeDays[];
-  headerAction?: React.ReactNode;
   description?: string;
   links?: Array<{ label: string; href: string }>;
   /** Use MobileSheet on mobile home view; keep AdaptiveDialog on desktop. */
@@ -48,6 +59,7 @@ export interface MetricHistoryPanelProps {
   valueAccessory?: string | null;
   fallbackCurrentValue?: number | null;
   sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
+  fallbackSportType?: EnduranceSport;
   defaultRangeDays?: RangeDays;
   allowedRangeDays?: readonly RangeDays[];
   description?: string;
@@ -66,6 +78,7 @@ export function MetricHistoryPanel({
   valueAccessory,
   fallbackCurrentValue,
   sportTypeOverride,
+  fallbackSportType = "RUN",
   defaultRangeDays,
   allowedRangeDays,
   description,
@@ -76,6 +89,7 @@ export function MetricHistoryPanel({
   containerClassName,
 }: MetricHistoryPanelProps) {
   const locale = useLocale();
+  const zh = locale.startsWith("zh");
   const metricText = useTranslations("dashboard.fitnessStatus");
   const isSlowTrend = isSlowMovingTrendMetricKey(metricKey);
   const resolvedAllowedRanges =
@@ -85,10 +99,23 @@ export function MetricHistoryPanel({
     defaultRangeDays ?? (isSlowTrend ? "90" : "7");
   const [rangeDays, setRangeDays] =
     React.useState<RangeDays>(resolvedDefaultRange);
+  const needsLegacySpeedSport =
+    metricKey === "weekSpeed" &&
+    (!sportTypeOverride || sportTypeOverride === "all");
+  const [legacySpeedSport, setLegacySpeedSport] =
+    React.useState<EnduranceSport>(fallbackSportType);
 
   React.useEffect(() => {
     setRangeDays(resolvedDefaultRange);
   }, [metricKey, resolvedDefaultRange]);
+
+  React.useEffect(() => {
+    setLegacySpeedSport(fallbackSportType);
+  }, [fallbackSportType]);
+
+  const effectiveSportTypeOverride = needsLegacySpeedSport
+    ? legacySpeedSport
+    : sportTypeOverride;
 
   if (isPmcMetric(metricKey))
     return (
@@ -144,6 +171,29 @@ export function MetricHistoryPanel({
               </div>
             ) : null}
           </div>
+          {needsLegacySpeedSport ? (
+            <div
+              className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption"
+              role="group"
+              aria-label={zh ? "选择运动" : "Select sport"}
+            >
+              {WEEKLY_SPEED_SPORTS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setLegacySpeedSport(option.id)}
+                  className={cn(
+                    "rounded-control px-2 py-1 transition-all",
+                    legacySpeedSport === option.id
+                      ? "bg-background font-medium text-foreground shadow-xs dark:bg-foreground/15"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {zh ? option.zh : option.en}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {showRangeTabs ? (
             <MetricHistoryRangeTabs
               allowedRangeDays={resolvedAllowedRanges}
@@ -178,7 +228,7 @@ export function MetricHistoryPanel({
             onRangeDaysChange={setRangeDays}
             allowedRangeDays={resolvedAllowedRanges}
             hideRangeTabs
-            sportTypeOverride={sportTypeOverride}
+            sportTypeOverride={effectiveSportTypeOverride}
             fallbackCurrentValue={fallbackCurrentValue}
             unit={unit}
           />
@@ -218,9 +268,9 @@ export function MetricHistoryDialog({
   valueAccessory,
   fallbackCurrentValue,
   sportTypeOverride,
+  fallbackSportType,
   defaultRangeDays,
   allowedRangeDays,
-  headerAction,
   description,
   links,
   mobileSheet = false,
@@ -239,9 +289,6 @@ export function MetricHistoryDialog({
         contentClassName="pt-2"
       >
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          {headerAction ? (
-            <div className="flex justify-end px-1">{headerAction}</div>
-          ) : null}
           <MetricHistoryPanel
             enabled={open}
             metricKey={metricKey}
@@ -251,6 +298,7 @@ export function MetricHistoryDialog({
             valueAccessory={valueAccessory}
             fallbackCurrentValue={fallbackCurrentValue}
             sportTypeOverride={sportTypeOverride}
+            fallbackSportType={fallbackSportType}
             defaultRangeDays={defaultRangeDays}
             allowedRangeDays={allowedRangeDays}
             description={description}
@@ -272,19 +320,13 @@ export function MetricHistoryDialog({
         desktopClassName="sm:max-w-4xl max-h-[85dvh] overflow-y-auto flex flex-col p-0"
         mobileClassName="max-h-[90dvh] overflow-y-auto"
       >
-        <AdaptiveDialogHeader className="hidden flex-row items-center justify-between gap-3 pr-8 pc:flex">
+        <AdaptiveDialogHeader className="hidden pc:flex">
           <AdaptiveDialogTitle id={titleId}>{title}</AdaptiveDialogTitle>
-          {headerAction ? (
-            <div className="shrink-0">{headerAction}</div>
-          ) : null}
         </AdaptiveDialogHeader>
         <AdaptiveDialogTitle className="sr-only pc:hidden">
           {title}
         </AdaptiveDialogTitle>
         <div className="min-h-0 overflow-y-auto p-5 md:p-6 pc:p-5">
-          {headerAction && !isPc ? (
-            <div className="mb-3 flex justify-end">{headerAction}</div>
-          ) : null}
           <MetricHistoryPanel
             enabled={open}
             metricKey={metricKey}
@@ -294,6 +336,7 @@ export function MetricHistoryDialog({
             valueAccessory={valueAccessory}
             fallbackCurrentValue={fallbackCurrentValue}
             sportTypeOverride={sportTypeOverride}
+            fallbackSportType={fallbackSportType}
             defaultRangeDays={defaultRangeDays}
             allowedRangeDays={allowedRangeDays}
             description={description}

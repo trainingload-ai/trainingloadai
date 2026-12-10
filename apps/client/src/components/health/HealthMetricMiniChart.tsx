@@ -343,12 +343,14 @@ function LatestValueSummary({
   currentPoints,
   previousPoints,
   intraday,
+  hidePrimaryValue = false,
 }: {
   card: HealthOverviewCard;
   locale: string;
   currentPoints: HealthChartPoint[];
   previousPoints: HealthChartPoint[];
   intraday?: HealthIntradayResponse;
+  hidePrimaryValue?: boolean;
 }) {
   const current =
     averagePointValue(intraday?.current.map((point) => point.value) ?? []) ??
@@ -373,19 +375,21 @@ function LatestValueSummary({
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
-      <div className="flex items-baseline gap-2">
-        <span
-          className={`font-mono text-4xl font-semibold tabular-nums ${valueColor}`}
-          data-health-value={card.key}
-        >
-          {current == null
-            ? "—"
-            : new Intl.NumberFormat(locale, {
-                maximumFractionDigits: card.key === "hrv" ? 1 : 0,
-              }).format(hrvReference?.value ?? current)}
-        </span>
-        <span className="text-sm text-muted-foreground">{card.latestUnit}</span>
-      </div>
+      {!hidePrimaryValue ? (
+        <div className="flex items-baseline gap-2">
+          <span
+            className={`font-mono text-4xl font-semibold tabular-nums ${valueColor}`}
+            data-health-value={card.key}
+          >
+            {current == null
+              ? "—"
+              : new Intl.NumberFormat(locale, {
+                  maximumFractionDigits: card.key === "hrv" ? 1 : 0,
+                }).format(hrvReference?.value ?? current)}
+          </span>
+          <span className="text-sm text-muted-foreground">{card.latestUnit}</span>
+        </div>
+      ) : null}
       {hrvStatusLabel ? (
         <p
           className={`text-mobile-caption pc:text-xs ${valueColor}`}
@@ -493,6 +497,7 @@ export function HealthMetricMiniChart({
   intraday,
   sleepByDay = false,
   span,
+  hideLatestPrimaryValue = false,
 }: {
   card: HealthOverviewCard;
   locale: string;
@@ -503,6 +508,7 @@ export function HealthMetricMiniChart({
   intraday?: HealthIntradayResponse;
   sleepByDay?: boolean;
   span?: 1 | 2;
+  hideLatestPrimaryValue?: boolean;
 }) {
   const t = useTranslations("HealthOverview");
   const [hoveredSleepStage, setHoveredSleepStage] =
@@ -525,6 +531,7 @@ export function HealthMetricMiniChart({
         currentPoints={currentPoints}
         previousPoints={previousPoints}
         intraday={card.key === "hrv" ? undefined : intraday}
+        hidePrimaryValue={hideLatestPrimaryValue}
       />
     );
   }
@@ -581,8 +588,12 @@ export function HealthMetricMiniChart({
       : ["auto", "auto"];
   const common = {
     data,
-    margin: { top: 14, right: 8, bottom: 4, left: 2 },
+    margin: { top: 14, right: 18, bottom: 4, left: 12 },
   };
+  const xPadding =
+    card.chartKind === "bar" || card.chartKind === "sleep"
+      ? undefined
+      : { left: 16, right: 14 };
   const axis = [
     <CartesianGrid
       key="grid"
@@ -600,6 +611,7 @@ export function HealthMetricMiniChart({
       ticks={
         sleepTrend ? trendPoints.map((point) => point.timestamp) : undefined
       }
+      padding={xPadding}
       axisLine={false}
       tickLine={false}
       tickMargin={7}

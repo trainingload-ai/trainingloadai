@@ -42,6 +42,8 @@ import {
   formatUniqueAxisTickLabels,
   formatWeeklyMetricValue,
   getMetricYRange,
+  METRIC_HISTORY_CANVAS_Y_AXIS_SIZE,
+  resolveMetricHistoryChartPadding,
 } from "./metric-history-chart-view-model";
 import { isSlowMovingTrendMetricKey } from "./metric-history-chart-model";
 
@@ -76,6 +78,7 @@ type MetricHistoryChartViewProps = {
   appearance?: "default" | "soft" | "canvas";
   isSynthesizedBaseline?: boolean;
   unit?: string;
+  sportType?: "all" | "RUN" | "CYCLING" | "SWIM";
 };
 
 function hexToRgba(color: string, alpha: number): string {
@@ -141,6 +144,7 @@ export function MetricHistoryChartView({
   appearance = "default",
   isSynthesizedBaseline = false,
   unit,
+  sportType,
 }: MetricHistoryChartViewProps) {
   const t = useTranslations("dashboard.fitnessStatus");
   const tDashboard = useTranslations("dashboard");
@@ -228,9 +232,10 @@ export function MetricHistoryChartView({
         metricKey,
         systemUnit,
         value: v,
+        sportType,
       });
     },
-    [integerFormatter, metricKey, systemUnit],
+    [integerFormatter, metricKey, sportType, systemUnit],
   );
 
   const metricValueFormatter = React.useCallback(
@@ -866,27 +871,65 @@ export function MetricHistoryChartView({
     const formatXLabel = (v: number) =>
       axisDateFormatter.format(new Date(Number(v) * 1000));
 
-    const { axes, plugins: yAxisPlugins } = createInnerYAxisTickDesign({
-      axisStroke,
-      gridStroke,
-      tickCount: 4,
-      yAlign: "left",
-      fontSizePx: isCanvasAppearance ? 11 : 12,
-      formatXValue: formatXLabel,
-      formatYValue: yAxisTickFormatter,
-    });
+    let axes: uPlot.Axis[];
+    let yAxisPlugins: uPlot.Plugin[];
 
-    if (axes[0]) {
-      axes[0] = {
-        ...axes[0],
-        font: isCanvasAppearance
-          ? '11px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
-          : axes[0].font,
-        size: isCanvasAppearance ? 28 : 22,
-        splits: () => computeUniqueDateAxisSplits(xSeries, maxXTicks),
-        values: (_u, splits) =>
-          formatUniqueAxisTickLabels(splits, formatXLabel),
-      };
+    if (isCanvasAppearance) {
+      const canvasFont =
+        '11px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+      axes = [
+        {
+          stroke: axisStroke,
+          grid: { show: false },
+          ticks: { show: false },
+          font: canvasFont,
+          size: 28,
+          splits: () => computeUniqueDateAxisSplits(xSeries, maxXTicks),
+          values: (_u, splits) =>
+            formatUniqueAxisTickLabels(splits, formatXLabel),
+        },
+        {
+          stroke: axisStroke,
+          grid: { show: true, stroke: gridStroke, width: 1 },
+          ticks: { show: false },
+          font: canvasFont,
+          size: METRIC_HISTORY_CANVAS_Y_AXIS_SIZE,
+          gap: 8,
+          splits: (u: uPlot) => {
+            const min = u.scales.y?.min ?? 0;
+            const max = u.scales.y?.max ?? 1;
+            const span = max - min;
+            const step = span / 3;
+            return [min, min + step, min + 2 * step, max];
+          },
+          values: (_u, splits) =>
+            formatUniqueAxisTickLabels(splits, yAxisTickFormatter),
+        },
+      ];
+      yAxisPlugins = [];
+    } else {
+      const innerDesign = createInnerYAxisTickDesign({
+        axisStroke,
+        gridStroke,
+        tickCount: 4,
+        yAlign: "left",
+        fontSizePx: 12,
+        labelBackground: cssVar("var(--card)"),
+        formatXValue: formatXLabel,
+        formatYValue: yAxisTickFormatter,
+      });
+      axes = innerDesign.axes;
+      yAxisPlugins = innerDesign.plugins;
+
+      if (axes[0]) {
+        axes[0] = {
+          ...axes[0],
+          size: 22,
+          splits: () => computeUniqueDateAxisSplits(xSeries, maxXTicks),
+          values: (_u, splits) =>
+            formatUniqueAxisTickLabels(splits, formatXLabel),
+        };
+      }
     }
 
     const scales = createScales();
@@ -902,7 +945,7 @@ export function MetricHistoryChartView({
     return createUplotOptions({
       width: chartAreaSize.width,
       height: chartAreaSize.height,
-      padding: isCanvasAppearance ? [10, 14, 6, 8] : [6, 14, 8, 4],
+      padding: resolveMetricHistoryChartPadding(isCanvasAppearance),
       cursor: DEFAULT_CURSOR,
       legend: DEFAULT_LEGEND,
       scales,

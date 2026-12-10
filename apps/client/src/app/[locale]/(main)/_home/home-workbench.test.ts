@@ -719,4 +719,36 @@ describe("parseHomeWorkbenchConfig", () => {
       ["hrZonesSwim", "SWIM", ["SWIM"]],
     ]);
   });
+
+  it("splits speed and weekSpeed into explicit RUN, CYCLING, and SWIM catalog entries without unscoped all entries", () => {
+    const speedEntries = HOME_WORKBENCH_WIDGET_CATALOG.filter(
+      (entry) => entry.type === "activity_chart" && entry.metricKey === "speed",
+    );
+    expect(
+      speedEntries.map((entry) => [
+        entry.sportType,
+        entry.relevantSports,
+        Boolean(entry.supportsSportFilter),
+      ]),
+    ).toEqual([
+      ["RUN", ["RUN"], false],
+      ["CYCLING", ["CYCLING"], false],
+      ["SWIM", ["SWIM"], false],
+    ]);
+
+    const weeklySpeedEntries = HOME_WORKBENCH_WIDGET_CATALOG.filter(
+      (entry) => entry.type === "fitness_stat" && entry.metricKey === "weekSpeed",
+    );
+    expect(
+      weeklySpeedEntries.map((entry) => [
+        entry.sportType,
+        entry.relevantSports,
+        Boolean(entry.supportsSportFilter),
+      ]),
+    ).toEqual([
+      ["RUN", ["RUN"], false],
+      ["CYCLING", ["CYCLING"], false],
+      ["SWIM", ["SWIM"], false],
+    ]);
+  });
 });

@@ -67,6 +67,9 @@ export const HOME_WIDGET_LABELS: Record<string, { zh: string; en: string }> = {
   weekDuration: { zh: "本周时长", en: "Weekly Duration" },
   weekCount: { zh: "本周次数", en: "Weekly Count" },
   weekSpeed: { zh: "本周速度/配速", en: "Weekly Speed / Pace" },
+  weekSpeedRun: { zh: "跑步本周配速", en: "Weekly Running Pace" },
+  weekSpeedCycling: { zh: "骑行本周速度", en: "Weekly Cycling Speed" },
+  weekSpeedSwim: { zh: "游泳本周配速", en: "Weekly Swimming Pace" },
   weekPower: { zh: "本周功率", en: "Weekly Power" },
   weekHeartRate: { zh: "本周心率", en: "Weekly Heart Rate" },
   weekClimb: { zh: "本周爬升", en: "Weekly Climb" },
@@ -82,6 +85,9 @@ export const HOME_WIDGET_LABELS: Record<string, { zh: string; en: string }> = {
   duration: { zh: "时长", en: "Duration" },
   count: { zh: "训练次数", en: "Sessions" },
   speed: { zh: "配速/速度", en: "Pace / Speed" },
+  speedRun: { zh: "跑步配速", en: "Running Pace" },
+  speedCycling: { zh: "骑行速度", en: "Cycling Speed" },
+  speedSwim: { zh: "游泳配速", en: "Swimming Pace" },
   power: { zh: "功率", en: "Power" },
   heartRate: { zh: "心率", en: "Heart Rate" },
   climb: { zh: "爬升", en: "Elevation" },
@@ -103,7 +109,30 @@ const TRANSLATED_WIDGET_KEYS = new Set([
   "paceZonesCycling",
   "paceZonesSwim",
   "powerZonesCycling",
+  "speedRun",
+  "speedCycling",
+  "speedSwim",
+  "weekSpeedRun",
+  "weekSpeedCycling",
+  "weekSpeedSwim",
 ]);
+
+function resolveSportScopedSpeedKey(
+  metricKey: string | undefined,
+  sportType: HomeWidgetItem["sportType"],
+): string | null {
+  if (metricKey === "speed") {
+    if (sportType === "RUN") return "speedRun";
+    if (sportType === "CYCLING") return "speedCycling";
+    if (sportType === "SWIM") return "speedSwim";
+  }
+  if (metricKey === "weekSpeed") {
+    if (sportType === "RUN") return "weekSpeedRun";
+    if (sportType === "CYCLING") return "weekSpeedCycling";
+    if (sportType === "SWIM") return "weekSpeedSwim";
+  }
+  return null;
+}
 
 type DialogSportFilter =
   | "all"
@@ -167,7 +196,10 @@ export function resolveHomeWidgetLabel(
 ): string {
   if (!key) return "";
   if (TRANSLATED_WIDGET_KEYS.has(key)) {
-    return tWidgets(key);
+    const translated = tWidgets(key);
+    if (translated && translated !== key) {
+      return translated;
+    }
   }
   const entry = HOME_WIDGET_LABELS[key];
   return entry ? (zh ? entry.zh : entry.en) : key;
@@ -186,6 +218,13 @@ export function resolveHomeWidgetTitle(
     if (widget.sportType === "CYCLING") return tWidgets("hrZonesCycling");
     if (widget.sportType === "SWIM") return tWidgets("hrZonesSwim");
     return tWidgets("hrZones");
+  }
+  const speedScopedKey = resolveSportScopedSpeedKey(
+    widget.metricKey,
+    widget.sportType,
+  );
+  if (speedScopedKey) {
+    return resolveHomeWidgetLabel(speedScopedKey, tWidgets, zh);
   }
   const base =
     widget.metricKey === "cs" && widget.sportType === "SWIM"
@@ -337,14 +376,20 @@ export function HomeWorkbenchWidgetPickerDialog({
                             ? "游泳 "
                             : "Swim "
                           : "";
-                  const baseLabel =
-                    candidate.metricKey === "cs" && effectiveSport === "SWIM"
+                  const speedScopedKey = resolveSportScopedSpeedKey(
+                    candidate.metricKey,
+                    effectiveSport,
+                  );
+                  const baseLabel = speedScopedKey
+                    ? resolveHomeWidgetLabel(speedScopedKey, tWidgets, zh)
+                    : candidate.metricKey === "cs" && effectiveSport === "SWIM"
                       ? zh
                         ? "临界泳速 CSS"
                         : "CSS"
                       : resolveHomeWidgetLabel(candidate.metricKey, tWidgets, zh);
                   const needsPrefix =
                     Boolean(sportPrefix) &&
+                    !speedScopedKey &&
                     !baseLabel.startsWith(sportPrefix.trim()) &&
                     candidate.type !== "sport_zones";
                   const displayLabel = needsPrefix
