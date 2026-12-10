@@ -3338,6 +3338,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "Modifier dans les paramètres →",
+      "rangeYear": "1 an",
+      "singlePointTrendHint": "La tendance apparaîtra au fil des enregistrements.",
+      "wPrime": {
+        "title": "W'",
+        "description": "Capacité de travail anaérobie",
+        "details": "W' représente la quantité finie de travail réalisable au-dessus de la puissance critique (CP) avant épuisement, reflétant la réserve anaérobie."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "Réserve de distance anaérobie",
+        "details": "D' correspond à la distance finie pouvant être parcourue au-dessus de la vitesse critique (CS) avant fatigue."
+      },
+      "aetPace": {
+        "title": "Seuil aérobie (AeT)",
+        "description": "Allure au seuil aérobie",
+        "details": "L'allure au seuil aérobie (AeT) marque la limite haute de l'endurance fondamentale où le lactate commence à augmenter au-dessus du niveau de base.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "Poids",
+        "description": "Poids corporel",
+        "details": "Le poids corporel influence directement le rapport poids/puissance (W/kg), le rendement en montée et l’économie de course.",
+        "unit": "kg"
       }
     }
   },

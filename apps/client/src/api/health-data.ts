@@ -78,6 +78,39 @@ export function useHealthIntraday(
   );
 }
 
+export interface BodyWeightHistoryPoint {
+  date: string;
+  value: number;
+  source: "HEALTH" | "MANUAL";
+}
+
+export interface BodyWeightHistoryResponse {
+  startDate: string;
+  endDate: string;
+  points: BodyWeightHistoryPoint[];
+  latestValue: number | null;
+  latestDate: string | null;
+}
+
+export async function getBodyWeightHistory(
+  days = 365,
+  endDate = localDateKey(),
+): Promise<BodyWeightHistoryResponse> {
+  const params = new URLSearchParams({ days: String(days), endDate });
+  return (
+    (await apiFetch<BodyWeightHistoryResponse>(
+      `/health-data/body-weight?${params.toString()}`,
+      { suppressErrorToast: true },
+    )) ?? {
+      startDate: "",
+      endDate,
+      points: [],
+      latestValue: null,
+      latestDate: null,
+    }
+  );
+}
+
 export function useHealthObservations(
   days = 30,
   endDate = localDateKey(),

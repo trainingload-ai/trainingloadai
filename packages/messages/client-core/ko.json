@@ -3337,6 +3337,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "설정에서 수정 →",
+      "rangeYear": "1년",
+      "singlePointTrendHint": "기록이 더 쌓이면 변화 추세가 표시됩니다.",
+      "wPrime": {
+        "title": "W'",
+        "description": "무산소 작업 용량",
+        "details": "W'는 임계 파워(CP) 이상에서 소진 전까지 수행할 수 있는 유한한 작업량으로, 무산소 예비력을 나타냅니다."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "무산소 거리 용량",
+        "details": "D'는 임계 속도(CS) 이상에서 피로 전까지 달릴 수 있는 거리 예비력으로, 고강도 수행 능력을 반영합니다."
+      },
+      "aetPace": {
+        "title": "유산소 역치 페이스 (AeT)",
+        "description": "유산소 역치 페이스",
+        "details": "유산소 역치(AeT) 페이스는 편안한 유산소 지구력 구간의 상한선으로, 이 강도를 넘으면 젖산이 기저치보다 올라가기 시작합니다.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "체중",
+        "description": "체중 추세",
+        "details": "체중은 파워 대 체중비(W/kg), 업힐 효율, 러닝 이코노미에 직접 영향을 미칩니다. 장기 추세를 추적하면 훈련과 회복의 균형을 잡는 데 도움이 됩니다.",
+        "unit": "kg"
       }
     }
   },

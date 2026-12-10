@@ -3338,6 +3338,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "Editar nas configurações →",
+      "rangeYear": "1 ano",
+      "singlePointTrendHint": "A tendência aparecerá conforme mais registros forem salvos.",
+      "wPrime": {
+        "title": "W'",
+        "description": "Capacidade de trabalho anaeróbico",
+        "details": "W' representa a quantidade finita de trabalho acima da potência crítica (CP) antes da exaustão, refletindo sua reserva anaeróbica."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "Reserva anaeróbica de distância",
+        "details": "D' indica a distância finita acima da velocidade crítica (CS) antes da fadiga."
+      },
+      "aetPace": {
+        "title": "Limiar aeróbico (AeT)",
+        "description": "Ritmo de limiar aeróbico",
+        "details": "O ritmo de limiar aeróbico (AeT) marca o limite superior do esforço aeróbico leve, quando o lactato começa a subir acima da linha de base.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "Peso",
+        "description": "Peso corporal",
+        "details": "O peso corporal impacta diretamente a relação potência/peso (W/kg), a eficiência em subidas e a economia de corrida.",
+        "unit": "kg"
       }
     }
   },

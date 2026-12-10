@@ -404,7 +404,7 @@ export default function PMCProjectionChart({
         </span>
       </div>
       <div
-        className="relative overflow-hidden rounded-surface bg-neutral-100 pb-1 pc:mt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/45"
+        className="relative overflow-hidden rounded-surface bg-surface pb-1 pc:mt-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         tabIndex={0}
         role="group"
         aria-label={`${t("chartTitle")}. ${t("keyboardHint")}${focus === "tsb" ? `. ${PMC_TSB_ZONES.map((zone) => zoneText(zone.label)).join("; ")}` : ""}`}

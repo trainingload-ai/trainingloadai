@@ -39,11 +39,15 @@ import {
   useHealthOverviewCopy,
 } from "@/components/health/HealthOverviewSection";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AdaptiveDialog,
+  AdaptiveDialogContent,
+  AdaptiveDialogHeader,
+  AdaptiveDialogTitle,
+} from "@/components/ui/adaptive-dialog";
+import {
+  ChartSkeleton,
+  MetricMiniCardSkeleton,
+} from "@/components/charts/ChartSkeleton";
 import { StrengthSummaryWidget } from "./StrengthSummaryWidget";
 
 const SummaryMetricChart = dynamic(
@@ -51,7 +55,14 @@ const SummaryMetricChart = dynamic(
     import(
       "@/app/[locale]/(main)/dashboard/components/Overview/OverviewMetricCharts"
     ).then((m) => m.SummaryMetricChart),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-surface bg-surface p-3">
+        <ChartSkeleton variant="bar" className="h-[260px]" />
+      </div>
+    ),
+  },
 );
 
 const ACTIVITY_TO_WEEKLY_KEY: Record<string, WeeklySummaryKey> = {
@@ -127,11 +138,13 @@ export function RightColumnStatWidget({
   title,
   healthCard,
   healthReferenceDate,
+  healthLoading = false,
 }: {
   widget: HomeWidgetItem;
   title: string;
   healthCard?: HealthOverviewCard;
   healthReferenceDate?: string;
+  healthLoading?: boolean;
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
@@ -147,6 +160,15 @@ export function RightColumnStatWidget({
     widget.sportType ?? "all",
   );
   const strengthQuery = useStrengthSummary(7);
+
+  const isInitialLoading =
+    (isHealth && healthLoading && !healthCard) ||
+    (isActivity && weeklyPairQuery.isPending && !weeklyPairQuery.data) ||
+    (isStrength && strengthQuery.isPending && !strengthQuery.data);
+
+  if (isInitialLoading) {
+    return <MetricMiniCardSkeleton />;
+  }
 
   const Icon = getWidgetIcon(widget.metricKey);
 
@@ -280,12 +302,19 @@ export function RightColumnStatWidget({
         </div>
       </button>
 
-      <Dialog open={chartOpen} onOpenChange={setChartOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-          </DialogHeader>
-          <div className="pt-1">
+      <AdaptiveDialog open={chartOpen} onOpenChange={setChartOpen}>
+        <AdaptiveDialogContent
+          desktopLayout="workspace"
+          desktopClassName="sm:max-w-3xl max-h-[85dvh] overflow-y-auto flex flex-col p-0"
+          mobileClassName="max-h-[88dvh] overflow-y-auto"
+        >
+          <AdaptiveDialogHeader className="hidden pc:flex">
+            <AdaptiveDialogTitle>{title}</AdaptiveDialogTitle>
+          </AdaptiveDialogHeader>
+          <AdaptiveDialogTitle className="sr-only pc:hidden">
+            {title}
+          </AdaptiveDialogTitle>
+          <div className="min-h-0 overflow-y-auto p-5">
             {isActivity && widget.metricKey ? (
               <SummaryMetricChart
                 metricKey={
@@ -300,9 +329,8 @@ export function RightColumnStatWidget({
                     | "calories"
                 }
                 sportTypeOverride={widget.sportType}
-                title={title}
                 appearance="soft"
-                height="h-[300px]"
+                height="h-[280px]"
               />
             ) : isHealth && widget.metricKey ? (
               healthCard ? (
@@ -312,7 +340,7 @@ export function RightColumnStatWidget({
                   referenceDate={healthReferenceDate}
                   locale={locale}
                   copy={healthCopy}
-                  height="h-[280px]"
+                  height="h-[260px]"
                   appearance="soft"
                 />
               ) : (
@@ -327,8 +355,8 @@ export function RightColumnStatWidget({
               <StrengthSummaryWidget metricKey={widget.metricKey ?? "totalVolumeKg"} />
             ) : null}
           </div>
-        </DialogContent>
-      </Dialog>
+        </AdaptiveDialogContent>
+      </AdaptiveDialog>
     </>
   );
 }

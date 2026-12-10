@@ -3338,6 +3338,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "Editar en ajustes →",
+      "rangeYear": "1a",
+      "singlePointTrendHint": "La tendencia aparecerá a medida que se registren más datos.",
+      "wPrime": {
+        "title": "W'",
+        "description": "Capacidad de trabajo anaeróbico",
+        "details": "W' es la cantidad finita de trabajo que puedes realizar por encima de la potencia crítica (CP) antes de la fatiga, reflejando tu reserva anaeróbica."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "Capacidad anaeróbica de distancia",
+        "details": "D' es la distancia finita que puedes cubrir por encima de la velocidad crítica (CS) antes de fatigarte."
+      },
+      "aetPace": {
+        "title": "Umbral aeróbico (AeT)",
+        "description": "Ritmo de umbral aeróbico",
+        "details": "El ritmo de umbral aeróbico (AeT) marca el límite superior del esfuerzo aeróbico suave donde el lactato comienza a subir sobre el nivel basal.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "Peso",
+        "description": "Peso corporal",
+        "details": "El peso corporal influye directamente en la relación potencia/peso (W/kg), la eficiencia en subida y la economía de carrera.",
+        "unit": "kg"
       }
     }
   },

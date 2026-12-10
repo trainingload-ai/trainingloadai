@@ -82,7 +82,7 @@ export function SummaryMetricChart({
   const rangeControl = (
     <MetricHistoryRangeTabs
       allowedRangeDays={["7", "14", "30"]}
-      disabled={isLoading}
+      disabled={false}
       onValueChange={setRangeDays}
       rangeDays={rangeDays}
       rangeLabel={(days) => `${days}${t("fitnessStatus.restDays.unit")}`}

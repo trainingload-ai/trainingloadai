@@ -3580,6 +3580,31 @@
         "details": "配速区间依据当前训练档案计算。",
         "noData": "还没有可用的阈值配速；完成包含有效距离和时间的跑步后再试。",
         "dependency": "当前阈值配速（TP）为 {pace} {unit}。TP 更新后，依赖 TP 的配速区间也会重新计算。"
+      },
+      "editInSettings": "前往设置修改 →",
+      "rangeYear": "1年",
+      "singlePointTrendHint": "记录更多数据后将展示变化趋势",
+      "wPrime": {
+        "title": "W'",
+        "description": "无氧做功储备",
+        "details": "W' 表示在超过临界功率 (CP) 强度下可持续输出的无氧做功储备，反映冲刺、爬坡与高强度间歇的耐受能力。"
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "无氧距离储备",
+        "details": "D' 表示在超过临界速度 (CS) 配速下可持续完成的无氧距离储备，反映高强度加速与冲刺能力。"
+      },
+      "aetPace": {
+        "title": "有氧阈值配速 (AeT)",
+        "description": "有氧阈值配速",
+        "details": "有氧阈值配速 (AeT) 反映轻松有氧耐力区间的上限配速，超过该强度后血乳酸开始高于基线水平。",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "体重",
+        "description": "体重趋势",
+        "details": "体重直接影响推重比 (W/kg)、爬坡效率与跑步经济性。持续记录体重变化有助于平衡训练负荷与恢复。",
+        "unit": "kg"
       }
     },
     "currentCadence": "当前步频",

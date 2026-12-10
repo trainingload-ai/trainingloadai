@@ -350,4 +350,21 @@ describe("HomeSuggestionCardStack", () => {
     expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
     expect(mocks.openPanel).not.toHaveBeenCalled();
   });
+
+  it("renders a geometry-matched skeleton card with status role when loading", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack suggestion={suggestion} isLoading />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("today-advice-skeleton")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(screen.queryByTestId("today-advice")).not.toBeInTheDocument();
+  });
 });

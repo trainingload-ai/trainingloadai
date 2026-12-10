@@ -226,7 +226,7 @@ export function StrengthSummaryWidget({
         )}
       >
         {isInitialLoading ? (
-          <div className="flex animate-pulse items-baseline gap-2">
+          <div className="flex motion-safe:animate-pulse items-baseline gap-2">
             <div className="h-6 w-20 rounded-md bg-foreground/[0.08]" />
             <div className="h-3 w-8 rounded-full bg-foreground/[0.06]" />
           </div>

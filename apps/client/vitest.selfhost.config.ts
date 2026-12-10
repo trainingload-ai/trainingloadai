@@ -221,6 +221,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/calendar/components/CalendarStage.date-menu.test.tsx",
       "src/app/[locale]/(main)/calendar/components/MobileCalendarMonthPanel.test.tsx",
       "src/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-model.test.ts",
+      "src/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryDialog.test.tsx",
       "src/app/[locale]/(main)/dashboard/components/FitnessStatus/PmcMetricHistoryPanel.test.tsx",
       "src/app/[locale]/(main)/settings/component/SelfHostAiSettings.test.tsx",
       "src/app/[locale]/(main)/_home/components/home-suggestion-card-stack.test.tsx",

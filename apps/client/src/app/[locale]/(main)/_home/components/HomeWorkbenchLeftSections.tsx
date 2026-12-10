@@ -64,6 +64,10 @@ import type {
   useHomeWorkbenchConfig,
 } from "@/hooks/useHomeWorkbenchConfig";
 
+import {
+  ChartCardSkeleton,
+  MetricMiniCardSkeleton,
+} from "@/components/charts/ChartSkeleton";
 import type { MetricKey } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-types";
 
 const SummaryMetricChart = dynamic(
@@ -71,7 +75,10 @@ const SummaryMetricChart = dynamic(
     import(
       "@/app/[locale]/(main)/dashboard/components/Overview/OverviewMetricCharts"
     ).then((m) => m.SummaryMetricChart),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => <ChartCardSkeleton variant="bar" />,
+  },
 );
 
 const MetricHistoryChartByKey = dynamic(
@@ -79,12 +86,18 @@ const MetricHistoryChartByKey = dynamic(
     import(
       "@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryChart"
     ).then((m) => m.MetricHistoryChartByKey),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => <ChartCardSkeleton variant="area" />,
+  },
 );
 
 const FitnessStateMiniCards = dynamic(
   () => import("../FitnessStateMiniCards"),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => <MetricMiniCardSkeleton />,
+  },
 );
 
 const FITNESS_TO_HISTORY_KEY: Partial<Record<string, MetricKey>> = {
@@ -109,11 +122,15 @@ const FITNESS_TO_HISTORY_KEY: Partial<Record<string, MetricKey>> = {
 const THRESHOLD_TO_HISTORY_KEY: Partial<Record<string, MetricKey>> = {
   ftp: "ftp",
   cp: "cp",
+  wPrime: "wPrime",
   pmax: "pMax",
   tp: "tp",
   cs: "cs",
+  dPrime: "dPrime",
+  aerobicThresholdPace: "aetPace",
   lthr: "lthr",
   maxHeartRate: "maxHr",
+  weight: "weight",
 };
 
 const WIDGET_LABELS: Record<string, { zh: string; en: string }> = {
@@ -363,7 +380,7 @@ function SortableWidgetCard({
     >
       {draggable ? (
         <>
-          <div className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover/widget:opacity-100 group-focus-within/widget:opacity-100">
+          <div className="pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 opacity-0 transition-opacity group-hover/widget:opacity-100 group-focus-within/widget:opacity-100">
             <div className="flex h-5 items-center rounded-control bg-popover px-2 shadow-popover">
               <GripHorizontal className="size-3.5 text-muted-foreground" />
             </div>
@@ -375,7 +392,7 @@ function SortableWidgetCard({
                 type="button"
                 disabled={normalizedSpan <= 1}
                 aria-label={zh ? "缩小指标宽度" : "Shrink widget"}
-                className="absolute -left-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
+                className="absolute left-1 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -388,7 +405,7 @@ function SortableWidgetCard({
                 type="button"
                 disabled={normalizedSpan >= 2}
                 aria-label={zh ? "放大指标宽度" : "Expand widget"}
-                className="absolute -right-2 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
+                className="absolute right-1 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/widget:opacity-100"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -403,7 +420,7 @@ function SortableWidgetCard({
           <button
             type="button"
             aria-label={zh ? "移除指标" : "Remove widget"}
-            className="absolute -right-2 -top-2 z-30 flex size-6 items-center justify-center rounded-control bg-destructive-soft text-destructive opacity-0 shadow-popover transition-opacity hover:bg-destructive/15 focus-visible:opacity-100 group-hover/widget:opacity-100"
+            className="absolute right-2 top-2 z-30 flex size-6 items-center justify-center rounded-control bg-destructive-soft text-destructive opacity-0 shadow-popover transition-opacity hover:bg-destructive/15 focus-visible:opacity-100 group-hover/widget:opacity-100"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
@@ -492,25 +509,14 @@ function SortableWorkbenchSection({
     >
       {isEditing ? (
         <>
-          {/* Section top center drag pill */}
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            aria-label={zh ? "拖拽排序区块" : "Drag to reorder section"}
-            className="absolute left-1/2 top-0 z-30 flex h-5 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center rounded-control bg-popover px-2 text-muted-foreground shadow-popover transition-colors hover:text-foreground active:cursor-grabbing"
-          >
-            <GripHorizontal className="size-3.5" aria-hidden />
-          </button>
-
-          {/* Left/Right edge section resize buttons (1 <-> 2) */}
+          {/* Left/Right edge section resize buttons (safe inset to avoid overflow clipping) */}
           {column === "left" && !section.lockedPreset ? (
             <>
               <button
                 type="button"
                 disabled={sectionSpan <= 1}
                 aria-label={zh ? "缩小区块至半宽" : "Shrink section to half width"}
-                className="absolute -left-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
+                className="absolute left-1 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
                 onClick={() => workbench.setSectionSpan(column, section.id, 1)}
               >
                 <Minus className="size-3.5" />
@@ -519,7 +525,7 @@ function SortableWorkbenchSection({
                 type="button"
                 disabled={sectionSpan >= 2}
                 aria-label={zh ? "放大区块至满宽" : "Expand section to full width"}
-                className="absolute -right-3 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
+                className="absolute right-1 top-1/2 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover opacity-0 shadow-popover transition-opacity hover:bg-muted focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0 group-hover/section:opacity-100"
                 onClick={() => workbench.setSectionSpan(column, section.id, 2)}
               >
                 <Plus className="size-3.5" />
@@ -527,21 +533,18 @@ function SortableWorkbenchSection({
             </>
           ) : null}
 
-          {/* Top-right section delete button */}
+          {/* Section edit header bar: drag grip + title + add metric + safe-inset delete button */}
           {!section.lockedPreset ? (
-            <button
-              type="button"
-              aria-label={zh ? "删除区块" : "Delete section"}
-              className="absolute -right-2 -top-2 z-30 flex size-6 items-center justify-center rounded-control bg-destructive-soft text-destructive shadow-popover transition-colors hover:bg-destructive/15"
-              onClick={() => workbench.removeSection(column, section.id)}
-            >
-              <X className="size-3.5" />
-            </button>
-          ) : null}
-
-          {/* Section editable title */}
-          {!section.lockedPreset ? (
-            <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                {...attributes}
+                {...listeners}
+                aria-label={zh ? "拖拽排序区块" : "Drag to reorder section"}
+                className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-control bg-popover text-muted-foreground shadow-card transition-colors hover:text-foreground active:cursor-grabbing"
+              >
+                <GripHorizontal className="size-3.5" aria-hidden />
+              </button>
               <input
                 type="text"
                 value={displayTitle}
@@ -549,7 +552,7 @@ function SortableWorkbenchSection({
                 onChange={(e) =>
                   workbench.renameSection(column, section.id, e.target.value)
                 }
-                className="h-9 min-w-0 flex-1 rounded-control bg-transparent px-2 text-body font-semibold text-foreground transition-colors hover:bg-muted focus:bg-input-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-8 min-w-0 flex-1 rounded-control bg-transparent px-2 text-body font-semibold text-foreground transition-colors hover:bg-muted focus:bg-input-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <Button
                 type="button"
@@ -561,8 +564,28 @@ function SortableWorkbenchSection({
                 <Plus className="size-3.5" aria-hidden />
                 {zh ? "添加指标" : "Add metric"}
               </Button>
+              <button
+                type="button"
+                aria-label={zh ? "删除区块" : "Delete section"}
+                className="flex size-7 shrink-0 items-center justify-center rounded-control bg-destructive-soft text-destructive transition-colors hover:bg-destructive/15"
+                onClick={() => workbench.removeSection(column, section.id)}
+              >
+                <X className="size-3.5" />
+              </button>
             </div>
-          ) : null}
+          ) : (
+            <div className="flex items-center justify-center">
+              <button
+                type="button"
+                {...attributes}
+                {...listeners}
+                aria-label={zh ? "拖拽排序区块" : "Drag to reorder section"}
+                className="flex h-6 cursor-grab items-center rounded-control bg-popover px-2 text-muted-foreground shadow-card transition-colors hover:text-foreground active:cursor-grabbing"
+              >
+                <GripHorizontal className="size-3.5" aria-hidden />
+              </button>
+            </div>
+          )}
         </>
       ) : !section.lockedPreset && displayTitle ? (
         <div className="flex items-center justify-between px-1">
@@ -770,9 +793,8 @@ export function HomeWorkbenchSections({
                 metricKey={historyKey}
                 title={widgetTitle}
                 sportTypeOverride={widget.sportType}
-                allowedRangeDays={["7", "14", "30"]}
-                defaultRangeDays="7"
-                showComparison
+                allowedRangeDays={["30", "90", "180", "365"]}
+                defaultRangeDays="90"
                 ignoreZeroValues
                 appearance="soft"
                 height="h-[220px]"
@@ -852,6 +874,7 @@ export function HomeWorkbenchSections({
               title={widgetTitle}
               healthCard={healthCardsByKey.get(key)}
               healthReferenceDate={healthQuery.data?.endDate}
+              healthLoading={healthQuery.isLoading && !healthQuery.data}
             />
           );
         }

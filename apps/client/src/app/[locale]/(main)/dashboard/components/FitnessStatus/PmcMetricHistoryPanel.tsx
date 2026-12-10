@@ -10,6 +10,7 @@ import {
 } from "@shared/pmc-projection";
 import { usePmcProjection } from "@/api/pmc-projection";
 import { Button } from "@/components/ui/button";
+import { ChartSkeleton } from "@/components/charts/ChartSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useThemeColor } from "@/components/charts/uplot/useElementSize";
 import {
@@ -24,11 +25,22 @@ import type { MetricHistoryPanelProps } from "./MetricHistoryDialog";
 import type { RangeDays } from "./metric-history-chart-types";
 import { metricForecastEnd } from "@/lib/metric-forecast-window";
 
+function PmcDialogChartSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-surface bg-surface px-2 pt-3 pb-2">
+      <ChartSkeleton
+        variant="area"
+        className="h-[248px] md:h-[318px] px-2 pt-2 pb-1"
+      />
+    </div>
+  );
+}
+
 const Chart = dynamic(
   () => import("@/components/charts/pmc/PMCProjectionChart"),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-80 w-full rounded-surface" />,
+    loading: () => <PmcDialogChartSkeleton />,
   },
 );
 
@@ -125,9 +137,7 @@ export function PmcMetricHistoryPanel({
           {ranges}
         </header>
       ) : null}
-      {query.isPending ? (
-        <Skeleton className="h-80 w-full rounded-surface" />
-      ) : null}
+      {query.isPending ? <PmcDialogChartSkeleton /> : null}
       {query.isError && !result ? (
         <div
           role="status"

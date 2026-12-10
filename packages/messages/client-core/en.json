@@ -3661,6 +3661,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "Edit in settings →",
+      "rangeYear": "1y",
+      "singlePointTrendHint": "Trend will appear as more historical records are logged.",
+      "wPrime": {
+        "title": "W'",
+        "description": "Anaerobic Work Capacity",
+        "details": "W' (W-prime) is the finite amount of work you can perform above Critical Power (CP) before exhaustion, reflecting anaerobic reserve."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "Anaerobic Distance Capacity",
+        "details": "D' (D-prime) is the finite distance you can cover above Critical Speed (CS) before fatigue, reflecting high-intensity running or swimming reserve."
+      },
+      "aetPace": {
+        "title": "Aerobic Threshold (AeT)",
+        "description": "Aerobic Threshold Pace",
+        "details": "Aerobic Threshold (AeT) pace marks the upper end of easy aerobic endurance effort where lactate begins to rise above baseline.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "Weight",
+        "description": "Body Weight",
+        "details": "Body weight directly affects power-to-weight ratio (W/kg), climbing efficiency, and running economy. Tracking long-term trends helps balance training and recovery.",
+        "unit": "kg"
       }
     }
   },

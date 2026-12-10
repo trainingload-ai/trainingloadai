@@ -15,6 +15,12 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  ChartCardSkeleton,
+  ChartSkeleton,
+  MetricMiniCardSkeleton,
+  WeeklyLoadCardSkeleton,
+} from "@/components/charts/ChartSkeleton";
+import {
   generatedPlanThrough,
   isRollingPlan,
   type PlanPlanning,
@@ -112,13 +118,21 @@ const HomeWeeklyLoadChart = dynamic(
     ),
   {
     loading: () => (
-      <div className="mx-4 h-44 animate-pulse rounded-lg bg-background/70" />
+      <div className="h-[130px] px-2 pt-2 pb-1 md:h-44">
+        <ChartSkeleton variant="bar" barCount={7} />
+      </div>
     ),
   },
 );
 
 const FitnessStateMiniCards = dynamic(() => import("./FitnessStateMiniCards"), {
-  loading: () => <Skeleton className="h-52 w-full" aria-hidden="true" />,
+  loading: () => (
+    <div className="flex flex-col gap-3">
+      <MetricMiniCardSkeleton />
+      <MetricMiniCardSkeleton />
+      <MetricMiniCardSkeleton />
+    </div>
+  ),
 });
 
 const MobileHealthOverviewSection = dynamic(
@@ -130,8 +144,8 @@ const MobileHealthOverviewSection = dynamic(
     ssr: false,
     loading: () => (
       <div className="space-y-3" aria-hidden="true">
-        <div className="h-5 w-24 animate-pulse rounded-xs bg-muted/60" />
-        <div className="h-36 animate-pulse rounded-surface bg-muted/45" />
+        <Skeleton className="h-4 w-24" />
+        <ChartCardSkeleton variant="area" heightClassName="h-[220px]" />
       </div>
     ),
   },
@@ -143,7 +157,7 @@ const HomeMetricsOverviewSection = dynamic(
       (module) => module.HomeMetricsOverviewSection,
     ),
   {
-    loading: () => <Skeleton className="h-64 w-full" aria-hidden="true" />,
+    loading: () => <ChartCardSkeleton variant="area" />,
   },
 );
 
@@ -366,7 +380,10 @@ function LoadComparisonChart({
     () => getHomeWeekRange(dayjs(todayKey)),
     [todayKey],
   );
-  const { data: pmcData } = usePMCData({ startDate, endDate });
+  const { data: pmcData, isPending: isPmcLoading } = usePMCData({
+    startDate,
+    endDate,
+  });
   const pmcByDate = useMemo(
     () =>
       new Map(
@@ -630,7 +647,11 @@ function LoadComparisonChart({
                 )}
               </span>
             </div>
-            {hasData ? (
+            {isPmcLoading && !hasData ? (
+              <div className="h-[130px] px-2 pt-2 pb-1 md:h-44">
+                <ChartSkeleton variant="bar" barCount={7} />
+              </div>
+            ) : hasData ? (
               <HomeWeeklyLoadChart
                 compact={isMobileViewport}
                 data={isMobileViewport ? mobileChartPoints : chartPoints}
@@ -1239,9 +1260,7 @@ function HomeTwoColumnSection({
   const isMobileViewport = useMobileViewport();
 
   const renderWeeklyLoad = () => (
-    <DeferredMount
-      fallback={<Skeleton className="h-64 w-full" aria-hidden="true" />}
-    >
+    <DeferredMount fallback={<WeeklyLoadCardSkeleton />}>
       <LoadComparisonChart
         homeData={homeData}
         plannedWorkouts={plannedWorkouts}
@@ -1260,7 +1279,13 @@ function HomeTwoColumnSection({
 
   const renderCurrentState = () => (
     <DeferredMount
-      fallback={<Skeleton className="h-52 w-full" aria-hidden="true" />}
+      fallback={
+        <div className="flex flex-col gap-3">
+          <MetricMiniCardSkeleton />
+          <MetricMiniCardSkeleton />
+          <MetricMiniCardSkeleton />
+        </div>
+      }
     >
       <CurrentStatePanel />
     </DeferredMount>
@@ -1268,7 +1293,7 @@ function HomeTwoColumnSection({
 
   const renderRecentActivities = () => (
     <DeferredMount
-      fallback={<Skeleton className="h-64 w-full" aria-hidden="true" />}
+      fallback={<ChartCardSkeleton variant="zones" heightClassName="h-64" />}
     >
       <RecentActivityPanel
         homeData={homeData}
@@ -1351,11 +1376,13 @@ function EmptyHomePage({
   homeData,
   timeFormat,
   workbench,
+  isTodayAdviceLoading = false,
 }: {
   t: TranslateFn;
   homeData: ReturnType<typeof buildHomeData>;
   timeFormat: TimeFormat;
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
+  isTodayAdviceLoading?: boolean;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
@@ -1364,6 +1391,7 @@ function EmptyHomePage({
         <section className="relative">
           <HomeEditModeContentGuard isEditing={workbench.isEditing}>
             <HomeSuggestionCardStack
+              isLoading={isTodayAdviceLoading}
               suggestion={{
                 title: homeData.aiTodaySuggestion.title,
                 date: homeData.today.date,
@@ -1973,6 +2001,7 @@ export default function V2HomePageClient({
           homeData={displayedHomeData}
           timeFormat={timeFormat}
           workbench={workbench}
+          isTodayAdviceLoading={isTodayAdviceLoading}
         />
       </MobilePullToRefresh>
     );
@@ -1995,6 +2024,7 @@ export default function V2HomePageClient({
           workbench={workbench}
           suggestionNode={
             <HomeSuggestionCardStack
+              isLoading={isTodayAdviceLoading}
               suggestion={{
                 title: displayedHomeData.aiTodaySuggestion.title,
                 date: displayedHomeData.today.date,

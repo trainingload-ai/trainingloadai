@@ -1,5 +1,11 @@
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartCardSkeleton,
+  MetricMiniCardSkeleton,
+  TodayAdviceCardSkeleton,
+  WeeklyLoadCardSkeleton,
+} from "@/components/charts/ChartSkeleton";
 
 export function HomePageSkeleton() {
   const t = useTranslations("SharedUI");
@@ -13,59 +19,36 @@ export function HomePageSkeleton() {
       >
         {/* Left main workbench column */}
         <div className="min-w-0 space-y-3">
-          {/* Today AI suggestion card */}
-          <div className="space-y-2">
-            <div className="flex h-7 items-center gap-2">
-              <Skeleton className="h-3.5 w-28" />
+          {/* Today AI suggestion card (top-aligned with right column) */}
+          <div className="flex flex-col gap-3">
+            <div className="flex h-5 items-center px-1">
+              <Skeleton className="h-4 w-28" />
             </div>
-            <div className="space-y-3 rounded-card bg-card p-4 shadow-card">
-              <Skeleton className="h-4 w-2/3 bg-background/80 dark:bg-black/20" />
-              <Skeleton className="h-3 w-full bg-background/80 dark:bg-black/20" />
-              <Skeleton className="h-3 w-5/6 bg-background/80 dark:bg-black/20" />
-              <div className="flex gap-3 pt-1">
-                <Skeleton className="h-4 w-20 bg-background/80 dark:bg-black/20" />
-                <Skeleton className="h-4 w-24 bg-background/80 dark:bg-black/20" />
-              </div>
-            </div>
+            <TodayAdviceCardSkeleton />
           </div>
 
           {/* Weekly load section */}
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-20" />
-            <div className="grid grid-cols-2 gap-3">
-              <Skeleton className="h-24 rounded-card bg-surface" />
-              <Skeleton className="h-24 rounded-card bg-surface" />
-            </div>
-            <Skeleton className="h-48 w-full rounded-card bg-surface" />
-          </div>
+          <WeeklyLoadCardSkeleton />
 
           {/* 2-column metric charts */}
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-28" />
+          <div className="flex flex-col gap-3">
+            <div className="flex h-5 items-center px-1">
+              <Skeleton className="h-4 w-24" />
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Skeleton className="h-[240px] rounded-card bg-surface" />
-              <Skeleton className="h-[240px] rounded-card bg-surface" />
+              <ChartCardSkeleton variant="zones" />
+              <ChartCardSkeleton variant="area" />
             </div>
           </div>
         </div>
 
-        {/* Right single-value KPI column (flush with top) */}
-        <div className="min-w-0 space-y-3">
-          <div className="flex h-7 items-center">
+        {/* Right single-value KPI column (strictly top-aligned with left column) */}
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex h-5 items-center px-1">
             <Skeleton className="h-4 w-20" />
           </div>
           {Array.from({ length: 5 }, (_, index) => (
-            <div
-              key={index}
-              className="space-y-2 rounded-card bg-card p-3 shadow-card"
-            >
-              <div className="flex items-center justify-between">
-                <Skeleton className="h-3.5 w-20 bg-background/80 dark:bg-black/20" />
-                <Skeleton className="size-4 rounded bg-background/80 dark:bg-black/20" />
-              </div>
-              <Skeleton className="h-7 w-16 bg-background/80 dark:bg-black/20" />
-              <Skeleton className="h-2.5 w-full rounded-full bg-background/80 dark:bg-black/20" />
-            </div>
+            <MetricMiniCardSkeleton key={index} />
           ))}
         </div>
       </div>

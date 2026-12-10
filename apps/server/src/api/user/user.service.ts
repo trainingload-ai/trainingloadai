@@ -2575,12 +2575,43 @@ export class UserService {
         ...(recordedAtFilter ? { recordedAt: recordedAtFilter } : {}),
       },
       orderBy: { recordedAt: 'asc' },
-      select: { id: true, recordedAt: true, value: true },
+      select: { id: true, recordedAt: true, value: true, value2: true },
     });
+
+    if (type === UserFitnessMetricType.W_PRIME && metrics.length === 0) {
+      // Legacy power models persisted W' on CP.value2 before standalone W_PRIME rows existed.
+      const cpFallback = await this.users.fitnessMetrics().findMany({
+        where: {
+          userId,
+          type: UserFitnessMetricType.CP,
+          source: MetricSource.AUTO,
+          sport: sportType ?? SportType.UNKNOWN,
+          value2: { not: null },
+          ...(recordedAtFilter ? { recordedAt: recordedAtFilter } : {}),
+        },
+        orderBy: { recordedAt: 'asc' },
+        select: { id: true, recordedAt: true, value2: true },
+      });
+
+      return cpFallback
+        .filter(
+          (m): m is typeof m & { value2: number } =>
+            typeof m.value2 === 'number' &&
+            Number.isFinite(m.value2) &&
+            m.value2 > 0,
+        )
+        .map((m) => ({
+          id: m.id,
+          value: m.value2,
+          value2: null,
+          time: m.recordedAt,
+        }));
+    }
 
     return metrics.map((m) => ({
       id: m.id,
       value: m.value,
+      value2: m.value2 ?? null,
       time: m.recordedAt,
     }));
   }

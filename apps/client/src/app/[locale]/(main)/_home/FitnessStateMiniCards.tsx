@@ -65,6 +65,7 @@ import {
   useHomeCurrentStateLayout,
 } from "@/hooks/useHomeCurrentStateLayout";
 import { Button } from "@/components/ui/button";
+import { MetricMiniCardSkeleton } from "@/components/charts/ChartSkeleton";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
 /**
@@ -412,10 +413,7 @@ export default function FitnessStateMiniCards({
                 ((isEditing ? draftLayout.length : layout.length) || 4),
             ),
           }).map((_, index) => (
-            <div
-              key={index}
-              className="h-24 animate-pulse rounded-card bg-surface"
-            />
+            <MetricMiniCardSkeleton key={index} />
           ))
         ) : isEditing ? (
           <DndContext

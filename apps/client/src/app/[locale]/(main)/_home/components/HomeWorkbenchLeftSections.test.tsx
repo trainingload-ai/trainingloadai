@@ -211,6 +211,14 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     // Edit controls remain outside inert subtrees and fully interactive
     const removeBtn = screen.getByRole("button", { name: "移除指标" });
     expect(removeBtn.closest("[inert]")).toBeNull();
+    expect(removeBtn.className).not.toContain("-right-");
+    expect(removeBtn.className).not.toContain("-top-");
+
+    const deleteSectionBtn = screen.getByRole("button", { name: "删除区块" });
+    expect(deleteSectionBtn.closest("[inert]")).toBeNull();
+    expect(deleteSectionBtn.className).not.toContain("-right-");
+    expect(deleteSectionBtn.className).not.toContain("-top-");
+
     fireEvent.click(removeBtn);
     expect(removeWidget).toHaveBeenCalledWith("left", "sec-custom", "w-strength");
 

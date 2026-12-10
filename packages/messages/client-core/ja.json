@@ -3337,6 +3337,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "設定で編集 →",
+      "rangeYear": "1年",
+      "singlePointTrendHint": "記録が増えると推移トレンドが表示されます。",
+      "wPrime": {
+        "title": "W'",
+        "description": "無酸素作業容量",
+        "details": "W' はクリティカルパワー (CP) を超える強度で発揮できる有限の無酸素エネルギー量を示し、スプリントやインターバル耐性を反映します。"
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "無酸素距離容量",
+        "details": "D' はクリティカルスピード (CS) を超えるペースで走行できる有限の距離を示し、高強度での余力を反映します。"
+      },
+      "aetPace": {
+        "title": "有酸素閾値ペース (AeT)",
+        "description": "有酸素閾値ペース",
+        "details": "有酸素閾値 (AeT) ペースは有酸素ベースの上限を示し、これを超えると血中乳酸がベースラインから上昇し始めます。",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "体重",
+        "description": "体重推移",
+        "details": "体重はパワーウェイトレシオ (W/kg)、登坂効率、ランニングエコノミーに直結します。長期推移の把握が調整に役立ちます。",
+        "unit": "kg"
       }
     }
   },

@@ -71,7 +71,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
             activityDetailAppearance ? "relative gap-0 p-0" : "gap-2 p-2 md:max-pc:gap-2 md:p-2 pc:gap-0 pc:p-3",
           )}
         >
-          {isLoading && <CardLoader />}
+          {isLoading && appearance === "default" && <CardLoader />}
           {hasHeader ? (
             <div
               className={cn(

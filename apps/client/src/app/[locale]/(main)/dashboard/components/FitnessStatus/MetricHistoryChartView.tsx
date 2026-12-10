@@ -34,11 +34,16 @@ import type {
   RangeDays,
 } from "./metric-history-chart-types";
 import {
+  aggregateHistoryByDay,
   buildMetricZones,
+  computeNonOverlappingZoneLabelPositions,
+  computeUniqueDateAxisSplits,
   formatMetricRangeLabel,
+  formatUniqueAxisTickLabels,
   formatWeeklyMetricValue,
   getMetricYRange,
 } from "./metric-history-chart-view-model";
+import { isSlowMovingTrendMetricKey } from "./metric-history-chart-model";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -51,9 +56,11 @@ type MetricHistoryChartViewProps = {
   periodStart: string;
   comparisonPeriodStart: string;
   isLoading: boolean;
+  isRefetching?: boolean;
   rangeDays: RangeDays;
   onRangeDaysChange: (rangeDays: RangeDays) => void;
   allowedRangeDays?: readonly RangeDays[];
+  hideRangeTabs?: boolean;
   showComparison?: boolean;
   color: string;
   dataKey: keyof HistoryItem;
@@ -66,7 +73,9 @@ type MetricHistoryChartViewProps = {
   accentColor?: string;
   comparisonColor?: string;
   titleIcon?: React.ReactNode;
-  appearance?: "default" | "soft";
+  appearance?: "default" | "soft" | "canvas";
+  isSynthesizedBaseline?: boolean;
+  unit?: string;
 };
 
 function hexToRgba(color: string, alpha: number): string {
@@ -112,9 +121,11 @@ export function MetricHistoryChartView({
   periodStart,
   comparisonPeriodStart,
   isLoading,
+  isRefetching = false,
   rangeDays,
   onRangeDaysChange,
   allowedRangeDays,
+  hideRangeTabs = false,
   showComparison = false,
   color,
   dataKey,
@@ -128,6 +139,8 @@ export function MetricHistoryChartView({
   comparisonColor = tokenPalette["slate-400"],
   titleIcon,
   appearance = "default",
+  isSynthesizedBaseline = false,
+  unit,
 }: MetricHistoryChartViewProps) {
   const t = useTranslations("dashboard.fitnessStatus");
   const tDashboard = useTranslations("dashboard");
@@ -135,33 +148,45 @@ export function MetricHistoryChartView({
   const locale = useLocale();
   const { systemUnit } = useStore();
   const chartLabel = title || t(`${metricKey}.title`);
-  const isPaceMetric = metricKey === "tp" || metricKey === "cs";
+  const isCanvasAppearance = appearance === "canvas";
+  const isPaceMetric =
+    metricKey === "tp" || metricKey === "cs" || metricKey === "aetPace";
   const isBpmMetric =
     metricKey === "maxHr" || metricKey === "restingHr" || metricKey === "lthr";
-  // weekPressure 的 API 返回最近 N 天的每日训练负荷，不是 N 个周聚合点。
-  // 其余 week* 指标才使用周粒度和“周”范围标签。
+  // weekPressure returns daily load points rather than weekly buckets.
   const isWeeklyMetric =
     metricKey.startsWith("week") && metricKey !== "weekPressure";
 
   const axisDateFormatter = React.useMemo(() => {
+    if (isCanvasAppearance) {
+      return new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+        timeZone: forecast?.timezone ?? "UTC",
+      });
+    }
     return new Intl.DateTimeFormat(locale, {
       month: "2-digit",
       day: "2-digit",
-      timeZone: forecast?.timezone,
+      timeZone: forecast?.timezone ?? "UTC",
     });
-  }, [locale, forecast?.timezone]);
+  }, [isCanvasAppearance, locale, forecast?.timezone]);
 
   const tooltipDateFormatter = React.useMemo(() => {
     return new Intl.DateTimeFormat(locale, {
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-      timeZone: forecast?.timezone,
+      timeZone: forecast?.timezone ?? "UTC",
     });
   }, [locale, forecast?.timezone]);
 
   const numberFormatter = React.useMemo(() => {
     return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  }, [locale]);
+
+  const oneDecimalFormatter = React.useMemo(() => {
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   }, [locale]);
 
   const integerFormatter = React.useMemo(() => {
@@ -171,11 +196,29 @@ export function MetricHistoryChartView({
   const yValueFormatter = React.useCallback(
     (v: number) => {
       if (!Number.isFinite(v)) return "--";
-      if (isBpmMetric) return integerFormatter.format(Math.round(v));
-      if (!isPaceMetric) return numberFormatter.format(v);
+      if (isBpmMetric || metricKey === "dPrime") {
+        return integerFormatter.format(Math.round(v));
+      }
+      if (metricKey === "weight" || metricKey === "wPrime") {
+        const formatted = oneDecimalFormatter.format(Math.round(v * 10) / 10);
+        return unit ? `${formatted} ${unit}` : formatted;
+      }
+      if (!isPaceMetric) {
+        const formatted = numberFormatter.format(v);
+        return unit && isCanvasAppearance ? `${formatted} ${unit}` : formatted;
+      }
       return formatSecondsToTime(v, { showHours: false, roundSeconds: true });
     },
-    [integerFormatter, isBpmMetric, isPaceMetric, numberFormatter],
+    [
+      integerFormatter,
+      isBpmMetric,
+      isCanvasAppearance,
+      isPaceMetric,
+      metricKey,
+      numberFormatter,
+      oneDecimalFormatter,
+      unit,
+    ],
   );
 
   const weeklyValueFormatter = React.useCallback(
@@ -205,15 +248,16 @@ export function MetricHistoryChartView({
       if (isPaceMetric) {
         return formatSecondsToTime(v, { showHours: false, roundSeconds: true });
       }
-      if (metricKey === "acRatio" || metricKey === "monotony") {
-        return new Intl.NumberFormat(locale, {
-          maximumFractionDigits: 1,
-        }).format(Math.round(v * 10) / 10);
+      if (
+        metricKey === "acRatio" ||
+        metricKey === "monotony" ||
+        metricKey === "weight" ||
+        metricKey === "wPrime"
+      ) {
+        return oneDecimalFormatter.format(Math.round(v * 10) / 10);
       }
       if (metricKey === "vo2Max" && dataMax - dataMin < 4) {
-        return new Intl.NumberFormat(locale, {
-          maximumFractionDigits: 1,
-        }).format(Math.round(v * 10) / 10);
+        return oneDecimalFormatter.format(Math.round(v * 10) / 10);
       }
       return integerFormatter.format(Math.round(v));
     },
@@ -223,8 +267,8 @@ export function MetricHistoryChartView({
       integerFormatter,
       isPaceMetric,
       isWeeklyMetric,
-      locale,
       metricKey,
+      oneDecimalFormatter,
       weeklyValueFormatter,
     ],
   );
@@ -263,42 +307,28 @@ export function MetricHistoryChartView({
     if (!hasHistory && !hasVo2Points) return [[], []];
 
     if (metricKey !== "vo2Max") {
-      const xVals: number[] = [];
-      const yVals: Array<number | null> = [];
+      const aggregated = aggregateHistoryByDay(history, dataKey);
+      if (aggregated.length === 0) return [[], []];
+      const xVals = aggregated.map((point) => point.xSec);
+      const yVals = aggregated.map((point) => point.value);
 
-      let lastX = -Infinity;
-      history?.forEach((row) => {
-        const x = dayjs(row.date).valueOf() / 1000;
-        if (!Number.isFinite(x)) return;
-
-        let safeX = x;
-        if (safeX <= lastX) {
-          if (safeX === lastX) safeX += 0.00001;
-          else return;
-        }
-
-        const raw = row[dataKey];
-        const y = typeof raw === "number" && Number.isFinite(raw) ? raw : null;
-
-        xVals.push(safeX);
-        yVals.push(y);
-        lastX = safeX;
-      });
-
+      const comparisonAggregated = aggregateHistoryByDay(
+        comparisonHistory,
+        dataKey,
+      );
+      const comparisonStartSec = dayjs(comparisonPeriodStart)
+        .startOf("day")
+        .valueOf();
+      const periodStartSec = dayjs(periodStart).startOf("day").valueOf();
       const previousByDayOffset = new Map(
-        (comparisonHistory ?? []).map((row) => [
-          dayjs(row.date)
-            .startOf("day")
-            .diff(dayjs(comparisonPeriodStart), "day"),
-          row,
+        comparisonAggregated.map((point) => [
+          Math.round((point.xSec * 1000 - comparisonStartSec) / 86400000),
+          point.value,
         ]),
       );
       const previousVals = xVals.map((x) => {
-        const offset = dayjs(x * 1000)
-          .startOf("day")
-          .diff(dayjs(periodStart), "day");
-        const raw = previousByDayOffset.get(offset)?.[dataKey];
-        return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+        const offset = Math.round((x * 1000 - periodStartSec) / 86400000);
+        return previousByDayOffset.get(offset) ?? null;
       });
       return [xVals, yVals, previousVals];
     }
@@ -586,9 +616,21 @@ export function MetricHistoryChartView({
 
       const { left, top, width, height } = u.bbox;
       const ctx = u.ctx;
+      const pxRatio =
+        (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+      const tMatrix = ctx?.getTransform?.();
+      const scaleX = tMatrix?.a ?? 1;
+      const dprScale = scaleX === 1 && pxRatio > 1 ? pxRatio : 1;
 
       ctx.save();
-      zones.forEach((zone) => {
+      const bandBoxes: Array<{
+        id: string;
+        zone: (typeof zones)[number];
+        yTop: number;
+        yBottom: number;
+      }> = [];
+
+      zones.forEach((zone, index) => {
         const y1 = u.valToPos(zone.y1, "y", true);
         const y2 = u.valToPos(zone.y2, "y", true);
         const yTop = clamp(Math.min(y1, y2), top, top + height);
@@ -596,26 +638,51 @@ export function MetricHistoryChartView({
         const rectH = Math.max(0, yBottom - yTop);
         if (rectH <= 0) return;
 
-        ctx.globalAlpha = Math.min(0.045, zone.fillOpacity * 0.4);
-        ctx.fillStyle = zone.fill;
-        ctx.fillRect(left, yTop, width, rectH);
-        ctx.globalAlpha = 1;
+        if (!withLabels) {
+          ctx.globalAlpha = Math.min(0.06, zone.fillOpacity * 0.55);
+          ctx.fillStyle = zone.fill;
+          ctx.fillRect(left, yTop, width, rectH);
+          ctx.globalAlpha = 1;
+          return;
+        }
 
-        if (!withLabels) return;
-
-        ctx.globalAlpha = 0.5;
-        ctx.fillStyle = zone.labelFill;
-        ctx.font =
-          '10px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-        ctx.textAlign = "right";
-        ctx.textBaseline =
-          zone.labelPosition === "insideBottomRight" ? "bottom" : "top";
-        const x = left + width - 6;
-        const y =
-          zone.labelPosition === "insideBottomRight" ? yBottom - 4 : yTop + 4;
-        ctx.fillText(zone.label, x, y);
-        ctx.globalAlpha = 1;
+        bandBoxes.push({
+          id: `${metricKey}-${index}`,
+          zone,
+          yTop,
+          yBottom,
+        });
       });
+
+      if (withLabels && bandBoxes.length > 0) {
+        const fontSize = Math.round(11 * dprScale);
+        const layout = computeNonOverlappingZoneLabelPositions(
+          bandBoxes.map((box) => ({
+            id: box.id,
+            yTop: box.yTop,
+            yBottom: box.yBottom,
+            preferred: box.zone.labelPosition,
+          })),
+          {
+            minBandHeightPx: 14 * dprScale,
+            minLabelGapPx: 16 * dprScale,
+            paddingPx: 4 * dprScale,
+          },
+        );
+        const byId = new Map(bandBoxes.map((box) => [box.id, box.zone]));
+        ctx.font = `${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+        ctx.textAlign = "right";
+        const x = left + width - 8 * dprScale;
+        for (const item of layout) {
+          const zone = byId.get(item.id);
+          if (!zone) continue;
+          ctx.globalAlpha = 0.72;
+          ctx.fillStyle = zone.labelFill;
+          ctx.textBaseline = item.baseline;
+          ctx.fillText(zone.label, x, item.y);
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
     };
 
@@ -626,6 +693,34 @@ export function MetricHistoryChartView({
       },
     };
   }, [dataMax, dataMin, metricKey, t]);
+
+  const singlePointBaselinePlugin = React.useMemo((): uPlot.Plugin | null => {
+    if (uplotData[0].length !== 1) return null;
+    const onlyVal = uplotData[1]?.[0];
+    if (typeof onlyVal !== "number" || !Number.isFinite(onlyVal)) return null;
+    return {
+      hooks: {
+        draw: [
+          (u) => {
+            const { left, width } = u.bbox;
+            const y = u.valToPos(onlyVal, "y", true);
+            if (!Number.isFinite(y)) return;
+            const ctx = u.ctx;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.globalAlpha = 0.35;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(left, y);
+            ctx.lineTo(left + width, y);
+            ctx.stroke();
+            ctx.restore();
+          },
+        ],
+      },
+    };
+  }, [color, uplotData]);
 
   const manualSegmentsPlugin = React.useMemo((): uPlot.Plugin | null => {
     if (!manualSegments || manualSegments.length === 0) return null;
@@ -759,27 +854,55 @@ export function MetricHistoryChartView({
     const { axisStroke, gridStroke } = resolveAxisColors(cssVar);
     const smoothPaths = uPlot.paths.spline?.();
     const mutedComparisonStroke = hexToRgba(comparisonColor, 0.38);
+    const xSeries = Array.from(uplotData[0] ?? []);
+    const isSinglePoint = xSeries.length === 1;
+    const isSparseSeries = xSeries.length > 0 && xSeries.length <= 5;
 
     const yRange = (_u: uPlot, min: number, max: number): [number, number] => {
       return getMetricYRange({ max, metricKey, min });
     };
+
+    const maxXTicks = chartAreaSize.width < 360 ? 3 : chartAreaSize.width < 520 ? 4 : 5;
+    const formatXLabel = (v: number) =>
+      axisDateFormatter.format(new Date(Number(v) * 1000));
 
     const { axes, plugins: yAxisPlugins } = createInnerYAxisTickDesign({
       axisStroke,
       gridStroke,
       tickCount: 4,
       yAlign: "left",
-      formatXValue: (v) => axisDateFormatter.format(new Date(Number(v) * 1000)),
+      fontSizePx: isCanvasAppearance ? 11 : 12,
+      formatXValue: formatXLabel,
       formatYValue: yAxisTickFormatter,
     });
 
+    if (axes[0]) {
+      axes[0] = {
+        ...axes[0],
+        font: isCanvasAppearance
+          ? '11px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+          : axes[0].font,
+        size: isCanvasAppearance ? 28 : 22,
+        splits: () => computeUniqueDateAxisSplits(xSeries, maxXTicks),
+        values: (_u, splits) =>
+          formatUniqueAxisTickLabels(splits, formatXLabel),
+      };
+    }
+
     const scales = createScales();
+    if (isSinglePoint) {
+      const onlyX = Number(xSeries[0]);
+      scales.x = {
+        time: false,
+        range: [onlyX - 86400, onlyX + 86400],
+      };
+    }
     (scales.y as unknown as uPlot.Scale).range = yRange;
 
     return createUplotOptions({
       width: chartAreaSize.width,
       height: chartAreaSize.height,
-      padding: [6, 14, 8, 4],
+      padding: isCanvasAppearance ? [10, 14, 6, 8] : [6, 14, 8, 4],
       cursor: DEFAULT_CURSOR,
       legend: DEFAULT_LEGEND,
       scales,
@@ -795,7 +918,7 @@ export function MetricHistoryChartView({
                 width: 2,
                 paths: smoothPaths,
                 spanGaps: true,
-                points: { show: false },
+                points: { show: isSinglePoint, size: 7, fill: color },
               },
               {
                 label: "activity-vo2max",
@@ -846,11 +969,18 @@ export function MetricHistoryChartView({
               {
                 label: chartLabel,
                 stroke: color,
-                fill: createAreaGradient(color, 0.16),
+                fill: isSinglePoint
+                  ? undefined
+                  : createAreaGradient(color, isCanvasAppearance ? 0.12 : 0.16),
                 width: 2,
-                paths: smoothPaths,
+                paths: isSinglePoint ? undefined : smoothPaths,
                 spanGaps: true,
-                points: { show: false },
+                points: {
+                  show: isSinglePoint || isSparseSeries,
+                  size: isSinglePoint ? 8 : 5,
+                  fill: color,
+                  stroke: color,
+                },
               },
               {
                 label: tDashboard("comparison"),
@@ -866,6 +996,7 @@ export function MetricHistoryChartView({
         zonesPlugin,
         forecastPlugin,
         tooltipPlugin,
+        ...(singlePointBaselinePlugin ? [singlePointBaselinePlugin] : []),
         ...(manualSegmentsPlugin ? [manualSegmentsPlugin] : []),
         ...yAxisPlugins,
       ],
@@ -878,15 +1009,67 @@ export function MetricHistoryChartView({
     color,
     comparisonColor,
     cssVar,
+    isCanvasAppearance,
     tooltipPlugin,
     zonesPlugin,
     forecastPlugin,
     tForecast,
     manualSegmentsPlugin,
+    singlePointBaselinePlugin,
+    uplotData,
     yAxisTickFormatter,
     metricKey,
     tDashboard,
   ]);
+
+  const showSinglePointHint =
+    isCanvasAppearance &&
+    !isLoading &&
+    uplotData[0].length === 1 &&
+    (isSynthesizedBaseline || isSlowMovingTrendMetricKey(metricKey));
+
+  const canvasNode = (
+    <MetricHistoryChartCanvas
+      chartAreaSize={chartAreaSize}
+      isLoading={isLoading}
+      isRefetching={isRefetching}
+      noDataLabel={tDashboard("noData")}
+      options={uplotOptions}
+      setChartWrapperNode={setChartWrapperNode}
+      tooltip={tooltip}
+      uplotData={uplotData}
+    />
+  );
+
+  if (isCanvasAppearance) {
+    return (
+      <div
+        className="flex flex-col gap-2"
+        data-testid="metric-history-chart-view"
+        data-appearance="canvas"
+        data-forecast-end={
+          forecast && uplotData[0].length
+            ? dayjs
+                .unix(Number(uplotData[0].at(-1)))
+                .tz(forecast.timezone)
+                .format("YYYY-MM-DD")
+            : undefined
+        }
+      >
+        <div className="relative overflow-hidden rounded-surface bg-surface px-2 pt-3 pb-2">
+          <div className={`relative w-full ${height}`}>{canvasNode}</div>
+          {showSinglePointHint ? (
+            <p
+              data-testid="metric-single-point-hint"
+              className="px-2 pt-1 text-center text-caption text-muted-foreground"
+            >
+              {t("singlePointTrendHint")}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -903,7 +1086,7 @@ export function MetricHistoryChartView({
     >
       <ChartContainer
         infoContent={
-          isWeeklyMetric ? null : (
+          isWeeklyMetric || hideRangeTabs ? null : (
             <MetricHistoryRangeTabs
               allowedRangeDays={allowedRangeDays}
               disabled={isLoading}
@@ -914,21 +1097,13 @@ export function MetricHistoryChartView({
           )
         }
         height={height}
-        isLoading={isLoading}
+        isLoading={isLoading && !uplotData[0].length}
         title={title}
         accentColor={accentColor}
         titleIcon={titleIcon}
         appearance={appearance}
       >
-        <MetricHistoryChartCanvas
-          chartAreaSize={chartAreaSize}
-          isLoading={isLoading}
-          noDataLabel={tDashboard("noData")}
-          options={uplotOptions}
-          setChartWrapperNode={setChartWrapperNode}
-          tooltip={tooltip}
-          uplotData={uplotData}
-        />
+        {canvasNode}
       </ChartContainer>
     </div>
   );

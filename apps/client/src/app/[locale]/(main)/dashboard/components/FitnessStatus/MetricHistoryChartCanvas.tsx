@@ -8,6 +8,7 @@ const MemoUplotReact = React.memo(UplotReact);
 export function MetricHistoryChartCanvas({
   chartAreaSize,
   isLoading,
+  isRefetching: isRefetchingProp,
   noDataLabel,
   options,
   setChartWrapperNode,
@@ -16,6 +17,7 @@ export function MetricHistoryChartCanvas({
 }: {
   chartAreaSize: { height: number; width: number };
   isLoading: boolean;
+  isRefetching?: boolean;
   noDataLabel: string;
   options: uPlot.Options;
   setChartWrapperNode: (node: HTMLDivElement | null) => void;
@@ -24,7 +26,7 @@ export function MetricHistoryChartCanvas({
 }) {
   const hasPoints = uplotData[0].length > 0;
   const isInitialLoading = isLoading && !hasPoints;
-  const isRefetching = isLoading && hasPoints;
+  const isRefetching = Boolean(isRefetchingProp ?? isLoading) && hasPoints;
 
   return (
     <SmoothChartFrame

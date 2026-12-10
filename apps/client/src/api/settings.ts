@@ -583,6 +583,7 @@ export type UserFitnessMetricAutoRow = {
   id: string;
   recordedAt: string;
   value: number;
+  value2: number | null;
 };
 
 export async function getUserFitnessMetricAutoHistory(
@@ -603,6 +604,7 @@ export async function getUserFitnessMetricAutoHistory(
       recordedAt?: string;
       time?: string;
       value: number | string;
+      value2?: number | string | null;
     }>
   >(`/users/fitness-metrics-auto?${params.toString()}`);
   if (res === undefined) return [];
@@ -611,11 +613,19 @@ export async function getUserFitnessMetricAutoHistory(
     .map((row, i) => {
       const recordedAt = row.recordedAt ?? row.time ?? "";
       const value = Number(row.value);
+      const value2 =
+        row.value2 === undefined || row.value2 === null
+          ? null
+          : (() => {
+              const n = Number(row.value2);
+              return Number.isFinite(n) ? n : null;
+            })();
       if (!recordedAt || !Number.isFinite(value)) return null;
       return {
         id: row.id ?? `${recordedAt}-${i}`,
         recordedAt,
         value,
+        value2,
       };
     })
     .filter((row): row is UserFitnessMetricAutoRow => row !== null);

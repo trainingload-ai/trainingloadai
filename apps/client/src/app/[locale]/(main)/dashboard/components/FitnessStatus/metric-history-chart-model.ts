@@ -24,12 +24,16 @@ export const METRIC_HISTORY_CONFIG: Record<
   intensity: { color: getMetricColor("intensity"), dataKey: "intensity" },
   ftp: { color: getMetricColor("ftp"), dataKey: "value" },
   cp: { color: getMetricColor("cp"), dataKey: "value" },
+  wPrime: { color: getMetricColor("wPrime"), dataKey: "value" },
   pMax: { color: getMetricColor("pMax"), dataKey: "value" },
   tp: { color: getMetricColor("tp"), dataKey: "value" },
   cs: { color: getMetricColor("cs"), dataKey: "value" },
+  dPrime: { color: getMetricColor("dPrime"), dataKey: "value" },
+  aetPace: { color: getMetricColor("aetPace"), dataKey: "value" },
   maxHr: { color: getMetricColor("maxHr"), dataKey: "value" },
   restingHr: { color: getMetricColor("restingHr"), dataKey: "value" },
   lthr: { color: getMetricColor("lthr"), dataKey: "value" },
+  weight: { color: getMetricColor("weight"), dataKey: "value" },
   weekPressure: { color: getMetricColor("weekPressure"), dataKey: "value" },
   weekCount: { color: getMetricColor("weekCount"), dataKey: "value" },
   weekDuration: { color: getMetricColor("weekDuration"), dataKey: "value" },
@@ -42,13 +46,16 @@ export const METRIC_HISTORY_CONFIG: Record<
 };
 
 export function isFitnessMetricKey(metricKey: MetricKey) {
-  // 这些指标来自用户手工维护的体能记录，不走 PMC/周汇总历史接口。
+  // Fitness threshold metrics are stored in UserFitnessMetric rather than PMC/weekly summary endpoints.
   return (
     metricKey === "ftp" ||
     metricKey === "cp" ||
+    metricKey === "wPrime" ||
     metricKey === "pMax" ||
     metricKey === "tp" ||
     metricKey === "cs" ||
+    metricKey === "dPrime" ||
+    metricKey === "aetPace" ||
     metricKey === "vo2Max" ||
     metricKey === "maxHr" ||
     metricKey === "restingHr" ||
@@ -56,21 +63,43 @@ export function isFitnessMetricKey(metricKey: MetricKey) {
   );
 }
 
+export function isSlowMovingTrendMetricKey(metricKey: MetricKey) {
+  return (
+    metricKey === "ftp" ||
+    metricKey === "cp" ||
+    metricKey === "wPrime" ||
+    metricKey === "pMax" ||
+    metricKey === "tp" ||
+    metricKey === "cs" ||
+    metricKey === "dPrime" ||
+    metricKey === "aetPace" ||
+    metricKey === "maxHr" ||
+    metricKey === "restingHr" ||
+    metricKey === "lthr" ||
+    metricKey === "weight"
+  );
+}
+
 export function getFitnessMetricType(
   metricKey: MetricKey,
 ): UserFitnessMetricType {
-  // 前端展示 key 与后端枚举名大小写不同，统一在模型层转换。
+  // Map frontend metric keys to backend UserFitnessMetricType enum values.
   switch (metricKey) {
     case "ftp":
       return "FTP";
     case "cp":
       return "CP";
+    case "wPrime":
+      return "W_PRIME";
     case "pMax":
       return "P_MAX";
     case "tp":
       return "TP";
     case "cs":
+    case "dPrime":
       return "CS";
+    case "aetPace":
+      return "AET_PACE";
     case "vo2Max":
       return "VO2_MAX";
     case "maxHr":

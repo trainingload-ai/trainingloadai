@@ -26,6 +26,10 @@ import {
   type HealthRange,
 } from "@/components/metrics/metric-chart-policy";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartCardSkeleton,
+  ChartSkeleton,
+} from "@/components/charts/ChartSkeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getMetricColor } from "@/lib/chart-data-utils";
 import {
@@ -50,9 +54,7 @@ const HealthMetricMiniChart = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-full animate-pulse rounded-md bg-muted/50" />
-    ),
+    loading: () => <ChartSkeleton variant="area" className="px-1 pt-2 pb-1" />,
   },
 );
 
@@ -504,16 +506,13 @@ export function HealthOverviewSection({
   if (query.isPending) {
     return (
       <section className="space-y-3">
-        <Skeleton className="h-5 w-24" />
+        <Skeleton className="h-4 w-24" />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton
+            <ChartCardSkeleton
               key={index}
-              className={
-                appearance === "soft"
-                  ? "h-56 rounded-surface"
-                  : "h-56 rounded-xl"
-              }
+              variant="area"
+              heightClassName="h-[224px]"
             />
           ))}
         </div>

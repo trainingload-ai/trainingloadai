@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import dynamic from "next/dynamic";
 import {
   Activity,
   ChevronRight,
@@ -11,39 +10,33 @@ import {
   Scale,
   Zap,
 } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SportType } from "@/api/activities";
 import { getUserFitnessMetricAutoHistory } from "@/api/settings";
+import { getBodyWeightHistory } from "@/api/health-data";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { clamp } from "@/lib/utils";
 import type { HomeWidgetSportFilter } from "@shared/home-workbench";
 import type { MetricKey } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-types";
 import { getFitnessMetricType } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/metric-history-chart-model";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-
-const MetricHistoryChartByKey = dynamic(
-  () =>
-    import(
-      "@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryChart"
-    ).then((m) => m.MetricHistoryChartByKey),
-  { ssr: false },
-);
+import { MetricHistoryDialog } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/MetricHistoryDialog";
+import { buildMetricDocsLinks } from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-status-model";
+import { MetricMiniCardSkeleton } from "@/components/charts/ChartSkeleton";
 
 const HISTORY_KEY_MAP: Partial<Record<string, MetricKey>> = {
   ftp: "ftp",
   cp: "cp",
+  wPrime: "wPrime",
   pmax: "pMax",
   tp: "tp",
   cs: "cs",
+  dPrime: "dPrime",
+  aerobicThresholdPace: "aetPace",
   lthr: "lthr",
   maxHeartRate: "maxHr",
+  weight: "weight",
 };
 
 type BarPalette = { track: string; fill: string };
@@ -121,6 +114,7 @@ export function ThresholdMetricWidget({
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const tFitness = useTranslations("dashboard.fitnessStatus");
   const resolvedSport = toSportType(sportType);
   const { data: profile, isPending } = useUserProfile(resolvedSport);
   const [chartOpen, setChartOpen] = useState(false);
@@ -134,6 +128,22 @@ export function ThresholdMetricWidget({
     ],
     async () => {
       if (!historyKey) return [];
+      if (historyKey === "weight") {
+        const res = await getBodyWeightHistory(365);
+        return res.points.map((p) => ({ value: p.value }));
+      }
+      if (historyKey === "dPrime") {
+        const rows = await getUserFitnessMetricAutoHistory(
+          "CS",
+          resolvedSport ?? SportType.UNKNOWN,
+        );
+        return rows
+          .filter(
+            (r): r is typeof r & { value2: number } =>
+              typeof r.value2 === "number" && Number.isFinite(r.value2) && r.value2 > 0,
+          )
+          .map((r) => ({ value: r.value2 }));
+      }
       const rows = await getUserFitnessMetricAutoHistory(
         getFitnessMetricType(historyKey),
         resolvedSport ?? SportType.UNKNOWN,
@@ -338,11 +348,25 @@ export function ThresholdMetricWidget({
   }, [currentNumeric, historyQuery.data, isLowerBetter, resolvedSport]);
 
   const colors = BAR_PALETTES[paletteKey];
+  const resolvedHistoryKey: MetricKey = historyKey ?? "ftp";
+  const description = useMemo(() => {
+    const detailsKey = `${resolvedHistoryKey}.details`;
+    const translated = tFitness(detailsKey);
+    return translated === detailsKey ? undefined : translated;
+  }, [resolvedHistoryKey, tFitness]);
+  const docsLinks = useMemo(
+    () =>
+      buildMetricDocsLinks({
+        key: resolvedHistoryKey,
+        title,
+        locale,
+        t: tFitness,
+      }),
+    [locale, resolvedHistoryKey, tFitness, title],
+  );
 
   if (isPending) {
-    return (
-      <div className="h-24 animate-pulse rounded-card bg-surface" />
-    );
+    return <MetricMiniCardSkeleton />;
   }
 
   return (
@@ -396,51 +420,31 @@ export function ThresholdMetricWidget({
         </div>
       </button>
 
-      <Dialog open={chartOpen} onOpenChange={setChartOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <div className="flex items-center justify-between gap-3 pr-6">
-              <DialogTitle>{title}</DialogTitle>
-              <Link
-                href="/settings"
-                onClick={() => setChartOpen(false)}
-                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                {zh ? "前往设置修改 →" : "Edit in settings →"}
-              </Link>
-            </div>
-          </DialogHeader>
-          {historyKey ? (
-            <div className="pt-1">
-              <MetricHistoryChartByKey
-                metricKey={historyKey}
-                sportTypeOverride={sportType}
-                title={title}
-                appearance="soft"
-                height="h-[260px]"
-                defaultRangeDays="30"
-                allowedRangeDays={["7", "14", "30"]}
-              />
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-card bg-surface py-12">
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold tabular-nums text-foreground">
-                  {value}
-                </span>
-                {unit ? (
-                  <span className="text-sm text-muted-foreground">{unit}</span>
-                ) : null}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {zh
-                  ? "该指标为当前配置值，可在设置页调整"
-                  : "Configured value — update in Settings"}
-              </p>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <MetricHistoryDialog
+        open={chartOpen}
+        onOpenChange={setChartOpen}
+        metricKey={resolvedHistoryKey}
+        title={title}
+        currentValue={value}
+        unit={unit}
+        valueAccessory={valueAccessory}
+        fallbackCurrentValue={currentNumeric}
+        sportTypeOverride={sportType}
+        defaultRangeDays="90"
+        allowedRangeDays={["30", "90", "180", "365"]}
+        description={description}
+        links={docsLinks}
+        mobileSheet
+        headerAction={
+          <Link
+            href="/settings"
+            onClick={() => setChartOpen(false)}
+            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {tFitness("editInSettings")}
+          </Link>
+        }
+      />
     </>
   );
 }

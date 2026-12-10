@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/adaptive-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { TodayAdviceCardSkeleton } from "@/components/charts/ChartSkeleton";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { HomeAccessExtension } from "@deployment/managed-ui";
@@ -37,10 +38,12 @@ export function HomeSuggestionCardStack({
   suggestion,
   suggestionLeadingActions,
   suggestionPreviewLeading,
+  isLoading = false,
 }: {
   suggestion: SuggestionCard;
   suggestionLeadingActions?: ReactNode;
   suggestionPreviewLeading?: ReactNode;
+  isLoading?: boolean;
 }) {
   const t = useTranslations("V2HomePage");
   const tShared = useTranslations("SharedUI");
@@ -151,19 +154,19 @@ export function HomeSuggestionCardStack({
   };
 
   return (
-    <div className="flex h-full min-w-0 flex-col gap-2 sm:gap-3 pc:gap-2">
-      <div className="flex min-h-7 min-w-0 items-center justify-between gap-2 sm:min-h-8">
-        <div className="flex min-w-0 items-center gap-2 text-mobile-caption text-muted-foreground pc:text-xs">
-          <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden />
+    <div className="flex h-full min-w-0 flex-col gap-2 sm:gap-3">
+      <div className="flex min-h-7 min-w-0 items-center justify-between gap-2 sm:min-h-8 pc:min-h-0 pc:px-1">
+        <div className="flex min-w-0 items-center gap-2 text-mobile-caption text-muted-foreground pc:text-sm pc:font-semibold pc:text-foreground">
+          <CalendarDays className="h-3.5 w-3.5 shrink-0 pc:hidden" aria-hidden />
           <span className="min-w-0 truncate">
             <span className="pc:hidden">
               {t("aiTodaySuggestion.mobileTitle")} · {suggestion.date}{" "}
               {suggestion.weekday}
             </span>
-            <span className="hidden pc:inline">{suggestion.title}</span>
+            <span className="hidden leading-5 pc:inline">{suggestion.title}</span>
           </span>
         </div>
-        <div className="flex shrink-0 items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2 empty:hidden">
           {suggestionLeadingActions}
           <HomeAccessExtension />
         </div>
@@ -171,6 +174,12 @@ export function HomeSuggestionCardStack({
       <div className="flex min-w-0 flex-1 items-stretch gap-2">
         {suggestionPreviewLeading}
         <div className="flex min-w-0 flex-1">
+          {isLoading ? (
+            <div className="w-full" role="status" data-testid="today-advice-skeleton">
+              <span className="sr-only">{tShared("loadingEllipsis")}</span>
+              <TodayAdviceCardSkeleton />
+            </div>
+          ) : (
           <article
             role="button"
             tabIndex={0}
@@ -266,6 +275,7 @@ export function HomeSuggestionCardStack({
               </div>
             ) : null}
           </article>
+          )}
         </div>
       </div>
 

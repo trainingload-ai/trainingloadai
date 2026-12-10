@@ -3338,6 +3338,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "Modifica nelle impostazioni →",
+      "rangeYear": "1 anno",
+      "singlePointTrendHint": "Il trend apparirà man mano che verranno registrati più dati.",
+      "wPrime": {
+        "title": "W'",
+        "description": "Capacità di lavoro anaerobico",
+        "details": "W' rappresenta la quantità finita di lavoro eseguibile sopra la potenza critica (CP) prima dell'esaurimento, riflettendo la riserva anaerobica."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "Capacità anaerobica di distanza",
+        "details": "D' indica la distanza finita percorribile sopra la velocità critica (CS) prima della fatica."
+      },
+      "aetPace": {
+        "title": "Soglia aerobica (AeT)",
+        "description": "Passo alla soglia aerobica",
+        "details": "Il passo alla soglia aerobica (AeT) segna il limite superiore dello sforzo aerobico facile, oltre il quale il lattato inizia a salire sopra il basale.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "Peso",
+        "description": "Peso corporeo",
+        "details": "Il peso corporeo influisce direttamente sul rapporto peso/potenza (W/kg), sull’efficienza in salita e sull’economia di corsa.",
+        "unit": "kg"
       }
     }
   },

@@ -3338,6 +3338,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "In Einstellungen bearbeiten →",
+      "rangeYear": "1 J.",
+      "singlePointTrendHint": "Der Trend erscheint, sobald weitere Einträge vorliegen.",
+      "wPrime": {
+        "title": "W'",
+        "description": "Anaerobe Arbeitskapazität",
+        "details": "W' bezeichnet die begrenzte Energiemenge oberhalb der kritischen Leistung (CP) bis zur Erschöpfung und spiegelt die anaerobe Reserve wider."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "Anaerobe Distanzkapazität",
+        "details": "D' beschreibt die begrenzte Distanz oberhalb der kritischen Geschwindigkeit (CS) vor einsetzender Ermüdung."
+      },
+      "aetPace": {
+        "title": "Aerobe Schwelle (AeT)",
+        "description": "Aerobe Schwellenpace",
+        "details": "Die aerobe Schwelle (AeT) markiert die Obergrenze des lockeren Grundlagenbereichs, ab der Laktat über den Ruhewert ansteigt.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "Gewicht",
+        "description": "Körpergewicht",
+        "details": "Das Körpergewicht beeinflusst direkt das Leistungsgewicht (W/kg), die Klettereffizienz und die Laufökonomie.",
+        "unit": "kg"
       }
     }
   },

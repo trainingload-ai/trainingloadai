@@ -477,4 +477,69 @@ describe('HealthDataQueryService provider selection', () => {
       }),
     ]);
   });
+
+  it('merges canonical BODY_MASS_KG health facts with manual UserBodyMetric weight entries by day', async () => {
+    const prisma = {
+      $transaction: async (read: (client: unknown) => unknown) => read(prisma),
+      userDailyHealthMetric: {
+        findMany: jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue([
+          {
+            date: new Date('2026-12-01T00:00:00.000Z'),
+            value: 68.4,
+            semanticVersion: 0,
+            revisions: [],
+          },
+          {
+            date: new Date('2026-12-05T00:00:00.000Z'),
+            value: 67.9,
+            semanticVersion: 0,
+            revisions: [],
+          },
+          {
+            date: new Date('2026-12-06T00:00:00.000Z'),
+            value: 67.8,
+            semanticVersion: 1,
+            revisions: [{ status: 'WITHDRAWN', value: 67.8 }],
+          },
+        ]),
+      },
+      externalHealthSample: { findMany: jest.fn(async () => []) },
+      canonicalHealthSession: { findMany: jest.fn(async () => []) },
+    };
+    const users = {
+      bodyMetrics: () => ({
+        findMany: jest.fn(async () => [
+          { effectiveDate: new Date('2026-12-05T08:00:00.000Z'), value: '67.5' },
+          { effectiveDate: new Date('2026-12-09T08:00:00.000Z'), value: '67.2' },
+        ]),
+      }),
+    };
+    const service = new HealthDataQueryService(
+      { readMetricRows: jest.fn(async () => []) } as never,
+      new HealthDataRepository(prisma as never),
+      {
+        todayYmd: jest.fn(async () => '2026-12-10'),
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+        resolve: jest.fn(async () => ({
+          instant: new Date('2026-12-10T04:00:00.000Z'),
+          timezone: 'Asia/Shanghai',
+          localDate: '2026-12-10',
+        })),
+      } as never,
+      { getWindow: jest.fn(async () => ({ sessions: [], days: [] })) } as never,
+      users as never,
+    );
+
+    const history = await service.getBodyWeightHistory('user-1', 30, '2026-12-10');
+
+    expect(history.startDate).toBe('2026-11-11');
+    expect(history.endDate).toBe('2026-12-10');
+    expect(history.points).toEqual([
+      { date: '2026-12-01', value: 68.4, source: 'HEALTH' },
+      { date: '2026-12-05', value: 67.5, source: 'MANUAL' },
+      { date: '2026-12-09', value: 67.2, source: 'MANUAL' },
+    ]);
+    expect(history.latestValue).toBe(67.2);
+    expect(history.latestDate).toBe('2026-12-09');
+  });
 });

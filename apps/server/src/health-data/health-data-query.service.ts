@@ -20,8 +20,14 @@ import { coachingHealthReadiness } from './health-coaching-readiness';
  * 的已选 provider，并且只读取有效时序行；如果某个 provider 只提供每日事实，
  * 则返回一个每日点，而不是伪造日内曲线。
  */
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { HealthMetricType, type HealthDataProvider } from '@prisma/client';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import {
+  BodyMetricType,
+  HealthMetricType,
+  type HealthDataProvider,
+} from '@prisma/client';
+import { UserQueryService } from '@/api/user/user-query.service';
+import { activityCalendarYmdInZone } from '@/api/plan/plan-link-calendar.util';
 import { HealthSeriesStorageService } from './health-series-storage.service';
 import { HealthDataRepository } from './persistence/health-data.repository';
 import { SleepClassificationService } from './sleep/sleep-classification.service';
@@ -106,6 +112,7 @@ export class HealthDataQueryService {
     private readonly health: HealthDataRepository,
     private readonly athleteClock: AthleteClockService,
     private readonly sleep: SleepClassificationService,
+    @Optional() private readonly users?: UserQueryService,
   ) {}
 
   /** A bounded coaching view of current selected observations and their use limits. */
@@ -795,6 +802,134 @@ export class HealthDataQueryService {
       previousDate: dateKey(previousDate),
       current,
       previous,
+    };
+  }
+
+  /**
+   * Return bounded daily body weight history (kg) merged from canonical health
+   * daily facts (BODY_MASS_KG) and user body-metric entries (WEIGHT).
+   * Manual/profile body-metric records take precedence on the same local day.
+   */
+  async getBodyWeightHistory(
+    userId: string,
+    requestedDays = 365,
+    requestedEndDate?: string,
+  ): Promise<{
+    startDate: string;
+    endDate: string;
+    points: Array<{ date: string; value: number; source: 'HEALTH' | 'MANUAL' }>;
+    latestValue: number | null;
+    latestDate: string | null;
+  }> {
+    const days = Math.min(366, Math.max(7, Math.round(requestedDays || 365)));
+    let timezone = 'UTC';
+    let todayYmd: string;
+    if (requestedEndDate) {
+      todayYmd = dateKey(requestedDate(requestedEndDate));
+      timezone = (await this.athleteClock.preferredTimezone(userId)) ?? 'UTC';
+    } else if (typeof this.athleteClock.resolve === 'function') {
+      const clock = await this.athleteClock.resolve({ userId });
+      todayYmd = clock.localDate;
+      timezone = clock.timezone;
+    } else {
+      todayYmd = await this.athleteClock.todayYmd(userId);
+    }
+
+    const end = requestedDate(todayYmd);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - days + 1);
+    const startYmd = dateKey(start);
+    const endYmd = dateKey(end);
+
+    const [healthRows, bodyRows] = await Promise.all([
+      this.health.dailyMetrics().findMany({
+        where: {
+          userId,
+          metricType: HealthMetricType.BODY_MASS_KG,
+          date: { gte: start, lte: end },
+          value: { not: null },
+        },
+        orderBy: { date: 'asc' },
+        select: {
+          date: true,
+          value: true,
+          semanticVersion: true,
+          revisions: {
+            orderBy: { version: 'desc' },
+            take: 1,
+            select: { status: true, value: true },
+          },
+        },
+      }),
+      this.users
+        ? this.users.bodyMetrics().findMany({
+            where: {
+              userId,
+              type: BodyMetricType.WEIGHT,
+            },
+            orderBy: [
+              { effectiveDate: 'asc' },
+              { createdAt: 'asc' },
+              { id: 'asc' },
+            ],
+            select: {
+              effectiveDate: true,
+              value: true,
+            },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const byDay = new Map<
+      string,
+      { date: string; value: number; source: 'HEALTH' | 'MANUAL' }
+    >();
+    let latestPoint: { date: string; value: number } | null = null;
+
+    for (const row of healthRows) {
+      const latestRevision = row.revisions?.[0];
+      if (latestRevision?.status === 'WITHDRAWN') continue;
+      const numeric =
+        row.semanticVersion > 0 && latestRevision
+          ? latestRevision.value
+          : row.value;
+      if (typeof numeric !== 'number' || !Number.isFinite(numeric) || numeric <= 0) {
+        continue;
+      }
+      const day = dateKey(row.date);
+      if (day < startYmd || day > endYmd) continue;
+      const rounded = Math.round(numeric * 100) / 100;
+      byDay.set(day, { date: day, value: rounded, source: 'HEALTH' });
+      if (!latestPoint || day >= latestPoint.date) {
+        latestPoint = { date: day, value: rounded };
+      }
+    }
+
+    for (const row of bodyRows) {
+      const numeric = Number(row.value);
+      if (!Number.isFinite(numeric) || numeric <= 0) continue;
+      const day =
+        activityCalendarYmdInZone(row.effectiveDate, timezone) ??
+        dateKey(row.effectiveDate);
+      const rounded = Math.round(numeric * 100) / 100;
+      if (!latestPoint || day >= latestPoint.date) {
+        latestPoint = { date: day, value: rounded };
+      }
+      if (day < startYmd || day > endYmd) continue;
+      byDay.set(day, { date: day, value: rounded, source: 'MANUAL' });
+    }
+
+    const points = Array.from(byDay.values()).sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+    const lastInWindow = points[points.length - 1] ?? null;
+
+    return {
+      startDate: startYmd,
+      endDate: endYmd,
+      points,
+      latestValue: lastInWindow?.value ?? latestPoint?.value ?? null,
+      latestDate: lastInWindow?.date ?? latestPoint?.date ?? null,
     };
   }
 }

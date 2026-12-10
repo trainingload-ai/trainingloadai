@@ -3430,6 +3430,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "前往設定修改 →",
+      "rangeYear": "1年",
+      "singlePointTrendHint": "記錄更多資料後將顯示變化趨勢",
+      "wPrime": {
+        "title": "W'",
+        "description": "無氧做功儲備",
+        "details": "W' 表示在超過臨界功率 (CP) 強度下可持續輸出的無氧做功儲備，反映衝刺、爬坡與高強度間歇的耐受能力。"
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "無氧距離儲備",
+        "details": "D' 表示在超過臨界速度 (CS) 配速下可持續完成的無氧距離儲備，反映高強度加速與衝刺能力。"
+      },
+      "aetPace": {
+        "title": "有氧閾值配速 (AeT)",
+        "description": "有氧閾值配速",
+        "details": "有氧閾值配速 (AeT) 反映輕鬆有氧耐力區間的上限配速，超過該強度後血乳酸開始高於基線水準。",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "體重",
+        "description": "體重趨勢",
+        "details": "體重直接影響推重比 (W/kg)、爬坡效率與跑步經濟性。持續記錄體重變化有助於平衡訓練負荷與恢復。",
+        "unit": "kg"
       }
     }
   },

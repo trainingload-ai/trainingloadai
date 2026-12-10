@@ -47,7 +47,7 @@ function FitnessStatusEditorFallback() {
       {Array.from({ length: 4 }).map((_, index) => (
         <div
           key={index}
-          className="h-36 animate-pulse rounded-surface bg-neutral-100 dark:bg-muted/45"
+          className="h-36 motion-safe:animate-pulse rounded-surface bg-surface"
         />
       ))}
     </div>
