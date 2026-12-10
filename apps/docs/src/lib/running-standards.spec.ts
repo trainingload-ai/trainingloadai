@@ -470,4 +470,140 @@ describe("running-standards math engine", () => {
       { id: "sub18", paceKm: "3:36", paceMi: "5:48", vdot: 56.3 },
     ]);
   });
+
+  it("evaluates the default Male / Age 30 / 1:55:00 half marathon profile accurately", () => {
+    const result = evaluateRunningStandard({
+      distanceId: "half-marathon",
+      gender: "male",
+      age: 30,
+      timeSeconds: 6900,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.tier).toBe("novice");
+    expect(result!.nextTier).toBe("intermediate");
+    expect(result!.nextTierTargetSeconds).toBe(6348);
+    expect(result!.secondsToNextTier).toBe(552);
+    expect(formatDurationClock(result!.secondsToNextTier!)).toBe("9:12");
+    expect(formatDurationClock(result!.paceSecPerKm)).toBe("5:27");
+    expect(formatDurationClock(result!.paceSecPerMile)).toBe("8:46");
+    expect(formatDurationClock(result!.nextTierPaceSecPerKm!)).toBe("5:01");
+    expect(formatDurationClock(result!.nextTierPaceSecPerMile!)).toBe("8:04");
+    expect(result!.ageFactor).toBe(1);
+    expect(result!.ageGradedPercent).toBe(50);
+    expect(result!.vdot).toBe(38.3);
+    expect(result!.highlightedTableAge).toBe(30);
+
+    expect(result!.riegelPredictions.map((row) => row.key)).toEqual([
+      "5k",
+      "10k",
+      "marathon",
+    ]);
+    const byKey = Object.fromEntries(
+      result!.riegelPredictions.map((row) => [
+        row.key,
+        formatDurationClock(row.timeSeconds),
+      ]),
+    );
+    expect(byKey).toEqual({
+      "5k": "25:00",
+      "10k": "52:07",
+      marathon: "3:59:46",
+    });
+
+    expect(runningStandardsToolId("half-marathon")).toBe(
+      "running_standards_half_marathon",
+    );
+    expect(result!.paceChartHref).toBe("/pace-charts/half-marathon");
+    expect(result!.trainingPlanHref).toBe(
+      "/half-marathon-training-plan?source=running-times-half-marathon&tier=novice&target=6348",
+    );
+    expect(result!.vdotHref).toBe("/vdot-calculator?d=21097.5&t=6900&unit=km");
+    expect(result!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=half&unit=km&h=1&m=55&s=0",
+    );
+  });
+
+  it("matches adult 20-35 baseline half marathon standards and builds 12-row 18-70+ tables", () => {
+    const male30 = getAgeTierBenchmarks("half-marathon", "male", 30);
+    expect({
+      beginner: formatDurationClock(male30.beginner),
+      novice: formatDurationClock(male30.novice),
+      intermediate: formatDurationClock(male30.intermediate),
+      advanced: formatDurationClock(male30.advanced),
+      elite: formatDurationClock(male30.elite),
+    }).toEqual({
+      beginner: "2:23:33",
+      novice: "2:02:41",
+      intermediate: "1:45:48",
+      advanced: "1:32:30",
+      elite: "1:22:14",
+    });
+
+    const female30 = getAgeTierBenchmarks("half-marathon", "female", 30);
+    expect({
+      beginner: formatDurationClock(female30.beginner),
+      novice: formatDurationClock(female30.novice),
+      intermediate: formatDurationClock(female30.intermediate),
+      advanced: formatDurationClock(female30.advanced),
+      elite: formatDurationClock(female30.elite),
+    }).toEqual({
+      beginner: "2:44:56",
+      novice: "2:21:55",
+      intermediate: "2:02:58",
+      advanced: "1:47:50",
+      elite: "1:36:03",
+    });
+
+    const male55 = getAgeTierBenchmarks("half-marathon", "male", 55);
+    expect(formatDurationClock(male55.intermediate)).toBe("2:00:37");
+    const female70 = getAgeTierBenchmarks("half-marathon", "female", 70);
+    expect(formatDurationClock(female70.beginner)).toBe("3:44:19");
+
+    const maleRows = buildStandardsTableRows("half-marathon", "male");
+    const femaleRows = buildStandardsTableRows("half-marathon", "female");
+    expect(maleRows).toHaveLength(12);
+    expect(femaleRows).toHaveLength(12);
+    expect(maleRows[0].age).toBe(18);
+    expect(maleRows[maleRows.length - 1].age).toBe(70);
+    expect(maleRows[maleRows.length - 1].isPlusBracket).toBe(true);
+    expect(nearestTableAge(16, "half-marathon")).toBe(18);
+    expect(nearestTableAge(19, "half-marathon")).toBe(18);
+    expect(nearestTableAge(78, "half-marathon")).toBe(70);
+
+    expect(
+      evaluateRunningStandard({
+        distanceId: "half-marathon",
+        gender: "male",
+        age: 30,
+        timeSeconds: 3000,
+      }),
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "half-marathon",
+        gender: "male",
+        age: 30,
+        timeSeconds: 25000,
+      }),
+    ).toBeNull();
+  });
+
+  it("computes half marathon milestone pace rows accurately for Sub-2:15 through Sub-1:20", () => {
+    const rows = buildMilestonePaceRows("half-marathon");
+    expect(
+      rows.map((row) => ({
+        id: row.id,
+        paceKm: formatDurationClock(row.paceSecPerKm),
+        paceMi: formatDurationClock(row.paceSecPerMile),
+        vdot: row.vdot,
+      })),
+    ).toEqual([
+      { id: "sub215", paceKm: "6:24", paceMi: "10:18", vdot: 31.7 },
+      { id: "sub200", paceKm: "5:41", paceMi: "9:09", vdot: 36.5 },
+      { id: "sub145", paceKm: "4:59", paceMi: "8:01", vdot: 42.6 },
+      { id: "sub130", paceKm: "4:16", paceMi: "6:52", vdot: 51 },
+      { id: "sub120", paceKm: "3:48", paceMi: "6:06", vdot: 58.4 },
+    ]);
+  });
 });

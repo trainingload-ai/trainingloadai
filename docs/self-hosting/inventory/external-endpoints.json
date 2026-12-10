@@ -2741,7 +2741,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 277
+          "line": 281
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3516,6 +3516,10 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
+          "line": 39
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/half-marathon/page.tsx",
           "line": 39
         },
         {

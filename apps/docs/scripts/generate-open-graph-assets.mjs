@@ -238,6 +238,17 @@ const assets = {
     preview: "pace",
     tabs: ["WMA %", "OPEN TIME", "COMPARE"],
   },
+  "running-times-half-marathon": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average Half Marathon", "Time by Age & Gender"],
+    description: "13.1 miles (21.1 km) · Good times, VDOT & splits",
+    screenTitle: "Half marathon standards · Beginner to Elite",
+    metric: "1:45",
+    unit: "AVG HALF",
+    detail: "Men 1:45:48 · Women 2:02:58 · Ages 18–70+",
+    preview: "pace",
+    tabs: ["STANDARDS", "SUB-2:00", "VDOT"],
+  },
   "15k-pace-chart": {
     kicker: "RUNNING REFERENCE",
     title: ["15K Pace Chart", "9.32 Miles"],

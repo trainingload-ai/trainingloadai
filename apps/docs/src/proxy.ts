@@ -150,6 +150,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/running-times/1-mile" &&
         pathname !== "/running-times/5k" &&
         pathname !== "/running-times/10k" &&
+        pathname !== "/running-times/half-marathon" &&
         pathname !== "/docs/guide/strava-alternative-for-training-load" &&
         pathname !== "/age-grading-calculator" &&
         pathname !== "/blog/how-many-miles-is-10000-steps" &&

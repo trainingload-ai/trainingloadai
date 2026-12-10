@@ -278,5 +278,20 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/heat-adjusted-pace-calculator"),
       ),
     ).toBe(false);
+
+    const halfMarathonEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/half-marathon",
+    );
+    expect(halfMarathonEntry).toBeDefined();
+    expect(halfMarathonEntry?.priority).toBe(0.8);
+    expect(Object.keys(halfMarathonEntry?.alternates?.languages ?? {})).toEqual(
+      ["en", "x-default"],
+    );
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/running-times/half-marathon"),
+      ),
+    ).toBe(false);
   });
 });

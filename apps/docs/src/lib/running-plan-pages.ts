@@ -288,6 +288,7 @@ function createRacePlan(
   slug: RacePlanSlug,
   locale: string,
   messages: PlanMessages,
+  englishOnlyExtras: Array<[string, string, string]> = [],
 ): RunningPlan {
   const { distance, templateSlug, duration } = racePlans[slug];
   const routePath = `/${slug}`;
@@ -310,7 +311,7 @@ function createRacePlan(
       ? duration
       : basePlan.howToTotalTime,
     relatedLinks: mergeRelatedLinks(
-      basePlan.relatedLinks,
+      mergeRelatedLinks(basePlan.relatedLinks, englishOnlyExtras),
       messages.productLoopRelatedLinks,
     ),
   };
@@ -351,8 +352,28 @@ export async function getRunningPlan(
     }
     case "5k-training-plan-intermediate":
       return createIntermediateFiveKPlan(basePlan, locale, messages);
+    case "half-marathon-training-plan": {
+      const englishOnlyExtras: Array<[string, string, string]> = [];
+      if (locale === "en") {
+        const tStandards = await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        });
+        englishOnlyExtras.push([
+          tStandards("reciprocalHalfMarathonLabel"),
+          "/running-times/half-marathon",
+          tStandards("reciprocalHalfMarathonDescription"),
+        ]);
+      }
+      return createRacePlan(
+        basePlan,
+        slug,
+        locale,
+        messages,
+        englishOnlyExtras,
+      );
+    }
     case "10k-training-plan":
-    case "half-marathon-training-plan":
     case "marathon-training-plan":
       return createRacePlan(basePlan, slug, locale, messages);
   }

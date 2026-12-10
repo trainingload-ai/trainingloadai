@@ -17851,6 +17851,10 @@
           "label": "Marathon Pace Chart (2:30 – 5:45)"
         },
         {
+          "href": "/running-times/half-marathon",
+          "label": "Average Half Marathon Time by Age & Gender"
+        },
+        {
           "href": "/blog/what-to-eat-before-running",
           "label": "What to Eat Before a Run"
         }
@@ -18844,6 +18848,8 @@
       "reciprocalFiveKLabel": "Average 5K Time by Age",
       "reciprocalFiveKDescription": "Compare your 5K time by age and gender from Beginner to Elite, plus pace, percentile, and VDOT.",
       "reciprocal10kLabel": "Average 10K Time by Age",
+      "reciprocalHalfMarathonLabel": "Average Half Marathon Time by Age",
+      "reciprocalHalfMarathonDescription": "Compare your half marathon finish time by age and gender from Beginner to Elite, plus pace, VDOT, and marathon projection.",
       "calculatorLead": "Enter your gender, age, and all-out time to see your fitness tier, pace, age-graded score, Daniels VDOT, and predicted race times.",
       "genderLabel": "Gender",
       "genderMale": "Male",
@@ -19538,6 +19544,10 @@
               "label": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)"
             },
             {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender (13.1 Miles)"
+            },
+            {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
             },
@@ -19564,6 +19574,260 @@
             "Calculate equivalent Daniels-Gilbert VDOT score from a 10K finish time",
             "Project equivalent 5K, half marathon, and marathon times with Riegel",
             "Browse full SSR Male and Female 10K time tables from age 15 to 70+"
+          ]
+        }
+      },
+      "half-marathon": {
+        "metadata": {
+          "title": "Average Half Marathon Time by Age & Gender (13.1 Mi Guide)",
+          "description": "A half marathon is 13.1 miles (21.1 km) and averages 1:46 for men and 2:03 for women. Check good half marathon times by age, gender & instant VDOT score.",
+          "ogAlt": "Average half marathon time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "average half marathon time",
+            "how long is a half marathon",
+            "half marathon distance",
+            "good half marathon time",
+            "average half marathon time by age",
+            "average half marathon time for men",
+            "average half marathon time for women",
+            "half marathon time standards"
+          ]
+        },
+        "breadcrumbCurrent": "Half Marathon Running Times",
+        "calculator": {
+          "heading": "Check your half marathon time standard",
+          "timeLabel": "Half marathon time (H:MM:SS)",
+          "timeHint": "Format: H:MM:SS (for example 1:55:00 or 2:02:58).",
+          "timeError": "Enter a valid H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "View Half Marathon Pace Chart",
+          "ctaTrainingPlan": "Start Half Marathon Plan"
+        },
+        "jump": {
+          "calculator": "Self-test calculator",
+          "distance": "Half marathon distance",
+          "tables": "Age & gender tables",
+          "milestones": "Sub-2:00 to Sub-1:30",
+          "prediction": "Predict full marathon",
+          "faq": "FAQ"
+        },
+        "hero": {
+          "h1": "Average Half Marathon Time by Age & Gender (Good 13.1-Mile Standards)",
+          "subtitle": "A half marathon covers 13.1 miles (21.0975 km, or 21.1 km). Among regular runners, the average half marathon time is 1:45:48 for men and 2:02:58 for women, while mass-participation races average 2:05–2:20. Enter your age, gender, and finish time below to see your fitness tier, pace, Daniels VDOT, and projected full marathon finish.",
+          "quickAnswerTitle": "Quick facts: half marathon distance & average finish time",
+          "quickAnswerItems": [
+            {
+              "label": "Half marathon distance",
+              "value": "13.1 miles (21.0975 km)",
+              "detail": "13.1094 miles exact · 21.1 km · half of a 26.2-mile marathon"
+            },
+            {
+              "label": "Average regular men",
+              "value": "1:45:48",
+              "detail": "Intermediate adult (20–35) · 5:01/km · 8:04/mi"
+            },
+            {
+              "label": "Average regular women",
+              "value": "2:02:58",
+              "detail": "Intermediate adult (20–35) · 5:50/km · 9:23/mi"
+            },
+            {
+              "label": "Mass race average",
+              "value": "~2:05–2:20",
+              "detail": "Large road half marathons including first-timers & run-walk finishers"
+            }
+          ]
+        },
+        "distanceSection": {
+          "h2": "How Long Is a Half Marathon? (Distance & Typical Finish Times)",
+          "intro": "If you are asking how long is a half marathon, the official half marathon distance is 13.1 miles (13.1094 miles exact, or 21.0975 kilometers—commonly rounded to 21.1 km). That makes it just over double a 10K and exactly half of a 26.2-mile marathon. Typical finishing times span from roughly 1:22 for elite club racers to over 3 hours for brisk walkers.",
+          "colContext": "Runner profile & effort",
+          "colTypicalTime": "Typical finish time",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mile)",
+          "rows": [
+            {
+              "context": "Brisk fitness walk (3.5–4.0 mph)",
+              "time": "3:17:00 – 3:45:00",
+              "paceKm": "9:20 – 10:40",
+              "paceMi": "15:02 – 17:09"
+            },
+            {
+              "context": "Beginner / first-time finisher",
+              "time": "2:23:33 – 2:44:56",
+              "paceKm": "6:48 – 7:49",
+              "paceMi": "10:57 – 12:35"
+            },
+            {
+              "context": "Mass-participation road race average",
+              "time": "2:05:00 – 2:20:00",
+              "paceKm": "5:55 – 6:38",
+              "paceMi": "9:32 – 10:41"
+            },
+            {
+              "context": "Average regular runner (Intermediate)",
+              "time": "1:45:48 – 2:02:58",
+              "paceKm": "5:01 – 5:50",
+              "paceMi": "8:04 – 9:23"
+            },
+            {
+              "context": "Competitive club / Advanced",
+              "time": "1:32:30 – 1:47:50",
+              "paceKm": "4:23 – 5:07",
+              "paceMi": "7:03 – 8:14"
+            },
+            {
+              "context": "Elite road racer",
+              "time": "1:22:14 – 1:36:03",
+              "paceKm": "3:54 – 4:33",
+              "paceMi": "6:16 – 7:20"
+            }
+          ],
+          "paceToolPrompt": "Want to convert any half marathon finish time into exact per-mile and per-kilometer splits?",
+          "paceToolLink": "Open the Half Marathon Pace Chart"
+        },
+        "standardsSection": {
+          "h2": "Half Marathon Time Standards by Age & Gender",
+          "intro": "Compare your 13.1-mile time across five performance tiers from Beginner to Elite for ages 18 through 70+. Prime adult baselines apply across ages 20–35 and adjust upward using WMA-style endurance progression factors.",
+          "maleHeading": "Male Half Marathon Times by Age (18–70+)",
+          "maleCaption": "Male half marathon running time standards (H:MM:SS) by age bracket from Beginner to Elite",
+          "femaleHeading": "Female Half Marathon Times by Age (18–70+)",
+          "femaleCaption": "Female half marathon running time standards (H:MM:SS) by age bracket from Beginner to Elite",
+          "tableFootnote": "Beginner reflects newer runners completing a steady 13.1 miles; Novice marks consistent recreational runners; Intermediate represents solid club-level aerobic fitness; Advanced indicates competitive age-group racers; Elite reflects strong regional road-race standards. Mass-participation charity half marathons include many first-timers and typically finish slower than regular-runner averages.",
+          "chartHeading": "Printable Half Marathon Time Standards Chart (18–70+)",
+          "chartAlt": "Average half marathon time chart by age and gender from beginner to elite",
+          "chartCaption": "Side-by-side Male and Female half marathon standards (Beginner to Elite) across ages 18–70+.",
+          "chartDownload": "Download Half Marathon Chart PNG (1200 × 900)"
+        },
+        "milestonesSection": {
+          "h2": "Key Half Marathon Milestones: Sub-2:00, Sub-1:45 & Sub-1:30",
+          "intro": "Most half marathon runners target a classic round-number benchmark—breaking 2 hours for the first time, dipping under 1:45, or chasing a sub-1:30 PR. Here are the exact even-split paces per mile and per kilometer plus equivalent Daniels VDOT for five major milestones.",
+          "tableCaption": "Half marathon milestone finish times with required pace per mile, pace per kilometer, equivalent VDOT, and runner level",
+          "colMilestone": "Half Marathon Milestone",
+          "colPaceMi": "Pace (/mi)",
+          "colPaceKm": "Pace (/km)",
+          "colVdot": "VDOT",
+          "colLevel": "What It Represents",
+          "colSplits": "Splits",
+          "splitsLinkLabel": "View splits",
+          "sub200SplitsLinkLabel": "Sub-2:00 split guide",
+          "rows": {
+            "sub215": {
+              "label": "Sub-2:15:00",
+              "level": "Strong first-time race finish; faster than the adult Beginner standard for both men and women."
+            },
+            "sub200": {
+              "label": "Sub-2:00:00",
+              "level": "The #1 bucket-list milestone; beats adult Novice for men (2:02:41) and Intermediate for women (2:02:58)."
+            },
+            "sub145": {
+              "label": "Sub-1:45:00",
+              "level": "Solid club-level benchmark; beats adult Intermediate for men (1:45:48) and Advanced for women (1:47:50)."
+            },
+            "sub130": {
+              "label": "Sub-1:30:00",
+              "level": "Fast recreational standard; faster than Advanced for men (1:32:30) and faster than Elite for women (1:36:03)."
+            },
+            "sub120": {
+              "label": "Sub-1:20:00",
+              "level": "High-performance regional standard; surpasses the adult Elite benchmark for both men and women."
+            }
+          },
+          "sub200Prompt": "Targeting a 2-hour half marathon? Get exact even, negative, and GPS-buffer splits plus a printable wristband:",
+          "sub200Link": "Open the 2-Hour Half Marathon Pace Chart",
+          "paceChartPrompt": "Looking for splits across every finish time from 1:10 to 3:15?",
+          "paceChartLink": "Browse the full Half Marathon Pace Chart",
+          "planPrompt": "Ready to build your endurance safely over 14 structured weeks?",
+          "planLink": "Follow the Free 14-Week Half Marathon Training Plan"
+        },
+        "predictionSection": {
+          "h2": "Predicting Your Full Marathon Time From a Half Marathon",
+          "intro": "A recent half marathon is the strongest single indicator of full marathon potential—provided you complete marathon-specific long runs and race-day fueling. Two proven formulas turn your 13.1-mile result into a realistic 26.2-mile goal.",
+          "cards": [
+            {
+              "badge": "Formula 1 · Quick Rule of Thumb",
+              "title": "Marathon ≈ 2 × Half + 10 to 15 minutes",
+              "body": "Doubling your half marathon time and adding 10–15 minutes accounts for glycogen depletion and muscular fatigue after mile 20. For example, a 1:55:00 half maps to roughly 4:00–4:05, while a 1:45:00 half maps to 3:40–3:45 for well-prepared runners."
+            },
+            {
+              "badge": "Formula 2 · Riegel Fatigue Scaling",
+              "title": "T_marathon = T_half × 2^1.06 (≈ 2.085×)",
+              "body": "Pete Riegel's endurance equation scales race time by distance ratio raised to 1.06. For our 1:55:00 default (VDOT 38.3), Riegel projects a 3:59:46 marathon; a 2:00:00 half projects 4:10:12, 1:45:00 projects 3:38:55, and 1:30:00 projects 3:07:39."
+            }
+          ],
+          "predictorPrompt": "Compare Daniels VDOT and Riegel full marathon projections from your exact half marathon time:",
+          "predictorLink": "Open the Race Time Predictor"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "How long is a half marathon in miles and kilometers?",
+              "answer": "An official half marathon is 13.1 miles (13.1094 miles exact) or 21.0975 kilometers—commonly rounded to 21.1 km. It is exactly half the distance of a 26.2-mile full marathon and slightly more than twice a 10K race."
+            },
+            {
+              "question": "What is the average half marathon time for men and women?",
+              "answer": "Among regular runners aged 20–35, the Intermediate average half marathon time is 1:45:48 for men (5:01/km or 8:04/mi) and 2:02:58 for women (5:50/km or 9:23/mi). Across large mass-participation road races that include first-time finishers and run-walk participants, overall average finish times typically fall between 2:05 and 2:20."
+            },
+            {
+              "question": "What is a good half marathon time for a beginner?",
+              "answer": "A realistic beginner half marathon standard for adults is around 2:23:33 for men (6:48/km or 10:57/mi) and 2:44:56 for women (7:49/km or 12:35/mi). Running 1:55:00 (5:27/km, 8:46/mi, VDOT 38.3) places a 30-year-old man solidly in Novice → Intermediate—just 9:12 behind the 1:45:48 Intermediate benchmark."
+            },
+            {
+              "question": "What pace do you need for a sub-2-hour or sub-1:45 half marathon?",
+              "answer": "Breaking 2:00:00 requires holding faster than 9:09/mi (5:41/km, VDOT 36.5), breaking 1:45:00 requires faster than 8:01/mi (4:59/km, VDOT 42.6), and breaking 1:30:00 requires faster than 6:52/mi (4:16/km, VDOT 51.0). Practicing even splits early helps avoid fading over the final 5 kilometers."
+            },
+            {
+              "question": "How do you predict a full marathon time from a half marathon, and how does age affect times?",
+              "answer": "For a quick marathon estimate, double your half marathon time and add 10 to 15 minutes, or use Riegel's formula (T_hm × 2^1.06)—for example, a 1:55:00 half predicts a 3:59:46 marathon assuming marathon-specific long runs. Age-graded standards also adjust smoothly after age 35: a 55-year-old man running 2:00:37 matches the same Intermediate tier as a 30-year-old running 1:45:48."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Half Marathon Tools, Pace Charts & Guides",
+          "items": [
+            {
+              "href": "/pace-charts/half-marathon",
+              "label": "Half Marathon Pace Chart — Splits for 1:10 to 3:15"
+            },
+            {
+              "href": "/pace-charts/half-marathon/2-00",
+              "label": "2-Hour Half Marathon Pace Chart — Exact Sub-2 Splits & Band"
+            },
+            {
+              "href": "/half-marathon-training-plan",
+              "label": "Half Marathon Training Plan — Free 14-Week Schedule"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Estimate Full Marathon From Half"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender (6.21 Miles)"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)"
+            },
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert Half Marathon Time to Paces"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "Half Marathon Running Time Standards Calculator",
+          "featureList": [
+            "Check half marathon ability tier by age and gender from Beginner to Elite",
+            "Calculate average 13.1-mile pace in min/km and min/mile with H:MM:SS input",
+            "Compute WMA-style age-graded score, peer percentile, and next-tier gap",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a half marathon time",
+            "Project equivalent 5K, 10K, and full marathon times with Riegel's formula",
+            "Browse full SSR Male and Female half marathon standards tables for ages 18 to 70+"
           ]
         }
       }

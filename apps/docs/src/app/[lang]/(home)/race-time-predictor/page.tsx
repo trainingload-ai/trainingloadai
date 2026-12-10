@@ -189,6 +189,10 @@ export default async function RaceTimePredictorPage({
     ...(tRunningStandards
       ? ([
           ["/running-times/10k", tRunningStandards("reciprocal10kLabel")],
+          [
+            "/running-times/half-marathon",
+            tRunningStandards("reciprocalHalfMarathonLabel"),
+          ],
         ] as const)
       : []),
   ];

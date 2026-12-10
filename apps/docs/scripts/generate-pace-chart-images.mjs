@@ -710,14 +710,46 @@ if (
   process.exit(0);
 }
 
-if (process.argv.includes("--running-standards-10k")) {
+if (
+  process.argv.includes("--running-standards-10k") ||
+  process.argv.includes("--running-standards-half-marathon")
+) {
   const {
     buildStandardsTableRows,
     formatDurationClock,
     RUNNING_STANDARDS_TIERS,
   } = await import("../src/lib/running-standards-data.ts");
-  const maleRows = buildStandardsTableRows("10k", "male");
-  const femaleRows = buildStandardsTableRows("10k", "female");
+  const isHalf = process.argv.includes("--running-standards-half-marathon");
+  const distanceId = isHalf ? "half-marathon" : "10k";
+  const chartSpec = isHalf
+    ? {
+        fileName: "average-half-marathon-time-by-age-chart.png",
+        kicker: "HALF MARATHON · 13.1 MILES (21.0975 KM) · AGE-GRADED STANDARDS",
+        title: "Average Half Marathon Time by Age & Gender",
+        subtitle:
+          "Regular-runner 13.1-mile standards (H:MM:SS) from Beginner to Elite · Mass races avg ~2:05–2:20",
+        banner:
+          "Adult 20–35 intermediate avg: Men 1:45:48 (5:01/km) · Women 2:02:58 (5:50/km)   |   Sub-2:00 = 9:09/mi · Ages 18–70+",
+        maleTitle: "MALE HALF MARATHON STANDARDS (H:MM:SS)",
+        femaleTitle: "FEMALE HALF MARATHON STANDARDS (H:MM:SS)",
+        footerPath: "trainingload.ai/running-times/half-marathon",
+        clipPrefix: "half",
+      }
+    : {
+        fileName: "average-10k-time-by-age-chart.png",
+        kicker: "10K RUN · 6.21 MILES (10,000 METERS) · AGE-GRADED STANDARDS",
+        title: "Average 10K Time by Age & Gender",
+        subtitle:
+          "Good 10K run times (H:MM:SS / MM:SS) from Beginner to Elite · Sub-50 = 5:00/km (8:03/mi) · VDOT 40.0",
+        banner:
+          "Adult 20–35 intermediate average: Men 48:28 · Women 56:14   |   Beginner: Men 1:05:16 · Women 1:15:40   |   Ages 15–70+",
+        maleTitle: "MALE 10K STANDARDS (H:MM:SS / MM:SS)",
+        femaleTitle: "FEMALE 10K STANDARDS (H:MM:SS / MM:SS)",
+        footerPath: "trainingload.ai/running-times/10k",
+        clipPrefix: "10k",
+      };
+  const maleRows = buildStandardsTableRows(distanceId, "male");
+  const femaleRows = buildStandardsTableRows(distanceId, "female");
   const width = 1200;
   const height = 900;
   const padX = 44;
@@ -789,38 +821,38 @@ if (process.argv.includes("--running-standards-10k")) {
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
     `<defs>`,
-    `  <clipPath id="male10kClip"><rect x="${padX}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
-    `  <clipPath id="female10kClip"><rect x="${padX + panelW + gap}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="male-${chartSpec.clipPrefix}-clip"><rect x="${padX}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="female-${chartSpec.clipPrefix}-clip"><rect x="${padX + panelW + gap}" y="${panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
     `</defs>`,
     `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
-    `<text x="${padX}" y="52" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">10K RUN · 6.21 MILES (10,000 METERS) · AGE-GRADED STANDARDS</text>`,
-    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Average 10K Time by Age &amp; Gender</text>`,
-    `<text x="${padX}" y="128" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">Good 10K run times (H:MM:SS / MM:SS) from Beginner to Elite · Sub-50 = 5:00/km (8:03/mi) · VDOT 40.0</text>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">${escapeXml(chartSpec.kicker)}</text>`,
+    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">${escapeXml(chartSpec.title)}</text>`,
+    `<text x="${padX}" y="128" font-family="${sans}" font-size="16" font-weight="500" fill="#52525B">${escapeXml(chartSpec.subtitle)}</text>`,
     `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
     `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
     `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
     `</g>`,
     `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
     `<rect x="${padX}" y="148" width="${width - padX * 2}" height="32" rx="8" fill="#F4F4F5"/>`,
-    `<text x="${padX + 16}" y="169" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">Adult 20–35 intermediate average: Men 48:28 · Women 56:14   |   Beginner: Men 1:05:16 · Women 1:15:40   |   Ages 15–70+</text>`,
+    `<text x="${padX + 16}" y="169" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">${escapeXml(chartSpec.banner)}</text>`,
     renderPanel(
-      "MALE 10K STANDARDS (H:MM:SS / MM:SS)",
+      chartSpec.maleTitle,
       maleRows,
       padX,
-      "male10kClip",
+      `male-${chartSpec.clipPrefix}-clip`,
     ),
     renderPanel(
-      "FEMALE 10K STANDARDS (H:MM:SS / MM:SS)",
+      chartSpec.femaleTitle,
       femaleRows,
       padX + panelW + gap,
-      "female10kClip",
+      `female-${chartSpec.clipPrefix}-clip`,
     ),
-    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">trainingload.ai/running-times/10k</text>`,
+    `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">${escapeXml(chartSpec.footerPath)}</text>`,
     `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
     `</svg>`,
   ].join("\n");
 
-  await writePng("average-10k-time-by-age-chart.png", svg);
+  await writePng(chartSpec.fileName, svg);
   process.exit(0);
 }
 

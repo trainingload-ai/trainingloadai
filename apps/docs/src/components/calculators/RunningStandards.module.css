@@ -437,11 +437,11 @@
   background: var(--card);
 }
 
-.standardsTable tbody tr:nth-child(even) > * {
+.standardsTable tbody tr:nth-child(even):not([data-active-age="true"]) > * {
   background: color-mix(in srgb, var(--secondary) 42%, var(--card));
 }
 
-.standardsTable tbody tr:hover > * {
+.standardsTable tbody tr:not([data-active-age="true"]):hover > * {
   background: color-mix(in srgb, var(--secondary) 82%, var(--card));
 }
 

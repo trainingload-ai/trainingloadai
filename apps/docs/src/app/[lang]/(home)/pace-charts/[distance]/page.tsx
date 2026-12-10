@@ -163,7 +163,10 @@ export default async function RacePaceChartPage({
   ]);
 
   const tRunningStandards =
-    (distance === "5k" || distance === "10k") && lang === "en"
+    (distance === "5k" ||
+      distance === "10k" ||
+      distance === "half-marathon") &&
+    lang === "en"
       ? await getTranslations({
           locale: "en",
           namespace: "runningStandards.common",
@@ -187,6 +190,14 @@ export default async function RacePaceChartPage({
     ...(tRunningStandards && distance === "10k"
       ? ([
           ["/running-times/10k", tRunningStandards("reciprocal10kLabel")],
+        ] as const)
+      : []),
+    ...(tRunningStandards && distance === "half-marathon"
+      ? ([
+          [
+            "/running-times/half-marathon",
+            tRunningStandards("reciprocalHalfMarathonLabel"),
+          ],
         ] as const)
       : []),
     ["/vdot-calculator", "VDOT Training Pace Calculator"],
