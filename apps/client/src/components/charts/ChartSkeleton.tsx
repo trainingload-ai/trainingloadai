@@ -164,7 +164,7 @@ export function ChartSkeleton({
                 className="grid min-h-0 flex-1 grid-cols-[minmax(88px,112px)_minmax(0,1fr)_56px] items-center odd:bg-surface/60 px-2 py-1"
               >
                 <div className="flex items-center gap-2 pr-2">
-                  <span className="h-2 w-2 shrink-0 rounded-[1px] bg-foreground/[0.12]" />
+                  <span className="h-2 w-2 shrink-0 rounded-micro bg-foreground/[0.12]" />
                   <div className="space-y-1">
                     <div className="h-2.5 w-12 rounded-full bg-foreground/[0.09]" />
                     <div className="h-2 w-14 rounded-full bg-foreground/[0.05]" />
