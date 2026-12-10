@@ -211,6 +211,22 @@ describe("sitemap", () => {
       "x-default",
     ]);
 
+    const runningCalorieEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/running-calorie-calculator",
+    );
+    expect(runningCalorieEntry).toBeDefined();
+    expect(runningCalorieEntry?.priority).toBe(0.8);
+    expect(
+      Object.keys(runningCalorieEntry?.alternates?.languages ?? {}),
+    ).toEqual(["en", "x-default"]);
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/running-calorie-calculator"),
+      ),
+    ).toBe(false);
+
     const oneMileEntry = entries.find(
       (entry) =>
         entry.url === "https://www.trainingload.ai/running-times/1-mile",

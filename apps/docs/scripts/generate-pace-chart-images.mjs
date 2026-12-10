@@ -574,6 +574,106 @@ if (process.argv.includes("--walking-calories")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--running-calories")) {
+  const {
+    buildRunningCalorieReferenceTable,
+    buildRunningFuelingTable,
+    formatDurationClock,
+    REFERENCE_WEIGHTS_LBS,
+    lbsToKg,
+  } = await import("../src/lib/running-calories.ts");
+  const rows = buildRunningCalorieReferenceTable();
+  const fueling = buildRunningFuelingTable();
+  const rowLabels = {
+    dist_1mi: "1 Mile",
+    dist_5k: "5K Run",
+    dist_10k: "10K Run",
+    dist_10mi: "10 Miles",
+    dist_half: "Half Marathon",
+    dist_marathon: "Marathon",
+  };
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableW = width - padX * 2;
+  const tableTop = 166;
+  const headH = 50;
+  const rowH = 74;
+  const tableH = headH + rows.length * rowH;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const colXs = [72, 240, 625, 790, 955, 1120];
+
+  const halfFuel = fueling.find((f) => f.presetId === "half");
+  const marathonFuel = fueling.find((f) => f.presetId === "marathon");
+  const fiveKFuel = fueling.find((f) => f.presetId === "5k");
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="runTableClip"><rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="50" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1.8" fill="#71717A">ACSM RUNNING CALORIE REFERENCE · 5:30 /KM (8:51 /MI) · 0% GRADE</text>`,
+    `<text x="${padX}" y="96" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">Calories Burned Running Chart</text>`,
+    `<text x="${padX}" y="130" font-family="${sans}" font-size="17" font-weight="500" fill="#52525B">Gross (total) and net running calories across 1 mile, 5K, 10K, 10 miles, half marathon &amp; marathon by weight</text>`,
+    `<g transform="translate(${width - padX - 204} 34) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="58" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#runTableClip)">`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${headH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${tableTop + headH}" x2="${padX + tableW}" y2="${tableTop + headH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    `  <text x="${colXs[0]}" y="${tableTop + 31}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">RACE DISTANCE</text>`,
+    `  <text x="${colXs[1]}" y="${tableTop + 31}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">TIME &amp; DISTANCE</text>`,
+    ...REFERENCE_WEIGHTS_LBS.map(
+      (lbs, i) =>
+        `  <text x="${colXs[i + 2]}" y="${tableTop + 31}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="700" fill="#3F3F46">${lbs} LBS (${Math.round(lbsToKg(lbs))} KG)</text>`,
+    ),
+    ...rows.flatMap((row, idx) => {
+      const y = tableTop + headH + idx * rowH;
+      const bg = row.highlight
+        ? "#F4F4F5"
+        : idx % 2 === 1
+          ? "#FAFAFA"
+          : "#FFFFFF";
+      const milesText =
+        row.distanceMiles === 1 || row.distanceMiles === 10
+          ? row.distanceMiles.toFixed(1)
+          : row.distanceMiles.toFixed(2);
+      const detail = `${formatDurationClock(row.durationMinutes)} · ${milesText} mi (${row.distanceKm.toFixed(1)} km)`;
+      return [
+        `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+        ...(row.highlight
+          ? [`  <rect x="${padX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`]
+          : []),
+        `  <text x="${colXs[0]}" y="${y + 43}" text-anchor="start" font-family="${sans}" font-size="17" font-weight="${row.highlight ? "700" : "600"}" fill="#09090B">${escapeXml(rowLabels[row.id])}</text>`,
+        `  <text x="${colXs[1]}" y="${y + 43}" text-anchor="start" font-family="${sans}" font-size="15" font-weight="500" fill="#52525B">${escapeXml(detail)}</text>`,
+        ...row.cells.flatMap((cell, i) => [
+          `  <text x="${colXs[i + 2]}" y="${y + 33}" text-anchor="end" font-family="${mono}" font-size="17.5" font-weight="${row.highlight ? "700" : "600"}" fill="#09090B">${cell.grossKcal.toLocaleString("en-US")} kcal</text>`,
+          `  <text x="${colXs[i + 2]}" y="${y + 54}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="500" fill="#71717A">${cell.netKcal.toLocaleString("en-US")} net</text>`,
+        ]),
+      ];
+    }),
+    `</g>`,
+    `<rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<rect x="${padX}" y="${tableTop + tableH + 26}" width="${tableW}" height="126" rx="12" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 58}" font-family="${sans}" font-size="14" font-weight="700" fill="#09090B">GLYCOGEN &amp; RACE FUELING SNAPSHOT (70 KG / 154 LBS AT 5:30 /KM)</text>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 92}" font-family="${mono}" font-size="15" font-weight="600" fill="#27272A">${escapeXml(`5K: ${fiveKFuel.carbsBurnedGrams}g carbs (water only)   |   Half: ${halfFuel.carbsBurnedGrams}g carbs (${halfFuel.recommendedIntakeGramsPerHour}g/hr · ${halfFuel.recommendedGels} gels)   |   Marathon: ${marathonFuel.carbsBurnedGrams}g carbs (${marathonFuel.recommendedIntakeGramsPerHour}g/hr · ${marathonFuel.recommendedGels} gels)`)}</text>`,
+    `<text x="${padX + 24}" y="${tableTop + tableH + 124}" font-family="${sans}" font-size="13.5" font-weight="500" fill="#52525B">ACSM Running Equation: VO2 = 3.5 + 0.2v + 0.9v × grade · Flat net cost = 1.0 kcal/kg/km (~0.73 kcal/lb/mi) regardless of pace</text>`,
+    `<text x="${padX}" y="${height - 30}" font-family="${sans}" font-size="14" font-weight="700" fill="#18181B">trainingload.ai/running-calorie-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 30}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">Free interactive calculator with 5K–Marathon presets, grade/elevation &amp; carb fueling</text>`,
+    `</svg>`,
+  ];
+  await writePng("running-calorie-burned-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
 if (
   process.argv.includes("--running-standards-mile") ||
   process.argv.includes("--running-standards-5k")

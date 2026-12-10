@@ -3499,6 +3499,10 @@
           "line": 48
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",
+          "line": 57
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
           "line": 38
         },

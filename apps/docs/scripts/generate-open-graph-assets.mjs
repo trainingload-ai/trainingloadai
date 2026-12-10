@@ -282,6 +282,17 @@ const assets = {
     preview: "walking-calories",
     tabs: ["DISTANCE", "TIME", "STEPS"],
   },
+  "running-calorie-calculator": {
+    kicker: "RUNNING TOOL",
+    title: ["Running Calorie", "Calculator"],
+    description: "5K, 10K, half & marathon burn by pace, weight & grade",
+    screenTitle: "ACSM gross, net & carb fueling",
+    metric: "384",
+    unit: "KCAL · 5K",
+    detail: "350 net kcal · 70 kg · 5:30/km · 67g carbs",
+    preview: "running-calories",
+    tabs: ["5K / 10K", "HALF", "MARATHON"],
+  },
   "race-time-predictor": {
     kicker: "RUNNING TOOL",
     title: ["Race Time", "Predictor"],
@@ -518,6 +529,12 @@ function mainVisualization(asset) {
       ${text("3.0 miles · 3.2 mph · 155 lbs", 48, 149, { size: 17, weight: 800 })}
       ${text("Flat (0%): 239 kcal gross · 170 net", 48, 192, { size: 17, weight: 600 })}
       ${text("8% + 20 lb ruck: 546 kcal (+128%)", 48, 232, { size: 17, weight: 600 })}`;
+  }
+  if (asset.preview === "running-calories") {
+    return `<rect x="28" y="116" width="430" height="144" rx="6" fill="#F1F5F4"/>
+      ${text("70 kg (154 lbs) · 5:30 /km · 0% grade", 48, 149, { size: 17, weight: 800 })}
+      ${text("5K: 384 kcal · Half: 1,619 kcal", 48, 192, { size: 17, weight: 600 })}
+      ${text("Marathon: 3,238 kcal · 567g carbs", 48, 232, { size: 17, weight: 600 })}`;
   }
   if (asset.preview === "steps") {
     return `<rect x="28" y="116" width="430" height="144" rx="6" fill="#F1F5F4"/>

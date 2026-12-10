@@ -80,6 +80,7 @@ describe("/walking-calorie-calculator SEO, i18n, and asset contract", () => {
     );
     expect(relatedHrefs).toContain("/treadmill-calorie-calculator");
     expect(relatedHrefs).toContain("/cycling-calorie-calculator");
+    expect(relatedHrefs).toContain("/running-calorie-calculator");
 
     for (const link of en.walkingCalorieCalculator.page.relatedSection.links) {
       if (link.href.startsWith("/blog/")) {

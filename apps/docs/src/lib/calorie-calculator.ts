@@ -7,9 +7,14 @@
 
 export const KG_PER_LB = 0.45359237;
 export const KM_PER_MILE = 1.609344;
+export const METERS_PER_MILE = 1609.344;
 export const KJ_PER_KCAL = 4.184;
 export const KCAL_PER_GRAM_CARB = 4;
 export const GRAMS_CARB_PER_GEL = 25;
+/** Resting oxygen uptake (1 MET) in ml/kg/min. */
+export const RESTING_VO2_ML_KG_MIN = 3.5;
+/** Standard aerobic caloric equivalent per liter of O2 consumed. */
+export const KCAL_PER_LITER_O2 = 5.0;
 
 export type WeightUnit = "lbs" | "kg";
 export type SpeedUnit = "mph" | "kmh";
@@ -70,6 +75,50 @@ export function netCaloriesFromMet(
  */
 export function caloriesPerHourFromMet(met: number, weightKg: number): number {
   return grossCaloriesFromMet(met, weightKg, 60);
+}
+
+/**
+ * ACSM running metabolic equation:
+ * VO2 (ml/kg/min) = 3.5 + (0.2 * v) + (0.9 * v * grade)
+ * where v is running speed in meters/min and grade is decimal slope (e.g. 0.05 = 5%).
+ */
+export function acsmRunningVo2(
+  speedMetersPerMin: number,
+  gradeDecimal = 0,
+): number {
+  if (speedMetersPerMin <= 0) return RESTING_VO2_ML_KG_MIN;
+  return (
+    RESTING_VO2_ML_KG_MIN +
+    0.2 * speedMetersPerMin +
+    0.9 * speedMetersPerMin * gradeDecimal
+  );
+}
+
+/**
+ * Gross energy expenditure from oxygen uptake (VO2 in ml/kg/min):
+ * gross_kcal = (VO2 * weight_kg / 1000) * 5.0 * duration_min
+ */
+export function grossCaloriesFromVo2(
+  vo2: number,
+  weightKg: number,
+  durationMin: number,
+): number {
+  if (vo2 <= 0 || weightKg <= 0 || durationMin <= 0) return 0;
+  return ((vo2 * weightKg) / 1000) * KCAL_PER_LITER_O2 * durationMin;
+}
+
+/**
+ * Net energy expenditure above resting metabolic rate (3.5 ml/kg/min):
+ * net_kcal = ((VO2 - 3.5) * weight_kg / 1000) * 5.0 * duration_min
+ */
+export function netCaloriesFromVo2(
+  vo2: number,
+  weightKg: number,
+  durationMin: number,
+): number {
+  const netVo2 = vo2 - RESTING_VO2_ML_KG_MIN;
+  if (netVo2 <= 0 || weightKg <= 0 || durationMin <= 0) return 0;
+  return ((netVo2 * weightKg) / 1000) * KCAL_PER_LITER_O2 * durationMin;
 }
 
 export type FuelingEstimate = {
