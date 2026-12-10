@@ -230,6 +230,22 @@ describe("locale proxy", () => {
       );
     }
   });
+
+  it("serves /age-grading-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "de", "ja"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/age-grading-calculator", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/age-grading-calculator",
+      );
+    }
+  });
   it("suggests browser languages on the client without redirecting an English URL", () => {
     const response = proxy(
       new NextRequest("https://www.trainingload.ai/docs", {

@@ -142,6 +142,13 @@ export default async function ToolsPage({
     locale: lang,
     namespace: "combineFitFiles",
   });
+  const tAgeGrading =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "ageGradingCalculator.hub",
+        })
+      : null;
   const tHubs = await getTranslations({
     locale: lang,
     namespace: "endurancePlanHubs",
@@ -257,6 +264,26 @@ export default async function ToolsPage({
       docsLabel: toolDetails.runningPaceCalculator.docsLabel,
       featured: false,
     },
+    ...(tAgeGrading
+      ? [
+          {
+            key: "ageGradingCalculator",
+            title: tAgeGrading("title"),
+            description: tAgeGrading("description"),
+            href: "/age-grading-calculator",
+            icon: Trophy,
+            tone: toolTones.running,
+            signal: tAgeGrading("signal"),
+            type: ui.training,
+            bestFor: tAgeGrading("bestFor"),
+            output: tAgeGrading("output"),
+            question: tAgeGrading("question"),
+            docsHref: "/running-times/5k",
+            docsLabel: tAgeGrading("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     {
       key: "raceTimePredictor",
       title: t("raceTimePredictor.title"),

@@ -227,6 +227,17 @@ const assets = {
     preview: "pace",
     tabs: ["STANDARDS", "SUB-50", "VDOT"],
   },
+  "age-grading-calculator": {
+    kicker: "WMA RUNNING TOOL",
+    title: ["Age Grading", "Calculator"],
+    description: "WMA age-graded %, open time & runner comparison",
+    screenTitle: "Male · Age 45 · 5K in 22:00",
+    metric: "63.6%",
+    unit: "LOCAL CLASS",
+    detail: "Open eq 20:08 · Factor 0.9154 · 1 Mi to Marathon",
+    preview: "pace",
+    tabs: ["WMA %", "OPEN TIME", "COMPARE"],
+  },
   "15k-pace-chart": {
     kicker: "RUNNING REFERENCE",
     title: ["15K Pace Chart", "9.32 Miles"],

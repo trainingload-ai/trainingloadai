@@ -824,6 +824,195 @@ if (process.argv.includes("--running-standards-10k")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--age-grading")) {
+  const {
+    buildScoreTierChartRows,
+    buildQuickAgeReferenceRows,
+    formatClockDuration,
+  } = await import("../src/lib/age-grading-data.ts");
+  const tierRows = buildScoreTierChartRows();
+  const ageRows = buildQuickAgeReferenceRows();
+  const tierMeta = {
+    world_record: { range: "100%", label: "World Record" },
+    world_class: { range: "90%+", label: "World Class" },
+    national_class: { range: "80%–89.9%", label: "National Class" },
+    regional_class: { range: "70%–79.9%", label: "Regional Class" },
+    local_class: { range: "60%–69.9%", label: "Local Class" },
+    recreational: { range: "<60%", label: "Recreational" },
+  };
+  const width = 1200;
+  const height = 900;
+  const padX = 44;
+  const tableW = width - padX * 2;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const topPanelY = 192;
+  const topHeadH = 40;
+  const topColH = 34;
+  const topRowH = 40;
+  const topPanelH = topHeadH + topColH + tierRows.length * topRowH;
+
+  const botPanelY = topPanelY + topPanelH + 24;
+  const botHeadH = 40;
+  const botColH = 34;
+  const botRowH = 40;
+  const botPanelH = botHeadH + botColH + ageRows.length * botRowH;
+
+  const tierCols = [20, 126, 360, 468, 576, 684, 804, 924, 1090];
+  const tierHeaders = [
+    "SCORE",
+    "WMA LEVEL",
+    "MEN 5K",
+    "WOMEN 5K",
+    "MEN 10K",
+    "WOMEN 10K",
+    "MEN HALF",
+    "MEN MAR",
+    "WOMEN MAR",
+  ];
+
+  const ageCols = [20, 260, 480, 770, 1085];
+  const ageHeaders = [
+    "AGE",
+    "MEN 5K (70% · FACTOR)",
+    "WOMEN 5K (70% · FACTOR)",
+    "MEN MARATHON (70% · FACTOR)",
+    "WOMEN MARATHON (70% · FACTOR)",
+  ];
+
+  const out = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="tierClip"><rect x="${padX}" y="${topPanelY}" width="${tableW}" height="${topPanelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="ageClip"><rect x="${padX}" y="${botPanelY}" width="${tableW}" height="${botPanelH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="48" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">WMA ROAD AGE-GRADING · 1 MILE TO MARATHON · AGES 8–100</text>`,
+    `<text x="${padX}" y="92" font-family="${sans}" font-size="35" font-weight="800" letter-spacing="-0.8" fill="#09090B">WMA Age-Graded Running Percentage Chart</text>`,
+    `<text x="${padX}" y="124" font-family="${sans}" font-size="15.5" font-weight="500" fill="#52525B">Performance levels (World Record to Recreational) and 70% Regional Class 5K &amp; Marathon benchmarks across ages</text>`,
+    `<g transform="translate(${width - padX - 204} 34) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="58" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<rect x="${padX}" y="144" width="${tableW}" height="32" rx="8" fill="#F4F4F5"/>`,
+    `<text x="${padX + 16}" y="165" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">Age Standard = Open Standard / Age Factor   |   Score (%) = (Age Standard / Finish Time) × 100   |   Open Equivalent = Finish Time × Age Factor</text>`,
+    // Top panel: 6 WMA tiers
+    `<g clip-path="url(#tierClip)">`,
+    `  <rect x="${padX}" y="${topPanelY}" width="${tableW}" height="${topPanelH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${topPanelY}" width="${tableW}" height="${topHeadH}" fill="#18181B"/>`,
+    `  <text x="${padX + 20}" y="${topPanelY + 26}" font-family="${sans}" font-size="14.5" font-weight="800" letter-spacing="0.4" fill="#FFFFFF">WMA AGE-GRADED SCORE TIERS · OPEN-AGE EQUIVALENT TIMES (AGES 20–34, FACTOR 1.0000)</text>`,
+    `  <rect x="${padX}" y="${topPanelY + topHeadH}" width="${tableW}" height="${topColH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${topPanelY + topHeadH + topColH}" x2="${padX + tableW}" y2="${topPanelY + topHeadH + topColH}" stroke="#D4D4D8" stroke-width="1"/>`,
+  ];
+
+  tierHeaders.forEach((col, i) => {
+    const align = i <= 1 ? "start" : "end";
+    out.push(
+      `  <text x="${padX + tierCols[i]}" y="${topPanelY + topHeadH + 22}" text-anchor="${align}" font-family="${sans}" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(col)}</text>`,
+    );
+  });
+
+  tierRows.forEach((row, idx) => {
+    const y = topPanelY + topHeadH + topColH + idx * topRowH;
+    const highlight = row.level === "regional_class";
+    const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+    const meta = tierMeta[row.level];
+    out.push(
+      `  <rect x="${padX}" y="${y}" width="${tableW}" height="${topRowH}" fill="${bg}"/>`,
+      `  <line x1="${padX}" y1="${y + topRowH}" x2="${padX + tableW}" y2="${y + topRowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+    );
+    if (highlight) {
+      out.push(
+        `  <rect x="${padX}" y="${y}" width="4" height="${topRowH}" fill="#18181B"/>`,
+      );
+    }
+    const cells = [
+      meta.range,
+      meta.label,
+      formatClockDuration(row.male5kSec),
+      formatClockDuration(row.female5kSec),
+      formatClockDuration(row.male10kSec),
+      formatClockDuration(row.female10kSec),
+      formatClockDuration(row.maleHalfSec),
+      formatClockDuration(row.maleMarathonSec),
+      formatClockDuration(row.femaleMarathonSec),
+    ];
+    cells.forEach((cell, i) => {
+      const align = i <= 1 ? "start" : "end";
+      const family = i === 1 ? sans : mono;
+      const weight = highlight || i <= 1 ? "700" : "500";
+      const fill = highlight || i <= 1 ? "#09090B" : "#3F3F46";
+      out.push(
+        `  <text x="${padX + tierCols[i]}" y="${y + 25}" text-anchor="${align}" font-family="${family}" font-size="13.5" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+      );
+    });
+  });
+
+  out.push(
+    `</g>`,
+    `<rect x="${padX}" y="${topPanelY}" width="${tableW}" height="${topPanelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    // Bottom panel: 70% Regional Class by age
+    `<g clip-path="url(#ageClip)">`,
+    `  <rect x="${padX}" y="${botPanelY}" width="${tableW}" height="${botPanelH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${botPanelY}" width="${tableW}" height="${botHeadH}" fill="#18181B"/>`,
+    `  <text x="${padX + 20}" y="${botPanelY + 26}" font-family="${sans}" font-size="14.5" font-weight="800" letter-spacing="0.4" fill="#FFFFFF">70.0% REGIONAL CLASS BENCHMARKS ACROSS AGES (5K &amp; MARATHON)</text>`,
+    `  <rect x="${padX}" y="${botPanelY + botHeadH}" width="${tableW}" height="${botColH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${botPanelY + botHeadH + botColH}" x2="${padX + tableW}" y2="${botPanelY + botHeadH + botColH}" stroke="#D4D4D8" stroke-width="1"/>`,
+  );
+
+  ageHeaders.forEach((col, i) => {
+    const align = i === 0 ? "start" : "end";
+    out.push(
+      `  <text x="${padX + ageCols[i]}" y="${botPanelY + botHeadH + 22}" text-anchor="${align}" font-family="${sans}" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(col)}</text>`,
+    );
+  });
+
+  ageRows.forEach((row, idx) => {
+    const y = botPanelY + botHeadH + botColH + idx * botRowH;
+    const highlight = row.age === 45;
+    const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+    out.push(
+      `  <rect x="${padX}" y="${y}" width="${tableW}" height="${botRowH}" fill="${bg}"/>`,
+      `  <line x1="${padX}" y1="${y + botRowH}" x2="${padX + tableW}" y2="${y + botRowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+    );
+    if (highlight) {
+      out.push(
+        `  <rect x="${padX}" y="${y}" width="4" height="${botRowH}" fill="#18181B"/>`,
+      );
+    }
+    const cells = [
+      `Age ${row.age}`,
+      `${formatClockDuration(row.male5k70Sec)}  (${row.male5kFactor.toFixed(4)})`,
+      `${formatClockDuration(row.female5k70Sec)}  (${row.female5kFactor.toFixed(4)})`,
+      `${formatClockDuration(row.maleMarathon70Sec)}  (${row.maleMarathonFactor.toFixed(4)})`,
+      `${formatClockDuration(row.femaleMarathon70Sec)}  (${row.femaleMarathonFactor.toFixed(4)})`,
+    ];
+    cells.forEach((cell, i) => {
+      const align = i === 0 ? "start" : "end";
+      const weight = highlight || i === 0 ? "700" : "500";
+      const fill = highlight || i === 0 ? "#09090B" : "#3F3F46";
+      out.push(
+        `  <text x="${padX + ageCols[i]}" y="${y + 25}" text-anchor="${align}" font-family="${mono}" font-size="13.5" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+      );
+    });
+  });
+
+  out.push(
+    `</g>`,
+    `<rect x="${padX}" y="${botPanelY}" width="${tableW}" height="${botPanelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<text x="${padX}" y="${height - 22}" font-family="${sans}" font-size="13.5" font-weight="700" fill="#18181B">trainingload.ai/age-grading-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 22}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="500" fill="#71717A">Free interactive WMA Age Grading Calculator · Single Runner &amp; Compare Two Runners</text>`,
+    `</svg>`,
+  );
+
+  await writePng("wma-age-grading-score-chart.png", out.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--15k")) {
   const { buildRaceChartRows } = await import("../src/lib/pace-charts.ts");
   const rows = buildRaceChartRows("15k");

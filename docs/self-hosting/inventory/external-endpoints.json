@@ -730,11 +730,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 489
+          "line": 516
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 507
+          "line": 534
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3217,6 +3217,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/5k-training-plan/page.tsx",
           "line": 8
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/age-grading-calculator/page.tsx",
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/[coach]/page.tsx",
