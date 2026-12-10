@@ -243,6 +243,7 @@ export default defineConfig({
       "src/components/mobile-app/models/mobile-route-model.test.ts",
       "src/components/mobile-app/components/MobilePushSidePage.test.tsx",
       "src/components/mobile-app/components/MobileSidePage.test.tsx",
+      "src/components/mobile-app/components/MobileSidePageTrigger.test.tsx",
       "src/components/mobile-app/components/MobileSheet.test.tsx",
       "src/components/plan/activity-plan-link-control.test.tsx",
       "src/deployment/analytics.test.ts",

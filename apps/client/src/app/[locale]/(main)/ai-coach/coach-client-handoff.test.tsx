@@ -1,5 +1,5 @@
-import { StrictMode, useMemo } from "react";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { StrictMode, useMemo, type ReactNode } from "react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UseChatHelpers } from "@ai-sdk/react";
@@ -28,6 +28,9 @@ const mocks = vi.hoisted(() => ({
   sendMessage: vi.fn(),
   consent: { granted: true, isLoading: false },
   runtimeProps: [] as Array<{ sid: string; entry?: CoachRuntimeEntry }>,
+  mobileNavigationConfig: undefined as
+    | { leading?: ReactNode; trailing?: ReactNode }
+    | undefined,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -53,7 +56,9 @@ vi.mock("@/hooks/useSetPageTitle", () => ({
   useSetPageTitle: vi.fn(),
 }));
 vi.mock("@/components/mobile-app/components/MobileNavigationProvider", () => ({
-  useMobileNavigation: vi.fn(),
+  useMobileNavigation: vi.fn((config: { leading?: ReactNode; trailing?: ReactNode }) => {
+    mocks.mobileNavigationConfig = config;
+  }),
 }));
 vi.mock("@/components/mobile-app/hooks/use-mobile-edge-swipe", () => ({
   useMobileEdgeSwipe: vi.fn(),
@@ -163,6 +168,7 @@ beforeEach(() => {
   mocks.sendMessage.mockResolvedValue(undefined);
   mocks.consent = { granted: true, isLoading: false };
   mocks.runtimeProps = [];
+  mocks.mobileNavigationConfig = undefined;
   mockMobileViewport(true);
 });
 
@@ -394,5 +400,58 @@ describe("AiCoachClient mobile route handoff", () => {
         parts: [{ type: "text", text: "原地继续分析" }],
       }),
     );
+  });
+
+  it("registers aligned History and MessageSquarePlus mobile top-bar actions with accessible labels", () => {
+    mocks.pathname = "/ai-coach";
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <CoachPanelProvider>
+          <AiCoachClient />
+        </CoachPanelProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(mocks.mobileNavigationConfig?.leading).toBeDefined();
+    expect(mocks.mobileNavigationConfig?.trailing).toBeDefined();
+
+    render(
+      <>
+        {mocks.mobileNavigationConfig?.leading}
+        {mocks.mobileNavigationConfig?.trailing}
+      </>,
+    );
+
+    const historyButton = screen.getByRole("button", { name: "openSheet" });
+    expect(historyButton).toHaveClass(
+      "size-9",
+      "text-foreground/80",
+      "hover:text-foreground",
+      "[&_svg]:size-[18px]",
+      "ml-0",
+    );
+    expect(historyButton).not.toHaveClass("size-11", "[&_svg]:size-[22px]");
+    const historySvg = historyButton.querySelector("svg");
+    expect(historySvg).not.toBeNull();
+    expect(historySvg).toHaveClass("lucide-history", "size-[18px]");
+    expect(historySvg).toHaveAttribute("stroke-width", "1.75");
+    expect(historySvg).toHaveAttribute("aria-hidden", "true");
+
+    const newChatButton = screen.getByRole("button", {
+      name: "actions.newChat",
+    });
+    expect(newChatButton).toHaveClass(
+      "size-9",
+      "text-foreground/80",
+      "hover:text-foreground",
+      "[&_svg]:size-[18px]",
+      "mr-0",
+    );
+    expect(newChatButton).not.toHaveClass("size-11", "[&_svg]:size-[22px]");
+    const newChatSvg = newChatButton.querySelector("svg");
+    expect(newChatSvg).not.toBeNull();
+    expect(newChatSvg).toHaveClass("lucide-message-square-plus", "size-[18px]");
+    expect(newChatSvg).toHaveAttribute("stroke-width", "1.75");
+    expect(newChatSvg).toHaveAttribute("aria-hidden", "true");
   });
 });

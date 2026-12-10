@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MessagesSquare, SquarePen } from "lucide-react";
+import { History, MessageSquarePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { MobileTopBarAction } from "@/components/mobile-app/components/MobileTopBar";
@@ -23,6 +23,9 @@ import { coachRuntimeInstanceKey } from "./coach-runtime-instance-key";
 import { resolveCoachRuntimeMount } from "./coach-runtime-mount";
 import { CoachThreadLoading } from "./coach-thread";
 import { CoachRuntimeProvider } from "./coach-runtime-provider";
+
+const MOBILE_COACH_HEADER_ACTION_CLASS =
+  "size-9 text-foreground/80 hover:text-foreground [&_svg]:size-[18px]";
 
 export function AiCoachClient() {
   const t = useTranslations("AiCoachPage");
@@ -139,17 +142,28 @@ export function AiCoachClient() {
       <MobileSidePageTrigger
         onToggle={() => setHistorySheetOpen((current) => !current)}
         openLabel={th("openSheet")}
+        className={cn(MOBILE_COACH_HEADER_ACTION_CLASS, "ml-0")}
       >
-        <MessagesSquare aria-hidden="true" />
+        <History
+          className="size-[18px]"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
       </MobileSidePageTrigger>
     ),
     trailing: (
       <MobileTopBarAction
         edge="trailing"
         aria-label={t("actions.newChat")}
+        title={t("actions.newChat")}
         onClick={handleStartNewConversation}
+        className={cn(MOBILE_COACH_HEADER_ACTION_CLASS, "mr-0")}
       >
-        <SquarePen />
+        <MessageSquarePlus
+          className="size-[18px]"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
       </MobileTopBarAction>
     ),
   });
