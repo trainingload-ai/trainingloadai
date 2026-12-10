@@ -3371,6 +3371,10 @@
           "line": 152
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
+          "line": 40
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
           "line": 14
         },

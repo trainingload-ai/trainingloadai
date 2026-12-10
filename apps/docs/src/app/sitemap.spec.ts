@@ -261,5 +261,22 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/docs/guide/strava-alternative-for-training-load"),
       ),
     ).toBe(false);
+
+    const heatPaceEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/heat-adjusted-pace-calculator",
+    );
+    expect(heatPaceEntry).toBeDefined();
+    expect(heatPaceEntry?.priority).toBe(0.8);
+    expect(Object.keys(heatPaceEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/heat-adjusted-pace-calculator"),
+      ),
+    ).toBe(false);
   });
 });

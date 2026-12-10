@@ -19556,5 +19556,325 @@
         }
       }
     }
+  },
+  "heatAdjustedPaceCalculator": {
+    "metadata": {
+      "title": "Heat Adjusted Pace Calculator (Temperature & Dew Point)",
+      "description": "Adjust your running pace for heat, humidity, and dew point. Enter °F or °C to calculate exact slowdown %, heat-adjusted workout paces, and hydration warnings.",
+      "keywords": [
+        "heat adjusted pace calculator",
+        "heat-adjusted pace calculator",
+        "dew point pace calculator",
+        "heat and humidity running pace calculator",
+        "temperature adjusted running pace",
+        "temp + dew point running chart"
+      ],
+      "openGraph": {
+        "title": "Heat Adjusted Pace Calculator (Temperature & Dew Point)",
+        "description": "Adjust your running pace for heat, humidity, and dew point. Enter °F or °C to calculate exact slowdown %, heat-adjusted workout paces, and hydration warnings.",
+        "imageAlt": "Heat Adjusted Pace Calculator showing 80°F and 70% humidity slowing an 8:00/mi pace by 4.4% to 8:21/mi"
+      }
+    },
+    "schema": {
+      "featureList": [
+        "Dual weather input modes: Temperature + Relative Humidity (%) and Temperature + Dew Point",
+        "Magnus-Tetens dew point conversion and smooth piecewise Temperature + Dew Point slowdown model",
+        "Heat acclimation toggle comparing unacclimated (1.0×) vs. heat-acclimated 10–14 day (0.75×) runners",
+        "Adjusted Easy, Marathon, Threshold, and Interval training zone paces with HR and RPE pacing cues",
+        "Full °F / °C and min/mi / min/km unit toggles with shareable URL parameters and safety warnings",
+        "9-band Temperature + Dew Point running pace adjustment chart and downloadable PNG"
+      ]
+    },
+    "page": {
+      "title": "Heat-Adjusted Pace Calculator (Heat, Humidity & Dew Point)",
+      "subtitle": "Use this heat and humidity running pace calculator and dew point pace calculator to convert cool-weather splits into temperature adjusted running pace targets. Enter ambient temperature plus relative humidity or dew point in °F or °C to see exact slowdown %, heat-adjusted training zones, and safety cautions.",
+      "breadcrumb": {
+        "ariaLabel": "Breadcrumb",
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Heat-Adjusted Pace Calculator"
+      },
+      "chart": {
+        "title": "Running Pace Adjustment Chart by Temperature + Dew Point",
+        "lead": "This temp + dew point running chart summarizes expected pace slowdown for unacclimated runners across the combined Temperature (°F) + Dew Point (°F) scale used by coaches and this heat adjusted pace calculator. Heat-acclimated athletes (10–14 days) typically experience roughly 25% less slowdown.",
+        "caption": "Running pace slowdown chart by combined Temperature (°F) + Dew Point (°F) from ≤100 to 180+",
+        "colCombined": "Temp + Dew Point (°F)",
+        "colSlowdown": "Slowdown %",
+        "colPaceMi": "8:00/mi Adjusted",
+        "colPaceKm": "5:00/km Adjusted",
+        "colSafety": "Hydration & Safety Level",
+        "defaultBadge": "80°F / 70% RH",
+        "extremeBadge": "Caution",
+        "rangeBand": "{low}–{high}",
+        "leBand": "≤ {high}",
+        "openUpperBand": "{low}–{high}+",
+        "pctSingle": "{value}%",
+        "pctRange": "{low}%–{high}%",
+        "pctRangePlus": "{low}%–{high}%+",
+        "paceSingleMi": "{pace} /mi",
+        "paceRangeMi": "{low}–{high} /mi",
+        "paceRangePlusMi": "{low}–{high}+ /mi",
+        "paceSingleKm": "{pace} /km",
+        "paceRangeKm": "{low}–{high} /km",
+        "paceRangePlusKm": "{low}–{high}+ /km",
+        "pngAlt": "Running pace adjustment chart by temperature plus dew point showing slowdown percentages and adjusted 8:00/mi and 5:00/km paces",
+        "pngCaption": "Temperature + Dew Point running pace adjustment reference chart (unacclimated baseline; 1200 × 900 PNG).",
+        "downloadPng": "Download Chart PNG",
+        "printChart": "Print / Save PDF",
+        "safetyNotes": {
+          "le_100": "Optimal · Normal hydration",
+          "101_110": "Low heat · Sip fluids early",
+          "111_120": "Mild heat · Carry water > 45 min",
+          "121_130": "Moderate · Add electrolytes",
+          "131_140": "Warm & humid · Slow workouts",
+          "141_150": "Moderate–High · Back off pace",
+          "151_160": "High heat · Pace by HR / RPE",
+          "161_170": "Severe heat · Shorten quality sets",
+          "171_180_plus": "Extreme caution · Avoid hard efforts"
+        }
+      },
+      "dewPoint": {
+        "title": "Why Dew Point Matters More Than Relative Humidity for Runners",
+        "lead": "Relative humidity changes throughout the day as air temperature rises, whereas dew point measures the absolute moisture load blocking sweat evaporation—the primary physiological driver of temperature adjusted running pace.",
+        "cards": [
+          {
+            "title": "Sweat evaporation governs core temperature",
+            "body": "During running, roughly 75% of metabolic energy becomes heat. Cooling depends on sweat evaporating off your skin. When dew point climbs above 65°F (18°C), moisture-saturated air slows evaporation so sweat drips without cooling you, accelerating cardiac drift."
+          },
+          {
+            "title": "Why 90% humidity at 50°F feels easy—but 65% at 85°F feels brutal",
+            "body": "At 50°F and 90% relative humidity, dew point is only 47°F (combined index 97°F → 0% slowdown). At 85°F and 65% relative humidity, dew point reaches 72°F (combined index 157°F → ~5.6% slowdown). Using a dew point pace calculator prevents misjudging muggy mornings."
+          },
+          {
+            "title": "How Magnus-Tetens calculates dew point accurately",
+            "equation": "gamma = ln(RH / 100) + (17.625 × Tc) / (243.04 + Tc)  →  Td(°C) = (243.04 × gamma) / (17.625 - gamma)",
+            "body": "This heat adjusted pace calculator converts ambient temperature and relative humidity into exact dew point using the Magnus-Tetens equation, sums Temperature (°F) + Dew Point (°F), and interpolates piecewise slowdown smoothly without artificial step jumps."
+          }
+        ]
+      },
+      "pacing": {
+        "title": "How to Pace Workouts & Races in Hot, Humid Weather (Pace vs. Heart Rate & RPE)",
+        "lead": "Chasing cool-weather GPS splits in summer turns aerobic runs into threshold stress and ruins marathon execution. Pair heat-adjusted pace targets with effort-based guardrails.",
+        "cards": [
+          {
+            "title": "Anchor easy and tempo runs to Heart Rate & RPE",
+            "body": "Skin blood flow rises in heat to offload core temperature, reducing stroke volume and pushing heart rate 5–15 bpm higher at the same pace. Keep easy runs inside aerobic Zone 2 and cap threshold intervals by perceived effort rather than forcing cool-weather splits.",
+            "linkHrLabel": "Check your Heart Rate Zones",
+            "linkRpeLabel": "Review the 1–10 RPE Scale"
+          },
+          {
+            "title": "Adjust race goals and pre-cooling before gun time",
+            "body": "When race-morning Temperature + Dew Point exceeds 140°F, apply the calculated slowdown from mile one instead of banking time early. Cold fluids, ice bandanas, and light breathable kit delay core-temperature rise across half marathon and marathon distances."
+          },
+          {
+            "title": "Respect the 10–14 day heat acclimation curve",
+            "body": "Repeated easy-to-moderate runs in warm conditions expand plasma volume and initiate earlier, more dilute sweating within 7–14 days. Until adapted, use the Unacclimated setting and shorten interval repetitions with longer shaded recoveries."
+          }
+        ]
+      },
+      "faqTitle": "Frequently Asked Questions",
+      "faq": [
+        {
+          "question": "How much does heat and humidity slow down running pace?",
+          "answer": "Most runners experience minimal slowdown when combined Temperature (°F) + Dew Point (°F) is at or below 100°F. Slowdown rises progressively from about 0.5%–1.0% in the 101–120°F band to 3.0%–4.5% between 141–150°F, 6.0%–8.0% between 161–170°F, and 8.0%–10.0%+ above 170°F for unacclimated athletes."
+        },
+        {
+          "question": "What is the temperature plus dew point rule for running?",
+          "answer": "The temperature plus dew point rule adds air temperature in °F and dew point in °F to produce a single combined heat load index. Because dew point reflects true atmospheric moisture, the combined score predicts evaporative cooling stress far more reliably than air temperature or relative humidity alone."
+        },
+        {
+          "question": "Should I train by heart rate or heat-adjusted pace in summer?",
+          "answer": "Use both together: start workouts with your heat-adjusted pace as a conservative speed ceiling, then let heart rate and RPE (perceived effort) govern the session as cardiac drift builds. On very humid days above 150°F combined index, effort and heart rate zones should override GPS pace."
+        },
+        {
+          "question": "How long does heat acclimation take for runners?",
+          "answer": "Noticeable plasma volume expansion and lower submaximal heart rate begin after 4–6 days of consistent warm-weather running, with most aerobic heat acclimation completing in 10–14 days. Heat-acclimated runners typically cut their heat-related pace penalty by roughly 25%–30% compared with unacclimated athletes."
+        },
+        {
+          "question": "At what temperature and dew point is it unsafe to run hard workouts?",
+          "answer": "When Temperature (°F) + Dew Point (°F) exceeds 170°F (for example, 95°F air temperature with a 76°F dew point), evaporative cooling is severely impaired and heat exhaustion risk climbs rapidly. Move hard intervals indoors, shift to early-morning easy effort, or shorten duration with aggressive fluid and electrolyte cooling."
+        }
+      ],
+      "related": {
+        "title": "Related Running Calculators & Guides",
+        "items": {
+          "runningPace": "Running Pace Calculator",
+          "vdot": "VDOT Pace Calculator",
+          "heartRateZones": "Heart Rate Zones Calculator",
+          "rpeScale": "RPE Scale for Running (1–10)",
+          "marathonPaceChart": "Marathon Pace Chart",
+          "whatToEatBeforeRunning": "What to Eat Before Running",
+          "allTools": "All Free Training Tools"
+        }
+      },
+      "promo": {
+        "title": "Track summer cardiac drift and true training load automatically.",
+        "lead": "Stop guessing whether a slower humid run meant lost fitness or heat stress—analyze pace, heart rate, and weekly fatigue together.",
+        "actionTitle": "Adjust summer workouts with real physiology",
+        "actionBody": "Import Garmin, COROS, Strava, or FIT runs into Trainingload.ai to review heat-affected execution, aerobic efficiency, and confirmable plan tweaks.",
+        "steps": [
+          {
+            "title": "Set realistic heat-adjusted targets",
+            "body": "Calculate temperature-and-dew-point slowdown before stepping out so you start workouts at sustainable effort."
+          },
+          {
+            "title": "Monitor HR drift & session load",
+            "body": "Review completed runs in Trainingload.ai to separate environmental heat strain from genuine fitness trends."
+          },
+          {
+            "title": "Adapt your weekly plan safely",
+            "body": "Shift threshold sessions, recovery spacing, and hydration prep with evidence-backed coaching reviews."
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "Weather & Pace Inputs",
+      "modeAria": "Weather input mode",
+      "modeHumidity": "Temp + Humidity (%)",
+      "modeDewPoint": "Temp + Dew Point",
+      "presetsLabel": "Quick weather presets",
+      "presets": {
+        "cool-race": {
+          "name": "Cool Race Day",
+          "meta": "55°F · 50% RH · 0% slowdown"
+        },
+        "summer-morning": {
+          "name": "Warm Humid Run",
+          "meta": "80°F · 70% RH · ~4.4% slowdown"
+        },
+        "hot-muggy": {
+          "name": "Hot & Muggy",
+          "meta": "88°F · 75% RH · ~7.4% slowdown"
+        },
+        "extreme-heat": {
+          "name": "Extreme Heat",
+          "meta": "95°F · 75% RH · >180°F Caution"
+        }
+      },
+      "fields": {
+        "paceLabel": "Cool-weather target pace",
+        "paceUnitAria": "Pace unit",
+        "paceMinMi": "min/mi",
+        "paceMinKm": "min/km",
+        "paceMinutesAria": "Pace minutes",
+        "paceSecondsAria": "Pace seconds",
+        "paceMinutesSuffix": "min",
+        "paceSecondsSuffix": "sec",
+        "paceHint": "Range: 4:02–32:11 /mi (2:30–20:00 /km). Used directly for your headline pace and as Marathon/Goal anchor for zones.",
+        "tempLabel": "Ambient temperature",
+        "tempUnitAria": "Temperature unit",
+        "tempUnitF": "°F",
+        "tempUnitC": "°C",
+        "humidityLabel": "Relative humidity (%)",
+        "humiditySliderAria": "Relative humidity percentage slider",
+        "humidityNumberAria": "Relative humidity percentage value",
+        "humidityValueText": "{humidity}% relative humidity",
+        "dewPointLabel": "Dew point",
+        "dewPointHint": "Must be less than or equal to ambient temperature (100% humidity = dew point equals temperature).",
+        "acclimationLabel": "Heat acclimation status",
+        "acclimationAria": "Heat acclimation status",
+        "acclimationUnacclimated": "Unacclimated (1.0×)",
+        "acclimationAcclimated": "Heat-Acclimated (10–14 days)",
+        "acclimationUnacclimatedHint": "Applies 100% of the temperature + dew point slowdown model.",
+        "acclimationAcclimatedHint": "Applies 0.75× slowdown factor (25% less heat penalty after 10–14 days of warm-weather adaptation)."
+      },
+      "errors": {
+        "pace": "Enter a pace between 4:02 and 32:11 /mi (2:30 to 20:00 /km) with seconds from 00 to 59.",
+        "temperature": "Enter a temperature between 32°F and 120°F (0°C to 49°C).",
+        "humidity": "Enter a relative humidity between 5% and 100%.",
+        "dewPointRange": "Enter a dew point between -40°F and 120°F (-40°C to 49°C).",
+        "dewPointExceedsTemp": "Dew point cannot exceed ambient temperature."
+      },
+      "results": {
+        "adjustedPaceLabel": "Heat-Adjusted Pace",
+        "paceValueMi": "{pace} /mi",
+        "paceValueKm": "{pace} /km",
+        "tempValueF": "{value}°F",
+        "tempValueC": "{value}°C",
+        "adjustedPaceSubMi": "+{delta} sec/mi vs. {base} /mi · {alt} /km",
+        "adjustedPaceSubKm": "+{delta} sec/km vs. {base} /km · {alt} /mi",
+        "slowdownLabel": "Effective Pace Slowdown",
+        "slowdownValue": "+{pct}%",
+        "slowdownSubUnacclimated": "Base slowdown +{basePct}% · Unacclimated (1.0×)",
+        "slowdownSubAcclimated": "Reduced from +{basePct}% base · Heat-Acclimated (0.75×)",
+        "dewPointLabel": "Calculated Dew Point",
+        "dewPointLabelDirect": "Entered Dew Point",
+        "dewPointSub": "{altTemp} · Implied RH {rh}%",
+        "combinedLabel": "Temp + Dew Point Index",
+        "combinedValue": "{indexF}°F",
+        "combinedSub": "Air {tempF}°F + Dew Point {dpF}°F ({indexC}°C sum)",
+        "riskLabel": "Heat Risk Tier",
+        "riskTiers": {
+          "optimal": {
+            "label": "Optimal / Minimal",
+            "guidance": "Ideal evaporative cooling. Run normal cool-weather goal paces."
+          },
+          "low": {
+            "label": "Low Heat",
+            "guidance": "Slight warmth. Start hydrated; expect minimal pace drift."
+          },
+          "moderate": {
+            "label": "Moderate Heat",
+            "guidance": "Noticeable humidity load. Add electrolytes on runs over 45–60 min."
+          },
+          "moderate_high": {
+            "label": "Moderate–High Heat",
+            "guidance": "Meaningful sweat stress. Slow tempo and race splits early to prevent late fade."
+          },
+          "high": {
+            "label": "High Heat Warning",
+            "guidance": "Heavy thermal strain (>150°F index). Cap workouts by Heart Rate and RPE."
+          },
+          "extreme": {
+            "label": "Extreme Heat Caution",
+            "guidance": "High heat-illness risk (>170°F index). Cancel max efforts, shorten duration, or move indoors."
+          }
+        },
+        "highHeatBannerTitle": "High Heat Load (> 150°F Combined Index)",
+        "highHeatBannerBody": "Sweat evaporation slows significantly above 150°F combined Temp + Dew Point. Prioritize early-mile patience, chilled electrolytes, and Heart Rate / RPE caps over GPS pace.",
+        "extremeBannerTitle": "Extreme Heat Caution (> 170°F Combined Index)",
+        "extremeBannerBody": "Combined Temp + Dew Point exceeds 170°F (slowdown capped at 15%). Hard intervals and races carry elevated risk of heat exhaustion—move key sessions to an air-conditioned treadmill, run at dawn, or cut volume.",
+        "zonesTitle": "Heat-Adjusted Training Zone Paces",
+        "zonesLead": "Anchored to your entered cool-weather pace as Marathon / Steady goal pace. Use Heart Rate and RPE guardrails if cardiac drift pushes effort higher.",
+        "zonesCaption": "Cool-weather vs. heat-adjusted training zone paces across Easy, Marathon, Threshold, and Interval efforts",
+        "colZone": "Training Zone",
+        "colCoolPace": "Cool Pace",
+        "colAdjustedPace": "Heat-Adjusted Pace",
+        "colCue": "HR / RPE Cue",
+        "deltaBadge": "+{sec}s",
+        "zones": {
+          "easy": {
+            "name": "Easy / Aerobic",
+            "cue": "Zone 2 HR · RPE 3–4 (conversational)"
+          },
+          "marathon": {
+            "name": "Marathon / Goal",
+            "cue": "Zone 3 HR · RPE 5–6 (controlled steady)"
+          },
+          "threshold": {
+            "name": "Threshold / Tempo",
+            "cue": "Zone 4 HR · RPE 7–8 (comfortably hard)"
+          },
+          "interval": {
+            "name": "Interval / VO2max",
+            "cue": "Zone 4–5 HR · RPE 8–9 (shorten reps in heat)"
+          }
+        },
+        "hrLinkCta": "Calculate Heart Rate Zones",
+        "rpeLinkCta": "View 1–10 RPE Scale",
+        "empty": "—"
+      },
+      "cta": {
+        "title": "Need cool-weather race splits or VDOT zones?",
+        "body": "Build exact mile/km splits or derive E/M/T/I paces from a recent race",
+        "action": "Open Running Pace Calculator"
+      },
+      "actions": {
+        "copyLink": "Copy Share Link",
+        "copied": "Link Copied",
+        "copyError": "Copy failed"
+      }
+    }
   }
 }
