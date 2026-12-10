@@ -416,6 +416,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate VDOT from a recent race or local activity file, then generate Daniels-style E, M, T, I and R training paces and equivalent race times while keeping VDOT distinct from measured VO2max.",
   },
   {
+    title: "Age Grading Calculator (WMA Age-Graded Running Calculator)",
+    path: "/age-grading-calculator",
+    description:
+      "Calculate WMA age-graded running percentage, age-graded equivalent open time, open world standard, age factor, performance level (World Class to Recreational), and equivalent VDOT across 8 distances from 1 Mile to Marathon, plus side-by-side Compare Two Runners mode.",
+  },
+  {
     title: "Average Mile Time by Age & Gender (1-Mile Running Standards)",
     path: "/running-times/1-mile",
     description:

@@ -14468,7 +14468,7 @@
           "body": "A 50:00 10K gives a VDOT of 40.0, equivalent to a 24:06 5K, a 1:50:54 half marathon and a 3:49:37 marathon. Your original result stays unchanged in the table; the other times are calculated at the same VDOT.",
           "formula": "VO2(v) = -4.6 + 0.182258 v + 0.000104 v²\n%VO2max(t) = 0.8 + 0.1894393 e^(−0.012778 t) + 0.2989558 e^(−0.1932605 t)\nVDOT = VO2(v) / %VO2max(t)\nRound the starting VDOT to one decimal place, then solve for t at the target distance using that same VDOT.\nv is speed in m/min; t is time in minutes. This calculator supports VDOT 20–85.",
           "limits": "Riegel uses a different approach: T2 = T1 × (D2/D1)^1.06. A 25:00 5K gives a VDOT of 38.3, equivalent to a 51:54 10K and a 3:57:58 marathon. Riegel gives 52:07 and 3:59:47 for the same result. Neither calculation accounts for your effort level, preparation, weather or hills.",
-          "source": "Daniels VDOT calculator",
+          "source": "Daniels VDOT reference",
           "sourceLink": "vdoto2.com"
         }
       },
@@ -14677,7 +14677,7 @@
           ],
           "privacy": "Your file is read in the browser and stays on this device. Segments with gaps over 10 seconds or backward jumps in distance are excluded.",
           "paceLink": "Plan race pace and splits",
-          "vdotLink": "Find VDOT training paces",
+          "vdotLink": "VDOT calculator for training paces",
           "marathonLink": "Build your marathon training plan"
         },
         "sources": {
@@ -19055,6 +19055,10 @@
               "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
             },
             {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
+            },
+            {
               "href": "/vdot-calculator",
               "label": "VDOT Calculator — Convert 1-Mile Time to Training Paces"
             },
@@ -19288,6 +19292,10 @@
               "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
             },
             {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
+            },
+            {
               "href": "/running-times/10k",
               "label": "Average 10K Time by Age & Gender — 10K Standards"
             },
@@ -19516,6 +19524,10 @@
             {
               "href": "/pace-charts/10k",
               "label": "10K Pace Chart — Even Splits in min/km & min/mile"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
             },
             {
               "href": "/10k-training-plan",
@@ -19874,6 +19886,341 @@
         "copyLink": "Copy Share Link",
         "copied": "Link Copied",
         "copyError": "Copy failed"
+      }
+    }
+  },
+  "ageGradingCalculator": {
+    "metadata": {
+      "title": "Age Grading Calculator — WMA Age-Graded Running Score Tool",
+      "description": "Calculate your WMA age-graded running percentage, equivalent open time, and performance level across 1 Mile to Marathon. Compare runners of any age or gender.",
+      "keywords": [
+        "age grading calculator",
+        "age graded running calculator",
+        "wma age grading calculator",
+        "running age grading calculator",
+        "age graded percentage chart",
+        "good age graded score"
+      ],
+      "openGraph": {
+        "title": "Age Grading Calculator — WMA Age-Graded Running Score Tool",
+        "description": "Calculate your WMA age-graded running percentage, equivalent open time, and performance level across 1 Mile to Marathon. Compare runners of any age or gender.",
+        "imageAlt": "WMA age-graded running percentage chart by age and level"
+      }
+    },
+    "hub": {
+      "title": "Age Grading Calculator",
+      "description": "Calculate WMA age-graded running percentage, equivalent open time, and performance level from 1 Mile to Marathon, or compare two runners fairly.",
+      "signal": "WMA %",
+      "bestFor": "Masters, juniors & cross-age running comparisons",
+      "output": "WMA score %, open equivalent time & VDOT",
+      "question": "What is my age-graded running percentage?",
+      "docsLabel": "5K running standards"
+    },
+    "jsonLd": {
+      "description": "Calculate your WMA age-graded running percentage, equivalent open time, and performance level across 1 Mile to Marathon. Compare runners of any age or gender.",
+      "applicationCategory": "SportsApplication",
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Age Grading Calculator"
+      },
+      "featureList": [
+        "Calculate WMA age-graded running percentage from age 8 to 100 across 8 road distances (1 Mile to Marathon)",
+        "Convert any finish time to an age-graded equivalent open time and WMA performance class (World Class to Recreational)",
+        "Compare two runners of different ages, genders, and distances side by side on a single fair percentage scale",
+        "Compute equivalent Daniels-Gilbert VDOT with one-click handoffs to VDOT training paces and race time predictions",
+        "Inspect full SSR age-graded percentage charts and 70% Regional Class age tables for 5K and Marathon"
+      ]
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Age Grading Calculator (WMA Age-Graded Running Calculator)",
+      "subtitleBefore": "Use this free ",
+      "subtitleHighlight": "WMA age grading calculator",
+      "subtitleAfter": " to score any road race from 1 Mile to Marathon. This running age grading calculator converts your finish time into an age-graded percentage, equivalent peak-age open time, WMA performance class, and VDOT—and lets you compare two runners across any age, gender, or distance.",
+      "jumpLinksAria": "On this page",
+      "jumpLinks": {
+        "calculator": "Calculator",
+        "scoreChart": "Age-Graded Score Chart",
+        "formula": "WMA Formula",
+        "ageReference": "5K & Marathon by Age",
+        "faq": "FAQ",
+        "related": "Related Tools"
+      },
+      "scoreChart": {
+        "title": "Age-Graded Score Chart: What Is a Good Age-Graded Percentage?",
+        "intro": "This age graded percentage chart shows what a good age graded score looks like on the World Masters Athletics (WMA) 0–100% scale. Example open-age times (ages 20–34, factor 1.0000) are computed directly from the same open world standards used by the age graded running calculator above.",
+        "caption": "WMA age-graded running percentage levels and equivalent open-age times for 5K, 10K, Half Marathon, and Marathon",
+        "columns": {
+          "percent": "Score %",
+          "level": "WMA Level",
+          "meaning": "Performance Context",
+          "male5k": "Men 5K",
+          "female5k": "Women 5K",
+          "male10k": "Men 10K",
+          "female10k": "Women 10K",
+          "maleHalf": "Men Half",
+          "femaleHalf": "Women Half",
+          "maleMarathon": "Men Marathon",
+          "femaleMarathon": "Women Marathon"
+        },
+        "levels": {
+          "world_record": {
+            "range": "100%",
+            "label": "World Record",
+            "meaning": "Matches the open or single-age world best standard for that distance and gender."
+          },
+          "world_class": {
+            "range": "90%+",
+            "label": "World Class",
+            "meaning": "International championship and elite masters podium standard."
+          },
+          "national_class": {
+            "range": "80%–89.9%",
+            "label": "National Class",
+            "meaning": "Competitive national-level masters and sub-elite open racing standard."
+          },
+          "regional_class": {
+            "range": "70%–79.9%",
+            "label": "Regional Class",
+            "meaning": "Strong club racer and age-group podium contender—widely regarded as a very good age graded score."
+          },
+          "local_class": {
+            "range": "60%–69.9%",
+            "label": "Local Class",
+            "meaning": "Dedicated recreational racer consistently finishing in the upper half of local races."
+          },
+          "recreational": {
+            "range": "<60%",
+            "label": "Recreational",
+            "meaning": "Fitness, beginner, and mass-participation running standard (50% shown as reference)."
+          }
+        },
+        "note": "Scores above 70% mark Regional Class performance and often place on local or regional age-group podiums. Enter your exact age above to see your personalized age-adjusted target times."
+      },
+      "formulaSection": {
+        "title": "How the WMA Age-Grading Formula Works (Open Standard & Age Factor)",
+        "intro": "Every calculation in this WMA age grading calculator uses two transparent numbers: the distance Open World Standard (100% benchmark for peak ages 20–34) and a smooth WMA Age Factor (≤ 1.0000) for your exact age, gender, and event profile.",
+        "cards": {
+          "core": {
+            "title": "Core WMA Age-Grading Equations",
+            "body": "First, the open standard is divided by your age factor to find the 100% age-group standard. Dividing that age-group standard by your finish time yields your age-graded percentage, while multiplying your finish time by the age factor produces your equivalent prime-age open time.",
+            "eq1": "Age Standard (s) = Open Standard (s) / Age Factor",
+            "eq2": "Age-Graded Score (%) = (Age Standard / Finish Time) × 100",
+            "eq3": "Age-Graded Equivalent Time (s) = Finish Time × Age Factor"
+          },
+          "worked": {
+            "title": "Worked Example: 45-Year-Old Male Running 22:00 for 5K",
+            "body": "For a 45-year-old male 5K runner, the open standard is 12:49 (769 s) and the WMA age factor is 0.9154. That produces a 100% age-45 standard of 14:00 (840.1 s), an age-graded score of 63.6% (Local Class), and an age-graded equivalent open 5K time of 20:08.",
+            "eq1": "Age Standard = 769 / 0.9154 = 840.1 s (14:00)",
+            "eq2": "Score = (840.1 / 1320) × 100 = 63.6% (Local Class)",
+            "eq3": "Equivalent Open Time = 1320 × 0.9154 = 1208 s (20:08)"
+          }
+        },
+        "footnoteBefore": "Want to see how your raw time compares against peer distributions rather than world-record percentages? Check our ",
+        "footnote5kLink": "average 5K time by age and gender",
+        "footnoteMid": " or ",
+        "footnote10kLink": "average 10K time standards",
+        "footnoteAfter": " for Beginner-to-Elite tables."
+      },
+      "quickRefSection": {
+        "title": "Age-Graded Times Across Ages: 5K & Marathon Quick Reference Table",
+        "intro": "A 70.0% Regional Class score represents the same relative physiological achievement at every age. The table below is calculated directly from the age-grading engine to show exact 70% finish times and age factors at ages 25 through 75 for both 5K and Marathon.",
+        "caption": "70% Regional Class age-graded 5K and Marathon finish times and WMA age factors from age 25 to 75",
+        "columns": {
+          "age": "Age",
+          "male5k": "Men 5K (70%)",
+          "female5k": "Women 5K (70%)",
+          "maleMarathon": "Men Marathon (70%)",
+          "femaleMarathon": "Women Marathon (70%)"
+        },
+        "factorMeta": "Factor {factor}",
+        "downloadPng": "Download PNG Chart (1200×900)",
+        "chartAlt": "WMA age-graded running percentage chart by age and level",
+        "chartCaption": "Printable WMA age-graded running percentage chart showing 5K and Marathon 70% Regional Class progression from age 25 to 75 alongside the 6 WMA performance tiers."
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What is a good age-graded running score?",
+            "answer": "In WMA age grading, 60%–69.9% is Local Class (solid trained recreational racer), 70%–79.9% is Regional Class (competitive club runner and frequent age-group podium finisher), 80%–89.9% is National Class, and 90%+ is World Class. Most experienced everyday runners consider 70% a strong benchmark for a good age graded score."
+          },
+          {
+            "question": "How is an age-graded running time calculated?",
+            "answer": "Your age-graded equivalent time equals your actual finish time multiplied by your WMA age factor (a number ≤ 1.0000 based on age, gender, and distance). For example, if a 45-year-old man runs a 22:00 5K with an age factor of 0.9154, his equivalent peak-age open 5K time is 22:00 × 0.9154 = 20:08."
+          },
+          {
+            "question": "What does a 70% or 80% age grade mean in running?",
+            "answer": "A 70% age grade means your race time is 70% as fast as the 100% world-record standard for your exact age, gender, and distance—placing you in Regional Class. An 80% age grade is National Class, typically achieved by dedicated masters and open competitors who train systematically year-round."
+          },
+          {
+            "question": "Can age grading compare a 5K runner to a marathon runner or men to women?",
+            "answer": "Yes. Because every runner is scored against the 100% world standard for their own distance, gender, and age, WMA age-graded percentages normalize all three variables onto one 0–100% scale. Use the Compare Two Runners tab above to compare a 5K against a 10K or Marathon—or a masters runner against an open-age runner—fairly."
+          },
+          {
+            "question": "Why do WMA / USATF age-grading factors start adjusting around age 35?",
+            "answer": "Endurance performance, maximal aerobic capacity (VO2max), and neuromuscular power generally remain near their physiological peak from ages 20 through 34, so WMA factors stay at 1.0000 across that open window. Starting at age 35 (official Masters entry), factors decline gradually each year to reflect expected age-related changes in oxygen uptake and muscle power; juniors aged 8–19 also receive developmental factors."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Running Calculators & Standards",
+        "items": [
+          {
+            "href": "/running-times/1-mile",
+            "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+          },
+          {
+            "href": "/running-times/5k",
+            "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
+          },
+          {
+            "href": "/running-times/10k",
+            "label": "Average 10K Time by Age & Gender — 10K Standards"
+          },
+          {
+            "href": "/vdot-calculator",
+            "label": "VDOT Calculator — Training Paces & Race Equivalency"
+          },
+          {
+            "href": "/race-time-predictor",
+            "label": "Race Time Predictor — 5K, 10K, Half & Marathon Projections"
+          },
+          {
+            "href": "/running-pace-calculator",
+            "label": "Running Pace Calculator — min/km, min/mile & Splits"
+          },
+          {
+            "href": "/pace-charts/5k",
+            "label": "5K Pace Chart — Mile & Kilometer Splits"
+          },
+          {
+            "href": "/pace-charts/marathon",
+            "label": "Marathon Pace Chart — Full Distance Split Table"
+          },
+          {
+            "href": "/tools",
+            "label": "All Free Running & Endurance Calculators"
+          }
+        ]
+      }
+    },
+    "client": {
+      "tablistAria": "Age grading calculator modes",
+      "tabs": {
+        "single": "Single Runner",
+        "compare": "Compare Two Runners"
+      },
+      "actions": {
+        "shareLink": "Copy Share Link",
+        "copiedLink": "Link Copied",
+        "reset": "Reset Defaults",
+        "printPdf": "Print / Save PDF"
+      },
+      "genders": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "distances": {
+        "1-mile": "1 Mile",
+        "5k": "5K",
+        "8k": "8K",
+        "10k": "10K",
+        "15k": "15K",
+        "10-miles": "10 Miles",
+        "half-marathon": "Half Marathon",
+        "marathon": "Marathon"
+      },
+      "levels": {
+        "world_record": {
+          "label": "World Record",
+          "band": "100%+"
+        },
+        "world_class": {
+          "label": "World Class",
+          "band": "≥90%"
+        },
+        "national_class": {
+          "label": "National Class",
+          "band": "80%–89.9%"
+        },
+        "regional_class": {
+          "label": "Regional Class",
+          "band": "70%–79.9%"
+        },
+        "local_class": {
+          "label": "Local Class",
+          "band": "60%–69.9%"
+        },
+        "recreational": {
+          "label": "Recreational",
+          "band": "<60%"
+        }
+      },
+      "fields": {
+        "gender": {
+          "label": "Gender"
+        },
+        "age": {
+          "label": "Age (years)",
+          "hint": "Whole number from 8 to 100",
+          "placeholder": "45",
+          "error": "Enter a whole-number age between 8 and 100."
+        },
+        "distance": {
+          "label": "Race Distance",
+          "hint": "8 standard road distances"
+        },
+        "time": {
+          "label": "Finish Time",
+          "hint": "Format MM:SS or HH:MM:SS (e.g. 22:00 or 3:45:00)",
+          "placeholder": "22:00",
+          "errorFormat": "Enter finish time as MM:SS or HH:MM:SS (for example 22:00 or 1:42:30).",
+          "errorBounds": "Enter a realistic finish time slower than {minTime} and under 12:00:00."
+        }
+      },
+      "errorPrefix": "Error:",
+      "invalidNotice": "Enter a valid age (8–100) and realistic finish time in MM:SS or HH:MM:SS format to compute your WMA age-graded score.",
+      "single": {
+        "panelTitle": "Age-Graded Performance Summary",
+        "context": "{gender} · Age {age} · {distance} in {time}",
+        "badgeText": "{level} · {band}",
+        "metrics": {
+          "scoreLabel": "Age-Graded Score",
+          "scoreMeta": "Age-group 100% standard: {ageStandard}",
+          "equivalentLabel": "Age-Graded Equivalent Time",
+          "equivalentMeta": "Prime open-age pace: {paceKm}/km ({paceMi}/mi)",
+          "openStandardLabel": "Open World Standard",
+          "openStandardMeta": "100% open benchmark ({distance})",
+          "ageFactorLabel": "WMA Age Factor",
+          "ageFactorMeta": "Actual pace: {paceKm}/km ({paceMi}/mi)",
+          "vdotLabel": "Equivalent VDOT",
+          "vdotUnavailable": "Outside VDOT range",
+          "vdotMeta": "Daniels-Gilbert fitness index"
+        },
+        "ctas": {
+          "vdot": "Open in VDOT Calculator",
+          "racePredictor": "Predict Other Race Times",
+          "standards5k": "Compare 5K Age Standards"
+        }
+      },
+      "compare": {
+        "runnerATitle": "Runner A",
+        "runnerBTitle": "Runner B",
+        "summaryTitle": "Head-to-Head Age-Graded Comparison",
+        "winnerRunnerA": "Runner A has the higher WMA age-graded score by +{diff} percentage points.",
+        "winnerRunnerB": "Runner B has the higher WMA age-graded score by +{diff} percentage points.",
+        "winnerTie": "Runner A and Runner B are tied with an identical WMA age-graded score.",
+        "runnerMeta": "{gender} · Age {age} · {distance} ({time})",
+        "scoreLabel": "Age-Graded Score",
+        "levelLabel": "WMA Level",
+        "equivalentLabel": "Open Equivalent Time",
+        "ageFactorLabel": "Age Factor",
+        "vdotLabel": "VDOT",
+        "winnerTag": "Higher Score",
+        "tieTag": "Tied",
+        "invalidNotice": "Enter valid ages (8–100) and finish times for both Runner A and Runner B to compare their age-graded scores."
       }
     }
   }

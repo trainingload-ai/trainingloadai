@@ -3719,6 +3719,10 @@
           "line": 8
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/age-grading-calculator/page.tsx",
+          "line": 45
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/[coach]/page.tsx",
           "line": 38
         },
