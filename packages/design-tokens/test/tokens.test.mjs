@@ -84,6 +84,8 @@ test("content surfaces preserve Client's rendered hierarchy", () => {
     assert.equal(scheme.border, "#00000000");
     assert.equal(scheme.sidebarBorder, "#00000000");
     assert.equal(withAlpha(scheme.border, 0.5), "rgba(0,0,0,0)");
+    assert.ok(scheme.divider && scheme.divider !== "#00000000");
+    assert.notEqual(withAlpha(scheme.divider, 1), "rgba(0,0,0,0)");
     assert.ok(scheme.chartGrid && scheme.chartGrid !== "#00000000");
     assert.ok(contrast(scheme.navActiveForeground, scheme.navActive) >= 4.5);
     assert.ok(shadows[mode].card.length > 0);

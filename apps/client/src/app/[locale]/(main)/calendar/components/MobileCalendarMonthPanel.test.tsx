@@ -38,6 +38,10 @@ describe("MobileCalendarMonthPanel", () => {
 
     const dayButton = screen.getByRole("button", { name: "22" });
     expect(dayButton).toHaveAttribute("data-tap-feedback", "false");
+    const grid = dayButton.closest("[data-calendar-date-grid]");
+    expect(grid).toHaveClass("divide-y", "divide-divider");
+    expect(grid?.children).toHaveLength(6);
+    expect(grid?.previousElementSibling).toHaveClass("border-b", "border-divider");
     fireEvent.click(dayButton);
     expect(onSelectDate).toHaveBeenCalledWith(
       expect.objectContaining({ $D: 22 }),

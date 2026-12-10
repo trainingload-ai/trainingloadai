@@ -52,7 +52,7 @@ export function MobileSidePage({
           </MobileTopBarAction>
         )}
         trailing={trailing}
-        className="shadow-none tablet:block"
+        className="tablet:block"
       />
       <div
         className={cn(

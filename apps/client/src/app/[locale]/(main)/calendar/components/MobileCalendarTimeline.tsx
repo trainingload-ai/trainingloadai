@@ -330,7 +330,7 @@ export function MobileCalendarTimeline({
       <div
         role="group"
         aria-label={displayMonthLabel}
-        className="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-[34px] items-center justify-center bg-surface"
+        className="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-[34px] items-center justify-center border-e border-divider bg-surface"
       >
         <span
           aria-hidden="true"
@@ -416,7 +416,7 @@ export function MobileCalendarTimeline({
               >
                 <span
                   className={cn(
-                    "relative flex flex-col items-start justify-start px-3 py-3",
+                    "relative flex flex-col items-start justify-start border-b border-e border-divider px-3 py-3",
                     isToday
                       ? "bg-palette-sky-100/85 dark:bg-palette-sky-950/45"
                       : "bg-secondary",
@@ -444,7 +444,7 @@ export function MobileCalendarTimeline({
                 </span>
                 <span
                   className={cn(
-                    "relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden px-3 py-3",
+                    "relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden border-b border-divider px-3 py-3",
                     isToday
                       ? "bg-palette-sky-50 dark:bg-palette-sky-950/20"
                       : "bg-background",

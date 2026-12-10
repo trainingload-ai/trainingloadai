@@ -85,6 +85,12 @@ describe("MobileCalendarTimeline", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveClass("h-[90px]");
     expect(rows[0]).toHaveAttribute("data-tap-feedback", "false");
+    expect(rows[0].children[0]).toHaveClass("border-b", "border-e", "border-divider");
+    expect(rows[0].children[1]).toHaveClass("border-b", "border-divider");
+    expect(screen.getByRole("group", { name: "Jul 2026" })).toHaveClass(
+      "border-e",
+      "border-divider",
+    );
     expect(screen.getByRole("group", { name: "Jul 2026" })).toBeVisible();
 
     fireEvent.scroll(screen.getByTestId("calendar-agenda-scroll"), {

@@ -20,9 +20,16 @@ test('style usage guard rejects decorative borders, arbitrary font sizes, and ha
     // Decorative borders and dividers are rejected
     for (const snippet of [
       '<div className="rounded-card border bg-card" />',
+      '<div className="rounded-card border border-divider bg-card" />',
+      '<div className="border-b" />',
       '<div className="border-b border-border/60" />',
+      '<div className="border-b border-input" />',
+      '<div className="border-divider" />',
       '<div className="border-neutral-200 dark:border-neutral-700" />',
+      '<div className="divide-y" />',
       '<div className="divide-y divide-border" />',
+      '<div className="divide-y-2 divide-divider" />',
+      '<div className="border-2 border-b border-divider" />',
       '<div className="border-2 border-primary" />',
     ]) {
       await writeFile(join(directory, 'view.tsx'), snippet);
@@ -69,6 +76,12 @@ test('style usage guard rejects decorative borders, arbitrary font sizes, and ha
         '    </tr>',
         '  </tbody>',
         '</table>',
+        '<div className="border-b border-divider last:border-b-0" />',
+        '<div className="border-b border-e border-divider" />',
+        '<div className="border-t border-divider" />',
+        '<div className="divide-y divide-divider" />',
+        '<div className="divide-x divide-divider" />',
+        '<div className="h-px bg-divider" />',
       ].join('\n'),
     );
     await writeFile(

@@ -436,6 +436,7 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-border: var(--border);
+  --color-divider: var(--divider);
   --color-chart-grid: var(--chart-grid);
   --color-input: var(--input);
   --color-input-surface: var(--input-surface);
@@ -539,6 +540,7 @@
   --info: #1D5FA7;
   --info-soft: #E9F2FC;
   --border: #00000000;
+  --divider: #09090B14;
   --chart-grid: #09090B14;
   --input: #D4D4D8;
   --input-surface: #EFEFF2;
@@ -1063,6 +1065,7 @@
   --info: #60A5FA;
   --info-soft: #132238;
   --border: #00000000;
+  --divider: #FAFAFA14;
   --chart-grid: #FAFAFA14;
   --input: #484854;
   --input-surface: #27272E;

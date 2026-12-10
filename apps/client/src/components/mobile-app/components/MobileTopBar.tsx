@@ -46,7 +46,7 @@ export function MobileTopBar({
       data-mobile-top-bar
       data-placement={placement}
       className={cn(
-        "isolate shrink-0 bg-background/95 shadow-card backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/65 dark:bg-background/90 dark:supports-[backdrop-filter]:bg-background/55 tablet:hidden",
+        "isolate shrink-0 border-b border-divider bg-background/95 backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/65 dark:bg-background/90 dark:supports-[backdrop-filter]:bg-background/55 tablet:hidden",
         screen
           ? "absolute inset-x-0 top-0 z-30 h-[calc(env(safe-area-inset-top,0px)+2.75rem)]"
           : "relative z-10",

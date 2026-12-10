@@ -44,7 +44,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   const aiAvailable = runtimeCapabilityAvailable(useRuntimeCapability("ai"));
   const tabs = aiAvailable ? TABS : TABS.filter((tab) => tab.id !== "coach");
   return (
-    <div className="z-40 shrink-0 bg-background pb-safe shadow-card tablet:hidden">
+    <div className="z-40 shrink-0 border-t border-divider bg-background pb-safe tablet:hidden">
       <nav
         aria-label={t("navigationLabel")}
         className="mx-auto grid h-14 max-w-xl px-safe"

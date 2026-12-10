@@ -154,6 +154,7 @@ ${colorAliases}
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-border: var(--border);
+  --color-divider: var(--divider);
   --color-chart-grid: var(--chart-grid);
   --color-input: var(--input);
   --color-input-surface: var(--input-surface);

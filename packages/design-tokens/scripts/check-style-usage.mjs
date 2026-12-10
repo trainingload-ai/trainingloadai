@@ -4,7 +4,8 @@ import { extname, relative, resolve } from 'node:path';
 /**
  * Anti-regression style guard for Plan A (Pure Neutral Tailark Zinc, borderless, 4px spacing, min 12px font).
  * Mirrors check-color-usage.mjs: scans all application authoring sources and rejects:
- *  1. Decorative border / divide classes (allowing resets, focus rings, table layout, and documented allowlist entries).
+ *  1. Decorative border / divide classes (allowing resets, focus rings, table layout, explicit single-edge/row
+ *     structural hairlines using border-divider / divide-divider, and documented allowlist entries).
  *  2. Arbitrary pixel/rem font sizes (text-[Npx] / text-[Nrem]).
  *  3. Half-step spacing tokens (0.5 / 1.5 / 2.5 / 3.5) on padding, margin, gap, space, and inset/offset utilities.
  */
@@ -51,6 +52,22 @@ const ALLOWED_BORDER_TOKENS = new Set([
   'divide-y-0',
 ]);
 
+const STRUCTURAL_BORDER_SIDES = new Set([
+  'border-t',
+  'border-b',
+  'border-l',
+  'border-r',
+  'border-s',
+  'border-e',
+  'border-x',
+  'border-y',
+]);
+
+const STRUCTURAL_DIVIDE_AXES = new Set([
+  'divide-x',
+  'divide-y',
+]);
+
 function isAllowedBorderToken(token) {
   if (ALLOWED_BORDER_TOKENS.has(token)) return true;
   if (/^border-spacing(?:-[xy])?-[\w.[\]]+$/.test(token)) return true;
@@ -58,7 +75,7 @@ function isAllowedBorderToken(token) {
 }
 
 const BORDER_TOKEN_RE =
-  /(?:^|[\s"'`:])(border(?:-(?:[trblsexy]|(?:\d+(?:\.\d+)?)|\[[^\]]+\]|[a-z]+(?:-[a-z0-9]+)*(?:\/\d+)?))?|divide-[xy](?:-[a-z0-9/[\]]+)?)(?=$|[\s"'`,;})])/g;
+  /(?:^|[\s"'`:])(border(?:-(?:[trblsexy]|(?:\d+(?:\.\d+)?)|\[[^\]]+\]|[a-z]+(?:-[a-z0-9]+)*(?:\/\d+)?))?|divide-(?:[xy](?:-[a-z0-9/[\]]+)?|[a-z]+(?:-[a-z0-9]+)*(?:\/\d+)?))(?=$|[\s"'`,;})])/g;
 
 const ARBITRARY_FONT_SIZE_RE =
   /(?:^|[\s"'`:])(text-\[\d+(?:\.\d+)?(?:px|rem)\])(?=$|[\s"'`,;})])/g;
@@ -83,13 +100,27 @@ export function scanSourceLine(line, normalizedPath) {
   if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) return [];
   const violations = [];
 
+  const borderTokens = [];
   for (const match of line.matchAll(BORDER_TOKEN_RE)) {
     const token = match[1];
     const tokenIndex = match.index + match[0].indexOf(token);
     // Skip CSS custom properties (--color-border, --normal-border), member access (.border), or JS/CSS property keys (border:)
     if (tokenIndex > 0 && (line[tokenIndex - 1] === '-' || line[tokenIndex - 1] === '.')) continue;
     if (line[tokenIndex + token.length] === ':') continue;
+    borderTokens.push(token);
+  }
+
+  const hasBorderDivider = borderTokens.includes('border-divider');
+  const hasDivideDivider = borderTokens.includes('divide-divider');
+  const hasStructuralBorderSide = borderTokens.some((token) => STRUCTURAL_BORDER_SIDES.has(token));
+  const hasStructuralDivideAxis = borderTokens.some((token) => STRUCTURAL_DIVIDE_AXES.has(token));
+
+  for (const token of borderTokens) {
     if (isAllowedBorderToken(token)) continue;
+    if (token === 'border-divider' && hasStructuralBorderSide) continue;
+    if (STRUCTURAL_BORDER_SIDES.has(token) && hasBorderDivider) continue;
+    if (token === 'divide-divider' && hasStructuralDivideAxis) continue;
+    if (STRUCTURAL_DIVIDE_AXES.has(token) && hasDivideDivider) continue;
     if (isAllowlisted(normalizedPath, 'border', line)) continue;
     violations.push({ rule: 'border', token });
   }

@@ -222,6 +222,7 @@ const config = {
           DEFAULT: "hsl(var(--gray-200))", // 浅灰色（近似 gray-200）
         },
         border: "var(--border)",
+        divider: "var(--divider)",
         "chart-grid": "var(--chart-grid)",
         track: "var(--track)",
         input: "var(--input)",

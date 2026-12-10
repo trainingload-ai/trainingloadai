@@ -67,7 +67,7 @@ export function MobileCalendarDateGrid({ children }: { children: ReactNode }) {
     <div
       data-calendar-date-grid
       data-calendar-dragging={active ? "" : undefined}
-      className="relative grid grid-cols-7 gap-px pt-2"
+      className="relative divide-y divide-divider"
     >
       {children}
     </div>

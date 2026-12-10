@@ -42,6 +42,8 @@ export const colors = {
     // Borderless system: keep transparent 8-digit hex so legacy border classes disappear cleanly
     // while remaining compatible with toRgb() / withAlpha() in native consumers.
     border: "#00000000",
+    // Dedicated subtle structural hairline for dense grids, timelines, and navigation chrome.
+    divider: "#09090B14",
     chartGrid: "#09090B14",
     input: "#D4D4D8",
     inputSurface: "#EFEFF2",
@@ -91,6 +93,7 @@ export const colors = {
     info: "#60A5FA",
     infoSoft: "#132238",
     border: "#00000000",
+    divider: "#FAFAFA14",
     chartGrid: "#FAFAFA14",
     input: "#484854",
     inputSurface: "#27272E",

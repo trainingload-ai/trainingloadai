@@ -375,6 +375,11 @@
   html.dark {
     color-scheme: dark;
   }
+  @media (forced-colors: active) {
+    :root {
+      --divider: CanvasText;
+    }
+  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--tl-font-ui);
@@ -441,6 +446,7 @@
   --color-nav-active: var(--nav-active);
   --color-nav-active-foreground: var(--nav-active-foreground);
   --color-border: var(--border);
+  --color-divider: var(--divider);
   --color-chart-grid: var(--chart-grid);
   --color-track: var(--track);
   --color-input: var(--input);
