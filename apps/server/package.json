@@ -499,6 +499,10 @@
       "types": "./src/importing/canonical-activity.types.ts",
       "default": "./src/importing/canonical-activity.types.ts"
     },
+    "./importing/cross-source-activity-match.policy": {
+      "types": "./src/importing/cross-source-activity-match.policy.ts",
+      "default": "./src/importing/cross-source-activity-match.policy.ts"
+    },
     "./importing/external-activity-identity-extension.port": {
       "types": "./src/importing/external-activity-identity-extension.port.ts",
       "default": "./src/importing/external-activity-identity-extension.port.ts"
@@ -942,6 +946,10 @@
     "./api/plan/application/plan-delivery-read.service": {
       "types": "./src/api/plan/application/plan-delivery-read.service.ts",
       "default": "./src/api/plan/application/plan-delivery-read.service.ts"
+    },
+    "./api/plan/application/plan-delivery-window.service": {
+      "types": "./src/api/plan/application/plan-delivery-window.service.ts",
+      "default": "./src/api/plan/application/plan-delivery-window.service.ts"
     },
     "./routes/routes.module": {
       "types": "./src/routes/routes.module.ts",

@@ -5,7 +5,10 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
+  HttpStatus,
   Logger,
+  Optional,
   Param,
   Patch,
   ParseBoolPipe,
@@ -13,8 +16,10 @@ import {
   Post,
   Put,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { OAuthHybridAuthGuard } from '@/oauth/oauth-hybrid-auth.guard';
 import { BusinessException } from '@/filters/business-exception/business.exception';
@@ -47,6 +52,12 @@ import {
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
 import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
 import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
+import {
+  formatDeliveryWindowEtag,
+  matchesIfNoneMatch,
+  parseDeliveryWindowDays,
+  PlanDeliveryWindowService,
+} from '../application/plan-delivery-window.service';
 import { ConflictException, GoneException } from '@nestjs/common';
 
 @Controller('plans')
@@ -60,6 +71,7 @@ export class PlanController {
     private readonly starts: PlanStartService,
     private readonly queries: PlanQueryService,
     private readonly calendarDrafts: PlanCalendarDraftService,
+    @Optional() private readonly deliveryWindow?: PlanDeliveryWindowService,
   ) {}
 
   @Post(':planId/workouts/:workoutId/calendar-move')
@@ -240,6 +252,29 @@ export class PlanController {
     @Query('end') end?: string,
   ) {
     return this.planService.listScheduledWorkouts(userId, start, end);
+  }
+
+  @Get('delivery-window')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PLANS_READ)
+  async getDeliveryWindow(
+    @CurrentUserId() userId: string,
+    @Query('days') daysRaw?: string,
+    @Headers('if-none-match') ifNoneMatch?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const days = parseDeliveryWindowDays(daysRaw);
+    if (!this.deliveryWindow) {
+      throw new Error('PlanDeliveryWindowService is not available');
+    }
+    const payload = await this.deliveryWindow.getWindow(userId, { days });
+    const etag = formatDeliveryWindowEtag(payload.windowHash);
+    res?.setHeader('ETag', etag);
+    res?.setHeader('Cache-Control', 'private, no-cache');
+    if (matchesIfNoneMatch(ifNoneMatch, etag)) {
+      res?.status(HttpStatus.NOT_MODIFIED).end();
+      return undefined;
+    }
+    return payload;
   }
 
   @Get('workouts/independent-drafts/:id')

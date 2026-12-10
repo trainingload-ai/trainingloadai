@@ -257,10 +257,12 @@ export class ActivityImportDraftService {
   async createFromFile(args: {
     file: Express.Multer.File;
     idempotencyKey?: string;
+    externalId?: string;
     req?: Request;
     userId: string;
   }): Promise<ActivityImportDraftPreview> {
     const idempotencyKey = this.normalizeIdempotencyKey(args.idempotencyKey);
+    const normalizedExternalId = args.externalId?.trim() || undefined;
     const rawChecksum = createHash('sha256')
       .update(args.file.buffer)
       .digest('hex');
@@ -303,6 +305,7 @@ export class ActivityImportDraftService {
         userId: args.userId,
         sourceKind: 'FILE',
         sourceUid,
+        externalId: normalizedExternalId,
         objectType: 'activity_import_draft_file',
         fileName: args.file.originalname,
         fileKey: uploaded.fileKey,
@@ -311,6 +314,7 @@ export class ActivityImportDraftService {
         metadata: metadata as Prisma.InputJsonValue,
       },
       update: {
+        ...(normalizedExternalId ? { externalId: normalizedExternalId } : {}),
         objectType: 'activity_import_draft_file',
         fileName: args.file.originalname,
         fileKey: uploaded.fileKey,
@@ -336,6 +340,9 @@ export class ActivityImportDraftService {
     }
 
     const payload = selectPrimaryFileActivity(normalized.payloads);
+    if (normalizedExternalId) {
+      payload.source.externalId = normalizedExternalId;
+    }
     payload.summary.subSportType =
       await this.materializer.resolveSportDefinitionCode(payload, null);
     const draftId = stableId('draft');

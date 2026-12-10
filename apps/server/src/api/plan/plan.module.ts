@@ -45,6 +45,7 @@ import { PlanProposalService } from './application/plan-proposal.service';
 import { PlanProposalApplyService } from './application/plan-proposal-apply.service';
 import { NotificationDomainModule } from '@/notification/notification-domain.module';
 import { PlanDeliveryReadService } from './application/plan-delivery-read.service';
+import { PlanDeliveryWindowService } from './application/plan-delivery-window.service';
 
 /**
  * 计划模块。不要在这里 import ReviewModule。
@@ -102,6 +103,7 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanProposalService,
     PlanProposalApplyService,
     PlanDeliveryReadService,
+    PlanDeliveryWindowService,
     PlanImportDraftService,
   ],
   exports: [
@@ -122,6 +124,7 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanProposalService,
     PlanProposalApplyService,
     PlanDeliveryReadService,
+    PlanDeliveryWindowService,
   ],
 })
 export class PlanModule {}

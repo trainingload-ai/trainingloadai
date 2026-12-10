@@ -3,6 +3,7 @@ import type {
   CanonicalActivityPayload,
   CanonicalRecord,
 } from './canonical-activity.types';
+import { getImportSourceKindPriority } from './cross-source-activity-match.policy';
 import type { Activity } from '@prisma/client';
 
 export type DatasetQuality = {
@@ -297,8 +298,28 @@ export class ActivityDatasetSelectorService {
     incoming: DatasetQuality;
     current?: DatasetQuality | null;
     sameChecksum: boolean;
+    incomingSourceKind?: string | null;
+    currentSourceKind?: string | null;
   }) {
     if (args.sameChecksum) return false;
+    const incomingPriority = getImportSourceKindPriority(args.incomingSourceKind);
+    const currentPriority = getImportSourceKindPriority(args.currentSourceKind);
+    // Apple Health acts as a secondary fallback source: it never demotes
+    // hardware FIT or direct Watch uploads, and yields when they arrive later.
+    if (incomingPriority != null && currentPriority != null) {
+      if (
+        String(args.incomingSourceKind ?? '').toUpperCase() === 'APPLE_HEALTH' &&
+        incomingPriority < currentPriority
+      ) {
+        return false;
+      }
+      if (
+        String(args.currentSourceKind ?? '').toUpperCase() === 'APPLE_HEALTH' &&
+        incomingPriority > currentPriority
+      ) {
+        return args.incoming.score >= 10;
+      }
+    }
     if (!args.current) return args.incoming.score >= 10;
     // 留出滞回区间，避免同质量来源在反复同步时来回切换。
     return args.incoming.score >= args.current.score + 10;
