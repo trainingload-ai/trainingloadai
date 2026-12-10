@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 291 |
+| Environment variables | 293 |
 | External URL literals | 212 |
 | Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 227 |
+| Runtime variables missing from configuration docs | 229 |
 
 ## Undocumented runtime variables
 
@@ -153,6 +153,8 @@
 - `MEMORY_EXTRACTION_MAX_ATTEMPTS` — apps
 - `MEMORY_EXTRACTION_POLL_MS` — apps
 - `MEMORY_JUDGE_MODEL` — apps
+- `MONTHLY_HEALTH_BASELINE_SYNC_CRON` — apps
+- `MONTHLY_HEALTH_BASELINE_SYNC_ENABLED` — apps
 - `NEW_USER_GIFT_ACCESS_DAYS` — apps
 - `NEW_USER_GIFT_BONUS_CREDITS` — apps
 - `NEXT_BUILD_CPUS` — apps

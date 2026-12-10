@@ -5,6 +5,7 @@ module.exports = {
   testMatch: [
     '<rootDir>/algorithm/spec/vdot-forecast.spec.ts',
     '<rootDir>/training-load/spec/vdot-forecast.service.spec.ts',
+    '<rootDir>/health-data/monthly-baseline/**/*.spec.ts',
     '<rootDir>/integrations/personal/**/*.spec.ts',
     '<rootDir>/sync/spec/activity-source-lifecycle.service.spec.ts',
     '<rootDir>/spec/self-host-app-module-di.spec.ts',

@@ -4,6 +4,8 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 
 import { LocalAccountDeletionObligationsService } from '../account-lifecycle/local-account-deletion-obligations.service';
+import { MonthlyHealthBaselineSchedulerService } from '../health-data/monthly-baseline/monthly-health-baseline.scheduler';
+import { MonthlyHealthBaselineService } from '../health-data/monthly-baseline/monthly-health-baseline.service';
 
 jest.mock('@garmin/fitsdk', () => ({
   Encoder: jest.fn(),
@@ -93,6 +95,12 @@ describe('self-host AppModule dependency injection', () => {
           strict: false,
         }),
       ).toBeInstanceOf(LocalAccountDeletionObligationsService);
+      expect(
+        moduleRef.get(MonthlyHealthBaselineService, { strict: false }),
+      ).toBeInstanceOf(MonthlyHealthBaselineService);
+      expect(
+        moduleRef.get(MonthlyHealthBaselineSchedulerService, { strict: false }),
+      ).toBeInstanceOf(MonthlyHealthBaselineSchedulerService);
       await moduleRef.close();
     } finally {
       for (const [key, value] of Object.entries(previous)) {

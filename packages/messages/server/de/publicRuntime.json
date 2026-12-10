@@ -66,5 +66,14 @@
     "dayMarkerVacationBody": "Heute ist in deinem Kalender als Urlaub markiert. Gönne dir Erholung ohne Trainingsdruck und passe den Plan bei Bedarf mit Trainingload AI an."
   },
   "reviewDemoVerdict": "Wie geplant erholen",
-  "reviewDemoSummary": "Tatsächliche Belastung {load}, im aktuellen Trainingszyklus berücksichtigt."
+  "reviewDemoSummary": "Tatsächliche Belastung {load}, im aktuellen Trainingszyklus berücksichtigt.",
+  "monthlyBaseline": {
+    "title": "Monatliche Basiswerte aktualisiert",
+    "body": "Basierend auf deinen Gesundheitsdaten der letzten 30 Tage wurden deine Basiswerte aktualisiert: {changes} (du kannst sie jederzeit in den Einstellungen anpassen).",
+    "itemSeparator": ", ",
+    "restingHrChanged": "Ruhepuls {previous} → {next} bpm",
+    "restingHrInitial": "Ruhepuls {next} bpm",
+    "weightChanged": "Gewicht {previous} → {next} {unit}",
+    "weightInitial": "Gewicht {next} {unit}"
+  }
 }

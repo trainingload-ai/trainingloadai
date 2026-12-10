@@ -66,5 +66,14 @@
     "dayMarkerVacationBody": "你在行事曆中將今天標記為休假。今天先以休息和放鬆為主，不必為了趕課加練；準備恢復訓練時可問 Trainingload AI 銜接安排。"
   },
   "reviewDemoVerdict": "按計畫恢復",
-  "reviewDemoSummary": "實際負荷 {load}，已計入目前訓練週期。"
+  "reviewDemoSummary": "實際負荷 {load}，已計入目前訓練週期。",
+  "monthlyBaseline": {
+    "title": "月度基準已自動更新",
+    "body": "根據過去 30 天健康記錄，已為你更新基準參數：{changes}（可在設定中隨時調整）。",
+    "itemSeparator": "、",
+    "restingHrChanged": "靜息心率 {previous} → {next} bpm",
+    "restingHrInitial": "靜息心率 {next} bpm",
+    "weightChanged": "體重 {previous} → {next} {unit}",
+    "weightInitial": "體重 {next} {unit}"
+  }
 }

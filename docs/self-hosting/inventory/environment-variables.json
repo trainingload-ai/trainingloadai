@@ -2584,7 +2584,7 @@
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 85
+          "line": 86
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
@@ -3443,6 +3443,40 @@
         {
           "file": "apps/server/src/api/ai/memory/memory-judge.service.ts",
           "line": 46
+        }
+      ]
+    },
+    {
+      "name": "MONTHLY_HEALTH_BASELINE_SYNC_CRON",
+      "capability": "workers",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
+          "line": 88
+        }
+      ]
+    },
+    {
+      "name": "MONTHLY_HEALTH_BASELINE_SYNC_ENABLED",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
+          "line": 79
         }
       ]
     },
@@ -4492,6 +4526,10 @@
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
           "line": 148
+        },
+        {
+          "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
+          "line": 82
         },
         {
           "file": "apps/server/src/oauth/oauth-mobile-config.service.ts",
@@ -6074,15 +6112,15 @@
       "references": [
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 81
-        },
-        {
-          "file": "apps/server/src/app.module.ts",
-          "line": 91
+          "line": 82
         },
         {
           "file": "apps/server/src/app.module.ts",
           "line": 92
+        },
+        {
+          "file": "apps/server/src/app.module.ts",
+          "line": 93
         }
       ]
     },

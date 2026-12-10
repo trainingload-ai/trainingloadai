@@ -66,5 +66,14 @@
     "dayMarkerVacationBody": "カレンダーで今日は休暇に設定されています。無理にトレーニングを詰め込まず、リフレッシュを優先してください。"
   },
   "reviewDemoVerdict": "予定どおり回復",
-  "reviewDemoSummary": "実際の負荷は{load}です。現在のトレーニング周期に反映済みです。"
+  "reviewDemoSummary": "実際の負荷は{load}です。現在のトレーニング周期に反映済みです。",
+  "monthlyBaseline": {
+    "title": "月次ベースラインを自動更新しました",
+    "body": "過去 30 日間の健康記録に基づき、基準パラメータを更新しました：{changes}（設定からいつでも調整できます）。",
+    "itemSeparator": "、",
+    "restingHrChanged": "安静時心拍数 {previous} → {next} bpm",
+    "restingHrInitial": "安静時心拍数 {next} bpm",
+    "weightChanged": "体重 {previous} → {next} {unit}",
+    "weightInitial": "体重 {next} {unit}"
+  }
 }

@@ -66,5 +66,14 @@
     "dayMarkerVacationBody": "Hoje está marcado como férias no seu calendário. Use o dia para recuperar sem pressão para treinar e ajuste o plano com o Trainingload AI quando quiser."
   },
   "reviewDemoVerdict": "Recupere-se conforme o plano",
-  "reviewDemoSummary": "Carga real {load}, incluída no ciclo de treino atual."
+  "reviewDemoSummary": "Carga real {load}, incluída no ciclo de treino atual.",
+  "monthlyBaseline": {
+    "title": "Referências mensais atualizadas",
+    "body": "Com base nos seus registros de saúde dos últimos 30 dias, seus parâmetros de referência foram atualizados: {changes} (você pode ajustá-los a qualquer momento nas Configurações).",
+    "itemSeparator": ", ",
+    "restingHrChanged": "FC em repouso {previous} → {next} bpm",
+    "restingHrInitial": "FC em repouso {next} bpm",
+    "weightChanged": "Peso {previous} → {next} {unit}",
+    "weightInitial": "Peso {next} {unit}"
+  }
 }

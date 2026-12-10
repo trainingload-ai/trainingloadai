@@ -66,5 +66,14 @@
     "dayMarkerVacationBody": "Today is marked as vacation on your calendar. Treat today as recovery without pressure to train, and adjust upcoming sessions with Trainingload AI whenever you are ready."
   },
   "reviewDemoVerdict": "Recover as planned",
-  "reviewDemoSummary": "Actual load {load}, included in the current training cycle."
+  "reviewDemoSummary": "Actual load {load}, included in the current training cycle.",
+  "monthlyBaseline": {
+    "title": "Monthly baseline updated",
+    "body": "Based on your last 30 days of health records, your baseline parameters have been updated: {changes} (you can adjust them anytime in Settings).",
+    "itemSeparator": ", ",
+    "restingHrChanged": "Resting HR {previous} → {next} bpm",
+    "restingHrInitial": "Resting HR {next} bpm",
+    "weightChanged": "Weight {previous} → {next} {unit}",
+    "weightInitial": "Weight {next} {unit}"
+  }
 }
