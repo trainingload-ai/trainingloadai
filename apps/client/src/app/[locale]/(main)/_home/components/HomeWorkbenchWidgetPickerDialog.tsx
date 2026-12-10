@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   HOME_WORKBENCH_WIDGET_CATALOG,
@@ -13,12 +13,13 @@ import {
 } from "@shared/home-workbench";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { HomeWorkbenchColumn } from "@/hooks/useHomeWorkbenchConfig";
 
 type TranslateFn = ReturnType<typeof useTranslations>;
@@ -269,9 +270,11 @@ export function HomeWorkbenchWidgetPickerDialog({
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const tShared = useTranslations("SharedUI");
   const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
   const [dialogSportFilter, setDialogSportFilter] =
     useState<DialogSportFilter>("all");
+  const tabRefs = useRef(new Map<DialogSportFilter, HTMLButtonElement>());
 
   const availableCandidates = useMemo(
     () =>
@@ -309,41 +312,82 @@ export function HomeWorkbenchWidgetPickerDialog({
     onOpenChange(nextOpen);
   };
 
+  const handleSportFilterChange = (nextValue: string) => {
+    const nextFilter = nextValue as DialogSportFilter;
+    setDialogSportFilter(nextFilter);
+    const tabEl = tabRefs.current.get(nextFilter);
+    if (tabEl && typeof tabEl.scrollIntoView === "function") {
+      const reduceMotion =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      tabEl.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        showCloseButton={false}
         showFallbackTitle={false}
-        className="z-[60] flex max-h-[82dvh] max-w-2xl flex-col overflow-hidden pb-safe"
+        className="z-[60] flex max-h-[82dvh] max-w-2xl flex-col gap-3 overflow-hidden pb-safe"
       >
-        <DialogHeader className="shrink-0">
-          <DialogTitle>{zh ? "添加指标" : "Add Metric"}</DialogTitle>
-          <DialogDescription>
+        <DialogHeader className="shrink-0 gap-2 text-left pc:p-0">
+          <div className="flex items-center justify-between gap-3">
+            <DialogTitle className="min-w-0 truncate leading-snug">
+              {zh ? "添加指标" : "Add Metric"}
+            </DialogTitle>
+            <DialogClose asChild>
+              <button
+                type="button"
+                data-slot="dialog-close"
+                aria-label={tShared("close")}
+                className="tap-feedback grid size-9 shrink-0 place-items-center rounded-full bg-surface text-muted-foreground ring-offset-background transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pc:size-8 pc:rounded-control pc:bg-transparent pc:hover:bg-muted"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </DialogClose>
+          </div>
+          <DialogDescription className="text-left text-caption leading-relaxed text-muted-foreground">
             {zh
               ? "可按运动类型筛选指标；选择跑步、骑行或游泳后添加的汇总/趋势卡将自动按该运动过滤数据。"
               : "Filter metrics by sport. Weekly and trend widgets added under Running, Cycling, or Swimming automatically scope data to that sport."}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 pb-3">
-          {DIALOG_SPORT_FILTERS.map((filter) => {
-            const active = dialogSportFilter === filter.id;
-            return (
-              <button
-                key={filter.id}
-                type="button"
-                onClick={() => setDialogSportFilter(filter.id)}
-                className={cn(
-                  "h-8 rounded-control px-3 text-caption font-medium transition-colors",
-                  active
-                    ? "bg-foreground text-background"
-                    : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {zh ? filter.zh : filter.en}
-              </button>
-            );
-          })}
-        </div>
+        <Tabs
+          value={dialogSportFilter}
+          onValueChange={handleSportFilterChange}
+          className="min-w-0 shrink-0"
+        >
+          <div
+            data-widget-picker-sport-tabs-scroller="true"
+            className="min-w-0 touch-pan-x overflow-x-auto overscroll-x-contain [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden"
+          >
+            <TabsList
+              aria-label={zh ? "按运动类型筛选指标" : "Filter metrics by sport"}
+              className="inline-flex h-9 w-max min-w-full flex-nowrap items-center justify-start gap-1 rounded-control bg-surface p-1 text-muted-foreground"
+            >
+              {DIALOG_SPORT_FILTERS.map((filter) => (
+                <TabsTrigger
+                  key={filter.id}
+                  ref={(node) => {
+                    if (node) tabRefs.current.set(filter.id, node);
+                    else tabRefs.current.delete(filter.id);
+                  }}
+                  value={filter.id}
+                  className="h-7 shrink-0 whitespace-nowrap rounded-compact px-3 text-caption font-medium text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card"
+                >
+                  {zh ? filter.zh : filter.en}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+        </Tabs>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain pr-1 pt-1">
           {groupedCandidates.map(({ category, items }) => (

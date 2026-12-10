@@ -18,7 +18,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Menu, Plus, X } from "lucide-react";
+import { Check, Menu, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { HomeWidgetItem, HomeWorkbenchSection } from "@shared/home-workbench";
 import { Button } from "@/components/ui/button";
@@ -148,8 +148,9 @@ function CompactSortableWidgetRow({
       <button
         type="button"
         aria-label={t("removeWidgetAria", { title })}
+        title={t("removeWidgetAria", { title })}
         onClick={onRemove}
-        className="tap-feedback flex size-9 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="tap-feedback flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive active:bg-destructive-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="size-4" aria-hidden="true" />
       </button>
@@ -242,13 +243,13 @@ function CompactSortableSectionCard({
         </div>
       ) : (
         <>
-          <div className="flex min-h-11 items-center gap-1">
+          <div className="flex min-h-11 items-center gap-2 px-2">
             <button
               type="button"
               data-dnd-handle="true"
               aria-label={t("dragSectionAria", { title: accessibleTitle })}
               style={{ WebkitUserSelect: "none" }}
-              className="flex size-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-11 -ml-1 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               {...attributes}
               {...listeners}
             >
@@ -263,26 +264,30 @@ function CompactSortableSectionCard({
               onChange={(event) =>
                 workbench.renameSection(column, section.id, event.target.value)
               }
-              className="h-9 min-w-0 flex-1 rounded-control bg-transparent px-2 text-body font-semibold text-foreground placeholder:text-muted-foreground transition-colors hover:bg-card/60 focus:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-9 min-w-0 flex-1 rounded-control bg-transparent px-1 text-body font-semibold text-foreground placeholder:text-muted-foreground transition-colors hover:bg-card/60 focus:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
 
-            <button
-              type="button"
-              onClick={() => onOpenAddMetric(column, section.id)}
-              className="tap-feedback inline-flex h-9 shrink-0 items-center gap-1 rounded-control bg-card px-2 text-caption font-medium text-foreground shadow-card transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Plus className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{t("addMetricShort")}</span>
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                aria-label={t("addMetricAria", { title: accessibleTitle })}
+                title={t("addMetricAria", { title: accessibleTitle })}
+                onClick={() => onOpenAddMetric(column, section.id)}
+                className="tap-feedback flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-card hover:text-foreground active:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
 
-            <button
-              type="button"
-              aria-label={t("deleteSectionAria", { title: accessibleTitle })}
-              onClick={() => workbench.removeSection(column, section.id)}
-              className="tap-feedback flex size-9 shrink-0 items-center justify-center rounded-control bg-destructive-soft text-destructive transition-colors hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                aria-label={t("deleteSectionAria", { title: accessibleTitle })}
+                title={t("deleteSectionAria", { title: accessibleTitle })}
+                onClick={() => workbench.removeSection(column, section.id)}
+                className="tap-feedback flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive active:bg-destructive-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           {section.widgets.length > 0 ? (
@@ -547,14 +552,16 @@ export function MobileDashboardEditorSheet({
           className="fixed inset-0 top-0 right-0 bottom-0 left-0 flex h-[100dvh] max-h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 text-foreground shadow-none overscroll-contain tablet:hidden pc:inset-0 pc:max-h-[100dvh] pc:max-w-none pc:translate-x-0 pc:translate-y-0 pc:rounded-none pc:p-0"
         >
           <header className="shrink-0 border-b border-divider bg-background pt-[env(safe-area-inset-top,0px)]">
-            <div className="grid h-12 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-3">
+            <div className="grid h-12 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-4">
               <div className="flex items-center justify-start">
                 <button
                   type="button"
+                  aria-label={t("cancel")}
+                  title={t("cancel")}
                   onClick={() => handleOpenChange(false)}
-                  className="tap-feedback inline-flex min-h-11 items-center rounded-control px-2 text-body font-normal text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="tap-feedback flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-foreground active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {t("cancel")}
+                  <X className="size-5" aria-hidden="true" />
                 </button>
               </div>
 
@@ -573,10 +580,12 @@ export function MobileDashboardEditorSheet({
               <div className="flex items-center justify-end">
                 <button
                   type="button"
+                  aria-label={t("done")}
+                  title={t("done")}
                   onClick={handleSave}
-                  className="tap-feedback inline-flex h-9 min-h-9 items-center justify-center rounded-full bg-primary px-4 text-caption font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="tap-feedback flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {t("done")}
+                  <Check className="size-[18px]" strokeWidth={2.25} aria-hidden="true" />
                 </button>
               </div>
             </div>

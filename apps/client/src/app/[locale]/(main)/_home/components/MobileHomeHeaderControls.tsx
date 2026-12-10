@@ -1,10 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import {
+  BarbellIcon,
+  MedalIcon,
+  PersonSimpleBikeIcon,
+  PersonSimpleRunIcon,
+  PersonSimpleSwimIcon,
+} from "@phosphor-icons/react";
+import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { HomeWorkbenchPresetId } from "@shared/home-workbench";
 import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
+import { MobileTopBarAction } from "@/components/mobile-app/components/MobileTopBar";
 import ThemeLogo from "@/components/ui/ThemeLogo";
 import type { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
 import { MobileDashboardEditorSheet } from "./MobileDashboardEditorSheet";
@@ -51,6 +59,25 @@ function createHeaderBridgeStore(
   };
 }
 
+function PresetSportIcon({ presetId }: { presetId: HomeWorkbenchPresetId }) {
+  const iconProps = {
+    weight: "regular" as const,
+    "aria-hidden": true as const,
+  };
+  switch (presetId) {
+    case "running":
+      return <PersonSimpleRunIcon {...iconProps} />;
+    case "cycling":
+      return <PersonSimpleBikeIcon {...iconProps} />;
+    case "swimming":
+      return <PersonSimpleSwimIcon {...iconProps} />;
+    case "triathlon":
+      return <MedalIcon {...iconProps} />;
+    case "strength":
+      return <BarbellIcon {...iconProps} />;
+  }
+}
+
 function MobileHomePresetTrigger({ store }: { store: HeaderBridgeStore }) {
   const t = useTranslations("V2HomePage.workbenchConfigurator");
   const snapshot = useSyncExternalStore(
@@ -59,23 +86,21 @@ function MobileHomePresetTrigger({ store }: { store: HeaderBridgeStore }) {
     store.getSnapshot,
   );
   const presetLabel = t(`presetNames.${snapshot.presetId}`);
+  const label = `${t("switchPresetAria")}: ${presetLabel}`;
 
   return (
-    <button
-      type="button"
+    <MobileTopBarAction
+      edge="leading"
       data-mobile-home-preset-trigger="true"
+      data-preset-id={snapshot.presetId}
       aria-haspopup="dialog"
       aria-expanded={snapshot.presetSheetOpen}
-      aria-label={`${t("switchPresetAria")}: ${presetLabel}`}
+      aria-label={label}
+      title={label}
       onClick={snapshot.onOpenPresets}
-      className="tap-feedback ml-1 inline-flex h-9 min-h-9 max-w-28 items-center gap-1 rounded-full bg-surface px-3 text-mobile-caption font-medium text-foreground transition-colors hover:bg-muted active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="truncate">{presetLabel}</span>
-      <ChevronDown
-        className="size-3.5 shrink-0 text-muted-foreground"
-        aria-hidden="true"
-      />
-    </button>
+      <PresetSportIcon presetId={snapshot.presetId} />
+    </MobileTopBarAction>
   );
 }
 
@@ -86,21 +111,18 @@ function MobileHomeEditTrigger({ store }: { store: HeaderBridgeStore }) {
     store.getSnapshot,
     store.getSnapshot,
   );
+  const label = t("editDashboardAria");
 
   return (
-    <button
-      type="button"
+    <MobileTopBarAction
+      edge="trailing"
       data-mobile-home-edit-trigger="true"
-      aria-label={t("editDashboardAria")}
+      aria-label={label}
+      title={label}
       onClick={snapshot.onOpenEditor}
-      className="tap-feedback mr-1 inline-flex h-9 min-h-9 shrink-0 items-center gap-1 rounded-full bg-surface px-3 text-mobile-caption font-medium text-foreground transition-colors hover:bg-muted active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <SlidersHorizontal
-        className="size-3.5 shrink-0 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <span>{t("editShort")}</span>
-    </button>
+      <SlidersHorizontal aria-hidden="true" />
+    </MobileTopBarAction>
   );
 }
 

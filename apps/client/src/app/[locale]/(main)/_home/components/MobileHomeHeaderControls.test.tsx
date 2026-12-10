@@ -82,10 +82,11 @@ vi.mock("next-intl", () => ({
         statusMetricsTab: "状态与指标",
         columnTabsAria: "仪表盘分区",
         addMetricShort: "指标",
+        addMetricAria: "添加指标 {title}",
         addSection: "新建区块",
         newSectionPlaceholder: "输入新建区块标题...",
         sectionTitlePlaceholder: "区块标题",
-        emptySectionHint: "点击右上角「+ 指标」添加指标卡",
+        emptySectionHint: "点击右上角「+」添加指标卡",
         lockedSectionBadge: "固定",
         dragSectionAria: "拖动排序区块 {title}",
         dragWidgetAria: "拖动排序指标 {title}",
@@ -251,7 +252,7 @@ describe("shouldSwitchTabOnSwipe", () => {
 });
 
 describe("MobileHomeHeaderControls", () => {
-  it("renders left preset pill and right edit trigger in MobileTopBar and syncs preset updates live", async () => {
+  it("renders pure-icon preset trigger and edit trigger in MobileTopBar and syncs preset updates live", async () => {
     function Harness() {
       const [presetId, setPresetId] =
         useState<HomeWorkbenchPresetId>("cycling");
@@ -271,11 +272,14 @@ describe("MobileHomeHeaderControls", () => {
     const presetBtn = await screen.findByRole("button", {
       name: "切换首页预设: 骑行",
     });
-    expect(presetBtn).toHaveTextContent("骑行");
+    expect(presetBtn).toHaveAttribute("data-preset-id", "cycling");
+    expect(presetBtn).toHaveAttribute("title", "切换首页预设: 骑行");
+    expect(presetBtn).toHaveTextContent("");
     expect(screen.getByTestId("theme-logo")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "编辑首页布局" }),
-    ).toHaveTextContent("编辑");
+
+    const editBtn = screen.getByRole("button", { name: "编辑首页布局" });
+    expect(editBtn).toHaveAttribute("title", "编辑首页布局");
+    expect(editBtn).toHaveTextContent("");
 
     fireEvent.click(presetBtn);
 
@@ -286,8 +290,10 @@ describe("MobileHomeHeaderControls", () => {
     fireEvent.click(screen.getByRole("option", { name: "跑步" }));
 
     await waitFor(() => {
-      expect(presetBtn).toHaveTextContent("跑步");
+      expect(presetBtn).toHaveAttribute("data-preset-id", "running");
       expect(presetBtn).toHaveAttribute("aria-label", "切换首页预设: 跑步");
+      expect(presetBtn).toHaveAttribute("title", "切换首页预设: 跑步");
+      expect(presetBtn).toHaveTextContent("");
     });
   });
 
@@ -529,7 +535,14 @@ describe("MobileHomeHeaderControls", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "新建区块" })[0]);
     expect(screen.getByDisplayValue("临时区块")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    const cancelBtn = screen.getByRole("button", { name: "取消" });
+    const doneBtn = screen.getByRole("button", { name: "完成" });
+    expect(cancelBtn).toHaveTextContent("");
+    expect(doneBtn).toHaveTextContent("");
+    expect(cancelBtn.className).toContain("size-9");
+    expect(doneBtn.className).toContain("size-9");
+
+    fireEvent.click(cancelBtn);
     expect(savedHistory).toHaveLength(0);
     expect(screen.getByTestId("saved-left-section-count")).toHaveTextContent(
       String(initialSectionCount),
@@ -542,11 +555,38 @@ describe("MobileHomeHeaderControls", () => {
     fireEvent.click(screen.getByRole("button", { name: "编辑首页布局" }));
     expect(await screen.findByText("骑行功率区间")).toBeInTheDocument();
 
-    const zoneSection = document.querySelector(
-      '[data-mobile-editor-section="sec-bike-zones"]',
-    )!;
-    const addMetricBtn = zoneSection.querySelector("button:not([aria-label])")!;
+    const addMetricBtn = screen.getByRole("button", {
+      name: "添加指标 区间分布",
+    });
+    const deleteSectionBtn = screen.getByRole("button", {
+      name: "删除区块 区间分布",
+    });
+    const removeWidgetBtn = screen.getByRole("button", {
+      name: "移除指标 骑行功率区间",
+    });
+    expect(addMetricBtn).toHaveTextContent("");
+    expect(addMetricBtn).toHaveAttribute("title", "添加指标 区间分布");
+    expect(addMetricBtn.className).toContain("size-8");
+    expect(deleteSectionBtn.className).toContain("size-8");
+    expect(removeWidgetBtn.className).toContain("size-8");
+
     fireEvent.click(addMetricBtn);
+
+    // Widget picker renders single-row horizontal scrollable sport filter tabs
+    const sportTabList = await screen.findByRole("tablist", {
+      name: "按运动类型筛选指标",
+    });
+    expect(sportTabList.className).toContain("flex-nowrap");
+    const sportScroller = sportTabList.closest(
+      '[data-widget-picker-sport-tabs-scroller="true"]',
+    );
+    expect(sportScroller?.className).toContain("overflow-x-auto");
+    const healthTab = screen.getByRole("tab", { name: "健康与综合" });
+    expect(healthTab.className).toContain("whitespace-nowrap");
+    expect(healthTab.className).toContain("shrink-0");
+    fireEvent.mouseDown(healthTab, { button: 0 });
+    fireEvent.click(healthTab);
+    expect(healthTab).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(await screen.findByRole("button", { name: "睡眠" }));
 

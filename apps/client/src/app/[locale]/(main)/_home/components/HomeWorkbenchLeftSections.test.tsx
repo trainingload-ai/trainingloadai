@@ -309,7 +309,10 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     expect(screen.queryByRole("button", { name: "力量总容量 (kg)" })).toBeNull();
 
     // Filtering by Swimming shows Swimming HR Zones and hides Running/Cycling HR Zones
-    fireEvent.click(screen.getByRole("button", { name: "游泳" }));
+    const swimTab = screen.getByRole("tab", { name: "游泳" });
+    fireEvent.mouseDown(swimTab, { button: 0 });
+    fireEvent.click(swimTab);
+    expect(swimTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "游泳心率区间" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "跑步心率区间" })).toBeNull();
     expect(screen.queryByRole("button", { name: "骑行心率区间" })).toBeNull();
@@ -353,7 +356,10 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
     expect(screen.getByRole("button", { name: "游泳本周配速" })).toBeInTheDocument();
 
     // Filtering by Cycling shows only cycling speed options
-    fireEvent.click(screen.getByRole("button", { name: "骑行" }));
+    const cyclingTab = screen.getByRole("tab", { name: "骑行" });
+    fireEvent.mouseDown(cyclingTab, { button: 0 });
+    fireEvent.click(cyclingTab);
+    expect(cyclingTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "骑行速度" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "骑行本周速度" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "跑步配速" })).toBeNull();
@@ -374,7 +380,10 @@ describe("HomeWorkbenchSections edit mode behavior", () => {
 
     // Re-open and add Running Pace under Running tab
     fireEvent.click(screen.getByRole("button", { name: "添加指标" }));
-    fireEvent.click(screen.getByRole("button", { name: "跑步" }));
+    const runTab = screen.getByRole("tab", { name: "跑步" });
+    fireEvent.mouseDown(runTab, { button: 0 });
+    fireEvent.click(runTab);
+    expect(runTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "跑步配速" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "骑行速度" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "跑步配速" }));
