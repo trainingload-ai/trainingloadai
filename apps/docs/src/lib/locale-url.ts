@@ -50,6 +50,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/running-times/1-mile",
   "/running-times/5k",
   "/running-times/10k",
+  "/running-times/half-marathon",
   "/docs/guide/strava-alternative-for-training-load",
   "/age-grading-calculator",
 ] as const;

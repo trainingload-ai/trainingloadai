@@ -440,6 +440,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Learn how long a 10K is in miles (6.21 miles / 10,000 meters) and check 10K running time standards by age (15–70+) and gender across Beginner to Elite levels, with average pace, age-graded score, equivalent Daniels VDOT, Sub-60 to Sub-40 benchmarks, and Riegel 5K/half/marathon predictions.",
   },
   {
+    title: "Average Half Marathon Time by Age & Gender (Good 13.1-Mile Standards)",
+    path: "/running-times/half-marathon",
+    description:
+      "Learn how long a half marathon is (13.1 miles / 21.0975 km) and check half marathon time standards by age (18–70+) and gender from Beginner to Elite, contrasting regular-runner averages (1:45:48 men / 2:02:58 women) with mass-race averages (~2:05–2:20), plus instant VDOT, Sub-2:00/Sub-1:45/Sub-1:30 paces, and full marathon predictions.",
+  },
+  {
     title: "Running Pace Calculator",
     path: "/running-pace-calculator",
     description:

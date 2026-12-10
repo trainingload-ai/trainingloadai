@@ -100,14 +100,18 @@ describe("/running-times/10k page & SEO contract", () => {
     ]);
 
     // Ensure deferred non-existent sibling routes are never linked
-    for (const deferred of [
-      "/running-times/half-marathon",
-      "/running-times/marathon",
-    ]) {
+    for (const deferred of ["/running-times/marathon"]) {
       expect(pageSource).not.toContain(deferred);
       expect(componentSource).not.toContain(deferred);
       expect(JSON.stringify(copy.related)).not.toContain(deferred);
     }
+
+    // Reciprocal link to shipped /running-times/half-marathon sibling page
+    expect(
+      copy.related.items.some(
+        (item) => item.href === "/running-times/half-marathon",
+      ),
+    ).toBe(true);
 
     // Ensure every related link target exists on disk in apps/docs
     for (const item of copy.related.items) {

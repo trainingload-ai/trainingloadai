@@ -1,6 +1,7 @@
 import { vdotFromRace } from "./vdot-calculator";
 import {
   AGE_FACTOR_ANCHORS,
+  HALF_MARATHON_TABLE_AGES,
   RUNNING_STANDARDS_DISTANCES,
   RUNNING_STANDARDS_DISTANCE_IDS,
   RUNNING_STANDARDS_GENDERS,
@@ -15,6 +16,7 @@ import {
   getAgeFactor,
   getAgeTierBenchmarks,
   getDistanceConfig,
+  getTableAgesForDistance,
   type RunningStandardsDistanceConfig,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
@@ -22,6 +24,7 @@ import {
   type RunningStandardsPaceUnit,
   type RunningStandardsPredictorPreset,
   type RunningStandardsTier,
+  type StandardsTableAge,
   type StandardsTableRow,
   type TableAge,
   type TierBenchmarksSeconds,
@@ -29,6 +32,7 @@ import {
 
 export {
   AGE_FACTOR_ANCHORS,
+  HALF_MARATHON_TABLE_AGES,
   RUNNING_STANDARDS_DISTANCES,
   RUNNING_STANDARDS_DISTANCE_IDS,
   RUNNING_STANDARDS_GENDERS,
@@ -43,6 +47,7 @@ export {
   getAgeFactor,
   getAgeTierBenchmarks,
   getDistanceConfig,
+  getTableAgesForDistance,
   type RunningStandardsDistanceConfig,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
@@ -50,6 +55,7 @@ export {
   type RunningStandardsPaceUnit,
   type RunningStandardsPredictorPreset,
   type RunningStandardsTier,
+  type StandardsTableAge,
   type StandardsTableRow,
   type TableAge,
   type TierBenchmarksSeconds,
@@ -84,14 +90,18 @@ export const TIER_PERCENTILE_ANCHORS: Readonly<
   elite: 95,
 };
 
-export function nearestTableAge(age: number): TableAge {
+export function nearestTableAge(
+  age: number,
+  distanceId?: RunningStandardsDistanceId,
+): StandardsTableAge {
+  const tableAges = getTableAgesForDistance(distanceId);
   const safeAge = clampAge(age);
-  if (safeAge >= TABLE_AGES[TABLE_AGES.length - 1]) {
-    return TABLE_AGES[TABLE_AGES.length - 1];
+  if (safeAge >= tableAges[tableAges.length - 1]) {
+    return tableAges[tableAges.length - 1];
   }
-  let best: TableAge = TABLE_AGES[0];
+  let best: StandardsTableAge = tableAges[0];
   let bestDiff = Math.abs(safeAge - best);
-  for (const candidate of TABLE_AGES) {
+  for (const candidate of tableAges) {
     const diff = Math.abs(safeAge - candidate);
     if (diff < bestDiff) {
       best = candidate;
@@ -397,7 +407,7 @@ export type RunningStandardEvaluation = {
   topPercent: number;
   vdot: number | null;
   riegelPredictions: RiegelPredictionRow[];
-  highlightedTableAge: TableAge;
+  highlightedTableAge: StandardsTableAge;
   paceChartHref: string | null;
   trainingPlanHref: string | null;
   vdotHref: string;
@@ -466,7 +476,7 @@ export function evaluateRunningStandard(input: {
     topPercent,
     vdot,
     riegelPredictions,
-    highlightedTableAge: nearestTableAge(safeAge),
+    highlightedTableAge: nearestTableAge(safeAge, distanceId),
     paceChartHref: buildPaceChartHrefForStandard(distanceId, ctaTargetSeconds),
     trainingPlanHref: buildTrainingPlanHrefForStandard(
       distanceId,

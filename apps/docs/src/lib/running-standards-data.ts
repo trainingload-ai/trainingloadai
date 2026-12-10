@@ -10,7 +10,12 @@ export const RUNNING_STANDARDS_TIERS = [
 ] as const;
 export type RunningStandardsTier = (typeof RUNNING_STANDARDS_TIERS)[number];
 
-export const RUNNING_STANDARDS_DISTANCE_IDS = ["1-mile", "5k", "10k"] as const;
+export const RUNNING_STANDARDS_DISTANCE_IDS = [
+  "1-mile",
+  "5k",
+  "10k",
+  "half-marathon",
+] as const;
 export type RunningStandardsDistanceId =
   (typeof RUNNING_STANDARDS_DISTANCE_IDS)[number];
 
@@ -29,6 +34,13 @@ export const TABLE_AGES = [
   15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70,
 ] as const;
 export type TableAge = (typeof TABLE_AGES)[number];
+
+export const HALF_MARATHON_TABLE_AGES = [
+  18, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70,
+] as const;
+export type StandardsTableAge =
+  | TableAge
+  | (typeof HALF_MARATHON_TABLE_AGES)[number];
 
 /**
  * WMA-style age-degradation time multipliers (1.00 = prime adult baseline 20–35).
@@ -89,6 +101,7 @@ export type RunningStandardsDistanceConfig = {
     Record<RunningStandardsGender, TierBenchmarksSeconds>
   >;
   milestones?: ReadonlyArray<RunningStandardsMilestone>;
+  tableAges?: readonly StandardsTableAge[];
 };
 
 export const RUNNING_STANDARDS_DISTANCES: Readonly<
@@ -222,7 +235,64 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
       },
     },
   },
+  "half-marathon": {
+    id: "half-marathon",
+    path: "/running-times/half-marathon",
+    chartImagePath:
+      "/images/charts/average-half-marathon-time-by-age-chart.png",
+    ogImagePath: "/og/running-times-half-marathon.png",
+    distanceMeters: 21097.5,
+    distanceMiles: 21097.5 / 1609.344,
+    distanceKm: 21.0975,
+    defaultPaceUnit: "km",
+    racePredictorPreset: "half",
+    paceChartHref: "/pace-charts/half-marathon",
+    trainingPlanHref: "/half-marathon-training-plan",
+    minTimeSeconds: 3300,
+    maxTimeSeconds: 21600,
+    defaultInput: {
+      gender: "male",
+      age: 30,
+      timeSeconds: 6900,
+      timeText: "1:55:00",
+    },
+    worldRecordSeconds: {
+      male: 3450,
+      female: 3772,
+    },
+    baselineAdultSeconds: {
+      male: {
+        beginner: 8613,
+        novice: 7361,
+        intermediate: 6348,
+        advanced: 5550,
+        elite: 4934,
+      },
+      female: {
+        beginner: 9896,
+        novice: 8515,
+        intermediate: 7378,
+        advanced: 6470,
+        elite: 5763,
+      },
+    },
+    tableAges: HALF_MARATHON_TABLE_AGES,
+    milestones: [
+      { id: "sub215", timeSeconds: 8100 },
+      { id: "sub200", timeSeconds: 7200 },
+      { id: "sub145", timeSeconds: 6300 },
+      { id: "sub130", timeSeconds: 5400 },
+      { id: "sub120", timeSeconds: 4800 },
+    ],
+  },
 };
+
+export function getTableAgesForDistance(
+  distanceId?: RunningStandardsDistanceId,
+): readonly StandardsTableAge[] {
+  if (!distanceId) return TABLE_AGES;
+  return RUNNING_STANDARDS_DISTANCES[distanceId].tableAges ?? TABLE_AGES;
+}
 
 export function getDistanceConfig(
   distanceId: RunningStandardsDistanceId,
@@ -281,7 +351,7 @@ export function getAgeTierBenchmarks(
 }
 
 export type StandardsTableRow = {
-  age: TableAge;
+  age: StandardsTableAge;
   isPlusBracket: boolean;
   benchmarks: TierBenchmarksSeconds;
 };
@@ -290,7 +360,7 @@ export function buildStandardsTableRows(
   distanceId: RunningStandardsDistanceId,
   gender: RunningStandardsGender,
 ): StandardsTableRow[] {
-  return TABLE_AGES.map((age) => ({
+  return getTableAgesForDistance(distanceId).map((age) => ({
     age,
     isPlusBracket: age === 70,
     benchmarks: getAgeTierBenchmarks(distanceId, gender, age),

@@ -404,4 +404,140 @@ describe("<RunningStandards />", () => {
     expect(chartImg?.getAttribute("loading")).toBe("lazy");
     expect(chartImg?.getAttribute("fetchpriority")).toBeNull();
   });
+
+  it("renders default Male / 30 / 1:55:00 half marathon profile, 12-row 18-70+ tables, and 4 CTAs", () => {
+    const html = renderToStaticMarkup(
+      wrap(<RunningStandards distanceId="half-marathon" />),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(
+      doc.querySelector('[data-testid="tier-summary"]')?.textContent,
+    ).toBe("Novice → Intermediate");
+    expect(
+      doc.querySelector('[data-testid="next-tier-gap"]')?.textContent,
+    ).toContain("9:12 away from Intermediate (1:45:48)");
+    expect(
+      doc.querySelector('[data-testid="average-pace"]')?.textContent,
+    ).toBe("5:27/km");
+    expect(
+      doc.querySelector('[data-testid="average-pace-secondary"]')?.textContent,
+    ).toBe("8:46/mi");
+    expect(
+      doc.querySelector('[data-testid="age-graded-score"]')?.textContent,
+    ).toBe("50.0%");
+    expect(
+      doc.querySelector('[data-testid="vdot-score"]')?.textContent,
+    ).toBe("38.3");
+
+    const predictionLabels = [
+      ...doc.querySelectorAll('[data-testid="riegel-predictions"] dt'),
+    ].map((el) => el.textContent);
+    expect(predictionLabels).toEqual(["5K", "10K", "Marathon"]);
+
+    const predictionsText =
+      doc.querySelector('[data-testid="riegel-predictions"]')?.textContent ??
+      "";
+    expect(predictionsText).toContain("25:00");
+    expect(predictionsText).toContain("52:07");
+    expect(predictionsText).toContain("3:59:46");
+
+    expect(
+      doc.querySelector('[data-testid="cta-vdot"]')?.getAttribute("href"),
+    ).toBe("/vdot-calculator?d=21097.5&t=6900&unit=km");
+    expect(
+      doc.querySelector('[data-testid="cta-predictor"]')?.getAttribute("href"),
+    ).toBe("/race-time-predictor?mode=race&race=half&unit=km&h=1&m=55&s=0");
+    expect(
+      doc.querySelector('[data-testid="cta-pace-chart"]')?.getAttribute("href"),
+    ).toBe("/pace-charts/half-marathon");
+    expect(
+      doc
+        .querySelector('[data-testid="cta-training-plan"]')
+        ?.getAttribute("href"),
+    ).toBe(
+      "/half-marathon-training-plan?source=running-times-half-marathon&tier=novice&target=6348",
+    );
+
+    const maleRows = doc.querySelectorAll(
+      'table[data-gender-table="male"] tbody tr',
+    );
+    const femaleRows = doc.querySelectorAll(
+      'table[data-gender-table="female"] tbody tr',
+    );
+    expect(maleRows).toHaveLength(12);
+    expect(femaleRows).toHaveLength(12);
+    expect(maleRows[0].getAttribute("data-age-row")).toBe("18");
+    expect(maleRows[11].getAttribute("data-age-row")).toBe("70");
+    expect(
+      doc
+        .querySelector(
+          'table[data-gender-table="male"] tbody tr[data-active-age="true"]',
+        )
+        ?.getAttribute("data-age-row"),
+    ).toBe("30");
+
+    const chartImg = doc.querySelector("img");
+    expect(
+      decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
+    ).toContain("/images/charts/average-half-marathon-time-by-age-chart.png");
+    expect(chartImg?.getAttribute("alt")).toBe(
+      "Average half marathon time chart by age and gender from beginner to elite",
+    );
+    expect(chartImg?.getAttribute("loading")).toBe("lazy");
+    expect(chartImg?.getAttribute("fetchpriority")).toBeNull();
+  });
+
+  it("handles interactive H:MM:SS input and gender switching for half marathon standards", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root.render(wrap(<RunningStandards distanceId="half-marathon" />));
+      });
+
+      const timeInput = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-time"]',
+      )!;
+      expect(timeInput.value).toBe("1:55:00");
+
+      // Switch to Female -> 1:55:00 at age 30 is Intermediate -> Advanced (beats 2:02:58)
+      const femaleBtn = [
+        ...container.querySelectorAll<HTMLButtonElement>(
+          '[data-slot="tool-choice-group"] button',
+        ),
+      ].find((btn) => btn.textContent?.includes("Female"))!;
+      await act(async () => femaleBtn.click());
+
+      expect(
+        container.querySelector('[data-testid="tier-summary"]')?.textContent,
+      ).toBe("Intermediate → Advanced");
+
+      // Enter 1:45:00 -> Advanced -> Elite for Female 30 (beats 1:47:50)
+      await act(async () => {
+        setInputValue(timeInput, "1:45:00");
+      });
+      expect(
+        container.querySelector('[data-testid="tier-summary"]')?.textContent,
+      ).toBe("Advanced → Elite");
+      expect(
+        container.querySelector('[data-testid="average-pace"]')?.textContent,
+      ).toBe("4:59/km");
+      expect(
+        container.querySelector('[data-testid="vdot-score"]')?.textContent,
+      ).toBe("42.6");
+      expect(
+        container
+          .querySelector('[data-testid="cta-predictor"]')
+          ?.getAttribute("href"),
+      ).toBe("/race-time-predictor?mode=race&race=half&unit=km&h=1&m=45&s=0");
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
 });

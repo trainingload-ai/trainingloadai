@@ -261,6 +261,7 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
     expect(html).toContain('href="/running-pace-calculator"');
     expect(html).toContain('href="/race-time-predictor"');
     expect(html).toContain('href="/pace-charts/marathon"');
+    expect(html).toContain('href="/running-times/half-marathon"');
     expect(html).toContain('href="/blog/what-to-eat-before-running"');
 
     // SSR full 13.1 mi & 21.1 km splits + key checkpoints + Sub-2 Half pace band

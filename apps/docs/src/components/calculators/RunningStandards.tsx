@@ -110,7 +110,10 @@ export function RunningStandards({
     });
   }, [distanceId, gender, parsedAge, validTime]);
 
-  const highlightedAge = nearestTableAge(parsedAge ?? config.defaultInput.age);
+  const highlightedAge = nearestTableAge(
+    parsedAge ?? config.defaultInput.age,
+    distanceId,
+  );
   const maleRows = useMemo(
     () => buildStandardsTableRows(distanceId, "male"),
     [distanceId],

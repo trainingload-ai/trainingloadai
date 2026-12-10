@@ -221,4 +221,25 @@ describe("running plan SEO ownership", () => {
     );
     expect(experienceSource).toContain("isEnglishOnlyIndexedPath");
   });
+
+  it("links /half-marathon-training-plan to /running-times/half-marathon only in English and never emits non-English links", async () => {
+    const enPlan = await getRunningPlan("half-marathon-training-plan", "en");
+    const enStandardsLink = enPlan.relatedLinks?.find(
+      ([, href]) => href === "/running-times/half-marathon",
+    );
+    expect(enStandardsLink).toBeDefined();
+    expect(enStandardsLink?.[0]).toBe("Average Half Marathon Time by Age");
+
+    for (const locale of ["zh", "zh-hant", "ja"]) {
+      const localizedPlan = await getRunningPlan(
+        "half-marathon-training-plan",
+        locale,
+      );
+      const hrefs = localizedPlan.relatedLinks?.map(([, href]) => href) ?? [];
+      expect(hrefs).not.toContain("/running-times/half-marathon");
+      expect(
+        hrefs.some((href) => href.includes("running-times/half-marathon")),
+      ).toBe(false);
+    }
+  });
 });
