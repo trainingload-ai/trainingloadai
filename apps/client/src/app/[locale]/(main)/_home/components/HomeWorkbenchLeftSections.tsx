@@ -50,6 +50,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import {
+  restrictToParentElement,
+  restrictToVerticalAxis,
+} from "@/lib/dnd-modifiers";
 import { StrengthSummaryWidget } from "./StrengthSummaryWidget";
 import { SportZonesWidget } from "./SportZonesWidget";
 import { RightColumnStatWidget } from "./RightColumnStatWidget";
@@ -573,6 +577,12 @@ function SortableWorkbenchSection({
           id={`home-workbench-sec-${column}-${section.id}`}
           sensors={widgetSensors}
           collisionDetection={closestCenter}
+          modifiers={
+            column === "left" && !singleColumn && sectionSpan !== 1
+              ? [restrictToParentElement]
+              : [restrictToVerticalAxis, restrictToParentElement]
+          }
+          autoScroll={{ threshold: { x: 0, y: 0.2 } }}
           onDragEnd={handleWidgetDragEnd}
         >
           <SortableContext
@@ -922,6 +932,12 @@ export function HomeWorkbenchSections({
         id={`home-workbench-col-${column}`}
         sensors={sensors}
         collisionDetection={closestCenter}
+        modifiers={
+          column === "left" && !singleColumn
+            ? [restrictToParentElement]
+            : [restrictToVerticalAxis, restrictToParentElement]
+        }
+        autoScroll={{ threshold: { x: 0, y: 0.2 } }}
         onDragEnd={handleDragEnd}
       >
         <SortableContext

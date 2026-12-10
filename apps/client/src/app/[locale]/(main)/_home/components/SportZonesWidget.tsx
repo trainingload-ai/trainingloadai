@@ -19,7 +19,7 @@ import {
 } from "@/components/charts/ChartSkeleton";
 import { PureZoneDistributionList } from "@/components/metric-cards/PureZoneDistributionList";
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
-import { cn, formatter } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const DAY_OPTIONS: readonly (7 | 14 | 30)[] = [7, 14, 30];
 
@@ -47,11 +47,6 @@ function formatSecondsPerUnit(sec: number): string {
   const mins = Math.floor(rounded / 60);
   const secs = rounded % 60;
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
-}
-
-function formatDurationShort(sec: number): string {
-  if (!Number.isFinite(sec) || sec <= 0) return "0m";
-  return formatter("elTimeS", Math.round(sec));
 }
 
 function formatZoneRange(
@@ -263,22 +258,14 @@ export function SportZonesWidget({
   const displayRows = isLoading && retainedRows.length > 0 ? retainedRows : rows;
   const isInitialLoading = isLoading && displayRows.length === 0;
   const isRefetching = isLoading && displayRows.length > 0;
-  const totalDurationSec = displayRows.reduce((s, r) => s + r.durationSec, 0);
 
   return (
     <div className="flex h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
       {/* Card Header */}
       <div className="flex shrink-0 items-center justify-between gap-2 p-2">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
-            {meta.title}
-          </span>
-          {totalDurationSec > 0 ? (
-            <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
-              {formatDurationShort(totalDurationSec)}
-            </span>
-          ) : null}
-        </div>
+        <span className="min-w-0 truncate text-xs font-semibold text-foreground sm:text-sm">
+          {meta.title}
+        </span>
         <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
           {DAY_OPTIONS.map((option) => (
             <button

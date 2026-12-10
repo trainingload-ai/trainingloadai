@@ -111,6 +111,7 @@ const CORE_ALWAYS_ON_TOOL_NAMES = [
   'web.fetch',
   'coach_task_submit_result',
   // Globally accessible single-plan schedule read/edit, Day Markers & Tier-1/Tier-2 mutation tools.
+  'plan.active',
   'plan.schedule_view',
   'plan.day_view',
   'plan.calendar_edit',

@@ -189,6 +189,7 @@ export function CoachSidePanel() {
 
   return (
     <aside
+      data-coach-surface=""
       aria-label="Trainingload AI"
       aria-hidden={!visible}
       style={panelStyle}

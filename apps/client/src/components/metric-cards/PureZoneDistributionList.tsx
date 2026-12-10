@@ -16,8 +16,30 @@ export interface PureZoneRow {
   comparisonPercent?: number;
 }
 
+export function resolvePrimaryZoneKey(
+  rows: readonly PureZoneRow[],
+): string | null {
+  let maxPercent = 0;
+  let winnerKey: string | null = null;
+  let tie = false;
+
+  for (const row of rows) {
+    const pct = Number.isFinite(row.percent) ? (row.percent ?? 0) : 0;
+    if (pct <= 0) continue;
+    if (pct > maxPercent + 1e-6) {
+      maxPercent = pct;
+      winnerKey = row.key;
+      tie = false;
+    } else if (Math.abs(pct - maxPercent) <= 1e-6) {
+      tie = true;
+    }
+  }
+
+  return !tie && maxPercent > 0 ? winnerKey : null;
+}
+
 function formatDurationShort(sec: number): string {
-  if (!Number.isFinite(sec) || sec <= 0) return "0m";
+  if (!Number.isFinite(sec) || sec <= 0) return "00:00";
   return formatter("elTimeS", Math.round(sec));
 }
 
@@ -47,6 +69,7 @@ export function PureZoneDistributionList({
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col overflow-hidden rounded-control",
+          !isCompact && "h-full",
           className,
         )}
       >
@@ -63,7 +86,7 @@ export function PureZoneDistributionList({
                 key={row.key}
                 className={cn(
                   "relative grid grid-cols-[minmax(84px,120px)_minmax(0,1fr)] items-center bg-card px-2 text-caption",
-                  isCompact ? "py-1" : "py-2",
+                  isCompact ? "py-1" : "min-h-0 flex-1 py-2",
                 )}
               >
                 <span
@@ -92,10 +115,13 @@ export function PureZoneDistributionList({
     );
   }
 
+  const primaryZoneKey = resolvePrimaryZoneKey(rows);
+
   return (
     <div
       className={cn(
-        "flex h-full min-h-0 flex-1 flex-col overflow-hidden",
+        "flex min-h-0 flex-1 flex-col overflow-hidden",
+        !isCompact && "h-full",
         className,
       )}
     >
@@ -103,8 +129,8 @@ export function PureZoneDistributionList({
         className={cn(
           "grid shrink-0 items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground",
           isCompact
-            ? "grid-cols-[minmax(68px,92px)_minmax(0,1fr)_48px]"
-            : "grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px]",
+            ? "grid-cols-[minmax(68px,92px)_minmax(0,1fr)_minmax(56px,auto)]"
+            : "grid-cols-[minmax(84px,112px)_minmax(0,1fr)_minmax(64px,auto)]",
         )}
       >
         <div>{labels.zone}</div>
@@ -116,21 +142,36 @@ export function PureZoneDistributionList({
           const color =
             row.color ?? resolveMetricColorToken(row.colorToken, palette);
           const safePercent = Math.min(100, Math.max(0, row.percent ?? 0));
+          const isPrimary = primaryZoneKey === row.key;
           return (
             <div
               key={row.key}
+              data-primary-zone={isPrimary ? "true" : undefined}
               className={cn(
-                "relative grid min-h-0 flex-1 items-center bg-card px-2 text-caption",
+                "relative grid min-h-0 flex-1 items-center px-2 text-caption",
+                isPrimary ? "bg-surface/60" : "bg-card",
                 isCompact
-                  ? "grid-cols-[minmax(68px,92px)_minmax(0,1fr)_48px] py-1"
-                  : "grid-cols-[minmax(84px,112px)_minmax(0,1fr)_56px] py-1",
+                  ? "grid-cols-[minmax(68px,92px)_minmax(0,1fr)_minmax(56px,auto)] py-1"
+                  : "grid-cols-[minmax(84px,112px)_minmax(0,1fr)_minmax(64px,auto)] py-1",
               )}
             >
               <span
                 aria-hidden="true"
-                className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
+                className={cn(
+                  "absolute inset-0",
+                  isPrimary
+                    ? "opacity-[0.10] dark:opacity-[0.16]"
+                    : "opacity-[0.04] dark:opacity-[0.08]",
+                )}
                 style={{ backgroundColor: color }}
               />
+              {isPrimary ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-0 left-0 z-[2] w-[3px]"
+                  style={{ backgroundColor: color }}
+                />
+              ) : null}
               <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">
                 <span
                   aria-hidden="true"
@@ -138,7 +179,12 @@ export function PureZoneDistributionList({
                   style={{ backgroundColor: color }}
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-medium leading-tight text-foreground">
+                  <div
+                    className={cn(
+                      "truncate text-xs leading-tight text-foreground",
+                      isPrimary ? "font-semibold" : "font-medium",
+                    )}
+                  >
                     {row.name}
                   </div>
                   {row.rangeLabel ? (
@@ -156,7 +202,12 @@ export function PureZoneDistributionList({
                   valueLabel={`${safePercent.toFixed(1)}%`}
                 />
               </div>
-              <div className="relative z-[1] text-right text-caption tabular-nums text-foreground">
+              <div
+                className={cn(
+                  "relative z-[1] whitespace-nowrap text-right text-caption tabular-nums text-foreground",
+                  isPrimary && "font-semibold",
+                )}
+              >
                 {row.durationSec && row.durationSec > 0
                   ? formatDurationShort(row.durationSec)
                   : "–"}

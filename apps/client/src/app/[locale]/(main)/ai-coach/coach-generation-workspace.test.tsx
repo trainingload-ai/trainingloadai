@@ -173,3 +173,94 @@ it("keeps a new conversation empty when another conversation has a retained cale
   rerender({ id: "current-message:calendar" });
   expect(result.current.visible).toBe(true);
 });
+
+function publishedCalendarMessage(
+  id: string,
+  toolCallId: string,
+  status: "running" | "complete" = "complete",
+  planId = "plan-1",
+): CoachMessageView {
+  return {
+    id,
+    role: "assistant",
+    content: [],
+    status: { type: status },
+    ui: {
+      id,
+      role: "assistant",
+      parts: [
+        {
+          type: "data-coach-tool",
+          data: {
+            name: "PlanCalendarView",
+            toolCallId,
+            input: {
+              planId,
+              title: "Primary Plan",
+              initialDate: "2026-12-10",
+            },
+          },
+        },
+      ],
+    },
+  } as CoachMessageView;
+}
+
+it("reopens the calendar panel on a new explicit PlanCalendarView turn after manual close or tab close", async () => {
+  source.messages = [];
+  const { result, rerender } = mount();
+  expect(result.current.visible).toBe(false);
+
+  // Turn 1: explicit open calendar
+  source.messages = [publishedCalendarMessage("m1", "call-1")];
+  rerender();
+  await waitFor(() => expect(result.current.visible).toBe(true));
+  expect(result.current.active).toMatchObject({
+    kind: "published-calendar",
+    planId: "plan-1",
+  });
+
+  // User clicks panel X to close
+  act(() => result.current.close());
+  expect(result.current.visible).toBe(false);
+
+  // Turn 2: user asks "open my calendar" again
+  source.messages = [
+    publishedCalendarMessage("m1", "call-1"),
+    publishedCalendarMessage("m2", "call-2"),
+  ];
+  rerender();
+  await waitFor(() => expect(result.current.visible).toBe(true));
+  expect(result.current.active).toMatchObject({
+    kind: "published-calendar",
+    planId: "plan-1",
+  });
+
+  // User clicks tab X to close
+  act(() => result.current.closeTab("published-calendar:plan-1", null));
+  expect(result.current.visible).toBe(false);
+  expect(result.current.tabs).toHaveLength(0);
+
+  // Turn 3: user asks "open my calendar" a third time
+  source.messages = [
+    publishedCalendarMessage("m1", "call-1"),
+    publishedCalendarMessage("m2", "call-2"),
+    publishedCalendarMessage("m3", "call-3"),
+  ];
+  rerender();
+  await waitFor(() => expect(result.current.visible).toBe(true));
+  expect(result.current.tabs).toHaveLength(1);
+});
+
+it("does not auto-pop a historical PlanCalendarView on mount/refresh, but opens on a new turn", async () => {
+  source.messages = [publishedCalendarMessage("hist-1", "hist-call", "complete")];
+  const { result, rerender } = mount();
+  expect(result.current.visible).toBe(false);
+
+  source.messages = [
+    publishedCalendarMessage("hist-1", "hist-call", "complete"),
+    publishedCalendarMessage("turn-2", "call-2", "complete"),
+  ];
+  rerender();
+  await waitFor(() => expect(result.current.visible).toBe(true));
+});

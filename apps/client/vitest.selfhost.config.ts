@@ -244,6 +244,8 @@ export default defineConfig({
       "src/deployment/analytics.test.ts",
       "src/lib/product-analytics.test.ts",
       "src/lib/utils.test.ts",
+      "src/lib/dnd-modifiers.test.ts",
+      "src/components/metric-cards/PureZoneDistributionList.test.tsx",
       "src/lib/map/map-provider.test.ts",
       "src/utils/util.test.ts",
       "src/lib/chart-data-utils.test.ts",

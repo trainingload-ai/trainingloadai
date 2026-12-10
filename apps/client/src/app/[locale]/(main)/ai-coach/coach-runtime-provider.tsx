@@ -70,6 +70,7 @@ import { CoachThread } from "./coach-thread";
 import { CoachConversationWorkspace } from "./coach-conversation-workspace";
 import {
   CoachConversationVariantContext,
+  CoachInlineAskContext,
   CoachPendingChangesEnabledContext,
 } from "./coach-preview-panel";
 import { readAiOperationFromSse } from "./coach-operation-event";
@@ -719,35 +720,39 @@ export function CoachRuntimeProvider({
         <CoachPendingChangesEnabledContext.Provider
           value={pendingChangesEnabled}
         >
-          <CoachCourseDetailProvider mode={variant} onAskCoach={handleAskCoach}>
-            <CoachCourseReviewContext.Provider value={courseReviewValue}>
-            <CoachRuntimeEntryStarter
-              entry={entry}
-              chat={runtime}
-              ready={Boolean(session?.user?.id)}
-            />
-            {enableUrlSeed ? (
-              <CoachSeedAutoStarter
-                sessionId={sid}
-                intentOverrideRef={intentOverrideRef}
-                branchContextRef={branchContextRef}
+          <CoachInlineAskContext.Provider
+            value={variant === "page" ? handleAskCoach : null}
+          >
+            <CoachCourseDetailProvider mode={variant} onAskCoach={handleAskCoach}>
+              <CoachCourseReviewContext.Provider value={courseReviewValue}>
+              <CoachRuntimeEntryStarter
+                entry={entry}
+                chat={runtime}
+                ready={Boolean(session?.user?.id)}
               />
-            ) : null}
-            {threadContainer === undefined ? (
-              variant === "page" ? (
-                <CoachConversationWorkspace sid={sid}>
-                  {thread}
-                </CoachConversationWorkspace>
-              ) : (
-                thread
-              )
-            ) : threadContainer ? (
-              createPortal(thread, threadContainer)
-            ) : null}
-            {children}
-          </CoachCourseReviewContext.Provider>
-        </CoachCourseDetailProvider>
-      </CoachPendingChangesEnabledContext.Provider>
+              {enableUrlSeed ? (
+                <CoachSeedAutoStarter
+                  sessionId={sid}
+                  intentOverrideRef={intentOverrideRef}
+                  branchContextRef={branchContextRef}
+                />
+              ) : null}
+              {threadContainer === undefined ? (
+                variant === "page" ? (
+                  <CoachConversationWorkspace sid={sid}>
+                    {thread}
+                  </CoachConversationWorkspace>
+                ) : (
+                  thread
+                )
+              ) : threadContainer ? (
+                createPortal(thread, threadContainer)
+              ) : null}
+              {children}
+            </CoachCourseReviewContext.Provider>
+          </CoachCourseDetailProvider>
+          </CoachInlineAskContext.Provider>
+        </CoachPendingChangesEnabledContext.Provider>
     </CoachConversationVariantContext.Provider>
   </CoachChatProvider>
   );

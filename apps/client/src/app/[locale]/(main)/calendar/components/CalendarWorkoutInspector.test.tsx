@@ -12,6 +12,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanWorkout } from "@/api/plans";
 import { useCalendarWorkoutActivity } from "./CalendarWorkoutActivity";
 import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
+import { CalendarActivityInspector } from "./CalendarActivityInspector";
+import { CoachInlineAskContext } from "../../ai-coach/coach-preview-panel";
 
 const state = vi.hoisted(() => ({
   workout: undefined as PlanWorkout | undefined,
@@ -20,6 +22,7 @@ const state = vi.hoisted(() => ({
   planInvalidated: vi.fn(),
   activityInvalidated: vi.fn(),
   deleteWorkout: vi.fn(),
+  openWithPrompt: vi.fn(),
   canDelete: true,
   desktop: false,
 }));
@@ -66,7 +69,7 @@ vi.mock("@/components/plan/use-workout-detail-commands", () => ({
   }),
 }));
 vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
-  useCoachPanel: () => ({ openWithPrompt: vi.fn() }),
+  useCoachPanel: () => ({ openWithPrompt: state.openWithPrompt }),
 }));
 vi.mock("@/lib/query-invalidation", () => ({
   invalidateAfterPlanMutation: (...args: any[]) =>
@@ -468,4 +471,75 @@ it("delegates edit, delete, and undo actions to embedded draft callbacks without
   );
   await waitFor(() => expect(onDeleteWorkout).toHaveBeenCalledTimes(1));
   expect(state.deleteWorkout).not.toHaveBeenCalled();
+});
+
+it("sends workout prompt inline inside /ai-coach and opens side panel on /calendar without closing the inspector", () => {
+  const onClose = vi.fn();
+  const inlineAsk = vi.fn();
+
+  // Case 1: embedded inside /ai-coach (CoachInlineAskContext provided)
+  const { unmount } = render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <CoachInlineAskContext.Provider value={inlineAsk}>
+        <CalendarWorkoutInspector workout={workout} onClose={onClose} />
+      </CoachInlineAskContext.Provider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
+  expect(inlineAsk).toHaveBeenCalledTimes(1);
+  expect(inlineAsk.mock.calls[0][0]).toContain("Leg strength");
+  expect(state.openWithPrompt).not.toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
+  unmount();
+
+  // Case 2: standalone /calendar (no CoachInlineAskContext)
+  renderInspector(workout, { onClose });
+  fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
+  expect(state.openWithPrompt).toHaveBeenCalledTimes(1);
+  expect(state.openWithPrompt.mock.calls[0][0].prompt).toContain("Leg strength");
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it("sends activity prompt inline inside /ai-coach and opens side panel on /calendar without closing the activity inspector", () => {
+  const onClose = vi.fn();
+  const inlineAsk = vi.fn();
+  const activity = {
+    id: 42,
+    hashId: "act-42",
+    activityName: "Morning Tempo Run",
+    startTime: "2026-12-08T07:00:00Z",
+    distance: 8800,
+  } as any;
+
+  const { unmount } = render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <CoachInlineAskContext.Provider value={inlineAsk}>
+        <CalendarActivityInspector activity={activity} onClose={onClose} />
+      </CoachInlineAskContext.Provider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
+  expect(inlineAsk).toHaveBeenCalledTimes(1);
+  expect(inlineAsk.mock.calls[0][0]).toContain("Morning Tempo Run");
+  expect(state.openWithPrompt).not.toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
+  unmount();
+
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <CalendarActivityInspector activity={activity} onClose={onClose} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
+  expect(state.openWithPrompt).toHaveBeenCalledTimes(1);
+  expect(state.openWithPrompt.mock.calls[0][0].prompt).toContain(
+    "Morning Tempo Run",
+  );
+  expect(onClose).not.toHaveBeenCalled();
 });

@@ -703,6 +703,17 @@ export function buildCoachUiCardToolUseBlocks(args: {
           });
         if (calendar) views.push(calendar);
       }
+      if (
+        canonical === 'plan.schedule_view' &&
+        call.input.showCalendar === true
+      ) {
+        const calendar = coachPlanCalendarBlock(
+          call.id,
+          call.input,
+          result.output,
+        );
+        if (calendar) views.push(calendar);
+      }
       if (canonical === 'profile.current' && call.input.showOverview === true) {
         views.push({
           type: 'tool_use',

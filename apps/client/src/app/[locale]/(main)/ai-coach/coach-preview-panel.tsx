@@ -34,6 +34,7 @@ import styles from "./coach-preview-panel.module.css";
 
 export const CoachConversationVariantContext = createContext<"page" | "embedded">("page");
 export const CoachPendingChangesEnabledContext = createContext<boolean>(true);
+export const CoachInlineAskContext = createContext<((prompt: string) => void) | null>(null);
 
 export const CoachSchedulePreviewContext = createContext<{
   openAdjustment?: (id: string, date?: string) => void;
@@ -170,7 +171,12 @@ export function CoachConversationLayout({
             preview && mobileView === "preview" && "hidden min-[1080px]:flex",
           )}
         >
-          {conversation}
+          <div
+            data-coach-surface=""
+            className="flex h-full min-h-0 min-w-0 flex-1 flex-col"
+          >
+            {conversation}
+          </div>
         </ResizablePanel>
         {preview ? (
           <>

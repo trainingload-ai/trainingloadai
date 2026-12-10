@@ -16,6 +16,7 @@ export function MainContentContainer({
   const isCalendar =
     pathname === "/calendar" || pathname?.startsWith("/calendar/");
   const isMetricSubpage = pathname?.startsWith("/metrics/");
+  const isHome = pathname === "/";
   const pathSegments = pathname?.split("/").filter(Boolean) ?? [];
   const isActivityDetail =
     pathSegments.length === 2 &&
@@ -37,7 +38,9 @@ export function MainContentContainer({
               ? "mx-auto flex min-h-0 w-full flex-1 flex-col px-safe-or-4 py-3 pc:max-w-[1100px] pc:px-safe-or-2"
               : isActivityDetail
                 ? "mx-auto flex min-h-0 w-full flex-1 flex-col p-0 pc:max-w-[1100px] pc:px-safe-or-2 pc:py-3"
-                : "mx-auto flex min-h-0 w-full flex-1 flex-col px-safe-or-3 py-3 pc:max-w-[1100px] pc:px-safe-or-2",
+                : isHome
+                  ? "mx-auto flex min-h-0 w-full flex-1 flex-col px-safe-or-2 py-2 sm:px-safe-or-3 sm:py-3 pc:max-w-[1100px] pc:px-safe-or-2"
+                  : "mx-auto flex min-h-0 w-full flex-1 flex-col px-safe-or-3 py-3 pc:max-w-[1100px] pc:px-safe-or-2",
       )}
     >
       {children}

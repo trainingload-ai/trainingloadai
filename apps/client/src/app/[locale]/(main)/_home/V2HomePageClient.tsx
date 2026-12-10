@@ -93,7 +93,6 @@ import { AiDataConsentReminder } from "@/components/ai-consent/AiDataConsentRemi
 import { PlanWorkoutListRow } from "@/components/plan/plan-workout-list-row";
 import { WorkoutMiniChart } from "@/components/plan/mobile-plan-workout-row";
 import { getPlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-utils";
-import { MobilePmcStatusPreview } from "./components/mobile-pmc-status-preview";
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
@@ -440,17 +439,35 @@ function LoadComparisonChart({
 
   return (
     <SectionCard
-      contentClassName="flex flex-col gap-3"
-      header={<SectionHeader inset title={t("load.chartTitle")} />}
+      className="p-3 sm:p-4"
+      contentClassName="flex flex-col gap-2 sm:gap-3"
+      header={
+        <SectionHeader
+          inset
+          className="min-h-8 pb-2 sm:pb-3"
+          title={t("load.chartTitle")}
+        />
+      }
     >
       <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3">
-        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col justify-between p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="truncate text-caption font-medium text-muted-foreground">
+        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col justify-between p-2 sm:p-3">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-1">
+              <div className="min-w-0 truncate text-caption font-medium text-muted-foreground">
                 {t("load.weeklyTrainingLoad")}
               </div>
-              <div className="mt-1 flex items-baseline gap-1">
+              {plannedLoadRounded > 0 ? (
+                <div className="shrink-0 whitespace-nowrap text-right text-caption tabular-nums text-muted-foreground">
+                  {t("load.goal")} {plannedLoadRounded}
+                </div>
+              ) : (
+                <div className="shrink-0 text-right text-caption text-muted-foreground">
+                  {t("load.noPlanTarget")}
+                </div>
+              )}
+            </div>
+            <div className="flex items-baseline justify-between gap-1">
+              <div className="flex min-w-0 items-baseline gap-1">
                 <span
                   data-testid="home-weekly-load"
                   className="shrink-0 text-title font-semibold leading-none tabular-nums text-load"
@@ -461,22 +478,11 @@ function LoadComparisonChart({
                   {t("load.loadUnit")}
                 </span>
               </div>
-            </div>
-            <div className="shrink-0 text-right tabular-nums">
               {plannedLoadRounded > 0 ? (
-                <>
-                  <div className="text-caption text-muted-foreground">
-                    {t("load.goal")} {plannedLoadRounded}
-                  </div>
-                  <div className="mt-1 text-caption font-semibold text-success">
-                    {loadProgress}%
-                  </div>
-                </>
-              ) : (
-                <div className="text-caption text-muted-foreground">
-                  {t("load.noPlanTarget")}
+                <div className="shrink-0 text-right text-caption font-semibold tabular-nums text-success">
+                  {loadProgress}%
                 </div>
-              )}
+              ) : null}
             </div>
           </div>
           {plannedLoadRounded > 0 ? (
@@ -496,12 +502,12 @@ function LoadComparisonChart({
           ) : null}
         </SectionSurfaceBlock>
 
-        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col justify-between p-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="truncate text-caption font-medium text-muted-foreground">
+        <SectionSurfaceBlock className="flex h-full min-w-0 flex-col justify-between p-2 sm:p-3">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+            <div className="min-w-0 truncate text-caption font-medium text-muted-foreground">
               {t("load.weeklySessionCount")}
             </div>
-            <div className="flex shrink-0 items-baseline gap-1 text-right tabular-nums">
+            <div className="flex shrink-0 items-baseline gap-1 tabular-nums sm:text-right">
               <span className="text-body font-semibold leading-none text-foreground">
                 {weeklyMetrics.completedCount}
               </span>
@@ -535,7 +541,7 @@ function LoadComparisonChart({
                   key={day.dateKey}
                   aria-current={isToday ? "date" : undefined}
                   className={cn(
-                    "flex min-w-0 flex-1 flex-col items-center justify-end px-1 py-1 text-center",
+                    "flex min-w-0 flex-1 flex-col items-center justify-end px-0 py-1 text-center sm:px-1",
                     isToday && todayColumnBgClassName,
                   )}
                 >
@@ -568,7 +574,7 @@ function LoadComparisonChart({
           </div>
         </SectionSurfaceBlock>
       </div>
-      <SectionSurfaceBlock className="px-3 pb-3 pt-4 md:px-2 md:pt-4">
+      <SectionSurfaceBlock className="px-2 pb-2 pt-3 sm:px-3 sm:pb-3 sm:pt-4 md:px-2 md:pt-4">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-caption text-muted-foreground md:mb-2 md:gap-3 md:px-4">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex items-center gap-2">
@@ -1276,13 +1282,13 @@ function HomeTwoColumnSection({
     isMobileViewport === false ? <HomeUploadTrainingDesktop t={t} /> : null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 overflow-x-clip">
       {isMobileViewport === false ? (
         <HomeWorkbenchConfigurator workbench={workbench} />
       ) : null}
 
       {isMobileViewport === true ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2 sm:gap-3">
           {suggestionNode ? (
             <section className="relative">
               <HomeEditModeContentGuard isEditing={workbench.isEditing}>
@@ -1367,7 +1373,6 @@ function EmptyHomePage({
                 weatherAttribution: homeData.aiTodaySuggestion.weatherAttribution,
                 details: homeData.aiTodaySuggestion.details,
               }}
-              suggestionPreviewLeading={<MobilePmcStatusPreview />}
               suggestionLeadingActions={
                 <>
                   <PlanCreateLauncher
@@ -2000,9 +2005,6 @@ export default function V2HomePageClient({
                   displayedHomeData.aiTodaySuggestion.weatherAttribution,
                 details: displayedHomeData.aiTodaySuggestion.details,
               }}
-              suggestionPreviewLeading={
-                isMobileViewport === true ? <MobilePmcStatusPreview /> : null
-              }
             />
           }
         />

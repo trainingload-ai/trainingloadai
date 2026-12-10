@@ -295,7 +295,10 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
             >
               {usesDesktopWorkspaceTitleBar ? <DesktopWorkspaceTitleBar /> : null}
               <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background tablet:mb-2 tablet:me-2 tablet:rounded-surface">
-                <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                <div
+                  data-calendar-popover-boundary=""
+                  className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                >
                   {!usesDesktopTitleBar ? (
                     <WorkspaceToolbar scrolled={contentScrolled} />
                   ) : null}

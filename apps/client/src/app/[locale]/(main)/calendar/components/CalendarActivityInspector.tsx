@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { Loader2, Sparkles, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -15,25 +15,29 @@ import {
   invalidateAfterPlanMutation,
 } from "@/lib/query-invalidation";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { CoachInlineAskContext } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { cn } from "@/lib/utils";
 import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
 
 export function CalendarActivityInspector({
   activity,
   onDeleted,
-  onClose,
+  onClose: _onClose,
   onDetailOpenChange,
+  onAskCoach,
 }: {
   activity: Activity;
   onDeleted?: () => void;
   onClose?: () => void;
   onDetailOpenChange?: (open: boolean) => void;
+  onAskCoach?: (prompt: string) => void;
 }) {
   const locale = useLocale();
   const tActivities = useTranslations("activities");
   const zh = locale.startsWith("zh");
   const queryClient = useQueryClient();
   const coachPanel = useCoachPanel();
+  const inlineAskCoach = useContext(CoachInlineAskContext);
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const deleteTrigger = useRef<HTMLButtonElement>(null);
@@ -73,8 +77,9 @@ export function CalendarActivityInspector({
     const prompt = zh
       ? `请帮我分析 ${dateStr} 完成的活动「${title}」的训练表现、配速/心率表现和恢复建议。`
       : `Please analyze my completed activity "${title}" on ${dateStr}.`;
-    coachPanel.openWithPrompt({ prompt });
-    onClose?.();
+    if (onAskCoach) onAskCoach(prompt);
+    else if (inlineAskCoach) inlineAskCoach(prompt);
+    else coachPanel.openWithPrompt({ prompt });
   };
 
   const handleDelete = async () => {

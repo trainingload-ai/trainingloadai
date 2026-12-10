@@ -14,6 +14,8 @@ import {
   stopAfterUiSurfaceTool,
 } from '../tool-loop-agent.runtime';
 import { planByIdTool } from '../tools/planById.tool';
+import { planActiveTool } from '../tools/planActive.tool';
+import { planScheduleViewTool } from '../tools/planScheduleView.tool';
 
 describe('evidence projection and final delivery', () => {
   it('keeps tools available after reading an assessed draft so chat confirmation can continue', () => {
@@ -55,6 +57,84 @@ describe('evidence projection and final delivery', () => {
       { id: call.id },
       { name: 'CoachDetailView', input: { kind: 'plan_detail', planId: 'plan', title: 'Base phase' } },
       { name: 'PlanCalendarView' },
+    ]);
+  });
+
+  it('projects PlanCalendarView from plan.schedule_view and plan.active only when showCalendar is true', () => {
+    const scheduleOutput = {
+      kind: 'plan_schedule_view',
+      from: '2026-12-09',
+      to: '2026-12-20',
+      plan: { id: 'plan-1', title: 'Training Plan', status: 'ACTIVE' },
+      draft: null,
+      workouts: [],
+      dayMarkers: [],
+      competitions: [],
+    };
+    const scheduleCall = {
+      id: 'sched-open',
+      name: 'plan_schedule_view',
+      input: { from: '2026-12-09', to: '2026-12-20', showCalendar: true },
+    };
+    expect(
+      buildCoachUiCardToolUseBlocks({
+        tools: [planScheduleViewTool],
+        calls: [scheduleCall],
+        results: [{ ...scheduleCall, ok: true, output: scheduleOutput }],
+      }),
+    ).toEqual([
+      { type: 'tool_use', ...scheduleCall },
+      {
+        type: 'tool_use',
+        id: 'sched-open:calendar',
+        name: 'PlanCalendarView',
+        input: {
+          planId: 'plan-1',
+          title: 'Training Plan',
+          initialDate: '2026-12-09',
+        },
+      },
+    ]);
+    expect(
+      buildCoachUiCardToolUseBlocks({
+        tools: [planScheduleViewTool],
+        calls: [{ ...scheduleCall, input: { from: '2026-12-09' } }],
+        results: [{ ...scheduleCall, ok: true, output: scheduleOutput }],
+      }),
+    ).toHaveLength(1);
+
+    const activeCall = {
+      id: 'active-open',
+      name: 'plan_active',
+      input: { showCalendar: true },
+    };
+    expect(
+      buildCoachUiCardToolUseBlocks({
+        tools: [planActiveTool],
+        calls: [activeCall],
+        results: [
+          {
+            ...activeCall,
+            ok: true,
+            output: {
+              asOf: '2026-12-10',
+              plan: { id: 'plan-1', title: 'Training Plan' },
+            },
+          },
+        ],
+      }),
+    ).toEqual([
+      { type: 'tool_use', ...activeCall },
+      {
+        type: 'tool_use',
+        id: 'active-open:calendar',
+        name: 'PlanCalendarView',
+        input: {
+          planId: 'plan-1',
+          title: 'Training Plan',
+          initialDate: '2026-12-10',
+        },
+      },
     ]);
   });
   it('distinguishes an empty query from missing or failed output', () => {

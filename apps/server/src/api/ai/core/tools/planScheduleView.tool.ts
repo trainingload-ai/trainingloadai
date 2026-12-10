@@ -20,6 +20,8 @@ type Input = {
   to?: string;
   /** Optional plan id; defaults to the athlete's single ACTIVE primary plan. */
   planId?: string;
+  /** Attach/open the calendar workspace panel when the athlete explicitly asks to open or view their calendar. */
+  showCalendar?: boolean;
 };
 
 export type PlanScheduleViewToolOutput = {
@@ -76,6 +78,11 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
           type: 'string',
           description:
             'Optional plan id. Omit to use the athlete’s single ACTIVE primary plan.',
+        },
+        showCalendar: {
+          type: 'boolean',
+          description:
+            'Set to true when the athlete explicitly asks to open, show, or display their training calendar panel.',
         },
       },
     },

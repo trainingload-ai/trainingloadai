@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useId, useRef, useState } from "react";
+import { startTransition, useContext, useEffect, useId, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
   Activity as ActivityIcon,
@@ -37,6 +37,7 @@ import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { CoachInlineAskContext } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { cn } from "@/lib/utils";
 import { usePcViewport } from "@/hooks/use-mobile";
 import { calendarToday } from "./calendar-move-model";
@@ -114,6 +115,7 @@ export function CalendarWorkoutInspector({
   const desktop = usePcViewport() === true;
   const editTrigger = useRef<HTMLButtonElement>(null);
   const coachPanel = useCoachPanel();
+  const inlineAskCoach = useContext(CoachInlineAskContext);
   const [tab, setTab] = useState<InspectorTab>("general");
   const bodyScrollRef = useRef<HTMLDivElement>(null);
   const commentsScrollRef = useRef<HTMLDivElement>(null);
@@ -271,8 +273,8 @@ export function CalendarWorkoutInspector({
       ? `请帮我分析或调整 ${workout.scheduledDate ?? ""} 的训练课「${title}」（${sportMeta.label}，计划时长 ${durationLabel}，预估负荷 ${loadLabel}）。`
       : `Please help me review or adjust workout "${title}" on ${workout.scheduledDate ?? ""}.`;
     if (onAskCoach) onAskCoach(prompt);
+    else if (inlineAskCoach) inlineAskCoach(prompt);
     else coachPanel.openWithPrompt({ prompt });
-    onClose?.();
   };
 
   const handleSubmitComment = () => {

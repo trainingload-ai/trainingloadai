@@ -139,8 +139,8 @@ describe("activity analysis tab loading boundary", () => {
   afterEach(() => {
     queryClient.clear();
   });
-  it("stacks all visible sections vertically without secondary tabs or timeline in embedded detail", () => {
-    render(
+  it("renders compact horizontal tabs without timeline in embedded detail and resets to overview when activity changes", () => {
+    const { rerender } = render(
       <QueryClientProvider client={queryClient}>
         <ActivityDetailContent activity={{ sportType: "RUN" }} activityId="activity-1" presentation="embedded" showPlanned={false} />
       </QueryClientProvider>,
@@ -148,17 +148,26 @@ describe("activity analysis tab loading boundary", () => {
     expect(screen.queryByTestId("summary")).not.toBeInTheDocument();
     expect(screen.queryByTestId("map")).not.toBeInTheDocument();
     expect(screen.queryByTestId("review")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "tabs.lap" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "tabs.power" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "tabs.timeline" })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "tabs.overview" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "tabs.lap" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "tabs.heartrate" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "tabs.power" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "tabs.pace" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "tabs.bestIntervals" })).toBeVisible();
-    expect(screen.getByRole("region", { name: "tabs.power" })).toBeVisible();
+    expect(screen.queryByRole("tab", { name: "tabs.timeline" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "tabs.overview" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "tabs.lap" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "tabs.heartrate" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "tabs.power" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "tabs.pace" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "tabs.bestIntervals" })).toBeVisible();
     expect(screen.getByRole("group", { name: "PaceChart.title" })).toBeVisible();
+
+    // Switching tabs updates active panel
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "tabs.power" }), { button: 0 });
+    expect(screen.getByRole("tab", { name: "tabs.power" })).toHaveAttribute("aria-selected", "true");
+
+    // Switching to another activity resets back to overview
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <ActivityDetailContent activity={{ sportType: "RUN" }} activityId="activity-2" presentation="embedded" showPlanned={false} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("tab", { name: "tabs.overview" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("reserves one labeled skeleton for every configured chart while requests are pending", () => {

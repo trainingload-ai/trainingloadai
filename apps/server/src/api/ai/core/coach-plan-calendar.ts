@@ -9,11 +9,22 @@ export function coachPlanCalendarBlock(
   output: unknown,
 ) {
   if (!output || typeof output !== 'object') return null;
-  const snapshot = output as { asOf?: unknown; plan?: { id?: unknown; title?: unknown } };
+  const snapshot = output as {
+    asOf?: unknown;
+    from?: unknown;
+    plan?: { id?: unknown; title?: unknown };
+  };
+  const initialDate = isCalendarDate(input.calendarFrom)
+    ? input.calendarFrom
+    : isCalendarDate(input.from)
+      ? input.from
+      : isCalendarDate(snapshot.asOf)
+        ? snapshot.asOf
+        : snapshot.from;
   const calendar = readCoachPlanCalendar({
     planId: snapshot.plan?.id,
     title: snapshot.plan?.title,
-    initialDate: isCalendarDate(input.calendarFrom) ? input.calendarFrom : snapshot.asOf,
+    initialDate,
   });
   return calendar
     ? {

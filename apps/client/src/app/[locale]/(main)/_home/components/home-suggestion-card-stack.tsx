@@ -151,8 +151,8 @@ export function HomeSuggestionCardStack({
   };
 
   return (
-    <div className="flex h-full min-w-0 flex-col gap-3 pc:gap-2">
-      <div className="flex min-h-8 min-w-0 items-center justify-between gap-2">
+    <div className="flex h-full min-w-0 flex-col gap-2 sm:gap-3 pc:gap-2">
+      <div className="flex min-h-7 min-w-0 items-center justify-between gap-2 sm:min-h-8">
         <div className="flex min-w-0 items-center gap-2 text-mobile-caption text-muted-foreground pc:text-xs">
           <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">
@@ -194,12 +194,12 @@ export function HomeSuggestionCardStack({
                 setDetailOpen(true);
               }
             }}
-            className="relative isolate flex min-h-[150px] min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-4 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background pc:min-h-0 pc:px-5 pc:py-4"
+            className="relative isolate flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4 pc:px-5 pc:py-4"
           >
             <div className="flex min-w-0 items-start justify-between gap-3">
               <h2
                 id={headlineId}
-                className="min-w-0 flex-1 truncate text-base font-semibold leading-[22px] pc:overflow-visible pc:whitespace-normal pc:text-sm pc:leading-5"
+                className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-[22px] pc:line-clamp-none pc:text-sm pc:leading-5"
               >
                 {headline}
               </h2>
@@ -208,7 +208,7 @@ export function HomeSuggestionCardStack({
                   type="button"
                   size="xs"
                   variant="ghost"
-                  className="relative z-10 -mr-1 -mt-1 h-auto min-h-7 shrink-0 gap-1 whitespace-nowrap px-2 text-left text-muted-foreground hover:text-foreground disabled:pointer-events-auto"
+                  className="relative z-10 -mr-1 -mt-1 hidden h-auto min-h-7 shrink-0 gap-1 whitespace-nowrap px-2 text-left text-muted-foreground hover:text-foreground disabled:pointer-events-auto md:inline-flex"
                   disabled={openingCoach || publicDemo.active}
                   aria-busy={openingCoach}
                   data-front="true"
@@ -253,7 +253,7 @@ export function HomeSuggestionCardStack({
               </p>
             ) : null}
             {previewTags.length > 0 ? (
-              <div className="mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-3 pc:hidden">
+              <div className="mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-2 sm:pt-3 pc:hidden">
                 {previewTags.map((tag) => (
                   <Badge
                     key={tag}

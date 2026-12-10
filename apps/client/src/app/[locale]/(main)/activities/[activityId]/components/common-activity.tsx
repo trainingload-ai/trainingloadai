@@ -11,10 +11,11 @@ import {
   Trophy,
   Zap,
 } from "lucide-react";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import type { CoachActivityFocus } from "@shared/ai-coach-schema";
@@ -115,11 +116,10 @@ export function ActivityDetailContent({
   const [pageSection, setPageSection] = useState<ActivityDetailSection>(
     initialSection ?? "overview",
   );
+  const tabTriggerRefs = useRef(new Map<string, HTMLButtonElement>());
   useEffect(() => {
-    if (initialSection) {
-      setPageSection(initialSection);
-    }
-  }, [initialSection]);
+    setPageSection(initialSection ?? "overview");
+  }, [activityId, initialSection]);
   const readOnly = Boolean(preview);
   const embedded = presentation === "embedded";
   const selectedSection = preview?.section ?? pageSection;
@@ -173,11 +173,27 @@ export function ActivityDetailContent({
   const activeSection = sections.some((item) => item.value === selectedSection)
     ? selectedSection
     : "overview";
-  const sectionLabel = (section: ActivityDetailSection) =>
-    section === "map" ? tSidebar("map") : t(`tabs.${section}`);
   const hasSection = (section: ActivityDetailSection) => section === "map"
     ? detailPolicy.showMap
     : availableTabs.some((item) => item.value === section);
+  const visibleSections = embedded
+    ? sections.filter(({ value }) => hasSection(value))
+    : sections;
+  const resolvedActiveSection = visibleSections.some(
+    (item) => item.value === activeSection,
+  )
+    ? activeSection
+    : (visibleSections[0]?.value ?? "overview");
+
+  useEffect(() => {
+    const activeTrigger = tabTriggerRefs.current.get(resolvedActiveSection);
+    if (typeof activeTrigger?.scrollIntoView === "function") {
+      activeTrigger.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+    }
+  }, [resolvedActiveSection]);
 
   const panels: Record<ActivityDetailSection, ReactNode> = {
     overview: (
@@ -230,67 +246,58 @@ export function ActivityDetailContent({
 
         {!embedded && detailPolicy.showMap && activeSection !== "map" ? <ActivityMap /> : null}
 
-        {embedded ? (
-          <div className="flex min-w-0 flex-col gap-5">
-            {sections
-              .filter(({ value }) => hasSection(value))
-              .map(({ value }) => (
-                <section
-                  key={value}
-                  aria-label={sectionLabel(value)}
-                  className="min-w-0 space-y-3"
-                >
-                  <h3 className="text-body font-medium text-foreground">
-                    {sectionLabel(value)}
-                  </h3>
-                  <Suspense fallback={<div role="status">{t("loading")}</div>}>
-                    {panels[value]}
-                  </Suspense>
-                </section>
-              ))}
-          </div>
-        ) : (
-          <Tabs
-            value={activeSection}
-            onValueChange={(value) => {
-              const section = sections.find((item) => item.value === value)?.value;
-              if (section) (preview?.onSectionChange ?? setPageSection)(section);
-            }}
-            activationMode={preview ? "manual" : "automatic"}
-            className="min-w-0 space-y-3"
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="min-w-0 flex-1 overflow-x-auto">
-                <TabsList aria-label={t("title")} className="h-auto gap-1 rounded-control bg-surface p-1">
-                  {sections.map(({ value, icon: Icon }) => (
-                    <TabsTrigger
-                      key={value}
-                      className="relative shrink-0 gap-2 rounded-control bg-transparent px-3 py-2 text-mobile-caption text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card pc:text-caption"
-                      value={value}
-                    >
-                      <Icon aria-hidden className="size-3.5" />
-                      {value === "map" ? tSidebar("map") : t(`tabs.${value}`)}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </div>
-              {!readOnly && activeSection === "overview" && canConfigureOverview ? (
-                <ActivityConfigDialog defaultTab="dataCharts" tabs={["dataCharts"]} />
-              ) : null}
+        <Tabs
+          value={resolvedActiveSection}
+          onValueChange={(value) => {
+            const section = visibleSections.find((item) => item.value === value)?.value;
+            if (section) (preview?.onSectionChange ?? setPageSection)(section);
+          }}
+          activationMode={preview ? "manual" : "automatic"}
+          className="min-w-0 space-y-3"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <TabsList
+                aria-label={t("title")}
+                className="inline-flex h-auto w-max min-w-full flex-nowrap justify-start gap-1 rounded-control bg-surface p-1"
+              >
+                {visibleSections.map(({ value, icon: Icon }) => (
+                  <TabsTrigger
+                    key={value}
+                    ref={(node) => {
+                      if (node) tabTriggerRefs.current.set(value, node);
+                      else tabTriggerRefs.current.delete(value);
+                    }}
+                    className={cn(
+                      "relative shrink-0 whitespace-nowrap rounded-control bg-transparent text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card",
+                      embedded
+                        ? "gap-1 px-2 py-1 text-caption"
+                        : "gap-2 px-3 py-2 text-mobile-caption pc:text-caption",
+                    )}
+                    value={value}
+                  >
+                    <Icon aria-hidden className={embedded ? "size-3 shrink-0" : "size-3.5 shrink-0"} />
+                    {value === "map" ? tSidebar("map") : t(`tabs.${value}`)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
             </div>
-            {sections.map(({ value }) => (
-              <TabsContent key={value} value={value} className="min-w-0 space-y-3">
-                {hasSection(value) ? (
-                  <Suspense fallback={<div role="status">{t("loading")}</div>}>
-                    {panels[value]}
-                  </Suspense>
-                ) : (
-                  <p role="status" className="p-3 text-sm text-muted-foreground">{tOverview("noData")}</p>
-                )}
-              </TabsContent>
-            ))}
-          </Tabs>
-        )}
+            {!embedded && !readOnly && resolvedActiveSection === "overview" && canConfigureOverview ? (
+              <ActivityConfigDialog defaultTab="dataCharts" tabs={["dataCharts"]} />
+            ) : null}
+          </div>
+          {visibleSections.map(({ value }) => (
+            <TabsContent key={value} value={value} className="min-w-0 space-y-3">
+              {hasSection(value) ? (
+                <Suspense fallback={<div role="status">{t("loading")}</div>}>
+                  {panels[value]}
+                </Suspense>
+              ) : (
+                <p role="status" className="p-3 text-sm text-muted-foreground">{tOverview("noData")}</p>
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
       </div>
     </ActivityAnalysisLinkProvider>
   );

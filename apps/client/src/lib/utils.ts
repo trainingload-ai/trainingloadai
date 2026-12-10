@@ -89,6 +89,22 @@ export function calcTsbSignedPercent(tsb: number | undefined, atl: number | unde
   return clamp(Math.round((tsb / atl) * 100), -100, 100);
 }
 
+export function formatElapsedSeconds(
+  value: number | string | undefined | null,
+): string {
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    return "00:00";
+  }
+  const totalSeconds = Math.round(numeric);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
 export const formatter = (
   type: string,
   value: string | number | undefined | null,
@@ -100,10 +116,12 @@ export const formatter = (
       return dayjs(value).format("YYYY-MM-DD");
     // Milliseconds
     case "elTime":
-      return dayjs.duration((value as number) / 1000, "s").format("mm:ss");
+      return formatElapsedSeconds(
+        typeof value === "number" ? value / 1000 : Number(value) / 1000,
+      );
     // Seconds
     case "elTimeS":
-      return dayjs.duration(value as number, "s").format("mm:ss");
+      return formatElapsedSeconds(value);
     case "pace": {
       const seconds = value as number;
       if (

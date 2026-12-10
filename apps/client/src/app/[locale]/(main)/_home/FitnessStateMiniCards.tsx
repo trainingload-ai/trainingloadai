@@ -4,6 +4,10 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 
 import React from "react";
 import { cn } from "@/lib/utils";
+import {
+  restrictToParentElement,
+  restrictToVerticalAxis,
+} from "@/lib/dnd-modifiers";
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { VdotForecastSummary } from "@/components/vdot-forecast-summary";
 import { useLocale, useTranslations } from "next-intl";
@@ -418,6 +422,8 @@ export default function FitnessStateMiniCards({
             id="fitness-state-mini-cards-dnd"
             sensors={sensors}
             collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+            autoScroll={{ threshold: { x: 0, y: 0.2 } }}
             onDragStart={handleDragStart}
             onDragEnd={(e) => {
               handleDragEnd(e);

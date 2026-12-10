@@ -14,6 +14,7 @@ import {
 import type { CurveProfileBody } from "@shared/coach-metric-card";
 import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
 import { useChartPalette } from "@/hooks/useChartPalette";
+import { cn } from "@/lib/utils";
 import { MinimalTooltipCard } from "./MetricCardShell";
 import {
   METRIC_AXIS_TICK_STYLE,
@@ -55,7 +56,12 @@ export function PureCurveProfileChart({
 
   if (body.curveVariant === "profile_bars") {
     return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-control">
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-hidden rounded-control",
+          !isCompact && "h-full",
+        )}
+      >
         <div className="grid shrink-0 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_60px] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
           <div>{labels.profile}</div>
           <div>{labels.level}</div>

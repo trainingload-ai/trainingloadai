@@ -181,13 +181,78 @@ type CalendarDayButtonProps = {
   getMoveWorkout?: (workout: PlanWorkout) => PlanWorkout | undefined;
 };
 
+function isCoachSurfaceEvent(event: Event): boolean {
+  const detail = (event as CustomEvent<{ originalEvent?: Event }>).detail;
+  const original = detail?.originalEvent;
+  const path =
+    typeof original?.composedPath === "function"
+      ? original.composedPath()
+      : typeof event.composedPath === "function"
+        ? event.composedPath()
+        : [];
+  for (const node of path) {
+    if (node instanceof Element && node.hasAttribute("data-coach-surface")) {
+      return true;
+    }
+  }
+  const target = original?.target ?? event.target;
+  return (
+    target instanceof Element && Boolean(target.closest("[data-coach-surface]"))
+  );
+}
+
+/** Keep calendar popovers inside the main workspace so opening the coach side panel repositions rather than covers them. */
+function useCalendarPopoverBoundary(
+  open: boolean,
+  triggerRef: React.RefObject<HTMLButtonElement | null>,
+) {
+  const [boundary, setBoundary] = React.useState<HTMLElement | null>(null);
+
+  React.useLayoutEffect(() => {
+    if (!open) {
+      setBoundary(null);
+      return;
+    }
+    const nextBoundary =
+      triggerRef.current?.closest<HTMLElement>(
+        "[data-calendar-popover-boundary]",
+      ) ?? null;
+    setBoundary(nextBoundary);
+    if (!nextBoundary || typeof ResizeObserver === "undefined") return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+    });
+    observer.observe(nextBoundary);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [open, triggerRef]);
+
+  return boundary;
+}
+
 /** Preserve keyboard focus without taking it back from a newly selected card. */
 function useCalendarPopoverFocus() {
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const interactedOutside = React.useRef(false);
   return {
     triggerRef,
+    onPointerDownOutside: (event: Event) => {
+      if (isCoachSurfaceEvent(event)) event.preventDefault();
+    },
+    onFocusOutside: (event: Event) => {
+      if (isCoachSurfaceEvent(event)) event.preventDefault();
+    },
     onInteractOutside: (event: Event) => {
+      if (isCoachSurfaceEvent(event)) {
+        event.preventDefault();
+        return;
+      }
       if (!event.defaultPrevented) interactedOutside.current = true;
     },
     onCloseAutoFocus: (event: Event) => {
@@ -240,8 +305,14 @@ function WorkoutPopoverCard({
     );
     return () => animation.cancel();
   }, [expanded]);
-  const { triggerRef, onInteractOutside, onCloseAutoFocus } =
-    useCalendarPopoverFocus();
+  const {
+    triggerRef,
+    onPointerDownOutside,
+    onFocusOutside,
+    onInteractOutside,
+    onCloseAutoFocus,
+  } = useCalendarPopoverFocus();
+  const collisionBoundary = useCalendarPopoverBoundary(open, triggerRef);
 
   const popoverTrigger = (
     <PopoverTrigger ref={triggerRef} asChild>
@@ -280,9 +351,12 @@ function WorkoutPopoverCard({
         side="right"
         align="start"
         sideOffset={8}
+        collisionBoundary={collisionBoundary}
         collisionPadding={16}
         sticky="always"
+        onPointerDownOutside={onPointerDownOutside}
         onFocusOutside={(event) => {
+          onFocusOutside(event);
           if (expanded) event.preventDefault();
         }}
         onInteractOutside={onInteractOutside}
@@ -360,8 +434,14 @@ function ActivityPopoverCard({
 }) {
   const [open, setOpen] = React.useState(false);
   const [detailOpen, setDetailOpen] = React.useState(false);
-  const { triggerRef, onInteractOutside, onCloseAutoFocus } =
-    useCalendarPopoverFocus();
+  const {
+    triggerRef,
+    onPointerDownOutside,
+    onFocusOutside,
+    onInteractOutside,
+    onCloseAutoFocus,
+  } = useCalendarPopoverFocus();
+  const collisionBoundary = useCalendarPopoverBoundary(open, triggerRef);
 
   return (
     <Popover
@@ -379,8 +459,11 @@ function ActivityPopoverCard({
         side="right"
         align="start"
         sideOffset={8}
+        collisionBoundary={collisionBoundary}
         collisionPadding={16}
         sticky="always"
+        onPointerDownOutside={onPointerDownOutside}
+        onFocusOutside={onFocusOutside}
         onInteractOutside={onInteractOutside}
         onCloseAutoFocus={onCloseAutoFocus}
         onClick={(e) => e.stopPropagation()}

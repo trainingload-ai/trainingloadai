@@ -71,6 +71,11 @@ export function LoadComparisonChart({
   const selectedPoint = data.find(
     (point) => (point.selectionKey ?? point.key) === selectedKey,
   );
+  const maxLoad = data.reduce(
+    (max, point) => Math.max(max, point.actual, point.planned),
+    0,
+  );
+  const yAxisWidth = maxLoad >= 1000 ? 44 : compact ? 36 : 38;
 
   return (
     <div className="relative">
@@ -89,7 +94,7 @@ export function LoadComparisonChart({
           data={data}
           margin={{
             top: 12,
-            right: compact ? 0 : 8,
+            right: compact ? 4 : 8,
             bottom: 0,
             left: compact ? 0 : 12,
           }}
@@ -146,7 +151,7 @@ export function LoadComparisonChart({
           />
           <YAxis
             orientation="right"
-            width={compact ? 24 : 36}
+            width={yAxisWidth}
             axisLine={false}
             tickLine={false}
             tickMargin={compact ? 4 : 8}

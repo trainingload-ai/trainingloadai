@@ -71,6 +71,8 @@ export type CoachPublishedCalendarArtifact = CoachPlanCalendar & {
   id: string;
   workingDraft?: boolean;
   editRunId?: string;
+  explicitOpen?: boolean;
+  isRunning?: boolean;
 };
 
 export function calendarAdjustmentArtifact(
@@ -144,6 +146,8 @@ function readCoachCalendarArtifacts(
           ...view,
           kind: "published-calendar",
           id: `${message.id}:tool:${part.data.toolCallId}`,
+          explicitOpen: true,
+          isRunning: message.status?.type === "running",
         });
       continue;
     }
@@ -343,7 +347,20 @@ export function useCoachCalendarTabs(
   const [mobileView, setMobileView] = useState<"conversation" | "preview">(
     "conversation",
   );
-  const autoOpened = useRef(new Set<string>());
+  const autoOpened = useRef<Set<string> | null>(null);
+  if (autoOpened.current === null) {
+    const initialSeen = new Set<string>();
+    for (const artifact of artifacts) {
+      if (
+        artifact.kind === "published-calendar" &&
+        artifact.explicitOpen &&
+        !artifact.isRunning
+      ) {
+        initialSeen.add(`${calendarArtifactKey(artifact)}:${artifact.id}`);
+      }
+    }
+    autoOpened.current = initialSeen;
+  }
   const openers = useRef(new Map<string, HTMLElement>());
   const conversationRef = useRef<HTMLDivElement>(null);
   const available = new Map(
@@ -360,6 +377,7 @@ export function useCoachCalendarTabs(
   const latestKey = latest && calendarArtifactKey(latest);
   const autoKey =
     (latest?.kind !== "published-calendar" ||
+      latest.explicitOpen ||
       (latest.workingDraft && !latest.id.startsWith("working:"))) &&
     latestKey &&
     available.has(latestKey)
@@ -368,8 +386,8 @@ export function useCoachCalendarTabs(
   const autoToken =
     latest?.kind === "plan-generation-calendar" && autoKey
       ? `${autoKey}:${latest.attemptId}`
-      : latest?.kind === "published-calendar" && latest.editRunId && autoKey
-        ? `${autoKey}:${latest.editRunId}`
+      : latest?.kind === "published-calendar" && autoKey
+        ? `${autoKey}:${latest.editRunId ?? latest.id}`
         : autoKey;
   const open = useCallback((key: string) => {
     setIds((current) => (current.includes(key) ? current : [...current, key]));
@@ -377,8 +395,8 @@ export function useCoachCalendarTabs(
     setVisible(true);
   }, []);
   useEffect(() => {
-    if (!autoKey || !autoToken || autoOpened.current.has(autoToken)) return;
-    autoOpened.current.add(autoToken);
+    if (!autoKey || !autoToken || autoOpened.current?.has(autoToken)) return;
+    autoOpened.current?.add(autoToken);
     open(autoKey);
   }, [autoKey, autoToken, open]);
   const openTab = (id: string) => {
@@ -402,7 +420,7 @@ export function useCoachCalendarTabs(
     setMobileView("conversation");
   };
   const closeTab = (id: string, nextId: string | null) => {
-    autoOpened.current.add(id);
+    autoOpened.current?.add(id === autoKey && autoToken ? autoToken : id);
     const opener = openers.current.get(id);
     openers.current.delete(id);
     setIds((current) => current.filter((item) => item !== id));
