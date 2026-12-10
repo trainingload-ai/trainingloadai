@@ -543,3 +543,60 @@ it("sends activity prompt inline inside /ai-coach and opens side panel on /calen
   );
   expect(onClose).not.toHaveBeenCalled();
 });
+
+it("closes workout and activity inspectors before handing off to Coach on mobile viewports", () => {
+  const originalMatchMedia = window.matchMedia;
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn((query: string) => ({
+      matches: query === "(max-width: 767px)",
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+
+  try {
+    const onCloseWorkout = vi.fn();
+    const { unmount } = renderInspector(workout, { onClose: onCloseWorkout });
+    fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
+    expect(onCloseWorkout).toHaveBeenCalledTimes(1);
+    expect(state.openWithPrompt).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const onCloseActivity = vi.fn();
+    const activity = {
+      id: 42,
+      hashId: "act-42",
+      activityName: "Morning Tempo Run",
+      startTime: "2026-12-08T07:00:00Z",
+      distance: 8800,
+    } as any;
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <CalendarActivityInspector
+          activity={activity}
+          onClose={onCloseActivity}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Ask AI/i }));
+    expect(onCloseActivity).toHaveBeenCalledTimes(1);
+    expect(state.openWithPrompt).toHaveBeenCalledTimes(2);
+  } finally {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
+  }
+});

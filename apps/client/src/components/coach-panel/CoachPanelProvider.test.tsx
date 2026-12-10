@@ -1,23 +1,81 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { CoachPanelProvider, useCoachPanel } from "./CoachPanelProvider";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MOBILE_MEDIA_QUERY } from "@/hooks/use-mobile";
+import {
+  getCoachSidSnapshot,
+  resetCoachSidStoreForTests,
+  writeCoachSid,
+} from "@/app/[locale]/(main)/ai-coach/coach-sid-store";
+import {
+  CoachPanelProvider,
+  resetCoachPanelStoreForTests,
+  useCoachPanel,
+} from "./CoachPanelProvider";
+import { COACH_MOBILE_MEDIA_QUERY } from "./coach-viewport";
 
 const auth = vi.hoisted(() => ({ userId: "athlete-one" }));
+const nav = vi.hoisted(() => ({
+  pathname: "/calendar",
+  push: vi.fn(),
+}));
 vi.mock("@/public-demo/use-viewer-session", () => ({
   useViewerSession: () => ({
     data: { user: { id: auth.userId } },
     isPending: false,
   }),
 }));
-vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/calendar" }));
+vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => nav.pathname,
+  useRouter: () => ({ push: nav.push }),
+}));
+
+const originalMatchMedia = window.matchMedia;
+function mockViewport(mobile: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn((query: string) => ({
+      matches: mobile && query === COACH_MOBILE_MEDIA_QUERY,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
 const key = (id: string) => `trainingload-coach-side-panel-session-v1:${id}`;
+
+beforeEach(() => {
+  auth.userId = "athlete-one";
+  nav.pathname = "/calendar";
+  nav.push.mockReset();
+  mockViewport(false);
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: originalMatchMedia,
+  });
+  resetCoachPanelStoreForTests();
+  resetCoachSidStoreForTests();
+  window.localStorage.clear();
   window.sessionStorage.clear();
 });
 
 describe("side-panel conversation persistence", () => {
+  it("keeps the coach mobile breakpoint aligned with the global mobile nav breakpoint", () => {
+    expect(COACH_MOBILE_MEDIA_QUERY).toBe(MOBILE_MEDIA_QUERY);
+    expect(COACH_MOBILE_MEDIA_QUERY).toBe("(max-width: 767px)");
+  });
+
   it("restores the selected conversation, preserves explicit new chats and separates accounts", () => {
     window.sessionStorage.setItem(key(auth.userId), "saved-session");
     const { result, rerender } = renderHook(useCoachPanel, {
@@ -26,6 +84,7 @@ describe("side-panel conversation persistence", () => {
     expect(result.current.sid).toBe("saved-session");
     act(() => result.current.openWithPrompt({ prompt: "挪课" }));
     expect(result.current.entry?.firstMessage).toBeDefined();
+    expect(nav.push).not.toHaveBeenCalled();
     act(() => result.current.setSid("history-session"));
     expect(result.current.entry).toBeUndefined();
     expect(window.sessionStorage.getItem(key(auth.userId))).toBe(
@@ -54,7 +113,7 @@ describe("side-panel conversation persistence", () => {
     expect(result.current.sid).toBe("restricted-session");
   });
 
-  it("opens the side panel with today suggestion context, sessionId, and openReason", () => {
+  it("opens the side panel on desktop with today suggestion context, sessionId, and openReason", () => {
     const { result } = renderHook(useCoachPanel, {
       wrapper: CoachPanelProvider,
     });
@@ -70,7 +129,10 @@ describe("side-panel conversation persistence", () => {
     );
 
     expect(result.current.open).toBe(true);
+    expect(result.current.visible).toBe(true);
     expect(result.current.sid).toBe("fact-guidance-session-1");
+    expect(result.current.pendingRouteHandoff).toBeUndefined();
+    expect(nav.push).not.toHaveBeenCalled();
     expect(result.current.entry).toMatchObject({
       intent: "today-suggestion",
       resumeExisting: false,
@@ -93,5 +155,119 @@ describe("side-panel conversation persistence", () => {
         ],
       },
     });
+  });
+
+  it("routes mobile openWithPrompt to /ai-coach without opening the side panel and preserves full context", () => {
+    mockViewport(true);
+    nav.pathname = "/";
+    writeCoachSid("stale-coach-session");
+
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "Review today's advice",
+        intent: "today-suggestion",
+        sessionId: "fact-guidance-session-1",
+        resumeExisting: false,
+        todaySuggestionId: "suggestion-token-1",
+        openReason: "today_suggestion",
+        branchContext: { planId: "plan-1" },
+      }),
+    );
+
+    expect(result.current.open).toBe(false);
+    expect(result.current.visible).toBe(false);
+    expect(result.current.entry).toBeUndefined();
+    expect(
+      window.localStorage.getItem("trainingload-coach-side-panel-open-v1"),
+    ).not.toBe("1");
+    expect(nav.push).toHaveBeenCalledTimes(1);
+    expect(nav.push).toHaveBeenCalledWith("/ai-coach");
+    expect(getCoachSidSnapshot()).toBe("fact-guidance-session-1");
+    expect(result.current.pendingRouteHandoff).toMatchObject({
+      sid: "fact-guidance-session-1",
+      entry: {
+        intent: "today-suggestion",
+        resumeExisting: false,
+        branchContext: { planId: "plan-1", openReason: "today_suggestion" },
+        firstMessage: {
+          role: "user",
+          parts: [
+            { type: "text", text: "Review today's advice" },
+            {
+              type: "data-coach-user-tool-result",
+              data: {
+                toolUseId: "client:today_suggestion_context",
+                content: {
+                  kind: "today_suggestion_context",
+                  version: 2,
+                  suggestionId: "suggestion-token-1",
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+
+    // Clearing with an unrelated key does not clear the queued handoff.
+    act(() => result.current.clearPendingRouteHandoff("wrong-key"));
+    expect(result.current.pendingRouteHandoff).toBeDefined();
+
+    // Clearing with the matching key consumes the handoff.
+    const handoffKey = result.current.pendingRouteHandoff?.entry.key;
+    act(() => result.current.clearPendingRouteHandoff(handoffKey));
+    expect(result.current.pendingRouteHandoff).toBeUndefined();
+  });
+
+  it("clears stale coach sid and starts a fresh /ai-coach handoff on mobile when no sessionId is provided", () => {
+    mockViewport(true);
+    nav.pathname = "/calendar";
+    writeCoachSid("old-chat-sid");
+
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+    act(() => result.current.setOpen(true));
+    expect(result.current.open).toBe(true);
+
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "请帮我调整今天的训练课",
+      }),
+    );
+
+    expect(result.current.open).toBe(false);
+    expect(result.current.visible).toBe(false);
+    expect(getCoachSidSnapshot()).toBe("");
+    expect(nav.push).toHaveBeenCalledWith("/ai-coach");
+    expect(result.current.pendingRouteHandoff?.sid).toBeUndefined();
+    expect(result.current.pendingRouteHandoff?.entry.firstMessage.parts).toEqual(
+      [{ type: "text", text: "请帮我调整今天的训练课" }],
+    );
+  });
+
+  it("queues handoff without pushing a duplicate route when already on /ai-coach on mobile", () => {
+    mockViewport(true);
+    nav.pathname = "/ai-coach";
+    writeCoachSid("active-mobile-session");
+
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "分析今天的心率漂移",
+      }),
+    );
+
+    expect(result.current.open).toBe(false);
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(getCoachSidSnapshot()).toBe("active-mobile-session");
+    expect(result.current.pendingRouteHandoff?.entry.firstMessage.parts).toEqual(
+      [{ type: "text", text: "分析今天的心率漂移" }],
+    );
   });
 });

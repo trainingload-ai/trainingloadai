@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import type { ButtonProps } from "@/components/ui/button";
 import { AccessOptionsDialog } from "@deployment/managed-ui";
 import { usePlanStore } from "@/lib/plan-store";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { useLocale } from "next-intl";
@@ -40,7 +39,6 @@ export function PlanCreateLauncher({
   const router = useRouter();
   const locale = useLocale();
   const coachPanel = useCoachPanel();
-  const isMobile = useIsMobile();
   const clearPlanDraft = usePlanStore((s) => s.clear);
   const access = useFeatureAccess({ enabled: !publicDemo.active });
   const [pricingDialogOpen, setPricingDialogOpen] = useState(false);
@@ -64,10 +62,6 @@ export function PlanCreateLauncher({
     const prompt = zh
       ? "请帮我为我的主计划安排今天之后本周和下周的训练课程。"
       : "Please help me plan workouts for the rest of this week and next week in my primary training plan.";
-    if (isMobile) {
-      router.push(`/ai-coach?prompt=${encodeURIComponent(prompt)}`);
-      return;
-    }
     coachPanel.openWithPrompt({
       intent: "plan_builder",
       prompt,

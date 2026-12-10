@@ -28,7 +28,7 @@ function clearStoredSessionIntent() {
   }
 }
 
-export function useCoachPageState(enabled: boolean) {
+export function useCoachPageState(enabled: boolean, protectedSid?: string) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -71,12 +71,13 @@ export function useCoachPageState(enabled: boolean) {
   const releasedEmptySidRef = useRef<string>("");
   const guidanceEntrySidRef = useRef<string>("");
   useEffect(() => {
-    if (sid && searchParams.has("todaySuggestionId"))
+    if (sid && (searchParams.has("todaySuggestionId") || protectedSid === sid))
       guidanceEntrySidRef.current = sid;
-  }, [sid, searchParams]);
+  }, [sid, searchParams, protectedSid]);
   useEffect(() => {
     if (
       searchParams.has("todaySuggestionId") ||
+      (protectedSid && protectedSid === sid) ||
       guidanceEntrySidRef.current === sid ||
       !shouldReleaseEmptyCoachSid({
         sid,
@@ -103,6 +104,7 @@ export function useCoachPageState(enabled: boolean) {
     startNewConversation();
   }, [
     searchParams,
+    protectedSid,
     messagesQuery.data?.length,
     messagesQuery.status,
     queryClient,

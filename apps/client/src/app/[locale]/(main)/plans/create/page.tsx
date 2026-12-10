@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { isMobileCoachViewport } from "@/components/coach-panel/coach-viewport";
 
 /**
  * Legacy `/plans/create` questionnaire route retired under the single-primary-plan
@@ -14,7 +14,6 @@ import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 export default function RetiredPlanCreateRedirectPage() {
   const router = useRouter();
   const locale = useLocale();
-  const isMobile = useIsMobile();
   const coachPanel = useCoachPanel();
 
   useEffect(() => {
@@ -22,8 +21,11 @@ export default function RetiredPlanCreateRedirectPage() {
     const prompt = zh
       ? "请帮我为我的主计划安排今天之后本周和下周的训练课程。"
       : "Please help me plan workouts for the rest of this week and next week in my primary training plan.";
-    if (isMobile) {
-      router.replace(`/ai-coach?prompt=${encodeURIComponent(prompt)}`);
+    if (isMobileCoachViewport()) {
+      coachPanel.openWithPrompt({
+        intent: "plan_builder",
+        prompt,
+      });
       return;
     }
     coachPanel.openWithPrompt({
@@ -31,7 +33,7 @@ export default function RetiredPlanCreateRedirectPage() {
       prompt,
     });
     router.replace("/calendar");
-  }, [coachPanel, isMobile, locale, router]);
+  }, [coachPanel, locale, router]);
 
   return null;
 }

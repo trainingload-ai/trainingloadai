@@ -7,15 +7,21 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { usePathname } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
+import {
+  setCoachSidPendingFlags,
+  writeCoachSid,
+} from "@/app/[locale]/(main)/ai-coach/coach-sid-store";
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import { TODAY_SUGGESTION_CONTEXT_TOOL_USE_ID } from "@/lib/today-suggestion-coach-context";
+import { isMobileCoachViewport } from "./coach-viewport";
 
 const STORAGE_KEY = "trainingload-coach-side-panel-open-v1";
 const SESSION_KEY = "trainingload-coach-side-panel-session-v1";
 let sessionOwner: string | null | undefined;
+let entrySequence = 0;
 
 export type CoachPanelPromptRequest = {
   prompt: string;
@@ -27,6 +33,11 @@ export type CoachPanelPromptRequest = {
   branchContext?: CoachRuntimeEntry["branchContext"];
 };
 
+export type PendingCoachRouteHandoff = {
+  sid?: string;
+  entry: CoachRuntimeEntry;
+};
+
 export type CoachPanelContextValue = {
   open: boolean;
   isStandaloneCoachRoute: boolean;
@@ -34,11 +45,13 @@ export type CoachPanelContextValue = {
   sessionReady: boolean;
   sid: string;
   entry: CoachRuntimeEntry | undefined;
+  pendingRouteHandoff: PendingCoachRouteHandoff | undefined;
   setOpen: (next: boolean) => void;
   toggle: () => void;
   setSid: (sid: string) => void;
   openNewChat: () => void;
   openWithPrompt: (request: CoachPanelPromptRequest) => void;
+  clearPendingRouteHandoff: (entryKey?: string) => void;
 };
 
 type PanelStoreState = {
@@ -46,6 +59,7 @@ type PanelStoreState = {
   sessionReady: boolean;
   sid: string;
   entry: CoachRuntimeEntry | undefined;
+  pendingRouteHandoff: PendingCoachRouteHandoff | undefined;
 };
 
 function createSidePanelSid(): string {
@@ -63,6 +77,7 @@ let storeState: PanelStoreState = {
   sessionReady: false,
   sid: createSidePanelSid(),
   entry: undefined,
+  pendingRouteHandoff: undefined,
 };
 const listeners = new Set<() => void>();
 
@@ -131,9 +146,13 @@ function openPanelNewChat() {
   emit();
 }
 
-function openPanelWithPrompt(request: CoachPanelPromptRequest) {
-  const nextSid = request.sessionId?.trim() || createSidePanelSid();
-  const key = `${nextSid}:${Date.now()}`;
+function buildCoachRuntimeEntry(
+  request: CoachPanelPromptRequest,
+  sidScope: string,
+): CoachRuntimeEntry {
+  entrySequence += 1;
+  const timestamp = Date.now();
+  const key = `${sidScope}:${timestamp}:${entrySequence}`;
   const todaySuggestionId = request.todaySuggestionId?.trim();
   const parts: CoachUiMessage["parts"] = [
     { type: "text", text: request.prompt },
@@ -158,24 +177,73 @@ function openPanelWithPrompt(request: CoachPanelPromptRequest) {
     ...(request.branchContext ?? {}),
     ...(request.openReason ? { openReason: request.openReason } : {}),
   };
+  return {
+    key,
+    intent: request.intent ?? "general",
+    branchContext,
+    resumeExisting: request.resumeExisting,
+    firstMessage: {
+      id: `side-entry-${timestamp}-${entrySequence}`,
+      role: "user",
+      parts,
+    },
+  };
+}
+
+function openPanelWithPrompt(request: CoachPanelPromptRequest) {
+  const nextSid = request.sessionId?.trim() || createSidePanelSid();
+  const entry = buildCoachRuntimeEntry(request, nextSid);
   storeState = {
     ...storeState,
     open: true,
     sid: nextSid,
-    entry: {
-      key,
-      intent: request.intent ?? "general",
-      branchContext,
-      resumeExisting: request.resumeExisting,
-      firstMessage: {
-        id: `side-entry-${Date.now()}`,
-        role: "user",
-        parts,
-      },
-    },
+    entry,
   };
   persistOpen(true);
   persistSid();
+  emit();
+}
+
+function queueMobileRouteHandoff(request: CoachPanelPromptRequest) {
+  const explicitSid = request.sessionId?.trim() || undefined;
+  const entry = buildCoachRuntimeEntry(request, explicitSid || "route");
+  const wasOpen = storeState.open;
+  storeState = {
+    ...storeState,
+    open: false,
+    pendingRouteHandoff: {
+      sid: explicitSid,
+      entry,
+    },
+  };
+  if (wasOpen) {
+    persistOpen(false);
+  }
+  emit();
+  return explicitSid;
+}
+
+function clearStoredRouteHandoff(entryKey?: string) {
+  if (!storeState.pendingRouteHandoff) return;
+  if (entryKey && storeState.pendingRouteHandoff.entry.key !== entryKey) return;
+  storeState = {
+    ...storeState,
+    pendingRouteHandoff: undefined,
+  };
+  emit();
+}
+
+/** Test-only helper to reset module-level store state between test cases. */
+export function resetCoachPanelStoreForTests() {
+  sessionOwner = undefined;
+  entrySequence = 0;
+  storeState = {
+    open: false,
+    sessionReady: false,
+    sid: createSidePanelSid(),
+    entry: undefined,
+    pendingRouteHandoff: undefined,
+  };
   emit();
 }
 
@@ -204,6 +272,7 @@ export function CoachPanelProvider({ children }: { children: ReactNode }) {
       sessionReady: true,
       sid: sid || createSidePanelSid(),
       entry: undefined,
+      pendingRouteHandoff: undefined,
     };
     persistSid();
     emit();
@@ -222,6 +291,7 @@ export function CoachPanelProvider({ children }: { children: ReactNode }) {
 
 export function useCoachPanel(): CoachPanelContextValue {
   const pathname = usePathname();
+  const router = useRouter();
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const isStandaloneCoachRoute =
     pathname === "/ai-coach" || pathname.startsWith("/ai-coach/");
@@ -231,9 +301,35 @@ export function useCoachPanel(): CoachPanelContextValue {
   const toggle = useCallback(() => togglePanelOpen(), []);
   const setSid = useCallback((sid: string) => setPanelSid(sid), []);
   const openNewChat = useCallback(() => openPanelNewChat(), []);
-  const openWithPrompt = useCallback(
-    (request: CoachPanelPromptRequest) => openPanelWithPrompt(request),
+  const clearPendingRouteHandoff = useCallback(
+    (entryKey?: string) => clearStoredRouteHandoff(entryKey),
     [],
+  );
+  const openWithPrompt = useCallback(
+    (request: CoachPanelPromptRequest) => {
+      if (isMobileCoachViewport()) {
+        const explicitSid = queueMobileRouteHandoff(request);
+        if (!isStandaloneCoachRoute) {
+          if (explicitSid) {
+            setCoachSidPendingFlags({
+              urlClearPending: false,
+              urlApplyPending: true,
+            });
+            writeCoachSid(explicitSid);
+          } else {
+            setCoachSidPendingFlags({
+              urlClearPending: true,
+              urlApplyPending: false,
+            });
+            writeCoachSid("");
+          }
+          router.push("/ai-coach");
+        }
+        return;
+      }
+      openPanelWithPrompt(request);
+    },
+    [isStandaloneCoachRoute, router],
   );
 
   return useMemo(
@@ -244,13 +340,16 @@ export function useCoachPanel(): CoachPanelContextValue {
       sessionReady: snapshot.sessionReady,
       sid: snapshot.sid,
       entry: snapshot.entry,
+      pendingRouteHandoff: snapshot.pendingRouteHandoff,
       setOpen,
       toggle,
       setSid,
       openNewChat,
       openWithPrompt,
+      clearPendingRouteHandoff,
     }),
     [
+      clearPendingRouteHandoff,
       isStandaloneCoachRoute,
       openNewChat,
       openWithPrompt,
@@ -258,6 +357,7 @@ export function useCoachPanel(): CoachPanelContextValue {
       setSid,
       snapshot.entry,
       snapshot.open,
+      snapshot.pendingRouteHandoff,
       snapshot.sessionReady,
       snapshot.sid,
       toggle,

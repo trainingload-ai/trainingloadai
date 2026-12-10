@@ -37,6 +37,7 @@ import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { isMobileCoachViewport } from "@/components/coach-panel/coach-viewport";
 import { CoachInlineAskContext } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { cn } from "@/lib/utils";
 import { usePcViewport } from "@/hooks/use-mobile";
@@ -274,7 +275,10 @@ export function CalendarWorkoutInspector({
       : `Please help me review or adjust workout "${title}" on ${workout.scheduledDate ?? ""}.`;
     if (onAskCoach) onAskCoach(prompt);
     else if (inlineAskCoach) inlineAskCoach(prompt);
-    else coachPanel.openWithPrompt({ prompt });
+    else {
+      if (isMobileCoachViewport()) onClose?.();
+      coachPanel.openWithPrompt({ prompt });
+    }
   };
 
   const handleSubmitComment = () => {

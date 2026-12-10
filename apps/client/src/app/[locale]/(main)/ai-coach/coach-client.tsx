@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MessagesSquare, SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
@@ -10,6 +10,10 @@ import { MobileSidePageTrigger } from "@/components/mobile-app/components/Mobile
 import { useMobileEdgeSwipe } from "@/components/mobile-app/hooks/use-mobile-edge-swipe";
 import { useAiDataConsent } from "@/api/ai-data-consent";
 import { AiDataConsentPrompt } from "@/components/ai-consent/AiDataConsentPrompt";
+import {
+  useCoachPanel,
+  type PendingCoachRouteHandoff,
+} from "@/components/coach-panel/CoachPanelProvider";
 import { cn } from "@/lib/utils";
 import { CoachHistoryMobileSheet } from "./coach-history-panel";
 import { CoachHistoryFullPage } from "./coach-history-full-page";
@@ -24,9 +28,19 @@ export function AiCoachClient() {
   const t = useTranslations("AiCoachPage");
   const th = useTranslations("AiCoachPage.history");
   const { applySid } = useCoachSid();
+  const coachPanel = useCoachPanel();
+  const [activeRouteHandoff, setActiveRouteHandoff] = useState<
+    PendingCoachRouteHandoff | undefined
+  >(undefined);
+  const appliedHandoffKeyRef = useRef<string | null>(null);
+  const effectiveRouteHandoff =
+    coachPanel.pendingRouteHandoff ?? activeRouteHandoff;
   const consent = useAiDataConsent();
   const hasAiDataConsent = consent.data?.granted === true;
-  const coach = useCoachPageState(!consent.isLoading && hasAiDataConsent);
+  const coach = useCoachPageState(
+    !consent.isLoading && hasAiDataConsent,
+    effectiveRouteHandoff?.sid,
+  );
   const internallyPersistedSidRef = useRef<string | null>(null);
   const mountedRuntimeSidRef = useRef(coach.sid);
   const runtimeGenerationRef = useRef(0);
@@ -43,6 +57,69 @@ export function AiCoachClient() {
   runtimeGenerationRef.current = runtimeMount.generation;
   const { preservesAllocatedRuntime } = runtimeMount;
 
+  const {
+    clearPendingRouteHandoff,
+    pendingRouteHandoff,
+  } = coachPanel;
+  const {
+    closeFullHistory,
+    handleSessionDeleted,
+    historySheetOpen,
+    selectSession,
+    setHistorySheetOpen,
+    showAllHistory,
+    startNewConversation,
+  } = coach;
+
+  useEffect(() => {
+    if (!pendingRouteHandoff) return;
+    setActiveRouteHandoff(pendingRouteHandoff);
+    clearPendingRouteHandoff(pendingRouteHandoff.entry.key);
+    if (historySheetOpen) {
+      setHistorySheetOpen(false);
+    }
+    if (showAllHistory) {
+      closeFullHistory();
+    }
+  }, [
+    clearPendingRouteHandoff,
+    closeFullHistory,
+    historySheetOpen,
+    pendingRouteHandoff,
+    setHistorySheetOpen,
+    showAllHistory,
+  ]);
+
+  useEffect(() => {
+    if (!activeRouteHandoff?.sid || showAllHistory) return;
+    if (appliedHandoffKeyRef.current === activeRouteHandoff.entry.key) return;
+    appliedHandoffKeyRef.current = activeRouteHandoff.entry.key;
+    applySid(activeRouteHandoff.sid);
+  }, [activeRouteHandoff, applySid, showAllHistory]);
+
+  const handleSelectSession = useCallback(
+    (nextSid: string) => {
+      setActiveRouteHandoff(undefined);
+      selectSession(nextSid);
+    },
+    [selectSession],
+  );
+
+  const handleStartNewConversation = useCallback(() => {
+    setActiveRouteHandoff(undefined);
+    startNewConversation();
+  }, [startNewConversation]);
+
+  const handleDeletedSession = useCallback(
+    (deletedSid: string) => {
+      if (deletedSid === coach.sid) {
+        setActiveRouteHandoff(undefined);
+      }
+      handleSessionDeleted(deletedSid);
+    },
+    [coach.sid, handleSessionDeleted],
+  );
+
   const persistActiveRuntimeSid = useCallback(
     (nextSid: string) => {
       // The running chat already owns this client-allocated sid. Updating the
@@ -54,13 +131,13 @@ export function AiCoachClient() {
   );
   useSetPageTitle(t("pageTitle"));
   useMobileEdgeSwipe(
-    () => coach.setHistorySheetOpen(true),
-    !coach.historySheetOpen,
+    () => setHistorySheetOpen(true),
+    !historySheetOpen,
   );
   useMobileNavigation({
     leading: (
       <MobileSidePageTrigger
-        onToggle={() => coach.setHistorySheetOpen((current) => !current)}
+        onToggle={() => setHistorySheetOpen((current) => !current)}
         openLabel={th("openSheet")}
       >
         <MessagesSquare aria-hidden="true" />
@@ -70,12 +147,18 @@ export function AiCoachClient() {
       <MobileTopBarAction
         edge="trailing"
         aria-label={t("actions.newChat")}
-        onClick={coach.startNewConversation}
+        onClick={handleStartNewConversation}
       >
         <SquarePen />
       </MobileTopBarAction>
     ),
   });
+
+  const waitingForHandoffSid = Boolean(
+    effectiveRouteHandoff?.sid && coach.sid !== effectiveRouteHandoff.sid,
+  );
+  const canAutoSendEntry =
+    !consent.isLoading && hasAiDataConsent && !waitingForHandoffSid;
 
   return (
     <div
@@ -86,25 +169,26 @@ export function AiCoachClient() {
     >
       {hasAiDataConsent ? (
         <CoachHistoryMobileSheet
-          open={coach.historySheetOpen}
-          onOpenChange={coach.setHistorySheetOpen}
+          open={historySheetOpen}
+          onOpenChange={setHistorySheetOpen}
           activeSid={coach.sid}
-          onSelectSession={coach.selectSession}
+          onSelectSession={handleSelectSession}
         />
       ) : null}
       {!consent.isLoading && !hasAiDataConsent ? (
         <div className="grid min-w-0 flex-1 place-items-center p-4">
           <AiDataConsentPrompt source="COACH" className="w-full max-w-lg" />
         </div>
-      ) : coach.showAllHistory ? (
+      ) : showAllHistory ? (
         <CoachHistoryFullPage
           embedded
           activeSid={coach.sid}
-          onBack={coach.closeFullHistory}
-          onPickSession={coach.selectSession}
-          onSessionDeleted={coach.handleSessionDeleted}
+          onBack={closeFullHistory}
+          onPickSession={handleSelectSession}
+          onSessionDeleted={handleDeletedSession}
         />
-      ) : coach.isLoading && !preservesAllocatedRuntime ? (
+      ) : (coach.isLoading && !preservesAllocatedRuntime) ||
+        waitingForHandoffSid ? (
         <CoachThreadLoading />
       ) : (
         <CoachRuntimeProvider
@@ -112,6 +196,7 @@ export function AiCoachClient() {
           sid={mountedRuntimeSidRef.current || ""}
           initialMessages={coach.initialMessages}
           persistSid={persistActiveRuntimeSid}
+          entry={canAutoSendEntry ? effectiveRouteHandoff?.entry : undefined}
         />
       )}
     </div>

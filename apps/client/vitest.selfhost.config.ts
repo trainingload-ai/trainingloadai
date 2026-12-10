@@ -137,6 +137,7 @@ export default defineConfig({
       "src/components/plan/plan-start-conversation-dialog.test.tsx",
       "src/components/plan/plan-template-library-dialog.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-runtime-entry.test.tsx",
+      "src/app/[locale]/(main)/ai-coach/coach-client-handoff.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-decision-confirmation.test.tsx",
       "src/lib/coach-plan-start.test.ts",
       "src/app/[locale]/(main)/ai-coach/coach-plan-draft-calendar-preview.test.tsx",

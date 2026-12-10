@@ -8,6 +8,13 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TodaySuggestionIntent } from "@shared/ai-today-suggestion-contract";
+import {
+  CoachPanelProvider,
+  resetCoachPanelStoreForTests,
+  useCoachPanel,
+} from "@/components/coach-panel/CoachPanelProvider";
+import { COACH_MOBILE_MEDIA_QUERY } from "@/components/coach-panel/coach-viewport";
+import { resetCoachSidStoreForTests } from "@/app/[locale]/(main)/ai-coach/coach-sid-store";
 import { HomeSuggestionCardStack } from "./home-suggestion-card-stack";
 
 const mocks = vi.hoisted(() => ({
@@ -15,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   recordSuggestionInteraction: vi.fn(),
   push: vi.fn(),
   openPanel: vi.fn(),
+  useRealCoachPanel: false,
   publicDemo: { active: false },
 }));
 
@@ -22,9 +30,26 @@ vi.mock("@/api/ai-today-suggestion", () => ({
   resolveTodaySuggestionContext: mocks.resolveContext,
   recordTodaySuggestionInteraction: mocks.recordSuggestionInteraction,
 }));
-vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
-  useCoachPanel: () => ({ openWithPrompt: mocks.openPanel }),
+vi.mock("@/public-demo/use-viewer-session", () => ({
+  useViewerSession: () => ({
+    data: { user: { id: "athlete-1" } },
+    isPending: false,
+  }),
 }));
+vi.mock("@/components/coach-panel/CoachPanelProvider", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/components/coach-panel/CoachPanelProvider")
+  >("@/components/coach-panel/CoachPanelProvider");
+  return {
+    ...actual,
+    useCoachPanel: () => {
+      const realPanel = actual.useCoachPanel();
+      return mocks.useRealCoachPanel
+        ? realPanel
+        : { ...realPanel, openWithPrompt: mocks.openPanel };
+    },
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/",
   useRouter: () => ({ push: mocks.push }),
@@ -116,9 +141,29 @@ const adviceDetails = (
     React.ComponentProps<typeof HomeSuggestionCardStack>["suggestion"]["details"]
   >;
 
+const originalMatchMedia = window.matchMedia;
+function mockViewport(mobile: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn((query: string) => ({
+      matches: mobile && query === COACH_MOBILE_MEDIA_QUERY,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.useRealCoachPanel = false;
   mocks.publicDemo.active = false;
+  mockViewport(false);
   mocks.resolveContext.mockResolvedValue({
     status: "CURRENT",
     sessionId: "server-owned-session",
@@ -131,7 +176,18 @@ beforeEach(() => {
   });
   mocks.recordSuggestionInteraction.mockResolvedValue(undefined);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: originalMatchMedia,
+  });
+  resetCoachPanelStoreForTests();
+  resetCoachSidStoreForTests();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+});
 
 describe("HomeSuggestionCardStack", () => {
   it("renders only a single Ask Trainingload AI action button and preserves header controls", async () => {
@@ -313,9 +369,12 @@ describe("HomeSuggestionCardStack", () => {
     // Close dialog via Close button
     const closeButtons = screen.getAllByRole("button", { name: "close" });
     fireEvent.click(closeButtons[closeButtons.length - 1]);
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => {
+      const dialog = screen.queryByRole("dialog");
+      expect(
+        dialog === null || dialog.getAttribute("data-state") === "closed",
+      ).toBe(true);
+    });
 
     // Keyboard Enter opens dialog
     fireEvent.keyDown(card, { key: "Enter" });
@@ -326,9 +385,12 @@ describe("HomeSuggestionCardStack", () => {
       name: "todaySuggestionActions.askTrainingloadAi",
     });
     fireEvent.click(dialogButtons[dialogButtons.length - 1]);
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => {
+      const dialog = screen.queryByRole("dialog");
+      expect(
+        dialog === null || dialog.getAttribute("data-state") === "closed",
+      ).toBe(true);
+    });
     await waitFor(() => expect(mocks.openPanel).toHaveBeenCalledTimes(2));
 
     // Keyboard Space opens on keyUp
@@ -389,5 +451,112 @@ describe("HomeSuggestionCardStack", () => {
 
     const actions = screen.getByTestId("today-advice-header-actions");
     expect(actions.className.split(/\s+/)).toContain("empty:hidden");
+  });
+
+  it("closes the mobile detail drawer, queues pending handoff, and navigates to /ai-coach without opening side panel on mobile viewports", async () => {
+    mocks.useRealCoachPanel = true;
+    mockViewport(true);
+    const observed: { panel: ReturnType<typeof useCoachPanel> | null } = {
+      panel: null,
+    };
+    function PanelObserver() {
+      observed.panel = useCoachPanel();
+      return null;
+    }
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CoachPanelProvider>
+          <PanelObserver />
+          <HomeSuggestionCardStack
+            suggestion={{ ...suggestion, details: adviceDetails() }}
+          />
+        </CoachPanelProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId("today-advice"));
+    expect(await screen.findByRole("dialog")).toBeVisible();
+
+    const askButtons = screen.getAllByRole("button", {
+      name: "todaySuggestionActions.askTrainingloadAi",
+    });
+    fireEvent.click(askButtons[askButtons.length - 1]);
+
+    await waitFor(() => {
+      const dialog = screen.queryByRole("dialog");
+      expect(
+        dialog === null || dialog.getAttribute("data-state") === "closed",
+      ).toBe(true);
+    });
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/ai-coach"));
+    expect(observed.panel?.open).toBe(false);
+    expect(observed.panel?.visible).toBe(false);
+    expect(observed.panel?.pendingRouteHandoff).toMatchObject({
+      sid: "server-owned-session",
+      entry: {
+        intent: "today-suggestion",
+        resumeExisting: false,
+        branchContext: { openReason: "today_suggestion" },
+        firstMessage: {
+          parts: [
+            expect.objectContaining({
+              type: "text",
+              text: expect.stringContaining(suggestion.summary),
+            }),
+            expect.objectContaining({
+              type: "data-coach-user-tool-result",
+              data: expect.objectContaining({
+                toolUseId: "client:today_suggestion_context",
+                content: expect.objectContaining({
+                  suggestionId: "suggestion-1",
+                }),
+              }),
+            }),
+          ],
+        },
+      },
+    });
+  });
+
+  it("opens the desktop side panel directly without navigating to /ai-coach on desktop viewports", async () => {
+    mocks.useRealCoachPanel = true;
+    mockViewport(false);
+    const observed: { panel: ReturnType<typeof useCoachPanel> | null } = {
+      panel: null,
+    };
+    function PanelObserver() {
+      observed.panel = useCoachPanel();
+      return null;
+    }
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CoachPanelProvider>
+          <PanelObserver />
+          <HomeSuggestionCardStack
+            suggestion={{ ...suggestion, details: adviceDetails() }}
+          />
+        </CoachPanelProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "todaySuggestionActions.askTrainingloadAi",
+      }),
+    );
+
+    await waitFor(() => expect(observed.panel?.open).toBe(true));
+    expect(observed.panel?.visible).toBe(true);
+    expect(observed.panel?.sid).toBe("server-owned-session");
+    expect(observed.panel?.pendingRouteHandoff).toBeUndefined();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 });

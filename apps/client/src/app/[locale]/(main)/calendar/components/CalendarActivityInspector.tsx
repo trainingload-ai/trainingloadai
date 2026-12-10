@@ -15,6 +15,7 @@ import {
   invalidateAfterPlanMutation,
 } from "@/lib/query-invalidation";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { isMobileCoachViewport } from "@/components/coach-panel/coach-viewport";
 import { CoachInlineAskContext } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { cn } from "@/lib/utils";
 import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
@@ -22,7 +23,7 @@ import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetCon
 export function CalendarActivityInspector({
   activity,
   onDeleted,
-  onClose: _onClose,
+  onClose,
   onDetailOpenChange,
   onAskCoach,
 }: {
@@ -79,7 +80,10 @@ export function CalendarActivityInspector({
       : `Please analyze my completed activity "${title}" on ${dateStr}.`;
     if (onAskCoach) onAskCoach(prompt);
     else if (inlineAskCoach) inlineAskCoach(prompt);
-    else coachPanel.openWithPrompt({ prompt });
+    else {
+      if (isMobileCoachViewport()) onClose?.();
+      coachPanel.openWithPrompt({ prompt });
+    }
   };
 
   const handleDelete = async () => {
