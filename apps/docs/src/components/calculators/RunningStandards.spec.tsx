@@ -403,6 +403,137 @@ describe("<RunningStandards />", () => {
     );
     expect(chartImg?.getAttribute("loading")).toBe("lazy");
     expect(chartImg?.getAttribute("fetchpriority")).toBeNull();
+    expect(doc.querySelector('[data-testid="bq-gap-card"]')).toBeNull();
+  });
+
+  it("renders default marathon Male / 35 / 3:55:00 profile with BQ 2026 gap, 13-row 18-75+ tables, and chart", () => {
+    const html = renderToStaticMarkup(
+      wrap(<RunningStandards distanceId="marathon" />),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(
+      doc.querySelector('[data-testid="tier-summary"]')?.textContent,
+    ).toBe("Novice → Intermediate");
+    expect(
+      doc.querySelector('[data-testid="next-tier-gap"]')?.textContent,
+    ).toContain("12:21 away from Intermediate (3:42:39)");
+    expect(
+      doc.querySelector('[data-testid="average-pace"]')?.textContent,
+    ).toBe("5:34/km");
+    expect(
+      doc.querySelector('[data-testid="average-pace-secondary"]')?.textContent,
+    ).toBe("8:58/mi");
+    expect(
+      doc.querySelector('[data-testid="vdot-score"]')?.textContent,
+    ).toBe("38.9");
+
+    const bqCard = doc.querySelector('[data-testid="bq-gap-card"]');
+    expect(bqCard?.getAttribute("data-bq-status")).toBe("off");
+    expect(
+      doc.querySelector('[data-testid="bq-gap-value"]')?.textContent,
+    ).toBe("55:00 off 3:00:00 standard");
+    expect(
+      doc.querySelector('[data-testid="bq-cutoff-note"]')?.textContent,
+    ).toContain("cut-off buffer");
+
+    const predictionLabels = [
+      ...doc.querySelectorAll('[data-testid="riegel-predictions"] dt'),
+    ].map((el) => el.textContent);
+    expect(predictionLabels).toEqual(["5K", "10K", "Half Marathon"]);
+
+    const maleRows = doc.querySelectorAll(
+      'table[data-gender-table="male"] tbody tr',
+    );
+    const femaleRows = doc.querySelectorAll(
+      'table[data-gender-table="female"] tbody tr',
+    );
+    expect(maleRows).toHaveLength(13);
+    expect(femaleRows).toHaveLength(13);
+    expect(maleRows[0].getAttribute("data-age-row")).toBe("18");
+    expect(maleRows[12].getAttribute("data-age-row")).toBe("75");
+    expect(
+      doc
+        .querySelector(
+          'table[data-gender-table="male"] tbody tr[data-active-age="true"]',
+        )
+        ?.getAttribute("data-age-row"),
+    ).toBe("35");
+
+    const chartImg = doc.querySelector("img");
+    expect(
+      decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
+    ).toContain("/images/charts/average-marathon-time-by-age-chart.png");
+    expect(chartImg?.getAttribute("alt")).toBe(
+      "Average marathon finish time chart by age and gender from beginner to elite",
+    );
+  });
+
+  it("updates marathon BQ 2026 gap interactively for under-standard times, gender/age switches, and age < 18 errors", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    try {
+      await act(async () => {
+        root.render(wrap(<RunningStandards distanceId="marathon" />));
+      });
+
+      const ageInput = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-age"]',
+      )!;
+      const timeInput = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-time"]',
+      )!;
+
+      // Faster than 3:00:00 BQ standard for Male 35 -> shows under-standard margin
+      await act(async () => {
+        setInputValue(timeInput, "2:54:30");
+      });
+      expect(
+        container
+          .querySelector('[data-testid="bq-gap-card"]')
+          ?.getAttribute("data-bq-status"),
+      ).toBe("under");
+      expect(
+        container.querySelector('[data-testid="bq-gap-value"]')?.textContent,
+      ).toBe("5:30 under 3:00:00 standard");
+
+      // Switch to Female & age 50 (BQ standard 3:50:00) with 4:02:15 -> 12:15 off 3:50:00
+      const femaleBtn = [
+        ...container.querySelectorAll<HTMLButtonElement>(
+          '[data-slot="tool-choice-group"] button',
+        ),
+      ].find((btn) => btn.textContent?.includes("Female"))!;
+      await act(async () => {
+        femaleBtn.click();
+        setInputValue(ageInput, "50");
+        setInputValue(timeInput, "4:02:15");
+      });
+      expect(
+        container
+          .querySelector('[data-testid="bq-gap-card"]')
+          ?.getAttribute("data-bq-status"),
+      ).toBe("off");
+      expect(
+        container.querySelector('[data-testid="bq-gap-value"]')?.textContent,
+      ).toBe("12:15 off 3:50:00 standard");
+
+      // Under-18 age triggers blur-gated error on marathon
+      await act(async () => {
+        setInputValue(ageInput, "17");
+      });
+      await act(async () => {
+        ageInput.focus();
+        ageInput.blur();
+      });
+      expect(ageInput.getAttribute("aria-invalid")).toBe("true");
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("renders default Male / 30 / 1:55:00 half marathon profile, 12-row 18-70+ tables, and 4 CTAs", () => {

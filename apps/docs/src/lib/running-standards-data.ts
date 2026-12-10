@@ -15,6 +15,7 @@ export const RUNNING_STANDARDS_DISTANCE_IDS = [
   "5k",
   "10k",
   "half-marathon",
+  "marathon",
 ] as const;
 export type RunningStandardsDistanceId =
   (typeof RUNNING_STANDARDS_DISTANCE_IDS)[number];
@@ -38,9 +39,111 @@ export type TableAge = (typeof TABLE_AGES)[number];
 export const HALF_MARATHON_TABLE_AGES = [
   18, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70,
 ] as const;
+
+export const MARATHON_TABLE_AGES = [
+  18, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75,
+] as const;
+export type MarathonTableAge = (typeof MARATHON_TABLE_AGES)[number];
 export type StandardsTableAge =
   | TableAge
-  | (typeof HALF_MARATHON_TABLE_AGES)[number];
+  | (typeof HALF_MARATHON_TABLE_AGES)[number]
+  | MarathonTableAge;
+export type RunningStandardsTableAge = StandardsTableAge;
+
+export type BostonQualifyingBracketId =
+  | "18-34"
+  | "35-39"
+  | "40-44"
+  | "45-49"
+  | "50-54"
+  | "55-59"
+  | "60-64"
+  | "65-69"
+  | "70-74"
+  | "75-79"
+  | "80+";
+
+export type BostonQualifyingBracket = {
+  id: BostonQualifyingBracketId;
+  minAge: number;
+  maxAge: number | null;
+  standardsSeconds: Readonly<Record<RunningStandardsGender, number>>;
+};
+
+/**
+ * Official BAA 2026 Boston Marathon qualifying time standards (seconds).
+ * Meeting the standard makes an athlete eligible to apply; actual acceptance
+ * depends on the annual cut-off buffer set by the BAA.
+ */
+export const BOSTON_QUALIFYING_2026_STANDARDS: ReadonlyArray<BostonQualifyingBracket> =
+  [
+    {
+      id: "18-34",
+      minAge: 18,
+      maxAge: 34,
+      standardsSeconds: { male: 10500, female: 12300 },
+    },
+    {
+      id: "35-39",
+      minAge: 35,
+      maxAge: 39,
+      standardsSeconds: { male: 10800, female: 12600 },
+    },
+    {
+      id: "40-44",
+      minAge: 40,
+      maxAge: 44,
+      standardsSeconds: { male: 11100, female: 12900 },
+    },
+    {
+      id: "45-49",
+      minAge: 45,
+      maxAge: 49,
+      standardsSeconds: { male: 11700, female: 13500 },
+    },
+    {
+      id: "50-54",
+      minAge: 50,
+      maxAge: 54,
+      standardsSeconds: { male: 12000, female: 13800 },
+    },
+    {
+      id: "55-59",
+      minAge: 55,
+      maxAge: 59,
+      standardsSeconds: { male: 12600, female: 14400 },
+    },
+    {
+      id: "60-64",
+      minAge: 60,
+      maxAge: 64,
+      standardsSeconds: { male: 13800, female: 15600 },
+    },
+    {
+      id: "65-69",
+      minAge: 65,
+      maxAge: 69,
+      standardsSeconds: { male: 14700, female: 16500 },
+    },
+    {
+      id: "70-74",
+      minAge: 70,
+      maxAge: 74,
+      standardsSeconds: { male: 15600, female: 17400 },
+    },
+    {
+      id: "75-79",
+      minAge: 75,
+      maxAge: 79,
+      standardsSeconds: { male: 16500, female: 18300 },
+    },
+    {
+      id: "80+",
+      minAge: 80,
+      maxAge: null,
+      standardsSeconds: { male: 17400, female: 19200 },
+    },
+  ];
 
 /**
  * WMA-style age-degradation time multipliers (1.00 = prime adult baseline 20–35).
@@ -73,6 +176,7 @@ export type TierBenchmarksSeconds = Readonly<
 export type RunningStandardsMilestone = {
   id: string;
   timeSeconds: number;
+  splitsHref?: string;
 };
 
 export type RunningStandardsDistanceConfig = {
@@ -88,6 +192,7 @@ export type RunningStandardsDistanceConfig = {
   paceChartHref?: string;
   parameterizePaceChartHref?: boolean;
   trainingPlanHref?: string;
+  minAge?: number;
   minTimeSeconds: number;
   maxTimeSeconds: number;
   defaultInput: {
@@ -285,6 +390,68 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
       { id: "sub120", timeSeconds: 4800 },
     ],
   },
+  marathon: {
+    id: "marathon",
+    path: "/running-times/marathon",
+    chartImagePath: "/images/charts/average-marathon-time-by-age-chart.png",
+    ogImagePath: "/og/running-times-marathon.png",
+    distanceMeters: 42195,
+    distanceMiles: 42195 / 1609.344,
+    distanceKm: 42.195,
+    defaultPaceUnit: "km",
+    racePredictorPreset: "marathon",
+    paceChartHref: "/pace-charts/marathon",
+    trainingPlanHref: "/marathon-training-plan",
+    minAge: 18,
+    tableAges: MARATHON_TABLE_AGES,
+    minTimeSeconds: 7200,
+    maxTimeSeconds: 36000,
+    defaultInput: {
+      gender: "male",
+      age: 35,
+      timeSeconds: 14100,
+      timeText: "3:55:00",
+    },
+    worldRecordSeconds: {
+      male: 7235,
+      female: 7796,
+    },
+    baselineAdultSeconds: {
+      male: {
+        beginner: 18721,
+        novice: 15750,
+        intermediate: 13359,
+        advanced: 11491,
+        elite: 10062,
+      },
+      female: {
+        beginner: 21282,
+        novice: 18170,
+        intermediate: 15546,
+        advanced: 13419,
+        elite: 11748,
+      },
+    },
+    milestones: [
+      { id: "sub430", timeSeconds: 16200, splitsHref: "/pace-charts/marathon" },
+      {
+        id: "sub400",
+        timeSeconds: 14400,
+        splitsHref: "/pace-charts/marathon/4-00",
+      },
+      { id: "sub345", timeSeconds: 13500, splitsHref: "/pace-charts/marathon" },
+      {
+        id: "sub330",
+        timeSeconds: 12600,
+        splitsHref: "/pace-charts/marathon/3-30",
+      },
+      {
+        id: "sub300",
+        timeSeconds: 10800,
+        splitsHref: "/pace-charts/marathon/3-00",
+      },
+    ],
+  },
 };
 
 export function getTableAgesForDistance(
@@ -360,9 +527,11 @@ export function buildStandardsTableRows(
   distanceId: RunningStandardsDistanceId,
   gender: RunningStandardsGender,
 ): StandardsTableRow[] {
-  return getTableAgesForDistance(distanceId).map((age) => ({
+  const ages = getTableAgesForDistance(distanceId);
+  const lastAge = ages[ages.length - 1];
+  return ages.map((age) => ({
     age,
-    isPlusBracket: age === 70,
+    isPlusBracket: age === lastAge,
     benchmarks: getAgeTierBenchmarks(distanceId, gender, age),
   }));
 }

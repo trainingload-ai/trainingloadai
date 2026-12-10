@@ -419,6 +419,10 @@ export default async function RaceTargetPacePage({
         t("ui.relatedSection.links.marathonTrainingPlan"),
       ],
       [
+        "/running-times/marathon",
+        t("ui.relatedSection.links.marathonStandards"),
+      ],
+      [
         "/running-pace-calculator",
         t("ui.relatedSection.links.runningPaceCalculator"),
       ],

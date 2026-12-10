@@ -160,6 +160,7 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
 
     expect(html).toContain(enMessages.marathonTargetPace.targets["4-00"].h1);
     expect(html).toContain('href="/pace-charts/half-marathon/2-00"');
+    expect(html).toContain('href="/running-times/marathon"');
   });
 });
 

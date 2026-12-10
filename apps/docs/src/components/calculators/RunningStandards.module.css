@@ -316,6 +316,63 @@
   color: var(--muted-foreground);
 }
 
+.bqCard {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem 1.15rem;
+  background: var(--secondary);
+  border: 0;
+  border-radius: var(--tl-radius-control);
+}
+
+.bqCard[data-bq-status="under"] {
+  background: color-mix(in srgb, var(--secondary) 86%, var(--foreground) 14%);
+}
+
+.bqHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+}
+
+.bqEyebrow {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}
+
+.bqStandardBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.55rem;
+  border-radius: var(--tl-radius-compact);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.76rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.bqValue {
+  margin: 0;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bqNote {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
 .predictionsBlock {
   display: grid;
   gap: 0.75rem;

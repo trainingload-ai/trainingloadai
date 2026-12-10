@@ -261,6 +261,19 @@ describe("sitemap", () => {
       entries.some((entry) => entry.url.endsWith("/zh/running-times/10k")),
     ).toBe(false);
 
+    const marathonStandardsEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/marathon",
+    );
+    expect(marathonStandardsEntry).toBeDefined();
+    expect(marathonStandardsEntry?.priority).toBe(0.8);
+    expect(
+      Object.keys(marathonStandardsEntry?.alternates?.languages ?? {}),
+    ).toEqual(["en", "x-default"]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/marathon")),
+    ).toBe(false);
+
     const stravaEntry = entries.find(
       (entry) =>
         entry.url ===

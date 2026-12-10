@@ -249,6 +249,17 @@ const assets = {
     preview: "pace",
     tabs: ["STANDARDS", "SUB-2:00", "VDOT"],
   },
+  "running-times-marathon": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average Marathon", "Time by Age"],
+    description: "26.2 miles · Good times, BQ 2026 gaps & VDOT",
+    screenTitle: "Marathon standards · Beginner to Elite",
+    metric: "3:42",
+    unit: "TRAINED AVG",
+    detail: "Men 3:42 · Women 4:19 · BQ 2026 · Ages 18–75+",
+    preview: "pace",
+    tabs: ["STANDARDS", "BQ 2026", "VDOT"],
+  },
   "15k-pace-chart": {
     kicker: "RUNNING REFERENCE",
     title: ["15K Pace Chart", "9.32 Miles"],

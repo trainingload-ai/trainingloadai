@@ -446,6 +446,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Learn how long a half marathon is (13.1 miles / 21.0975 km) and check half marathon time standards by age (18–70+) and gender from Beginner to Elite, contrasting regular-runner averages (1:45:48 men / 2:02:58 women) with mass-race averages (~2:05–2:20), plus instant VDOT, Sub-2:00/Sub-1:45/Sub-1:30 paces, and full marathon predictions.",
   },
   {
+    title: "Average Marathon Time by Age & Gender (Good 26.2 Standards)",
+    path: "/running-times/marathon",
+    description:
+      "Compare 26.2-mile marathon finish times by age (18–75+) and gender from Beginner to Elite, contrast global mass-race averages (~4:21–4:32) against trained-runner standards, calculate live pace, Daniels VDOT, and BAA 2026 Boston Marathon qualifying (BQ) gaps, and browse Sub-4:00 to Sub-3:00 milestones.",
+  },
+  {
     title: "Running Pace Calculator",
     path: "/running-pace-calculator",
     description:

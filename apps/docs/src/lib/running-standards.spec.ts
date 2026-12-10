@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   AGE_FACTOR_ANCHORS,
+  BOSTON_QUALIFYING_2026_STANDARDS,
+  MARATHON_TABLE_AGES,
   TABLE_AGES,
   buildMilestonePaceRows,
   buildPaceChartHrefForStandard,
@@ -8,11 +10,13 @@ import {
   buildStandardsTableRows,
   buildTrainingPlanHrefForStandard,
   buildVdotHrefForStandard,
+  evaluateBostonQualifyingGap,
   evaluateRunningStandard,
   formatDurationClock,
   formatTimeMMSS,
   getAgeFactor,
   getAgeTierBenchmarks,
+  getBostonQualifyingBracket,
   nearestTableAge,
   parseTimeToSeconds,
   predictRiegelRaceTimes,
@@ -604,6 +608,269 @@ describe("running-standards math engine", () => {
       { id: "sub145", paceKm: "4:59", paceMi: "8:01", vdot: 42.6 },
       { id: "sub130", paceKm: "4:16", paceMi: "6:52", vdot: 51 },
       { id: "sub120", paceKm: "3:48", paceMi: "6:06", vdot: 58.4 },
+    ]);
+  });
+
+  it("evaluates the default Male / Age 35 / 3:55:00 marathon profile with pace, VDOT, BQ 2026 gap, and CTAs", () => {
+    const result = evaluateRunningStandard({
+      distanceId: "marathon",
+      gender: "male",
+      age: 35,
+      timeSeconds: 14100,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.tier).toBe("novice");
+    expect(result!.nextTier).toBe("intermediate");
+    expect(result!.nextTierTargetSeconds).toBe(13359);
+    expect(result!.secondsToNextTier).toBe(741);
+    expect(formatDurationClock(result!.secondsToNextTier!)).toBe("12:21");
+    expect(formatDurationClock(result!.paceSecPerKm)).toBe("5:34");
+    expect(formatDurationClock(result!.paceSecPerMile)).toBe("8:58");
+    expect(result!.ageFactor).toBe(1);
+    expect(result!.ageGradedPercent).toBe(51.3);
+    expect(result!.vdot).toBe(38.9);
+    expect(result!.highlightedTableAge).toBe(35);
+
+    expect(result!.bostonQualifying).toEqual({
+      bracketId: "35-39",
+      minAge: 35,
+      maxAge: 39,
+      standardSeconds: 10800,
+      deltaSeconds: 3300,
+      absDeltaSeconds: 3300,
+      status: "off",
+    });
+    expect(formatDurationClock(result!.bostonQualifying!.absDeltaSeconds)).toBe(
+      "55:00",
+    );
+
+    const byKey = Object.fromEntries(
+      result!.riegelPredictions.map((row) => [
+        row.key,
+        formatDurationClock(row.timeSeconds),
+      ]),
+    );
+    expect(byKey).toEqual({
+      "5k": "24:30",
+      "10k": "51:05",
+      half: "1:52:43",
+    });
+    expect(result!.riegelPredictions.map((row) => row.key)).not.toContain(
+      "marathon",
+    );
+
+    expect(runningStandardsToolId("marathon")).toBe(
+      "running_standards_marathon",
+    );
+    expect(result!.vdotHref).toBe("/vdot-calculator?d=42195&t=14100&unit=km");
+    expect(result!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=marathon&unit=km&h=3&m=55&s=0",
+    );
+    expect(result!.paceChartHref).toBe("/pace-charts/marathon");
+    expect(result!.trainingPlanHref).toBe(
+      "/marathon-training-plan?source=running-times-marathon&tier=novice&target=13359",
+    );
+
+    // Non-marathon distances never emit BQ evaluation
+    expect(
+      evaluateRunningStandard({
+        distanceId: "1-mile",
+        gender: "male",
+        age: 35,
+        timeSeconds: 450,
+      })?.bostonQualifying,
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "5k",
+        gender: "male",
+        age: 35,
+        timeSeconds: 1500,
+      })?.bostonQualifying,
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "10k",
+        gender: "male",
+        age: 35,
+        timeSeconds: 3000,
+      })?.bostonQualifying,
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "half-marathon",
+        gender: "male",
+        age: 35,
+        timeSeconds: 6900,
+      })?.bostonQualifying,
+    ).toBeNull();
+  });
+
+  it("matches adult marathon standards, 13-row 18-75+ tables, and rejects under-18 ages", () => {
+    const male35 = getAgeTierBenchmarks("marathon", "male", 35);
+    expect({
+      beginner: formatDurationClock(male35.beginner),
+      novice: formatDurationClock(male35.novice),
+      intermediate: formatDurationClock(male35.intermediate),
+      advanced: formatDurationClock(male35.advanced),
+      elite: formatDurationClock(male35.elite),
+    }).toEqual({
+      beginner: "5:12:01",
+      novice: "4:22:30",
+      intermediate: "3:42:39",
+      advanced: "3:11:31",
+      elite: "2:47:42",
+    });
+
+    const female35 = getAgeTierBenchmarks("marathon", "female", 35);
+    expect({
+      beginner: formatDurationClock(female35.beginner),
+      novice: formatDurationClock(female35.novice),
+      intermediate: formatDurationClock(female35.intermediate),
+      advanced: formatDurationClock(female35.advanced),
+      elite: formatDurationClock(female35.elite),
+    }).toEqual({
+      beginner: "5:54:42",
+      novice: "5:02:50",
+      intermediate: "4:19:06",
+      advanced: "3:43:39",
+      elite: "3:15:48",
+    });
+
+    const maleRows = buildStandardsTableRows("marathon", "male");
+    const femaleRows = buildStandardsTableRows("marathon", "female");
+    expect(maleRows).toHaveLength(13);
+    expect(femaleRows).toHaveLength(13);
+    expect(maleRows.map((row) => row.age)).toEqual([...MARATHON_TABLE_AGES]);
+    expect(maleRows[0].age).toBe(18);
+    expect(maleRows[0].isPlusBracket).toBe(false);
+    expect(maleRows[maleRows.length - 1].age).toBe(75);
+    expect(maleRows[maleRows.length - 1].isPlusBracket).toBe(true);
+
+    expect(
+      evaluateRunningStandard({
+        distanceId: "marathon",
+        gender: "male",
+        age: 17,
+        timeSeconds: 14100,
+      }),
+    ).toBeNull();
+  });
+
+  it("evaluates official BAA 2026 BQ standards across all 11 age brackets, genders, under/exact/off cases", () => {
+    expect(BOSTON_QUALIFYING_2026_STANDARDS).toHaveLength(11);
+    expect(getBostonQualifyingBracket(17)).toBeNull();
+
+    const expectedByAge: Array<[number, string, string, string]> = [
+      [18, "18-34", "2:55:00", "3:25:00"],
+      [34, "18-34", "2:55:00", "3:25:00"],
+      [35, "35-39", "3:00:00", "3:30:00"],
+      [42, "40-44", "3:05:00", "3:35:00"],
+      [47, "45-49", "3:15:00", "3:45:00"],
+      [50, "50-54", "3:20:00", "3:50:00"],
+      [58, "55-59", "3:30:00", "4:00:00"],
+      [62, "60-64", "3:50:00", "4:20:00"],
+      [67, "65-69", "4:05:00", "4:35:00"],
+      [71, "70-74", "4:20:00", "4:50:00"],
+      [77, "75-79", "4:35:00", "5:05:00"],
+      [80, "80+", "4:50:00", "5:20:00"],
+    ];
+
+    for (const [age, bracketId, maleStd, femaleStd] of expectedByAge) {
+      const bracket = getBostonQualifyingBracket(age);
+      expect(bracket?.id).toBe(bracketId);
+      expect(formatDurationClock(bracket!.standardsSeconds.male)).toBe(maleStd);
+      expect(formatDurationClock(bracket!.standardsSeconds.female)).toBe(
+        femaleStd,
+      );
+    }
+
+    const under = evaluateBostonQualifyingGap({
+      gender: "male",
+      age: 35,
+      timeSeconds: parseTimeToSeconds("2:54:30")!,
+    });
+    expect(under).toMatchObject({
+      bracketId: "35-39",
+      status: "under",
+      deltaSeconds: -330,
+      absDeltaSeconds: 330,
+    });
+    expect(formatDurationClock(under!.absDeltaSeconds)).toBe("5:30");
+
+    const exact = evaluateBostonQualifyingGap({
+      gender: "female",
+      age: 40,
+      timeSeconds: parseTimeToSeconds("3:35:00")!,
+    });
+    expect(exact).toMatchObject({
+      bracketId: "40-44",
+      status: "exact",
+      deltaSeconds: 0,
+      absDeltaSeconds: 0,
+    });
+
+    const off = evaluateBostonQualifyingGap({
+      gender: "female",
+      age: 55,
+      timeSeconds: parseTimeToSeconds("4:12:15")!,
+    });
+    expect(off).toMatchObject({
+      bracketId: "55-59",
+      status: "off",
+      deltaSeconds: 735,
+      absDeltaSeconds: 735,
+    });
+    expect(formatDurationClock(off!.absDeltaSeconds)).toBe("12:15");
+  });
+
+  it("computes marathon milestone pace rows with valid non-404 split chart links", () => {
+    const rows = buildMilestonePaceRows("marathon");
+    expect(
+      rows.map((row) => ({
+        id: row.id,
+        paceKm: formatDurationClock(row.paceSecPerKm),
+        paceMi: formatDurationClock(row.paceSecPerMile),
+        vdot: row.vdot,
+        splitsHref: row.splitsHref,
+      })),
+    ).toEqual([
+      {
+        id: "sub430",
+        paceKm: "6:24",
+        paceMi: "10:18",
+        vdot: 32.8,
+        splitsHref: "/pace-charts/marathon",
+      },
+      {
+        id: "sub400",
+        paceKm: "5:41",
+        paceMi: "9:09",
+        vdot: 37.9,
+        splitsHref: "/pace-charts/marathon/4-00",
+      },
+      {
+        id: "sub345",
+        paceKm: "5:20",
+        paceMi: "8:35",
+        vdot: 41,
+        splitsHref: "/pace-charts/marathon",
+      },
+      {
+        id: "sub330",
+        paceKm: "4:59",
+        paceMi: "8:01",
+        vdot: 44.6,
+        splitsHref: "/pace-charts/marathon/3-30",
+      },
+      {
+        id: "sub300",
+        paceKm: "4:16",
+        paceMi: "6:52",
+        vdot: 53.5,
+        splitsHref: "/pace-charts/marathon/3-00",
+      },
     ]);
   });
 });

@@ -374,8 +374,28 @@ export async function getRunningPlan(
       );
     }
     case "10k-training-plan":
-    case "marathon-training-plan":
       return createRacePlan(basePlan, slug, locale, messages);
+    case "marathon-training-plan": {
+      const englishOnlyExtras: Array<[string, string, string]> = [];
+      if (locale === "en") {
+        const tStandards = await getTranslations({
+          locale: "en",
+          namespace: "runningStandards.common",
+        });
+        englishOnlyExtras.push([
+          tStandards("reciprocalMarathonLabel"),
+          "/running-times/marathon",
+          tStandards("reciprocalMarathonDescription"),
+        ]);
+      }
+      return createRacePlan(
+        basePlan,
+        slug,
+        locale,
+        messages,
+        englishOnlyExtras,
+      );
+    }
   }
 }
 
