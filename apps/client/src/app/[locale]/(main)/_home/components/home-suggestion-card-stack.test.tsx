@@ -367,4 +367,27 @@ describe("HomeSuggestionCardStack", () => {
     );
     expect(screen.queryByTestId("today-advice")).not.toBeInTheDocument();
   });
+
+  it("keeps desktop header aligned with right-column section headers without conflicting sm:min-h-8", () => {
+    mount();
+
+    const header = screen.getByTestId("today-advice-header");
+    const tokens = header.className.split(/\s+/);
+    expect(tokens).not.toContain("sm:min-h-8");
+    expect(tokens).not.toContain("min-h-7");
+    expect(tokens).not.toContain("pc:min-h-0");
+    expect(tokens).toContain("max-md:min-h-7");
+    expect(tokens).toContain("md:px-1");
+
+    const sectionHeading = header.querySelector("h2");
+    expect(sectionHeading).not.toBeNull();
+    const headingTokens = sectionHeading!.className.split(/\s+/);
+    expect(headingTokens).toContain("md:text-sm");
+    expect(headingTokens).toContain("md:font-semibold");
+    expect(headingTokens).toContain("md:leading-5");
+    expect(headingTokens).toContain("md:text-foreground");
+
+    const actions = screen.getByTestId("today-advice-header-actions");
+    expect(actions.className.split(/\s+/)).toContain("empty:hidden");
+  });
 });

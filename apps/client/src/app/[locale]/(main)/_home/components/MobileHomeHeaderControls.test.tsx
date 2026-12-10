@@ -3,6 +3,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildHomeWorkbenchPreset,
+  getCustomizedHomeWorkbenchPresetIds,
+  isHomeWorkbenchPresetCustomized,
+  resetHomeWorkbenchPreset,
+  saveHomeWorkbenchConfig,
+  switchHomeWorkbenchPreset,
   type HomeWorkbenchConfig,
   type HomeWorkbenchPresetId,
 } from "@shared/home-workbench";
@@ -558,5 +563,134 @@ describe("MobileHomeHeaderControls", () => {
     expect(screen.getByTestId("saved-zone-widget-count")).toHaveTextContent(
       "3",
     );
+  });
+
+  it("shares per-preset persistence and reset state with Item 95 workbench helpers across preset switches", async () => {
+    function PerPresetHarness() {
+      const [saved, setSaved] = useState<HomeWorkbenchConfig>(() =>
+        buildHomeWorkbenchPreset("cycling", "zh"),
+      );
+      const [draft, setDraft] = useState<HomeWorkbenchConfig | null>(null);
+      const current = draft ?? saved;
+
+      const updateDraft = (
+        updater: (c: HomeWorkbenchConfig) => HomeWorkbenchConfig,
+      ) => setDraft((prev) => updater(prev ?? saved));
+
+      const colKey = (col: HomeWorkbenchColumn) =>
+        col === "left" ? "leftSections" : "rightSections";
+
+      const workbench: WorkbenchHook = {
+        ...createMockWorkbench(current.presetId),
+        config: current,
+        isEditing: draft !== null,
+        isCurrentPresetCustomized: isHomeWorkbenchPresetCustomized(
+          current,
+          current.presetId,
+          "zh",
+        ),
+        customizedPresetIds: new Set(
+          getCustomizedHomeWorkbenchPresetIds(current, "zh"),
+        ),
+        startEditing: () => setDraft(saved),
+        cancelEditing: () => setDraft(null),
+        saveEditing: () => {
+          if (!draft) return;
+          setSaved(saveHomeWorkbenchConfig(draft, "zh"));
+          setDraft(null);
+        },
+        selectPreset: (presetId) => {
+          setSaved((curr) => switchHomeWorkbenchPreset(curr, presetId, "zh"));
+        },
+        resetCurrentPreset: () => {
+          setSaved((curr) =>
+            resetHomeWorkbenchPreset(curr, curr.presetId, "zh"),
+          );
+        },
+        addSection: (col, title) =>
+          updateDraft((c) => ({
+            ...c,
+            [colKey(col)]: [
+              ...c[colKey(col)],
+              { id: `sec-custom-${c[colKey(col)].length}`, title, widgets: [] },
+            ],
+          })),
+      };
+
+      return (
+        <MobileNavigationProvider>
+          <MobileNavigationHeader />
+          <MobileHomeHeaderControls workbench={workbench} />
+          <div data-testid="active-preset">{saved.presetId}</div>
+          <div data-testid="left-titles">
+            {saved.leftSections.map((s) => s.title).join("|")}
+          </div>
+        </MobileNavigationProvider>
+      );
+    }
+
+    render(<PerPresetHarness />);
+
+    // Customize cycling preset via mobile editor
+    fireEvent.click(
+      await screen.findByRole("button", { name: "编辑首页布局" }),
+    );
+    const input = await screen.findAllByLabelText("输入新建区块标题...");
+    fireEvent.change(input[0], { target: { value: "骑行专属区块" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "新建区块" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "完成" }));
+
+    expect(screen.getByTestId("left-titles")).toHaveTextContent("骑行专属区块");
+
+    // Open preset sheet -> cycling shows customized badge & reset is enabled; switch to running
+    const presetTrigger = screen.getByRole("button", {
+      name: "切换首页预设: 骑行",
+    });
+    fireEvent.click(presetTrigger);
+    expect(
+      await screen.findByRole("option", { selected: true }),
+    ).toHaveTextContent("已自定义");
+    expect(
+      screen.getByRole("button", { name: "恢复当前预设默认布局" }),
+    ).toBeEnabled();
+    fireEvent.click(screen.getByRole("option", { name: "跑步" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("active-preset")).toHaveTextContent("running");
+      expect(presetTrigger).toHaveAttribute("aria-label", "切换首页预设: 跑步");
+    });
+    expect(screen.getByTestId("left-titles")).not.toHaveTextContent(
+      "骑行专属区块",
+    );
+
+    // Running preset is untouched -> reset disabled; cycling still retains customized badge
+    fireEvent.click(presetTrigger);
+    expect(
+      await screen.findByRole("button", { name: "恢复当前预设默认布局" }),
+    ).toBeDisabled();
+    const cyclingOption = screen
+      .getAllByRole("option")
+      .find((opt) => opt.textContent?.includes("骑行"))!;
+    expect(cyclingOption).toHaveTextContent("已自定义");
+
+    // Switch back to cycling -> custom section is preserved, then reset restores default
+    fireEvent.click(cyclingOption);
+    await waitFor(() => {
+      expect(screen.getByTestId("left-titles")).toHaveTextContent(
+        "骑行专属区块",
+      );
+      expect(presetTrigger).toHaveAttribute("aria-label", "切换首页预设: 骑行");
+    });
+
+    fireEvent.click(presetTrigger);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "恢复当前预设默认布局" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("left-titles")).not.toHaveTextContent(
+        "骑行专属区块",
+      ),
+    );
+    expect(toastSuccess).toHaveBeenCalledWith("已恢复当前预设默认布局");
   });
 });

@@ -155,18 +155,24 @@ export function HomeSuggestionCardStack({
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-2 sm:gap-3">
-      <div className="flex min-h-7 min-w-0 items-center justify-between gap-2 sm:min-h-8 pc:min-h-0 pc:px-1">
-        <div className="flex min-w-0 items-center gap-2 text-mobile-caption text-muted-foreground pc:text-sm pc:font-semibold pc:text-foreground">
-          <CalendarDays className="h-3.5 w-3.5 shrink-0 pc:hidden" aria-hidden />
+      <div
+        data-testid="today-advice-header"
+        className="flex min-w-0 items-center justify-between gap-2 max-md:min-h-7 md:px-1"
+      >
+        <h2 className="flex min-w-0 items-center gap-2 text-mobile-caption font-normal text-muted-foreground md:text-sm md:font-semibold md:leading-5 md:text-foreground">
+          <CalendarDays className="h-3.5 w-3.5 shrink-0 md:hidden" aria-hidden />
           <span className="min-w-0 truncate">
-            <span className="pc:hidden">
+            <span className="md:hidden">
               {t("aiTodaySuggestion.mobileTitle")} · {suggestion.date}{" "}
               {suggestion.weekday}
             </span>
-            <span className="hidden leading-5 pc:inline">{suggestion.title}</span>
+            <span className="hidden md:inline">{suggestion.title}</span>
           </span>
-        </div>
-        <div className="flex shrink-0 items-center justify-end gap-2 empty:hidden">
+        </h2>
+        <div
+          data-testid="today-advice-header-actions"
+          className="flex shrink-0 items-center justify-end gap-2 empty:hidden"
+        >
           {suggestionLeadingActions}
           <HomeAccessExtension />
         </div>
@@ -206,12 +212,12 @@ export function HomeSuggestionCardStack({
             className="relative isolate flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4 pc:px-5 pc:py-4"
           >
             <div className="flex min-w-0 items-start justify-between gap-3">
-              <h2
+              <h3
                 id={headlineId}
                 className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-[22px] pc:line-clamp-none pc:text-sm pc:leading-5"
               >
                 {headline}
-              </h2>
+              </h3>
               {canAskCoach ? (
                 <Button
                   type="button"

@@ -23,8 +23,7 @@ export function MobilePresetSheet({
   workbench: WorkbenchHook;
 }) {
   const t = useTranslations("V2HomePage.workbenchConfigurator");
-  const isCurrentPresetCustomized =
-    workbench.isCurrentPresetCustomized ?? true;
+  const { isCurrentPresetCustomized } = workbench;
 
   const handleSelectPreset = (presetId: HomeWorkbenchPresetId) => {
     workbench.selectPreset(presetId);
@@ -32,11 +31,7 @@ export function MobilePresetSheet({
   };
 
   const handleResetCurrentPreset = () => {
-    if (typeof workbench.resetCurrentPreset === "function") {
-      workbench.resetCurrentPreset();
-    } else {
-      workbench.selectPreset(workbench.config.presetId);
-    }
+    workbench.resetCurrentPreset();
     toast.success(t("presetResetToast"));
     onOpenChange(false);
   };
@@ -57,8 +52,7 @@ export function MobilePresetSheet({
         >
           {HOME_WORKBENCH_PRESET_IDS.map((presetId) => {
             const selected = workbench.config.presetId === presetId;
-            const isCustomized =
-              workbench.customizedPresetIds?.has(presetId) ?? false;
+            const isCustomized = workbench.customizedPresetIds.has(presetId);
 
             return (
               <button
