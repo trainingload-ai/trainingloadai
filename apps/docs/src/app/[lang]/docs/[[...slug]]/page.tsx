@@ -1,4 +1,4 @@
-import { source } from "@/lib/source";
+import { getDocsPageTree, source } from "@/lib/source";
 import {
   DocsPage,
   DocsBody,
@@ -11,13 +11,20 @@ import { getMDXComponents } from "@/mdx-components";
 import { LLMCopyButton, ViewOptions } from "@/components/page-actions";
 import {
   absoluteAlternatesForLocales,
+  absoluteAlternatesForPath,
   absoluteLocalizedUrl,
+  isEnglishOnlyIndexedPath,
   localePrefix,
 } from "@/lib/locale-url";
 import type { Metadata } from "next";
 import { HOME_OPEN_GRAPH_IMAGE_PATH } from "@/lib/social-metadata";
-import { openGraphLocale, schemaLanguage } from "@/lib/seo-schema";
-import { SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
+import {
+  faqPageSchema,
+  normalizeSchemaFaqItems,
+  openGraphLocale,
+  schemaLanguage,
+} from "@/lib/seo-schema";
+import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import { docsMarkdownApiPath } from "@/lib/public-html-url";
 import { DocsTableOfContentsPopover } from "@/components/DocsTableOfContentsPopover";
@@ -53,6 +60,9 @@ function docsAlternatesForPath(
   docsPath: string,
   slug?: string[],
 ) {
+  if (isEnglishOnlyIndexedPath(docsPath)) {
+    return absoluteAlternatesForPath(siteUrl, docsPath);
+  }
   const reviewedLocales = [...REVIEWED_DOC_LOCALES].filter((locale) =>
     hasNativeDocsPage(locale, slug),
   );
@@ -146,7 +156,7 @@ function flattenPageTree(nodes: PageTree.Node[]): PageTree.Item[] {
 }
 
 function getAdjacentDocsPages(lang: string, docsPath: string) {
-  const pages = flattenPageTree(source.getPageTree(lang).children);
+  const pages = flattenPageTree(getDocsPageTree(lang).children);
   const currentUrl = `${localePrefix(lang)}${docsPath}`;
   const index = pages.findIndex((item) => item.url === currentUrl);
 
@@ -197,11 +207,14 @@ export default async function Page(props: {
   params: Promise<{ lang: string; slug?: string[] }>;
 }) {
   const { slug, lang } = await props.params;
+  const docsPath = getDocsPath(slug);
+  if (isEnglishOnlyIndexedPath(docsPath) && lang !== i18n.defaultLanguage) {
+    notFound();
+  }
   const page = source.getPage(slug, lang);
   if (!page) notFound();
 
   const MDXContent = page.data.body;
-  const docsPath = getDocsPath(slug);
   const markdownUrl = docsMarkdownApiPath(lang, slug);
   const url = getDocsAbsoluteUrl(lang, docsPath);
   const keywords = normalizeKeywords(page.data.keywords);
@@ -212,6 +225,10 @@ export default async function Page(props: {
     title: page.data.title,
     description: page.data.description,
     keywords,
+  });
+  const faqNode = faqPageSchema({
+    id: docsNodeId(url, "faq"),
+    mainEntity: normalizeSchemaFaqItems(page.data.faq),
   });
   const structuredData = {
     "@context": "https://schema.org",
@@ -243,6 +260,7 @@ export default async function Page(props: {
         itemListElement: getBreadcrumbItems(lang, slug, page.data.title),
       },
       mainEntity,
+      faqNode,
     ].filter(Boolean),
   };
 
@@ -285,7 +303,13 @@ export default async function Page(props: {
 }
 
 export async function generateStaticParams() {
-  return source.generateParams();
+  return source
+    .generateParams()
+    .filter(
+      (param) =>
+        param.lang === i18n.defaultLanguage ||
+        !isEnglishOnlyIndexedPath(getDocsPath(param.slug)),
+    );
 }
 
 export async function generateMetadata(props: {
@@ -343,10 +367,13 @@ export async function generateMetadata(props: {
     };
   }
 
+  const docsPath = getDocsPath(slug);
+  if (isEnglishOnlyIndexedPath(docsPath) && lang !== i18n.defaultLanguage) {
+    notFound();
+  }
   const page = source.getPage(slug, lang);
   if (!page) notFound();
 
-  const docsPath = getDocsPath(slug);
   const canonical = getDocsAbsoluteUrl(lang, docsPath);
   const keywords = normalizeKeywords(page.data.keywords);
   const isReviewedLocale = isReviewedDocsLocale(lang, slug);

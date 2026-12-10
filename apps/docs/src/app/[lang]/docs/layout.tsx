@@ -2,7 +2,7 @@ import "katex/dist/katex.css";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { baseOptions } from "@/app/layout.config";
-import { source } from "@/lib/source";
+import { getDocsPageTree } from "@/lib/source";
 import { DocsHeader } from "@/components/DocsHeader";
 import {
   docsSidebarComponents,
@@ -38,7 +38,7 @@ export default async function Layout({
   children: ReactNode;
 }) {
   const { lang } = await params;
-  const tree = source.getPageTree(lang);
+  const tree = getDocsPageTree(lang);
   const options = baseOptions(lang);
 
   return (

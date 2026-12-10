@@ -14,6 +14,14 @@ export const { docs, meta } = defineDocs({
       keywords: z.array(z.string()).optional(),
       seoTitle: z.string().optional(),
       seoDescription: z.string().optional(),
+      faq: z
+        .array(
+          z.object({
+            question: z.string(),
+            answer: z.string(),
+          }),
+        )
+        .optional(),
     }),
     postprocess: {
       includeProcessedMarkdown: true,

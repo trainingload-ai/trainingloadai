@@ -14,6 +14,7 @@ import {
   ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForLocales,
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   localePrefix,
   seoIndexedLanguagesForPath,
   withLocalePath,
@@ -42,6 +43,11 @@ function reviewedDocsAlternates(
   pathname: string,
   slug: string[],
 ) {
+  if (isEnglishOnlyIndexedPath(pathname)) {
+    return {
+      languages: absoluteAlternatesForPath(siteUrl, pathname),
+    };
+  }
   const reviewedLocales = [...REVIEWED_DOC_LOCALES].filter((locale) =>
     hasNativeDocsPage(locale, slug),
   );
@@ -187,6 +193,8 @@ function getChangeFreqAndPriority(pathname: string) {
 }
 
 function isReviewedDocsSitemapEntry(lang: string, slug: string[]) {
+  const pathname = slug.length > 0 ? `/docs/${slug.join("/")}` : "/docs";
+  if (isEnglishOnlyIndexedPath(pathname) && lang !== "en") return false;
   if (!REVIEWED_DOC_LOCALES.has(lang)) return false;
   return hasNativeDocsPage(lang, slug);
 }
@@ -242,6 +250,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/running-times/1-mile": "2026-12-09",
   "/running-times/5k": "2026-12-09",
   "/running-times/10k": "2026-12-09",
+  "/docs/guide/strava-alternative-for-training-load": "2026-12-10",
 };
 
 async function safeStatMtimeMs(filePath: string) {

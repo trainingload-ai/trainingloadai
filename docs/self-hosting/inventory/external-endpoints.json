@@ -360,7 +360,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
-          "line": 94
+          "line": 95
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
@@ -1097,7 +1097,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/source.ts",
-          "line": 7
+          "line": 9
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2314,7 +2314,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 217
+          "line": 234
         },
         {
           "file": "apps/docs/src/lib/seo-schema.ts",
@@ -3240,7 +3240,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
-          "line": 27
+          "line": 28
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/best-efforts/page.tsx",
@@ -3620,7 +3620,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 28
+          "line": 35
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
@@ -3648,7 +3648,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 30
+          "line": 31
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",

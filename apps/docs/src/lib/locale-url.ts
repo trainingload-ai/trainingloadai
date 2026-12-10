@@ -49,6 +49,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/running-times/1-mile",
   "/running-times/5k",
   "/running-times/10k",
+  "/docs/guide/strava-alternative-for-training-load",
 ] as const;
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);
