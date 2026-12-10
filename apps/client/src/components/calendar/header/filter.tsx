@@ -1,4 +1,9 @@
-import { CheckIcon, Filter, RefreshCcw } from "lucide-react";
+import {
+  FilterIcon,
+  ReloadIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,7 +31,7 @@ export default function FilterEvents() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Toggle variant="outline" className="cursor-pointer w-fit">
-          <Filter className="h-4 w-4" />
+          <HugeIcon icon={FilterIcon} className="h-4 w-4" />
         </Toggle>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[150px]">
@@ -47,7 +52,7 @@ export default function FilterEvents() {
               <span>
                 {selectedColors.includes(color) && (
                   <span className="text-blue-500">
-                    <CheckIcon className="size-4" />
+                    <HugeIcon icon={Tick02Icon} className="size-4" />
                   </span>
                 )}
               </span>
@@ -62,7 +67,7 @@ export default function FilterEvents() {
             clearFilter();
           }}
         >
-          <RefreshCcw className="size-3.5" />
+          <HugeIcon icon={ReloadIcon} className="size-3.5" />
           Clear Filter
         </DropdownMenuItem>
       </DropdownMenuContent>

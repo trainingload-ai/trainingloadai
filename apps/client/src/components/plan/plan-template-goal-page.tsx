@@ -1,7 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
+  CheckmarkCircle02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import {
   getPlanTemplateRecommendation,
@@ -36,7 +41,7 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
       <div>
         <Button asChild variant="ghost" size="sm" className="-ml-3 tablet:hidden">
           <Link href="/plans/templates">
-            <ArrowLeft className="mr-2 size-4" />
+            <HugeIcon icon={ArrowLeft02Icon} className="mr-2 size-4" />
             {locale.startsWith("zh")
               ? "返回官方训练"
               : "Back to official training"}
@@ -118,7 +123,7 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
                   {template.description}
                 </p>
                 <div className="mt-5 flex gap-2 text-body">
-                  <CheckCircle2 className="mt-1 size-4 shrink-0 text-brand-text" />
+                  <HugeIcon icon={CheckmarkCircle02Icon} className="mt-1 size-4 shrink-0 text-brand-text" />
                   <span>{template.eligibility}</span>
                 </div>
                 {eligibilityOption?.status !== "ELIGIBLE" ? (
@@ -139,7 +144,7 @@ export function PlanTemplateGoalPage({ goal }: { goal: RunPlanTemplateGoal }) {
                       {locale.startsWith("zh")
                         ? "查看完整计划"
                         : "View full plan"}
-                      <ArrowRight className="ml-2 size-4" />
+                      <HugeIcon icon={ArrowRight02Icon} className="ml-2 size-4" />
                     </Link>
                   </Button>
                 </footer>

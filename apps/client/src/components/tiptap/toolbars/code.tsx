@@ -1,6 +1,7 @@
 "use client";
 
-import { Code2 } from "lucide-react";
+import { CodeIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import React from "react";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -33,7 +34,7 @@ const CodeToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
             ref={ref}
             {...props}
           >
-            {children ?? <Code2 className="h-4 w-4" />}
+            {children ?? <HugeIcon icon={CodeIcon} className="h-4 w-4" />}
           </Button>
         </TooltipTrigger>
         <TooltipContent>

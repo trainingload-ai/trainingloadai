@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { MobileChoiceField } from "@/components/mobile-app/components/MobileChoiceField";
 import {
@@ -100,7 +101,7 @@ export function StrengthPlanNumberField({
         {unit && value != null ? ` ${unit}` : ""}
       </span>
       {!cell ? (
-        <ChevronRight
+        <HugeIcon icon={ArrowRight01Icon}
           aria-hidden="true"
           className="size-3 text-muted-foreground"
         />

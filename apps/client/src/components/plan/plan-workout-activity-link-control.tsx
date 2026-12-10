@@ -4,14 +4,15 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 
 import * as React from "react";
 import {
-  Activity,
-  Check,
-  ChevronLeft,
-  Link2,
-  Link2Off,
-  Loader2,
-  X,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowLeft01Icon,
+  Cancel01Icon,
+  Link02Icon,
+  Loading03Icon,
+  Tick02Icon,
+  Unlink02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { getSportDisplayName, useSportCatalog } from "@/api/sports";
 import { useUserProfile } from "@/hooks/useUserProfile";
@@ -312,11 +313,11 @@ export function PlanWorkoutActivityLinkControl({
         )}
       >
         {pending ? (
-          <Loader2 className="shrink-0 animate-spin text-muted-foreground" />
+          <HugeIcon icon={Loading03Icon} className="shrink-0 animate-spin text-muted-foreground" />
         ) : linkedActivity || capsule ? (
-          <Link2 className="shrink-0 text-primary" />
+          <HugeIcon icon={Link02Icon} className="shrink-0 text-primary" />
         ) : (
-          <Link2Off className="shrink-0 opacity-80" />
+          <HugeIcon icon={Unlink02Icon} className="shrink-0 opacity-80" />
         )}
         <span
           className={cn(
@@ -356,7 +357,7 @@ export function PlanWorkoutActivityLinkControl({
                 disabled={pending}
                 onClick={onPageClose}
               >
-                <X className="size-4" aria-hidden="true" />
+                <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
               </Button>
             </div>
           ) : (
@@ -368,7 +369,7 @@ export function PlanWorkoutActivityLinkControl({
                 onClick={onPageBack}
                 className="absolute left-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <ChevronLeft className="size-5" />
+                <HugeIcon icon={ArrowLeft01Icon} className="size-5" />
               </button>
               <h2
                 ref={headingRef}
@@ -384,7 +385,7 @@ export function PlanWorkoutActivityLinkControl({
                 onClick={onPageClose}
                 className="absolute right-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <X className="size-[18px]" />
+                <HugeIcon icon={Cancel01Icon} className="size-[18px]" />
               </button>
             </div>
           )}
@@ -394,7 +395,7 @@ export function PlanWorkoutActivityLinkControl({
                 role="status"
                 className="flex justify-center gap-2 py-10 text-sm text-muted-foreground"
               >
-                <Loader2 className="size-4 animate-spin" />
+                <HugeIcon icon={Loading03Icon} className="size-4 animate-spin" />
                 {t("dropdown.loading")}
               </div>
             ) : loadError ? (
@@ -422,7 +423,7 @@ export function PlanWorkoutActivityLinkControl({
                 )}
               >
                 {presentation !== "panel" ? (
-                  <Activity
+                  <HugeIcon icon={Activity01Icon}
                     className="mb-1 size-7 text-muted-foreground"
                     aria-hidden="true"
                   />
@@ -459,7 +460,7 @@ export function PlanWorkoutActivityLinkControl({
                         {candidateDetails(activity)}
                       </span>
                       {current ? (
-                        <Check className="size-4 shrink-0" aria-hidden="true" />
+                        <HugeIcon icon={Tick02Icon} className="size-4 shrink-0" aria-hidden="true" />
                       ) : null}
                     </button>
                   );
@@ -501,7 +502,7 @@ export function PlanWorkoutActivityLinkControl({
                   </div>
                 ) : loading ? (
                   <div className="flex items-center gap-2 px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
                     {t("dropdown.loading")}
                   </div>
                 ) : loadError ? (
@@ -537,7 +538,7 @@ export function PlanWorkoutActivityLinkControl({
                             {displayActivityTitle(a)}
                           </span>
                           {linkedHere || isCurrent ? (
-                            <Check className="h-4 w-4 shrink-0 text-primary" />
+                            <HugeIcon icon={Tick02Icon} className="h-4 w-4 shrink-0 text-primary" />
                           ) : null}
                         </div>
                         {candidateDetails(a)}

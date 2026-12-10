@@ -1,7 +1,14 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ChevronLeft, Loader2, Plus, Trash2, X } from "lucide-react";
+import {
+  Add01Icon,
+  ArrowLeft01Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Drawer as DrawerPrimitive } from "vaul";
 import { MAX_STRENGTH_PRESET_SETS } from "@shared/strength-exercise-library";
@@ -166,7 +173,7 @@ export function StrengthExerciseEditor({
         disabled={Boolean(preset?.pending) || rows.length >= maximumSets}
         onClick={() => setDraft(appendStrengthPlanSet(draft))}
       >
-        <Plus className="size-4" />
+        <HugeIcon icon={Add01Icon} className="size-4" />
         {log("addSet")}
       </Button>
       <div className="pc:-m-1 pc:min-h-0 pc:flex-1 pc:overflow-y-auto pc:overscroll-contain pc:p-1">
@@ -210,7 +217,7 @@ export function StrengthExerciseEditor({
                     setDraft(updateStrengthPlanSet(draft, index, () => null))
                   }
                 >
-                  <Trash2 className="size-4" />
+                  <HugeIcon icon={Delete02Icon} className="size-4" />
                 </Button>
               </header>
               <StrengthPlanSetOptions
@@ -270,7 +277,7 @@ export function StrengthExerciseEditor({
                   data-vaul-no-drag
                   onClick={preset.onBack}
                 >
-                  <ChevronLeft aria-hidden="true" />
+                  <HugeIcon icon={ArrowLeft01Icon} aria-hidden="true" />
                 </MobileTopBarAction>
               ) : undefined
             }
@@ -284,7 +291,7 @@ export function StrengthExerciseEditor({
                 onPointerUp={(event) => event.stopPropagation()}
                 onClick={onClose}
               >
-                <X aria-hidden="true" />
+                <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
               </MobileTopBarAction>
             }
           />
@@ -299,7 +306,7 @@ export function StrengthExerciseEditor({
                 aria-label={preset.backLabel}
                 onClick={preset.onBack}
               >
-                <ChevronLeft />
+                <HugeIcon icon={ArrowLeft01Icon} />
               </Button>
             ) : null}
             <Title id={titleId} ref={heading} tabIndex={-1}>
@@ -379,7 +386,7 @@ export function StrengthExerciseEditor({
               Boolean(preset?.pending) || (!preset && !draft.name.trim())
             }
           >
-            {preset?.pending ? <Loader2 className="animate-spin" /> : null}
+            {preset?.pending ? <HugeIcon icon={Loading03Icon} className="animate-spin" /> : null}
             {preset?.saveLabel ?? log("pickerDone")}
           </Button>
         </DialogFooter>

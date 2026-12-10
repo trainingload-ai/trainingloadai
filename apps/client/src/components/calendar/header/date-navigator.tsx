@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { formatDate } from "date-fns";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { useCalendar } from "@/components/calendar/contexts/calendar-context";
@@ -77,7 +78,7 @@ export function DateNavigator({ view, events }: IProps) {
           whileHover="hover"
           whileTap="tap"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" />
         </MotionButton>
 
         <motion.p
@@ -98,7 +99,7 @@ export function DateNavigator({ view, events }: IProps) {
           whileHover="hover"
           whileTap="tap"
         >
-          <ChevronRight className="h-4 w-4" />
+          <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" />
         </MotionButton>
       </div>
     </div>

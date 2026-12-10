@@ -1,4 +1,5 @@
-import { Sparkles } from "lucide-react";
+import { BubbleChatIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   isWorkoutPlannedOrInProgress,
   type TrainingPlanDetail,
@@ -61,7 +62,7 @@ export function PlanDetailNextSteps({
             key={item}
             className="flex items-start gap-2 rounded-card bg-card px-4 py-3 text-body shadow-card"
           >
-            <Sparkles className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={BubbleChatIcon} className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
             <span>{item}</span>
           </div>
         ))}

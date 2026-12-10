@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, Sparkles } from "lucide-react";
+import { AiChat02Icon, Alert02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 
 import type {
@@ -96,7 +97,7 @@ export function PlanTemplateCoachReminder({
   ];
   const blocked = blocksBuild(option);
   const caution = blocked || option.status === "ELIGIBLE_WITH_WARNING";
-  const StatusIcon = caution ? AlertTriangle : Sparkles;
+  const statusIcon = caution ? Alert02Icon : AiChat02Icon;
 
   if (variant === "compact") {
     return (
@@ -114,7 +115,7 @@ export function PlanTemplateCoachReminder({
                 : "bg-brand text-brand-foreground"
             }`}
           >
-            <StatusIcon aria-hidden="true" className="size-4" strokeWidth={2.5} />
+            <HugeIcon icon={statusIcon} aria-hidden="true" className="size-4" strokeWidth={2.5} />
           </span>
           <div className="min-w-0">
             <p className="text-body font-semibold leading-5 text-foreground">
@@ -146,7 +147,7 @@ export function PlanTemplateCoachReminder({
               : "bg-brand text-brand-foreground"
           }`}
         >
-          <StatusIcon aria-hidden="true" className="size-5" strokeWidth={2.5} />
+          <HugeIcon icon={statusIcon} aria-hidden="true" className="size-5" strokeWidth={2.5} />
         </span>
         <div className="min-w-0">
           <p

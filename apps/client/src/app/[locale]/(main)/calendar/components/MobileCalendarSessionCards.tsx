@@ -6,19 +6,20 @@ import type { CalendarProposalMark } from "./calendar-move-model";
 
 import React from "react";
 import {
-  Activity as ActivityIcon,
-  Bike,
-  ChevronRight,
-  CircleHelp,
-  Dumbbell,
-  Footprints,
-  Mountain,
-  Orbit,
-  PersonStanding,
-  ShipWheel,
-  StretchHorizontal,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowRight01Icon,
+  Bicycle01Icon,
+  Dumbbell01Icon,
+  HelpCircleIcon,
+  MountainIcon,
+  Orbit01Icon,
+  RunningShoesIcon,
+  ShipWheelIcon,
+  StretchHorizontalIcon,
+  SwimmingIcon,
+  WorkoutStretchingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
@@ -88,23 +89,23 @@ function SportIcon({ visual }: { visual: ActivitySportVisual }) {
   const className = "size-5";
   return (
     <span aria-hidden="true">
-      {visual === "cycling" ? <Bike className={className} /> : null}
-      {visual === "swim" ? <Waves className={className} /> : null}
+      {visual === "cycling" ? <HugeIcon icon={Bicycle01Icon} className={className} /> : null}
+      {visual === "swim" ? <HugeIcon icon={SwimmingIcon} className={className} /> : null}
       {visual === "walking" || visual === "run" ? (
-        <Footprints className={className} />
+        <HugeIcon icon={RunningShoesIcon} className={className} />
       ) : null}
-      {visual === "hiking" ? <Mountain className={className} /> : null}
-      {visual === "strength" ? <Dumbbell className={className} /> : null}
+      {visual === "hiking" ? <HugeIcon icon={MountainIcon} className={className} /> : null}
+      {visual === "strength" ? <HugeIcon icon={Dumbbell01Icon} className={className} /> : null}
       {visual === "stretching" ? (
-        <StretchHorizontal className={className} />
+        <HugeIcon icon={StretchHorizontalIcon} className={className} />
       ) : null}
       {visual === "hiit" || visual === "other" ? (
-        <ActivityIcon className={className} />
+        <HugeIcon icon={Activity01Icon} className={className} />
       ) : null}
-      {visual === "yoga" ? <PersonStanding className={className} /> : null}
-      {visual === "rowing" ? <ShipWheel className={className} /> : null}
-      {visual === "elliptical" ? <Orbit className={className} /> : null}
-      {visual === "unknown" ? <CircleHelp className={className} /> : null}
+      {visual === "yoga" ? <HugeIcon icon={WorkoutStretchingIcon} className={className} /> : null}
+      {visual === "rowing" ? <HugeIcon icon={ShipWheelIcon} className={className} /> : null}
+      {visual === "elliptical" ? <HugeIcon icon={Orbit01Icon} className={className} /> : null}
+      {visual === "unknown" ? <HugeIcon icon={HelpCircleIcon} className={className} /> : null}
     </span>
   );
 }
@@ -217,7 +218,7 @@ const SelectedActivityCard = React.memo(function SelectedActivityCard({
             <span className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
               {title}
             </span>
-            <ChevronRight
+            <HugeIcon icon={ArrowRight01Icon}
               className="size-3.5 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />

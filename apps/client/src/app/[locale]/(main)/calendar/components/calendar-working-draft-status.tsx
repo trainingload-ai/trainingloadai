@@ -2,7 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Loader2, Trash2 } from "lucide-react";
+import {
+  Delete02Icon,
+  Loading03Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -49,7 +54,7 @@ export function CalendarWorkingDraftStatus({
       disabled={pending}
       onClick={() => setDiscardOpen(true)}
     >
-      <Trash2 aria-hidden className="size-3.5" />
+      <HugeIcon icon={Delete02Icon} aria-hidden className="size-3.5" />
       {t("discard")}
     </Button>
   );
@@ -62,9 +67,9 @@ export function CalendarWorkingDraftStatus({
         aria-live="polite"
       >
         {busy ? (
-          <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
+          <HugeIcon icon={Loading03Icon} className="size-4 motion-safe:animate-spin" aria-hidden />
         ) : stage === "READY" ? (
-          <Check className="size-4" aria-hidden />
+          <HugeIcon icon={Tick02Icon} className="size-4" aria-hidden />
         ) : null}
         <span className="text-sm font-medium">
           {t(`stages.${stage}`, { completed, total, count: accepted })}

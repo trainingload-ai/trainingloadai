@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -245,7 +246,7 @@ function ProviderGlyph({
 }) {
   if (isSyncing) {
     return (
-      <Loader2
+      <HugeIcon icon={Loading03Icon}
         aria-hidden="true"
         className="size-4 animate-spin text-muted-foreground"
       />

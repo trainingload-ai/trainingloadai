@@ -1,6 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ export function CalendarWorkoutPreviewDetails({
         aria-label={t("close")}
         onClick={onClose}
       >
-        <X aria-hidden className="size-4" />
+        <HugeIcon icon={Cancel01Icon} aria-hidden className="size-4" />
       </Button>
       <CalendarWorkoutInspector
         workout={workout}

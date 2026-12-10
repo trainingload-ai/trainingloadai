@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Sparkles, TriangleAlert } from "lucide-react";
+import { AiChat02Icon, Alert02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { getCurrentCompetitionImpact } from "@/api/competition-events";
 import { queryKeys } from "@/lib/query-keys";
@@ -65,7 +66,7 @@ export function CompetitionPlanImpactCard({
   return (
     <section className={cn("rounded-card bg-load-soft p-4", className)}>
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <Sparkles className="h-4 w-4 text-violet-600" />
+        <HugeIcon icon={AiChat02Icon} className="h-4 w-4 text-violet-600" />
         {t("planImpact.title")}
       </div>
       <div className="mt-2 space-y-2">
@@ -105,7 +106,7 @@ export function CompetitionPlanImpactCard({
             key={`${conflict.type}-${conflict.eventIds.join("-")}`}
             className="flex gap-2 rounded-control bg-warning-soft px-3 py-2 text-caption text-warning"
           >
-            <TriangleAlert className="mt-1 h-4 w-4 shrink-0" />
+            <HugeIcon icon={Alert02Icon} className="mt-1 h-4 w-4 shrink-0" />
             <span>{conflict.summary}</span>
           </div>
         ))}

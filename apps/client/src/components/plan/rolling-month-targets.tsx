@@ -1,7 +1,12 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  Remove01Icon,
+  TradeDownIcon,
+  TradeUpIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { addCalendarDays } from "@shared/plan-calendar";
 import { calendarMonthEnd, type RollingMonthDraft } from "@shared/rolling-plan";
 
@@ -32,9 +37,9 @@ function WeeklyTargetRanges({
 type TargetRange = NonNullable<RollingMonthDraft["durationMinutesRange"]>;
 
 const trendIcons = {
-  higher: TrendingUp,
-  lower: TrendingDown,
-  steady: Minus,
+  higher: TradeUpIcon,
+  lower: TradeDownIcon,
+  steady: Remove01Icon,
 };
 
 function compareTargetRanges(
@@ -112,7 +117,7 @@ export function RollingMonthTargets({
           ) : null}
           <dl className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
             {targets.map(({ label, value, trend }) => {
-              const TrendIcon = trend ? trendIcons[trend] : null;
+              const trendIcon = trend ? trendIcons[trend] : null;
               return (
                 <div key={label} className="min-w-0 space-y-1 rounded-control bg-card px-4 py-3 shadow-card">
                   <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -120,7 +125,7 @@ export function RollingMonthTargets({
                     <span className="text-base font-semibold tabular-nums">{value}</span>
                     {previousMonth !== undefined ? (
                       <span className="ms-auto inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        {TrendIcon ? <TrendIcon aria-hidden="true" className="size-3.5 shrink-0" /> : null}
+                        {trendIcon ? <HugeIcon icon={trendIcon} aria-hidden="true" className="size-3.5 shrink-0" /> : null}
                         {t(`targetTrend.${trend ?? "unavailable"}`)}
                       </span>
                     ) : null}

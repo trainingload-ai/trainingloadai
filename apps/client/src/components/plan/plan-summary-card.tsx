@@ -3,9 +3,13 @@
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
-import { Activity, CheckCircle2, Layers3 } from "lucide-react";
+import {
+  Activity01Icon,
+  CheckmarkCircle02Icon,
+  Layers01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { PlanSummary } from "@/api/plans";
 import { formatPlanLoadDisplay } from "@/components/plan/detail/plan-detail-utils";
 
@@ -45,7 +49,7 @@ export function PlanSummaryCard({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat
-          icon={CheckCircle2}
+          icon={CheckmarkCircle02Icon}
           label={t("completionRate")}
           value={`${totals.completionRate}%`}
           hint={t("completionHint", {
@@ -54,7 +58,7 @@ export function PlanSummaryCard({
           })}
         />
         <Stat
-          icon={Activity}
+          icon={Activity01Icon}
           label={t("complianceRate")}
           value={
             totals.complianceRate == null ? "—" : `${totals.complianceRate}%`
@@ -66,7 +70,7 @@ export function PlanSummaryCard({
         />
         {/* 第三张卡只展示 MOVED / SKIPPED；未完成（PLANNED + IN_PROGRESS）在执行统计。 */}
         <Stat
-          icon={Layers3}
+          icon={Layers01Icon}
           label={t("statusBreakdown")}
           value={`${totals.movedCount} / ${totals.skippedCount}`}
           hint={t("statusHint", {
@@ -80,12 +84,12 @@ export function PlanSummaryCard({
 }
 
 function Stat({
-  icon: Icon,
+  icon,
   label,
   value,
   hint,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: HugeIconData;
   label: string;
   value: string;
   hint?: string;
@@ -93,7 +97,7 @@ function Stat({
   return (
     <div className="rounded-card bg-card p-4 shadow-card">
       <div className="flex items-center gap-2 text-caption text-muted-foreground">
-        <Icon className="h-4 w-4" />
+        <HugeIcon icon={icon} className="h-4 w-4" />
         {label}
       </div>
       <div className="mt-1 text-title font-semibold tabular-nums">{value}</div>

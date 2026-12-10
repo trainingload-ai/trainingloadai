@@ -2,7 +2,8 @@
 
 import type { ReactElement } from "react";
 import dynamic from "next/dynamic";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { ActivityDetailIdContext } from "@/hooks/useActivityId";
 import {
@@ -20,7 +21,7 @@ const CommonActivityDetail = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex min-h-[45vh] items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        <HugeIcon icon={Loading03Icon} className="size-6 animate-spin text-muted-foreground" />
       </div>
     ),
   },
@@ -33,7 +34,7 @@ const SwimActivityDetail = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex min-h-[45vh] items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        <HugeIcon icon={Loading03Icon} className="size-6 animate-spin text-muted-foreground" />
       </div>
     ),
   },

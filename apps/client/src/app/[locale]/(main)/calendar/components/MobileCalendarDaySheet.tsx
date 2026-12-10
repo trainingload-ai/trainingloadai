@@ -3,7 +3,8 @@
 import type { CalendarProposalMark } from "./calendar-move-model";
 
 import type { Dayjs } from "dayjs";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import React from "react";
@@ -137,7 +138,7 @@ export function MobileCalendarDaySheet({
             onClick={() => onPageChange({ kind: "day" })}
             aria-label={t("backToDay")}
           >
-            <ChevronLeft className="size-5" aria-hidden="true" />
+            <HugeIcon icon={ArrowLeft01Icon} className="size-5" aria-hidden="true" />
           </MobileTopBarAction>
         ) : null
       }

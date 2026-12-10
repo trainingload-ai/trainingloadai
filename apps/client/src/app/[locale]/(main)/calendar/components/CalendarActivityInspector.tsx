@@ -2,7 +2,12 @@
 
 import { useContext, useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
-import { Loader2, Sparkles, Trash2 } from "lucide-react";
+import {
+  BubbleChatIcon,
+  Delete02Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -138,9 +143,9 @@ export function CalendarActivityInspector({
           className="h-8 gap-1 px-2 text-caption text-destructive hover:bg-destructive-soft hover:text-destructive"
         >
           {deleting ? (
-            <Loader2 className="size-3 animate-spin" />
+            <HugeIcon icon={Loading03Icon} className="size-3 animate-spin" />
           ) : (
-            <Trash2 className="size-3" />
+            <HugeIcon icon={Delete02Icon} className="size-3" />
           )}
           <span>{zh ? "删除" : "Delete"}</span>
         </Button>
@@ -152,7 +157,7 @@ export function CalendarActivityInspector({
             onClick={handleAskCoach}
             className="h-8 gap-1 px-3 text-caption"
           >
-            <Sparkles className="size-3" />
+            <HugeIcon icon={BubbleChatIcon} className="size-3" />
             <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
           </Button>
         </div>

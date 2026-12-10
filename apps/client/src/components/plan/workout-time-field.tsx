@@ -2,7 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown } from "lucide-react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -120,7 +121,7 @@ export function WorkoutTimeField({
           )}
         >
           <span id={valueId}>{display}</span>
-          <ChevronDown
+          <HugeIcon icon={ArrowDown01Icon}
             aria-hidden="true"
             className="size-3 text-muted-foreground"
           />

@@ -3,7 +3,12 @@
 import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 import { useRef, useState } from "react";
-import { MoreHorizontal, Plus, X } from "lucide-react";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  MoreHorizontalIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type {
   StrengthExerciseIrV1,
@@ -211,7 +216,7 @@ export function StrengthWorkoutBuilder({
                       aria-label={`${name} ${log("exerciseOptions")}`}
                       className="grid size-9 shrink-0 place-items-center rounded-control hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                     >
-                      <MoreHorizontal className="size-4" />
+                      <HugeIcon icon={MoreHorizontalIcon} className="size-4" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -394,7 +399,7 @@ export function StrengthWorkoutBuilder({
                           }
                           className="grid h-9 w-7 place-items-center rounded-control text-destructive opacity-60 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30 pc:h-8"
                         >
-                          <X className="size-3" />
+                          <HugeIcon icon={Cancel01Icon} className="size-3" />
                         </button>
                       ) : (
                         <span />
@@ -413,7 +418,7 @@ export function StrengthWorkoutBuilder({
                       updateExercise(exerciseIndex, appendStrengthPlanSet)
                     }
                   >
-                    <Plus className="size-3" />
+                    <HugeIcon icon={Add01Icon} className="size-3" />
                     {log("addSet")}
                   </Button>
                 ) : null}
@@ -457,7 +462,7 @@ export function StrengthWorkoutBuilder({
               setPicker(true);
             }}
           >
-            <Plus className="size-5" />
+            <HugeIcon icon={Add01Icon} className="size-5" />
             {log("addExercise")}
           </Button>
         </div>

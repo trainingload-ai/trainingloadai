@@ -1,7 +1,12 @@
 "use client";
 
 import { useId } from "react";
-import { Search, Plus, ChevronRight } from "lucide-react";
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
 import { Button } from "@/components/ui/button";
@@ -58,7 +63,7 @@ export function StrengthLibraryPicker({
       }
       onClick={() => onCustom(query.trim())}
     >
-      <Plus aria-hidden="true" />
+      <HugeIcon icon={Add01Icon} aria-hidden="true" />
       {t("custom")}
     </Button>
   );
@@ -97,7 +102,7 @@ export function StrengthLibraryPicker({
                 }}
               />
               <InputGroupAddon>
-                <Search aria-hidden="true" />
+                <HugeIcon icon={Search01Icon} aria-hidden="true" />
               </InputGroupAddon>
             </InputGroup>
           </Field>
@@ -140,7 +145,7 @@ export function StrengthLibraryPicker({
                         : t("nameOnly")}
                   </span>
                 </span>
-                <ChevronRight
+                <HugeIcon icon={ArrowRight01Icon}
                   aria-hidden="true"
                   className="size-4 shrink-0 text-muted-foreground"
                 />

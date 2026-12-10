@@ -2,18 +2,19 @@
 
 import { useRef, useState, type ReactElement } from "react";
 import {
-  Bandage,
-  CalendarPlus,
-  Check,
-  Eraser,
-  Flag,
-  LayoutGrid,
-  Moon,
-  Palmtree,
-  Sparkles,
-  StickyNote,
-  Thermometer,
-} from "lucide-react";
+  BandageIcon,
+  BubbleChatIcon,
+  CalendarAdd01Icon,
+  EraserIcon,
+  Flag01Icon,
+  GridViewIcon,
+  Moon02Icon,
+  Note01Icon,
+  ThermometerIcon,
+  Tick02Icon,
+  TreePalmIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import type { CalendarDayMarkerType } from "@/api/calendar-markers";
@@ -66,7 +67,7 @@ function CardDensitySubMenu({
   return (
     <ContextMenuSub>
       <ContextMenuSubTrigger>
-        <LayoutGrid className="size-3.5" aria-hidden="true" />
+        <HugeIcon icon={GridViewIcon} className="size-3.5" aria-hidden="true" />
         <span>{zh ? "自定义卡片视图" : "Card view"}</span>
       </ContextMenuSubTrigger>
       <ContextMenuSubContent className="w-60">
@@ -88,7 +89,8 @@ function CardDensitySubMenu({
               </div>
             </div>
             {cardDensity === opt ? (
-              <Check
+              <HugeIcon
+                icon={Tick02Icon}
                 className="mt-1 size-4 shrink-0 text-brand"
                 aria-hidden="true"
               />
@@ -145,7 +147,7 @@ export function CalendarWorkoutContextMenu({
               });
             }}
           >
-            <Sparkles className="size-3.5 text-brand" aria-hidden="true" />
+            <HugeIcon icon={BubbleChatIcon} className="size-3.5 text-brand" aria-hidden="true" />
             <span>{zh ? "用 AI 编辑" : "Edit with AI"}</span>
           </ContextMenuItem>
           <CardDensitySubMenu zh={zh} cardDensity={cardDensity} />
@@ -159,14 +161,14 @@ const MARKER_MENU_ITEMS: ReadonlyArray<{
   type: Exclude<CalendarDayMarkerType, "AVAILABILITY">;
   zh: string;
   en: string;
-  icon: typeof Moon;
+  icon: HugeIconData;
   colorClass: string;
 }> = [
-  { type: "SICK", zh: "疾病", en: "Sick", icon: Thermometer, colorClass: calendarMarkerColors.SICK.icon },
-  { type: "INJURED", zh: "受伤", en: "Injured", icon: Bandage, colorClass: calendarMarkerColors.INJURED.icon },
-  { type: "REST", zh: "休息日", en: "Rest Day", icon: Moon, colorClass: calendarMarkerColors.REST.icon },
-  { type: "VACATION", zh: "假期", en: "Vacation", icon: Palmtree, colorClass: calendarMarkerColors.VACATION.icon },
-  { type: "NOTE", zh: "备注", en: "Note", icon: StickyNote, colorClass: calendarMarkerColors.NOTE.icon },
+  { type: "SICK", zh: "疾病", en: "Sick", icon: ThermometerIcon, colorClass: calendarMarkerColors.SICK.icon },
+  { type: "INJURED", zh: "受伤", en: "Injured", icon: BandageIcon, colorClass: calendarMarkerColors.INJURED.icon },
+  { type: "REST", zh: "休息日", en: "Rest Day", icon: Moon02Icon, colorClass: calendarMarkerColors.REST.icon },
+  { type: "VACATION", zh: "假期", en: "Vacation", icon: TreePalmIcon, colorClass: calendarMarkerColors.VACATION.icon },
+  { type: "NOTE", zh: "备注", en: "Note", icon: Note01Icon, colorClass: calendarMarkerColors.NOTE.icon },
 ];
 
 const DENSITY_OPTIONS: readonly CalendarCardDensity[] = ["expanded", "medium", "compact"];
@@ -182,7 +184,7 @@ function DropdownCardDensitySubMenu({
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
-        <LayoutGrid className="size-3.5" aria-hidden="true" />
+        <HugeIcon icon={GridViewIcon} className="size-3.5" aria-hidden="true" />
         <span>{zh ? "自定义卡片视图" : "Card view"}</span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-60">
@@ -204,7 +206,8 @@ function DropdownCardDensitySubMenu({
               </div>
             </div>
             {cardDensity === opt ? (
-              <Check
+              <HugeIcon
+                icon={Tick02Icon}
                 className="mt-1 size-4 shrink-0 text-brand"
                 aria-hidden="true"
               />
@@ -261,7 +264,7 @@ export function CalendarDateActionMenu({
             </DropdownMenuLabel>
             <DropdownMenuGroup>
               <DropdownMenuItem onSelect={() => onCreate("workout")}>
-                <CalendarPlus className="size-3.5" aria-hidden="true" />
+                <HugeIcon icon={CalendarAdd01Icon} className="size-3.5" aria-hidden="true" />
                 {t("createWorkoutButton")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -283,7 +286,8 @@ export function CalendarDateActionMenu({
             <DropdownMenuGroup>
               {onCreate && !workoutOnly ? (
                 <DropdownMenuItem onSelect={() => onCreate("competition")}>
-                  <Flag
+                  <HugeIcon
+                    icon={Flag01Icon}
                     className={`size-3.5 ${calendarCompetitionIconClassName}`}
                     aria-hidden="true"
                   />
@@ -291,25 +295,24 @@ export function CalendarDateActionMenu({
                 </DropdownMenuItem>
               ) : null}
               {onSetMarker
-                ? MARKER_MENU_ITEMS.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <DropdownMenuItem
-                        key={item.type}
-                        onSelect={() => onSetMarker(item.type)}
-                      >
-                        <Icon
-                          className={`size-3.5 ${item.colorClass}`}
-                          aria-hidden="true"
-                        />
-                        <span>{zh ? item.zh : item.en}</span>
-                      </DropdownMenuItem>
-                    );
-                  })
+                ? MARKER_MENU_ITEMS.map((item) => (
+                    <DropdownMenuItem
+                      key={item.type}
+                      onSelect={() => onSetMarker(item.type)}
+                    >
+                      <HugeIcon
+                        icon={item.icon}
+                        className={`size-3.5 ${item.colorClass}`}
+                        aria-hidden="true"
+                      />
+                      <span>{zh ? item.zh : item.en}</span>
+                    </DropdownMenuItem>
+                  ))
                 : null}
               {onSetMarker && (hasMarker || selectedDayCount > 1) ? (
                 <DropdownMenuItem onSelect={() => onSetMarker(null)}>
-                  <Eraser
+                  <HugeIcon
+                    icon={EraserIcon}
                     className="size-3.5 text-muted-foreground"
                     aria-hidden="true"
                   />
@@ -391,7 +394,7 @@ export function CalendarDateContextMenu({
             </ContextMenuLabel>
             <ContextMenuGroup>
               <ContextMenuItem onSelect={() => create("workout")}>
-                <CalendarPlus className="size-3.5" aria-hidden="true" />
+                <HugeIcon icon={CalendarAdd01Icon} className="size-3.5" aria-hidden="true" />
                 {t("createWorkoutButton")}
               </ContextMenuItem>
             </ContextMenuGroup>
@@ -412,24 +415,21 @@ export function CalendarDateContextMenu({
             </ContextMenuLabel>
             <ContextMenuGroup>
               {onCreate && !workoutOnly ? <ContextMenuItem onSelect={() => create("competition")}>
-                <Flag className={`size-3.5 ${calendarCompetitionIconClassName}`} aria-hidden="true" />
+                <HugeIcon icon={Flag01Icon} className={`size-3.5 ${calendarCompetitionIconClassName}`} aria-hidden="true" />
                 {scheduleT("types.COMPETITION")}
               </ContextMenuItem> : null}
-              {onSetMarker ? MARKER_MENU_ITEMS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <ContextMenuItem
-                    key={item.type}
-                    onSelect={() => onSetMarker(item.type)}
-                  >
-                    <Icon className={`size-3.5 ${item.colorClass}`} aria-hidden="true" />
-                    <span>{zh ? item.zh : item.en}</span>
-                  </ContextMenuItem>
-                );
-              }) : null}
+              {onSetMarker ? MARKER_MENU_ITEMS.map((item) => (
+                <ContextMenuItem
+                  key={item.type}
+                  onSelect={() => onSetMarker(item.type)}
+                >
+                  <HugeIcon icon={item.icon} className={`size-3.5 ${item.colorClass}`} aria-hidden="true" />
+                  <span>{zh ? item.zh : item.en}</span>
+                </ContextMenuItem>
+              )) : null}
               {onSetMarker && (hasMarker || selectedDayCount > 1) ? (
                 <ContextMenuItem onSelect={() => onSetMarker(null)}>
-                  <Eraser className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <HugeIcon icon={EraserIcon} className="size-3.5 text-muted-foreground" aria-hidden="true" />
                   <span>{zh ? "清除日期标记" : "Clear day marker"}</span>
                 </ContextMenuItem>
               ) : null}

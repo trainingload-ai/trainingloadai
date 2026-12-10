@@ -3,23 +3,25 @@
 import React from "react";
 import type { Dayjs } from "dayjs";
 import {
-  Activity as ActivityIcon,
-  Bandage,
-  Bike,
-  Clock,
-  Dumbbell,
-  ExternalLink,
-  Footprints,
-  Moon,
-  Mountain,
-  Palmtree,
-  Plus,
-  Sparkles,
-  StickyNote,
-  Thermometer,
-  Trash2,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  Add01Icon,
+  BandageIcon,
+  Bicycle01Icon,
+  Clock01Icon,
+  Dumbbell01Icon,
+  Moon02Icon,
+  MountainIcon,
+  Note01Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+  ThermometerIcon,
+  TreePalmIcon,
+} from "@hugeicons/core-free-icons";
+import {
+  HugeIcon,
+  type HugeIconData,
+  type HugeIconProps,
+} from "@/components/ui/huge-icon";
 import { getActivitySportVisual } from "@shared/activity-visual";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -98,44 +100,52 @@ export type CalendarWorkoutPresentation = {
   inspector?: CalendarWorkoutInspectorConfig;
 };
 
+type MarkerIconComponent = React.ComponentType<Omit<HugeIconProps, "icon">>;
+
+function createMarkerIcon(icon: HugeIconData): MarkerIconComponent {
+  return function CalendarMarkerIcon(props: Omit<HugeIconProps, "icon">) {
+    return <HugeIcon icon={icon} {...props} />;
+  };
+}
+
 export const DAY_MARKER_META: Record<
   CalendarDayMarkerType,
-  { zh: string; en: string; icon: typeof Moon; className: string }
+  { zh: string; en: string; icon: MarkerIconComponent; className: string }
 > = {
   REST: {
     zh: "休息日",
     en: "Rest Day",
-    icon: Moon,
+    icon: createMarkerIcon(Moon02Icon),
     className: calendarMarkerColors.REST.surface,
   },
   SICK: {
     zh: "疾病",
     en: "Sick",
-    icon: Thermometer,
+    icon: createMarkerIcon(ThermometerIcon),
     className: calendarMarkerColors.SICK.surface,
   },
   INJURED: {
     zh: "受伤",
     en: "Injured",
-    icon: Bandage,
+    icon: createMarkerIcon(BandageIcon),
     className: calendarMarkerColors.INJURED.surface,
   },
   VACATION: {
     zh: "假期",
     en: "Vacation",
-    icon: Palmtree,
+    icon: createMarkerIcon(TreePalmIcon),
     className: calendarMarkerColors.VACATION.surface,
   },
   AVAILABILITY: {
     zh: "可用时间",
     en: "Available",
-    icon: Clock,
+    icon: createMarkerIcon(Clock01Icon),
     className: calendarMarkerColors.AVAILABILITY.surface,
   },
   NOTE: {
     zh: "备注",
     en: "Note",
-    icon: StickyNote,
+    icon: createMarkerIcon(Note01Icon),
     className: calendarMarkerColors.NOTE.surface,
   },
 };
@@ -767,7 +777,7 @@ export function CalendarDayButton({
                     "hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   )}
                 >
-                  <Plus className="size-3.5" aria-hidden="true" />
+                  <HugeIcon icon={Add01Icon} className="size-3.5" aria-hidden="true" />
                 </button>
               }
             />
@@ -878,33 +888,32 @@ export function CalendarDayButton({
             const sportStyle = isStrength
               ? {
                   label: zh ? "力量" : "Strength",
-                  Icon: Dumbbell,
+                  icon: Dumbbell01Icon,
                 }
               : visual === "run" || visual === "walking"
                 ? {
                     label: zh ? "跑步" : "Run",
-                    Icon: Footprints,
+                    icon: RunningShoesIcon,
                   }
                 : visual === "cycling"
                   ? {
                       label: zh ? "骑行" : "Bike",
-                      Icon: Bike,
+                      icon: Bicycle01Icon,
                     }
                   : visual === "swim"
                     ? {
                         label: zh ? "游泳" : "Swim",
-                        Icon: Waves,
+                        icon: SwimmingIcon,
                       }
                     : visual === "hiking"
                       ? {
                           label: zh ? "徒步" : "Hike",
-                          Icon: Mountain,
+                          icon: MountainIcon,
                         }
                       : {
                           label: zh ? "活动" : "Activity",
-                          Icon: ActivityIcon,
+                          icon: Activity01Icon,
                         };
-            const SportIcon = sportStyle.Icon;
 
             const durSec =
               Number(
@@ -952,7 +961,8 @@ export function CalendarDayButton({
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2 @max-[84px]/calendar-card:gap-1">
-                      <SportIcon
+                      <HugeIcon
+                        icon={sportStyle.icon}
                         className="size-3.5 shrink-0"
                         aria-hidden="true"
                       />

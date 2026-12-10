@@ -1,7 +1,8 @@
 "use client";
 // @ts-nocheck
 import { PopoverClose } from "@radix-ui/react-popover";
-import { Trash2, X } from "lucide-react";
+import { Cancel01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 import React, { type FormEvent } from "react";
 
@@ -81,7 +82,7 @@ const LinkToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
         >
           <div className="relative">
             <PopoverClose className="absolute right-3 top-3">
-              <X className="h-4 w-4" />
+              <HugeIcon icon={Cancel01Icon} className="h-4 w-4" />
             </PopoverClose>
             <form onSubmit={handleSubmit}>
               <Label>{t("formTitle")}</Label>
@@ -109,7 +110,7 @@ const LinkToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
                         setLink("");
                       }}
                     >
-                      <Trash2 className="mr-2 h-4 w-4" />
+                      <HugeIcon icon={Delete02Icon} className="mr-2 h-4 w-4" />
                       {t("remove")}
                     </Button>
                   )}

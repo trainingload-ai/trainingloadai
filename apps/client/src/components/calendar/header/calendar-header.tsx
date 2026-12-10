@@ -1,14 +1,15 @@
 "use client";
 
 import {
-  CalendarRange,
-  Columns,
-  Grid2X2,
-  Grid3X3,
-  LayoutList,
-  List,
-  Plus,
-} from "lucide-react";
+  Add01Icon,
+  CalendarRangeIcon,
+  GridIcon,
+  GridViewIcon,
+  Layout2ColumnIcon,
+  LeftToRightListBulletIcon,
+  MenuSquareIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 
@@ -69,11 +70,11 @@ export function CalendarHeader() {
             <Toggle className="relative">
               {view === "agenda" ? (
                 <>
-                  <CalendarRange />
+                  <HugeIcon icon={CalendarRangeIcon} />
                   <span className="absolute -right-1 -top-1 size-3 rounded-full bg-brand"></span>
                 </>
               ) : (
-                <LayoutList />
+                <HugeIcon icon={MenuSquareIcon} />
               )}
             </Toggle>
           </MotionButton>
@@ -87,7 +88,7 @@ export function CalendarHeader() {
               whileHover="hover"
               whileTap="tap"
             >
-              <List className="h-4 w-4" />
+              <HugeIcon icon={LeftToRightListBulletIcon} className="h-4 w-4" />
             </MotionButton>
 
             <MotionButton
@@ -97,7 +98,7 @@ export function CalendarHeader() {
               whileHover="hover"
               whileTap="tap"
             >
-              <Columns className="h-4 w-4" />
+              <HugeIcon icon={Layout2ColumnIcon} className="h-4 w-4" />
             </MotionButton>
 
             <MotionButton
@@ -107,7 +108,7 @@ export function CalendarHeader() {
               whileHover="hover"
               whileTap="tap"
             >
-              <Grid3X3 className="h-4 w-4" />
+              <HugeIcon icon={GridIcon} className="h-4 w-4" />
             </MotionButton>
             <MotionButton
               aria-label={t("viewByYear")}
@@ -116,7 +117,7 @@ export function CalendarHeader() {
               whileHover="hover"
               whileTap="tap"
             >
-              <Grid2X2 className="h-4 w-4" />
+              <HugeIcon icon={GridViewIcon} className="h-4 w-4" />
             </MotionButton>
           </ButtonGroup>
         </div>
@@ -130,7 +131,7 @@ export function CalendarHeader() {
               whileHover="hover"
               whileTap="tap"
             >
-              <Plus className="h-4 w-4" />
+              <HugeIcon icon={Add01Icon} className="h-4 w-4" />
               Add Event
             </MotionButton>
           </AddEditEventDialog>

@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { Info } from "lucide-react";
+import { InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   Tooltip,
   TooltipContent,
@@ -158,7 +159,7 @@ export const WorkoutLoadBadge: React.FC<WorkoutLoadBadgeProps> = ({
           ) : null}
         </>
       ) : null}
-      {tooltip ? <Info className="h-3 w-3 text-muted-foreground" /> : null}
+      {tooltip ? <HugeIcon icon={InformationCircleIcon} className="h-3 w-3 text-muted-foreground" /> : null}
     </span>
   );
 

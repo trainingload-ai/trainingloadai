@@ -1,6 +1,7 @@
 "use client";
 
-import { Redo2 } from "lucide-react";
+import { Redo02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import React from "react";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -34,7 +35,7 @@ const RedoToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
             ref={ref}
             {...props}
           >
-            {children ?? <Redo2 className="h-4 w-4" />}
+            {children ?? <HugeIcon icon={Redo02Icon} className="h-4 w-4" />}
           </Button>
         </TooltipTrigger>
         <TooltipContent>

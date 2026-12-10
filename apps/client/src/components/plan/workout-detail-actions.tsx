@@ -1,7 +1,12 @@
 "use client";
 
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  Delete02Icon,
+  MoreHorizontalIcon,
+  PencilEdit02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -101,7 +106,7 @@ export function WorkoutDetailActions({
         <div className="flex justify-center">
           <div className="inline-flex items-center gap-1 rounded-full bg-surface px-2">
             {(["edit", "delete"] as const).map((key) => {
-              const Icon = key === "edit" ? Pencil : Trash2;
+              const icon = key === "edit" ? PencilEdit02Icon : Delete02Icon;
               return (
                 <button
                   key={key}
@@ -110,7 +115,7 @@ export function WorkoutDetailActions({
                   onClick={() => selectAction(key)}
                   className={`inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-caption font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-35 ${key === "delete" ? "text-destructive" : "text-muted-foreground"}`}
                 >
-                  <Icon className="size-3.5" aria-hidden="true" />
+                  <HugeIcon icon={icon} className="size-3.5" aria-hidden="true" />
                   {key === "edit" ? t("mobile.modify") : labels[key]}
                 </button>
               );
@@ -150,7 +155,7 @@ export function WorkoutDetailActions({
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="ghost" disabled={busy}>
-              <MoreHorizontal className="mr-2 size-4" />
+              <HugeIcon icon={MoreHorizontalIcon} className="mr-2 size-4" />
               {t("moreActions")}
             </Button>
           </DropdownMenuTrigger>

@@ -9,13 +9,14 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft,
-  CheckCircle2,
-  ClipboardCheck,
-  HeartPulse,
-  ShieldCheck,
-  SlidersHorizontal,
-} from "lucide-react";
+  ArrowLeft02Icon,
+  CheckListIcon,
+  CheckmarkCircle02Icon,
+  HealthIcon,
+  PreferenceHorizontalIcon,
+  ShieldCheckIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dayjs from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
@@ -225,9 +226,9 @@ export default function PlanTemplateDetailPage() {
   const labels = zh ? weekdayLabels.zh : weekdayLabels.en;
   const displayGoal = detailT(`goal.${template.goal}`);
   const coachStageIcons = {
-    TRACK: ClipboardCheck,
-    ASSESS: HeartPulse,
-    ADJUST: SlidersHorizontal,
+    TRACK: CheckListIcon,
+    ASSESS: HealthIcon,
+    ADJUST: PreferenceHorizontalIcon,
   } as const;
 
   return (
@@ -236,7 +237,7 @@ export default function PlanTemplateDetailPage() {
         <Link
           href={`/plans/templates/${template.goal === "HALF_MARATHON" ? "half-marathon" : template.goal.toLowerCase()}`}
         >
-          <ArrowLeft className="mr-2 size-4" />
+          <HugeIcon icon={ArrowLeft02Icon} className="mr-2 size-4" />
           {detailT("backToGoal", { goal: displayGoal })}
         </Link>
       </Button>
@@ -270,7 +271,7 @@ export default function PlanTemplateDetailPage() {
             </p>
           ) : null}
           <div className="mt-4 flex items-center gap-2 rounded-control bg-surface p-4 text-body leading-5">
-            <CheckCircle2 className="size-5 shrink-0 text-success" />
+            <HugeIcon icon={CheckmarkCircle02Icon} className="size-5 shrink-0 text-success" />
             <span className="min-w-0">{template.eligibility}</span>
           </div>
           {eligibilityOption?.status !== "ELIGIBLE" ? (
@@ -435,7 +436,7 @@ export default function PlanTemplateDetailPage() {
                 }
                 onClick={() => createDraftMutation.mutate()}
               >
-                <ClipboardCheck className="mr-2 size-4" />
+                <HugeIcon icon={CheckListIcon} className="mr-2 size-4" />
                 {createDraftMutation.isPending
                   ? detailT("creatingDraft")
                   : detailT("createDraft")}
@@ -457,7 +458,8 @@ export default function PlanTemplateDetailPage() {
 
       <section className="rounded-surface bg-surface p-6 md:p-8">
         <div className="flex gap-3">
-          <ShieldCheck
+          <HugeIcon
+            icon={ShieldCheckIcon}
             aria-hidden="true"
             className="mt-1 size-6 shrink-0 text-brand-text"
           />
@@ -483,26 +485,24 @@ export default function PlanTemplateDetailPage() {
           </div>
         </div>
         <ol className="mt-6 grid gap-4 lg:grid-cols-3">
-          {template.coachFlow.stages.map((stage) => {
-            const StageIcon = coachStageIcons[stage.id];
-            return (
-              <li
-                key={stage.id}
-                className="rounded-card bg-card p-4 shadow-card"
-              >
-                <StageIcon
-                  aria-hidden="true"
-                  className="size-5 text-brand-text"
-                />
-                <h3 className="mt-3 text-subheading font-semibold">
-                  {stage.title}
-                </h3>
-                <p className="mt-2 text-body leading-6 text-muted-foreground">
-                  {stage.description}
-                </p>
-              </li>
-            );
-          })}
+          {template.coachFlow.stages.map((stage) => (
+            <li
+              key={stage.id}
+              className="rounded-card bg-card p-4 shadow-card"
+            >
+              <HugeIcon
+                icon={coachStageIcons[stage.id]}
+                aria-hidden="true"
+                className="size-5 text-brand-text"
+              />
+              <h3 className="mt-3 text-subheading font-semibold">
+                {stage.title}
+              </h3>
+              <p className="mt-2 text-body leading-6 text-muted-foreground">
+                {stage.description}
+              </p>
+            </li>
+          ))}
         </ol>
       </section>
 

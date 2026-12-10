@@ -12,7 +12,8 @@ import {
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { LoaderCircle } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -1028,7 +1029,7 @@ export function CalendarMoveWorkspace({
                         aria-busy={busy === "refresh"}
                       >
                         {busy === "refresh" ? (
-                          <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+                          <HugeIcon icon={Loading03Icon} className="motion-safe:animate-spin" aria-hidden />
                         ) : null}
                         {t(busy === "refresh" ? "refreshingSchedule" : "recovery.action")}
                       </Button>
@@ -1047,14 +1048,14 @@ export function CalendarMoveWorkspace({
                         aria-busy={reviewInBackground}
                       >
                         {reviewInBackground ? (
-                          <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+                          <HugeIcon icon={Loading03Icon} className="motion-safe:animate-spin" aria-hidden />
                         ) : null}
                         {t(reviewInBackground ? "openingCoach" : "askCoach")}
                       </Button>
                     ) : null}
                     {!confirmConflict && pendingPreview && moveId && !review?.preview.requiresCoachConfirmation ? (
                       <Button type="button" onClick={() => void confirm(moveId)} disabled={Boolean(busy) || reviewInBackground} aria-busy={busy === "confirm"}>
-                        {busy === "confirm" ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : null}
+                        {busy === "confirm" ? <HugeIcon icon={Loading03Icon} className="motion-safe:animate-spin" aria-hidden /> : null}
                         {t(busy === "confirm" ? "savingMove" : "moveOnly")}
                       </Button>
                     ) : null}
@@ -1096,7 +1097,7 @@ export function CalendarMoveWorkspace({
                   className="flex items-center gap-2 py-1 text-sm text-muted-foreground"
                   role="status"
                 >
-                  <LoaderCircle className="size-4 animate-spin" />
+                  <HugeIcon icon={Loading03Icon} className="size-4 animate-spin" />
                   {t("working")}
                 </div>
               ) : null}

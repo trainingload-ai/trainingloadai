@@ -1,6 +1,15 @@
 "use client";
 
-import { Link as LinkIcon, Waves, FlameKindling } from "lucide-react";
+import {
+  CampfireIcon,
+  Link01Icon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import {
+  HugeIcon,
+  type HugeIconData,
+  type HugeIconProps,
+} from "@/components/ui/huge-icon";
 import type { SportType } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
 
@@ -60,15 +69,25 @@ export function getCalendarItemTitle(item: PlanWorkout) {
   return item.notes?.trim() || item.name?.trim() || item.text?.trim() || "Plan";
 }
 
+function makeLeadingIcon(icon: HugeIconData) {
+  return function CalendarLeadingIcon(props: Omit<HugeIconProps, "icon">) {
+    return <HugeIcon icon={icon} {...props} />;
+  };
+}
+
+const RunLeadingIcon = makeLeadingIcon(CampfireIcon);
+const CyclingLeadingIcon = makeLeadingIcon(Link01Icon);
+const SwimLeadingIcon = makeLeadingIcon(SwimmingIcon);
+
 export function getCalendarItemLeadingIcon(type?: string) {
   switch ((type as SportType) || "UNKNOWN") {
     case "RUN":
-      return FlameKindling;
+      return RunLeadingIcon;
     case "CYCLING":
-      return LinkIcon;
+      return CyclingLeadingIcon;
     case "SWIM":
-      return Waves;
+      return SwimLeadingIcon;
     default:
-      return FlameKindling;
+      return RunLeadingIcon;
   }
 }

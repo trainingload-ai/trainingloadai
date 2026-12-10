@@ -35,18 +35,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  ChevronDown,
-  ChevronRight,
-  Flame,
-  Footprints,
-  GripVertical,
-  Pause,
-  Plus,
-  Repeat2,
-  RotateCcw,
-  Snowflake,
-  Trash2,
-} from "lucide-react";
+  Add01Icon,
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  Delete02Icon,
+  DragDropVerticalIcon,
+  FireIcon,
+  PauseIcon,
+  RepeatIcon,
+  RotateLeft01Icon,
+  RunningShoesIcon,
+  SnowflakeIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
   countExpandedWorkoutSteps,
@@ -157,17 +158,17 @@ const KM_PER_MILE = METERS_PER_MILE / 1000;
 const GARMIN_MAX_STEPS = 100;
 
 function MobileStepTypeIcon({ stepType }: { stepType: WorkoutModuleStepType }) {
-  const Icon =
+  const icon =
     stepType === "WARMUP"
-      ? Flame
+      ? FireIcon
       : stepType === "RECOVERY"
-        ? RotateCcw
+        ? RotateLeft01Icon
         : stepType === "REST"
-          ? Pause
+          ? PauseIcon
           : stepType === "COOLDOWN"
-            ? Snowflake
-            : Footprints;
-  return <Icon className="size-[17px]" />;
+            ? SnowflakeIcon
+            : RunningShoesIcon;
+  return <HugeIcon icon={icon} className="size-[17px]" />;
 }
 
 type TargetFamily =
@@ -1308,9 +1309,9 @@ const StepCard = React.memo(function StepCard({
             </span>
           </span>
           {mobileExpanded ? (
-            <ChevronDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={ArrowDown01Icon} className="ml-2 size-4 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="ml-2 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={ArrowRight01Icon} className="ml-2 size-4 shrink-0 text-muted-foreground" />
           )}
         </button>
         <Button
@@ -1321,7 +1322,7 @@ const StepCard = React.memo(function StepCard({
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
         >
-          <Trash2 className="size-[17px]" />
+          <HugeIcon icon={Delete02Icon} className="size-[17px]" />
         </Button>
       </div>
 
@@ -1332,7 +1333,7 @@ const StepCard = React.memo(function StepCard({
             className="grid size-7 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
             {...dragHandleProps}
           >
-            <GripVertical className="h-4 w-4" />
+            <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" />
           </button>
           <div className="text-body font-medium">{pageT("cards.step")}</div>
         </div>
@@ -1344,7 +1345,7 @@ const StepCard = React.memo(function StepCard({
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
         >
-          <Trash2 className="h-4 w-4" />
+          <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
         </Button>
       </div>
 
@@ -1696,7 +1697,7 @@ const RepeatCard = React.memo(function RepeatCard({
           className="flex min-w-0 flex-1 items-center text-left"
         >
           <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text">
-            <Repeat2 className="size-[17px]" />
+            <HugeIcon icon={RepeatIcon} className="size-[17px]" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body font-medium">
@@ -1710,9 +1711,9 @@ const RepeatCard = React.memo(function RepeatCard({
             </span>
           </span>
           {mobileExpanded ? (
-            <ChevronDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={ArrowDown01Icon} className="ml-2 size-4 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="ml-2 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={ArrowRight01Icon} className="ml-2 size-4 shrink-0 text-muted-foreground" />
           )}
         </button>
         <Button
@@ -1723,7 +1724,7 @@ const RepeatCard = React.memo(function RepeatCard({
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
         >
-          <Trash2 className="size-[17px]" />
+          <HugeIcon icon={Delete02Icon} className="size-[17px]" />
         </Button>
       </div>
 
@@ -1734,7 +1735,7 @@ const RepeatCard = React.memo(function RepeatCard({
             className="grid size-7 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
             {...dragHandleProps}
           >
-            <GripVertical className="h-4 w-4" />
+            <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" />
           </button>
           <div className="text-body font-medium">{t("cards.repeat")}</div>
         </div>
@@ -1746,7 +1747,7 @@ const RepeatCard = React.memo(function RepeatCard({
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
         >
-          <Trash2 className="h-4 w-4" />
+          <HugeIcon icon={Delete02Icon} className="h-4 w-4" />
         </Button>
       </div>
 
@@ -1804,7 +1805,7 @@ const RepeatCard = React.memo(function RepeatCard({
             }
             disabled={readOnly}
           >
-            <Plus className="mr-1 h-3.5 w-3.5" />
+            <HugeIcon icon={Add01Icon} className="mr-1 h-3.5 w-3.5" />
             {t("buttons.addStep")}
           </Button>
         </div>
@@ -1999,7 +2000,7 @@ export function StructuredWorkoutBuilder({
           onClick={addStep}
           disabled={readOnly}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" />
+          <HugeIcon icon={Add01Icon} className="mr-1 h-3.5 w-3.5" />
           {t("buttons.addStep")}
         </Button>
         <Button
@@ -2010,7 +2011,7 @@ export function StructuredWorkoutBuilder({
           onClick={addRepeat}
           disabled={readOnly}
         >
-          <Repeat2 className="mr-1 h-3.5 w-3.5" />
+          <HugeIcon icon={RepeatIcon} className="mr-1 h-3.5 w-3.5" />
           {t("buttons.addRepeat")}
         </Button>
         <span
@@ -2114,7 +2115,7 @@ export function StructuredWorkoutBuilder({
             onClick={addStep}
             className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted"
           >
-            <Plus className="size-[19px]" />
+            <HugeIcon icon={Add01Icon} className="size-[19px]" />
             {t("buttons.addStep")}
           </button>
           <button
@@ -2123,7 +2124,7 @@ export function StructuredWorkoutBuilder({
             onClick={addRepeat}
             className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted"
           >
-            <Repeat2 className="size-[19px]" />
+            <HugeIcon icon={RepeatIcon} className="size-[19px]" />
             {t("buttons.addRepeat")}
           </button>
         </div>

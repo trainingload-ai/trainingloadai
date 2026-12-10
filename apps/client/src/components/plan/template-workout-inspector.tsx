@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
-  Activity as ActivityIcon,
-  Bike,
-  Dumbbell,
-  Footprints,
-  Waves,
-  X,
-} from "lucide-react";
+  Activity01Icon,
+  Bicycle01Icon,
+  Cancel01Icon,
+  Dumbbell01Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import { CalendarWorkoutComparison } from "@/app/[locale]/(main)/calendar/components/CalendarWorkoutComparison";
@@ -96,39 +97,38 @@ export function TemplateWorkoutInspector({
   const sportMeta = isStrength
     ? {
         label: zh ? "力量训练" : "Strength",
-        Icon: Dumbbell,
+        icon: Dumbbell01Icon,
         iconClass: "text-violet-500 dark:text-violet-300",
         pillBg: "bg-violet-500/15 text-violet-700 dark:text-violet-200",
       }
     : planWorkout.sportType === "RUN"
       ? {
           label: zh ? "跑步" : "Run",
-          Icon: Footprints,
+          icon: RunningShoesIcon,
           iconClass: "text-orange-500 dark:text-orange-300",
           pillBg: "bg-orange-500/15 text-orange-700 dark:text-orange-200",
         }
       : planWorkout.sportType === "CYCLING"
         ? {
             label: zh ? "骑行" : "Cycling",
-            Icon: Bike,
+            icon: Bicycle01Icon,
             iconClass: "text-sky-500 dark:text-sky-300",
             pillBg: "bg-sky-500/15 text-sky-700 dark:text-sky-200",
           }
         : planWorkout.sportType === "SWIM"
           ? {
               label: zh ? "游泳" : "Swim",
-              Icon: Waves,
+              icon: SwimmingIcon,
               iconClass: "text-cyan-500 dark:text-cyan-300",
               pillBg: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-200",
             }
           : {
               label: zh ? "训练" : "Workout",
-              Icon: ActivityIcon,
+              icon: Activity01Icon,
               iconClass: "text-emerald-500 dark:text-emerald-300",
               pillBg:
                 "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200",
             };
-  const SportIcon = sportMeta.Icon;
 
   const formattedDate = formatInspectorDate(projectedDate, locale);
   const descriptionText =
@@ -148,7 +148,7 @@ export function TemplateWorkoutInspector({
           aria-label={tShared("close")}
           onClick={onClose}
         >
-          <X aria-hidden="true" className="size-4" />
+          <HugeIcon icon={Cancel01Icon} aria-hidden="true" className="size-4" />
         </Button>
       ) : null}
 
@@ -173,7 +173,8 @@ export function TemplateWorkoutInspector({
                 sportMeta.pillBg,
               )}
             >
-              <SportIcon
+              <HugeIcon
+                icon={sportMeta.icon}
                 aria-hidden="true"
                 className={cn("size-4", sportMeta.iconClass)}
               />

@@ -1,6 +1,7 @@
 "use client";
 
-import { UnderlineIcon } from "lucide-react";
+import { TextUnderlineIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import React from "react";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -36,7 +37,7 @@ const UnderlineToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
             ref={ref}
             {...props}
           >
-            {children ?? <UnderlineIcon className="h-4 w-4" />}
+            {children ?? <HugeIcon icon={TextUnderlineIcon} className="h-4 w-4" />}
           </Button>
         </TooltipTrigger>
         <TooltipContent>

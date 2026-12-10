@@ -4,7 +4,13 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
-import { CalendarClock, Link2, SkipForward, X } from "lucide-react";
+import {
+  CalendarClockIcon,
+  Cancel01Icon,
+  Link02Icon,
+  NextIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
@@ -313,7 +319,7 @@ export function MobileViewWorkoutContent({
               <WorkoutStructure workout={workout} />
 
               <div className="flex items-center gap-2 pt-3 text-caption text-muted-foreground">
-                <Link2 className="size-4 shrink-0" aria-hidden="true" />
+                <HugeIcon icon={Link02Icon} className="size-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">
                   {primaryLink?.activity?.title
                     ? t("linked", {
@@ -363,7 +369,7 @@ export function MobileViewWorkoutContent({
                     disabled={pending}
                     onClick={() => setConfirmation("postpone")}
                   >
-                    <CalendarClock className="size-4" aria-hidden="true" />
+                    <HugeIcon icon={CalendarClockIcon} className="size-4" aria-hidden="true" />
                     {t("postpone")}
                   </InlineAction>
                   <InlineAction
@@ -371,7 +377,7 @@ export function MobileViewWorkoutContent({
                     onClick={() => setConfirmation("skip")}
                     tone="danger"
                   >
-                    <SkipForward className="size-4" aria-hidden="true" />
+                    <HugeIcon icon={NextIcon} className="size-4" aria-hidden="true" />
                     {t("skip")}
                   </InlineAction>
                 </div>
@@ -506,7 +512,7 @@ export function MobileViewWorkoutDialog({
                     aria-label={tShared("close")}
                     className="absolute right-2 top-1 grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                   >
-                    <X className="size-[18px]" aria-hidden="true" />
+                    <HugeIcon icon={Cancel01Icon} className="size-[18px]" aria-hidden="true" />
                   </button>
                 </DrawerClose>
               </DrawerHeader>

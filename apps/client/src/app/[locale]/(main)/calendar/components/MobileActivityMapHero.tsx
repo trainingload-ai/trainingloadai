@@ -2,7 +2,14 @@
 
 import dynamic from "next/dynamic";
 import React from "react";
-import { CalendarDays, ClipboardList, Loader2, MapPin, RefreshCw, type LucideIcon } from "lucide-react";
+import {
+  Calendar03Icon,
+  Loading03Icon,
+  Location01Icon,
+  RefreshIcon,
+  Task01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { Activity } from "@/api/activities";
 import { useActivityLayer } from "@/api/useActivityLayer";
 import { MapThumbnail } from "@/components/activities/map-thumbnail";
@@ -19,9 +26,9 @@ export type ActivityHeroMetadata = {
   source: string;
 };
 
-function MetadataRow({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+function MetadataRow({ icon, text }: { icon: HugeIconData; text: string }) {
   return <div className="flex min-h-[19px] items-center gap-3 text-caption text-muted-foreground">
-    <Icon aria-hidden className="size-3.5 shrink-0" />
+    <HugeIcon icon={icon} aria-hidden className="size-3.5 shrink-0" />
     <span className="min-w-0 truncate">{text}</span>
   </div>;
 }
@@ -60,7 +67,7 @@ export function MobileActivityMapHero({
       lightUrl={activity.mapThumbnailUrl} darkUrl={activity.mapThumbnailDarkUrl}
       sizes="(min-width: 1024px) 390px, 100vw" className="h-full w-full rounded-none" fallback={null}
     /> : <div className={cn("flex h-full items-center justify-center", compact ? "bg-transparent" : "bg-card")}>
-      {layer.isLoading ? <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden /> : null}
+      {layer.isLoading ? <HugeIcon icon={Loading03Icon} className="size-6 animate-spin text-muted-foreground" aria-hidden /> : null}
     </div>}
     {hasMapVisual ? <>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={{ background: "linear-gradient(to bottom, color-mix(in srgb, var(--card) 16%, transparent), transparent)" }} />
@@ -68,10 +75,10 @@ export function MobileActivityMapHero({
     </> : null}
     <div className="pointer-events-none absolute inset-x-5 bottom-6 flex items-end gap-4">
       <div className="min-w-0 flex-1 space-y-1">
-        <MetadataRow icon={CalendarDays} text={metadata.date} />
-        <MetadataRow icon={MapPin} text={metadata.location || "—"} />
-        {metadata.workout ? <MetadataRow icon={ClipboardList} text={metadata.workout} /> : null}
-        <MetadataRow icon={RefreshCw} text={metadata.source} />
+        <MetadataRow icon={Calendar03Icon} text={metadata.date} />
+        <MetadataRow icon={Location01Icon} text={metadata.location || "—"} />
+        {metadata.workout ? <MetadataRow icon={Task01Icon} text={metadata.workout} /> : null}
+        <MetadataRow icon={RefreshIcon} text={metadata.source} />
       </div>
       <div className="w-[42%] shrink-0 text-right">
         <h2 className="line-clamp-2 break-words text-display text-foreground">{title}</h2>

@@ -4,14 +4,15 @@ import React from "react";
 import dayjs, { type Dayjs } from "dayjs";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Bandage,
-  Eraser,
-  Moon,
-  Palmtree,
-  Sparkles,
-  Thermometer,
-  X,
-} from "lucide-react";
+  BandageIcon,
+  BubbleChatIcon,
+  Cancel01Icon,
+  EraserIcon,
+  Moon02Icon,
+  ThermometerIcon,
+  TreePalmIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -961,7 +962,7 @@ export function CalendarStage({
               calendarMarkerColors.REST.surface,
             )}
           >
-            <Moon className="size-3" />
+            <HugeIcon icon={Moon02Icon} className="size-3" />
             {u("CalendarSchedule.types.REST")}
           </button>
           <button
@@ -972,7 +973,7 @@ export function CalendarStage({
               calendarMarkerColors.SICK.surface,
             )}
           >
-            <Thermometer className="size-3" />
+            <HugeIcon icon={ThermometerIcon} className="size-3" />
             {u("CalendarSchedule.types.SICK")}
           </button>
           <button
@@ -985,7 +986,7 @@ export function CalendarStage({
               calendarMarkerColors.INJURED.surface,
             )}
           >
-            <Bandage className="size-3" />
+            <HugeIcon icon={BandageIcon} className="size-3" />
             {u("CalendarSchedule.types.INJURED")}
           </button>
           <button
@@ -998,7 +999,7 @@ export function CalendarStage({
               calendarMarkerColors.VACATION.surface,
             )}
           >
-            <Palmtree className="size-3" />
+            <HugeIcon icon={TreePalmIcon} className="size-3" />
             {u("CalendarSchedule.types.VACATION")}
           </button>
           <button
@@ -1006,7 +1007,7 @@ export function CalendarStage({
             onClick={() => applyMarkerToDates(selectedRangeDates, null)}
             className="inline-flex items-center gap-1 rounded-badge bg-muted px-3 py-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <Eraser className="size-3" />
+            <HugeIcon icon={EraserIcon} className="size-3" />
             {u("ActivityDetail.sessionRpe.clear")}
           </button>
           <button
@@ -1014,7 +1015,7 @@ export function CalendarStage({
             onClick={() => askCoachForDates(selectedRangeDates)}
             className="inline-flex items-center gap-1 rounded-badge bg-primary px-3 py-1 text-caption font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
-            <Sparkles className="size-3" />
+            <HugeIcon icon={BubbleChatIcon} className="size-3" />
             {t("interactions.askCoach")}
           </button>
           <button
@@ -1026,7 +1027,7 @@ export function CalendarStage({
             }}
             className="ml-1 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <X className="size-3.5" />
+            <HugeIcon icon={Cancel01Icon} className="size-3.5" />
           </button>
         </div>
       ) : null}

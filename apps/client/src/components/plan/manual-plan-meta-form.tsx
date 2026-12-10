@@ -23,7 +23,8 @@ import {
 } from "@/lib/plan-description-limit";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-import { Minus, Plus } from "lucide-react";
+import { Add01Icon, Remove01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useMobileViewport } from "@/hooks/use-mobile";
 
 const DesktopPlanDescription = dynamic(
@@ -163,7 +164,7 @@ export function ManualPlanMetaForm({
                     }
                     className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-muted disabled:opacity-30"
                   >
-                    <Minus className="size-4" />
+                    <HugeIcon icon={Remove01Icon} className="size-4" />
                   </button>
                   <div className="min-w-0 flex-1 text-center">
                     <div className="text-title font-semibold tabular-nums text-foreground">
@@ -186,7 +187,7 @@ export function ManualPlanMetaForm({
                     }
                     className="grid size-10 place-items-center rounded-control text-muted-foreground transition-colors active:bg-muted disabled:opacity-30"
                   >
-                    <Plus className="size-4" />
+                    <HugeIcon icon={Add01Icon} className="size-4" />
                   </button>
                 </div>
                 <FormControl>

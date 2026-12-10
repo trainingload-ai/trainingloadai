@@ -3,13 +3,13 @@ import { RollingPlanCoverage } from "@/components/plan/rolling-plan-coverage";
 
 import dayjs from "dayjs";
 import {
-  CalendarClock,
-  CalendarDays,
-  CheckCircle2,
-  PauseCircle,
-  TrendingUp,
-  type LucideIcon,
-} from "lucide-react";
+  Calendar03Icon,
+  CalendarClockIcon,
+  CheckmarkCircle02Icon,
+  PauseCircleIcon,
+  TradeUpIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { TrainingPlanDetail } from "@/api/plans";
 import { PlanDescriptionRich } from "@/components/plan/plan-description-rich";
 import { ExpandablePlanDescription } from "@/components/plan/expandable-plan-description";
@@ -19,16 +19,16 @@ import {
   type TranslateFn,
 } from "@/components/plan/detail/plan-detail-utils";
 
-function getPlanStatusIcon(status: TrainingPlanDetail["status"]): LucideIcon {
+function getPlanStatusIcon(status: TrainingPlanDetail["status"]): HugeIconData {
   switch (status) {
     case "ACTIVE":
-      return TrendingUp;
+      return TradeUpIcon;
     case "SCHEDULED":
-      return CalendarClock;
+      return CalendarClockIcon;
     case "PAUSED":
-      return PauseCircle;
+      return PauseCircleIcon;
     default:
-      return CheckCircle2;
+      return CheckmarkCircle02Icon;
   }
 }
 
@@ -48,7 +48,7 @@ export function PlanDetailHeader({
   plan: TrainingPlanDetail;
   t: TranslateFn;
 }) {
-  const StatusIcon = getPlanStatusIcon(plan.status);
+  const statusIcon = getPlanStatusIcon(plan.status);
   const goalTrim = plan.goal?.trim();
   const goalLabel = goalTrim ? getPlanGoalLabel(t, goalTrim) : "";
   const descTrim = plan.description?.trim();
@@ -64,7 +64,7 @@ export function PlanDetailHeader({
             </h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption tabular-nums text-muted-foreground">
               <span className="inline-flex items-center gap-2">
-                <CalendarDays className="size-4" aria-hidden="true" />
+                <HugeIcon icon={Calendar03Icon} className="size-4" aria-hidden="true" />
                 {plan.startDate
                   ? t("header.startOn", {
                       date: dayjs(plan.startDate).format("YYYY-MM-DD"),
@@ -77,7 +77,7 @@ export function PlanDetailHeader({
           <span
             className={`inline-flex shrink-0 items-center gap-1 rounded-badge px-2 py-1 text-caption font-medium ${getPlanStatusClass(plan.status)}`}
           >
-            <StatusIcon className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={statusIcon} className="size-3.5" aria-hidden="true" />
             {getPlanStatusLabel(t, plan.status)}
           </span>
         </div>

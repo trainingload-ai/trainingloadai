@@ -9,15 +9,16 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Calendar,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  LoaderCircle,
-} from "lucide-react";
+  ArrowDown01Icon,
+  ArrowLeft02Icon,
+  ArrowRight01Icon,
+  ArrowRight02Icon,
+  Calendar03Icon,
+  Clock01Icon,
+  Loading03Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -446,7 +447,7 @@ export function PlanTemplateLibraryDialog({
                   aria-label={zh ? "返回模板列表" : "Back to templates"}
                   onClick={handleBackToList}
                 >
-                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  <HugeIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden="true" />
                 </Button>
                 <div className="min-w-0 flex-1">
                   <DialogTitle className="truncate text-title font-semibold text-foreground">
@@ -543,13 +544,13 @@ export function PlanTemplateLibraryDialog({
                               {item.title}
                             </span>
                             <span className="inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
-                              <Clock className="size-3" aria-hidden="true" />
+                              <HugeIcon icon={Clock01Icon} className="size-3" aria-hidden="true" />
                               {zh
                                 ? `${item.periodWeeks} 周`
                                 : `${item.periodWeeks}w`}
                             </span>
                             <span className="inline-flex items-center gap-1 rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
-                              <Calendar className="size-3" aria-hidden="true" />
+                              <HugeIcon icon={Calendar03Icon} className="size-3" aria-hidden="true" />
                               {zh
                                 ? `每周 ${item.trainingDaysPerWeek} 练`
                                 : `${item.trainingDaysPerWeek}d/wk`}
@@ -565,7 +566,7 @@ export function PlanTemplateLibraryDialog({
                             </p>
                           ) : null}
                         </div>
-                        <ArrowRight
+                        <HugeIcon icon={ArrowRight02Icon}
                           className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
                           aria-hidden="true"
                         />
@@ -652,7 +653,7 @@ export function PlanTemplateLibraryDialog({
                             >
                               {selectedDays.length}/{requiredDays}
                             </span>
-                            <ChevronDown
+                            <HugeIcon icon={ArrowDown01Icon}
                               aria-hidden="true"
                               className="size-4 shrink-0 text-muted-foreground opacity-50"
                             />
@@ -745,7 +746,7 @@ export function PlanTemplateLibraryDialog({
                         role="status"
                         className="inline-flex items-center gap-1 text-caption text-muted-foreground"
                       >
-                        <LoaderCircle
+                        <HugeIcon icon={Loading03Icon}
                           className="size-3 animate-spin"
                           aria-hidden="true"
                         />
@@ -867,7 +868,7 @@ export function PlanTemplateLibraryDialog({
                                       </p>
                                     ) : null}
                                   </div>
-                                  <ChevronRight
+                                  <HugeIcon icon={ArrowRight01Icon}
                                     className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
                                     aria-hidden="true"
                                   />
@@ -970,12 +971,12 @@ export function PlanTemplateLibraryDialog({
                 onClick={() => importMutation.mutate()}
               >
                 {importMutation.isPending ? (
-                  <LoaderCircle
+                  <HugeIcon icon={Loading03Icon}
                     className="size-4 animate-spin"
                     aria-hidden="true"
                   />
                 ) : (
-                  <Check className="size-4" aria-hidden="true" />
+                  <HugeIcon icon={Tick02Icon} className="size-4" aria-hidden="true" />
                 )}
                 <span>
                   {importMutation.isPending

@@ -1,12 +1,13 @@
 import { useGuestAccessText } from "@deployment/managed-ui";
 import {
-  CheckCircle2,
-  PauseCircle,
-  PlayCircle,
-  Send,
-  Square,
-  Trash2,
-} from "lucide-react";
+  CheckmarkCircle02Icon,
+  Delete02Icon,
+  PauseCircleIcon,
+  PlayCircleIcon,
+  SentIcon,
+  SquareIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { TrainingPlanDetail } from "@/api/plans";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,13 +21,13 @@ import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
 const actionIcons = {
-  activate: PlayCircle,
-  resume: PlayCircle,
-  pause: PauseCircle,
-  complete: CheckCircle2,
-  cancel: Square,
-  delete: Trash2,
-} satisfies Record<PlanLifecycleAction, typeof PlayCircle>;
+  activate: PlayCircleIcon,
+  resume: PlayCircleIcon,
+  pause: PauseCircleIcon,
+  complete: CheckmarkCircle02Icon,
+  cancel: SquareIcon,
+  delete: Delete02Icon,
+} satisfies Record<PlanLifecycleAction, HugeIconData>;
 
 const actionVariants = {
   brand: "brand",
@@ -97,7 +98,7 @@ export function PlanDetailLifecyclePanel({
                         })
                 }
               >
-                <Send aria-hidden="true" />
+                <HugeIcon icon={SentIcon} aria-hidden="true" />
                 {providerAction.exporting
                   ? t("providerAction.exporting", {
                       provider: providerAction.providerName,
@@ -109,26 +110,23 @@ export function PlanDetailLifecyclePanel({
             ) : null}
             {actions.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
-                {actions.map(({ action, tone }) => {
-                  const Icon = actionIcons[action];
-                  return (
-                    <Button
-                      key={action}
-                      size="touch-sm"
-                      variant={actionVariants[tone]}
-                      className={cn(
-                        "max-w-full whitespace-normal",
-                        tone === "neutral" && "bg-secondary text-secondary-foreground hover:bg-muted",
-                        tone === "destructive" && "ms-auto text-destructive hover:bg-destructive-soft hover:text-destructive",
-                      )}
-                      disabled={disabled}
-                      onClick={() => onRequestAction(action)}
-                    >
-                      <Icon aria-hidden="true" />
-                      {actionLabel(action)}
-                    </Button>
-                  );
-                })}
+                {actions.map(({ action, tone }) => (
+                  <Button
+                    key={action}
+                    size="touch-sm"
+                    variant={actionVariants[tone]}
+                    className={cn(
+                      "max-w-full whitespace-normal",
+                      tone === "neutral" && "bg-secondary text-secondary-foreground hover:bg-muted",
+                      tone === "destructive" && "ms-auto text-destructive hover:bg-destructive-soft hover:text-destructive",
+                    )}
+                    disabled={disabled}
+                    onClick={() => onRequestAction(action)}
+                  >
+                    <HugeIcon icon={actionIcons[action]} aria-hidden="true" />
+                    {actionLabel(action)}
+                  </Button>
+                ))}
               </div>
             ) : null}
           </footer>

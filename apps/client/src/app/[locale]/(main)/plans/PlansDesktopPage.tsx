@@ -12,15 +12,16 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 
 import dayjs from "dayjs";
 import {
-  ArrowRight,
-  CheckCircle2,
-  Eye,
-  PauseCircle,
-  Play,
-  Target,
-  Trash2,
-  TrendingUp,
-} from "lucide-react";
+  ArrowRight02Icon,
+  CheckmarkCircle02Icon,
+  Delete02Icon,
+  PauseCircleIcon,
+  PlayIcon,
+  Target02Icon,
+  TradeUpIcon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -111,10 +112,10 @@ function statusClassName(status: PlanStatus) {
 }
 
 function StatusIcon({ status }: { status: PlanStatus }) {
-  if (status === "ACTIVE") return <TrendingUp className="h-4 w-4" />;
-  if (status === "SCHEDULED") return <Play className="h-4 w-4" />;
-  if (status === "PAUSED") return <PauseCircle className="h-4 w-4" />;
-  return <CheckCircle2 className="h-4 w-4" />;
+  if (status === "ACTIVE") return <HugeIcon icon={TradeUpIcon} className="h-4 w-4" />;
+  if (status === "SCHEDULED") return <HugeIcon icon={PlayIcon} className="h-4 w-4" />;
+  if (status === "PAUSED") return <HugeIcon icon={PauseCircleIcon} className="h-4 w-4" />;
+  return <HugeIcon icon={CheckmarkCircle02Icon} className="h-4 w-4" />;
 }
 
 function formatPlanRange(t: TranslateFn, plan: TrainingPlanSummary) {
@@ -296,7 +297,7 @@ function PlanCard({
                     aria-label={getActionLabel(t, plan)}
                     className="relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-control text-muted-foreground outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-secondary"
                   >
-                    <Eye className="h-4 w-4 shrink-0" aria-hidden />
+                    <HugeIcon icon={ViewIcon} className="h-4 w-4 shrink-0" aria-hidden />
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent side="top">
@@ -314,7 +315,7 @@ function PlanCard({
                         aria-label={t("start.iconAria")}
                         onClick={() => onRequestStart(plan)}
                       >
-                        <Play className="h-4 w-4 shrink-0" aria-hidden />
+                        <HugeIcon icon={PlayIcon} className="h-4 w-4 shrink-0" aria-hidden />
                       </button>
                     </span>
                   </TooltipTrigger>
@@ -338,7 +339,7 @@ function PlanCard({
                         aria-label={t("delete.iconAria")}
                         onClick={() => onRequestDelete(plan)}
                       >
-                        <Trash2 className="h-4 w-4 shrink-0" aria-hidden />
+                        <HugeIcon icon={Delete02Icon} className="h-4 w-4 shrink-0" aria-hidden />
                       </button>
                     </span>
                   </TooltipTrigger>
@@ -509,7 +510,7 @@ export default function PlansDesktopPage() {
               <SectionTitle title={t("create.title")} />
               <div className="space-y-3">
                 <div className="rounded-card bg-card p-4 shadow-card">
-                  <Target className="h-5 w-5 text-muted-foreground" />
+                  <HugeIcon icon={Target02Icon} className="h-5 w-5 text-muted-foreground" />
                   <div className="mt-2 text-body font-medium">{t("create.cardTitle")}</div>
                   <p className="mt-1 text-caption leading-5 text-muted-foreground">
                     {t("create.description")}
@@ -555,7 +556,7 @@ export default function PlansDesktopPage() {
                               )}
                             </div>
                           </div>
-                          <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                          <HugeIcon icon={ArrowRight02Icon} className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
                         </div>
                         {plan.description?.trim() ? (
                           <div className="mt-2">

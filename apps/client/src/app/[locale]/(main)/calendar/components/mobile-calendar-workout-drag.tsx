@@ -13,7 +13,8 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { GripVertical } from "lucide-react";
+import { DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import { Button } from "@/components/ui/button";
@@ -135,7 +136,7 @@ export function MobileCalendarDraggableWorkout({
         }}
         onClick={(event) => onRequestMove?.(workout, event.currentTarget)}
       >
-        <GripVertical aria-hidden />
+        <HugeIcon icon={DragDropVerticalIcon} aria-hidden />
       </Button>
     </div>
   );

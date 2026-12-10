@@ -1,7 +1,12 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ChevronRight, Plus, X } from "lucide-react";
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type {
   StrengthExerciseIrV1,
@@ -292,7 +297,7 @@ export function StrengthExerciseSetList({
                         onClick={() => update(index, null)}
                         className="text-muted-foreground hover:text-destructive"
                       >
-                        <X aria-hidden="true" />
+                        <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
                       </Button>
                     </td>
                   </tr>
@@ -311,7 +316,7 @@ export function StrengthExerciseSetList({
                           onClick={(event) => open(index, event.currentTarget)}
                         >
                           <span className="text-start">{summary}</span>
-                          <ChevronRight aria-hidden="true" />
+                          <HugeIcon icon={ArrowRight01Icon} aria-hidden="true" />
                         </Button>
                       </td>
                       <td />
@@ -334,7 +339,7 @@ export function StrengthExerciseSetList({
           disabled={disabled || rows.length >= maximumSets}
           onClick={() => onChange(appendStrengthPlanSet(value))}
         >
-          <Plus aria-hidden="true" />
+          <HugeIcon icon={Add01Icon} aria-hidden="true" />
           {log("addSet")}
         </Button>
       </section>
@@ -380,7 +385,7 @@ export function StrengthExerciseSetList({
                 className={mobileSheetCloseActionClassName}
                 onClick={() => setEditing(null)}
               >
-                <X aria-hidden="true" />
+                <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
               </MobileTopBarAction>
             }
           />

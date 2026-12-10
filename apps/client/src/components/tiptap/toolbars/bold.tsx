@@ -1,6 +1,7 @@
 "use client";
 
-import { BoldIcon } from "lucide-react";
+import { TextBoldIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import React from "react";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -37,7 +38,7 @@ const BoldToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
             ref={ref}
             {...props}
           >
-            {children ?? <BoldIcon className="h-4 w-4" />}
+            {children ?? <HugeIcon icon={TextBoldIcon} className="h-4 w-4" />}
           </Button>
         </TooltipTrigger>
         <TooltipContent>

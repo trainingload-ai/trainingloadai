@@ -4,7 +4,12 @@ import { cn } from "@/lib/utils";
 import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/section-header";
 
 
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
+  CheckmarkCircle02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -156,7 +161,7 @@ function RunningGoalCard({
               {copy.category} · {copy.planCount}
             </p>
           </div>
-          <ArrowRight className="mt-1 size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-1 group-hover:text-foreground" />
+          <HugeIcon icon={ArrowRight02Icon} className="mt-1 size-4 text-muted-foreground transition-transform duration-150 group-hover:translate-x-1 group-hover:text-foreground" />
         </div>
         <h3 className="mt-5 text-title font-semibold text-balance">
           {copy.title}
@@ -176,7 +181,7 @@ function RunningGoalCard({
         </div>
         <div className="mt-5 flex items-center justify-between gap-3 text-caption text-muted-foreground">
           <span className="inline-flex items-center gap-2">
-            <CheckCircle2 className={`size-4 ${goal.iconClass}`} />
+            <HugeIcon icon={CheckmarkCircle02Icon} className={`size-4 ${goal.iconClass}`} />
             {copy.preview}
           </span>
           <span className={`font-semibold ${goal.actionClass}`}>
@@ -198,7 +203,7 @@ export default function PlanTemplatesPage() {
       <div>
         <Button asChild variant="ghost" size="sm" className="-ml-3 tablet:hidden">
           <Link href="/calendar">
-            <ArrowLeft className="mr-2 size-4" />
+            <HugeIcon icon={ArrowLeft02Icon} className="mr-2 size-4" />
             {zh ? "返回计划库" : "Back to plans"}
           </Link>
         </Button>

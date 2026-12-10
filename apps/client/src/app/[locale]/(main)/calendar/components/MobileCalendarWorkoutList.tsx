@@ -2,7 +2,8 @@
 
 import { calendarWorkoutClassName } from "./calendar-colors";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
 import type { Activity } from "@/api/activities";
@@ -174,7 +175,7 @@ export function MobileCalendarWorkoutList({
                   : null}
             </Fragment>
           );
-        const Arrow = afterFirst ? ArrowLeft : ArrowRight;
+        const arrowIcon = afterFirst ? ArrowLeft02Icon : ArrowRight02Icon;
         return (
           <div
             key={number}
@@ -184,7 +185,8 @@ export function MobileCalendarWorkoutList({
             {afterFirst
               ? changeCard(after, "after", number)
               : changeCard(before, "before", number)}
-            <Arrow
+            <HugeIcon
+              icon={arrowIcon}
               className="size-4 justify-self-center rotate-90 text-muted-foreground @min-[28rem]:rotate-0"
               aria-hidden
             />

@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
@@ -65,7 +66,7 @@ export function CalendarScheduleReloadOverlay({
             aria-disabled={disabled || reload.isPending}
             onClick={() => { if (!disabled && !reload.isPending) reload.mutate(); }}
           >
-            <RefreshCw aria-hidden="true" className={reload.isPending ? "motion-safe:animate-spin" : undefined} />
+            <HugeIcon icon={RefreshIcon} aria-hidden="true" className={reload.isPending ? "motion-safe:animate-spin" : undefined} />
             {t(reload.isPending ? "refreshingSchedule" : retryDraft ? "recovery.retryDraft" : "recovery.refreshSchedule")}
           </Button>
         </div>

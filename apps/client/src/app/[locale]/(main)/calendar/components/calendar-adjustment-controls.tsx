@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   useIsMutating,
   useMutation,
@@ -281,7 +282,7 @@ export function CalendarAdjustmentControls({
           else open("refresh");
         }}
       >
-        {!ready && <RefreshCw aria-hidden="true" />}
+        {!ready && <HugeIcon icon={RefreshIcon} aria-hidden="true" />}
         {t(
           mutation.isPending
             ? "working"

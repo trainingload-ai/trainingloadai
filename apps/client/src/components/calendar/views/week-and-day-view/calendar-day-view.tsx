@@ -1,4 +1,9 @@
-import { Calendar, Clock, User } from "lucide-react";
+import {
+  Calendar03Icon,
+  Clock01Icon,
+  User02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { parseISO, format, isWithinInterval } from "date-fns";
 import { useRef, useEffect } from "react";
 
@@ -221,7 +226,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
 
                       {user && (
                         <div className="flex items-center gap-2">
-                          <User className="size-4 text-t-quinary" />
+                          <HugeIcon icon={User02Icon} className="size-4 text-t-quinary" />
                           <span className="text-sm text-t-tertiary">
                             {user.name}
                           </span>
@@ -229,14 +234,14 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       )}
 
                       <div className="flex items-center gap-2">
-                        <Calendar className="size-4 text-t-quinary" />
+                        <HugeIcon icon={Calendar03Icon} className="size-4 text-t-quinary" />
                         <span className="text-sm text-t-tertiary">
                           {format(new Date(event.startDate), "MMM d, yyyy")}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <Clock className="size-4 text-t-quinary" />
+                        <HugeIcon icon={Clock01Icon} className="size-4 text-t-quinary" />
                         <span className="text-sm text-t-tertiary">
                           {format(
                             parseISO(event.startDate),

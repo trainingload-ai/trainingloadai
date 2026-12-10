@@ -3,7 +3,13 @@
 import { useGuestAccessText } from "@deployment/managed-ui";
 
 import * as React from "react";
-import { Check, Link2, Link2Off, Loader2 } from "lucide-react";
+import {
+  Link02Icon,
+  Loading03Icon,
+  Tick02Icon,
+  Unlink02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -134,7 +140,7 @@ export function ActivityPlanLinkControl({
   if (readOnly) {
     return linked ? (
       <span className="inline-flex min-w-0 items-center gap-2 rounded-control bg-muted px-2 py-1 text-caption text-muted-foreground">
-        <Link2 aria-hidden className="size-3.5 shrink-0" />
+        <HugeIcon icon={Link02Icon} aria-hidden className="size-3.5 shrink-0" />
         <span className="min-w-0 break-words">{linkedName}</span>
       </span>
     ) : null;
@@ -161,11 +167,11 @@ export function ActivityPlanLinkControl({
             >
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 {pending ? (
-                  <Loader2 className="shrink-0 animate-spin text-muted-foreground" />
+                  <HugeIcon icon={Loading03Icon} className="shrink-0 animate-spin text-muted-foreground" />
                 ) : linked ? (
-                  <Link2 className="shrink-0 text-primary" />
+                  <HugeIcon icon={Link02Icon} className="shrink-0 text-primary" />
                 ) : (
-                  <Link2Off className="shrink-0 opacity-80" />
+                  <HugeIcon icon={Unlink02Icon} className="shrink-0 opacity-80" />
                 )}
                 <span
                   className="min-w-0 flex-1 truncate text-left"
@@ -194,7 +200,7 @@ export function ActivityPlanLinkControl({
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
               {loading ? (
                 <div className="flex items-center gap-2 px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
                   {t("dropdown.loading")}
                 </div>
               ) : !candidates?.length ? (
@@ -220,7 +226,7 @@ export function ActivityPlanLinkControl({
                           {displayWorkoutName(c)}
                         </span>
                         {isCurrent ? (
-                          <Check className="h-4 w-4 shrink-0 text-primary" />
+                          <HugeIcon icon={Tick02Icon} className="h-4 w-4 shrink-0 text-primary" />
                         ) : null}
                       </div>
                       <span className="text-caption text-muted-foreground">

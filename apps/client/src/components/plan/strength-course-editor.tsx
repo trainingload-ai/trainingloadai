@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ElementType, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthWorkoutIrV1 } from "@shared/strength-workout-ir";
 import { Button } from "@/components/ui/button";
@@ -104,7 +105,7 @@ export function StrengthCourseEditor({
           onClick={onClose}
           className="grid size-11 place-items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
         >
-          <X className="size-[18px]" />
+          <HugeIcon icon={Cancel01Icon} className="size-[18px]" />
         </button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pc:grid pc:grid-cols-[220px_minmax(0,1fr)] pc:gap-6 pc:px-6">

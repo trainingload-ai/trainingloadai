@@ -15,14 +15,15 @@ import { Button } from "@/components/ui/button";
 
 import dayjs from "dayjs";
 import {
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Pause,
-  Play,
-  Square,
-  Trash2,
-} from "lucide-react";
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  CheckmarkCircle02Icon,
+  Delete02Icon,
+  PauseIcon,
+  PlayIcon,
+  SquareIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import type {
@@ -95,18 +96,18 @@ function getMobilePlanStatusClass(status: PlanStatus) {
 
 function LifecycleIcon({ action }: { action: PlanLifecycleAction }) {
   if (action === "activate" || action === "resume") {
-    return <Play className="size-4 fill-current" aria-hidden="true" />;
+    return <HugeIcon icon={PlayIcon} className="size-4 fill-current" aria-hidden="true" />;
   }
   if (action === "pause") {
-    return <Pause className="size-4 fill-current" aria-hidden="true" />;
+    return <HugeIcon icon={PauseIcon} className="size-4 fill-current" aria-hidden="true" />;
   }
   if (action === "complete") {
-    return <CheckCircle2 className="size-4" aria-hidden="true" />;
+    return <HugeIcon icon={CheckmarkCircle02Icon} className="size-4" aria-hidden="true" />;
   }
   if (action === "cancel") {
-    return <Square className="size-4" aria-hidden="true" />;
+    return <HugeIcon icon={SquareIcon} className="size-4" aria-hidden="true" />;
   }
-  return <Trash2 className="size-4" aria-hidden="true" />;
+  return <HugeIcon icon={Delete02Icon} className="size-4" aria-hidden="true" />;
 }
 
 export function MobilePlanStatusBadge({ status }: { status: PlanStatus }) {
@@ -171,7 +172,7 @@ export function MobilePlanLibraryItem({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <MobilePlanStatusBadge status={plan.status} />
-          <ChevronRight
+          <HugeIcon icon={ArrowRight01Icon}
             className="size-4 text-muted-foreground"
             aria-hidden="true"
           />
@@ -588,7 +589,7 @@ export function MobilePlanDetailSheet({
               onClick={() => setSelectedWorkout(null)}
               aria-label={navigationT("title")}
             >
-              <ChevronLeft className="size-5" aria-hidden="true" />
+              <HugeIcon icon={ArrowLeft01Icon} className="size-5" aria-hidden="true" />
             </MobileTopBarAction>
           ) : null}
           <div
@@ -635,7 +636,7 @@ export function MobilePlanDetailSheet({
                 onClick={() => setSelectedWorkout(null)}
                 aria-label={navigationT("title")}
               >
-                <ChevronLeft className="size-5" aria-hidden="true" />
+                <HugeIcon icon={ArrowLeft01Icon} className="size-5" aria-hidden="true" />
               </MobileTopBarAction>
             ) : undefined
           }

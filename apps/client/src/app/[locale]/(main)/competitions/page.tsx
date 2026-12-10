@@ -5,12 +5,13 @@ import { sectionHeaderClassName, sectionTitleSpacingClassName } from "@/componen
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  Plus,
-} from "lucide-react";
+  Add01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Calendar03Icon,
+  Location01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
@@ -124,7 +125,7 @@ export default function CompetitionsPage() {
               aria-label={t("page.previousYear")}
               onClick={() => setYear(year - 1)}
             >
-              <ChevronLeft aria-hidden="true" className="size-3.5" />
+              <HugeIcon icon={ArrowLeft01Icon} aria-hidden="true" className="size-3.5" />
             </Button>
             <span className="px-2 text-caption font-medium tabular-nums text-foreground">
               {t("page.yearLabel", { year })}
@@ -136,7 +137,7 @@ export default function CompetitionsPage() {
               aria-label={t("page.nextYear")}
               onClick={() => setYear(year + 1)}
             >
-              <ChevronRight aria-hidden="true" className="size-3.5" />
+              <HugeIcon icon={ArrowRight01Icon} aria-hidden="true" className="size-3.5" />
             </Button>
           </div>
           <span className="text-mobile-caption text-muted-foreground pc:text-xs">
@@ -146,12 +147,12 @@ export default function CompetitionsPage() {
         <div className="flex shrink-0 items-center gap-2">
           <Button asChild size="sm" variant="ghost">
             <Link href="/calendar">
-              <CalendarDays aria-hidden="true" className="size-3.5" />
+              <HugeIcon icon={Calendar03Icon} aria-hidden="true" className="size-3.5" />
               {t("page.openCalendar")}
             </Link>
           </Button>
           <Button type="button" size="sm" onClick={openCreate}>
-            <Plus aria-hidden="true" className="size-3.5" />
+            <HugeIcon icon={Add01Icon} aria-hidden="true" className="size-3.5" />
             {t("page.add")}
           </Button>
         </div>
@@ -183,7 +184,7 @@ export default function CompetitionsPage() {
               {t("page.emptyDescription")}
             </p>
             <Button type="button" size="sm" variant="outline" className="mt-4" onClick={openCreate}>
-              <Plus aria-hidden="true" className="size-3.5" />
+              <HugeIcon icon={Add01Icon} aria-hidden="true" className="size-3.5" />
               {t("page.add")}
             </Button>
           </div>
@@ -237,7 +238,7 @@ export default function CompetitionsPage() {
                               ) : null}
                               {event.location ? (
                                 <span className="inline-flex min-w-0 items-center gap-1">
-                                  <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" />
+                                  <HugeIcon icon={Location01Icon} aria-hidden="true" className="h-3 w-3 shrink-0" />
                                   <span className="truncate">{event.location}</span>
                                 </span>
                               ) : null}

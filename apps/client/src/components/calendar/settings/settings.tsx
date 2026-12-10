@@ -14,12 +14,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  DotIcon,
-  MoonIcon,
-  PaletteIcon,
-  SettingsIcon,
-  SunMediumIcon,
-} from "lucide-react";
+  ColorsIcon, Moon02Icon,
+  RecordIcon,
+  Settings01Icon,
+  Sun03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Switch } from "@/components/ui/switch";
 import { useCalendar } from "@/components/calendar/contexts/calendar-context";
 import { useTheme } from "next-themes";
@@ -47,7 +47,7 @@ export function Settings() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon">
-          <SettingsIcon />
+          <HugeIcon icon={Settings01Icon} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">
@@ -64,9 +64,9 @@ export function Settings() {
                 }
               >
                 {isDarkMode ? (
-                  <MoonIcon className="h-4 w-4" />
+                  <HugeIcon icon={Moon02Icon} className="h-4 w-4" />
                 ) : (
-                  <SunMediumIcon className="h-4 w-4" />
+                  <HugeIcon icon={Sun03Icon} className="h-4 w-4" />
                 )}
               </Switch>
             </DropdownMenuShortcut>
@@ -81,9 +81,9 @@ export function Settings() {
                 }
               >
                 {isDotVariant ? (
-                  <DotIcon className="w-4 h-4" />
+                  <HugeIcon icon={RecordIcon} className="w-4 h-4" />
                 ) : (
-                  <PaletteIcon className="w-4 h-4" />
+                  <HugeIcon icon={ColorsIcon} className="w-4 h-4" />
                 )}
               </Switch>
             </DropdownMenuShortcut>

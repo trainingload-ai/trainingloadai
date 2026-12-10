@@ -2,7 +2,8 @@
 
 import React from "react";
 import dayjs from "dayjs";
-import { CalendarRange, Layers3 } from "lucide-react";
+import { CalendarRangeIcon, Layers01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -470,7 +471,7 @@ export default function PMCPage() {
         onToggle={() => setMonthOpen((open) => !open)}
         openLabel={tHeader("calendarLabel")}
       >
-        <CalendarRange aria-hidden="true" />
+        <HugeIcon icon={CalendarRangeIcon} aria-hidden="true" />
       </MobileSidePageTrigger>
     ),
     trailing: (
@@ -575,7 +576,7 @@ export default function PMCPage() {
                   className="h-7 gap-1 rounded-control px-2 text-caption font-medium text-muted-foreground hover:text-foreground"
                   onClick={() => setTemplatesOpen(true)}
                 >
-                  <Layers3 className="size-3.5" aria-hidden="true" />
+                  <HugeIcon icon={Layers01Icon} className="size-3.5" aria-hidden="true" />
                   <span>{tHeader("templates")}</span>
                 </Button>
               ),

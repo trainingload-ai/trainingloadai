@@ -1,6 +1,7 @@
 "use client";
 
-import { Dumbbell } from "lucide-react";
+import { Dumbbell01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { PlanWorkout, PlanSportType } from "@/api/plans";
 import type { ParsedPlan } from "@/api/workout";
@@ -133,7 +134,7 @@ function StrengthRenderer({
       );
     return (
       <div className="flex h-full min-h-12 items-center gap-2 rounded-control bg-surface px-3 text-foreground">
-        <Dumbbell className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <HugeIcon icon={Dumbbell01Icon} className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="truncate text-caption font-medium tabular-nums">
           {t("exerciseCount", { count: exerciseCount })} ·{" "}
           {t("workingSetCount", { count: workingSets })}
@@ -152,7 +153,7 @@ function StrengthRenderer({
     >
       {!sheet ? (
         <div className="flex items-center gap-2 text-body font-semibold tabular-nums">
-          <Dumbbell className="h-4 w-4 text-muted-foreground" aria-hidden />
+          <HugeIcon icon={Dumbbell01Icon} className="h-4 w-4 text-muted-foreground" aria-hidden />
           <span>
             {t("title")} ·{" "}
             {t("exerciseCount", { count: structure.exercises.length })}

@@ -3,7 +3,8 @@
 import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 import React from "react";
-import { Dumbbell } from "lucide-react";
+import { Dumbbell01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   Dialog,
   DialogContent,
@@ -322,7 +323,7 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
                 className="h-10 w-full rounded-control-lg px-4 text-xs font-medium"
                 onClick={openStrengthLog}
               >
-                <Dumbbell className="size-3.5" aria-hidden="true" />
+                <HugeIcon icon={Dumbbell01Icon} className="size-3.5" aria-hidden="true" />
                 {t("logStrengthActivity")}
               </Button>
             ) : undefined
@@ -353,7 +354,7 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
               className="h-10 w-full rounded-control-lg px-4 text-xs font-medium"
               onClick={openStrengthLog}
             >
-              <Dumbbell className="size-3.5" aria-hidden="true" />
+              <HugeIcon icon={Dumbbell01Icon} className="size-3.5" aria-hidden="true" />
               {t("logStrengthActivity")}
             </Button>
           ) : undefined

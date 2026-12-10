@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { GripVertical } from "lucide-react";
+import { DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   DndContext, PointerSensor, KeyboardSensor, closestCenter,
   useSensor, useSensors,
@@ -39,7 +40,7 @@ function SortableItem({ id, label, disabled, children }: {
           aria-label={t("drag", { item: label })}
           className="grid size-7 shrink-0 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground [-webkit-user-select:none] hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:outline-none active:cursor-grabbing"
         >
-          <GripVertical className="size-4" />
+          <HugeIcon icon={DragDropVerticalIcon} className="size-4" />
         </button>
       ))}
     </div>

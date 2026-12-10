@@ -1,6 +1,11 @@
 "use client";
 
-import { CalendarDays, MessageCircle, Sparkles } from "lucide-react";
+import {
+  AiChat02Icon,
+  BubbleChatIcon,
+  Calendar03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -122,7 +127,7 @@ export function PlanExecutionAdviceCard({
             href={askHref}
             className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-control bg-primary px-4 text-caption font-semibold text-primary-foreground transition-opacity active:opacity-80"
           >
-            <MessageCircle className="size-4" aria-hidden="true" />
+            <HugeIcon icon={BubbleChatIcon} className="size-4" aria-hidden="true" />
             {askLabel}
           </AccessGuardedLink>
         </div>
@@ -158,7 +163,7 @@ export function PlanExecutionAdviceCard({
       >
         <header className="flex items-center justify-between gap-3">
           <h2 id={titleId} className="flex min-w-0 flex-1 items-center gap-2 text-body font-normal text-muted-foreground">
-            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+            <HugeIcon icon={Calendar03Icon} className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate" title={planPresentation.planTitle}>
               {title} · {planPresentation.planTitle}
             </span>
@@ -167,7 +172,7 @@ export function PlanExecutionAdviceCard({
             href={askHref}
             className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-control bg-primary px-4 text-caption font-semibold text-primary-foreground transition-opacity active:opacity-80"
           >
-            <MessageCircle className="size-4" aria-hidden="true" />
+            <HugeIcon icon={BubbleChatIcon} className="size-4" aria-hidden="true" />
             {askLabel}
           </AccessGuardedLink>
         </header>
@@ -196,7 +201,7 @@ export function PlanExecutionAdviceCard({
     <section className={className}>
       <div className="min-w-0">
         <div className="flex items-center gap-2 text-body font-semibold">
-          <Sparkles className="h-4 w-4 shrink-0 text-brand-text" />
+          <HugeIcon icon={AiChat02Icon} className="h-4 w-4 shrink-0 text-brand-text" />
           <span className="truncate">{title}</span>
         </div>
         <p className="mt-1 line-clamp-5 indent-[2em] text-body leading-5 text-muted-foreground">
@@ -219,7 +224,7 @@ export function PlanExecutionAdviceCard({
         href={askHref}
         className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground transition-colors hover:bg-muted"
       >
-        <MessageCircle className="h-4 w-4" />
+        <HugeIcon icon={BubbleChatIcon} className="h-4 w-4" />
         {askLabel}
       </AccessGuardedLink>
     </section>

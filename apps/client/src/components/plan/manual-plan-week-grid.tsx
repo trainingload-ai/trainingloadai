@@ -2,15 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  CalendarPlus,
-  ChevronLeft,
-  ChevronRight,
-  Dumbbell,
-  Footprints,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+  Add01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  CalendarAdd01Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  Dumbbell01Icon,
+  RunningShoesIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
@@ -185,9 +186,9 @@ export function ManualPlanWeekGrid({
                       </span>
                       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-muted-foreground">
                         {sessions.length > 0 ? (
-                          <ChevronRight className="size-4" />
+                          <HugeIcon icon={ArrowRight01Icon} className="size-4" />
                         ) : (
-                          <Plus className="size-4" />
+                          <HugeIcon icon={Add01Icon} className="size-4" />
                         )}
                       </span>
                     </span>
@@ -226,7 +227,7 @@ export function ManualPlanWeekGrid({
                     }}
                     className="grid size-11 place-items-center rounded-full text-brand-text active:bg-secondary"
                   >
-                    <ChevronLeft className="size-5" />
+                    <HugeIcon icon={ArrowLeft01Icon} className="size-5" />
                   </button>
                   <DrawerTitle className="truncate text-center text-subheading font-semibold">
                     {tCreate("calendarSelection.chooseWorkoutType")}
@@ -259,7 +260,7 @@ export function ManualPlanWeekGrid({
                   onClick={closeDaySheet}
                   className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-secondary"
                 >
-                  <X className="size-[18px]" />
+                  <HugeIcon icon={Cancel01Icon} className="size-[18px]" />
                 </button>
               </div>
             )}
@@ -274,7 +275,7 @@ export function ManualPlanWeekGrid({
                   onClick={() => addMobileSession("ENDURANCE")}
                   className="flex w-full items-center gap-3 rounded-card bg-card p-4 text-left shadow-card active:bg-secondary"
                 >
-                  <Footprints className="size-[19px] shrink-0 text-muted-foreground" />
+                  <HugeIcon icon={RunningShoesIcon} className="size-[19px] shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-body font-medium">
                       {tWorkout("mobile.endurance")}
@@ -290,7 +291,7 @@ export function ManualPlanWeekGrid({
                   onClick={() => addMobileSession("STRENGTH")}
                   className="flex w-full items-center gap-3 rounded-card bg-card p-4 text-left shadow-card active:bg-secondary"
                 >
-                  <Dumbbell className="size-[19px] shrink-0 text-muted-foreground" />
+                  <HugeIcon icon={Dumbbell01Icon} className="size-[19px] shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-body font-medium">
                       {tSports("sports.STRENGTH_TRAINING")}
@@ -313,7 +314,7 @@ export function ManualPlanWeekGrid({
                     onClick={() => setSheetPage("type")}
                     className="inline-flex min-h-9 items-center gap-2 rounded-control bg-brand-soft px-3 text-body font-semibold text-brand-text"
                   >
-                    <Plus className="size-4" />
+                    <HugeIcon icon={Add01Icon} className="size-4" />
                     {t("sessions.add")}
                   </button>
                 </div>
@@ -339,9 +340,9 @@ export function ManualPlanWeekGrid({
                           <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface text-muted-foreground">
                             {entry.workout.sportDefinitionCode ===
                             "STRENGTH_TRAINING" ? (
-                              <Dumbbell className="size-[18px]" />
+                              <HugeIcon icon={Dumbbell01Icon} className="size-[18px]" />
                             ) : (
-                              <Footprints className="size-[18px]" />
+                              <HugeIcon icon={RunningShoesIcon} className="size-[18px]" />
                             )}
                           </span>
                           <span className="min-w-0 flex-1">
@@ -380,7 +381,7 @@ export function ManualPlanWeekGrid({
                           }}
                           className="ml-2 grid size-9 shrink-0 place-items-center rounded-full text-destructive active:bg-destructive-soft"
                         >
-                          <Trash2 className="size-4" />
+                          <HugeIcon icon={Delete02Icon} className="size-4" />
                         </button>
                       </div>
                     ))}
@@ -388,7 +389,7 @@ export function ManualPlanWeekGrid({
                 ) : (
                   <div className="flex flex-col items-center py-10 text-center">
                     <span className="grid size-12 place-items-center rounded-full bg-card text-muted-foreground shadow-card">
-                      <CalendarPlus className="size-5" />
+                      <HugeIcon icon={CalendarAdd01Icon} className="size-5" />
                     </span>
                     <div className="mt-3 text-body text-muted-foreground">
                       {tCreate("calendarSelection.emptyDayHint")}

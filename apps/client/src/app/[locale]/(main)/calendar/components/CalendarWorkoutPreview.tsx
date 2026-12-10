@@ -1,15 +1,16 @@
 "use client";
 
 import {
-  Activity as ActivityIcon,
-  Bike,
-  Dumbbell,
-  Footprints,
-  GripVertical,
-  MessageSquare,
-  Waves,
-  Zap,
-} from "lucide-react";
+  Activity01Icon,
+  Bicycle01Icon,
+  DragDropVerticalIcon,
+  Dumbbell01Icon,
+  FlashIcon,
+  Message01Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import { primaryWorkoutActivity } from "./calendar-workout-session";
@@ -36,29 +37,29 @@ function getSportVisualMeta(workout: PlanWorkout, zh: boolean) {
   if (isStrength) {
     return {
       label: zh ? "力量" : "Strength",
-      Icon: Dumbbell,
+      icon: Dumbbell01Icon,
     };
   }
   switch (workout.sportType) {
     case "RUN":
       return {
         label: zh ? "跑步" : "Run",
-        Icon: Footprints,
+        icon: RunningShoesIcon,
       };
     case "CYCLING":
       return {
         label: zh ? "骑行" : "Bike",
-        Icon: Bike,
+        icon: Bicycle01Icon,
       };
     case "SWIM":
       return {
         label: zh ? "游泳" : "Swim",
-        Icon: Waves,
+        icon: SwimmingIcon,
       };
     default:
       return {
         label: zh ? "训练" : "Workout",
-        Icon: ActivityIcon,
+        icon: Activity01Icon,
       };
   }
 }
@@ -105,7 +106,6 @@ export function CalendarWorkoutPreview({
   const tStrength = useTranslations("WorkoutEditor.strength.preview");
   const zh = locale.startsWith("zh");
   const sport = getSportVisualMeta(workout, zh);
-  const SportIcon = sport.Icon;
 
   const durationSeconds =
     workout.summary?.durationSeconds ??
@@ -149,7 +149,7 @@ export function CalendarWorkoutPreview({
             : "bg-palette-amber-500/90 text-palette-amber-950",
       )}
     >
-      <Zap className="size-2.5 shrink-0" />
+      <HugeIcon icon={FlashIcon} className="size-2.5 shrink-0" />
       <span>
         {pendingAction === "remove"
           ? zh
@@ -192,14 +192,15 @@ export function CalendarWorkoutPreview({
           )}
           aria-hidden="true"
         >
-          <SportIcon
+          <HugeIcon
+            icon={sport.icon}
             className={cn(
               "size-3 transition-opacity",
               draggable && "group-hover/workout:opacity-0",
             )}
           />
           {draggable ? (
-            <GripVertical className="absolute size-3.5 text-foreground/80 opacity-0 transition-opacity group-hover/workout:opacity-100" />
+            <HugeIcon icon={DragDropVerticalIcon} className="absolute size-3.5 text-foreground/80 opacity-0 transition-opacity group-hover/workout:opacity-100" />
           ) : null}
         </span>
         <span
@@ -217,7 +218,7 @@ export function CalendarWorkoutPreview({
         </span>
         {commentCount > 0 ? (
           <span className="inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground @max-[84px]/calendar-card:hidden">
-            <MessageSquare className="size-2.5" />
+            <HugeIcon icon={Message01Icon} className="size-2.5" />
             {commentCount}
           </span>
         ) : null}

@@ -14,7 +14,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { PlanProposalPresentation } from "@shared/plan-proposal";
 import { getScheduledWorkouts, type PlanWorkout } from "@/api/plans";
 import type { ParsedPlan } from "@/api/workout";
-import { Plus } from "lucide-react";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { LoadErrorState } from "@/components/ui/load-error-state";
 import {
@@ -378,7 +379,7 @@ export function CalendarMovePreviewCalendar({
                   aria-label={t("createWorkoutButton")}
                   onClick={() => createOnDate("workout", date)}
                 >
-                  <Plus aria-hidden />
+                  <HugeIcon icon={Add01Icon} aria-hidden />
                 </Button>
               ) : null
             }

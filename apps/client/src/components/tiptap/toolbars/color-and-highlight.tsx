@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useToolbar } from "./toolbar-provider";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { ArrowDown01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useMediaQuery } from "@/hooks/use-media-querry";
 import { MobileToolbarGroup, MobileToolbarItem } from "./mobile-toolbar-group";
@@ -100,7 +101,7 @@ const ColorHighlightButton = ({
       </div>
       <span>{label}</span>
     </div>
-    {isActive && <CheckIcon className="h-4 w-4" />}
+    {isActive && <HugeIcon icon={Tick02Icon} className="h-4 w-4" />}
   </button>
 );
 
@@ -198,7 +199,7 @@ export const ColorHighlightToolbar = () => {
                 className="font-normal"
               >
                 <span className="text-md">A</span>
-                <ChevronDownIcon className="ml-2 h-4 w-4" />
+                <HugeIcon icon={ArrowDown01Icon} className="ml-2 h-4 w-4" />
               </Button>
             </PopoverTrigger>
           </TooltipTrigger>

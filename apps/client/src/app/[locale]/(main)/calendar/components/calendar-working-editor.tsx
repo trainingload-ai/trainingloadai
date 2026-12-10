@@ -2,7 +2,8 @@
 
 import { useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type {
   CalendarWorkingDraft,
   CalendarWorkingEdit,
@@ -140,7 +141,7 @@ export function CalendarWorkingEditor({
                       }
                     >
                       {busy || evaluating ? (
-                        <Loader2
+                        <HugeIcon icon={Loading03Icon}
                           aria-hidden
                           className="size-4 motion-safe:animate-spin"
                         />

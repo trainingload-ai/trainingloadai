@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Info, Loader2 } from "lucide-react";
+import {
+  AlertCircleIcon,
+  InformationCircleIcon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { aiOperationErrorReason, type AiOperationErrorReason } from "@shared/ai-operation-errors";
@@ -77,7 +82,7 @@ function PlanStartCalendarPreview({ current }: { current: PlanStartDraft }) {
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
       {carryover ? (
         <div className="flex shrink-0 items-start gap-2 rounded-control bg-surface px-3 py-2 text-caption text-muted-foreground">
-          <Info className="mt-1 size-3.5 shrink-0" aria-hidden />
+          <HugeIcon icon={InformationCircleIcon} className="mt-1 size-3.5 shrink-0" aria-hidden />
           <span>
             {t("rollingCarryoverNote", {
               through: formatShort(carryover.firstWeekThrough),
@@ -260,7 +265,7 @@ function PlanStartAssessmentBody({
         role="status"
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center"
       >
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
+        <HugeIcon icon={Loading03Icon} className="size-6 animate-spin text-muted-foreground" aria-hidden />
       </div>
     );
   }
@@ -269,7 +274,7 @@ function PlanStartAssessmentBody({
     return (
       <div className="flex min-h-0 flex-1 flex-col justify-between">
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-          <AlertCircle className="size-5 text-destructive" aria-hidden />
+          <HugeIcon icon={AlertCircleIcon} className="size-5 text-destructive" aria-hidden />
           <p role="alert" className="text-sm text-destructive">
             {t("loadFailed")}
           </p>
@@ -303,7 +308,7 @@ function PlanStartAssessmentBody({
         })
       }
     >
-      {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+      {submitting ? <HugeIcon icon={Loading03Icon} className="size-4 animate-spin" aria-hidden /> : null}
       {t("directStart")}
     </Button>
   );
@@ -363,7 +368,7 @@ function PlanStartAssessmentBody({
           aria-live="polite"
           className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center"
         >
-          <Loader2 className="size-6 animate-spin text-foreground" aria-hidden />
+          <HugeIcon icon={Loading03Icon} className="size-6 animate-spin text-foreground" aria-hidden />
           <p className="text-body font-medium text-foreground">
             {t("evaluatingTitle")}
           </p>
@@ -387,7 +392,7 @@ function PlanStartAssessmentBody({
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {compactDateBar}
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-          <AlertCircle className="size-5 text-destructive" aria-hidden />
+          <HugeIcon icon={AlertCircleIcon} className="size-5 text-destructive" aria-hidden />
           <p role="alert" className="max-w-md text-body text-foreground">
             {phase.conflict
               ? t("versionConflict")
@@ -435,7 +440,7 @@ function PlanStartAssessmentBody({
         {result.outcome === "CONFLICT" ? (
           <section className="space-y-2 rounded-card bg-destructive-soft p-4">
             <h3 className="flex items-center gap-2 text-body font-semibold text-destructive">
-              <AlertCircle className="size-4 shrink-0" aria-hidden />
+              <HugeIcon icon={AlertCircleIcon} className="size-4 shrink-0" aria-hidden />
               {t("conflictHeading")}
             </h3>
             <ul className="space-y-1 text-caption leading-5 text-foreground">
@@ -557,7 +562,7 @@ function PlanStartAssessmentBody({
                       }
                     >
                       {submitting ? (
-                        <Loader2 className="me-2 size-4 animate-spin" aria-hidden />
+                        <HugeIcon icon={Loading03Icon} className="me-2 size-4 animate-spin" aria-hidden />
                       ) : null}
                       {t("startWithSuggestions")}
                     </Button>
@@ -578,7 +583,7 @@ function PlanStartAssessmentBody({
                     }
                   >
                     {submitting ? (
-                      <Loader2 className="me-2 size-4 animate-spin" aria-hidden />
+                      <HugeIcon icon={Loading03Icon} className="me-2 size-4 animate-spin" aria-hidden />
                     ) : null}
                     {t("startWithSuggestions")}
                   </Button>
@@ -598,7 +603,7 @@ function PlanStartAssessmentBody({
                     }
                   >
                     {submitting ? (
-                      <Loader2 className="me-2 size-4 animate-spin" aria-hidden />
+                      <HugeIcon icon={Loading03Icon} className="me-2 size-4 animate-spin" aria-hidden />
                     ) : null}
                     {t("startOriginal")}
                   </Button>

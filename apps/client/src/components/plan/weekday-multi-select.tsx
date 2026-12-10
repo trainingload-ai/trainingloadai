@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
+import { ArrowDown01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,7 +77,7 @@ export function WeekdayMultiSelect({
               ? selectedLabels.join(separator)
               : placeholder}
           </span>
-          <ChevronDown
+          <HugeIcon icon={ArrowDown01Icon}
             aria-hidden="true"
             className={cn(
               "size-4 shrink-0 text-muted-foreground transition-transform",
@@ -111,7 +112,7 @@ export function WeekdayMultiSelect({
                       )}
                     >
                       {isSelected ? (
-                        <Check
+                        <HugeIcon icon={Tick02Icon}
                           aria-hidden="true"
                           className="size-3"
                         />

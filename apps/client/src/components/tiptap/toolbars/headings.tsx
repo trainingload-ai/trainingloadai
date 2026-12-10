@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { ChevronDown } from "lucide-react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -84,7 +85,7 @@ export const HeadingsToolbar = React.forwardRef<
               {activeLevel
                 ? t("headings.levelLabel", { level: activeLevel })
                 : t("headings.normal")}
-              <ChevronDown className="h-4 w-4" />
+              <HugeIcon icon={ArrowDown01Icon} className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">

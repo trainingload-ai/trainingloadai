@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 import React from "react";
 import dynamic from "next/dynamic";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Star } from "lucide-react";
+import { Loading03Icon, StarIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { Activity } from "@/api/activities";
@@ -119,7 +120,7 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
         </span>
         <div className="flex items-center gap-2">
           {mutation.isPending ? (
-            <Loader2
+            <HugeIcon icon={Loading03Icon}
               className="size-3.5 shrink-0 animate-spin text-muted-foreground"
               aria-hidden="true"
             />
@@ -154,7 +155,7 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
               aria-label={`${t("label")} ${value}`}
               className="grid min-h-9 place-items-center rounded-md transition-colors hover:bg-foreground/[0.06] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Star
+              <HugeIcon icon={StarIcon}
                 className="size-5"
                 fill={selected ? tokenPalette["amber-500"] : "transparent"}
                 color={

@@ -2,7 +2,8 @@ import {useTranslations} from "next-intl";
 import {useCalendar} from "@/components/calendar/contexts/calendar-context";
 import {toast} from "sonner";
 import {Button} from "@/components/ui/button";
-import {TrashIcon} from "lucide-react";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
     AlertDialog,
     AlertDialogAction, AlertDialogCancel,
@@ -42,7 +43,7 @@ export default function DeleteEventDialog(
             <AlertDialogTrigger asChild>
                 <Button variant="destructive"
                 >
-                    <TrashIcon />
+                    <HugeIcon icon={Delete02Icon} />
                     {t("delete")}
                 </Button>
             </AlertDialogTrigger>

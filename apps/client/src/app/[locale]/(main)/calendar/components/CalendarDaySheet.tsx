@@ -26,12 +26,13 @@ import { queryKeys } from "@/lib/query-keys";
 import { invalidateActivePlanAndPlanDetails } from "@/lib/query-invalidation";
 import { cn } from "@/lib/utils";
 import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
-  Pencil,
-  Plus,
-} from "lucide-react";
+  Add01Icon,
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
+  Calendar03Icon,
+  PencilEdit02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { getSportDisplayName, useSportCatalog } from "@/api/sports";
 import type { CompetitionEvent } from "@/api/competition-events";
 import {
@@ -227,7 +228,7 @@ export function CalendarDaySheet({
             className="-ml-2"
             onClick={() => onFocusCompetitionEvent?.(null)}
           >
-            <ArrowLeft aria-hidden="true" className="mr-2 h-4 w-4" />
+            <HugeIcon icon={ArrowLeft02Icon} aria-hidden="true" className="mr-2 h-4 w-4" />
             {tCompetition("actions.close")}
           </Button>
           <Button
@@ -240,7 +241,7 @@ export function CalendarDaySheet({
               setCompetitionDialogOpen(true);
             }}
           >
-            <Pencil aria-hidden="true" className="mr-2 h-4 w-4" />
+            <HugeIcon icon={PencilEdit02Icon} aria-hidden="true" className="mr-2 h-4 w-4" />
             {tCompetition("actions.edit")}
           </Button>
         </div>
@@ -267,7 +268,7 @@ export function CalendarDaySheet({
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="hidden items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground md:flex">
-                <CalendarDays className="h-3.5 w-3.5" />
+                <HugeIcon icon={Calendar03Icon} className="h-3.5 w-3.5" />
                 <span>{t("selectedDateLabel")}</span>
               </div>
               <div className="flex min-w-0 items-baseline gap-2 md:mt-1">
@@ -282,7 +283,7 @@ export function CalendarDaySheet({
             <Button asChild size="sm" variant="ghost">
               <Link href={`/day/${selectedDate.format("YYYY-MM-DD")}`}>
                 {t("viewDay")}
-                <ArrowRight aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
+                <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
               </Link>
             </Button>
           </div>
@@ -352,7 +353,7 @@ export function CalendarDaySheet({
                       aria-label={t("createWorkoutButton")}
                       onClick={onCreateWorkout}
                     >
-                      <Plus aria-hidden="true" />
+                      <HugeIcon icon={Add01Icon} aria-hidden="true" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top" sideOffset={6}>
@@ -431,7 +432,7 @@ export function CalendarDaySheet({
               <Button asChild size="sm" variant="ghost">
                 <Link href="/competitions">
                   {tCompetition("calendar.viewAll")}
-                  <ArrowRight aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
+                  <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" className="ml-1 h-3.5 w-3.5" />
                 </Link>
               </Button>
             }

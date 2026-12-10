@@ -11,18 +11,19 @@ import {
 } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Bandage,
-  Calendar as CalendarIcon,
-  Check,
-  Flag,
-  Loader2,
-  Moon,
-  Palmtree,
-  Pencil,
-  StickyNote,
-  Thermometer,
-  Trash2,
-} from "lucide-react";
+  BandageIcon,
+  Calendar03Icon,
+  Delete02Icon,
+  Flag01Icon,
+  Loading03Icon,
+  Moon02Icon,
+  Note01Icon,
+  PencilEdit02Icon,
+  ThermometerIcon,
+  Tick02Icon,
+  TreePalmIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { enUS } from "date-fns/locale/en-US";
 import { zhCN } from "date-fns/locale/zh-CN";
@@ -100,32 +101,32 @@ export interface CalendarScheduleItemDialogState {
 const TYPE_OPTIONS = [
   {
     type: "COMPETITION",
-    icon: Flag,
+    icon: Flag01Icon,
     color: "text-palette-blue-600 dark:text-palette-blue-300",
   },
   {
     type: "SICK",
-    icon: Thermometer,
+    icon: ThermometerIcon,
     color: "text-palette-rose-600 dark:text-palette-rose-300",
   },
   {
     type: "INJURED",
-    icon: Bandage,
+    icon: BandageIcon,
     color: "text-palette-amber-600 dark:text-palette-amber-300",
   },
   {
     type: "REST",
-    icon: Moon,
+    icon: Moon02Icon,
     color: "text-palette-emerald-600 dark:text-palette-emerald-300",
   },
   {
     type: "VACATION",
-    icon: Palmtree,
+    icon: TreePalmIcon,
     color: "text-palette-teal-600 dark:text-palette-teal-300",
   },
   {
     type: "NOTE",
-    icon: StickyNote,
+    icon: Note01Icon,
     color: "text-palette-violet-600 dark:text-palette-violet-300",
   },
 ] as const;
@@ -182,7 +183,8 @@ function SingleDateField({
             className="w-full min-w-0 justify-between bg-input-surface px-3 text-left font-normal tabular-nums hover:bg-muted"
           >
             <span className="truncate">{formatted}</span>
-            <CalendarIcon
+            <HugeIcon
+              icon={Calendar03Icon}
               className="size-3.5 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
@@ -495,20 +497,18 @@ export function CalendarScheduleItemDialog({
                             !editing ||
                             option.type !== "COMPETITION" ||
                             isCompetition,
-                        ).map((option) => {
-                          const Icon = option.icon;
-                          return (
-                            <SelectItem key={option.type} value={option.type}>
-                              <span className="inline-flex items-center gap-2">
-                                <Icon
-                                  className={cn("size-3.5", option.color)}
-                                  aria-hidden="true"
-                                />
-                                {t(`types.${option.type}`)}
-                              </span>
-                            </SelectItem>
-                          );
-                        })}
+                        ).map((option) => (
+                          <SelectItem key={option.type} value={option.type}>
+                            <span className="inline-flex items-center gap-2">
+                              <HugeIcon
+                                icon={option.icon}
+                                className={cn("size-3.5", option.color)}
+                                aria-hidden="true"
+                              />
+                              {t(`types.${option.type}`)}
+                            </span>
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -600,7 +600,8 @@ export function CalendarScheduleItemDialog({
                                   {t(`importance.${option.importance}`)}
                                 </span>
                                 {importance === option.importance ? (
-                                  <Check
+                                  <HugeIcon
+                                    icon={Tick02Icon}
                                     className="size-3 shrink-0"
                                     aria-hidden="true"
                                   />
@@ -700,7 +701,7 @@ export function CalendarScheduleItemDialog({
                         disabled={busy}
                         onClick={() => setDeleteConfirmOpen(true)}
                       >
-                        <Trash2 aria-hidden="true" />
+                        <HugeIcon icon={Delete02Icon} aria-hidden="true" />
                         {t("actions.delete")}
                       </Button>
                     ) : null}
@@ -714,7 +715,7 @@ export function CalendarScheduleItemDialog({
                     disabled={busy}
                     onClick={() => void deleteMarker()}
                   >
-                    <Trash2 aria-hidden="true" />
+                    <HugeIcon icon={Delete02Icon} aria-hidden="true" />
                     {t("actions.delete")}
                   </Button>
                 )}
@@ -737,7 +738,7 @@ export function CalendarScheduleItemDialog({
                   disabled={busy}
                   onClick={() => setMode("edit")}
                 >
-                  <Pencil aria-hidden="true" />
+                  <HugeIcon icon={PencilEdit02Icon} aria-hidden="true" />
                   {competitionT("actions.edit")}
                 </Button>
               ) : (
@@ -748,7 +749,7 @@ export function CalendarScheduleItemDialog({
                   disabled={busy}
                 >
                   {busy ? (
-                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    <HugeIcon icon={Loading03Icon} className="animate-spin" aria-hidden="true" />
                   ) : null}
                   {t("actions.save")}
                 </Button>

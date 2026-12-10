@@ -8,7 +8,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dayjs from "dayjs";
 import MonthYearPicker from "./MonthYearPicker";
 import { useTranslations } from "next-intl";
@@ -53,7 +58,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
               className="h-7 min-w-0 max-w-full gap-1 rounded-md px-2 text-left text-xs font-semibold tracking-tight text-foreground"
             >
               <span className="truncate">{monthLabel}</span>
-              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+              <HugeIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
@@ -76,7 +81,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
             aria-label={t("prevMonth")}
             title={t("prevMonth")}
           >
-            <ChevronLeft className="size-3.5" />
+            <HugeIcon icon={ArrowLeft01Icon} className="size-3.5" />
           </Button>
           <Button
             variant="ghost"
@@ -93,7 +98,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
             aria-label={t("nextMonth")}
             title={t("nextMonth")}
           >
-            <ChevronRight className="size-3.5" />
+            <HugeIcon icon={ArrowRight01Icon} className="size-3.5" />
           </Button>
         </div>
 
@@ -121,7 +126,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
                 >
                   <span className="inline-flex min-w-0 items-center gap-1">
                     <span className="truncate">{monthLabel}</span>
-                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <HugeIcon icon={ArrowDown01Icon} className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </span>
                 </Button>
               </PopoverTrigger>
@@ -142,7 +147,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
                 onClick={onPrev}
                 aria-label={t("prevMonth")}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" />
               </Button>
               <Button
                 variant="ghost"
@@ -158,7 +163,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({
                 onClick={onNext}
                 aria-label={t("nextMonth")}
               >
-                <ChevronRight className="h-4 w-4" />
+                <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" />
               </Button>
             </div>
           </div>

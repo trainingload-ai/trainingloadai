@@ -7,12 +7,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { useParams } from "next/navigation";
 import {
-  ArrowLeft,
-  CalendarDays,
-  CheckCircle2,
-  LoaderCircle,
-  TriangleAlert,
-} from "lucide-react";
+  Alert02Icon,
+  ArrowLeft02Icon,
+  Calendar03Icon,
+  CheckmarkCircle02Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Link, useRouter } from "@/i18n/navigation";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import {
@@ -76,7 +77,7 @@ export default function VdotPlanImportPage() {
           role="status"
           className="flex items-center gap-3 text-sm text-muted-foreground"
         >
-          <LoaderCircle className="h-5 w-5 animate-spin" />
+          <HugeIcon icon={Loading03Icon} className="h-5 w-5 animate-spin" />
           {copy.loading}
         </div>
       </main>
@@ -87,7 +88,7 @@ export default function VdotPlanImportPage() {
     return (
       <main className="mx-auto max-w-3xl p-6 py-16">
         <div className="rounded-card bg-card p-6 shadow-card">
-          <TriangleAlert className="h-7 w-7 text-warning" />
+          <HugeIcon icon={Alert02Icon} className="h-7 w-7 text-warning" />
           <h1 className="mt-5 text-display font-semibold">{copy.errorTitle}</h1>
           <p className="mt-3 leading-7 text-muted-foreground">
             {copy.errorText}
@@ -120,7 +121,7 @@ export default function VdotPlanImportPage() {
         href="/calendar"
         className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground tablet:hidden"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
         {copy.back}
       </Link>
 
@@ -186,7 +187,7 @@ export default function VdotPlanImportPage() {
       <section className="mt-6">
         <div className={`${sectionHeaderClassName}`}>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <CalendarDays className="h-5 w-5 text-brand-text" />
+          <HugeIcon icon={Calendar03Icon} className="h-5 w-5 text-brand-text" />
           <h2 className="text-subheading font-semibold">{copy.schedule}</h2>
 
           </div>
@@ -275,9 +276,9 @@ export default function VdotPlanImportPage() {
             className="inline-flex h-9 items-center gap-2 rounded-control bg-primary px-4 text-body font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
           >
             {confirming ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" />
+              <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
             ) : (
-              <CheckCircle2 className="h-4 w-4" />
+              <HugeIcon icon={CheckmarkCircle02Icon} className="h-4 w-4" />
             )}
             {confirming ? copy.confirming : copy.confirm}
           </button>

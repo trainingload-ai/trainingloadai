@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { Braces, Check, ChevronLeft, X } from "lucide-react";
+import {
+  ArrowLeft01Icon,
+  Cancel01Icon,
+  FirstBracketIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   AdaptiveDialog,
   AdaptiveDialogContent,
@@ -719,7 +725,7 @@ export function WorkoutEditorSheet({
                 onClick={() => onOpenChange(false)}
                 className="grid size-11 place-items-center rounded-full text-brand-text active:bg-muted"
               >
-                <ChevronLeft className="size-5" />
+                <HugeIcon icon={ArrowLeft01Icon} className="size-5" />
               </button>
               <AdaptiveDialogTitle className="truncate text-center text-subheading font-semibold leading-6">
                 {mobileTitle ?? title}
@@ -731,7 +737,7 @@ export function WorkoutEditorSheet({
                   onClick={() => onOpenChange(false)}
                   className="grid size-11 place-items-center rounded-full text-muted-foreground active:bg-muted"
                 >
-                  <X className="size-[18px]" />
+                  <HugeIcon icon={Cancel01Icon} className="size-[18px]" />
                 </button>
               ) : (
                 <button
@@ -741,7 +747,7 @@ export function WorkoutEditorSheet({
                   disabled={validating}
                   className="grid size-11 place-items-center rounded-full text-brand-text active:bg-muted disabled:opacity-40"
                 >
-                  <Check className="size-5" />
+                  <HugeIcon icon={Tick02Icon} className="size-5" />
                 </button>
               )}
             </AdaptiveDialogHeader>
@@ -1046,7 +1052,7 @@ export function WorkoutEditorSheet({
                     >
                       <div className="flex items-start gap-3 px-4 pb-3 pt-4">
                         <span className="grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text">
-                          <Braces className="size-[17px]" />
+                          <HugeIcon icon={FirstBracketIcon} className="size-[17px]" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="text-base font-semibold text-foreground">
@@ -1369,7 +1375,7 @@ export function WorkoutEditorSheet({
           onClick={() => onOpenChange(false)}
           className="absolute right-2 top-2 z-20 text-muted-foreground hover:text-foreground"
         >
-          <X className="size-4" />
+          <HugeIcon icon={Cancel01Icon} className="size-4" />
         </Button>
       ) : null}
       {content}

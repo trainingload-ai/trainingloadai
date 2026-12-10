@@ -3,20 +3,21 @@
 import { startTransition, useContext, useEffect, useId, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
-  Activity as ActivityIcon,
-  ArrowLeft,
-  ArrowUp,
-  ArrowLeftRight,
-  Bike,
-  ChevronRight,
-  Dumbbell,
-  Footprints,
-  Loader2,
-  Pencil,
-  Sparkles,
-  Trash2,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowLeft02Icon,
+  ArrowLeftRightIcon,
+  ArrowRight01Icon,
+  ArrowUp02Icon,
+  Bicycle01Icon,
+  BubbleChatIcon,
+  Delete02Icon,
+  Dumbbell01Icon,
+  Loading03Icon,
+  PencilEdit02Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import type { Activity } from "@/api/activities";
@@ -235,39 +236,38 @@ export function CalendarWorkoutInspector({
   const sportMeta = isStrength
     ? {
         label: zh ? "力量训练" : "Strength",
-        Icon: Dumbbell,
+        icon: Dumbbell01Icon,
         iconClass: "text-violet-500 dark:text-violet-300",
         pillBg: "bg-violet-500/15 text-violet-700 dark:text-violet-200",
       }
     : workout.sportType === "RUN"
       ? {
           label: zh ? "跑步" : "Run",
-          Icon: Footprints,
+          icon: RunningShoesIcon,
           iconClass: "text-orange-500 dark:text-orange-300",
           pillBg: "bg-orange-500/15 text-orange-700 dark:text-orange-200",
         }
       : workout.sportType === "CYCLING"
         ? {
             label: zh ? "骑行" : "Cycling",
-            Icon: Bike,
+            icon: Bicycle01Icon,
             iconClass: "text-sky-500 dark:text-sky-300",
             pillBg: "bg-sky-500/15 text-sky-700 dark:text-sky-200",
           }
         : workout.sportType === "SWIM"
           ? {
               label: zh ? "游泳" : "Swim",
-              Icon: Waves,
+              icon: SwimmingIcon,
               iconClass: "text-cyan-500 dark:text-cyan-300",
               pillBg: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-200",
             }
           : {
               label: zh ? "训练" : "Workout",
-              Icon: ActivityIcon,
+              icon: Activity01Icon,
               iconClass: "text-emerald-500 dark:text-emerald-300",
               pillBg:
                 "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200",
             };
-  const SportIcon = sportMeta.Icon;
 
   const handleAskCoachEdit = () => {
     const prompt = zh
@@ -320,7 +320,7 @@ export function CalendarWorkoutInspector({
               onClick={onBack}
               className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              <ArrowLeft className="size-3.5" />
+              <HugeIcon icon={ArrowLeft02Icon} className="size-3.5" />
               <span>{zh ? "返回当日列表" : "Back to day"}</span>
             </button>
           ) : null}
@@ -333,7 +333,7 @@ export function CalendarWorkoutInspector({
                   sportMeta.pillBg,
                 )}
               >
-                <SportIcon className={cn("size-4.5", sportMeta.iconClass)} />
+                <HugeIcon icon={sportMeta.icon} className={cn("size-4.5", sportMeta.iconClass)} />
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-subheading font-semibold tracking-tight text-foreground">
@@ -453,7 +453,8 @@ export function CalendarWorkoutInspector({
                       <li key={ex.id ?? idx}>
                         <details className="group/exercise rounded-control bg-surface text-xs">
                           <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                            <ChevronRight
+                            <HugeIcon
+                              icon={ArrowRight01Icon}
                               aria-hidden="true"
                               className="size-3 shrink-0 text-muted-foreground group-open/exercise:rotate-90"
                             />
@@ -550,7 +551,7 @@ export function CalendarWorkoutInspector({
                           <span className="inline-flex items-center gap-2 font-semibold text-foreground">
                             {comment.authorRole === "COACH" ? (
                               <>
-                                <Sparkles className="size-3 text-brand" />
+                                <HugeIcon icon={BubbleChatIcon} className="size-3 text-brand" />
                                 <span>Trainingload AI</span>
                               </>
                             ) : (
@@ -567,7 +568,7 @@ export function CalendarWorkoutInspector({
                               aria-label={zh ? "删除评论" : "Delete comment"}
                               className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
                             >
-                              <Trash2 className="size-3" />
+                              <HugeIcon icon={Delete02Icon} className="size-3" />
                             </button>
                           </div>
                         </div>
@@ -612,7 +613,7 @@ export function CalendarWorkoutInspector({
                       aria-label={t("sendComment")}
                       className="size-7 shrink-0 rounded-full"
                     >
-                      <ArrowUp className="size-3.5" />
+                      <HugeIcon icon={ArrowUp02Icon} className="size-3.5" />
                     </Button>
                   </div>
                 </div>
@@ -654,9 +655,9 @@ export function CalendarWorkoutInspector({
               className="h-9 gap-1 px-2 text-caption text-destructive hover:bg-destructive-soft hover:text-destructive"
             >
               {commands.pending ? (
-                <Loader2 className="size-3 animate-spin" />
+                <HugeIcon icon={Loading03Icon} className="size-3 animate-spin" />
               ) : (
-                <Trash2 className="size-3" />
+                <HugeIcon icon={Delete02Icon} className="size-3" />
               )}
               <span>{tActions("actionDelete")}</span>
             </Button>
@@ -671,7 +672,7 @@ export function CalendarWorkoutInspector({
                 aria-label={tMove("moveWorkout")}
                 onClick={onMoveWorkout}
               >
-                <ArrowLeftRight className="size-3.5" aria-hidden="true" />
+                <HugeIcon icon={ArrowLeftRightIcon} className="size-3.5" aria-hidden="true" />
               </Button>
             ) : null}
             <Button
@@ -685,7 +686,7 @@ export function CalendarWorkoutInspector({
               onClick={() => changeEditorOpen(true)}
               className="h-9 gap-1 px-3 text-caption dark:bg-muted dark:text-foreground dark:hover:bg-surface-pressed"
             >
-              <Pencil className="size-3" />
+              <HugeIcon icon={PencilEdit02Icon} className="size-3" />
               <span>{zh ? "手动编辑" : "Edit"}</span>
             </Button>
             <Button
@@ -694,7 +695,7 @@ export function CalendarWorkoutInspector({
               onClick={handleAskCoachEdit}
               className="h-9 gap-1 px-3 text-caption"
             >
-              <Sparkles className="size-3" />
+              <HugeIcon icon={BubbleChatIcon} className="size-3" />
               <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
             </Button>
           </div>
@@ -753,7 +754,8 @@ export function CalendarWorkoutInspector({
               role="status"
               className="flex h-full items-center justify-center text-muted-foreground"
             >
-              <Loader2
+              <HugeIcon
+                icon={Loading03Icon}
                 aria-hidden="true"
                 className="size-4 animate-spin motion-reduce:animate-none"
               />

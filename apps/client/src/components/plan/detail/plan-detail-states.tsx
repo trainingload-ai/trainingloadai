@@ -1,4 +1,5 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Link } from "@/i18n/navigation";
 import type { TranslateFn } from "@/components/plan/detail/plan-detail-utils";
 
@@ -36,7 +37,7 @@ export function PlanDetailNotFoundState({
           href={backHref}
           className="inline-flex items-center gap-2 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
           {t("notFound.backToPlans")}
         </Link>
       </div>

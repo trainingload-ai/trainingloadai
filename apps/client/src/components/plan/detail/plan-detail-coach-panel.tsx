@@ -1,4 +1,5 @@
-import { MessageCircle } from "lucide-react";
+import { BubbleChatIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { AccessGuardedLink } from "@deployment/managed-ui";
 import type { TrainingPlanDetail } from "@/api/plans";
 import {
@@ -31,7 +32,7 @@ export function PlanDetailCoachPanel({
       <div className="space-y-3">
       <div className="rounded-card bg-card p-4 shadow-card">
         <div className="pc:flex pc:items-center pc:gap-2">
-          <MessageCircle className="h-5 w-5 text-muted-foreground pc:shrink-0" />
+          <HugeIcon icon={BubbleChatIcon} className="h-5 w-5 text-muted-foreground pc:shrink-0" />
           <div className="mt-2 text-body font-semibold pc:mt-0">
             {t("coach.continueAsk")}
           </div>
