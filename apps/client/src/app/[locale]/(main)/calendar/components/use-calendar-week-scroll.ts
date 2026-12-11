@@ -378,6 +378,19 @@ export function useCalendarWeekScroll(
         return;
       }
 
+      // React StrictMode (and effect remounts) re-invoke layout effects on the
+      // same component instance with refs intact. Never release anchorLocked or
+      // drop centering when the effect re-runs for the same locked anchor.
+      if (
+        !isInitialAlignment &&
+        !requested &&
+        anchorLocked.current &&
+        prevAnchor === anchor
+      ) {
+        realignLockedAnchor(element);
+        return;
+      }
+
       cancelSnap();
       pendingScrollSyncAnchors.current.clear();
       pendingTopShiftRef.current = null;
@@ -405,16 +418,27 @@ export function useCalendarWeekScroll(
         pendingCenterDate = null;
       }
       hasInitialAligned.current = true;
+      const preserveLockAcrossAnchorShift =
+        !isInitialAlignment && !requested && anchorLocked.current;
       if (isInitialAlignment || requested) {
         anchorLocked.current = true;
         anchorCentered.current = shouldCenter;
-      } else {
-        unlockAnchor();
+      } else if (preserveLockAcrossAnchorShift) {
+        // Keep the lock armed if anchor changed before any user scroll (e.g. async week-start preference).
+        if (shouldCenter) {
+          anchorCentered.current = true;
+        }
       }
-      const top = computeAnchorScrollTop(element, next, shouldCenter);
-      const behavior = scrollBehavior(
-        Boolean(start) && Math.abs(top - element.scrollTop) > 1,
-      );
+      const effectiveCentered = anchorLocked.current
+        ? anchorCentered.current
+        : shouldCenter;
+      const top = computeAnchorScrollTop(element, next, effectiveCentered);
+      const behavior =
+        isInitialAlignment || preserveLockAcrossAnchorShift
+          ? "instant"
+          : scrollBehavior(
+              Boolean(start) && Math.abs(top - element.scrollTop) > 1,
+            );
       programmaticTop.current = behavior === "smooth" ? top : null;
       element.scrollTo({ top, behavior });
       if (behavior === "instant") {
@@ -444,7 +468,7 @@ export function useCalendarWeekScroll(
     });
     resize.observe(element);
     return () => resize.disconnect();
-  }, [anchor, cancelSnap, publishMonth, scrollRequest, unlockAnchor]);
+  }, [anchor, cancelSnap, publishMonth, realignLockedAnchor, scrollRequest]);
 
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -612,7 +636,8 @@ export function useCalendarWeekScroll(
       timer = undefined;
       if (completeNavigation()) return;
       if (!hasInitialAligned.current) return;
-      if (anchorLocked.current && programmaticTop.current === null) {
+      if (anchorLocked.current) {
+        programmaticTop.current = null;
         realignLockedAnchor(element);
         return;
       }
@@ -666,6 +691,16 @@ export function useCalendarWeekScroll(
 
     const onScroll = () => {
       clearTrimTimer();
+      // Enforce anchor lock synchronously on non-user scroll events so async row
+      // growth never flashes an older month or triggers scroll-driven rebasing.
+      if (
+        hasInitialAligned.current &&
+        anchorLocked.current &&
+        programmaticTop.current === null
+      ) {
+        realignLockedAnchor(element);
+        return;
+      }
       if (frame !== undefined) return;
       frame = requestAnimationFrame(() => {
         frame = undefined;
@@ -820,6 +855,9 @@ export function useCalendarWeekScroll(
     resizeObserverRef.current = resize;
     observedElementsRef.current = new Set();
     syncObservedTargets(element);
+    if (anchorLocked.current && !draggingRef.current && element.clientHeight) {
+      realignLockedAnchor(element);
+    }
     return () => {
       clearTimeout(timer);
       clearTrimTimer();
@@ -856,6 +894,7 @@ export function useCalendarWeekScroll(
   useEffect(() => {
     const element = viewport.current;
     if (!element || !scrollEnabled || !dragging) return;
+    unlockAnchor();
     let timer: ReturnType<typeof setInterval> | undefined;
     let edge: CalendarScrollDirection | null = null;
     const stop = () => {
@@ -900,7 +939,7 @@ export function useCalendarWeekScroll(
       window.removeEventListener("dragend", stop, true);
       window.removeEventListener("blur", stop);
     };
-  }, [dragging, scrollEnabled]);
+  }, [dragging, scrollEnabled, unlockAnchor]);
 
   function browseWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return;

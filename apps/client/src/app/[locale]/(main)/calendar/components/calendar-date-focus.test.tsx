@@ -256,6 +256,7 @@ function installControlledResizeObserver() {
 function MultiWeekScrollHarness({
   initialDate,
   weeks,
+  weekStartsOn = 1,
   viewportHeight = 700,
   onScrollToSpy,
   onSyncWeekSpy,
@@ -263,6 +264,7 @@ function MultiWeekScrollHarness({
 }: {
   initialDate: string;
   weeks: WeekSpec[];
+  weekStartsOn?: 0 | 1;
   viewportHeight?: number;
   onScrollToSpy: ReturnType<typeof vi.fn>;
   onSyncWeekSpy?: ReturnType<typeof vi.fn>;
@@ -276,7 +278,7 @@ function MultiWeekScrollHarness({
     );
 
   const anchor = scroll.scrollAnchor
-    ? startOfCalendarWeek(scroll.scrollAnchor, 1).format("YYYY-MM-DD")
+    ? startOfCalendarWeek(scroll.scrollAnchor, weekStartsOn).format("YYYY-MM-DD")
     : weeks[0]?.start;
 
   const syncWeek = React.useCallback(
@@ -295,18 +297,9 @@ function MultiWeekScrollHarness({
     [onVisibleMonthSpy, scroll],
   );
 
-  const { viewport, browseWithKeyboard } = useCalendarWeekScroll(
-    anchor,
-    displayedMonth.format("YYYY-MM"),
-    vi.fn(),
-    syncWeek,
-    handleVisibleMonth,
-    false,
-    scroll.scrollRequest,
-  );
-
   const weeksRef = React.useRef(weeks);
   weeksRef.current = weeks;
+  const viewportElRef = React.useRef<HTMLDivElement | null>(null);
 
   const applyGeometry = React.useCallback(
     (el: HTMLDivElement) => {
@@ -360,8 +353,27 @@ function MultiWeekScrollHarness({
     [onScrollToSpy, viewportHeight],
   );
 
+  // Declared before useCalendarWeekScroll so mock DOM geometry reflects committed DOM
+  // before the scroll hook reads offsetTop/scrollHeight (just like a real browser).
+  React.useLayoutEffect(() => {
+    if (viewportElRef.current) {
+      applyGeometry(viewportElRef.current);
+    }
+  });
+
+  const { viewport, browseWithKeyboard } = useCalendarWeekScroll(
+    anchor,
+    displayedMonth.format("YYYY-MM"),
+    vi.fn(),
+    syncWeek,
+    handleVisibleMonth,
+    false,
+    scroll.scrollRequest,
+  );
+
   const setViewportRef = React.useCallback(
     (node: HTMLDivElement | null) => {
+      viewportElRef.current = node;
       viewport.current = node;
       if (node) {
         applyGeometry(node);
@@ -369,12 +381,6 @@ function MultiWeekScrollHarness({
     },
     [applyGeometry, viewport],
   );
-
-  React.useLayoutEffect(() => {
-    if (viewport.current) {
-      applyGeometry(viewport.current);
-    }
-  });
 
   return (
     <div>
@@ -728,6 +734,316 @@ describe("calendar default today anchoring and async height stability", () => {
       );
       expect(visibleMonthSpy).not.toHaveBeenCalledWith("2026-11");
       expect(syncWeekSpy).not.toHaveBeenCalled();
+    } finally {
+      observer.restore();
+    }
+  });
+
+  it("keeps anchorLocked armed under React.StrictMode across 3 async row-growth waves and browser scroll events, then yields immediately on wheel/touchstart/pointerdown", () => {
+    for (const userInput of ["wheel", "touchstart", "pointerdown"] as const) {
+      cleanup();
+      const observer = installControlledResizeObserver();
+      try {
+        const scrollToSpy = vi.fn();
+        const syncWeekSpy = vi.fn();
+        const visibleMonthSpy = vi.fn();
+
+        const build11BufferWeeks = (
+          overrides: Record<string, number> = {},
+        ): WeekSpec[] => {
+          const starts = [
+            ["2026-09-21", "2026-09-27"],
+            ["2026-09-28", "2026-10-04"],
+            ["2026-10-05", "2026-10-11"],
+            ["2026-10-12", "2026-10-18"],
+            ["2026-10-19", "2026-10-25"],
+            ["2026-10-26", "2026-11-01"],
+            ["2026-11-02", "2026-11-08"],
+            ["2026-11-09", "2026-11-15"],
+            ["2026-11-16", "2026-11-22"],
+            ["2026-11-23", "2026-11-29"],
+            ["2026-11-30", "2026-12-06"],
+            ["2026-12-07", "2026-12-13"],
+            ["2026-12-14", "2026-12-20"],
+            ["2026-12-21", "2026-12-27"],
+            ["2026-12-28", "2027-01-03"],
+          ];
+          return starts.map(([start, end]) => ({
+            start,
+            end,
+            height: overrides[start] ?? 176,
+          }));
+        };
+
+        const { rerender } = render(
+          <React.StrictMode>
+            <MultiWeekScrollHarness
+              initialDate="2026-12-11"
+              weeks={build11BufferWeeks()}
+              onScrollToSpy={scrollToSpy}
+              onSyncWeekSpy={syncWeekSpy}
+              onVisibleMonthSpy={visibleMonthSpy}
+            />
+          </React.StrictMode>,
+        );
+
+        const viewportEl = screen.getByTestId("calendar-viewport");
+        // Initial mount under StrictMode: 11 weeks * 176px = 1936px
+        expect(viewportEl.scrollTop).toBe(1936);
+        expect(screen.getByTestId("displayed-month")).toHaveTextContent(
+          "2026-12",
+        );
+
+        // Wave 1 (activities): Nov weeks expand from 176px -> 420px
+        const wave1 = build11BufferWeeks({
+          "2026-11-02": 420,
+          "2026-11-09": 420,
+          "2026-11-16": 420,
+          "2026-11-23": 420,
+        });
+        rerender(
+          <React.StrictMode>
+            <MultiWeekScrollHarness
+              initialDate="2026-12-11"
+              weeks={wave1}
+              onScrollToSpy={scrollToSpy}
+              onSyncWeekSpy={syncWeekSpy}
+              onVisibleMonthSpy={visibleMonthSpy}
+            />
+          </React.StrictMode>,
+        );
+        act(() => {
+          // Simulate browser scroll event while rows expand (no human input!)
+          fireEvent.scroll(viewportEl);
+          observer.triggerAll();
+        });
+        // 7 * 176 + 4 * 420 = 1232 + 1680 = 2912
+        expect(viewportEl.scrollTop).toBe(2912);
+        expect(screen.getByTestId("displayed-month")).toHaveTextContent(
+          "2026-12",
+        );
+
+        // Wave 2 (scheduled workouts): Nov & Dec W1 expand to 580px
+        const wave2 = build11BufferWeeks({
+          "2026-11-02": 580,
+          "2026-11-09": 580,
+          "2026-11-16": 580,
+          "2026-11-23": 580,
+          "2026-11-30": 580,
+        });
+        rerender(
+          <React.StrictMode>
+            <MultiWeekScrollHarness
+              initialDate="2026-12-11"
+              weeks={wave2}
+              onScrollToSpy={scrollToSpy}
+              onSyncWeekSpy={syncWeekSpy}
+              onVisibleMonthSpy={visibleMonthSpy}
+            />
+          </React.StrictMode>,
+        );
+        act(() => {
+          // Even if browser scroll restoration tries to drift scrollTop back to 1936 without user input,
+          // the synchronous lock in onScroll snaps it straight back to today's week.
+          viewportEl.scrollTop = 1936;
+          fireEvent.scroll(viewportEl);
+          observer.triggerAll();
+          vi.advanceTimersByTime(300);
+        });
+        // 6 * 176 + 5 * 580 = 1056 + 2900 = 3956
+        expect(viewportEl.scrollTop).toBe(3956);
+        expect(screen.getByTestId("displayed-month")).toHaveTextContent(
+          "2026-12",
+        );
+
+        // Wave 3 (day markers): additional +32px banner in Nov weeks
+        const wave3 = build11BufferWeeks({
+          "2026-11-02": 612,
+          "2026-11-09": 580,
+          "2026-11-16": 612,
+          "2026-11-23": 580,
+          "2026-11-30": 580,
+        });
+        rerender(
+          <React.StrictMode>
+            <MultiWeekScrollHarness
+              initialDate="2026-12-11"
+              weeks={wave3}
+              onScrollToSpy={scrollToSpy}
+              onSyncWeekSpy={syncWeekSpy}
+              onVisibleMonthSpy={visibleMonthSpy}
+            />
+          </React.StrictMode>,
+        );
+        act(() => {
+          observer.triggerAll();
+          fireEvent.scroll(viewportEl);
+        });
+        expect(viewportEl.scrollTop).toBe(4020);
+        expect(screen.getByTestId("displayed-month")).toHaveTextContent(
+          "2026-12",
+        );
+        expect(visibleMonthSpy).not.toHaveBeenCalledWith("2026-11");
+        expect(visibleMonthSpy).not.toHaveBeenCalledWith("2026-10");
+        expect(syncWeekSpy).not.toHaveBeenCalled();
+
+        // Real human input immediately releases the lock with 0ms delay
+        if (userInput === "wheel") {
+          fireEvent.wheel(viewportEl, { deltaY: -180 });
+        } else if (userInput === "touchstart") {
+          fireEvent.touchStart(viewportEl);
+        } else {
+          fireEvent.pointerDown(viewportEl);
+        }
+        viewportEl.scrollTop = 1500;
+        scrollToSpy.mockClear();
+
+        // Wave 4 height growth after user took control must NOT fight the user
+        const wave4 = build11BufferWeeks({
+          "2026-11-02": 700,
+          "2026-11-09": 700,
+          "2026-11-16": 700,
+          "2026-11-23": 700,
+          "2026-11-30": 700,
+        });
+        rerender(
+          <React.StrictMode>
+            <MultiWeekScrollHarness
+              initialDate="2026-12-11"
+              weeks={wave4}
+              onScrollToSpy={scrollToSpy}
+              onSyncWeekSpy={syncWeekSpy}
+              onVisibleMonthSpy={visibleMonthSpy}
+            />
+          </React.StrictMode>,
+        );
+        act(() => {
+          observer.triggerAll();
+        });
+
+        expect(scrollToSpy).not.toHaveBeenCalled();
+        expect(viewportEl.scrollTop).toBe(1500);
+      } finally {
+        observer.restore();
+      }
+    }
+  });
+
+  it("preserves deep-link centering under React.StrictMode across async upper-row expansion", () => {
+    const observer = installControlledResizeObserver();
+    try {
+      const scrollToSpy = vi.fn();
+      requestCalendarDateCenter("2026-12-11");
+
+      const { rerender } = render(
+        <React.StrictMode>
+          <MultiWeekScrollHarness
+            initialDate="2026-12-11"
+            weeks={buildDecemberWeeks()}
+            viewportHeight={700}
+            onScrollToSpy={scrollToSpy}
+          />
+        </React.StrictMode>,
+      );
+
+      const viewportEl = screen.getByTestId("calendar-viewport");
+      // 4 * 176 = 704; centered: 704 - (700 - 176) / 2 = 704 - 262 = 442
+      expect(viewportEl.scrollTop).toBe(442);
+
+      const expandedWeeks = buildDecemberWeeks({
+        "2026-11-16": 500,
+        "2026-11-23": 500,
+      });
+      rerender(
+        <React.StrictMode>
+          <MultiWeekScrollHarness
+            initialDate="2026-12-11"
+            weeks={expandedWeeks}
+            viewportHeight={700}
+            onScrollToSpy={scrollToSpy}
+          />
+        </React.StrictMode>,
+      );
+      act(() => {
+        observer.triggerAll();
+      });
+
+      // 176 + 500 + 500 + 176 = 1352; centered: 1352 - 262 = 1090
+      expect(viewportEl.scrollTop).toBe(1090);
+    } finally {
+      observer.restore();
+    }
+  });
+
+  it("keeps anchorLocked armed when weekStartsOn preference loads asynchronously before user scrolls", () => {
+    const observer = installControlledResizeObserver();
+    try {
+      const scrollToSpy = vi.fn();
+      const sundayWeeks = (overrides: Record<string, number> = {}): WeekSpec[] =>
+        [
+          ["2026-11-15", "2026-11-21"],
+          ["2026-11-22", "2026-11-28"],
+          ["2026-11-29", "2026-12-05"],
+          ["2026-12-06", "2026-12-12"],
+          ["2026-12-13", "2026-12-19"],
+          ["2026-12-20", "2026-12-26"],
+          ["2026-12-27", "2027-01-02"],
+          ["2027-01-03", "2027-01-09"],
+          ["2027-01-10", "2027-01-16"],
+        ].map(([start, end]) => ({
+          start,
+          end,
+          height: overrides[start] ?? 176,
+        }));
+
+      const { rerender } = render(
+        <React.StrictMode>
+          <MultiWeekScrollHarness
+            initialDate="2026-12-11"
+            weeks={buildDecemberWeeks()}
+            weekStartsOn={1}
+            onScrollToSpy={scrollToSpy}
+          />
+        </React.StrictMode>,
+      );
+
+      const viewportEl = screen.getByTestId("calendar-viewport");
+      expect(viewportEl.scrollTop).toBe(704);
+
+      // User preference arrives asynchronously switching week start Monday -> Sunday
+      rerender(
+        <React.StrictMode>
+          <MultiWeekScrollHarness
+            initialDate="2026-12-11"
+            weeks={sundayWeeks()}
+            weekStartsOn={0}
+            onScrollToSpy={scrollToSpy}
+          />
+        </React.StrictMode>,
+      );
+      // 3 * 176 = 528 (2026-12-06 week)
+      expect(viewportEl.scrollTop).toBe(528);
+
+      // Subsequent async row expansion must STILL stay anchored on 2026-12-06
+      rerender(
+        <React.StrictMode>
+          <MultiWeekScrollHarness
+            initialDate="2026-12-11"
+            weeks={sundayWeeks({ "2026-11-22": 600, "2026-11-29": 600 })}
+            weekStartsOn={0}
+            onScrollToSpy={scrollToSpy}
+          />
+        </React.StrictMode>,
+      );
+      act(() => {
+        observer.triggerAll();
+        fireEvent.scroll(viewportEl);
+      });
+      // 176 + 600 + 600 = 1376
+      expect(viewportEl.scrollTop).toBe(1376);
+      expect(screen.getByTestId("displayed-month")).toHaveTextContent(
+        "2026-12",
+      );
     } finally {
       observer.restore();
     }
