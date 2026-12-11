@@ -7,8 +7,8 @@ import {
   aiCoachMessagesQueryKey,
   deleteCoachSession,
   fetchCoachSessionMessages,
-  invalidateCoachSessionLists,
 } from "@/api/ai-coach";
+import { syncDeletedCoachSession } from "./coach-session-deletion";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
 import { useRouter } from "@/i18n/navigation";
@@ -96,10 +96,7 @@ export function useCoachPageState(enabled: boolean, protectedSid?: string) {
     void deleteCoachSession(orphanSid)
       .catch(() => false)
       .finally(() => {
-        void queryClient.removeQueries({
-          queryKey: aiCoachMessagesQueryKey(orphanSid),
-        });
-        invalidateCoachSessionLists(queryClient);
+        syncDeletedCoachSession(queryClient, orphanSid);
       });
     startNewConversation();
   }, [

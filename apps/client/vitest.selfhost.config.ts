@@ -80,6 +80,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/ai-coach/coach-course-change-refresh.test.ts",
       "src/app/[locale]/(main)/ai-coach/coach-course-change-sync.test.ts",
       "src/components/coach-panel/CoachPanelProvider.test.tsx",
+      "src/components/coach-panel/CoachSessionDeletionSync.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-calendar-flow.test.tsx",
       "src/components/plan/workout-time-field.test.tsx",
       "src/components/plan/workout-expression-codec.test.ts",

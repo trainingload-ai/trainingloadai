@@ -331,7 +331,7 @@ export default function CoachSidePanelRuntime({
                 <CoachLocalPreviewContext.Provider value={openLocalPage}>
                   <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                     <CoachRuntimeProvider
-                      key={sid}
+                      key={`${sid}:${panel.runtimeRevision ?? 0}`}
                       sid={sid}
                       initialMessages={initialMessages}
                       variant="embedded"

@@ -1548,6 +1548,24 @@ export class CoachRunStore {
     return { accepted: result.count === 1, attemptId };
   }
 
+  async cancelSessionRuns(userId: string, sessionId: string) {
+    const result = await this.prisma.coachRunAttempt.updateMany({
+      where: {
+        userId,
+        status: 'running',
+        cancelRequestedAt: null,
+        run: { sessionId },
+      },
+      data: { cancelRequestedAt: new Date() },
+    });
+    if (result.count > 0) {
+      this.logger.log(
+        `cancel_session_runs user=${userId} sid=${sessionId} count=${result.count}`,
+      );
+    }
+    return result.count;
+  }
+
   /** Log plan validation rejections without writing to the retired table. */
   async recordPlanValidationRejection(handle: CoachRunHandle, event: PlanValidationRejection) {
     const { attemptId } = handle.projector.run;

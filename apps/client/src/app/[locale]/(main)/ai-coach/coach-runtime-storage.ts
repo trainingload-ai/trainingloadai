@@ -28,6 +28,22 @@ export function writeStoredSessionIntent(sid: string, intent: string) {
   }
 }
 
+export function clearStoredSessionIntentForSid(sid: string) {
+  const normalized = sid.trim();
+  if (typeof window === "undefined" || !normalized) return;
+
+  try {
+    const raw = window.sessionStorage.getItem(COACH_SESSION_INTENT_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as { sid?: string };
+    if (parsed.sid === normalized) {
+      window.sessionStorage.removeItem(COACH_SESSION_INTENT_STORAGE_KEY);
+    }
+  } catch {
+    // Storage can be unavailable in private or restricted browser contexts.
+  }
+}
+
 export function readStoredThinkingEnabled() {
   if (typeof window === "undefined") return false;
 

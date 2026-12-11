@@ -17,6 +17,7 @@ import {
   type CoachRuntimeEntry,
 } from "./coach-runtime-entry";
 import { resetCoachSidStoreForTests } from "./coach-sid-store";
+import { syncDeletedCoachSession } from "./coach-session-deletion";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/",
@@ -455,5 +456,49 @@ describe("AiCoachClient mobile route handoff", () => {
     expect(newChatSvg?.getAttribute("class") ?? "").not.toContain("lucide");
     expect(newChatSvg).toHaveAttribute("stroke-width", "1.75");
     expect(newChatSvg).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("resets /ai-coach to a clean new conversation when its active session is deleted from another entry point", async () => {
+    mocks.pathname = "/ai-coach";
+    mocks.searchParams = new URLSearchParams("sid=active-page-session");
+    mocks.fetchMessages.mockResolvedValue([
+      {
+        id: "m-1",
+        role: "user",
+        content: "旧消息",
+        createdAt: "2026-12-11T08:00:00.000Z",
+      },
+    ]);
+    const queryClient = createQueryClient();
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CoachPanelProvider>
+          <AiCoachClient />
+        </CoachPanelProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("coach-runtime")).toHaveAttribute(
+        "data-sid",
+        "active-page-session",
+      );
+    });
+
+    act(() => {
+      syncDeletedCoachSession(queryClient, "active-page-session");
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("coach-runtime")).toHaveAttribute(
+        "data-sid",
+        "",
+      );
+    });
+    expect(mocks.replace).toHaveBeenCalledWith("/ai-coach", { scroll: false });
+    expect(
+      queryClient.getQueryData(["ai-coach-messages", "active-page-session"]),
+    ).toBeUndefined();
   });
 });

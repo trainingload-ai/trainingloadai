@@ -66,6 +66,31 @@ export function writeCoachSid(next: string) {
   emit();
 }
 
+export function clearCoachSidIfMatches(targetSid: string) {
+  const normalized = normalizeCoachSid(targetSid);
+  if (!normalized) return;
+
+  let storedMatches = false;
+  if (typeof window !== "undefined") {
+    try {
+      storedMatches =
+        normalizeCoachSid(
+          window.localStorage.getItem(LAST_COACH_SID_STORAGE_KEY) ?? "",
+        ) === normalized;
+      if (storedMatches) {
+        window.localStorage.removeItem(LAST_COACH_SID_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore private browsing / quota errors.
+    }
+  }
+
+  if (sid === normalized) {
+    sid = "";
+    emit();
+  }
+}
+
 export function setCoachSidPendingFlags(flags: Partial<CoachSidPendingFlags>) {
   if (flags.urlClearPending !== undefined) {
     urlClearPending = flags.urlClearPending;

@@ -40,6 +40,7 @@ import {
   getCoachHistoryLineText,
   getCoachHistoryReplyPreview,
 } from "./coach-history-list-model";
+import { syncDeletedCoachSession } from "./coach-session-deletion";
 
 /** 列表项固定高度（DOM 与虚拟列表 estimate 必须一致） */
 const LIST_ITEM_HEIGHT_PX = 90;
@@ -160,7 +161,7 @@ export function CoachHistoryFullPage({
         toast.error(t("toastFailed"));
         return;
       }
-      invalidateCoachSessionLists(queryClient);
+      syncDeletedCoachSession(queryClient, deletedSid);
       toast.success(t("toastDeleted"));
       onSessionDeleted?.(deletedSid);
     },

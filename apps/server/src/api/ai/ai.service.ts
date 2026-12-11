@@ -2723,6 +2723,7 @@ export class AiService {
       });
     }
 
+    await this.coachRuns?.cancelSessionRuns?.(userId, safeSid);
     const r = await this.prisma.$transaction(async (tx) => {
       const sourceMessages = await tx.aiCoachMessage.findMany({
         where: { userId, sessionId: safeSid, role: AiCoachMessageRole.USER },
@@ -2735,6 +2736,9 @@ export class AiService {
         },
         tx,
       );
+      await tx.coachRun.deleteMany({
+        where: { userId, sessionId: safeSid },
+      });
       return tx.aiCoachSession.deleteMany({
         where: { userId, id: safeSid },
       });

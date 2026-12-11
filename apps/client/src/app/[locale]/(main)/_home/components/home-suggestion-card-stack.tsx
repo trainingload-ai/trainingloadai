@@ -7,7 +7,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
+import { queryKeys } from "@/lib/query-keys";
 import type { V2HomeTodayAdvice } from "@/api/v2-home";
 import {
   AdaptiveDialog,
@@ -55,6 +57,7 @@ export function HomeSuggestionCardStack({
   const format = useFormatter();
   const publicDemo = usePublicDemo();
   const coachPanel = useCoachPanel();
+  const queryClient = useQueryClient();
   const presented = useRef(new Set<string>());
   const headlineId = useId();
   const [openingCoach, setOpeningCoach] = useState(false);
@@ -137,6 +140,11 @@ export function HomeSuggestionCardStack({
       ).catch(() => null);
 
       if (resolved?.sessionId && resolved.context) {
+        if (!resolved.resumeExisting) {
+          void queryClient.removeQueries({
+            queryKey: queryKeys.aiCoach.messages(resolved.sessionId),
+          });
+        }
         coachPanel.openWithPrompt({
           prompt,
           intent: "today-suggestion",

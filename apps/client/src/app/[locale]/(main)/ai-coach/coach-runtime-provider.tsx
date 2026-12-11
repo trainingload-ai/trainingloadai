@@ -524,6 +524,7 @@ export function CoachRuntimeProvider({
       if (currentSid) clearPendingAiOperation("COACH_SESSION", currentSid);
     },
     onError: (err) => {
+      if (!mountedRef.current) return;
       const pendingSid = pendingApplySidRef.current;
       pendingApplySidRef.current = null;
       if (pendingSid) {
@@ -554,6 +555,10 @@ export function CoachRuntimeProvider({
     onFinish: ({ message, isAbort, isDisconnect, isError }) => {
       const staleQuestion = staleQuestionRef.current;
       staleQuestionRef.current = false;
+      if (!mountedRef.current) {
+        pendingApplySidRef.current = null;
+        return;
+      }
       if (!staleQuestion && (isAbort || isDisconnect || isError)) {
         // This is a local presentation of a lost connection, not a fabricated
         // completion. Reopening obtains the producer's authoritative snapshot.

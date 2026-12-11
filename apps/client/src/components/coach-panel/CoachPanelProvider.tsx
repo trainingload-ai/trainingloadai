@@ -47,6 +47,7 @@ export type CoachPanelContextValue = {
   visible: boolean;
   sessionReady: boolean;
   sid: string;
+  runtimeRevision: number;
   entry: CoachRuntimeEntry | undefined;
   pendingRouteHandoff: PendingCoachRouteHandoff | undefined;
   setOpen: (next: boolean) => void;
@@ -54,6 +55,7 @@ export type CoachPanelContextValue = {
   setSid: (sid: string) => void;
   openNewChat: () => void;
   openWithPrompt: (request: CoachPanelPromptRequest) => void;
+  handleSessionDeleted: (deletedSid: string) => void;
   clearEntry: (entryKey?: string) => void;
   clearPendingRouteHandoff: (entryKey?: string) => void;
 };
@@ -62,6 +64,7 @@ type PanelStoreState = {
   open: boolean;
   sessionReady: boolean;
   sid: string;
+  runtimeRevision: number;
   entry: CoachRuntimeEntry | undefined;
   pendingRouteHandoff: PendingCoachRouteHandoff | undefined;
 };
@@ -80,10 +83,21 @@ let storeState: PanelStoreState = {
   open: false,
   sessionReady: false,
   sid: createSidePanelSid(),
+  runtimeRevision: 0,
   entry: undefined,
   pendingRouteHandoff: undefined,
 };
 const listeners = new Set<() => void>();
+const sessionDeletedListeners = new Set<(deletedSid: string) => void>();
+
+export function subscribeCoachSessionDeleted(
+  listener: (deletedSid: string) => void,
+) {
+  sessionDeletedListeners.add(listener);
+  return () => {
+    sessionDeletedListeners.delete(listener);
+  };
+}
 
 function emit() {
   for (const listener of listeners) listener();
@@ -199,15 +213,52 @@ function buildCoachRuntimeEntry(
 function openPanelWithPrompt(request: CoachPanelPromptRequest) {
   const nextSid = request.sessionId?.trim() || createSidePanelSid();
   const entry = buildCoachRuntimeEntry(request, nextSid);
+  const shouldForceFreshRuntime =
+    request.resumeExisting === false && storeState.sid === nextSid;
   storeState = {
     ...storeState,
     open: true,
     sid: nextSid,
+    runtimeRevision: shouldForceFreshRuntime
+      ? storeState.runtimeRevision + 1
+      : storeState.runtimeRevision,
     entry,
   };
   persistOpen(true);
   persistSid();
   emit();
+}
+
+export function handleCoachPanelSessionDeleted(deletedSid: string) {
+  const normalized = deletedSid.trim();
+  if (!normalized) return;
+
+  const matchesSid = storeState.sid === normalized;
+  const matchesRouteHandoff = storeState.pendingRouteHandoff?.sid === normalized;
+  if (matchesSid || matchesRouteHandoff) {
+    storeState = {
+      ...storeState,
+      ...(matchesSid
+        ? {
+            sid: createSidePanelSid(),
+            entry: undefined,
+          }
+        : {}),
+      ...(matchesRouteHandoff
+        ? {
+            pendingRouteHandoff: undefined,
+          }
+        : {}),
+    };
+    if (matchesSid) {
+      persistSid();
+    }
+    emit();
+  }
+
+  for (const listener of sessionDeletedListeners) {
+    listener(normalized);
+  }
 }
 
 function queueMobileRouteHandoff(request: CoachPanelPromptRequest) {
@@ -258,6 +309,7 @@ export function resetCoachPanelStoreForTests() {
     open: false,
     sessionReady: false,
     sid: createSidePanelSid(),
+    runtimeRevision: 0,
     entry: undefined,
     pendingRouteHandoff: undefined,
   };
@@ -318,6 +370,10 @@ export function useCoachPanel(): CoachPanelContextValue {
   const toggle = useCallback(() => togglePanelOpen(), []);
   const setSid = useCallback((sid: string) => setPanelSid(sid), []);
   const openNewChat = useCallback(() => openPanelNewChat(), []);
+  const handleSessionDeleted = useCallback(
+    (deletedSid: string) => handleCoachPanelSessionDeleted(deletedSid),
+    [],
+  );
   const clearEntry = useCallback(
     (entryKey?: string) => clearStoredEntry(entryKey),
     [],
@@ -360,6 +416,7 @@ export function useCoachPanel(): CoachPanelContextValue {
       visible,
       sessionReady: snapshot.sessionReady,
       sid: snapshot.sid,
+      runtimeRevision: snapshot.runtimeRevision,
       entry: snapshot.entry,
       pendingRouteHandoff: snapshot.pendingRouteHandoff,
       setOpen,
@@ -367,12 +424,14 @@ export function useCoachPanel(): CoachPanelContextValue {
       setSid,
       openNewChat,
       openWithPrompt,
+      handleSessionDeleted,
       clearEntry,
       clearPendingRouteHandoff,
     }),
     [
       clearEntry,
       clearPendingRouteHandoff,
+      handleSessionDeleted,
       isStandaloneCoachRoute,
       openNewChat,
       openWithPrompt,
@@ -381,6 +440,7 @@ export function useCoachPanel(): CoachPanelContextValue {
       snapshot.entry,
       snapshot.open,
       snapshot.pendingRouteHandoff,
+      snapshot.runtimeRevision,
       snapshot.sessionReady,
       snapshot.sid,
       toggle,

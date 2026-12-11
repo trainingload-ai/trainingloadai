@@ -424,9 +424,7 @@ export function CoachSidePanel() {
                   setHistoryOpen(false);
                 }}
                 onSessionDeleted={(deletedSid) => {
-                  if (deletedSid === panel.sid) {
-                    panel.openNewChat();
-                  }
+                  panel.handleSessionDeleted?.(deletedSid);
                 }}
               />
             ) : (

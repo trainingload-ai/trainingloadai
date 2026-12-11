@@ -47,6 +47,7 @@ import {
   setCoachSidebarGroupOpen,
   useCollapsedCoachSidebarGroups,
 } from "./coach-sidebar-group-preferences";
+import { syncDeletedCoachSession } from "./coach-session-deletion";
 
 const MOBILE_HISTORY_PAGE_TAKE = 30;
 
@@ -173,7 +174,7 @@ export function CoachSidebarHistoryList({
         toast.error(t("toastFailed"));
         return;
       }
-      invalidateCoachSessionLists(queryClient);
+      syncDeletedCoachSession(queryClient, sid);
       toast.success(t("toastDeleted"));
       setDeleteTarget(null);
       onSessionDeleted?.(sid);

@@ -12,6 +12,7 @@ import { useMobileEdgeSwipe } from "@/components/mobile-app/hooks/use-mobile-edg
 import { useAiDataConsent } from "@/api/ai-data-consent";
 import { AiDataConsentPrompt } from "@/components/ai-consent/AiDataConsentPrompt";
 import {
+  subscribeCoachSessionDeleted,
   useCoachPanel,
   type PendingCoachRouteHandoff,
 } from "@/components/coach-panel/CoachPanelProvider";
@@ -116,13 +117,19 @@ export function AiCoachClient() {
 
   const handleDeletedSession = useCallback(
     (deletedSid: string) => {
-      if (deletedSid === coach.sid) {
-        setActiveRouteHandoff(undefined);
-      }
+      setActiveRouteHandoff((current) =>
+        current?.sid === deletedSid ? undefined : current,
+      );
       handleSessionDeleted(deletedSid);
     },
-    [coach.sid, handleSessionDeleted],
+    [handleSessionDeleted],
   );
+
+  useEffect(() => {
+    return subscribeCoachSessionDeleted((deletedSid) => {
+      handleDeletedSession(deletedSid);
+    });
+  }, [handleDeletedSession]);
 
   const handleConsumeRouteHandoff = useCallback((entryKey: string) => {
     setActiveRouteHandoff((current) =>

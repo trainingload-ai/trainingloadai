@@ -335,4 +335,108 @@ describe("side-panel conversation persistence", () => {
     act(() => result.current.setOpen(true));
     expect(result.current.entry).toBeUndefined();
   });
+
+  it("resets sid, entry, and sessionStorage when the currently open side-panel session is deleted", () => {
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "今天没安排训练",
+        intent: "today-suggestion",
+        sessionId: "fact-guidance-1",
+        resumeExisting: false,
+      }),
+    );
+    expect(result.current.open).toBe(true);
+    expect(result.current.sid).toBe("fact-guidance-1");
+    expect(window.sessionStorage.getItem(key(auth.userId))).toBe(
+      "fact-guidance-1",
+    );
+
+    act(() => result.current.handleSessionDeleted("fact-guidance-1"));
+
+    expect(result.current.open).toBe(true);
+    expect(result.current.visible).toBe(true);
+    expect(result.current.sid).not.toBe("fact-guidance-1");
+    expect(result.current.entry).toBeUndefined();
+    expect(window.sessionStorage.getItem(key(auth.userId))).toBe(
+      result.current.sid,
+    );
+  });
+
+  it("resets sid and sessionStorage even when the side panel is closed so reopening never shows a deleted session", () => {
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+
+    act(() => result.current.setSid("sid-closed-1"));
+    expect(result.current.open).toBe(false);
+    expect(result.current.sid).toBe("sid-closed-1");
+    expect(window.sessionStorage.getItem(key(auth.userId))).toBe("sid-closed-1");
+
+    act(() => result.current.handleSessionDeleted("sid-closed-1"));
+
+    const resetSid = result.current.sid;
+    expect(result.current.open).toBe(false);
+    expect(resetSid).not.toBe("sid-closed-1");
+    expect(window.sessionStorage.getItem(key(auth.userId))).toBe(resetSid);
+
+    act(() => result.current.toggle());
+    expect(result.current.open).toBe(true);
+    expect(result.current.sid).toBe(resetSid);
+  });
+
+  it("does not disturb the current side-panel session when deleting an unrelated session", () => {
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "Keep this chat",
+        sessionId: "sid-keep-1",
+      }),
+    );
+    const originalEntryKey = result.current.entry?.key;
+
+    act(() => result.current.handleSessionDeleted("sid-other-2"));
+
+    expect(result.current.open).toBe(true);
+    expect(result.current.sid).toBe("sid-keep-1");
+    expect(result.current.entry?.key).toBe(originalEntryKey);
+    expect(window.sessionStorage.getItem(key(auth.userId))).toBe("sid-keep-1");
+  });
+
+  it("clears matching pendingRouteHandoff and bumps runtimeRevision when reopening same sid with resumeExisting: false", () => {
+    mockViewport(true);
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "Mobile guidance",
+        sessionId: "fact-guidance-mobile",
+      }),
+    );
+    expect(result.current.pendingRouteHandoff?.sid).toBe("fact-guidance-mobile");
+
+    act(() => result.current.handleSessionDeleted("fact-guidance-mobile"));
+    expect(result.current.pendingRouteHandoff).toBeUndefined();
+
+    mockViewport(false);
+    act(() => result.current.setSid("fact-guidance-repeat"));
+    const beforeRevision = result.current.runtimeRevision;
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "Fresh guidance after external delete",
+        sessionId: "fact-guidance-repeat",
+        resumeExisting: false,
+      }),
+    );
+    expect(result.current.sid).toBe("fact-guidance-repeat");
+    expect(result.current.runtimeRevision).toBe(beforeRevision + 1);
+  });
 });

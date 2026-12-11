@@ -1078,7 +1078,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 3049
+          "line": 3053
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1111,11 +1111,11 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2913
+          "line": 2917
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 3033
+          "line": 3037
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
