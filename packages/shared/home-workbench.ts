@@ -265,71 +265,118 @@ function resolveSectionTitle(
     : DEFAULT_SECTION_TITLES[key].en;
 }
 
-const ENDURANCE_SPORT_PRESET_MAP: Record<
-  HomeWorkbenchEnduranceSport,
-  HomeWorkbenchPresetId
-> = {
+const SPORT_TOKEN_PRESET_MAP: Readonly<Record<string, HomeWorkbenchPresetId>> = {
+  // Running family
   RUN: "running",
+  RUNNING: "running",
+  TRAIL_RUN: "running",
+  TRAIL_RUNNING: "running",
+  TREADMILL: "running",
+  TREADMILL_RUNNING: "running",
+  TRACK_RUNNING: "running",
+  VIRTUAL_RUN: "running",
+  INDOOR_RUNNING: "running",
+  ROAD_RUNNING: "running",
+  JOGGING: "running",
+  // Cycling family
   CYCLING: "cycling",
+  BIKE: "cycling",
+  BIKING: "cycling",
+  RIDE: "cycling",
+  RIDING: "cycling",
+  ROAD_CYCLING: "cycling",
+  INDOOR_CYCLING: "cycling",
+  VIRTUAL_RIDE: "cycling",
+  VIRTUAL_CYCLING: "cycling",
+  MOUNTAIN_BIKE: "cycling",
+  MTB: "cycling",
+  GRAVEL_CYCLING: "cycling",
+  SPINNING: "cycling",
+  // Swimming family
   SWIM: "swimming",
+  SWIMMING: "swimming",
+  POOL_SWIM: "swimming",
+  POOL_SWIMMING: "swimming",
+  LAP_SWIMMING: "swimming",
+  OPEN_WATER: "swimming",
+  OPEN_WATER_SWIM: "swimming",
+  OPEN_WATER_SWIMMING: "swimming",
+  // Strength family
+  STRENGTH: "strength",
+  STRENGTH_TRAINING: "strength",
+  GYM: "strength",
+  WEIGHT_TRAINING: "strength",
+  WEIGHTLIFTING: "strength",
+  RESISTANCE_TRAINING: "strength",
+  CROSSFIT: "strength",
+  FUNCTIONAL_STRENGTH: "strength",
+  // Triathlon / multisport family
+  TRIATHLON: "triathlon",
+  TRI: "triathlon",
+  MULTISPORT: "triathlon",
+  MULTI_SPORT: "triathlon",
+  DUATHLON: "triathlon",
+  AQUATHLON: "triathlon",
 };
 
 function isEnduranceSport(sport: string): sport is HomeWorkbenchEnduranceSport {
   return sport === "RUN" || sport === "CYCLING" || sport === "SWIM";
 }
 
-function normalizePositiveDuration(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : 0;
+function normalizeSportToken(raw: string): string {
+  return String(raw)
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, "_");
 }
 
 export function extractPreferredEnduranceSports(
   preferredSports?: readonly string[] | null,
 ): HomeWorkbenchEnduranceSport[] {
   const unique = Array.from(
-    new Set(
-      (preferredSports ?? [])
-        .map((s) => String(s).trim().toUpperCase())
-        .filter(Boolean),
-    ),
+    new Set((preferredSports ?? []).map(normalizeSportToken).filter(Boolean)),
   );
   return unique.filter(isEnduranceSport);
 }
 
-export function resolveDefaultWorkbenchPreset(
+/**
+ * Derive the default home workbench preset from the user's selected sports:
+ * - Any multisport selection (2+ distinct sport categories, or triathlon/multisport) -> "triathlon"
+ * - Single sport selection -> matching preset ("running" | "cycling" | "swimming" | "strength" | "triathlon")
+ * - Empty, unset, or unrecognized single sport (e.g. STRETCHING / UNKNOWN) -> fallback "running"
+ */
+export function deriveDefaultHomeWorkbenchPreset(
   preferredSports?: readonly string[] | null,
-  recentSportDurations?: RecentSportDurationMap | null,
 ): HomeWorkbenchPresetId {
-  const unique = Array.from(
-    new Set(
-      (preferredSports ?? [])
-        .map((s) => String(s).trim().toUpperCase())
-        .filter(Boolean),
-    ),
+  const uniqueTokens = Array.from(
+    new Set((preferredSports ?? []).map(normalizeSportToken).filter(Boolean)),
   );
-  if (unique.length === 0) return "running";
+  if (uniqueTokens.length === 0) return "running";
 
-  const endurance = unique.filter(isEnduranceSport);
-  if (endurance.length === 0) {
-    return unique.includes("STRENGTH") ? "strength" : "running";
+  const matchedPresets = new Set<HomeWorkbenchPresetId>();
+  for (const token of uniqueTokens) {
+    const preset = SPORT_TOKEN_PRESET_MAP[token];
+    if (preset) {
+      matchedPresets.add(preset);
+    }
   }
-  if (endurance.length === 1) {
-    return ENDURANCE_SPORT_PRESET_MAP[endurance[0]];
-  }
-  if (endurance.length === 3) {
+
+  if (matchedPresets.has("triathlon") || matchedPresets.size >= 2) {
     return "triathlon";
   }
-
-  // Exactly 2 endurance sports selected: pick the one with more training
-  // duration over the last 4 weeks; fall back to preferredSports array order.
-  const [first, second] = endurance;
-  const firstDuration = normalizePositiveDuration(recentSportDurations?.[first]);
-  const secondDuration = normalizePositiveDuration(recentSportDurations?.[second]);
-  if (secondDuration > firstDuration) {
-    return ENDURANCE_SPORT_PRESET_MAP[second];
+  if (matchedPresets.size === 1) {
+    return Array.from(matchedPresets)[0]!;
   }
-  return ENDURANCE_SPORT_PRESET_MAP[first];
+
+  // Fallback for unrecognized non-preset single sports (e.g., STRETCHING / UNKNOWN).
+  return "running";
+}
+
+export function resolveDefaultWorkbenchPreset(
+  preferredSports?: readonly string[] | null,
+  _recentSportDurations?: RecentSportDurationMap | null,
+): HomeWorkbenchPresetId {
+  return deriveDefaultHomeWorkbenchPreset(preferredSports);
 }
 
 export function normalizeHomeWidgetSpan(

@@ -335,11 +335,16 @@ export function HomeWorkbenchWidgetPickerDialog({
       <DialogContent
         showCloseButton={false}
         showFallbackTitle={false}
-        className="z-[60] flex max-h-[82dvh] max-w-2xl flex-col gap-3 overflow-hidden pb-safe"
+        className="z-[60] flex max-h-[82dvh] max-w-2xl flex-col gap-3 overflow-hidden rounded-t-overlay px-5 pt-3 pb-safe pc:rounded-popover pc:p-4"
       >
+        <div
+          aria-hidden="true"
+          data-slot="compact-sheet-handle"
+          className="mx-auto mb-1 h-1 w-9 shrink-0 rounded-full bg-muted-foreground/25 pc:hidden"
+        />
         <DialogHeader className="shrink-0 gap-2 text-left pc:p-0">
           <div className="flex items-center justify-between gap-3">
-            <DialogTitle className="min-w-0 truncate leading-snug">
+            <DialogTitle className="min-w-0 truncate text-body font-medium leading-snug text-muted-foreground pc:text-base pc:font-semibold pc:text-foreground">
               {zh ? "添加指标" : "Add Metric"}
             </DialogTitle>
             <DialogClose asChild>
@@ -347,7 +352,7 @@ export function HomeWorkbenchWidgetPickerDialog({
                 type="button"
                 data-slot="dialog-close"
                 aria-label={tShared("close")}
-                className="tap-feedback grid size-9 shrink-0 place-items-center rounded-full bg-surface text-muted-foreground ring-offset-background transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pc:size-8 pc:rounded-control pc:bg-transparent pc:hover:bg-muted"
+                className="tap-feedback grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground ring-offset-background transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
               </button>

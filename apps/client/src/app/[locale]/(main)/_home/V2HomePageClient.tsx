@@ -1667,7 +1667,6 @@ export default function V2HomePageClient({
   const { timeFormat } = useStore();
   const deviceTimezone = useDeviceTimezone();
   const publicDemo = usePublicDemo();
-  const workbench = useHomeWorkbenchConfig();
   useSetPageTitle(tSidebar("home"));
   const isMobileViewport = useMobileViewport();
   const baseHomeData = useMemo(() => buildHomeData(t), [t]);
@@ -1684,6 +1683,9 @@ export default function V2HomePageClient({
     refetchOnWindowFocus: true,
   });
   const sourceData = latestHomeData ?? initialData;
+  const workbench = useHomeWorkbenchConfig({
+    fallbackPreferredSports: sourceData.profile?.preferredSports,
+  });
   const activePlan = sourceData.activePlan;
   const {
     isLoading: isTodayAdviceLoading,

@@ -122,6 +122,7 @@ export type V2HomeResponse = {
   profile:
     | (Pick<
         UserProfile,
+        | "preferredSports"
         | "maxHeartRate"
         | "restingHeartRate"
         | "ftp"

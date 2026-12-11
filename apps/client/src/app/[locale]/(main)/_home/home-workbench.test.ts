@@ -3,6 +3,7 @@ import {
   HOME_WORKBENCH_PRESET_IDS,
   HOME_WORKBENCH_WIDGET_CATALOG,
   buildHomeWorkbenchPreset,
+  deriveDefaultHomeWorkbenchPreset,
   extractPreferredEnduranceSports,
   getCustomizedHomeWorkbenchPresetIds,
   isHomeWorkbenchPresetCustomized,
@@ -17,100 +18,79 @@ import {
 } from "@shared/home-workbench";
 import { resolveLeftWidgetRenderSpan } from "./components/HomeWorkbenchLeftSections";
 
-describe("resolveDefaultWorkbenchPreset", () => {
-  it("defaults to running when preferredSports is empty or missing", () => {
+describe("deriveDefaultHomeWorkbenchPreset / resolveDefaultWorkbenchPreset", () => {
+  it("defaults to running when preferredSports is empty, missing, or unrecognized", () => {
+    expect(deriveDefaultHomeWorkbenchPreset(undefined)).toBe("running");
+    expect(deriveDefaultHomeWorkbenchPreset(null)).toBe("running");
+    expect(deriveDefaultHomeWorkbenchPreset([])).toBe("running");
+    expect(deriveDefaultHomeWorkbenchPreset(["", "  "])).toBe("running");
+    expect(deriveDefaultHomeWorkbenchPreset(["STRETCHING"])).toBe("running");
+    expect(deriveDefaultHomeWorkbenchPreset(["UNKNOWN"])).toBe("running");
     expect(resolveDefaultWorkbenchPreset(undefined)).toBe("running");
-    expect(resolveDefaultWorkbenchPreset(null)).toBe("running");
-    expect(resolveDefaultWorkbenchPreset([])).toBe("running");
-    expect(resolveDefaultWorkbenchPreset(["", "  "])).toBe("running");
   });
 
-  it("maps single sport selection to the matching preset", () => {
-    expect(resolveDefaultWorkbenchPreset(["RUN"])).toBe("running");
-    expect(resolveDefaultWorkbenchPreset(["CYCLING"])).toBe("cycling");
-    expect(resolveDefaultWorkbenchPreset(["SWIM"])).toBe("swimming");
-    expect(resolveDefaultWorkbenchPreset(["STRENGTH"])).toBe("strength");
-  });
-
-  it("ignores STRENGTH when endurance sports are also selected", () => {
-    expect(resolveDefaultWorkbenchPreset(["RUN", "STRENGTH"])).toBe("running");
-    expect(resolveDefaultWorkbenchPreset(["STRENGTH", "CYCLING"])).toBe(
-      "cycling",
+  it("maps single sport selection and aliases to the matching preset", () => {
+    expect(deriveDefaultHomeWorkbenchPreset(["RUN"])).toBe("running");
+    expect(deriveDefaultHomeWorkbenchPreset(["RUNNING"])).toBe("running");
+    expect(deriveDefaultHomeWorkbenchPreset(["TRAIL_RUNNING"])).toBe("running");
+    expect(deriveDefaultHomeWorkbenchPreset(["RUN", "TRAIL_RUNNING"])).toBe(
+      "running",
     );
-    expect(resolveDefaultWorkbenchPreset(["SWIM", "STRENGTH"])).toBe(
-      "swimming",
+    expect(deriveDefaultHomeWorkbenchPreset(["CYCLING"])).toBe("cycling");
+    expect(deriveDefaultHomeWorkbenchPreset(["RIDE"])).toBe("cycling");
+    expect(deriveDefaultHomeWorkbenchPreset(["BIKE"])).toBe("cycling");
+    expect(deriveDefaultHomeWorkbenchPreset(["SWIM"])).toBe("swimming");
+    expect(deriveDefaultHomeWorkbenchPreset(["SWIMMING"])).toBe("swimming");
+    expect(deriveDefaultHomeWorkbenchPreset(["STRENGTH"])).toBe("strength");
+    expect(deriveDefaultHomeWorkbenchPreset(["GYM"])).toBe("strength");
+    expect(deriveDefaultHomeWorkbenchPreset(["WEIGHT_TRAINING"])).toBe(
+      "strength",
     );
+    expect(deriveDefaultHomeWorkbenchPreset(["TRIATHLON"])).toBe("triathlon");
+    expect(deriveDefaultHomeWorkbenchPreset(["MULTISPORT"])).toBe("triathlon");
   });
 
-  it("selects triathlon when RUN, CYCLING, and SWIM are all selected", () => {
-    expect(resolveDefaultWorkbenchPreset(["RUN", "CYCLING", "SWIM"])).toBe(
+  it("maps any multi-sport selection (2 or more distinct sport categories) to triathlon", () => {
+    expect(deriveDefaultHomeWorkbenchPreset(["RUN", "CYCLING"])).toBe(
+      "triathlon",
+    );
+    expect(deriveDefaultHomeWorkbenchPreset(["CYCLING", "SWIM"])).toBe(
+      "triathlon",
+    );
+    expect(deriveDefaultHomeWorkbenchPreset(["RUN", "SWIM"])).toBe("triathlon");
+    expect(deriveDefaultHomeWorkbenchPreset(["RUN", "STRENGTH"])).toBe(
+      "triathlon",
+    );
+    expect(deriveDefaultHomeWorkbenchPreset(["STRENGTH", "CYCLING"])).toBe(
+      "triathlon",
+    );
+    expect(deriveDefaultHomeWorkbenchPreset(["SWIM", "STRENGTH"])).toBe(
+      "triathlon",
+    );
+    expect(deriveDefaultHomeWorkbenchPreset(["RUN", "CYCLING", "SWIM"])).toBe(
       "triathlon",
     );
     expect(
-      resolveDefaultWorkbenchPreset(["SWIM", "STRENGTH", "RUN", "CYCLING"]),
+      deriveDefaultHomeWorkbenchPreset(["SWIM", "STRENGTH", "RUN", "CYCLING"]),
     ).toBe("triathlon");
-  });
-
-  it("picks the sport with more recent 4-week duration when two endurance sports are selected", () => {
-    expect(
-      resolveDefaultWorkbenchPreset(["RUN", "CYCLING"], {
-        RUN: 3600,
-        CYCLING: 7200,
-      }),
-    ).toBe("cycling");
-
     expect(
       resolveDefaultWorkbenchPreset(["RUN", "CYCLING"], {
         RUN: 9000,
-        CYCLING: 4500,
+        CYCLING: 100,
       }),
-    ).toBe("running");
-
-    expect(
-      resolveDefaultWorkbenchPreset(["STRENGTH", "SWIM", "RUN"], {
-        SWIM: 1800,
-        RUN: 5400,
-      }),
-    ).toBe("running");
-
-    expect(
-      resolveDefaultWorkbenchPreset(["CYCLING", "SWIM"], {
-        CYCLING: 0,
-        SWIM: 2400,
-      }),
-    ).toBe("swimming");
+    ).toBe("triathlon");
   });
 
-  it("falls back to preferredSports array order when two endurance sports have no or tied durations", () => {
-    expect(resolveDefaultWorkbenchPreset(["CYCLING", "RUN"])).toBe("cycling");
-    expect(resolveDefaultWorkbenchPreset(["SWIM", "RUN"], {})).toBe("swimming");
+  it("handles duplicates, whitespace, and mixed casing cleanly", () => {
+    expect(deriveDefaultHomeWorkbenchPreset(["strength", " STRENGTH "])).toBe(
+      "strength",
+    );
     expect(
-      resolveDefaultWorkbenchPreset(["CYCLING", "RUN"], {
-        CYCLING: 0,
-        RUN: 0,
-      }),
-    ).toBe("cycling");
+      deriveDefaultHomeWorkbenchPreset(["run", "RUN", "cycling"]),
+    ).toBe("triathlon");
     expect(
-      resolveDefaultWorkbenchPreset(["SWIM", "CYCLING"], {
-        SWIM: 3600,
-        CYCLING: 3600,
-      }),
-    ).toBe("swimming");
-    expect(
-      resolveDefaultWorkbenchPreset(["STRENGTH", "CYCLING", "SWIM"], undefined),
-    ).toBe("cycling");
-  });
-
-  it("ignores durations for unselected sports and handles duplicates/casing", () => {
-    expect(
-      resolveDefaultWorkbenchPreset(["run", "RUN", "cycling"], {
-        SWIM: 99999,
-      }),
-    ).toBe("running");
-    expect(extractPreferredEnduranceSports(["strength", "run", "SWIM"])).toEqual([
-      "RUN",
-      "SWIM",
-    ]);
+      extractPreferredEnduranceSports(["strength", "run", "SWIM"]),
+    ).toEqual(["RUN", "SWIM"]);
   });
 });
 
@@ -423,11 +403,12 @@ describe("parseHomeWorkbenchConfig", () => {
     expect(parsed.rightSections[0]?.widgets).toHaveLength(1);
   });
 
-  it("applies recentSportDurations when no layout has been saved", () => {
-    const parsed = parseHomeWorkbenchConfig(null, ["RUN", "CYCLING"], "en", {
-      recentSportDurations: { RUN: 1200, CYCLING: 5400 },
-    });
-    expect(parsed.presetId).toBe("cycling");
+  it("derives triathlon for multi-sport and strength for single strength when no cloud layout has been saved", () => {
+    const multi = parseHomeWorkbenchConfig(null, ["RUN", "CYCLING"], "en");
+    expect(multi.presetId).toBe("triathlon");
+
+    const strength = parseHomeWorkbenchConfig(null, ["STRENGTH"], "en");
+    expect(strength.presetId).toBe("strength");
   });
 
   it("enforces 1 (half) or 2 (full) widget spans across catalog and all presets", () => {

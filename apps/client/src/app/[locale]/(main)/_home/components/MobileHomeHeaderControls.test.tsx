@@ -287,6 +287,32 @@ describe("MobileHomeHeaderControls", () => {
       await screen.findByRole("option", { name: "骑行", selected: true }),
     ).toBeInTheDocument();
 
+    // MobilePresetSheet uses the unified compact-sheet chrome matching MetricDetailDialog
+    const presetSheet = screen.getByRole("dialog");
+    expect(presetSheet).toHaveAttribute("data-mobile-variant", "compact-sheet");
+    expect(presetSheet).toHaveClass(
+      "h-auto",
+      "rounded-t-overlay",
+      "bg-popover",
+      "pb-safe",
+      "overflow-hidden",
+    );
+    expect(
+      presetSheet.querySelector('[data-slot="compact-sheet-handle"]'),
+    ).not.toBeNull();
+    expect(presetSheet.querySelector("[data-mobile-top-bar]")).toBeNull();
+    const sheetHeader = presetSheet.querySelector(
+      '[data-slot="mobile-preset-sheet-header"]',
+    );
+    expect(sheetHeader).toHaveTextContent("首页预设");
+    const closeBtn = presetSheet.querySelector(
+      '[data-slot="mobile-preset-sheet-close"]',
+    );
+    expect(closeBtn).not.toBeNull();
+    expect(closeBtn?.className).toContain("rounded-control");
+    expect(closeBtn?.className).not.toContain("rounded-full");
+    expect(closeBtn?.className).not.toContain("shadow-sm");
+
     fireEvent.click(screen.getByRole("option", { name: "跑步" }));
 
     await waitFor(() => {
@@ -344,14 +370,21 @@ describe("MobileHomeHeaderControls", () => {
       </MobileNavigationProvider>,
     );
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "切换首页预设: 骑行" }),
-    );
+    const presetTrigger = await screen.findByRole("button", {
+      name: "切换首页预设: 骑行",
+    });
+    fireEvent.click(presetTrigger);
 
     const resetBtn = await screen.findByRole("button", {
       name: "恢复当前预设默认布局",
     });
     expect(resetBtn).toBeDisabled();
+
+    expect(presetTrigger).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    await waitFor(() => {
+      expect(presetTrigger).toHaveAttribute("aria-expanded", "false");
+    });
   });
 
   it("switches editor tabs via click and horizontal swipe while blocking swipes on dnd handles and vertical scrolls", async () => {
@@ -400,6 +433,9 @@ describe("MobileHomeHeaderControls", () => {
     // Horizontal swipe starting on a drag handle MUST NOT switch tabs
     swipeHorizontal(handle, { x: 260, y: 200 }, { x: 100, y: 204 });
     expect(track).toHaveAttribute("data-active-column", "left");
+    // @dnd-kit detaches its document capture-phase click blocker after 50ms;
+    // wait for teardown so subsequent click interactions are not swallowed.
+    await new Promise((resolve) => setTimeout(resolve, 60));
 
     // Vertical scroll MUST NOT switch tabs
     swipeHorizontal(swipeArea, { x: 200, y: 300 }, { x: 185, y: 120 });

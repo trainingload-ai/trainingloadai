@@ -77,7 +77,9 @@ describe("home scheduled workout contract", () => {
           });
         }
         if (url.pathname === "/users/profile")
-          return Response.json({ data: { timezone: "Asia/Shanghai" } });
+          return Response.json({
+            data: { timezone: "Asia/Shanghai", preferredSports: ["STRENGTH"] },
+          });
         if (url.pathname === "/api/v2/activities/feed")
           return Response.json({ items: [] });
         return Response.json({ data: null });
@@ -90,6 +92,7 @@ describe("home scheduled workout contract", () => {
       );
       const home = await response.json();
       expect(home.todayDate).toBe("2026-07-06");
+      expect(home.profile?.preferredSports).toEqual(["STRENGTH"]);
       expect(home.todayWorkouts).toHaveLength(hasPlan ? 2 : 1);
       expect(home.todayWorkouts).toContainEqual(
         expect.objectContaining({

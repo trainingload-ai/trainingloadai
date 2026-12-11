@@ -1,0 +1,275 @@
+import React from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  buildHomeWorkbenchPreset,
+  saveHomeWorkbenchConfig,
+} from "@shared/home-workbench";
+import { queryKeys } from "@/lib/query-keys";
+import { useHomeWorkbenchConfig } from "./useHomeWorkbenchConfig";
+
+const mockGetUserSettings = vi.fn();
+const mockGetUserProfile = vi.fn();
+const mockUpdateUserSetting = vi.fn();
+
+vi.mock("@/api/settings", () => ({
+  getUserSettings: (...args: unknown[]) => mockGetUserSettings(...args),
+  getUserProfile: (...args: unknown[]) => mockGetUserProfile(...args),
+  updateUserSetting: (...args: unknown[]) => mockUpdateUserSetting(...args),
+}));
+
+vi.mock("@/public-demo/public-demo-provider", () => ({
+  usePublicDemo: () => ({ active: false, loading: false }),
+}));
+
+const stableTranslate = (key: string) => key;
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "zh",
+  useTranslations: () => stableTranslate,
+}));
+
+function createWrapper(queryClient: QueryClient) {
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+  };
+}
+
+describe("useHomeWorkbenchConfig", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    mockUpdateUserSetting.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("ignores legacy localStorage completely and derives strength preset for a new strength-only user", async () => {
+    const cyclingWithCustomRunning = saveHomeWorkbenchConfig(
+      {
+        ...buildHomeWorkbenchPreset("cycling", "zh"),
+        presetLayouts: {
+          running: {
+            leftSections: [
+              ...buildHomeWorkbenchPreset("running", "zh").leftSections,
+              { id: "sec-stale", title: "Stale Account A", widgets: [] },
+            ],
+            rightSections:
+              buildHomeWorkbenchPreset("running", "zh").rightSections,
+          },
+        },
+      },
+      "zh",
+    );
+    window.localStorage.setItem(
+      "home-workbench-layout-v4",
+      JSON.stringify(cyclingWithCustomRunning),
+    );
+    const getItemSpy = vi.spyOn(Storage.prototype, "getItem");
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+
+    mockGetUserSettings.mockResolvedValue({});
+    mockGetUserProfile.mockResolvedValue({ preferredSports: ["STRENGTH"] });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { result } = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.config.presetId).toBe("strength");
+    });
+
+    expect(result.current.isCurrentPresetCustomized).toBe(false);
+    expect(Array.from(result.current.customizedPresetIds)).toEqual([]);
+    expect(getItemSpy).not.toHaveBeenCalled();
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(mockUpdateUserSetting).not.toHaveBeenCalled();
+  });
+
+  it("derives triathlon for multi-sport users when cloud layout is absent", async () => {
+    mockGetUserSettings.mockResolvedValue({});
+    mockGetUserProfile.mockResolvedValue({
+      preferredSports: ["RUN", "STRENGTH"],
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { result } = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.config.presetId).toBe("triathlon");
+    });
+  });
+
+  it("uses fallbackPreferredSports immediately before profile settles and refreshes when root userProfile is invalidated", async () => {
+    let resolveProfile: ((value: { preferredSports: string[] }) => void) | null =
+      null;
+    mockGetUserSettings.mockResolvedValue({});
+    mockGetUserProfile.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveProfile = resolve;
+        }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { result } = renderHook(
+      () =>
+        useHomeWorkbenchConfig({
+          fallbackPreferredSports: ["STRENGTH"],
+        }),
+      { wrapper: createWrapper(queryClient) },
+    );
+
+    // Immediately resolves strength from SSR/home payload fallback with no running flash.
+    expect(result.current.config.presetId).toBe("strength");
+
+    // Profile resolves with strength.
+    act(() => {
+      resolveProfile?.({ preferredSports: ["STRENGTH"] });
+    });
+    await waitFor(() => {
+      expect(result.current.config.presetId).toBe("strength");
+    });
+
+    // Onboarding or account profile update invalidates queryKeys.root.userProfile.
+    mockGetUserProfile.mockResolvedValueOnce({
+      preferredSports: ["CYCLING", "SWIM"],
+    });
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.root.userProfile,
+      });
+    });
+
+    await waitFor(() => {
+      expect(result.current.config.presetId).toBe("triathlon");
+    });
+  });
+
+  it("respects existing cloud HOME_WORKBENCH_LAYOUT without overwriting it with preferredSports", async () => {
+    const savedCloud = saveHomeWorkbenchConfig(
+      buildHomeWorkbenchPreset("cycling", "zh"),
+      "zh",
+    );
+    mockGetUserSettings.mockResolvedValue({
+      HOME_WORKBENCH_LAYOUT: JSON.stringify(savedCloud),
+    });
+    mockGetUserProfile.mockResolvedValue({
+      preferredSports: ["STRENGTH"],
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { result } = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.config.presetId).toBe("cycling");
+    });
+  });
+
+  it("persists preset changes to cloud and TanStack Query cache without writing localStorage", async () => {
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+    mockGetUserSettings.mockResolvedValue({});
+    mockGetUserProfile.mockResolvedValue({ preferredSports: ["STRENGTH"] });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { result } = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.config.presetId).toBe("strength");
+    });
+
+    act(() => {
+      result.current.selectPreset("swimming");
+    });
+
+    expect(result.current.config.presetId).toBe("swimming");
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(mockUpdateUserSetting).toHaveBeenCalledTimes(1);
+    expect(mockUpdateUserSetting).toHaveBeenCalledWith(
+      "HOME_WORKBENCH_LAYOUT",
+      expect.stringContaining('"presetId":"swimming"'),
+    );
+
+    const cachedSettings = queryClient.getQueryData<{
+      HOME_WORKBENCH_LAYOUT?: string;
+    }>(queryKeys.user.settings());
+    expect(cachedSettings?.HOME_WORKBENCH_LAYOUT).toContain(
+      '"presetId":"swimming"',
+    );
+  });
+
+  it("isolates accounts cleanly after queryClient.clear() with zero cross-account contamination", async () => {
+    const accountACloud = saveHomeWorkbenchConfig(
+      {
+        ...buildHomeWorkbenchPreset("cycling", "zh"),
+        leftSections: [
+          ...buildHomeWorkbenchPreset("cycling", "zh").leftSections,
+          { id: "sec-account-a", title: "Account A Custom", widgets: [] },
+        ],
+      },
+      "zh",
+    );
+
+    mockGetUserSettings.mockResolvedValueOnce({
+      HOME_WORKBENCH_LAYOUT: JSON.stringify(accountACloud),
+    });
+    mockGetUserProfile.mockResolvedValueOnce({ preferredSports: ["CYCLING"] });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const first = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(first.result.current.config.presetId).toBe("cycling");
+      expect(first.result.current.isCurrentPresetCustomized).toBe(true);
+    });
+    first.unmount();
+
+    // Sign out clears TanStack Query cache; Account B signs in with STRENGTH only and no saved layout.
+    queryClient.clear();
+    mockGetUserSettings.mockResolvedValueOnce({});
+    mockGetUserProfile.mockResolvedValueOnce({ preferredSports: ["STRENGTH"] });
+
+    const second = renderHook(() => useHomeWorkbenchConfig(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(second.result.current.config.presetId).toBe("strength");
+    });
+    expect(second.result.current.isCurrentPresetCustomized).toBe(false);
+    expect(Array.from(second.result.current.customizedPresetIds)).toEqual([]);
+    expect(mockUpdateUserSetting).not.toHaveBeenCalled();
+  });
+});

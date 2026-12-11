@@ -1,11 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import dayjs from "dayjs";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  extractPreferredEnduranceSports,
   getCustomizedHomeWorkbenchPresetIds,
   isHomeWorkbenchPresetCustomized,
   normalizeHomeSectionSpan,
@@ -21,40 +19,26 @@ import {
   type HomeWorkbenchPresetId,
   type HomeWorkbenchSection,
   type HomeWorkbenchSectionTitleKey,
-  type RecentSportDurationMap,
 } from "@shared/home-workbench";
-import { getActivityMetricSummary } from "@/api/charts";
 import {
   getUserProfile,
   getUserSettings,
   updateUserSetting,
   type UserSettings,
 } from "@/api/settings";
+import { queryKeys } from "@/lib/query-keys";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
-
-const LOCAL_STORAGE_KEY = "home-workbench-layout-v4";
-
-function readLocalRaw(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(LOCAL_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeLocalRaw(value: string) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(LOCAL_STORAGE_KEY, value);
-  } catch {
-    // Ignore storage failures.
-  }
-}
 
 export type HomeWorkbenchColumn = "left" | "right";
 
-export function useHomeWorkbenchConfig() {
+export type UseHomeWorkbenchConfigOptions = {
+  /** Initial SSR/home-payload preferredSports used until the profile query settles. */
+  fallbackPreferredSports?: readonly string[] | null;
+};
+
+export function useHomeWorkbenchConfig(
+  options?: UseHomeWorkbenchConfigOptions,
+) {
   const locale = useLocale();
   const tSections = useTranslations("V2HomePage.workbenchSections");
   const queryClient = useQueryClient();
@@ -65,93 +49,35 @@ export function useHomeWorkbenchConfig() {
     [tSections],
   );
 
-  const { data: settings, isPending: isSettingsPending } = useQuery({
-    queryKey: ["user-settings"],
+  const { data: settings } = useQuery({
+    queryKey: queryKeys.user.settings(),
     queryFn: () => getUserSettings(),
     staleTime: 60_000,
     enabled: !publicDemo.active,
   });
   const { data: profile } = useQuery({
-    queryKey: ["user-profile", "home-workbench"],
+    queryKey: queryKeys.user.profile(),
     queryFn: () => getUserProfile(),
     staleTime: 60_000,
     enabled: !publicDemo.active,
   });
-  const preferredSports = profile?.preferredSports ?? null;
 
-  const [localRaw, setLocalRaw] = useState<string | null>(null);
-  const [localRawHydrated, setLocalRawHydrated] = useState(false);
-  useEffect(() => {
-    setLocalRaw(readLocalRaw());
-    setLocalRawHydrated(true);
-  }, []);
+  const preferredSports =
+    profile !== undefined
+      ? (profile.preferredSports ?? null)
+      : (options?.fallbackPreferredSports ?? null);
 
-  const remoteRaw = settings?.HOME_WORKBENCH_LAYOUT ?? null;
-  const savedRaw = remoteRaw ?? localRaw;
-
-  const enduranceSports = useMemo(
-    () => extractPreferredEnduranceSports(preferredSports),
-    [preferredSports],
-  );
-  const twoEnduranceSports =
-    enduranceSports.length === 2 ? enduranceSports : null;
-
-  const { data: recentSportDurations } = useQuery<RecentSportDurationMap>({
-    queryKey: [
-      "home-workbench-recent-sport-durations",
-      twoEnduranceSports ? twoEnduranceSports.join(",") : "",
-    ],
-    staleTime: 5 * 60_000,
-    enabled:
-      !publicDemo.active &&
-      localRawHydrated &&
-      !isSettingsPending &&
-      !savedRaw &&
-      twoEnduranceSports !== null,
-    queryFn: async () => {
-      if (!twoEnduranceSports) return {};
-      const end = dayjs().endOf("day").toISOString();
-      const start = dayjs().subtract(27, "day").startOf("day").toISOString();
-      const entries = await Promise.all(
-        twoEnduranceSports.map(async (sport) => {
-          try {
-            const res = await getActivityMetricSummary("duration", {
-              mode: "range",
-              start,
-              end,
-              sportType: sport,
-            });
-            const sumFromMeta = Number(res.metadata?.sum);
-            if (Number.isFinite(sumFromMeta) && sumFromMeta > 0) {
-              return [sport, sumFromMeta] as const;
-            }
-            const sumFromRows = (res.rows ?? []).reduce(
-              (acc, row) => acc + (Number.isFinite(row.value) ? row.value : 0),
-              0,
-            );
-            return [sport, sumFromRows] as const;
-          } catch {
-            return [sport, 0] as const;
-          }
-        }),
-      );
-      return Object.fromEntries(entries) as RecentSportDurationMap;
-    },
-  });
+  // Cloud HOME_WORKBENCH_LAYOUT is the single source of truth; never read or write localStorage.
+  const remoteRaw = publicDemo.active
+    ? null
+    : (settings?.HOME_WORKBENCH_LAYOUT ?? null);
 
   const resolvedDefault = useMemo(
     () =>
-      parseHomeWorkbenchConfig(savedRaw, preferredSports, locale, {
-        recentSportDurations,
+      parseHomeWorkbenchConfig(remoteRaw, preferredSports, locale, {
         translateSectionTitle,
       }),
-    [
-      locale,
-      preferredSports,
-      recentSportDurations,
-      savedRaw,
-      translateSectionTitle,
-    ],
+    [locale, preferredSports, remoteRaw, translateSectionTitle],
   );
 
   const [savedConfig, setSavedConfig] =
@@ -176,20 +102,22 @@ export function useHomeWorkbenchConfig() {
       );
       const serialized = JSON.stringify(normalized);
       setSavedConfig(normalized);
-      setLocalRaw(serialized);
-      writeLocalRaw(serialized);
       if (publicDemo.active) return;
       queryClient.setQueryData<UserSettings | undefined>(
-        ["user-settings"],
+        queryKeys.user.settings(),
         (prev) =>
-          prev ? { ...prev, HOME_WORKBENCH_LAYOUT: serialized } : prev,
+          prev
+            ? { ...prev, HOME_WORKBENCH_LAYOUT: serialized }
+            : { HOME_WORKBENCH_LAYOUT: serialized },
       );
       void updateUserSetting("HOME_WORKBENCH_LAYOUT", serialized)
         .then(() => {
-          void queryClient.invalidateQueries({ queryKey: ["user-settings"] });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.user.settings(),
+          });
         })
         .catch(() => {
-          // Keep local optimistic state if network fails.
+          // Keep optimistic in-memory state if network fails.
         });
     },
     [locale, publicDemo.active, queryClient, translateSectionTitle],

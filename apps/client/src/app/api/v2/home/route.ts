@@ -244,6 +244,7 @@ export async function GET(request: NextRequest) {
     pmcExtremes,
     profile: profileForDate
       ? {
+          preferredSports: profileForDate.preferredSports,
           maxHeartRate: profileForDate.maxHeartRate,
           restingHeartRate: profileForDate.restingHeartRate,
           ftp: ftpPicked.value,
