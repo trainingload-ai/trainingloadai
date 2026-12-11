@@ -332,7 +332,10 @@
         "adjusting": "Planvorgaben anpassen",
         "weekProgress": "Woche {current}/{total}"
       },
-      "calendarEditing": "Arranging calendar changes"
+      "calendarEditing": "Arranging calendar changes",
+      "regenerate": "Neu generieren",
+      "questionCancelledByUser": "Gestoppt. Du kannst diese Antwort neu generieren.",
+      "questionCancelledFactsChanged": "Trainingsdaten wurden aktualisiert. Du kannst diese Antwort neu generieren."
     },
     "emptyChatHint": "Fragen Sie direkt nach oder beginnen Sie mit den folgenden Vorschlägen.",
     "recentActions": "Letzte Aktionen",

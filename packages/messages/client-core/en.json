@@ -435,7 +435,10 @@
         "adjusting": "Adjusting plan parameters",
         "weekProgress": "Week {current}/{total}"
       },
-      "calendarEditing": "Arranging calendar changes"
+      "calendarEditing": "Arranging calendar changes",
+      "regenerate": "Regenerate",
+      "questionCancelledByUser": "Stopped. You can regenerate this response.",
+      "questionCancelledFactsChanged": "Training data has been updated. You can regenerate this response."
     },
     "emptyChatHint": "Ask directly, or start with the suggestions below.",
     "recentActions": "Recent actions",

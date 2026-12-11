@@ -9,7 +9,11 @@ import { scheduleManagementSkill } from '../core/skills/scheduleManagement.skill
 import { streamCoachAnswer } from '../core/tool-loop-agent.runtime';
 import { applyConfirmedCoachDecision } from '../core/tools/coachDecisionApply.tool';
 
-const PREVIEW_TOOLS = ['plan.proposal_preview', 'coach_decision_draft'];
+const CALENDAR_ADJUSTMENT_DRAFT_TOOLS = ['plan.calendar_edit'];
+const RETIRED_CALENDAR_PROPOSAL_TOOLS = new Set([
+  'plan.proposal_preview',
+  'coach_decision_draft',
+]);
 
 export function streamTrainingAdjustment(
   turn: Parameters<typeof streamCoachAnswer>[0],
@@ -23,20 +27,21 @@ export function streamTrainingAdjustment(
       activatedBy: 'calendar-adjustment',
       suggestedTools: scheduleManagementSkill.suggestedTools ?? [],
       prompt: [
-        '1. Read the opened plan with plan.by_id using bound planId and range as calendarFrom and calendarTo. Check the affected weeks, actual spacing, nearby workouts and effective constraints.',
-        '2. Decide whether the date change alone still meets the athlete’s plan and recovery needs. Crossing a week boundary or changing neighboring dates alone does not justify more edits. The server includes the selected move and supplies the date range. For a move alone, submit empty changes, additions and deletions. Otherwise include only justified extra edits and retained edits from the last draft. Use current workout IDs and revisions. Editing the moved workout’s content is allowed while its destination stays fixed.',
-        '3. Call plan.proposal_preview with mode SCHEDULE, bound planId, a short rationale, evidenceRefs and explicit workout edits. Then call coach_decision_draft with decisionType PLAN_SCHEDULE and payload set to the returned decisionPayload, which contains only planId and previewId. Use the preview’s changedRows for the card rationale and reply. If a workout is absent from those rows, describe any advice about it as optional guidance. Say consecutive dates are consecutive training days. The proposal awaits user confirmation.',
+        '1. Read the current projected schedule with plan.schedule_view (and plan.day_view / calendar.day_markers.list if needed) for the bound planId and range. Check the affected weeks, actual spacing, nearby workouts, day markers, and existing pending draft items.',
+        '2. Decide whether the date change alone still meets the athlete’s plan and recovery needs. Crossing a week boundary or changing neighboring dates alone does not justify extra edits. Include the bound move and only justified neighboring edits.',
+        '3. Stage the move and any justified neighboring adjustments in the unified shared PlanCalendarDraft via plan.calendar_edit (action: EDIT, bound planId, explicit MOVE/UPDATE/DELETE edits). Never use legacy proposal previews or text-based confirmation; tell the athlete the changes are staged in the confirmation bar below so they can confirm or discard them.',
         'For a move alone, report each week’s before and after values from the bound impact. When there are additional edits, only give weekly totals if the available evidence covers the whole revised week. Compare dates explicitly for cross-week moves.',
-        'If validation rejects the draft, correct the specific reason once. If you cannot resolve it, explain the constraint or ask one focused question. A different destination for the original workout requires a new move on the calendar.',
+        'If validation reports a conflict or needs attention, explain the specific constraint clearly or ask one focused question.',
       ].join('\n'),
     },
     tools: turn.tools.filter(
       (tool) =>
-        PREVIEW_TOOLS.includes(tool.name) ||
-        (tool.kind !== 'mutation' &&
-          tool.kind !== 'draft' &&
-          tool.isReadOnly !== false &&
-          tool.name !== 'skill.activate'),
+        !RETIRED_CALENDAR_PROPOSAL_TOOLS.has(tool.name) &&
+        (CALENDAR_ADJUSTMENT_DRAFT_TOOLS.includes(tool.name) ||
+          (tool.kind !== 'mutation' &&
+            tool.kind !== 'draft' &&
+            tool.isReadOnly !== false &&
+            tool.name !== 'skill.activate')),
     ),
     messages: [
       {

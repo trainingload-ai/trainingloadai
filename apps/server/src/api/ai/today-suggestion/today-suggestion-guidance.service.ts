@@ -165,7 +165,7 @@ export class TodaySuggestionGuidanceService {
     const existingSessionId = pending?.sessionId;
     const sessionId =
       existingSessionId ??
-      `fact-guidance-${hash([userId, topic.topic, topic.revision]).slice(0, 40)}`;
+      `fact-guidance-${hash([userId, topic.topic]).slice(0, 40)}`;
     await this.prisma.aiCoachSession.upsert({
       where: { userId_id: { userId, id: sessionId } },
       create: {

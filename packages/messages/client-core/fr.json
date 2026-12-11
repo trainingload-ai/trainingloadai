@@ -332,7 +332,10 @@
         "adjusting": "Ajustement des paramètres du plan",
         "weekProgress": "Semaine {current}/{total}"
       },
-      "calendarEditing": "Arranging calendar changes"
+      "calendarEditing": "Arranging calendar changes",
+      "regenerate": "Régénérer",
+      "questionCancelledByUser": "Arrêté. Vous pouvez régénérer cette réponse.",
+      "questionCancelledFactsChanged": "Les données d’entraînement ont été mises à jour. Vous pouvez régénérer cette réponse."
     },
     "emptyChatHint": "Demandez directement ou commencez par les suggestions ci-dessous.",
     "recentActions": "Actions récentes",

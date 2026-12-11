@@ -3,6 +3,7 @@ import type {
   CoachActivity,
   CoachActivityEvent,
   CoachInteractionSnapshot,
+  CoachRunCancelReason,
   CoachRunSnapshot,
   CoachRunStatus,
 } from '@shared/ai-coach-run-contract';
@@ -366,10 +367,16 @@ export class CoachRunProjector {
   finish(
     status: CoachRunStatus,
     now = new Date().toISOString(),
+    options?: { cancelReason?: CoachRunCancelReason },
   ): CoachUiChunk[] {
     this.out = [];
     this.run.status = status;
     this.run.endedAt = now;
+    if (status === 'cancelled' && options?.cancelReason) {
+      this.run.cancelReason = options.cancelReason;
+    } else {
+      delete this.run.cancelReason;
+    }
     this.run.executionMs =
       this.run.previousExecutionMs +
       Math.max(0, Date.parse(now) - Date.parse(this.run.startedAt));

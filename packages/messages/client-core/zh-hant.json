@@ -332,7 +332,10 @@
         "adjusting": "調整計畫參數",
         "weekProgress": "第 {current}/{total} 週"
       },
-      "calendarEditing": "調整課程安排"
+      "calendarEditing": "調整課程安排",
+      "regenerate": "重新產生",
+      "questionCancelledByUser": "已停止，可重新產生。",
+      "questionCancelledFactsChanged": "訓練資料已更新，可重新產生。"
     },
     "emptyChatHint": "直接提問，或從下面的建議開始。",
     "recentActions": "近期操作",

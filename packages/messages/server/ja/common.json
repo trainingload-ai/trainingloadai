@@ -40,7 +40,9 @@
     "calendarEditUndoFallback": "選択した確認待ちの変更を取り消しました。下書きには {count} 件の変更が残っています。公開済みの予定は変更されていません。",
     "pendingCourseAdditionUndoneFallback": "追加予定のこのトレーニングを取り消しました。公開済みの予定とほかの確認待ちの変更は変更していません。",
     "calendarConfirmationApplied": "確認したトレーニングの変更を適用し、カレンダーを更新しました。",
-    "calendarConfirmationNotApplied": "今回の確認では新しい変更は適用されず、カレンダーは変更されていません。最新の確認待ちの変更を確認してください。"
+    "calendarConfirmationNotApplied": "今回の確認では新しい変更は適用されず、カレンダーは変更されていません。最新の確認待ちの変更を確認してください。",
+    "factGuidanceSessionChanged": "今日の提案コンテキストが更新されました。最新の提案を開き直すか、新しいメッセージを送って続けてください。",
+    "factsChangedCancelled": "トレーニングデータが更新されました。最新の内容で再生成して続けられます。"
   },
   "planReplacementRules": {
     "restDays": "休養日",

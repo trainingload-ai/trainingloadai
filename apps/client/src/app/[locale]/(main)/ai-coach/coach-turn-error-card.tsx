@@ -78,7 +78,7 @@ export function CoachTurnErrorCard({
     isLatestAttempt &&
     retryControls != null &&
     (run?.type !== "data-coach-run" ||
-      (["failed", "interrupted"].includes(run.data.status) &&
+      (["failed", "interrupted", "cancelled"].includes(run.data.status) &&
         !run.data.retryBlocked));
   const canRetry = canRetryAttempt && shouldOfferCoachRetry(turnError);
   const retry = (options?: { thinkingEnabled?: boolean }) => {

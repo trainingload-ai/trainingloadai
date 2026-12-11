@@ -1571,7 +1571,6 @@ export class AiService {
       onPlanValidationRejected: params.onPlanValidationRejected,
       onPlanGeneration: params.onPlanGeneration,
       onActivity: params.onActivity,
-      calendarScheduleOnly: Boolean(params.calendarEdit),
       fitnessCalculations: this.fitnessCalculations,
       fitnessApply: this.fitnessApply,
       fitnessFollowup: this.fitnessFollowup,
@@ -1758,15 +1757,11 @@ export class AiService {
         role: 'system',
         content: [
           `This conversation has a plan branch: it is a proposal workspace, not proof that the main plan changed. Only a committed apply receipt establishes a plan change.`,
-          ...(params.calendarEdit
-            ? []
-            : [
-                `Use the Workout operation decision guide to choose evidence and form one coherent proposal for the athlete's agreed scope.`,
-                `Every course read, addition, deletion or update (single or batch) belongs to the athlete's single current plan. Read plan.active, then use plan.calendar_edit and its current shared draft/revision for local changes. Never offer an inside/outside-plan choice, independent draft, or legacy PLAN_WORKOUT decision.`,
-                `Historical server-owned proposals can be confirmed only when the athlete explicitly approves that existing proposal and its exact current version. Do not create separate plan-start, successor-plan or course decision workflows; all new single or batch course edits use the current shared calendar draft.`,
-                'All new single or batch course changes are staged in the shared plan.calendar_edit draft and confirmed ONLY when the athlete clicks the confirmation button in the UI confirmation bar.',
-                `If apply reports a conflict or skipped proposal, no change was committed. Reassess against current state before presenting a replacement.`,
-              ]),
+          `Use the Workout operation decision guide to choose evidence and form one coherent proposal for the athlete's agreed scope.`,
+          `Every course read, addition, deletion or update (single or batch) belongs to the athlete's single current plan. Read plan.active, then use plan.calendar_edit and its current shared draft/revision for local changes. Never offer an inside/outside-plan choice, independent draft, or legacy PLAN_WORKOUT decision.`,
+          `Historical server-owned proposals can be confirmed only when the athlete explicitly approves that existing proposal and its exact current version. Do not create separate plan-start, successor-plan or course decision workflows; all new single or batch course edits use the current shared calendar draft.`,
+          'All new single or batch course changes are staged in the shared plan.calendar_edit draft and confirmed ONLY when the athlete clicks the confirmation button in the UI confirmation bar.',
+          `If apply reports a conflict or skipped proposal, no change was committed. Reassess against current state before presenting a replacement.`,
           `Keep decision, branch, context, commit, and event identifiers inside tool arguments.`,
           ...(athleteStateSafetyMode === 'HIGH_CONCERN'
             ? [

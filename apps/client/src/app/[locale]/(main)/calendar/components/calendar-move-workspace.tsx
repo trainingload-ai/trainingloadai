@@ -718,7 +718,7 @@ export function CalendarMoveWorkspace({
             threadContainer={mount}
             entry={{
               key: session.sid,
-              intent: "plan-followup",
+              intent: "schedule-management",
               branchContext: {
                 planId: session.planId,
                 branchId: session.branchId,

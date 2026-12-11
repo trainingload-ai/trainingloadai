@@ -393,7 +393,10 @@
         "adjusting": "调整计划参数",
         "weekProgress": "第 {current}/{total} 周"
       },
-      "calendarEditing": "调整课程安排"
+      "calendarEditing": "调整课程安排",
+      "regenerate": "重新生成",
+      "questionCancelledByUser": "已停止，可重新生成。",
+      "questionCancelledFactsChanged": "训练数据已更新，可重新生成。"
     },
     "emptyChatHint": "直接提问，或从下面的建议开始。",
     "recentActions": "近期操作",

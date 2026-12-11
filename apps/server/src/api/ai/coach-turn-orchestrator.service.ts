@@ -1,6 +1,8 @@
 import { currentDecisionConfirmation } from './core/coach-workout-change';
 import {
   CALENDAR_MOVE_EXPIRED_ERROR_CODE,
+  COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE,
+  COACH_FACTS_CHANGED_ERROR_CODE,
   COACH_QUESTION_STALE_ERROR_CODE,
 } from '@shared/coach-turn-error';
 import {
@@ -78,6 +80,7 @@ import {
 import {
   parseCoachRunCommand,
   type CoachActivityEvent,
+  type CoachRunCancelReason,
   type CoachRunStatus,
 } from '@shared/ai-coach-run-contract';
 import { coachSnapshotChunks } from './core/coach-run-projector';
@@ -377,22 +380,39 @@ export class CoachTurnOrchestrator {
       for (const activity of lateActivities.splice(0))
         await this.coachRuns.recordLateOutcome(handle, activity);
     };
-    const finishRun = (status: CoachRunStatus, legacyMessage?: unknown) =>
+    let replyLang: string = requestLocale;
+    const factsChangedMessage = () =>
+      this.i18n.t('common.coachRuntime.factsChangedCancelled', {
+        lang: replyLang,
+      }) ??
+      'Training data has been updated. Regenerate to continue with the latest context.';
+    const finishRun = (
+      status: CoachRunStatus,
+      legacyMessage?: unknown,
+      options?: { cancelReason?: CoachRunCancelReason },
+    ) =>
       enqueueRunWrite(async () => {
         if (!runHandle || runFinished) return;
         clearRunCheckpointTimer();
-        let chunks = runHandle.projector.finish(status);
+        let chunks = runHandle.projector.finish(status, undefined, options);
         let terminalCancellation: CoachRunCancelledError | undefined;
         try {
           try {
-            await this.coachRuns.checkpointStreamTerminal(runHandle, status, legacyMessage);
+            await this.coachRuns.checkpointStreamTerminal(
+              runHandle,
+              status,
+              legacyMessage,
+              { factsChangedMessage: factsChangedMessage() },
+            );
           } catch (error) {
             if (
               !(error instanceof CoachRunCancelledError) ||
               status !== 'interrupted' ||
               error.message !== 'user_cancelled'
             ) throw error;
-            chunks = runHandle.projector.finish('cancelled');
+            chunks = runHandle.projector.finish('cancelled', undefined, {
+              cancelReason: 'user_cancelled',
+            });
             await this.coachRuns.checkpointStreamTerminal(runHandle, 'cancelled');
           }
         } catch (error) {
@@ -456,6 +476,7 @@ export class CoachTurnOrchestrator {
       prompt,
       requestLocale,
     );
+    replyLang = lang;
     let intent = String(body?.intent ?? '').trim();
     const requestedPurpose = parseRequestedModelPurpose(body?.purpose);
     // Plan creation benefits from the stronger reasoning-tier model (e.g. deepseek-v4-pro)
@@ -792,7 +813,7 @@ export class CoachTurnOrchestrator {
           throw new ConflictException('CALENDAR_EDIT_PLAN_MISMATCH');
         body = { ...body, planId: calendarEdit.planId, contextId: undefined };
         coachBranchId = existingCalendarBranch ?? calendarEdit.branchId ?? null;
-        intent = 'plan-followup';
+        intent = 'schedule-management';
       }
       const startConversation = await this.prisma.aiCoachSession.findUnique({
         where: { userId_id: { userId, id: coachSessionKey } },
@@ -842,27 +863,6 @@ export class CoachTurnOrchestrator {
           coachSessionKey,
           cardConfirmation.decisionId,
         );
-
-      if (
-        !coachBranchId &&
-        (String(body?.contextId ?? '').trim() ||
-          String(body?.planId ?? '').trim())
-      ) {
-        const opened = await this.coachBranching.openBranch({
-          userId,
-          contextId: String(body?.contextId ?? '').trim() || undefined,
-          planId: String(body?.planId ?? '').trim() || undefined,
-          openReason:
-            String(body?.openReason ?? '').trim() || 'coach_chat_branch',
-          sourceNode: body?.sourceNode,
-        });
-        coachBranchId = opened.branch.id;
-        await sink.emit({
-          type: 'branch',
-          subtype: 'opened',
-          branch: opened.branch,
-        });
-      }
 
       if (!sessionId && coachBranchId) {
         coachSessionKey = coachBranchId;
@@ -1317,6 +1317,19 @@ export class CoachTurnOrchestrator {
           await failTurn(modelUnavailable());
           return;
         }
+        if (abort.signal.reason === 'facts_changed') {
+          if (!runFinished) {
+            await sink.emit({
+              type: 'result',
+              subtype: 'error_during_execution',
+              is_error: true,
+              result: factsChangedMessage(),
+              error_code: COACH_FACTS_CHANGED_ERROR_CODE,
+            });
+          }
+          sink.end();
+          return;
+        }
         const { code, message } = coachSsePayloadForAbort(this.i18n, lang);
         await sink.emit({
           type: 'result',
@@ -1606,7 +1619,25 @@ export class CoachTurnOrchestrator {
           ? asRecord((err as { getResponse: () => unknown }).getResponse())
           : null;
       const operationErrorCode = String(responseBody?.code ?? '');
+      const conflictMessage = String(responseBody?.message ?? '');
       const elapsedMs = Date.now() - startedAt;
+      if (
+        operationErrorCode === 'FACT_GUIDANCE_SESSION_CHANGED' ||
+        conflictMessage === 'FACT_GUIDANCE_SESSION_CHANGED'
+      ) {
+        this.logger.warn(
+          `[AI][coach][${reqId}] FACT_GUIDANCE_SESSION_CHANGED userId=${userId} sid=${coachSessionKey} elapsedMs=${elapsedMs}`,
+        );
+        await failTurn({
+          code: COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE,
+          message:
+            this.i18n.t('common.coachRuntime.factGuidanceSessionChanged', {
+              lang,
+            }) ??
+            "Today's guidance context has changed. Reopen the latest guidance or start a new message to continue.",
+        });
+        return;
+      }
       if (operationErrorCode === COACH_QUESTION_STALE_ERROR_CODE) {
         await failTurn({
           code: COACH_QUESTION_STALE_ERROR_CODE,
@@ -1644,6 +1675,19 @@ export class CoachTurnOrchestrator {
         );
         if (abort.signal.reason === 'total_timeout') {
           await failTurn(modelUnavailable());
+          return;
+        }
+        if (abort.signal.reason === 'facts_changed') {
+          if (!runFinished) {
+            await sink.emit({
+              type: 'result',
+              subtype: 'error_during_execution',
+              is_error: true,
+              result: factsChangedMessage(),
+              error_code: COACH_FACTS_CHANGED_ERROR_CODE,
+            });
+          }
+          sink.end();
           return;
         }
         const { code, message } = coachSsePayloadForAbort(this.i18n, lang);
@@ -1723,13 +1767,19 @@ export class CoachTurnOrchestrator {
         try {
           if (runHandle && !runFinished) {
             const reason = abort.signal.reason;
-            await finishRun(
+            const terminalStatus =
               reason === 'user_cancelled' || reason === 'facts_changed'
                 ? 'cancelled'
                 : reason === 'client_disconnected' ||
                     reason === 'ownership_lost'
                   ? 'interrupted'
-                  : 'failed',
+                  : 'failed';
+            await finishRun(
+              terminalStatus,
+              undefined,
+              reason === 'user_cancelled' || reason === 'facts_changed'
+                ? { cancelReason: reason }
+                : undefined,
             );
           } else if (!runHandle) {
             for (const event of preRunEvents) await rawSink.emit(event);

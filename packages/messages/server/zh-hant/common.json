@@ -40,7 +40,9 @@
     "calendarEditUndoFallback": "已撤銷選定的待確認變更，草稿中還剩 {count} 項。正式課表未修改。",
     "pendingCourseAdditionUndoneFallback": "已撤銷這筆待新增訓練，正式課表未修改，其他待確認變更保持不變。",
     "calendarConfirmationApplied": "已套用你確認的課程變更，課表已更新。",
-    "calendarConfirmationNotApplied": "這次確認沒有套用新的課程變更，課表未因此修改。請查看最新的待確認變更後繼續。"
+    "calendarConfirmationNotApplied": "這次確認沒有套用新的課程變更，課表未因此修改。請查看最新的待確認變更後繼續。",
+    "factGuidanceSessionChanged": "今日建議上下文已更新，請重新開啟最新建議或傳送新訊息繼續。",
+    "factsChangedCancelled": "訓練資料已更新，可重新產生以依據最新資料繼續。"
   },
   "planReplacementRules": {
     "restDays": "休息日",

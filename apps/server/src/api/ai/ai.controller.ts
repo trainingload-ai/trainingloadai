@@ -624,7 +624,7 @@ export class AiController {
     // Demo conversations are curated snapshots. Reading them must not repair
     // or otherwise mutate their stored run state.
     if (!publicDemo) {
-      await this.coachRuns.reconcileCurrentFacts(userId);
+      await this.coachRuns.reconcileSessionFacts(userId, sid);
       await this.coachRuns.recoverStale(userId, sid);
     }
     const rows = await this.aiService.listCoachSessionMessages({

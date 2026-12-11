@@ -186,7 +186,7 @@ function ActivityRow({
       <ChainOfThoughtStep
         data-activity-id={activity.activityId}
         icon={
-          failed
+          failed || activity.status === "cancelled"
             ? CancelCircleIcon
             : activity.status === "running"
               ? Loading03Icon
@@ -287,9 +287,27 @@ const RunTimeline = memo(function RunTimeline({
     run.pendingInteractionId &&
     interactions.get(run.pendingInteractionId)?.status !== "pending";
   const displayStatus = answered ? "completed" : run.status;
+  const hasCancelledQuestion =
+    displayStatus === "cancelled" &&
+    group.messages.some((message) =>
+      message.parts.some(
+        (part) =>
+          part.type === "data-coach-tool" &&
+          part.data.name === "AskUserQuestion",
+      ),
+    );
   const open =
     userOpen ??
-    (displayStatus === "running" || displayStatus === "awaiting_input");
+    (displayStatus === "running" ||
+      displayStatus === "awaiting_input" ||
+      hasCancelledQuestion ||
+      (displayStatus === "cancelled" && run.cancelReason === "facts_changed"));
+  const cancelReasonText =
+    run.cancelReason === "facts_changed"
+      ? t("questionCancelledFactsChanged")
+      : run.cancelReason === "user_cancelled"
+        ? t("questionCancelledByUser")
+        : t("questionInactive");
   const duration =
     run.status === "running"
       ? run.previousExecutionMs + Math.max(0, now - Date.parse(run.startedAt))
@@ -356,7 +374,9 @@ const RunTimeline = memo(function RunTimeline({
           ) : (
             <ActivityRow
               key={part.data.activityId}
-              activity={activity}
+              activity={
+                planned ? activity : { ...activity, planning: undefined }
+              }
               messageId={message.id}
               result={results.get(part.data.activityId)}
               details={projection?.details}
@@ -400,7 +420,7 @@ const RunTimeline = memo(function RunTimeline({
             {interaction?.status === "cancelled" ||
             (interaction?.status === "pending" && !awaiting) ? (
               <p className="mb-2 text-xs text-muted-foreground">
-                {t("questionInactive")}
+                {cancelReasonText}
               </p>
             ) : null}
             <CoachV2AssistantCards
@@ -480,27 +500,35 @@ const RunTimeline = memo(function RunTimeline({
         </ChainOfThoughtContent>
       </ChainOfThought>
       {pinned}
-      {run.retryBlocked && ["failed", "interrupted"].includes(run.status) ? (
+      {run.retryBlocked &&
+      ["failed", "interrupted", "cancelled"].includes(run.status) ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("retryBlocked")}
         </p>
       ) : null}
       {!hasErrorCard &&
       latestAttempt &&
-      ["failed", "interrupted"].includes(run.status) &&
+      ["failed", "interrupted", "cancelled"].includes(run.status) &&
       !run.retryBlocked ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={() => {
-            retryControls?.prepareRetry();
-            void actions.retry(last.id);
-          }}
-        >
-          {t("retry")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {run.status === "cancelled" && !hasCancelledQuestion ? (
+            <p role="status" className="text-xs text-muted-foreground">
+              {cancelReasonText}
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              retryControls?.prepareRetry();
+              void actions.retry(last.id);
+            }}
+          >
+            {run.status === "cancelled" ? t("regenerate") : t("retry")}
+          </Button>
+        </div>
       ) : null}
       {(() => {
         const seenMessageIds = new Map<string, number>();

@@ -41,7 +41,10 @@ import {
 import type { CoachUserMessageBody } from './core/coach-query-yield';
 import { CoachRunProjector } from './core/coach-run-projector';
 import { COACH_RUN_ATTEMPT_LEASE_MS as LEASE_MS } from './core/coach-turn-input';
-import { COACH_QUESTION_STALE_ERROR_CODE } from '@shared/coach-turn-error';
+import {
+  COACH_FACTS_CHANGED_ERROR_CODE,
+  COACH_QUESTION_STALE_ERROR_CODE,
+} from '@shared/coach-turn-error';
 import type { CoachUiChunk } from './core/coach-ui-message-stream';
 import { asRecord, stableJson } from './core/ai-common.util';
 import {
@@ -582,8 +585,10 @@ export class CoachRunStore {
             });
             if (
               !source ||
-              !['failed', 'interrupted'].includes(run.status) ||
-              !['failed', 'interrupted'].includes(source.status) ||
+              !['failed', 'interrupted', 'cancelled'].includes(run.status) ||
+              !['failed', 'interrupted', 'cancelled'].includes(source.status) ||
+              (run.status === 'cancelled' &&
+                run.taskKind === 'ATHLETE_STATE_UPDATE') ||
               latest?.id !== source.id ||
               source.mutationStarted ||
               (Array.isArray(source.unresolvedTools) &&
@@ -1063,9 +1068,11 @@ export class CoachRunStore {
     handle: CoachRunHandle,
     terminal: CoachRunStatus,
     legacyMessage?: unknown,
+    options?: { factsChangedMessage?: string },
   ) {
     return this.persistCheckpoint(handle, terminal, legacyMessage, undefined, {
       requireLiveLease: true,
+      factsChangedMessage: options?.factsChangedMessage,
     });
   }
 
@@ -1144,7 +1151,11 @@ export class CoachRunStore {
     terminal?: CoachRunStatus,
     legacyMessage?: unknown,
     runResult?: { resultType: string; resultRef: unknown },
-    options?: { requireLiveLease?: boolean; requireUncancelled?: boolean },
+    options?: {
+      requireLiveLease?: boolean;
+      requireUncancelled?: boolean;
+      factsChangedMessage?: string;
+    },
   ) {
     const p = handle.projector;
     const planClarification =
@@ -1163,7 +1174,19 @@ export class CoachRunStore {
         terminal = 'cancelled';
         legacyMessage = undefined;
         runResult = undefined;
-        staleQuestionChunks = p.finish('cancelled');
+        const errorChunks = p.consume({
+          type: 'result',
+          subtype: 'error_during_execution',
+          is_error: true,
+          error_code: COACH_FACTS_CHANGED_ERROR_CODE,
+          result:
+            options?.factsChangedMessage ??
+            'Training data has been updated. Regenerate to continue with the latest context.',
+        });
+        staleQuestionChunks = [
+          ...errorChunks,
+          ...p.finish('cancelled', undefined, { cancelReason: 'facts_changed' }),
+        ];
       }
     }
     await this.prisma.$transaction(async (tx) => {
@@ -1312,6 +1335,47 @@ export class CoachRunStore {
     });
   }
 
+  async reconcileSessionFacts(userId: string, sessionId: string) {
+    if (!this.factScopes) return 0;
+    const candidates = await this.prisma.coachRun.findMany({
+      where: {
+        userId,
+        sessionId,
+        status: 'awaiting_input',
+      },
+      select: {
+        id: true,
+        taskKind: true,
+        triggerRef: true,
+        factScope: true,
+      },
+    });
+    const needsHardCheck = candidates.some((run) => {
+      const scope =
+        run.factScope &&
+        typeof run.factScope === 'object' &&
+        !Array.isArray(run.factScope)
+          ? (run.factScope as Partial<CoachFactScope>)
+          : { topic: run.triggerRef ?? undefined };
+      return (
+        run.taskKind === 'ATHLETE_STATE_UPDATE' ||
+        Boolean(scope?.topic?.startsWith('workout-match:'))
+      );
+    });
+    if (!needsHardCheck) return 0;
+    try {
+      return await this.reconcileFactGuidance(
+        userId,
+        await this.factScopes.current(userId),
+        undefined,
+        { sessionId },
+      );
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailableException)) throw error;
+      return 0;
+    }
+  }
+
   async reconcileCurrentFacts(userId: string) {
     try {
       if (this.factScopes)
@@ -1329,6 +1393,7 @@ export class CoachRunStore {
     userId: string,
     topics: CoachFactScope[],
     finishing?: { runId: string; planClarification: boolean },
+    scopeFilter?: { sessionId?: string },
   ) {
     const current = new Map(
       topics.map((topic) => [topic.topic, topic.revision]),
@@ -1336,6 +1401,7 @@ export class CoachRunStore {
     const runs = await this.prisma.coachRun.findMany({
       where: {
         userId,
+        ...(scopeFilter?.sessionId ? { sessionId: scopeFilter.sessionId } : {}),
         AND: [
           {
             OR: [
@@ -1454,6 +1520,19 @@ export class CoachRunStore {
         if (!changed.count) continue;
         cancelled++;
         if (!pending) continue;
+        await tx.coachRunAttempt.updateMany({
+          where: {
+            runId: run.id,
+            messageId: pending.questionMessageId,
+            userId,
+            status: 'completed',
+          },
+          data: {
+            status: 'cancelled',
+            completionReason: 'facts_changed',
+            endedAt: new Date(),
+          },
+        });
         const row = await tx.aiCoachMessage.findFirst({
           where: {
             id: pending.questionMessageId,
@@ -1478,16 +1557,21 @@ export class CoachRunStore {
                 revision: pending.revision + 1,
               },
             };
-          if (part.type === 'data-coach-run')
+          if (part.type === 'data-coach-run') {
+            const runData = part.data as { retryBlocked?: boolean };
             return {
               ...part,
               data: {
-                ...(part.data as object),
+                ...runData,
                 status: 'cancelled',
+                cancelReason: 'facts_changed',
                 endedAt: new Date().toISOString(),
-                retryBlocked: true,
+                retryBlocked:
+                  run.taskKind === 'ATHLETE_STATE_UPDATE' ||
+                  Boolean(runData.retryBlocked),
               },
             };
+          }
           return part;
         });
         await tx.aiCoachMessage.update({

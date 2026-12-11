@@ -45,7 +45,9 @@
     "calendarEditUndoFallback": "Le modifiche in attesa selezionate sono state annullate. Restano {count} modifiche nella bozza. Il calendario pubblicato è invariato.",
     "pendingCourseAdditionUndoneFallback": "Questa sessione in attesa di aggiunta è stata annullata. Il calendario pubblicato e le altre modifiche in attesa restano invariati.",
     "calendarConfirmationApplied": "Le modifiche alle sessioni che hai confermato sono state applicate. Il calendario è aggiornato.",
-    "calendarConfirmationNotApplied": "Questa conferma non ha applicato nuove modifiche alle sessioni. Il calendario non è stato modificato da questo tentativo. Controlla le ultime modifiche in attesa."
+    "calendarConfirmationNotApplied": "Questa conferma non ha applicato nuove modifiche alle sessioni. Il calendario non è stato modificato da questo tentativo. Controlla le ultime modifiche in attesa.",
+    "factGuidanceSessionChanged": "Il contesto del consiglio di oggi è cambiato. Riapri il consiglio aggiornato o invia un nuovo messaggio per continuare.",
+    "factsChangedCancelled": "I dati di allenamento sono stati aggiornati. Puoi rigenerare la risposta con il contesto più recente."
   },
   "planReplacementRules": {
     "restDays": "Giorni di riposo",

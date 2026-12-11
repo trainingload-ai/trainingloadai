@@ -45,7 +45,9 @@
     "calendarEditUndoFallback": "Les modifications en attente sélectionnées ont été annulées. Il reste {count} modifications dans le brouillon. Le calendrier publié est inchangé.",
     "pendingCourseAdditionUndoneFallback": "Cet ajout de séance en attente a été annulé. Le calendrier publié et les autres modifications en attente sont inchangés.",
     "calendarConfirmationApplied": "Les modifications de séances confirmées ont été appliquées. Le calendrier est à jour.",
-    "calendarConfirmationNotApplied": "Cette confirmation n’a appliqué aucune nouvelle modification. Le calendrier n’a pas été modifié par cette tentative. Consulte les dernières modifications en attente."
+    "calendarConfirmationNotApplied": "Cette confirmation n’a appliqué aucune nouvelle modification. Le calendrier n’a pas été modifié par cette tentative. Consulte les dernières modifications en attente.",
+    "factGuidanceSessionChanged": "Le contexte de la recommandation du jour a changé. Rouvrez la recommandation actuelle ou envoyez un nouveau message.",
+    "factsChangedCancelled": "Les données d’entraînement ont été mises à jour. Vous pouvez régénérer la réponse avec les dernières données."
   },
   "planReplacementRules": {
     "restDays": "Jours de repos",

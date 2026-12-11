@@ -45,7 +45,9 @@
     "calendarEditUndoFallback": "Die ausgewählten ausstehenden Änderungen wurden zurückgenommen. {count} Entwurfsänderungen bleiben. Der veröffentlichte Kalender ist unverändert.",
     "pendingCourseAdditionUndoneFallback": "Diese ausstehende neue Trainingseinheit wurde verworfen. Der veröffentlichte Kalender und andere ausstehende Änderungen bleiben unverändert.",
     "calendarConfirmationApplied": "Deine bestätigten Trainingseinheiten wurden angepasst. Der Kalender ist aktualisiert.",
-    "calendarConfirmationNotApplied": "Diese Bestätigung hat keine neuen Änderungen übernommen. Der Kalender wurde dadurch nicht geändert. Prüfe die aktuellen ausstehenden Änderungen."
+    "calendarConfirmationNotApplied": "Diese Bestätigung hat keine neuen Änderungen übernommen. Der Kalender wurde dadurch nicht geändert. Prüfe die aktuellen ausstehenden Änderungen.",
+    "factGuidanceSessionChanged": "Der Kontext der heutigen Empfehlung hat sich geändert. Öffne die aktuelle Empfehlung erneut oder sende eine neue Nachricht.",
+    "factsChangedCancelled": "Die Trainingsdaten wurden aktualisiert. Du kannst die Antwort mit dem aktuellen Stand neu generieren."
   },
   "planReplacementRules": {
     "restDays": "Ruhetage",

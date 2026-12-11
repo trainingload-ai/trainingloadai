@@ -9,6 +9,13 @@ export type CoachPlanTimelineGroup = {
   details: CoachActivity[];
 };
 
+const LEGACY_PLAN_GROUP_STAGES = new Set<CoachPlanStage>([
+  "feasibility",
+  "reassessment",
+  "weekly",
+  "draft",
+]);
+
 export function coachPlanStageForTool(
   name?: string,
 ): CoachPlanStage | undefined {
@@ -20,6 +27,10 @@ export function coachPlanStageForTool(
   if (
     tool === "ask_user_question" ||
     tool === "time_current" ||
+    tool === "plan_schedule_view" ||
+    tool === "plan_day_view" ||
+    tool === "plan_active" ||
+    tool === "calendar_day_markers_list" ||
     /^(training_|profile_|integration_|competition_|bests_|metric_)/.test(
       tool ?? "",
     )
@@ -34,12 +45,14 @@ export function coachPlanTimelineGroups(
   runStatus: CoachRunStatus,
 ): CoachPlanTimelineGroup[] | null {
   if (
-    !activities.some(
-      (a) =>
-        a.planning ||
-        a.skillName === "plan-builder" ||
-        ["weekly", "draft"].includes(coachPlanStageForTool(a.toolName) ?? ""),
-    )
+    !activities.some((a) => {
+      const toolStage = coachPlanStageForTool(a.toolName);
+      return (
+        (a.planning?.stage !== undefined &&
+          LEGACY_PLAN_GROUP_STAGES.has(a.planning.stage)) ||
+        (toolStage !== undefined && LEGACY_PLAN_GROUP_STAGES.has(toolStage))
+      );
+    })
   )
     return null;
   const groups: CoachPlanTimelineGroup[] = [];

@@ -332,7 +332,10 @@
         "adjusting": "計画の条件を調整中",
         "weekProgress": "第 {current}/{total} 週"
       },
-      "calendarEditing": "Arranging calendar changes"
+      "calendarEditing": "Arranging calendar changes",
+      "regenerate": "再生成",
+      "questionCancelledByUser": "停止しました。再生成できます。",
+      "questionCancelledFactsChanged": "トレーニングデータが更新されました。再生成できます。"
     },
     "emptyChatHint": "直接質問するか、以下の提案から始めてください。",
     "recentActions": "最近のアクション",

@@ -75,14 +75,19 @@ import {
 } from "./coach-preview-panel";
 import { readAiOperationFromSse } from "./coach-operation-event";
 import {
-  readStoredSessionIntent,
   readStoredThinkingEnabled,
-  writeStoredSessionIntent,
   writeStoredThinkingEnabled,
 } from "./coach-runtime-storage";
 import { markCoachMessagesStale } from "./coach-message-cache";
 import { coachRowsToUiMessages } from "./coach-rows-to-ui-messages";
 import { createCoachCourseChangeRefresh } from "./coach-course-change-refresh";
+import {
+  COACH_RECOVERY_FOCUS_MIN_INTERVAL_MS,
+  COACH_RECOVERY_MAX_POLLS,
+  COACH_RECOVERY_POLL_INTERVAL_MS,
+  hasRunningCoachRun,
+  hasServerTranscriptChanged,
+} from "./coach-runtime-recovery";
 import {
   COACH_QUESTION_STALE_ERROR_CODE,
   COACH_TURN_ERROR_PART_TYPE,
@@ -159,6 +164,8 @@ export function CoachRuntimeProvider({
   const inlineTurnErrorRef = useRef(false);
   const staleQuestionRef = useRef(false);
   const historyRefreshRef = useRef<AbortController | null>(null);
+  const recoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFocusSyncAtRef = useRef(0);
   const chatRef = useRef<UseChatHelpers<CoachUiMessage> | null>(null);
   const mountedRef = useRef(false);
   const entryRef = useRef(entry);
@@ -186,13 +193,92 @@ export function CoachRuntimeProvider({
     thinkingEnabledRef.current = thinkingEnabled;
   }, [thinkingEnabled]);
 
+  const cancelHistorySync = useCallback(() => {
+    historyRefreshRef.current?.abort();
+    historyRefreshRef.current = null;
+    if (recoveryTimerRef.current) {
+      clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
+    }
+  }, []);
+
+  const syncFromServer = useCallback(
+    (
+      targetSid: string,
+      options?: {
+        pollWhileRunning?: boolean;
+        forceSync?: boolean;
+        attempt?: number;
+      },
+    ) => {
+      if (!targetSid || !mountedRef.current || sidRef.current !== targetSid) {
+        return;
+      }
+      const chatStatus = chatRef.current?.status;
+      if (
+        !options?.forceSync &&
+        (chatStatus === "submitted" || chatStatus === "streaming")
+      ) {
+        return;
+      }
+      cancelHistorySync();
+      const controller = new AbortController();
+      historyRefreshRef.current = controller;
+      const attempt = options?.attempt ?? 0;
+
+      void fetchCoachSessionMessages(targetSid, controller.signal)
+        .then((rows) => {
+          if (
+            controller.signal.aborted ||
+            !mountedRef.current ||
+            sidRef.current !== targetSid
+          ) {
+            return;
+          }
+          const nextMessages = coachRowsToUiMessages(rows);
+          queryClient.setQueryData(aiCoachMessagesQueryKey(targetSid), rows);
+          const currentMessages = chatRef.current?.messages ?? [];
+          const changed = hasServerTranscriptChanged(
+            currentMessages,
+            nextMessages,
+          );
+          if (options?.forceSync || changed) {
+            chatRef.current?.setMessages(nextMessages);
+          }
+          const stillRunning = hasRunningCoachRun(nextMessages);
+          if (
+            options?.pollWhileRunning &&
+            stillRunning &&
+            attempt < COACH_RECOVERY_MAX_POLLS
+          ) {
+            recoveryTimerRef.current = setTimeout(() => {
+              recoveryTimerRef.current = null;
+              syncFromServer(targetSid, {
+                pollWhileRunning: true,
+                forceSync: true,
+                attempt: attempt + 1,
+              });
+            }, COACH_RECOVERY_POLL_INTERVAL_MS);
+          } else if (!stillRunning && changed) {
+            invalidateCoachSessionLists(queryClient);
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            void markCoachMessagesStale(queryClient, targetSid);
+          }
+        });
+    },
+    [cancelHistorySync, queryClient],
+  );
+
   useEffect(
     () => () => {
       operationPollAbortRef.current?.abort();
       operationPollAbortRef.current = null;
-      historyRefreshRef.current?.abort();
+      cancelHistorySync();
     },
-    [],
+    [cancelHistorySync],
   );
 
   useEffect(() => {
@@ -289,7 +375,7 @@ export function CoachRuntimeProvider({
         };
       },
       fetch: async (input, init) => {
-        historyRefreshRef.current?.abort();
+        cancelHistorySync();
         staleQuestionRef.current = false;
         setTurnError(null);
         inlineTurnErrorRef.current = false;
@@ -332,16 +418,28 @@ export function CoachRuntimeProvider({
             : undefined);
         const intentOverride =
           intentOverrideRef.current?.trim() ||
-          matchedEntry?.intent ||
-          entryRef.current?.intent ||
-          readStoredSessionIntent(sessionSid);
+          matchedEntry?.intent?.trim() ||
+          "";
+        const persistentEntryBranchContext:
+          | CoachBranchRequestContext
+          | undefined =
+          entryRef.current?.branchContext?.branchId ||
+          entryRef.current?.branchContext?.caseId
+            ? {
+                ...(entryRef.current.branchContext.branchId
+                  ? { branchId: entryRef.current.branchContext.branchId }
+                  : {}),
+                ...(entryRef.current.branchContext.caseId
+                  ? { caseId: entryRef.current.branchContext.caseId }
+                  : {}),
+              }
+            : undefined;
         const branchContext =
           branchContextRef.current ??
           matchedEntry?.branchContext ??
-          entryRef.current?.branchContext;
+          persistentEntryBranchContext;
         if (intentOverride) {
           url.searchParams.set("intent", intentOverride);
-          intentOverrideRef.current = intentOverride;
         }
         if (branchContext?.branchId) {
           url.searchParams.set("branchId", branchContext.branchId);
@@ -472,19 +570,12 @@ export function CoachRuntimeProvider({
             dispatchedEntriesRef.current.delete(outgoingMessageId);
           }
           sidOverrideRef.current = null;
-          const persistedSid = sidRef.current || activeSid;
-          const persistedIntent = intentOverrideRef.current?.trim();
-          if (persistedSid && persistedIntent) {
-            writeStoredSessionIntent(persistedSid, persistedIntent);
-          }
-          intentOverrideRef.current = persistedSid
-            ? readStoredSessionIntent(persistedSid)
-            : null;
+          intentOverrideRef.current = null;
           branchContextRef.current = null;
         }
       },
     });
-  }, [ensureSessionForSend, locale, queryClient, t]);
+  }, [cancelHistorySync, ensureSessionForSend, locale, queryClient, t]);
 
   const chatId = useRef(sid || "__new__");
   const runtime = useChat<CoachUiMessage>({
@@ -628,18 +719,15 @@ export function CoachRuntimeProvider({
       }
       const currentSid = sidRef.current;
       if (currentSid && staleQuestion) {
-        const refresh = new AbortController();
-        historyRefreshRef.current = refresh;
-        void fetchCoachSessionMessages(currentSid, refresh.signal)
-          .then((rows) => {
-            if (refresh.signal.aborted || sidRef.current !== currentSid) return;
-            queryClient.setQueryData(aiCoachMessagesQueryKey(currentSid), rows);
-            chatRef.current?.setMessages(coachRowsToUiMessages(rows));
-          })
-          .catch(() => {
-            if (!refresh.signal.aborted)
-              void markCoachMessagesStale(queryClient, currentSid);
-          });
+        syncFromServer(currentSid, {
+          pollWhileRunning: false,
+          forceSync: true,
+        });
+      } else if (currentSid && (isAbort || isDisconnect || isError)) {
+        syncFromServer(currentSid, {
+          pollWhileRunning: true,
+          forceSync: true,
+        });
       } else if (currentSid) {
         // The current turn is owned by the in-memory SSE runtime. Persistence
         // is history/refresh state only, so never refetch or remount the live
@@ -697,12 +785,49 @@ export function CoachRuntimeProvider({
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      cancelHistorySync();
       // StrictMode immediately remounts effects; do not abort seed sends then.
       queueMicrotask(() => {
         if (!mountedRef.current) void chatRef.current?.stop();
       });
     };
-  }, []);
+  }, [cancelHistorySync]);
+
+  useEffect(() => {
+    if (!sid || !session?.user?.id) return;
+    if (hasRunningCoachRun(initialMessages)) {
+      syncFromServer(sid, { pollWhileRunning: true, forceSync: true });
+    }
+    return () => {
+      cancelHistorySync();
+    };
+  }, [cancelHistorySync, initialMessages, session?.user?.id, sid, syncFromServer]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") {
+      return;
+    }
+    const triggerFocusSync = () => {
+      if (document.visibilityState === "hidden") return;
+      const activeSid = sidRef.current;
+      if (!activeSid || !sessionUserIdRef.current) return;
+      const now = Date.now();
+      if (now - lastFocusSyncAtRef.current < COACH_RECOVERY_FOCUS_MIN_INTERVAL_MS) {
+        return;
+      }
+      lastFocusSyncAtRef.current = now;
+      syncFromServer(activeSid, { pollWhileRunning: true });
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") triggerFocusSync();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", triggerFocusSync);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", triggerFocusSync);
+    };
+  }, [syncFromServer]);
 
   const reanalyzeCourseDecision = useCallback(
     async (decision: { id: string; planId: string }) => {

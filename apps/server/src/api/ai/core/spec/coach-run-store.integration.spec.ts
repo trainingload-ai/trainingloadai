@@ -1489,19 +1489,30 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     old.projector.finish('cancelled');
     await store.checkpoint(old, 'cancelled');
 
-    for (const retry of [startArgs(), startArgs()]) {
-      await expect(
-        store.begin({
-          ...retry,
-          command: { ...retry.command, kind: 'retry', runId, attemptId },
-        }),
-      ).rejects.toThrow('Coach attempt cannot be safely retried');
-    }
+    // Stale answers to a cancelled question are still rejected with 409 question_stale.
     await expect(store.begin(lateAnswer)).rejects.toMatchObject({
       status: 409,
       response: { code: 'question_stale' },
     });
     expect(await prisma.coachRunAttempt.count()).toBe(1);
+
+    // P1-3: a cancelled run without started mutations (!retryBlocked) can be retried safely,
+    // while a stale retry against the superseded earlier attempt is rejected.
+    const retried = (
+      await store.begin({
+        ...startArgs(),
+        command: { kind: 'retry', requestId: randomUUID(), runId, attemptId },
+      })
+    ).handle!;
+    retried.projector.finish('cancelled');
+    await store.checkpoint(retried, 'cancelled');
+    await expect(
+      store.begin({
+        ...startArgs(),
+        command: { kind: 'retry', requestId: randomUUID(), runId, attemptId },
+      }),
+    ).rejects.toThrow('Coach attempt cannot be safely retried');
+    expect(await prisma.coachRunAttempt.count()).toBe(2);
 
     const prompt = 'Yes, please.';
     const { handle: next } = await store.begin({

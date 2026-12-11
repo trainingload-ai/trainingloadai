@@ -45,7 +45,9 @@
     "calendarEditUndoFallback": "已撤销选定的待确认变更，草稿中还剩 {count} 项。正式课表未修改。",
     "pendingCourseAdditionUndoneFallback": "已撤销这条待新增训练，正式课表未修改，其他待确认变更保持不变。",
     "calendarConfirmationApplied": "已应用你确认的课程变更，课表已更新。",
-    "calendarConfirmationNotApplied": "这次确认没有应用新的课程变更，课表未因此修改。请查看最新的待确认变更后继续。"
+    "calendarConfirmationNotApplied": "这次确认没有应用新的课程变更，课表未因此修改。请查看最新的待确认变更后继续。",
+    "factGuidanceSessionChanged": "今日建议上下文已更新，请重新打开最新建议或发送新消息继续。",
+    "factsChangedCancelled": "训练数据已更新，可重新生成以基于最新数据继续。"
   },
   "planReplacementRules": {
     "restDays": "休息日",

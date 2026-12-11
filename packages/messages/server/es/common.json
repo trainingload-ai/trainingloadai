@@ -45,7 +45,9 @@
     "calendarEditUndoFallback": "Se deshicieron los cambios pendientes seleccionados. Quedan {count} cambios en borrador. El calendario publicado no ha cambiado.",
     "pendingCourseAdditionUndoneFallback": "Se ha cancelado esta sesión pendiente de añadir. El calendario publicado y los demás cambios pendientes no se han modificado.",
     "calendarConfirmationApplied": "Se han aplicado los cambios de sesiones que confirmaste. El calendario está actualizado.",
-    "calendarConfirmationNotApplied": "Esta confirmación no aplicó nuevos cambios de sesiones. El calendario no se modificó en este intento. Revisa los cambios pendientes más recientes."
+    "calendarConfirmationNotApplied": "Esta confirmación no aplicó nuevos cambios de sesiones. El calendario no se modificó en este intento. Revisa los cambios pendientes más recientes.",
+    "factGuidanceSessionChanged": "El contexto de la recomendación de hoy ha cambiado. Vuelve a abrir la recomendación actual o envía un mensaje nuevo.",
+    "factsChangedCancelled": "Los datos de entrenamiento se han actualizado. Puedes regenerar la respuesta con los datos más recientes."
   },
   "planReplacementRules": {
     "restDays": "Días de descanso",

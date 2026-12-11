@@ -1,5 +1,8 @@
 import { isCoachPlanGeneration } from '@shared/coach-plan-generation';
-import { coachPlanTimelineGroups } from '@shared/coach-plan-timeline';
+import {
+  coachPlanStageForTool,
+  coachPlanTimelineGroups,
+} from '@shared/coach-plan-timeline';
 import {
   isCoachPlanProgress,
   type CoachActivity,
@@ -86,10 +89,10 @@ it.each([
   'cancelled',
   'interrupted',
 ] as const)(
-  'keeps the active business stage aligned with %s after a model call ends',
+  'keeps the active legacy business stage aligned with %s after a model call ends',
   (status) => {
     const result = coachPlanTimelineGroups(
-      [activity('direction', 0, 20)],
+      [activity('feasibility', 0, 20)],
       status,
     )!;
     expect(result[0].activity.status).toBe(
@@ -99,6 +102,98 @@ it.each([
       expect(result[0].activity.endedAt).toBeUndefined();
   },
 );
+
+it('returns null for modern single-primary-plan plan-builder timelines without legacy multi-week stages', () => {
+  const modernActivities: CoachActivity[] = [
+    activity('conditions', 0, 1, {
+      kind: 'skill',
+      skillName: 'plan-builder',
+      planning: undefined,
+    }),
+    activity('direction', 1, 3, {
+      kind: 'analysis',
+      planning: { stage: 'direction' },
+    }),
+    activity('conditions', 3, 4, {
+      kind: 'tool',
+      toolName: 'plan.schedule_view',
+      planning: { stage: 'conditions' },
+    }),
+    activity('conditions', 4, 5, {
+      kind: 'tool',
+      toolName: 'plan.day_view',
+      planning: { stage: 'conditions' },
+    }),
+    activity('conditions', 5, 6, {
+      kind: 'tool',
+      toolName: 'plan.active',
+      planning: { stage: 'conditions' },
+    }),
+    activity('conditions', 6, 7, {
+      kind: 'tool',
+      toolName: 'calendar.day_markers.list',
+      planning: { stage: 'conditions' },
+    }),
+    activity('conditions', 7, 9, {
+      kind: 'tool',
+      toolName: 'plan.calendar_edit',
+      planning: undefined,
+    }),
+  ];
+  expect(coachPlanTimelineGroups(modernActivities, 'completed')).toBeNull();
+  expect(coachPlanTimelineGroups(modernActivities, 'running')).toBeNull();
+});
+
+it('recognizes modern read-only plan/calendar tools as conditions inside legacy multi-week runs without splitting groups', () => {
+  expect(coachPlanStageForTool('plan.schedule_view')).toBe('conditions');
+  expect(coachPlanStageForTool('plan.day_view')).toBe('conditions');
+  expect(coachPlanStageForTool('plan.active')).toBe('conditions');
+  expect(coachPlanStageForTool('calendar.day_markers.list')).toBe('conditions');
+
+  const legacyWithModernReads: CoachActivity[] = [
+    activity('conditions', 0, 1, {
+      kind: 'tool',
+      toolName: 'profile.current',
+      planning: undefined,
+    }),
+    activity('conditions', 1, 2, {
+      kind: 'tool',
+      toolName: 'plan.schedule_view',
+      planning: undefined,
+    }),
+    activity('conditions', 2, 3, {
+      kind: 'tool',
+      toolName: 'plan.day_view',
+      planning: undefined,
+    }),
+    activity('conditions', 3, 4, {
+      kind: 'tool',
+      toolName: 'plan.active',
+      planning: undefined,
+    }),
+    activity('conditions', 4, 5, {
+      kind: 'tool',
+      toolName: 'calendar.day_markers.list',
+      planning: undefined,
+    }),
+    activity('conditions', 5, 6, {
+      kind: 'tool',
+      toolName: 'training.readiness',
+      planning: undefined,
+    }),
+    activity('feasibility', 6, 8, {
+      kind: 'tool',
+      toolName: 'plan.suitability_assess',
+      planning: { stage: 'feasibility', outcome: 'ready' },
+    }),
+  ];
+  const groups = coachPlanTimelineGroups(legacyWithModernReads, 'completed')!;
+  expect(groups.map((g) => g.activity.planning?.stage)).toEqual([
+    'conditions',
+    'feasibility',
+  ]);
+  expect(groups[0].details).toHaveLength(6);
+});
 
 it('keeps a completed feasibility assessment non-failed when it concludes needs_adjustment and continues to explanation', () => {
   const groups = coachPlanTimelineGroups(

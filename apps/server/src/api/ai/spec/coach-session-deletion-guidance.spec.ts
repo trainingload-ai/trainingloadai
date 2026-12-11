@@ -575,4 +575,59 @@ describe('Coach session deletion and FACT_GUIDANCE lifecycle', () => {
     expect(db.runs.size).toBe(1);
     expect(db.messages.size).toBe(2);
   });
+
+  it('keeps the FACT_GUIDANCE sessionId stable across same-day revision changes instead of fragmenting sessions', async () => {
+    const db = createInMemoryCoachDb();
+    const coachRuns = new CoachRunStore(db.prisma as never);
+    let currentRevision = 'fact-rev-morning';
+    const projector = {
+      project: jest.fn(async () => ({
+        userId: 'user-1',
+        date: '2026-12-11',
+        timezone: 'Asia/Shanghai',
+        factHash: currentRevision,
+        constraintHash: 'constraint-1',
+        latestActivityId: null,
+        pendingInquiry: null,
+        lightContext: {
+          sharedFacts: { revision: currentRevision, status: 'AVAILABLE' },
+        },
+        todayWorkouts: [],
+        tomorrowWorkouts: [],
+      })),
+    };
+    const lifecycle = new TodaySuggestionGuidanceLifecycle(coachRuns);
+    jest.spyOn(lifecycle, 'reconcile').mockImplementation(async (projection) => ({
+      topics: todayCoachingFactScopes(projection as never),
+      changed: 0,
+    }));
+    const guidanceService = new TodaySuggestionGuidanceService(
+      db.prisma as never,
+      projector as never,
+      lifecycle,
+    );
+
+    const morning = await guidanceService.resolve('user-1', 'tok-today-1', 'zh');
+    expect(morning.sessionId).toMatch(/^fact-guidance-/);
+    expect(morning.resumeExisting).toBe(false);
+
+    await coachRuns.begin({
+      userId: 'user-1',
+      sid: morning.sessionId!,
+      branchId: null,
+      lang: 'zh',
+      prompt: '围绕今天的建议聊聊',
+      message: { content: [{ type: 'text', text: '围绕今天的建议聊聊' }] },
+      operationId: 'op-morning',
+      command: { kind: 'start', requestId: 'req-morning' },
+      guidance: morning.scope,
+    });
+
+    // Later the same day, underlying facts/revision change.
+    currentRevision = 'fact-rev-afternoon';
+    const afternoon = await guidanceService.resolve('user-1', 'tok-today-1', 'zh');
+    expect(afternoon.sessionId).toBe(morning.sessionId);
+    expect(afternoon.resumeExisting).toBe(true);
+    expect(db.sessions.size).toBe(1);
+  });
 });
