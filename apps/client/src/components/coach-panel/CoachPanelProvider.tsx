@@ -9,7 +9,10 @@ import {
 } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
-import type { CoachRuntimeEntry } from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
+import {
+  resetConsumedCoachRuntimeEntriesForTests,
+  type CoachRuntimeEntry,
+} from "@/app/[locale]/(main)/ai-coach/coach-runtime-entry";
 import {
   setCoachSidPendingFlags,
   writeCoachSid,
@@ -51,6 +54,7 @@ export type CoachPanelContextValue = {
   setSid: (sid: string) => void;
   openNewChat: () => void;
   openWithPrompt: (request: CoachPanelPromptRequest) => void;
+  clearEntry: (entryKey?: string) => void;
   clearPendingRouteHandoff: (entryKey?: string) => void;
 };
 
@@ -105,8 +109,10 @@ function persistOpen(next: boolean) {
 }
 
 function setPanelOpen(next: boolean) {
-  if (storeState.open === next) return;
-  storeState = { ...storeState, open: next };
+  if (storeState.open === next && storeState.entry === undefined) return;
+  // Closing the panel or opening it via the global toggle must never carry or
+  // replay a prior contextual entry.
+  storeState = { ...storeState, open: next, entry: undefined };
   persistOpen(next);
   emit();
 }
@@ -223,6 +229,16 @@ function queueMobileRouteHandoff(request: CoachPanelPromptRequest) {
   return explicitSid;
 }
 
+function clearStoredEntry(entryKey?: string) {
+  if (!storeState.entry) return;
+  if (entryKey && storeState.entry.key !== entryKey) return;
+  storeState = {
+    ...storeState,
+    entry: undefined,
+  };
+  emit();
+}
+
 function clearStoredRouteHandoff(entryKey?: string) {
   if (!storeState.pendingRouteHandoff) return;
   if (entryKey && storeState.pendingRouteHandoff.entry.key !== entryKey) return;
@@ -237,6 +253,7 @@ function clearStoredRouteHandoff(entryKey?: string) {
 export function resetCoachPanelStoreForTests() {
   sessionOwner = undefined;
   entrySequence = 0;
+  resetConsumedCoachRuntimeEntriesForTests();
   storeState = {
     open: false,
     sessionReady: false,
@@ -280,7 +297,7 @@ export function CoachPanelProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored === "1") setPanelOpen(true);
+      if (stored === "1" && !storeState.open) setPanelOpen(true);
     } catch {
       // Ignore storage failures.
     }
@@ -301,6 +318,10 @@ export function useCoachPanel(): CoachPanelContextValue {
   const toggle = useCallback(() => togglePanelOpen(), []);
   const setSid = useCallback((sid: string) => setPanelSid(sid), []);
   const openNewChat = useCallback(() => openPanelNewChat(), []);
+  const clearEntry = useCallback(
+    (entryKey?: string) => clearStoredEntry(entryKey),
+    [],
+  );
   const clearPendingRouteHandoff = useCallback(
     (entryKey?: string) => clearStoredRouteHandoff(entryKey),
     [],
@@ -346,9 +367,11 @@ export function useCoachPanel(): CoachPanelContextValue {
       setSid,
       openNewChat,
       openWithPrompt,
+      clearEntry,
       clearPendingRouteHandoff,
     }),
     [
+      clearEntry,
       clearPendingRouteHandoff,
       isStandaloneCoachRoute,
       openNewChat,

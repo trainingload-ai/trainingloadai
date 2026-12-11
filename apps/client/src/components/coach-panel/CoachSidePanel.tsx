@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ErrorInfo,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
 import {
   ArrowLeft02Icon,
@@ -99,6 +108,81 @@ export function CoachSidePanelToggleButton({
       )}
     </Button>
   );
+}
+
+type CoachSidePanelErrorBoundaryProps = {
+  children: ReactNode;
+  resetKey: string;
+  zh: boolean;
+  onError?: (error: Error) => void;
+  onClose: () => void;
+};
+
+type CoachSidePanelErrorBoundaryState = {
+  hasError: boolean;
+};
+
+class CoachSidePanelErrorBoundary extends Component<
+  CoachSidePanelErrorBoundaryProps,
+  CoachSidePanelErrorBoundaryState
+> {
+  state: CoachSidePanelErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): CoachSidePanelErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("CoachSidePanel caught an unexpected render error:", error, info);
+    this.props.onError?.(error);
+  }
+
+  componentDidUpdate(prevProps: CoachSidePanelErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  private handleReset = () => {
+    this.setState({ hasError: false });
+  };
+
+  render() {
+    if (this.state.hasError) {
+      const { zh, onClose } = this.props;
+      return (
+        <div
+          role="alert"
+          className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center"
+        >
+          <p className="text-sm font-medium text-foreground">
+            {zh
+              ? "Trainingload AI 暂时出现异常"
+              : "Trainingload AI ran into a problem"}
+          </p>
+          <p className="text-caption leading-5 text-muted-foreground">
+            {zh
+              ? "当前页面不受影响，你可以重试打开侧栏或先关闭。"
+              : "Your current page is unaffected. You can retry loading the assistant or close the panel."}
+          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <Button type="button" size="sm" onClick={this.handleReset}>
+              {zh ? "重试" : "Retry"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onClose}
+            >
+              {zh ? "关闭" : "Close"}
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 export function CoachSidePanel() {
@@ -322,31 +406,38 @@ export function CoachSidePanel() {
           </div>
         </header>
         {hasOpened ? (
-          historyOpen ? (
-            <CoachHistoryFullPage
-              embedded
-              hideHeader
-              containerSurface="sidebar"
-              activeSid={panel.sid}
-              onBack={() => setHistoryOpen(false)}
-              onPickSession={(nextSid) => {
-                panel.setSid(nextSid);
-                setHistoryOpen(false);
-              }}
-              onSessionDeleted={(deletedSid) => {
-                if (deletedSid === panel.sid) {
-                  panel.openNewChat();
-                }
-              }}
-            />
-          ) : (
-            <CoachSidePanelRuntime
-              sid={panel.sid}
-              entry={panel.entry}
-              visible={visible}
-              onPersistSid={panel.setSid}
-            />
-          )
+          <CoachSidePanelErrorBoundary
+            resetKey={`${visible}:${panel.sid}:${historyOpen}`}
+            zh={zh}
+            onError={() => panel.clearEntry?.()}
+            onClose={() => panel.setOpen(false)}
+          >
+            {historyOpen ? (
+              <CoachHistoryFullPage
+                embedded
+                hideHeader
+                containerSurface="sidebar"
+                activeSid={panel.sid}
+                onBack={() => setHistoryOpen(false)}
+                onPickSession={(nextSid) => {
+                  panel.setSid(nextSid);
+                  setHistoryOpen(false);
+                }}
+                onSessionDeleted={(deletedSid) => {
+                  if (deletedSid === panel.sid) {
+                    panel.openNewChat();
+                  }
+                }}
+              />
+            ) : (
+              <CoachSidePanelRuntime
+                sid={panel.sid}
+                entry={panel.entry}
+                visible={visible}
+                onPersistSid={panel.setSid}
+              />
+            )}
+          </CoachSidePanelErrorBoundary>
         ) : null}
       </div>
     </aside>

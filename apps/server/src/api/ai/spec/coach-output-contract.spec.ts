@@ -1388,3 +1388,103 @@ describe('long plan progress deadline', () => {
     }
   });
 });
+
+describe('v2 idempotent replay operation serialization', () => {
+  it('replays a completed v2 turn cleanly even when the ledger returns a serialized ISO completedAt string', async () => {
+    const fixture = setup([]);
+    const snapshot = {
+      id: 'message-replay-1',
+      role: 'assistant',
+      metadata: { schemaVersion: 2, runId: 'run-1', attemptId: 'attempt-1' },
+      parts: [{ type: 'text', text: 'Replayed guidance answer.' }],
+    };
+    Object.assign(fixture.coachRuns, {
+      begin: jest.fn(async () => ({
+        replay: {
+          id: 'message-replay-1',
+          message: snapshot,
+          operationId: 'coach-entry:fact-guidance-1:1',
+        },
+      })),
+    });
+    fixture.operations.get.mockResolvedValueOnce({
+      id: 'coach-entry:fact-guidance-1:1',
+      userId: 'user-1',
+      idempotencyKey: 'coach-entry:fact-guidance-1:1',
+      kind: 'COACH_CHAT',
+      purpose: 'DEFAULT',
+      actualPurposes: ['DEFAULT'],
+      status: 'COMPLETED',
+      resultRef: { messageId: 'message-replay-1' },
+      completedAt: '2026-12-11T11:18:49.000Z' as unknown as Date,
+      errorCode: null,
+      metadata: null,
+      heartbeatAt: new Date('2026-12-11T11:18:49.000Z'),
+      expiresAt: new Date('2026-12-11T11:33:49.000Z'),
+    });
+
+    const events = await fixture.run({
+      protocolVersion: 2,
+      operationId: 'coach-entry:fact-guidance-1:1',
+      runCommand: { kind: 'start', requestId: 'side-entry-1' },
+    });
+
+    expect(fixture.aiService.coachStream).not.toHaveBeenCalled();
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'ui_chunk',
+        chunk: expect.objectContaining({
+          type: 'data-coach-operation',
+          data: {
+            operation: expect.objectContaining({
+              operationId: 'coach-entry:fact-guidance-1:1',
+              status: 'COMPLETED',
+              replayed: true,
+              completedAt: '2026-12-11T11:18:49.000Z',
+            }),
+          },
+        }),
+      }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'ui_chunk',
+        chunk: expect.objectContaining({ type: 'finish', finishReason: 'stop' }),
+      }),
+    );
+  });
+
+  it('still completes a v2 replay stream without emitting an error if operation metadata lookup fails', async () => {
+    const fixture = setup([]);
+    const snapshot = {
+      id: 'message-replay-2',
+      role: 'assistant',
+      metadata: { schemaVersion: 2, runId: 'run-2', attemptId: 'attempt-2' },
+      parts: [{ type: 'text', text: 'Replayed answer without ledger metadata.' }],
+    };
+    Object.assign(fixture.coachRuns, {
+      begin: jest.fn(async () => ({
+        replay: {
+          id: 'message-replay-2',
+          message: snapshot,
+          operationId: 'coach-entry:fact-guidance-2:1',
+        },
+      })),
+    });
+    fixture.operations.get.mockRejectedValueOnce(new Error('ledger unavailable'));
+
+    const events = await fixture.run({
+      protocolVersion: 2,
+      operationId: 'coach-entry:fact-guidance-2:1',
+      runCommand: { kind: 'start', requestId: 'side-entry-2' },
+    });
+
+    expect(events.some((event) => event.type === 'result' && event.is_error)).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'ui_chunk',
+        chunk: expect.objectContaining({ type: 'finish', finishReason: 'stop' }),
+      }),
+    );
+  });
+});

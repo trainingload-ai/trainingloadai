@@ -124,6 +124,12 @@ export function AiCoachClient() {
     [coach.sid, handleSessionDeleted],
   );
 
+  const handleConsumeRouteHandoff = useCallback((entryKey: string) => {
+    setActiveRouteHandoff((current) =>
+      current?.entry.key === entryKey ? undefined : current,
+    );
+  }, []);
+
   const persistActiveRuntimeSid = useCallback(
     (nextSid: string) => {
       // The running chat already owns this client-allocated sid. Updating the
@@ -212,6 +218,7 @@ export function AiCoachClient() {
           initialMessages={coach.initialMessages}
           persistSid={persistActiveRuntimeSid}
           entry={canAutoSendEntry ? effectiveRouteHandoff?.entry : undefined}
+          onConsumeEntry={handleConsumeRouteHandoff}
         />
       )}
     </div>

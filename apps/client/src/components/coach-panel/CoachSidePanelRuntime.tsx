@@ -340,6 +340,7 @@ export default function CoachSidePanelRuntime({
                       pendingChangesEnabled={visible}
                       persistSid={onPersistSid}
                       entry={entry}
+                      onConsumeEntry={panel.clearEntry}
                       onPlanApplied={handlePlanApplied}
                     />
                   </div>

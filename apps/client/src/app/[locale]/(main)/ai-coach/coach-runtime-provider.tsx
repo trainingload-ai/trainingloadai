@@ -99,6 +99,7 @@ export type CoachConversationRuntimeProps = {
   persistSid?: (sid: string) => void;
   enableUrlSeed?: boolean;
   entry?: CoachRuntimeEntry;
+  onConsumeEntry?: (entryKey: string) => void;
   onPlanApplied?: (decisionId: string) => void;
   onTurnFinished?: () => void;
   prepareOutgoingUserMessage?: (
@@ -119,6 +120,7 @@ export function CoachRuntimeProvider({
   persistSid,
   enableUrlSeed = true,
   entry,
+  onConsumeEntry,
   onPlanApplied,
   onTurnFinished,
   prepareOutgoingUserMessage,
@@ -160,10 +162,13 @@ export function CoachRuntimeProvider({
   const chatRef = useRef<UseChatHelpers<CoachUiMessage> | null>(null);
   const mountedRef = useRef(false);
   const entryRef = useRef(entry);
+  const dispatchedEntriesRef = useRef(new Map<string, CoachRuntimeEntry>());
+  const onConsumeEntryRef = useRef(onConsumeEntry);
   const onPlanAppliedRef = useRef(onPlanApplied);
   const onTurnFinishedRef = useRef(onTurnFinished);
   onTurnFinishedRef.current = onTurnFinished;
   entryRef.current = entry;
+  onConsumeEntryRef.current = onConsumeEntry;
   onPlanAppliedRef.current = onPlanApplied;
 
   persistSidRef.current = persistSid;
@@ -304,12 +309,36 @@ export function CoachRuntimeProvider({
         url.searchParams.set("lang", locale);
         const sessionSid = sidRef.current || activeSid;
         url.searchParams.set("sid", sessionSid);
+        const headers = new Headers(init?.headers);
+        let requestBody: Record<string, unknown> | null = null;
+        if (init?.body && typeof init.body === "string") {
+          try {
+            requestBody = JSON.parse(init.body) as Record<string, unknown>;
+          } catch {
+            // Keep the original chat request body if it is not JSON.
+          }
+        }
+        const outgoingMessage = requestBody?.message as
+          | { id?: string }
+          | undefined;
+        const outgoingMessageId = outgoingMessage?.id;
+        const matchedEntry =
+          (outgoingMessageId
+            ? dispatchedEntriesRef.current.get(outgoingMessageId)
+            : undefined) ??
+          (entryRef.current &&
+          outgoingMessageId === entryRef.current.firstMessage.id
+            ? entryRef.current
+            : undefined);
         const intentOverride =
           intentOverrideRef.current?.trim() ||
+          matchedEntry?.intent ||
           entryRef.current?.intent ||
           readStoredSessionIntent(sessionSid);
         const branchContext =
-          branchContextRef.current ?? entryRef.current?.branchContext;
+          branchContextRef.current ??
+          matchedEntry?.branchContext ??
+          entryRef.current?.branchContext;
         if (intentOverride) {
           url.searchParams.set("intent", intentOverride);
           intentOverrideRef.current = intentOverride;
@@ -334,15 +363,6 @@ export function CoachRuntimeProvider({
         const requestedPurpose = thinkingEnabledRef.current
           ? "REASONING"
           : "DEFAULT";
-        const headers = new Headers(init?.headers);
-        let requestBody: Record<string, unknown> | null = null;
-        if (init?.body && typeof init.body === "string") {
-          try {
-            requestBody = JSON.parse(init.body) as Record<string, unknown>;
-          } catch {
-            // Keep the original chat request body if it is not JSON.
-          }
-        }
         if (requestBody && branchContext?.sourceNode !== undefined) {
           requestBody.sourceNode = branchContext.sourceNode;
         }
@@ -361,14 +381,9 @@ export function CoachRuntimeProvider({
           planId: branchContext?.planId ?? null,
           caseId: branchContext?.caseId ?? null,
         });
-        const outgoingMessage = requestBody?.message as
-          | { id?: string }
-          | undefined;
-        const entryOperationId =
-          entryRef.current &&
-          outgoingMessage?.id === entryRef.current.firstMessage.id
-            ? `coach-entry:${entryRef.current.key}`
-            : null;
+        const entryOperationId = matchedEntry
+          ? `coach-entry:${matchedEntry.key}`
+          : null;
         const operationId =
           entryOperationId ??
           operationIdForRequest({
@@ -453,6 +468,9 @@ export function CoachRuntimeProvider({
           }
           return response;
         } finally {
+          if (outgoingMessageId) {
+            dispatchedEntriesRef.current.delete(outgoingMessageId);
+          }
           sidOverrideRef.current = null;
           const persistedSid = sidRef.current || activeSid;
           const persistedIntent = intentOverrideRef.current?.trim();
@@ -701,6 +719,12 @@ export function CoachRuntimeProvider({
   const handleStopError = useCallback((error: Error) => {
     toast.error(error.message);
   }, []);
+  const handleDispatchEntry = useCallback((dispatched: CoachRuntimeEntry) => {
+    dispatchedEntriesRef.current.set(dispatched.firstMessage.id, dispatched);
+  }, []);
+  const handleConsumeEntry = useCallback((entryKey: string) => {
+    onConsumeEntryRef.current?.(entryKey);
+  }, []);
   const courseReviewValue = useMemo(
     () => ({ reanalyze: reanalyzeCourseDecision }),
     [reanalyzeCourseDecision],
@@ -732,6 +756,8 @@ export function CoachRuntimeProvider({
                 entry={entry}
                 chat={runtime}
                 ready={Boolean(session?.user?.id)}
+                onDispatchEntry={handleDispatchEntry}
+                onConsumeEntry={handleConsumeEntry}
               />
               {enableUrlSeed ? (
                 <CoachSeedAutoStarter

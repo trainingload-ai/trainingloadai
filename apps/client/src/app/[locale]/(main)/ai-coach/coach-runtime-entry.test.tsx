@@ -1,9 +1,12 @@
 import { StrictMode } from "react";
-import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UseChatHelpers } from "@ai-sdk/react";
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
-import { CoachRuntimeEntryStarter } from "./coach-runtime-entry";
+import {
+  CoachRuntimeEntryStarter,
+  resetConsumedCoachRuntimeEntriesForTests,
+} from "./coach-runtime-entry";
 const entry = {
   key: "entry-1",
   intent: "plan-start",
@@ -14,6 +17,12 @@ const entry = {
     parts: [{ type: "text" as const, text: "Evaluate this date" }],
   },
 };
+
+afterEach(() => {
+  cleanup();
+  resetConsumedCoachRuntimeEntriesForTests();
+});
+
 describe("embedded coach entry", () => {
   it("sends one first turn under StrictMode and resumes the persisted turn on reopen", () => {
     const sendMessage = vi.fn().mockResolvedValue(undefined);
@@ -39,6 +48,82 @@ describe("embedded coach entry", () => {
       </StrictMode>,
     );
     expect(sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("consumes and clears an entry atomically on dispatch and never resends on remount, DB UUID reload, or error", () => {
+    const sendMessage = vi.fn().mockRejectedValue(new Error("HTTP 429"));
+    const onDispatchEntry = vi.fn();
+    const onConsumeEntry = vi.fn();
+    const chat = {
+      messages: [],
+      status: "ready",
+      sendMessage,
+    } as unknown as UseChatHelpers<CoachUiMessage>;
+
+    const mounted = render(
+      <CoachRuntimeEntryStarter
+        entry={entry}
+        chat={chat}
+        ready
+        onDispatchEntry={onDispatchEntry}
+        onConsumeEntry={onConsumeEntry}
+      />,
+    );
+
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(onDispatchEntry).toHaveBeenCalledTimes(1);
+    expect(onDispatchEntry).toHaveBeenCalledWith(entry);
+    expect(onConsumeEntry).toHaveBeenCalledWith(entry.key);
+
+    mounted.unmount();
+
+    // Simulate closing and reopening where persisted DB messages have server UUIDs
+    // (different from entry.firstMessage.id) and the same stale entry prop is passed.
+    render(
+      <CoachRuntimeEntryStarter
+        entry={entry}
+        chat={{
+          ...chat,
+          messages: [
+            {
+              id: "db-uuid-user-msg",
+              role: "user",
+              parts: [{ type: "text", text: "Evaluate this date" }],
+            },
+          ],
+          status: "ready",
+        }}
+        ready
+        onDispatchEntry={onDispatchEntry}
+        onConsumeEntry={onConsumeEntry}
+      />,
+    );
+
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(onDispatchEntry).toHaveBeenCalledTimes(1);
+    expect(onConsumeEntry).toHaveBeenCalledTimes(2);
+  });
+
+  it("consumes resumeExisting entries immediately without auto-sending", () => {
+    const sendMessage = vi.fn();
+    const onConsumeEntry = vi.fn();
+    const chat = {
+      messages: [],
+      status: "ready",
+      sendMessage,
+    } as unknown as UseChatHelpers<CoachUiMessage>;
+
+    render(
+      <CoachRuntimeEntryStarter
+        entry={{ ...entry, key: "entry-resume-only", resumeExisting: true }}
+        chat={chat}
+        ready
+        onConsumeEntry={onConsumeEntry}
+      />,
+    );
+
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(onConsumeEntry).toHaveBeenCalledWith("entry-resume-only");
   });
 });
 

@@ -19,7 +19,7 @@ export function ClientErrorView({
   reset: () => void;
 }) {
   return (
-    <MainAppShell>
+    <MainAppShell disableCoachSidePanel>
       <AppErrorState
         kind="server-error"
         digest={error.digest}

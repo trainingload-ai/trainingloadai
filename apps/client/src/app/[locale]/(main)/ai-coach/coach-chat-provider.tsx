@@ -217,10 +217,22 @@ export function useCoachMessage<T>(
   select: (message: CoachMessageView) => T,
 ): T {
   const id = useContext(MessageContext);
+  const lastMessageRef = useRef<{ id: string; view: CoachMessageView } | null>(
+    null,
+  );
   return useCoachThread((state) => {
-    const message = state.messages.find((item) => item.id === id);
-    if (!message) throw new Error("CoachMessageProvider is required");
-    return select(message);
+    if (id === null) throw new Error("CoachMessageProvider is required");
+    const found = state.messages.find((item) => item.id === id);
+    if (found) {
+      lastMessageRef.current = { id, view: found };
+      return select(found);
+    }
+    // Guard against zombie-child notifications during useLayoutEffect right
+    // before a removed or re-keyed message provider unmounts.
+    if (lastMessageRef.current?.id === id) {
+      return select(lastMessageRef.current.view);
+    }
+    throw new Error("CoachMessageProvider is required");
   });
 }
 export function CoachMessageProvider({

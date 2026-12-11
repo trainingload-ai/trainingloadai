@@ -69,6 +69,7 @@ export default defineConfig({
     include: [
       "src/components/coach-panel/CoachCourseChangeTarget.test.tsx",
       "src/components/coach-panel/CoachPendingChangesBar.test.tsx",
+      "src/components/coach-panel/CoachSidePanelResilience.test.tsx",
       "src/components/coach-panel/CoachSidePanelRuntime.test.tsx",
       "src/app/[locale]/(main)/calendar/components/calendar-create-workout-sheet.test.tsx",
       "src/app/[locale]/(main)/calendar/components/calendar-date-focus.test.tsx",

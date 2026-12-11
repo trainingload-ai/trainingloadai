@@ -270,4 +270,69 @@ describe("side-panel conversation persistence", () => {
       [{ type: "text", text: "分析今天的心率漂移" }],
     );
   });
+
+  it("clears prior contextual entry when closing and reopening via the global toggle button", () => {
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "Review today's advice",
+        intent: "today-suggestion",
+        sessionId: "fact-guidance-session-1",
+        todaySuggestionId: "suggestion-token-1",
+        openReason: "today_suggestion",
+      }),
+    );
+    expect(result.current.open).toBe(true);
+    expect(result.current.sid).toBe("fact-guidance-session-1");
+    expect(result.current.entry?.intent).toBe("today-suggestion");
+
+    // Closing the side panel clears any remaining entry while preserving the session.
+    act(() => result.current.setOpen(false));
+    expect(result.current.open).toBe(false);
+    expect(result.current.entry).toBeUndefined();
+    expect(result.current.sid).toBe("fact-guidance-session-1");
+
+    // Clicking the global top-right toggle opens the panel cleanly with no entry to auto-send.
+    act(() => result.current.toggle());
+    expect(result.current.open).toBe(true);
+    expect(result.current.entry).toBeUndefined();
+    expect(result.current.sid).toBe("fact-guidance-session-1");
+  });
+
+  it("clears matching entry via clearEntry and ignores mismatched keys", () => {
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "Review today's advice",
+        intent: "today-suggestion",
+        sessionId: "fact-guidance-session-2",
+        openReason: "today_suggestion",
+      }),
+    );
+    const entryKey = result.current.entry?.key;
+    expect(entryKey).toBeDefined();
+
+    act(() => result.current.clearEntry("unrelated-key"));
+    expect(result.current.entry?.key).toBe(entryKey);
+
+    act(() => result.current.clearEntry(entryKey));
+    expect(result.current.entry).toBeUndefined();
+
+    // Direct setOpen(true) also clears any stale entry.
+    act(() =>
+      result.current.openWithPrompt({
+        prompt: "Another entry",
+        sessionId: "fact-guidance-session-2",
+      }),
+    );
+    expect(result.current.entry).toBeDefined();
+    act(() => result.current.setOpen(true));
+    expect(result.current.entry).toBeUndefined();
+  });
 });

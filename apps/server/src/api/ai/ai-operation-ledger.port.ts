@@ -70,6 +70,26 @@ export interface AiOperationLedger {
   }): Promise<unknown>;
 }
 
+function normalizeIsoTimestamp(
+  value: Date | string | number | null | undefined,
+): string | null {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString();
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
+  return null;
+}
+
 export function toAiOperationResult(
   operation: AiOperation,
   replayed: boolean,
@@ -82,7 +102,9 @@ export function toAiOperationResult(
     pending:
       operation.status === 'STARTED' || operation.status === 'RUNNING',
     recovery: operation.resultRef,
-    completedAt: operation.completedAt?.toISOString() ?? null,
+    completedAt: normalizeIsoTimestamp(
+      operation.completedAt as Date | string | number | null | undefined,
+    ),
     errorCode: operation.errorCode,
   };
 }

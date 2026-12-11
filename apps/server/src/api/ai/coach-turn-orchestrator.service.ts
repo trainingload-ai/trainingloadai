@@ -883,22 +883,36 @@ export class CoachTurnOrchestrator {
           guidance: factGuidance,
         });
         if (begun.replay) {
+          let replayedOperation: ReturnType<typeof toAiOperationResult> | null =
+            null;
+          if (!platformFunded && !isCalendarConfirmation) {
+            try {
+              const operation = await this.operations.get(
+                userId,
+                begun.replay.operationId,
+              );
+              if (operation) {
+                replayedOperation = toAiOperationResult(operation, true);
+              }
+            } catch (error) {
+              this.logger.error(
+                `[AI][coach][${reqId}] Failed to load replayed operation metadata userId=${userId} operationId=${begun.replay.operationId}`,
+                error,
+              );
+            }
+          }
           const replayChunks = coachSnapshotChunks(
             begun.replay.id,
             begun.replay.message,
           );
           for (const chunk of replayChunks.slice(0, -2))
             await rawSink.emit({ type: 'ui_chunk', chunk });
-          const operation =
-            platformFunded || isCalendarConfirmation
-              ? null
-              : await this.operations.get(userId, begun.replay.operationId);
-          if (operation)
+          if (replayedOperation)
             await rawSink.emit({
               type: 'ui_chunk',
               chunk: {
                 type: 'data-coach-operation',
-                data: { operation: toAiOperationResult(operation, true) },
+                data: { operation: replayedOperation },
                 transient: true,
               },
             });

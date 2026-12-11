@@ -502,13 +502,21 @@ const RunTimeline = memo(function RunTimeline({
           {t("retry")}
         </Button>
       ) : null}
-      {group.messages.map((message) => (
-        <CoachMessageProvider key={message.id} id={message.id}>
-          <COACH_MESSAGE_COMPONENTS.AssistantMessage
-            showTurnError={latestAttempt && message.id === last.id}
-          />
-        </CoachMessageProvider>
-      ))}
+      {(() => {
+        const seenMessageIds = new Map<string, number>();
+        return group.messages.map((message) => {
+          const count = seenMessageIds.get(message.id) ?? 0;
+          seenMessageIds.set(message.id, count + 1);
+          const key = count === 0 ? message.id : `${message.id}#${count}`;
+          return (
+            <CoachMessageProvider key={key} id={message.id}>
+              <COACH_MESSAGE_COMPONENTS.AssistantMessage
+                showTurnError={latestAttempt && message.id === last.id}
+              />
+            </CoachMessageProvider>
+          );
+        });
+      })()}
     </section>
   );
 }, (prev, next) =>
@@ -565,10 +573,14 @@ export function CoachMessageList() {
     return map;
   }, [messages]);
 
-  return groups.map((group) =>
-    group.runId ? (
+  const seenGroupKeys = new Map<string, number>();
+  return groups.map((group) => {
+    const count = seenGroupKeys.get(group.key) ?? 0;
+    seenGroupKeys.set(group.key, count + 1);
+    const renderKey = count === 0 ? group.key : `${group.key}#${count}`;
+    return group.runId ? (
       <RunTimeline
-        key={group.key}
+        key={renderKey}
         group={group}
         interactions={interactions}
         latestAttempt={
@@ -576,13 +588,13 @@ export function CoachMessageList() {
         }
       />
     ) : (
-      <CoachMessageProvider key={group.key} id={group.key}>
+      <CoachMessageProvider key={renderKey} id={group.key}>
         {group.messages[0].role === "user" ? (
           <COACH_MESSAGE_COMPONENTS.UserMessage />
         ) : (
           <COACH_MESSAGE_COMPONENTS.AssistantMessage />
         )}
       </CoachMessageProvider>
-    ),
-  );
+    );
+  });
 }

@@ -89,7 +89,13 @@ function subscribeToNavigation(callback: () => void) {
   return () => navigation?.removeEventListener("currententrychange", callback);
 }
 
-function WorkspaceToolbar({ scrolled }: { scrolled: boolean }) {
+function WorkspaceToolbar({
+  scrolled,
+  disableCoachSidePanel = false,
+}: {
+  scrolled: boolean;
+  disableCoachSidePanel?: boolean;
+}) {
   const { collapsed, toggleCollapsed } = useWorkspaceSidebarCollapsed();
   const t = useTranslations("sidebar");
   const desktopT = useTranslations("desktopChrome");
@@ -151,14 +157,22 @@ function WorkspaceToolbar({ scrolled }: { scrolled: boolean }) {
         id="workspace-toolbar-slot"
         className="ms-1 flex min-w-0 flex-1 items-center gap-2 px-1"
       />
-      <div className="flex shrink-0 items-center">
-        <CoachSidePanelToggleButton />
-      </div>
+      {!disableCoachSidePanel ? (
+        <div className="flex shrink-0 items-center">
+          <CoachSidePanelToggleButton />
+        </div>
+      ) : null}
     </nav>
   );
 }
 
-export function MainAppShell({ children }: { children: React.ReactNode }) {
+export function MainAppShell({
+  children,
+  disableCoachSidePanel = false,
+}: {
+  children: React.ReactNode;
+  disableCoachSidePanel?: boolean;
+}) {
   const { isDesktopSelfHost, desktop } = useRuntimeEnvironment();
   const usesDesktopTitleBar = isDesktopSelfHost && Boolean(desktop?.windowChrome);
   const isMobileViewport = useMobileViewport();
@@ -219,7 +233,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
       <MainOnboardingRedirect />
       <PersonalFocusSync />
       <QuerySessionCacheGuard />
-      <CoachCourseChangeSync />
+      {!disableCoachSidePanel ? <CoachCourseChangeSync /> : null}
       <div
         className={cn(
           "flex flex-col overflow-x-clip bg-background",
@@ -300,7 +314,10 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
                   className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
                 >
                   {!usesDesktopTitleBar ? (
-                    <WorkspaceToolbar scrolled={contentScrolled} />
+                    <WorkspaceToolbar
+                      scrolled={contentScrolled}
+                      disableCoachSidePanel={disableCoachSidePanel}
+                    />
                   ) : null}
                   <MobileTopBarContent
                     ref={mainContentRef}
@@ -317,7 +334,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
                   </MobileTopBarContent>
                   <MainAppFooter />
                 </div>
-                <CoachSidePanel />
+                {!disableCoachSidePanel ? <CoachSidePanel /> : null}
               </div>
             </div>
           </div>
