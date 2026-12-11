@@ -10,6 +10,8 @@ import type {
 } from "@/api/plans";
 import type { FitnessStatusData, PMCExtremes } from "@/api/usePMC";
 import type { UserProfile } from "@/api/settings";
+import type { AiTodaySuggestionResponse } from "@/api/ai-today-suggestion";
+import type { AiDataConsentStatus } from "@/api/ai-data-consent";
 import {
   emptyHomeWeatherContext,
   mapTrainingPlanToHomePlan,
@@ -123,6 +125,10 @@ export async function GET(request: NextRequest) {
   }
 
   const origin = new URL(request.url).origin;
+  const locale =
+    request.nextUrl.searchParams.get("locale")?.trim() ||
+    request.headers.get("x-lang")?.trim() ||
+    "en";
   let homeSources;
   try {
     homeSources = await Promise.all([
@@ -154,6 +160,19 @@ export async function GET(request: NextRequest) {
       fetchServerData<UserProfile>(request, "/users/profile?sport=CYCLING"),
       fetchServerData<UserProfile>(request, "/users/profile?sport=RUN"),
       fetchServerData<UserProfile>(request, "/users/profile?sport=SWIM"),
+      fetchServerData<AiTodaySuggestionResponse>(
+        request,
+        `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&cachedOnly=1`,
+      ).catch((error) => {
+        if (error instanceof UpstreamUnauthorizedError) throw error;
+        return null;
+      }),
+      fetchServerData<AiDataConsentStatus>(request, "/ai/data-consent").catch(
+        (error) => {
+          if (error instanceof UpstreamUnauthorizedError) throw error;
+          return null;
+        },
+      ),
     ] as const);
   } catch (error) {
     if (error instanceof UpstreamUnauthorizedError) {
@@ -169,6 +188,8 @@ export async function GET(request: NextRequest) {
     cyclingProfile,
     runProfile,
     swimProfile,
+    cachedTodaySuggestion,
+    aiDataConsent,
   ] = homeSources;
   const profileForDate = cyclingProfile ?? runProfile ?? swimProfile ?? null;
   const ftpPicked = pickPositiveWithSource([
@@ -238,7 +259,8 @@ export async function GET(request: NextRequest) {
         }
       : null,
     weather: emptyHomeWeatherContext(),
-    aiTodaySuggestion: null,
+    aiTodaySuggestion: cachedTodaySuggestion,
+    aiDataConsent,
   };
 
   return NextResponse.json(response);

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+const subscribeNoop = () => () => {};
+const getServerSnapshot = () => null;
 
 export function detectDeviceTimezone(): string {
   try {
@@ -10,13 +13,11 @@ export function detectDeviceTimezone(): string {
   }
 }
 
-/** 挂载后读取浏览器 IANA 时区；null 表示尚未完成客户端检测。 */
+/** Read browser IANA timezone on the client; returns null during SSR/hydration. */
 export function useDeviceTimezone(): string | null {
-  const [timezone, setTimezone] = useState<string | null>(null);
-
-  useEffect(() => {
-    setTimezone(detectDeviceTimezone());
-  }, []);
-
-  return timezone;
+  return useSyncExternalStore(
+    subscribeNoop,
+    detectDeviceTimezone,
+    getServerSnapshot,
+  );
 }

@@ -141,4 +141,86 @@ describe("home scheduled workout contract", () => {
       .toEqual(currentWeekIds);
     expect(home.activePlan.nextWorkout.scheduledDate).toBe("2026-12-01");
   });
+
+  it("prefetches cached today suggestion and AI consent in parallel and tolerates non-401 failures", async () => {
+    const cachedSuggestion = {
+      version: 2,
+      suggestionId: "cached-1",
+      headline: "Keep it aerobic",
+      summary: "Spin easy for 40 minutes.",
+      source: "cache",
+      tags: ["Recovery"],
+      shouldRefresh: false,
+      generatedAt: "2026-12-11T05:20:20.000Z",
+    };
+    const consent = {
+      state: "GRANTED",
+      granted: true,
+      promptRequired: false,
+      required: true,
+      version: "v1",
+      provider: "deepseek",
+      recipient: "DeepSeek",
+      decidedAt: "2026-12-10T00:00:00.000Z",
+    };
+    const requestedUrls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input));
+        requestedUrls.push(`${url.pathname}${url.search}`);
+        if (url.pathname === "/ai/today-suggestion") {
+          expect(url.searchParams.get("locale")).toBe("zh");
+          expect(url.searchParams.get("cachedOnly")).toBe("1");
+          return Response.json({ data: cachedSuggestion });
+        }
+        if (url.pathname === "/ai/data-consent") {
+          return Response.json({ data: consent });
+        }
+        if (url.pathname === "/users/profile") {
+          return Response.json({ data: { timezone: "Asia/Shanghai" } });
+        }
+        return Response.json({ data: null });
+      }),
+    );
+
+    const response = await GET(
+      new NextRequest("http://client.test/api/v2/home?locale=zh", {
+        headers: { cookie: "better-auth.session_token=synthetic" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    const home = await response.json();
+    expect(home.aiTodaySuggestion).toEqual(cachedSuggestion);
+    expect(home.aiDataConsent).toEqual(consent);
+    expect(requestedUrls).toContain("/ai/today-suggestion?locale=zh&cachedOnly=1");
+    expect(requestedUrls).toContain("/ai/data-consent");
+
+    // Non-401 upstream errors on today-suggestion or consent must degrade to null without failing /api/v2/home.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input));
+        if (
+          url.pathname === "/ai/today-suggestion" ||
+          url.pathname === "/ai/data-consent"
+        ) {
+          return new Response("upstream error", { status: 503 });
+        }
+        if (url.pathname === "/users/profile") {
+          return Response.json({ data: { timezone: "Asia/Shanghai" } });
+        }
+        return Response.json({ data: null });
+      }),
+    );
+    const degraded = await GET(
+      new NextRequest("http://client.test/api/v2/home?locale=zh", {
+        headers: { cookie: "better-auth.session_token=synthetic" },
+      }),
+    );
+    expect(degraded.status).toBe(200);
+    const degradedBody = await degraded.json();
+    expect(degradedBody.aiTodaySuggestion).toBeNull();
+    expect(degradedBody.aiDataConsent).toBeNull();
+  });
 });

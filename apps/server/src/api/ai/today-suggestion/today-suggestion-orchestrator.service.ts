@@ -140,6 +140,28 @@ function keyContextTimezone(value: unknown): string | null {
     : null;
 }
 
+function validIanaTimezone(value?: string | null): string | null {
+  const candidate = value?.trim();
+  if (!candidate) return null;
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: candidate }).format(
+      new Date(0),
+    );
+    return candidate;
+  } catch {
+    return null;
+  }
+}
+
+function calendarDateInTimezone(at: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(at);
+}
+
 @Injectable()
 export class TodaySuggestionOrchestratorService {
   private readonly logger = new Logger(TodaySuggestionOrchestratorService.name);
@@ -154,6 +176,89 @@ export class TodaySuggestionOrchestratorService {
     private readonly generations: TodaySuggestionGenerationService,
     @Optional() private readonly guidance?: TodaySuggestionGuidanceLifecycle,
   ) {}
+
+  /** Fast, read-only snapshot lookup for BFF prefetch; never triggers LLM generation or locks. */
+  async peekCached(args: {
+    userId: string;
+    locale: string;
+    timezone?: string | null;
+    allowAi: boolean;
+  }): Promise<TodaySuggestionResponseV2 | null> {
+    if (!args.allowAi) return null;
+    const now = new Date();
+    const resolvedTimezone = validIanaTimezone(args.timezone);
+    const date = resolvedTimezone
+      ? calendarDateInTimezone(now, resolvedTimezone)
+      : null;
+    const cached = date
+      ? await this.prisma.aiTodaySuggestion.findUnique({
+          where: {
+            ai_today_suggestion_user_locale_date_unique: {
+              userId: args.userId,
+              locale: args.locale,
+              date,
+            },
+          },
+        })
+      : typeof this.prisma.aiTodaySuggestion.findFirst === 'function'
+        ? await this.prisma.aiTodaySuggestion.findFirst({
+            where: {
+              userId: args.userId,
+              locale: args.locale,
+              validUntil: { gt: now },
+            },
+            orderBy: { updatedAt: 'desc' },
+          })
+        : null;
+    if (
+      !cached ||
+      !cached.validUntil ||
+      cached.validUntil.getTime() <= now.getTime()
+    ) {
+      return null;
+    }
+    const cachedResult = storedV2(cached.structuredResult);
+    if (
+      !cachedResult ||
+      !todaySuggestionHasExpectedScript(cachedResult, args.locale)
+    ) {
+      return null;
+    }
+    const cachedIsGenerated =
+      cachedResult.delivery.state === 'GENERATED' ||
+      cachedResult.delivery.state === 'CACHED';
+    if (!cachedIsGenerated) return null;
+    const effectiveTimezone =
+      resolvedTimezone ?? keyContextTimezone(cached.keyContext);
+    if (cachedResult.recommendation.kind === 'TRAIN' && effectiveTimezone) {
+      const minutesUntilDayEnd = Math.max(
+        0,
+        Math.floor((cached.validUntil.getTime() - now.getTime()) / 60_000),
+      );
+      if (
+        (cachedResult.recommendation.durationMinutes ?? 0) > minutesUntilDayEnd
+      ) {
+        return null;
+      }
+    }
+    return this.present(
+      {
+        ...cachedResult,
+        delivery: {
+          state: 'CACHED',
+          reasonCode: 'CACHE_HIT',
+          generatedAt: cached.generatedAt.toISOString(),
+          cached: true,
+        },
+      },
+      cached.tags,
+      {
+        locale: args.locale,
+        allowAi: true,
+        featureAllowed: true,
+      },
+    );
+  }
 
   get(args: {
     userId: string;
@@ -199,17 +304,28 @@ export class TodaySuggestionOrchestratorService {
     waitAttempt = 0,
   ): Promise<TodaySuggestionResponseV2> {
     let projection = await this.projector.project(args);
-    const reconciled = await this.guidance?.reconcile(projection);
-    if (reconciled?.changed) projection = await this.projector.project(args);
-    const cached = await this.prisma.aiTodaySuggestion.findUnique({
-      where: {
-        ai_today_suggestion_user_locale_date_unique: {
-          userId: args.userId,
-          locale: args.locale,
-          date: projection.date,
+    const findCachedForDate = (date: string) =>
+      this.prisma.aiTodaySuggestion.findUnique({
+        where: {
+          ai_today_suggestion_user_locale_date_unique: {
+            userId: args.userId,
+            locale: args.locale,
+            date,
+          },
         },
-      },
-    });
+      });
+    const [reconciled, initialCached] = await Promise.all([
+      this.guidance?.reconcile(projection),
+      findCachedForDate(projection.date),
+    ]);
+    let cached = initialCached;
+    if (reconciled?.changed) {
+      const previousDate = projection.date;
+      projection = await this.projector.project(args);
+      if (projection.date !== previousDate) {
+        cached = await findCachedForDate(projection.date);
+      }
+    }
     const cachedResult = storedV2(cached?.structuredResult);
     const cachedIsGenerated =
       cachedResult?.delivery.state === 'GENERATED' ||
@@ -958,7 +1074,7 @@ export class TodaySuggestionOrchestratorService {
   private present(
     result: TodaySuggestionV2,
     rawTags: unknown,
-    projection: TodaySuggestionConstraintProjection,
+    projection: Parameters<TodaySuggestionDeliveryPolicy['localize']>[1],
   ): TodaySuggestionResponseV2 {
     result = this.delivery.localize(result, projection);
     const tags = Array.isArray(rawTags)

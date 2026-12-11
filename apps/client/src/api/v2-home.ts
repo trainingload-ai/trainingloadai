@@ -3,6 +3,8 @@ import { addCalendarDays, isCalendarDate } from "@shared/plan-calendar";
 
 import type { FitnessStatusData, PMCExtremes } from "@/api/usePMC";
 import type { UserProfile } from "@/api/settings";
+import type { AiTodaySuggestionResponse } from "@/api/ai-today-suggestion";
+import type { AiDataConsentStatus } from "@/api/ai-data-consent";
 import type {
   PlanWorkoutEstimatedLoadInputs,
   TrainingPlanDetail,
@@ -136,7 +138,8 @@ export type V2HomeResponse = {
       })
     | null;
   weather: V2HomeWeatherContext;
-  aiTodaySuggestion: V2HomeTodayAdvice | null;
+  aiTodaySuggestion: V2HomeTodayAdvice | AiTodaySuggestionResponse | null;
+  aiDataConsent?: AiDataConsentStatus | null;
 };
 
 /** Next Route：`app/api/v2/home/route.ts` */
@@ -165,6 +168,7 @@ function emptyV2HomeResponse(): V2HomeResponse {
     profile: null,
     weather: emptyHomeWeatherContext(),
     aiTodaySuggestion: null,
+    aiDataConsent: null,
   };
 }
 

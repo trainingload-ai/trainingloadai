@@ -303,4 +303,18 @@ describe('TodaySuggestionEngagementService', () => {
       },
     });
   });
+
+  it('skips transaction and advisory lock on rollover when generationToken already matches', async () => {
+    const { service, prisma, table } = harness();
+    const result = await service.rollover({
+      userId: 'user-1',
+      generationToken: 'generation-1',
+      continuityHash: 'continuity-1',
+      suggestionDate: '2026-10-28',
+    });
+
+    expect(result?.generationToken).toBe('generation-1');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(table.upsert).not.toHaveBeenCalled();
+  });
 });

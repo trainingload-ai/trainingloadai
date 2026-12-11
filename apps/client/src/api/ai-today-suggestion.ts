@@ -130,6 +130,7 @@ export async function getAiTodaySuggestion(
   locale?: string,
   timezone?: string,
   location?: TodaySuggestionLocation | null,
+  signal?: AbortSignal,
 ) {
   return apiFetch<AiTodaySuggestionResponse>("/ai/today-suggestion", {
     method: "POST",
@@ -138,6 +139,7 @@ export async function getAiTodaySuggestion(
       ...(timezone?.trim() ? { timezone: timezone.trim() } : {}),
       ...(location ? { location } : {}),
     }),
+    ...(signal ? { signal } : {}),
   });
 }
 

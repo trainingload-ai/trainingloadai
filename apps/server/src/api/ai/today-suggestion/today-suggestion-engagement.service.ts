@@ -70,6 +70,18 @@ export class TodaySuggestionEngagementService {
     continuityHash: string;
     suggestionDate: string;
   }) {
+    if (
+      typeof this.prisma.todaySuggestionEngagementState?.findUnique ===
+      'function'
+    ) {
+      const existing =
+        await this.prisma.todaySuggestionEngagementState.findUnique({
+          where: { userId: args.userId },
+        });
+      if (existing?.generationToken === args.generationToken) {
+        return existing;
+      }
+    }
     return this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(
         tx,

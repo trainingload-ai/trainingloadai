@@ -51,14 +51,9 @@ import {
   type V2HomePlanWorkout,
 } from "@/api/v2-home";
 import { usePMCData } from "@/api/usePMC";
-import {
-  getAiTodaySuggestion,
-  readAuthorizedWeatherLocation,
-  type AiTodaySuggestionResponse,
-} from "@/api/ai-today-suggestion";
-import { useQuery } from "@tanstack/react-query";
-import { createTodaySuggestionRefetchInterval } from "@/lib/today-suggestion-refresh";
-import { useQueryClient } from "@tanstack/react-query";
+import type { AiTodaySuggestionResponse } from "@/api/ai-today-suggestion";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useHomeTodayAdvice } from "./use-home-today-advice";
 import {
   getV2ActivitiesFeed,
   type V2ActivityListItem,
@@ -93,7 +88,6 @@ import { formatSecondsToTime } from "@/utils/timeFormatter";
 import type { SportType } from "@/api/activities";
 import { getHomeWeekRange } from "./home-week-range";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
-import { useAiDataConsent } from "@/api/ai-data-consent";
 import { AiDataConsentReminder } from "@/components/ai-consent/AiDataConsentReminder";
 import { PlanWorkoutListRow } from "@/components/plan/plan-workout-list-row";
 import { WorkoutMiniChart } from "@/components/plan/mobile-plan-workout-row";
@@ -1673,9 +1667,6 @@ export default function V2HomePageClient({
   const { timeFormat } = useStore();
   const deviceTimezone = useDeviceTimezone();
   const publicDemo = usePublicDemo();
-  const aiConsent = useAiDataConsent({ enabled: !publicDemo.active });
-  const hasAiDataConsent = aiConsent.data?.granted === true;
-  const canUseAiSuggestion = publicDemo.active || hasAiDataConsent;
   const workbench = useHomeWorkbenchConfig();
   useSetPageTitle(tSidebar("home"));
   const isMobileViewport = useMobileViewport();
@@ -1694,41 +1685,18 @@ export default function V2HomePageClient({
   });
   const sourceData = latestHomeData ?? initialData;
   const activePlan = sourceData.activePlan;
-  const adviceRefetchInterval = useMemo(
-    () => createTodaySuggestionRefetchInterval(),
-    // Each query identity owns a separate transient-response retry budget.
-    [locale, deviceTimezone, publicDemo.active, aiConsent.data?.decidedAt],
-  );
   const {
-    data: todayAdvice,
-    isPending: isTodayAdvicePending,
+    isLoading: isTodayAdviceLoading,
     isError: isTodayAdviceError,
-  } = useQuery({
-    queryKey: [
-      "v2-home-today-advice",
-      locale,
-      deviceTimezone,
-      publicDemo.active
-        ? "public-demo"
-        : (aiConsent.data?.decidedAt ?? "consented"),
-    ] as const,
-    queryFn: async () =>
-      getAiTodaySuggestion(
-        locale,
-        deviceTimezone ?? undefined,
-        hasAiDataConsent ? await readAuthorizedWeatherLocation() : null,
-      ),
-    enabled: deviceTimezone !== null && canUseAiSuggestion,
-    meta: { errorSurface: "silent" },
-    staleTime: 5 * 60_000,
-    refetchInterval: adviceRefetchInterval,
-    refetchIntervalInBackground: false,
-    refetchOnReconnect: true,
-    retry: false,
+    isConsentRequired: isTodayAdviceConsentRequired,
+    resolvedAdvice: resolvedTodayAdvice,
+  } = useHomeTodayAdvice({
+    locale,
+    deviceTimezone,
+    publicDemoActive: publicDemo.active,
+    serverTodayAdvice: sourceData.aiTodaySuggestion,
+    serverConsent: sourceData.aiDataConsent,
   });
-  const resolvedTodayAdvice = isTodayAdviceError
-    ? undefined
-    : (todayAdvice ?? sourceData.aiTodaySuggestion);
   const homeData = useMemo(() => {
     const currentWeekIndex = activePlan?.currentWeekIndex ?? 1;
     const currentDayWorkouts =
@@ -1929,11 +1897,19 @@ export default function V2HomePageClient({
     tSports,
     timeFormat,
   ]);
-  const isTodayAdviceLoading =
-    !publicDemo.active &&
-    (!aiConsent.isFetchedAfterMount ||
-      (hasAiDataConsent && isTodayAdvicePending));
   const displayedHomeData = useMemo(() => {
+    if (isTodayAdviceConsentRequired) {
+      return {
+        ...homeData,
+        aiTodaySuggestion: {
+          ...homeData.aiTodaySuggestion,
+          title: tAiConsent("title"),
+          summary: tAiConsent("summary"),
+          tags: [tAiConsent("reviewAction")],
+          details: null,
+        },
+      };
+    }
     if (isTodayAdviceError) {
       return {
         ...homeData,
@@ -1956,25 +1932,12 @@ export default function V2HomePageClient({
         },
       };
     }
-    if (!publicDemo.active && !hasAiDataConsent) {
-      return {
-        ...homeData,
-        aiTodaySuggestion: {
-          ...homeData.aiTodaySuggestion,
-          title: tAiConsent("title"),
-          summary: tAiConsent("summary"),
-          tags: [tAiConsent("reviewAction")],
-        },
-      };
-    }
     return homeData;
   }, [
-    hasAiDataConsent,
     homeData,
+    isTodayAdviceConsentRequired,
     isTodayAdviceLoading,
     isTodayAdviceError,
-    todayAdvice,
-    publicDemo.active,
     t,
     tAiConsent,
   ]);

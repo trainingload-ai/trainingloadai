@@ -783,7 +783,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 918
+          "line": 927
         }
       ]
     },
@@ -1344,7 +1344,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 537
+          "line": 541
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1538,7 +1538,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 538
+          "line": 542
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1689,7 +1689,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 539
+          "line": 543
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1949,7 +1949,7 @@
       "references": [
         {
           "file": "apps/client/src/api/v2-home.ts",
-          "line": 152
+          "line": 155
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/activities-data.ts",
@@ -2576,11 +2576,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 533
+          "line": 537
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 594
+          "line": 598
         },
         {
           "file": "apps/server/src/app.module.ts",
@@ -4944,7 +4944,7 @@
       "references": [
         {
           "file": "apps/client/src/api/v2-home.ts",
-          "line": 155
+          "line": 158
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/activities-data.ts",

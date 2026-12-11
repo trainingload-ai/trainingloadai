@@ -413,11 +413,11 @@ describe("HomeSuggestionCardStack", () => {
     expect(mocks.openPanel).not.toHaveBeenCalled();
   });
 
-  it("renders a geometry-matched skeleton card with status role when loading", () => {
+  it("renders a geometry-matched skeleton card with status role when loading and exits immediately when resolved", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    render(
+    const { rerender } = render(
       <QueryClientProvider client={queryClient}>
         <HomeSuggestionCardStack suggestion={suggestion} isLoading />
       </QueryClientProvider>,
@@ -428,6 +428,21 @@ describe("HomeSuggestionCardStack", () => {
       "status",
     );
     expect(screen.queryByTestId("today-advice")).not.toBeInTheDocument();
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{ ...suggestion, details: adviceDetails() }}
+          isLoading={false}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.queryByTestId("today-advice-skeleton"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("today-advice")).toBeVisible();
+    expect(screen.getByText(suggestion.summary)).toBeVisible();
   });
 
   it("keeps desktop header aligned with right-column section headers without conflicting sm:min-h-8", () => {

@@ -274,6 +274,7 @@ export class AiController {
     @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
     @Query('locale') localeQuery?: string,
     @Query('timezone') timezoneQuery?: string,
+    @Query('cachedOnly') cachedOnlyQuery?: string,
   ) {
     const allowAi = publicDemo
       ? true
@@ -281,6 +282,14 @@ export class AiController {
     const locale = resolveSupportedLocale(
       localeQuery ?? I18nContext.current()?.lang,
     );
+    if (cachedOnlyQuery === '1' || cachedOnlyQuery === 'true') {
+      return this.todaySuggestion.peekCached({
+        userId,
+        locale,
+        timezone: timezoneQuery,
+        allowAi,
+      });
+    }
     return this.todaySuggestion.get({
       userId,
       locale,

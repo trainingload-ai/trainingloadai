@@ -218,29 +218,11 @@ export class TodaySuggestionConstraintProjector {
     allowWithoutConsent?: boolean;
     excludeMemorySourceMessageId?: string;
   }): Promise<TodaySuggestionConstraintProjection> {
-    const execution = await this.planExecution.buildContext({
-      userId: args.userId,
-      surface: 'HOME_TODAY',
-      timezone: args.timezone,
-    });
-    const date = execution.anchor.anchorDate;
-    const tomorrowDate = nextDate(date);
-    const [
-      rawCoachState,
-      pendingInquiry,
-      coverage,
-      access,
-      userFeedback,
-      independent,
-      recentActivities,
-      rawDayMarkers,
-      rawPendingDraft,
-    ] = await Promise.all([
-      this.coachState.build({
+    const [execution, pendingInquiry, coverage, access] = await Promise.all([
+      this.planExecution.buildContext({
         userId: args.userId,
-        contextId: execution.contextId,
-        anchorDate: execution.anchor.anchorDate,
-        recentEvents: execution.recentEvents,
+        surface: 'HOME_TODAY',
+        timezone: args.timezone,
       }),
       this.assessmentCases.pendingInquiry(args.userId),
       this.trainingDataCoverage.activityEvidence({
@@ -248,6 +230,30 @@ export class TodaySuggestionConstraintProjector {
         windowDays: 35,
       }),
       this.featureAccess.evaluate(args.userId, ['ai.todaySuggestion']),
+    ]);
+    const date = execution.anchor.anchorDate;
+    const tomorrowDate = nextDate(date);
+    const featureAllowedForUser = featureAllowed(access, 'ai.todaySuggestion');
+    const runtime = this.runtimeCapabilities.snapshot();
+    const aiCapability = runtime.capabilities.ai;
+    const timezone = execution.anchor.timezone;
+    const timeContext = todaySuggestionTimeContext(date, timezone);
+    const [
+      rawCoachState,
+      userFeedback,
+      independent,
+      recentActivities,
+      rawDayMarkers,
+      rawPendingDraft,
+      weather,
+      sharedFacts,
+    ] = await Promise.all([
+      this.coachState.build({
+        userId: args.userId,
+        contextId: execution.contextId,
+        anchorDate: execution.anchor.anchorDate,
+        recentEvents: execution.recentEvents,
+      }),
       this.engagement.feedbackForDate(args.userId, execution.anchor.anchorDate),
       this.workouts.findMany({
         where: {
@@ -296,6 +302,27 @@ export class TodaySuggestionConstraintProjector {
             .current(args.userId, execution.plan.id)
             .catch(() => null)
         : Promise.resolve(null),
+      args.location
+        ? this.weatherContext.getTodayWeatherContext({
+            userId: args.userId,
+            locale: args.locale,
+            timezone: timezone || 'UTC',
+            location: args.location,
+          })
+        : Promise.resolve({
+            impact: { status: 'unavailable' as const },
+            attribution: null,
+          }),
+      this.facts
+        ? this.facts.build({
+            userId: args.userId,
+            date,
+            timezone: timezone || 'UTC',
+            allowAi: args.allowAi && featureAllowedForUser,
+            allowWithoutConsent: args.allowWithoutConsent,
+            excludeMemorySourceMessageId: args.excludeMemorySourceMessageId,
+          })
+        : Promise.resolve(null),
     ]);
     const dayMarkers: TodaySuggestionDayMarkerFact[] = (rawDayMarkers ?? []).map(
       (marker) => ({
@@ -318,29 +345,6 @@ export class TodaySuggestionConstraintProjector {
       date,
       tomorrowDate,
     );
-    const featureAllowedForUser = featureAllowed(access, 'ai.todaySuggestion');
-    const runtime = this.runtimeCapabilities.snapshot();
-    const aiCapability = runtime.capabilities.ai;
-    const timezone = execution.anchor.timezone;
-    const timeContext = todaySuggestionTimeContext(date, timezone);
-    const weather = args.location
-      ? await this.weatherContext.getTodayWeatherContext({
-          userId: args.userId,
-          locale: args.locale,
-          timezone: timezone || 'UTC',
-          location: args.location,
-        })
-      : { impact: { status: 'unavailable' as const }, attribution: null };
-    const sharedFacts = this.facts
-      ? await this.facts.build({
-          userId: args.userId,
-          date,
-          timezone: timezone || 'UTC',
-          allowAi: args.allowAi && featureAllowedForUser,
-          allowWithoutConsent: args.allowWithoutConsent,
-          excludeMemorySourceMessageId: args.excludeMemorySourceMessageId,
-        })
-      : null;
     const coachState = sharedFacts
       ? this.coachState.forFactRevision(rawCoachState, sharedFacts.revision)
       : rawCoachState;

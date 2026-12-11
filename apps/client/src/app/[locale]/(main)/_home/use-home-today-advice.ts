@@ -1,0 +1,117 @@
+"use client";
+
+import { useMemo } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  getAiTodaySuggestion,
+  readAuthorizedWeatherLocation,
+  type AiTodaySuggestionResponse,
+} from "@/api/ai-today-suggestion";
+import {
+  useAiDataConsent,
+  type AiDataConsentStatus,
+} from "@/api/ai-data-consent";
+import type { V2HomeTodayAdvice } from "@/api/v2-home";
+import { createTodaySuggestionRefetchInterval } from "@/lib/today-suggestion-refresh";
+
+export type HomeTodayAdviceStatus =
+  | "loading"
+  | "ready"
+  | "consent_required"
+  | "error";
+
+export function useHomeTodayAdvice({
+  locale,
+  deviceTimezone,
+  publicDemoActive,
+  serverTodayAdvice,
+  serverConsent,
+}: {
+  locale: string;
+  deviceTimezone: string | null;
+  publicDemoActive: boolean;
+  serverTodayAdvice?: V2HomeTodayAdvice | AiTodaySuggestionResponse | null;
+  serverConsent?: AiDataConsentStatus | null;
+}) {
+  const aiConsent = useAiDataConsent({ enabled: !publicDemoActive });
+  const effectiveConsent = publicDemoActive
+    ? null
+    : (aiConsent.data ?? serverConsent ?? null);
+  const hasAiDataConsent = effectiveConsent?.granted === true;
+  const isConsentDeclined =
+    !publicDemoActive &&
+    effectiveConsent !== null &&
+    effectiveConsent.granted === false;
+  const isConsentPending =
+    !publicDemoActive && effectiveConsent === null && aiConsent.isPending;
+  const isConsentError =
+    !publicDemoActive && effectiveConsent === null && aiConsent.isError;
+  const canUseAiSuggestion = publicDemoActive || hasAiDataConsent;
+
+  const consentScope = publicDemoActive
+    ? "public-demo"
+    : (effectiveConsent?.decidedAt ?? "consented");
+
+  const adviceRefetchInterval = useMemo(
+    () => createTodaySuggestionRefetchInterval(),
+    // Each query identity owns a separate transient-response retry budget.
+    [locale, deviceTimezone, publicDemoActive, consentScope],
+  );
+
+  const adviceQuery = useQuery({
+    queryKey: [
+      "v2-home-today-advice",
+      locale,
+      deviceTimezone,
+      consentScope,
+    ] as const,
+    queryFn: async ({ signal }) =>
+      getAiTodaySuggestion(
+        locale,
+        deviceTimezone ?? undefined,
+        hasAiDataConsent ? await readAuthorizedWeatherLocation() : null,
+        signal,
+      ),
+    enabled: deviceTimezone !== null && canUseAiSuggestion,
+    placeholderData: keepPreviousData,
+    meta: { errorSurface: "silent" },
+    staleTime: 5 * 60_000,
+    refetchInterval: adviceRefetchInterval,
+    refetchIntervalInBackground: false,
+    refetchOnReconnect: true,
+    retry: false,
+  });
+
+  const resolvedAdvice =
+    isConsentDeclined || isConsentError
+      ? null
+      : (adviceQuery.data ?? serverTodayAdvice ?? null);
+  const hasResolvedAdvice = Boolean(resolvedAdvice?.summary?.trim());
+
+  let status: HomeTodayAdviceStatus;
+  if (isConsentDeclined) {
+    status = "consent_required";
+  } else if (isConsentError) {
+    status = "error";
+  } else if (hasResolvedAdvice) {
+    status = "ready";
+  } else if (
+    isConsentPending ||
+    (canUseAiSuggestion && adviceQuery.isPending && !adviceQuery.isError)
+  ) {
+    status = "loading";
+  } else {
+    status = "error";
+  }
+
+  return {
+    status,
+    isLoading: status === "loading",
+    isError: status === "error",
+    isConsentRequired: status === "consent_required",
+    hasAiDataConsent,
+    resolvedAdvice: status === "ready" ? resolvedAdvice : null,
+    todayAdvice: adviceQuery.data,
+    refetch: adviceQuery.refetch,
+  };
+}
