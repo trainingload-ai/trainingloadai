@@ -32,6 +32,13 @@ export const HOME_PRESET_LABELS: Record<
   strength: { zh: "力量", en: "Strength" },
 };
 
+const TOOLBAR_BUTTON_CLASS_NAME =
+  "h-7 gap-1 rounded-control px-2 text-caption font-medium [&_svg]:size-3.5";
+const TOOLBAR_GHOST_BUTTON_CLASS_NAME = cn(
+  TOOLBAR_BUTTON_CLASS_NAME,
+  "text-muted-foreground hover:text-foreground",
+);
+
 export function HomeWorkbenchConfigurator({
   workbench,
 }: {
@@ -68,9 +75,9 @@ export function HomeWorkbenchConfigurator({
           <Button
             type="button"
             variant="default"
-            size="sm"
+            size="compact"
             onClick={workbench.saveEditing}
-            className="h-8 gap-1 rounded-control px-3 text-caption"
+            className={TOOLBAR_BUTTON_CLASS_NAME}
           >
             <HugeIcon icon={Tick02Icon} className="size-3.5" aria-hidden="true" />
             <span>{t("done")}</span>
@@ -78,9 +85,9 @@ export function HomeWorkbenchConfigurator({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="compact"
             onClick={workbench.cancelEditing}
-            className="h-7 gap-1 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+            className={TOOLBAR_GHOST_BUTTON_CLASS_NAME}
           >
             <HugeIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
             <span>{t("cancel")}</span>
@@ -90,9 +97,9 @@ export function HomeWorkbenchConfigurator({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="compact"
           onClick={workbench.startEditing}
-          className="h-8 gap-2 rounded-control px-2 text-caption text-muted-foreground hover:text-foreground"
+          className={TOOLBAR_GHOST_BUTTON_CLASS_NAME}
         >
           <HugeIcon icon={GridViewIcon} className="size-3.5" aria-hidden="true" />
           <span>{t("editDashboard")}</span>
@@ -103,14 +110,14 @@ export function HomeWorkbenchConfigurator({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="compact"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="h-7 gap-1 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground"
+          className={TOOLBAR_GHOST_BUTTON_CLASS_NAME}
         >
           <span>{t("presets")}</span>
-          <HugeIcon icon={ArrowDown01Icon} className="size-3" aria-hidden="true" />
+          <HugeIcon icon={ArrowDown01Icon} className="size-3.5" aria-hidden="true" />
         </Button>
 
         {menuOpen ? (
