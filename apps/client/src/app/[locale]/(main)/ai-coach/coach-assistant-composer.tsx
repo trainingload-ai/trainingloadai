@@ -188,6 +188,7 @@ export function CoachComposer({
         <CoachPendingChangesBar
           enabled={pendingChangesEnabled && !demoReadOnly}
           running={isRunning}
+          placementVariant={variant}
         />
       ) : null}
       <div

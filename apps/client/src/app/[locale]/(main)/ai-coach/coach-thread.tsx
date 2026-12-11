@@ -494,6 +494,7 @@ export function CoachThread({
                     <CoachPendingChangesBar
                       enabled={pendingChangesEnabled && !publicDemo.active}
                       running={running}
+                      placementVariant={embedded ? "embedded" : "footer"}
                     />
                   }
                 >

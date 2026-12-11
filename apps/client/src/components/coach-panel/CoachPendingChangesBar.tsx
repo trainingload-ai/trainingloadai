@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Alert02Icon,
   AlertCircleIcon,
@@ -18,11 +26,6 @@ import {
 import { useTranslations } from "next-intl";
 import { writeCalendarWorkingDraft } from "@/api/calendar-working-draft";
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import {
   CoachPlanChangeComparison,
   type CalendarDateConflict,
@@ -155,12 +158,72 @@ function formatGuardrailWarning(
   return warning.message;
 }
 
+export type CoachPendingChangesPlacementVariant =
+  | "start"
+  | "footer"
+  | "embedded";
+
+const POPOVER_GAP_PX = 8;
+const POPOVER_VIEWPORT_PADDING_PX = 12;
+const POPOVER_CLIP_PADDING_PX = 8;
+const POPOVER_MIN_HEIGHT_PX = 160;
+const POPOVER_FLIP_THRESHOLD_PX = 180;
+
+function findVerticalClipBounds(element: HTMLElement): {
+  top: number;
+  bottom: number;
+} {
+  let top = POPOVER_VIEWPORT_PADDING_PX;
+  let bottom = window.innerHeight - POPOVER_VIEWPORT_PADDING_PX;
+  let current = element.parentElement;
+  while (
+    current &&
+    current !== document.body &&
+    current !== document.documentElement
+  ) {
+    const overflowY = window.getComputedStyle(current).overflowY;
+    if (
+      overflowY === "hidden" ||
+      overflowY === "clip" ||
+      overflowY === "auto" ||
+      overflowY === "scroll"
+    ) {
+      const rect = current.getBoundingClientRect();
+      if (rect.height > 0) {
+        top = Math.max(top, rect.top + POPOVER_CLIP_PADDING_PX);
+        bottom = Math.min(bottom, rect.bottom - POPOVER_CLIP_PADDING_PX);
+      }
+    }
+    current = current.parentElement;
+  }
+  return { top, bottom };
+}
+
+function isInsideTopLayerOrDialog(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return Boolean(
+    target.closest(
+      '[role="dialog"], [role="alertdialog"], [data-slot="dialog-content"], [data-slot="dialog-overlay"], [data-radix-popper-content-wrapper], [data-sonner-toaster]',
+    ),
+  );
+}
+
+function hasOpenModalDialog(): boolean {
+  return Boolean(
+    document.querySelector(
+      '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
+    ),
+  );
+}
+
 export function CoachPendingChangesBar({
   enabled = true,
   running = false,
+  placementVariant = "footer",
 }: {
   enabled?: boolean;
   running?: boolean;
+  placementVariant?: CoachPendingChangesPlacementVariant;
 }) {
   const {
     data: drafts = [],
@@ -221,23 +284,117 @@ export function CoachPendingChangesBar({
     draftsError ||
     proposalsError ||
     draftQueries.some((query) => query.isError);
+  const panelId = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const viewport = scrollRef.current;
-    if (!viewport || !expanded) return;
-    const update = () => {
-      viewport.dataset.overflow = String(
-        viewport.scrollHeight > viewport.clientHeight + 1,
+  const [popoverPlacement, setPopoverPlacement] = useState<"top" | "bottom">(
+    "top",
+  );
+  const [popoverMaxHeight, setPopoverMaxHeight] = useState<number | null>(null);
+
+  const measurePopoverBounds = useCallback(() => {
+    const container = containerRef.current;
+    if (!container || typeof window === "undefined") return;
+    const rect = container.getBoundingClientRect();
+    // Skip dynamic calculation in non-layout environments such as jsdom.
+    if (rect.height <= 0 || window.innerHeight <= 0) {
+      setPopoverPlacement("top");
+      setPopoverMaxHeight(null);
+      return;
+    }
+    const { top: clipTop, bottom: clipBottom } =
+      findVerticalClipBounds(container);
+    const preferredMax =
+      placementVariant === "start"
+        ? Math.min(window.innerHeight * 0.42, 360)
+        : Math.min(window.innerHeight * 0.52, 440);
+    const availableAbove = Math.floor(rect.top - clipTop - POPOVER_GAP_PX);
+    const availableBelow = Math.floor(clipBottom - rect.bottom - POPOVER_GAP_PX);
+
+    if (
+      availableAbove < POPOVER_FLIP_THRESHOLD_PX &&
+      availableBelow > availableAbove + 60
+    ) {
+      setPopoverPlacement("bottom");
+      setPopoverMaxHeight(
+        Math.max(
+          POPOVER_MIN_HEIGHT_PX,
+          Math.floor(Math.min(preferredMax, availableBelow)),
+        ),
       );
+      return;
+    }
+
+    setPopoverPlacement("top");
+    setPopoverMaxHeight(
+      Math.max(
+        POPOVER_MIN_HEIGHT_PX,
+        Math.floor(Math.min(preferredMax, Math.max(0, availableAbove))),
+      ),
+    );
+  }, [placementVariant]);
+
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    measurePopoverBounds();
+  }, [expanded, count, measurePopoverBounds]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const handleResize = () => measurePopoverBounds();
+    window.addEventListener("resize", handleResize);
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+      observer = new ResizeObserver(handleResize);
+      observer.observe(containerRef.current);
+      if (containerRef.current.parentElement) {
+        observer.observe(containerRef.current.parentElement);
+      }
+    }
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      observer?.disconnect();
     };
-    update();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(update);
-    observer.observe(viewport);
-    if (viewport.firstElementChild)
-      observer.observe(viewport.firstElementChild);
-    return () => observer.disconnect();
-  }, [expanded, count, loadFailed]);
+  }, [expanded, measurePopoverBounds]);
+
+  useEffect(() => {
+    if (count === 0 && expanded) {
+      setExpanded(false);
+    }
+  }, [count, expanded]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const handleOutside = (event: MouseEvent | PointerEvent) => {
+      if (conflictReview || hasOpenModalDialog()) return;
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        containerRef.current &&
+        containerRef.current.contains(target)
+      ) {
+        return;
+      }
+      if (isInsideTopLayerOrDialog(target)) return;
+      setExpanded(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (conflictReview || hasOpenModalDialog()) return;
+      event.preventDefault();
+      setExpanded(false);
+      triggerRef.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [expanded, conflictReview]);
 
   const invalidatePendingQueries = async () => {
     await Promise.all([
@@ -524,7 +681,7 @@ export function CoachPendingChangesBar({
             className="space-y-2"
           >
             {hasSummary ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-card/80 px-3 py-2 text-xs tabular-nums text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-surface px-3 py-2 text-xs tabular-nums text-muted-foreground dark:bg-card">
                 <span>
                   {t("loadPreviewSummary", {
                     delta: formatSignedNumber(preview.estimatedLoadDelta),
@@ -631,94 +788,117 @@ export function CoachPendingChangesBar({
   ];
   const showGroupHeaders = groups.length > 1;
 
+  const summaryLabel = blocked
+    ? t("summaryBlocked")
+    : checking
+      ? t("summaryChecking", { count })
+      : t("summaryReady", { count });
+
   return (
     <>
-      <Collapsible
-        open={expanded}
-        onOpenChange={setExpanded}
-        data-calendar-pending-changes
-        className="overflow-hidden rounded-card bg-muted/70 p-2 dark:bg-surface-strong/60"
+      <div
+        ref={containerRef}
+        data-calendar-pending-changes=""
+        className="relative"
       >
-        <CollapsibleContent className="flex max-h-[45dvh] flex-col">
+        {expanded ? (
           <div
-            ref={scrollRef}
-            data-coach-change-scroll
-            className={styles.scroll}
+            id={panelId}
+            role="region"
+            aria-label={summaryLabel}
+            data-coach-pending-popover=""
+            data-placement={popoverPlacement}
+            style={
+              popoverMaxHeight !== null
+                ? { maxHeight: `${popoverMaxHeight}px` }
+                : undefined
+            }
+            className={cn(
+              "absolute inset-x-0 z-30 flex flex-col overflow-hidden rounded-popover bg-popover text-popover-foreground shadow-popover ring-1 ring-divider",
+              popoverPlacement === "top" ? "bottom-full mb-2" : "top-full mt-2",
+              popoverMaxHeight === null &&
+                (placementVariant === "start"
+                  ? "max-h-[min(42dvh,360px)]"
+                  : "max-h-[min(52dvh,440px)]"),
+            )}
           >
-            <div className="space-y-3">
-              {groups.map((group) => (
-                <section
-                  key={group.id}
-                  data-pending-group={group.id}
-                  className="space-y-2"
-                >
-                  {showGroupHeaders ? (
-                    <h3 className="px-1 text-caption font-medium tabular-nums text-muted-foreground">
-                      {group.label} ({group.count})
-                    </h3>
-                  ) : null}
-                  {group.content}
-                </section>
-              ))}
+            <div
+              ref={scrollRef}
+              data-coach-change-scroll=""
+              className={styles.scroll}
+            >
+              <div className="space-y-3">
+                {groups.map((group) => (
+                  <section
+                    key={group.id}
+                    data-pending-group={group.id}
+                    className="space-y-2"
+                  >
+                    {showGroupHeaders ? (
+                      <h3 className="px-1 text-caption font-medium tabular-nums text-muted-foreground">
+                        {group.label} ({group.count})
+                      </h3>
+                    ) : null}
+                    {group.content}
+                  </section>
+                ))}
+              </div>
             </div>
           </div>
-        </CollapsibleContent>
+        ) : null}
         <div
-          className={cn(
-            "flex min-h-9 items-center justify-between gap-2 px-1",
-            expanded && "pt-2",
-          )}
+          data-coach-pending-anchor=""
+          className="flex min-h-9 items-center justify-between gap-2 rounded-card bg-surface px-2 py-2 text-foreground ring-1 ring-divider dark:bg-surface-strong"
         >
-          <CollapsibleTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 min-w-0 gap-1 px-2 text-caption tabular-nums"
-            >
-              {blocked ? (
-                <HugeIcon
-                  icon={AlertCircleIcon}
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-destructive"
-                />
-              ) : checking ? (
-                <HugeIcon
-                  icon={Loading03Icon}
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 animate-spin text-muted-foreground"
-                />
-              ) : (
-                <HugeIcon
-                  icon={ArrowUp01Icon}
-                  aria-hidden="true"
-                  className={cn(
-                    "size-3.5 shrink-0 transition-transform",
-                    expanded && "rotate-180",
-                  )}
-                />
-              )}
-              <span
+          <Button
+            ref={triggerRef}
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            onClick={() => setExpanded((previous) => !previous)}
+            className="h-8 min-w-0 gap-1 px-2 text-caption tabular-nums"
+          >
+            {blocked ? (
+              <HugeIcon
+                icon={AlertCircleIcon}
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-destructive"
+              />
+            ) : checking ? (
+              <HugeIcon
+                icon={Loading03Icon}
+                aria-hidden="true"
+                className="size-3.5 shrink-0 animate-spin text-muted-foreground"
+              />
+            ) : (
+              <HugeIcon
+                icon={ArrowUp01Icon}
+                aria-hidden="true"
                 className={cn(
-                  "truncate font-medium",
-                  blocked ? "text-destructive" : "text-foreground",
+                  "size-3.5 shrink-0 transition-transform",
+                  expanded && "rotate-180",
                 )}
-              >
-                {blocked
-                  ? t("summaryBlocked")
-                  : checking
-                    ? t("summaryChecking", { count })
-                    : t("summaryReady", { count })}
-              </span>
-              {!blocked && !checking && allConflicts.length > 0 ? (
-                <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium tabular-nums text-warning">
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {t("summaryConflictCount", { count: allConflicts.length })}
-                  </span>
+              />
+            )}
+            <span
+              className={cn(
+                "truncate font-medium",
+                blocked ? "text-destructive" : "text-foreground",
+              )}
+            >
+              {summaryLabel}
+            </span>
+            {!blocked && !checking && allConflicts.length > 0 ? (
+              <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium tabular-nums text-warning">
+                <span aria-hidden="true">·</span>
+                <span>
+                  {t("summaryConflictCount", { count: allConflicts.length })}
                 </span>
-              ) : null}
-            </Button>
-          </CollapsibleTrigger>
+              </span>
+            ) : null}
+          </Button>
           <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="ghost"
@@ -763,7 +943,7 @@ export function CoachPendingChangesBar({
             </Button>
           </div>
         </div>
-      </Collapsible>
+      </div>
       <AlertDialog
         open={Boolean(conflictReview)}
         onOpenChange={(open) => {

@@ -72,6 +72,7 @@ export function CalendarWorkoutInspector({
   undoDisabled = false,
   onMoveWorkout,
   onAskCoach,
+  reserveCloseSpace = false,
 }: {
   workout: PlanWorkout;
   activity?: Activity;
@@ -91,6 +92,7 @@ export function CalendarWorkoutInspector({
   undoDisabled?: boolean;
   onMoveWorkout?: () => void;
   onAskCoach?: (prompt: string) => void;
+  reserveCloseSpace?: boolean;
 }) {
   const isSyntheticId = /^(original:|candidate:|independent-draft:)/.test(
     initialWorkout.id,
@@ -336,7 +338,12 @@ export function CalendarWorkoutInspector({
                 <HugeIcon icon={sportMeta.icon} className={cn("size-4.5", sportMeta.iconClass)} />
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="truncate text-subheading font-semibold tracking-tight text-foreground">
+                <h2
+                  className={cn(
+                    "truncate text-subheading font-semibold tracking-tight text-foreground",
+                    reserveCloseSpace && "me-10",
+                  )}
+                >
                   {title}
                 </h2>
                 <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">

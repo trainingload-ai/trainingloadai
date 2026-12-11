@@ -19,11 +19,11 @@ export function CalendarWorkoutPreviewDetails({
 }) {
   const t = useTranslations("SharedUI");
   return (
-    <div className="relative flex h-full min-h-0 flex-1 flex-col [&_h2]:pe-8">
+    <div className="relative flex h-full min-h-0 flex-1 flex-col">
       <Button
         variant="ghost"
         size="icon-compact"
-        className="absolute end-2 top-2 z-10"
+        className="absolute end-3 top-3 z-20"
         aria-label={t("close")}
         onClick={onClose}
       >
@@ -32,6 +32,7 @@ export function CalendarWorkoutPreviewDetails({
       <CalendarWorkoutInspector
         workout={workout}
         readOnly
+        reserveCloseSpace
         onClose={onClose}
         onAskCoach={onAskCoach}
       />

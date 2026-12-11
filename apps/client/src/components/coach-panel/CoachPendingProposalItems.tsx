@@ -558,7 +558,7 @@ export function CoachPendingProposalList({
             key={proposal.id}
             data-pending-proposal-id={proposal.id}
             data-pending-proposal-category={proposal.category}
-            className="group/proposal flex w-full items-center gap-2 rounded-control bg-card p-3 text-caption shadow-card transition-colors hover:bg-muted/60 dark:bg-popover dark:hover:bg-muted"
+            className="group/proposal flex w-full items-center gap-2 rounded-control bg-surface p-3 text-caption transition-colors hover:bg-muted dark:bg-card dark:hover:bg-muted"
           >
             {canInspect ? (
               <button

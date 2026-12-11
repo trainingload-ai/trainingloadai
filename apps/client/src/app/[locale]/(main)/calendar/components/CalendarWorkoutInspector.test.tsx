@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanWorkout } from "@/api/plans";
 import { useCalendarWorkoutActivity } from "./CalendarWorkoutActivity";
 import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
+import { CalendarWorkoutPreviewDetails } from "./CalendarWorkoutPreviewDetails";
 import { CalendarActivityInspector } from "./CalendarActivityInspector";
 import { CoachInlineAskContext } from "../../ai-coach/coach-preview-panel";
 
@@ -599,4 +600,35 @@ it("closes workout and activity inspectors before handing off to Coach on mobile
       value: originalMatchMedia,
     });
   }
+});
+
+it("reserves right margin on workout preview title and places close button above the sticky header", () => {
+  const onClose = vi.fn();
+  const workout = {
+    id: "candidate:long-run-1",
+    name: "Weekend Progressive Long Run With Extra Long Title",
+    sportType: "RUN",
+    scheduledDate: "2026-12-12",
+    status: "PLANNED",
+  } as PlanWorkout;
+
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <CalendarWorkoutPreviewDetails workout={workout} onClose={onClose} />
+    </QueryClientProvider>,
+  );
+
+  const heading = screen.getByRole("heading", {
+    name: "Weekend Progressive Long Run With Extra Long Title",
+  });
+  expect(heading.className).toContain("me-10");
+
+  const closeBtn = screen.getByRole("button", { name: "close" });
+  expect(closeBtn.className).toContain("z-20");
+  fireEvent.click(closeBtn);
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

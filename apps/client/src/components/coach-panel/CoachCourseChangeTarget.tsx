@@ -174,6 +174,7 @@ export function CoachCourseDetailProvider({
                   ) : (
                     <CalendarWorkoutInspector
                       workout={query.data.workout}
+                      reserveCloseSpace
                       onAskCoach={onAskCoach}
                       onClose={() => setTarget(null)}
                       onDeleted={() => setTarget(null)}

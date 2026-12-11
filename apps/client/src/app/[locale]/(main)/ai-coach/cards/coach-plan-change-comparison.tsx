@@ -284,7 +284,7 @@ export function CoachPlanChangeComparison({
               <li
                 key={`${itemId || row.name}:${index}`}
                 data-compact-change-variant={variant}
-                className="group/change relative flex items-start gap-2 overflow-hidden rounded-control bg-card p-3 shadow-card transition-colors hover:bg-muted/60 dark:bg-popover dark:hover:bg-muted"
+                className="group/change relative flex items-start gap-2 overflow-hidden rounded-control bg-surface p-3 transition-colors hover:bg-muted dark:bg-card dark:hover:bg-muted"
               >
                 <CoachCourseChangeTarget
                   workoutId={itemId || undefined}

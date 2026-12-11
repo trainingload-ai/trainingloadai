@@ -126,6 +126,7 @@ function renderBar(
     target?: CoachLocalPreviewTarget,
   ) => void,
   variant: "page" | "embedded" = "embedded",
+  placementVariant: "start" | "footer" | "embedded" = "footer",
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -135,7 +136,10 @@ function renderBar(
       <QueryClientProvider client={client}>
         <CoachConversationVariantContext.Provider value={variant}>
           <CoachLocalPreviewContext.Provider value={openLocal ?? null}>
-            <CoachPendingChangesBar enabled />
+            <CoachPendingChangesBar
+              enabled
+              placementVariant={placementVariant}
+            />
           </CoachLocalPreviewContext.Provider>
         </CoachConversationVariantContext.Provider>
       </QueryClientProvider>
@@ -310,5 +314,81 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     // Soft guardrail MUST NOT disable confirm button
     const confirmBtn = screen.getByRole("button", { name: /Confirm changes/i });
     expect((confirmBtn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("renders expanded list as an out-of-flow opaque floating popover and dismisses on outside click or Escape", async () => {
+    mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+
+    const { container } = renderBar(undefined, "page", "start");
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(3\)/i,
+    });
+    expect(summaryBtn).toHaveAttribute("aria-expanded", "false");
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+
+    const anchorBar = container.querySelector("[data-coach-pending-anchor]");
+    expect(anchorBar?.className).toContain("bg-surface");
+    expect(anchorBar?.className).not.toContain("bg-muted/70");
+
+    fireEvent.click(summaryBtn);
+    expect(summaryBtn).toHaveAttribute("aria-expanded", "true");
+
+    const popover = container.querySelector("[data-coach-pending-popover]");
+    expect(popover).not.toBeNull();
+    expect(popover?.className).toContain("absolute");
+    expect(popover?.className).toContain("bottom-full");
+    expect(popover?.className).toContain("bg-popover");
+    expect(popover?.className).toContain("overflow-hidden");
+    expect(popover?.className).toContain("max-h-[min(42dvh,360px)]");
+
+    const scrollViewport = container.querySelector("[data-coach-change-scroll]");
+    expect(scrollViewport).not.toBeNull();
+    expect(popover?.contains(scrollViewport)).toBe(true);
+
+    // Clicking inside the popover does not collapse it
+    fireEvent.mouseDown(scrollViewport!);
+    expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+
+    // Clicking outside collapses it
+    fireEvent.mouseDown(document.body);
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+    expect(summaryBtn).toHaveAttribute("aria-expanded", "false");
+
+    // Re-open and press Escape to collapse
+    fireEvent.click(summaryBtn);
+    expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+  });
+
+  it("keeps the floating popover mounted while a Tier 2 proposal Dialog portal is open", async () => {
+    mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+
+    const { container } = renderBar(undefined, "page", "footer");
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(3\)/i,
+    });
+    fireEvent.click(summaryBtn);
+
+    // Clicking a proposal row in page mode opens its Tier 2 Radix Dialog portal
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /^Update Record mild left knee soreness/i,
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeTruthy();
+
+    // Interacting with the portaled dialog or pressing Escape while dialog is open
+    // must NOT prematurely collapse/unmount the pending popover.
+    fireEvent.mouseDown(dialog);
+    expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
   });
 });
