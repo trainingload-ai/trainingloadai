@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   confirmPendingEntityProposals: vi.fn(),
   discardPendingEntityProposals: vi.fn(),
   withdrawPendingEntityProposal: vi.fn(),
+  listCalendarWorkingDrafts: vi.fn().mockResolvedValue([]),
+  getCalendarWorkingDraft: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock("@/api/ai-coach", async (importOriginal) => {
@@ -32,14 +34,25 @@ vi.mock("@/api/ai-coach", async (importOriginal) => {
 });
 
 vi.mock("@/api/calendar-working-draft", () => ({
-  listCalendarWorkingDrafts: vi.fn().mockResolvedValue([]),
-  getCalendarWorkingDraft: vi.fn().mockResolvedValue(null),
+  listCalendarWorkingDrafts: () => mocks.listCalendarWorkingDrafts(),
+  getCalendarWorkingDraft: (planId: string) =>
+    mocks.getCalendarWorkingDraft(planId),
   beginCalendarWorkingDraft: vi.fn(),
   writeCalendarWorkingDraft: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...props }: Record<string, unknown>) => (
+    <a href={String(href ?? "#")} {...props}>
+      {children as React.ReactNode}
+    </a>
+  ),
+  usePathname: () => "/ai-coach",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 afterEach(() => {
@@ -178,5 +191,120 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
         "prop-comp-1",
       ]);
     });
+  });
+
+  it("renders draft loadPreview summary and soft loadGuardrailWarnings without disabling confirmation", async () => {
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: "draft-load-1",
+        planId: "plan-1",
+        title: "Primary Plan",
+        stage: "READY",
+        revision: 3,
+        updatedAt: "2026-12-11T10:00:00.000Z",
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue({
+      id: "draft-load-1",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "READY",
+      revision: 3,
+      updatedAt: "2026-12-11T10:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "ADD",
+          candidateKey: "cand-1",
+          targetDate: "2026-12-15",
+          workout: {
+            sportType: "RUN",
+            name: "Threshold Run",
+            definition: {
+              kind: "ENDURANCE",
+              version: 1,
+              source: "TEXT",
+              text: "work 60m",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-1": {
+          id: "cand-1",
+          name: "Threshold Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-15",
+          summary: { durationSeconds: 3600 },
+        },
+      },
+      loadPreview: {
+        estimatedLoadDelta: 95,
+        weeklyLoads: [
+          {
+            weekStart: "2026-12-14",
+            weekEnd: "2026-12-20",
+            actualLoad: 0,
+            plannedLoad: 180,
+            draftTotalLoad: 275,
+            deltaLoad: 95,
+            rampPct: 38,
+          },
+        ],
+        projectedPmc: {
+          current: { ctl: 40, atl: 45, tsb: -5 },
+          endOfThisWeek: null,
+          endOfNextWeek: {
+            date: "2026-12-20",
+            ctl: 44.2,
+            atl: 62.5,
+            tsb: -18.3,
+            ctlDelta: 4.2,
+            tsbDelta: -13.3,
+          },
+          day14: null,
+          minTsb: { date: "2026-12-18", tsb: -27.4 },
+          peakAtl: { date: "2026-12-18", atl: 68 },
+        },
+        loadGuardrailWarnings: [
+          {
+            code: "WEEKLY_RAMP_HIGH",
+            severity: "warning",
+            weekStart: "2026-12-14",
+            rampPct: 38,
+            message: "Weekly ramp +38%",
+          },
+          {
+            code: "PROJECTED_TSB_DEEP_FATIGUE",
+            severity: "warning",
+            date: "2026-12-18",
+            projectedTsb: -27.4,
+            message: "TSB -27.4",
+          },
+        ],
+      },
+    });
+
+    renderBar();
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(1\)/i,
+    });
+    fireEvent.click(summaryBtn);
+
+    expect(screen.getByText(/Est\. load change \+95/i)).toBeTruthy();
+    expect(screen.getByText(/Next week TSB -18\.3/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Weekly load jumps \+38% \(week of 2026-12-14\)/i),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Projected TSB drops to -27\.4 \(2026-12-18\)/i),
+    ).toBeTruthy();
+
+    // Soft guardrail MUST NOT disable confirm button
+    const confirmBtn = screen.getByRole("button", { name: /Confirm changes/i });
+    expect((confirmBtn as HTMLButtonElement).disabled).toBe(false);
   });
 });

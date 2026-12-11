@@ -64,6 +64,7 @@ type DraftWorkoutSnapshot = {
   sportType?: string | null;
   scheduledDate?: string | null;
   plannedDurationSeconds?: number | null;
+  estimatedLoad?: number | null;
   summary?: { durationSeconds?: number | null } | null;
 };
 
@@ -115,6 +116,14 @@ function summarizeDraftEdit(
       ? 'MOVE'
       : edit.kind;
 
+  const estimatedLoad =
+    typeof after?.estimatedLoad === 'number' && Number.isFinite(after.estimatedLoad)
+      ? after.estimatedLoad
+      : typeof before?.estimatedLoad === 'number' &&
+          Number.isFinite(before.estimatedLoad)
+        ? before.estimatedLoad
+        : null;
+
   return {
     itemId,
     ...(edit.kind === 'ADD'
@@ -126,6 +135,7 @@ function summarizeDraftEdit(
     originalDate,
     targetDate,
     durationMinutes,
+    ...(estimatedLoad != null ? { estimatedLoad } : {}),
     conflicts,
   };
 }
@@ -151,6 +161,9 @@ function summarizeInstruction(
   }
   if (output.stage === 'READY' && output.calendarContext?.conflicts.length) {
     return 'The draft is ready with dated calendar conflicts. Explain the exact conflict dates, reasons, and coaching trade-offs factually. Keep the athlete’s markers untouched and guide the athlete to click "Confirm changes" in the confirmation bar below (which will present a conflict confirmation dialog) or tell you a different date. Never ask the athlete to reply with a text confirmation phrase.';
+  }
+  if (output.stage === 'READY' && output.loadPreview?.loadGuardrailWarnings?.length) {
+    return 'The draft is ready, with soft load guardrail warnings in loadPreview.loadGuardrailWarnings. Transparently explain the projected weekly load/TSB impact and recovery trade-off, offer an easier alternative if desired, and guide the athlete to click "Confirm changes" in the confirmation bar below if they wish to proceed. Never claim changes are applied yet and never ask for a text confirmation phrase.';
   }
   if (output.stage === 'READY') {
     return 'The draft is ready. Briefly explain what changed, why, and any material load/recovery impact, then guide the athlete to click "Confirm changes" in the confirmation bar below. Never claim changes are applied yet and never ask for a text confirmation phrase.';
@@ -353,6 +366,7 @@ export const planCalendarEditTool: AiToolDef<
         }
       : {}),
     calendarContext: output.calendarContext,
+    ...(output.loadPreview ? { loadPreview: output.loadPreview } : {}),
     timeContext: output.timeContext,
     rollover: output.rollover,
     edits: output.edits.map((edit) => summarizeDraftEdit(output, edit)),

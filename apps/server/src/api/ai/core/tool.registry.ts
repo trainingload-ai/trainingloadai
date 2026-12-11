@@ -59,7 +59,6 @@ import { activityProposeDeleteTool } from './tools/mutationDeleteActivity.tool';
 import { metricProposeMutationTool } from './tools/mutationUserFitnessMetric.tool';
 import { userBodyWeightMutationTool } from './tools/mutationUserBodyWeight.tool';
 import { coachDecisionDraftTool } from './tools/coachDecisionDraft.tool';
-import { coachDecisionApplyTool } from './tools/coachDecisionApply.tool';
 import { competitionEventsListTool } from './tools/competitionEventsList.tool';
 import { competitionImpactResolveTool } from './tools/competitionImpactResolve.tool';
 import { competitionProposeMutationTool } from './tools/mutationCompetitionEvent.tool';
@@ -124,11 +123,12 @@ const CORE_ALWAYS_ON_TOOL_NAMES = [
   'mutation_user_body_weight',
   'mutation_activity_description',
   'mutation_activity_session_rpe',
+  'mutation_activity_plan_link',
+  'mutation_activity_plan_unlink',
 ];
 
 const BRANCH_ALWAYS_ON_TOOL_NAMES = [
   'coach_decision_draft',
-  'coach_decision_apply',
   'review.explain',
 ];
 
@@ -178,7 +178,6 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   planBuildScheduleTool,
   planSuitabilityAssessTool,
   coachDecisionDraftTool,
-  coachDecisionApplyTool,
   planProposalPreviewTool,
   planCalendarEditTool,
   planActiveTool,

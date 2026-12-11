@@ -8032,7 +8032,12 @@
       "proposalNote": "备注",
       "proposalAction": "操作",
       "proposalLocation": "地点",
-      "proposalImportance": "重要程度"
+      "proposalImportance": "重要程度",
+      "loadPreviewSummary": "预计负荷变化 {delta}",
+      "loadPreviewNextWeekTsb": "下周末预计 TSB {tsb}",
+      "loadGuardrailWeeklyRamp": "周负荷增幅 +{pct}%（{weekStart} 起）",
+      "loadGuardrailDeepFatigue": "预计 TSB 降至 {tsb}（{date}），注意恢复",
+      "loadGuardrailConsecutiveHard": "连续 {days} 天高负荷训练（至 {date}）"
     }
   },
   "RollingPlan": {

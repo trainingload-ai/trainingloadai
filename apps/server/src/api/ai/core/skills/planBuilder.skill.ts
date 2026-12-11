@@ -27,6 +27,8 @@ export const planBuilderSkill: CoachSkillDef = {
     'training.plan_context',
     'training.baseline',
     'training.readiness',
+    'pmc.range',
+    'pmc.projection',
     'profile.current',
     'profile.zones',
     'integration.status',
@@ -41,7 +43,7 @@ export const planBuilderSkill: CoachSkillDef = {
   prompt: [
     `Every athlete has one single permanently active continuous training plan — never create a separate plan, DRAFT plan, Save/Start flow, or multi-plan lifecycle. All generated workouts are staged as ADD edits in the shared calendar draft and applied to that primary plan only after the athlete clicks "Confirm changes" in the UI confirmation bar.`,
 
-    `1. Context First (No Pre-Form Interrogation). Read athlete.md from turn context first, then call plan.schedule_view (which returns planId, draft.id/revision, merged published + pending workouts, dayMarkers, and competitions across defaultPlanningWindow). Read baseline, readiness, zones, bests, or competitions only where they change the schedule. Never re-ask preferences or constraints already settled in athlete.md or structured records. If critical planning inputs are genuinely missing (e.g., new athlete with empty athlete.md), ask only the 1–2 highest-impact missing facts in a single concise turn (at most ${COACH_QUESTION_MAX_ITEMS}, never a long questionnaire). If the athlete states new recurring preferences to remember, also call memory.propose_update in the same turn.`,
+    `1. Context First (No Pre-Form Interrogation). Read athlete.md and currentMonth/currentWeek/pmcSnapshot/weeklyLoadsLast4w from turn context first, then call plan.schedule_view (which defaults to the full current calendar week through next week — or pass preset: "current_month" for full-month planning — returning planId, draft.id/revision, merged published + pending workouts with estimatedLoad, dayMarkers, and competitions). Check weekly load progression and PMC load capacity (use pmc.range / pmc.projection when deeper trend or 28-day outlook changes the plan) so weekly volume builds smoothly or schedules deliberate recovery weeks. Read baseline, readiness, zones, bests, or competitions only where they change the schedule. Never re-ask preferences or constraints already settled in athlete.md or structured records. If critical planning inputs are genuinely missing (e.g., new athlete with empty athlete.md), ask only the 1–2 highest-impact missing facts in a single concise turn (at most ${COACH_QUESTION_MAX_ITEMS}, never a long questionnaire). If the athlete states new recurring preferences to remember, also call memory.propose_update in the same turn.`,
 
     `2. Default 2-Week Window & Append-Only Rule. Default planning scope is defaultPlanningWindow (remaining days of this week + next full calendar week). Add workouts via ADD edits ONLY on open slots without overwriting or deleting existing published workouts or unrelated pending draft items, and automatically avoid REST/SICK/INJURED/VACATION day markers unless explicitly instructed otherwise.`,
 

@@ -7414,7 +7414,12 @@
       "proposalNote": "メモ",
       "proposalAction": "操作",
       "proposalLocation": "場所",
-      "proposalImportance": "優先度"
+      "proposalImportance": "優先度",
+      "loadPreviewSummary": "予想負荷の変化 {delta}",
+      "loadPreviewNextWeekTsb": "来週末の予想TSB {tsb}",
+      "loadGuardrailWeeklyRamp": "週間負荷が +{pct}% 増加（{weekStart}〜）",
+      "loadGuardrailDeepFatigue": "予想TSBが {tsb} まで低下（{date}）",
+      "loadGuardrailConsecutiveHard": "{days} 日連続の高負荷トレーニング（{date} まで）"
     }
   },
   "RollingPlan": {

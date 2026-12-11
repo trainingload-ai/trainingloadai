@@ -65,6 +65,8 @@ type DraftWorkoutPreviewLike = {
   structure?: unknown;
   summary?: { durationSeconds?: number | null } | null;
   plannedDurationSeconds?: number | null;
+  plannedSessionRpe?: number | null;
+  estimatedLoad?: number | null;
 };
 
 export function extractDurationMinutes(input: {
@@ -188,6 +190,11 @@ export function buildProjectedScheduleWorkouts(args: {
           notes: edit.workout?.notes ?? after?.notes ?? summary.notes,
           text: after?.text ?? summary.text,
           summary: after?.summary ?? summary.summary,
+          estimatedLoad:
+            typeof after?.estimatedLoad === 'number' &&
+            Number.isFinite(after.estimatedLoad)
+              ? after.estimatedLoad
+              : summary.estimatedLoad,
           durationMinutes,
         });
       }
@@ -261,11 +268,20 @@ export function buildProjectedScheduleWorkouts(args: {
         summary: after?.summary ?? null,
         blocks: null,
         plannedDurationSeconds:
-          typeof after?.summary?.durationSeconds === 'number'
-            ? after.summary.durationSeconds
+          typeof after?.plannedDurationSeconds === 'number'
+            ? after.plannedDurationSeconds
+            : typeof after?.summary?.durationSeconds === 'number'
+              ? after.summary.durationSeconds
+              : null,
+        plannedSessionRpe:
+          typeof after?.plannedSessionRpe === 'number'
+            ? after.plannedSessionRpe
             : null,
-        plannedSessionRpe: null,
-        estimatedLoad: null,
+        estimatedLoad:
+          typeof after?.estimatedLoad === 'number' &&
+          Number.isFinite(after.estimatedLoad)
+            ? after.estimatedLoad
+            : null,
         status: 'PENDING_ADD',
         linkedActivityCount: 0,
         durationMinutes,
@@ -359,6 +375,58 @@ export async function loadProjectedSchedule(args: {
     todayYmd,
   });
 
+  if (ctx.planLoadEstimator && userId) {
+    const needsEstimateIndices: number[] = [];
+    const itemsToEstimate: Array<{
+      sportType: string;
+      structureKind?: string | null;
+      text?: string | null;
+      durationSeconds?: number | null;
+      plannedSessionRpe?: number | null;
+    }> = [];
+    for (let i = 0; i < projected.length; i += 1) {
+      const w = projected[i];
+      if (
+        (w.state === 'PENDING_ADD' && w.estimatedLoad == null) ||
+        (w.state === 'PENDING_UPDATE' &&
+          w.estimatedLoad == null &&
+          Boolean(w.text))
+      ) {
+        needsEstimateIndices.push(i);
+        itemsToEstimate.push({
+          sportType: w.sportType || 'UNKNOWN',
+          structureKind: w.structureKind ?? 'ENDURANCE',
+          text: w.text || null,
+          durationSeconds:
+            w.plannedDurationSeconds ??
+            (w.durationMinutes != null ? w.durationMinutes * 60 : null),
+          plannedSessionRpe: w.plannedSessionRpe,
+        });
+      }
+    }
+    if (itemsToEstimate.length > 0) {
+      try {
+        const estimates =
+          await ctx.planLoadEstimator.estimateForViewerWorkouts(
+            userId,
+            itemsToEstimate,
+          );
+        for (let idx = 0; idx < needsEstimateIndices.length; idx += 1) {
+          const estimate = estimates[idx];
+          if (
+            typeof estimate?.estimatedLoad === 'number' &&
+            Number.isFinite(estimate.estimatedLoad)
+          ) {
+            projected[needsEstimateIndices[idx]].estimatedLoad =
+              Math.round(estimate.estimatedLoad * 10) / 10;
+          }
+        }
+      } catch {
+        // Best-effort load estimation should not block reading the schedule.
+      }
+    }
+  }
+
   return {
     from,
     to,
@@ -399,10 +467,9 @@ export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
     name: w.name,
     sportType: w.sportType,
     durationMinutes: w.durationMinutes,
+    estimatedLoad: w.estimatedLoad ?? null,
     status: w.status,
-    ...(w.linkedActivityCount > 0
-      ? { linkedActivityCount: w.linkedActivityCount }
-      : {}),
+    linkedActivityCount: w.linkedActivityCount,
     ...(w.text ? { text: w.text } : {}),
     ...(w.notes ? { notes: w.notes } : {}),
   };

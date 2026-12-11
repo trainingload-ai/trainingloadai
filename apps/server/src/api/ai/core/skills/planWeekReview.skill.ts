@@ -27,6 +27,8 @@ export const planWeekReviewSkill: CoachSkillDef = {
     'plan.active',
     'training.weekSummary',
     'training.readiness',
+    'pmc.range',
+    'pmc.projection',
     'plan.execution_context',
     'activity.search',
     'activity.byHashId',

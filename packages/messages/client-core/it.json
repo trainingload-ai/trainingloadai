@@ -7415,7 +7415,12 @@
       "proposalNote": "Nota",
       "proposalAction": "Azione",
       "proposalLocation": "Luogo",
-      "proposalImportance": "Priorità"
+      "proposalImportance": "Priorità",
+      "loadPreviewSummary": "Variazione carico stimata {delta}",
+      "loadPreviewNextWeekTsb": "TSB fine pross. settimana {tsb}",
+      "loadGuardrailWeeklyRamp": "Carico settimanale in aumento di +{pct}% (settimana dal {weekStart})",
+      "loadGuardrailDeepFatigue": "TSB stimato in calo a {tsb} ({date})",
+      "loadGuardrailConsecutiveHard": "{days} giorni consecutivi ad alto carico (fino al {date})"
     }
   },
   "RollingPlan": {

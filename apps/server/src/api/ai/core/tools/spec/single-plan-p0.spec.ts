@@ -192,13 +192,14 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
       targetDate: '2026-12-09',
     });
 
-    // Range schedule_view without from/to defaults to defaultPlanningWindow (2026-12-09..2026-12-20)
+    // Range schedule_view without from/to defaults to currentWeek.from..nextWeek.to (2026-12-07..2026-12-20)
     const rangeView = await planScheduleViewTool.execute(ctx, {});
-    expect(rangeView.from).toBe('2026-12-09');
+    expect(rangeView.from).toBe('2026-12-07');
     expect(rangeView.to).toBe('2026-12-20');
     expect(rangeView.dayMarkers).toEqual(markers);
     expect(rangeView.competitions).toEqual(competitions);
     expect(rangeView.workouts.map((w) => [w.state, w.name])).toEqual([
+      ['PUBLISHED', 'Tuesday Easy Run'],
       ['PENDING_ADD', '足底恢复活动'],
       ['PENDING_UPDATE', 'Thursday Aerobic'],
       ['PENDING_DELETE', 'Friday Tempo'],

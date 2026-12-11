@@ -67,6 +67,51 @@ export type CalendarDraftWarning = {
   sportType: string;
   message: string;
 };
+export type CalendarDraftWeeklyLoadSummary = {
+  weekStart: string;
+  weekEnd: string;
+  actualLoad: number;
+  plannedLoad: number;
+  draftTotalLoad: number;
+  deltaLoad: number;
+  rampPct: number | null;
+};
+export type CalendarDraftProjectedPmcPoint = {
+  date: string;
+  ctl: number;
+  atl: number;
+  tsb: number;
+  ctlDelta: number | null;
+  tsbDelta: number | null;
+};
+export type CalendarDraftProjectedPmcSummary = {
+  current: { ctl: number; atl: number; tsb: number } | null;
+  endOfThisWeek: CalendarDraftProjectedPmcPoint | null;
+  endOfNextWeek: CalendarDraftProjectedPmcPoint | null;
+  day14: CalendarDraftProjectedPmcPoint | null;
+  minTsb: { date: string; tsb: number } | null;
+  peakAtl: { date: string; atl: number } | null;
+};
+export type CalendarDraftLoadGuardrailCode =
+  | "WEEKLY_RAMP_HIGH"
+  | "PROJECTED_TSB_DEEP_FATIGUE"
+  | "CONSECUTIVE_HARD_DAYS";
+export type CalendarDraftLoadGuardrailWarning = {
+  code: CalendarDraftLoadGuardrailCode;
+  severity: "warning";
+  weekStart?: string;
+  date?: string;
+  rampPct?: number;
+  projectedTsb?: number;
+  consecutiveDays?: number;
+  message: string;
+};
+export type CalendarDraftLoadPreview = {
+  estimatedLoadDelta: number;
+  weeklyLoads: CalendarDraftWeeklyLoadSummary[];
+  projectedPmc: CalendarDraftProjectedPmcSummary | null;
+  loadGuardrailWarnings: CalendarDraftLoadGuardrailWarning[];
+};
 export type CalendarWorkingDraft = {
   id: string;
   planId: string;
@@ -106,6 +151,7 @@ export type CalendarWorkingDraft = {
     target?: import("./plan-quality").PlanRepairTarget;
   }>;
   warnings?: CalendarDraftWarning[];
+  loadPreview?: CalendarDraftLoadPreview;
   receipt?: CalendarAdjustmentReceipt;
   updatedAt: string;
 };

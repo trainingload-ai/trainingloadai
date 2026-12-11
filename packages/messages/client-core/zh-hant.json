@@ -7512,7 +7512,12 @@
       "proposalNote": "備註",
       "proposalAction": "操作",
       "proposalLocation": "地點",
-      "proposalImportance": "重要程度"
+      "proposalImportance": "重要程度",
+      "loadPreviewSummary": "預計負荷變化 {delta}",
+      "loadPreviewNextWeekTsb": "下週末預計 TSB {tsb}",
+      "loadGuardrailWeeklyRamp": "週負荷增幅 +{pct}%（{weekStart} 起）",
+      "loadGuardrailDeepFatigue": "預計 TSB 降至 {tsb}（{date}），注意恢復",
+      "loadGuardrailConsecutiveHard": "連續 {days} 天高負荷訓練（至 {date}）"
     }
   },
   "RollingPlan": {

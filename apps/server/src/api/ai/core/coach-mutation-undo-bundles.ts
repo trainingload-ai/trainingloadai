@@ -1,5 +1,7 @@
 import type { MutationToolBundle } from './mutation-tool.factory';
 import { activityDescriptionMutationBundle } from './tools/mutationActivityDescription.tool';
+import { activityPlanLinkMutationBundle } from './tools/mutationActivityPlanLink.tool';
+import { activityPlanUnlinkMutationBundle } from './tools/mutationActivityPlanUnlink.tool';
 import { activitySessionRpeMutationBundle } from './tools/mutationActivitySessionRpe.tool';
 import { userBodyWeightMutationBundle } from './tools/mutationUserBodyWeight.tool';
 
@@ -14,5 +16,7 @@ export const COACH_MUTATION_UNDO_BUNDLES: ReadonlyArray<
 > = [
   activityDescriptionMutationBundle,
   activitySessionRpeMutationBundle,
+  activityPlanLinkMutationBundle,
+  activityPlanUnlinkMutationBundle,
   userBodyWeightMutationBundle,
 ];

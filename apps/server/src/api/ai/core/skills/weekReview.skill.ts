@@ -10,6 +10,8 @@ export const weekReviewSkill: CoachSkillDef = {
     'training.data_coverage',
     'training.weekSummary',
     'training.readiness',
+    'pmc.range',
+    'pmc.projection',
     'activity.search',
     'activity.byHashId',
     'activity.series',

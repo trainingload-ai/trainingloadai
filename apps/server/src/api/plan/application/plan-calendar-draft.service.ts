@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -28,12 +29,29 @@ import {
   addCalendarDays,
 } from '@shared/plan-calendar';
 import type {
+  CalendarDraftLoadGuardrailWarning,
+  CalendarDraftLoadPreview,
   CalendarDraftOperation,
+  CalendarDraftProjectedPmcPoint,
+  CalendarDraftProjectedPmcSummary,
   CalendarDraftWarning,
+  CalendarDraftWeeklyLoadSummary,
   CalendarWorkingDraft,
   CalendarWorkingEdit,
   CalendarDateContext,
 } from '@shared/plan-calendar-draft';
+import {
+  calendarWeekContext,
+  calendarWeekRange,
+  type CalendarWeekStart,
+} from '@shared/calendar-week';
+import { PlanLoadEstimatorService } from './plan-load-estimator.service';
+import {
+  PmcProjectionService,
+  type PmcProjectionDraftOverlayEdit,
+} from '@/training-load/pmc-projection.service';
+import { PMCService } from '@/training-load/pmc.service';
+import { UserQueryService } from '@/api/user/user-query.service';
 import type { PlanCalendarEdit } from '@shared/plan-proposal';
 import { readPlanScheduleIssues } from './plan-schedule-error';
 import { calendarProposalDates } from './calendar-proposal-dates';
@@ -54,6 +72,10 @@ export class PlanCalendarDraftService {
     private readonly workoutService: WorkoutService,
     private readonly workoutDefinitionService: WorkoutDefinitionService,
     private readonly workoutPersistence: WorkoutPersistenceService,
+    @Optional() private readonly loadEstimator?: PlanLoadEstimatorService,
+    @Optional() private readonly pmcProjection?: PmcProjectionService,
+    @Optional() private readonly pmcService?: PMCService,
+    @Optional() private readonly users?: UserQueryService,
   ) {}
   private get mapper() {
     return {
@@ -588,6 +610,13 @@ export class PlanCalendarDraftService {
       draft.review = undefined;
       draft.issues = undefined;
       draft.warnings = warnings.length ? warnings : undefined;
+      draft.loadPreview = await this.computeLoadPreview(
+        userId,
+        planId,
+        draft,
+        plan.workouts,
+        tx,
+      );
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
@@ -875,6 +904,14 @@ export class PlanCalendarDraftService {
           { ...draft, revision: draft.revision + 1 },
           tx,
         );
+        const plan = await this.storage.source(planId, tx);
+        draft.loadPreview = await this.computeLoadPreview(
+          userId,
+          planId,
+          draft,
+          plan?.workouts ?? [],
+          tx,
+        );
         return this.save(draft, tx);
       });
     } catch (error) {
@@ -960,12 +997,503 @@ export class PlanCalendarDraftService {
       await this.invalidateReview(draft, tx);
       draft.stage = 'EDITING';
       draft.issues = undefined;
+      if (!draft.edits.length) {
+        draft.loadPreview = undefined;
+      }
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
       };
       return this.save(draft, tx);
     });
+  }
+
+  private async computeLoadPreview(
+    userId: string,
+    planId: string,
+    draft: CalendarWorkingDraft,
+    publishedWorkouts: Array<{
+      id: string;
+      scheduledDate: Date | null;
+      status: string;
+      sportType: string;
+      estimatedLoad?: number | null;
+    }>,
+    tx?: PlanDb,
+  ): Promise<CalendarDraftLoadPreview | undefined> {
+    if (!draft.edits.length) return undefined;
+    try {
+      const round1 = (value: number) => Math.round(value * 10) / 10;
+      const todayYmd =
+        draft.timeContext?.date ?? new Date().toISOString().slice(0, 10);
+      const weekStartPref: CalendarWeekStart =
+        (await this.users?.getPreferredCalendarWeekStart?.(userId)) ?? 'monday';
+
+      // 1. Estimate load for ADD and updated workouts via PlanLoadEstimatorService
+      const estimateTargets: Array<{
+        key: string;
+        sportType: string;
+        structureKind?: string | null;
+        text?: string | null;
+        durationSeconds?: number | null;
+        plannedSessionRpe?: number | null;
+      }> = [];
+      for (const edit of draft.edits) {
+        if (edit.kind === 'DELETE' || edit.kind === 'SKIP') continue;
+        const key = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+        const after = draft.afterWorkouts?.[key] as
+          | {
+              sportType?: string;
+              structureKind?: string | null;
+              text?: string | null;
+              plannedDurationSeconds?: number | null;
+              summary?: { durationSeconds?: number | null } | null;
+              plannedSessionRpe?: number | null;
+              estimatedLoad?: number | null;
+            }
+          | undefined;
+        if (!after) continue;
+        if (edit.kind === 'ADD' || Boolean(edit.workout)) {
+          estimateTargets.push({
+            key,
+            sportType: after.sportType || edit.workout?.sportType || 'UNKNOWN',
+            structureKind: after.structureKind ?? edit.workout?.definition?.kind ?? 'ENDURANCE',
+            text: after.text ?? null,
+            durationSeconds:
+              after.plannedDurationSeconds ??
+              after.summary?.durationSeconds ??
+              null,
+            plannedSessionRpe: after.plannedSessionRpe ?? null,
+          });
+        }
+      }
+
+      const estimatedByKey = new Map<string, number | null>();
+      if (this.loadEstimator && estimateTargets.length > 0) {
+        const estimates = await this.loadEstimator.estimateForViewerWorkouts(
+          userId,
+          estimateTargets,
+          { tx },
+        );
+        for (let i = 0; i < estimateTargets.length; i += 1) {
+          const raw = estimates[i]?.estimatedLoad;
+          const load =
+            typeof raw === 'number' && Number.isFinite(raw)
+              ? round1(raw)
+              : null;
+          estimatedByKey.set(estimateTargets[i].key, load);
+          const after = draft.afterWorkouts?.[estimateTargets[i].key] as
+            | Record<string, unknown>
+            | undefined;
+          if (after) {
+            after.estimatedLoad = load;
+          }
+        }
+      }
+
+      const publishedById = new Map(
+        publishedWorkouts.map((w) => [w.id, w] as const),
+      );
+      const existingLoadOf = (workoutId: string): number => {
+        const published = publishedById.get(workoutId);
+        if (
+          typeof published?.estimatedLoad === 'number' &&
+          Number.isFinite(published.estimatedLoad)
+        ) {
+          return published.estimatedLoad;
+        }
+        const before = draft.workouts?.[workoutId] as
+          | { estimatedLoad?: number | null }
+          | undefined;
+        if (
+          typeof before?.estimatedLoad === 'number' &&
+          Number.isFinite(before.estimatedLoad)
+        ) {
+          return before.estimatedLoad;
+        }
+        return 0;
+      };
+      const afterLoadOf = (edit: CalendarWorkingEdit): number | null => {
+        if (edit.kind === 'DELETE' || edit.kind === 'SKIP') return 0;
+        const key = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+        if (estimatedByKey.has(key)) return estimatedByKey.get(key) ?? null;
+        const after = draft.afterWorkouts?.[key] as
+          | { estimatedLoad?: number | null }
+          | undefined;
+        if (
+          typeof after?.estimatedLoad === 'number' &&
+          Number.isFinite(after.estimatedLoad)
+        ) {
+          return after.estimatedLoad;
+        }
+        if (edit.kind === 'UPDATE' && !edit.workout) {
+          return existingLoadOf(edit.workoutId);
+        }
+        return null;
+      };
+
+      // 2. Collect affected calendar weeks & compute weekly load delta + rampPct
+      const weekMap = new Map<string, { weekStart: string; weekEnd: string }>();
+      const registerDateWeek = (ymd?: string | null) => {
+        if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return;
+        const range = calendarWeekRange(ymd, weekStartPref);
+        weekMap.set(range.from, { weekStart: range.from, weekEnd: range.to });
+      };
+      const calendarCtx = calendarWeekContext(todayYmd, weekStartPref);
+      const editTargetDates = new Set<string>();
+      for (const edit of draft.edits) {
+        if (edit.kind === 'ADD') {
+          registerDateWeek(edit.targetDate);
+          editTargetDates.add(edit.targetDate);
+        } else if (edit.kind === 'UPDATE') {
+          const orig = publishedById
+            .get(edit.workoutId)
+            ?.scheduledDate?.toISOString()
+            .slice(0, 10);
+          registerDateWeek(orig);
+          registerDateWeek(edit.targetDate);
+          editTargetDates.add(edit.targetDate);
+        } else {
+          const orig = publishedById
+            .get(edit.workoutId)
+            ?.scheduledDate?.toISOString()
+            .slice(0, 10);
+          registerDateWeek(orig);
+        }
+      }
+      const sortedWeeks = [...weekMap.values()].sort((a, b) =>
+        a.weekStart.localeCompare(b.weekStart),
+      );
+      if (!sortedWeeks.length) {
+        sortedWeeks.push({
+          weekStart: calendarCtx.currentWeek.from,
+          weekEnd: calendarCtx.currentWeek.to,
+        });
+      }
+
+      const earliestWeekStart = sortedWeeks[0].weekStart;
+      const pmcFrom = addCalendarDays(earliestWeekStart, -7);
+      const pmcSlice = this.pmcService
+        ? await this.pmcService.getStoredSliceAsOf({
+            userId,
+            asOfDate: new Date(`${todayYmd}T00:00:00Z`),
+            fromDate: new Date(`${pmcFrom}T00:00:00Z`),
+          })
+        : null;
+      const pmcDailyRows = pmcSlice?.daily ?? [];
+      const sumPmcRange = (from: string, to: string) =>
+        pmcDailyRows.reduce((sum, row) => {
+          const ymd = row.date.toISOString().slice(0, 10);
+          if (ymd < from || ymd > to) return sum;
+          return sum + (Number.isFinite(row.dailyValue) ? row.dailyValue : 0);
+        }, 0);
+
+      const deltaByWeek = new Map<string, number>();
+      let estimatedLoadDelta = 0;
+      const overlayEdits: PmcProjectionDraftOverlayEdit[] = [];
+
+      for (const edit of draft.edits) {
+        if (edit.kind === 'ADD') {
+          const load = afterLoadOf(edit);
+          const numericLoad = load ?? 0;
+          const weekStart = calendarWeekRange(edit.targetDate, weekStartPref).from;
+          deltaByWeek.set(weekStart, (deltaByWeek.get(weekStart) ?? 0) + numericLoad);
+          estimatedLoadDelta += numericLoad;
+          overlayEdits.push({
+            kind: 'ADD',
+            targetDate: edit.targetDate,
+            sportType: edit.workout.sportType,
+            estimatedLoad: load,
+            approximate: true,
+          });
+        } else if (edit.kind === 'DELETE' || edit.kind === 'SKIP') {
+          const published = publishedById.get(edit.workoutId);
+          const origDate = published?.scheduledDate?.toISOString().slice(0, 10);
+          const oldLoad = existingLoadOf(edit.workoutId);
+          if (origDate && origDate >= todayYmd && published?.status !== 'DONE') {
+            const weekStart = calendarWeekRange(origDate, weekStartPref).from;
+            deltaByWeek.set(weekStart, (deltaByWeek.get(weekStart) ?? 0) - oldLoad);
+            estimatedLoadDelta -= oldLoad;
+          }
+          overlayEdits.push({
+            kind: 'DELETE',
+            workoutId: edit.workoutId,
+          });
+        } else if (edit.kind === 'UPDATE') {
+          const published = publishedById.get(edit.workoutId);
+          const origDate = published?.scheduledDate?.toISOString().slice(0, 10);
+          const oldLoad = existingLoadOf(edit.workoutId);
+          const nextLoad = afterLoadOf(edit);
+          const numericNext = nextLoad ?? oldLoad;
+          if (origDate && origDate >= todayYmd && published?.status !== 'DONE') {
+            const origWeek = calendarWeekRange(origDate, weekStartPref).from;
+            deltaByWeek.set(origWeek, (deltaByWeek.get(origWeek) ?? 0) - oldLoad);
+            estimatedLoadDelta -= oldLoad;
+          }
+          const targetWeek = calendarWeekRange(edit.targetDate, weekStartPref).from;
+          deltaByWeek.set(targetWeek, (deltaByWeek.get(targetWeek) ?? 0) + numericNext);
+          estimatedLoadDelta += numericNext;
+          overlayEdits.push({
+            kind: 'UPDATE',
+            workoutId: edit.workoutId,
+            targetDate: edit.targetDate,
+            sportType: edit.workout?.sportType ?? published?.sportType ?? null,
+            estimatedLoad: nextLoad ?? oldLoad,
+            approximate: Boolean(edit.workout),
+          });
+        }
+      }
+
+      const weekPlannedBaseline = (from: string, to: string) =>
+        publishedWorkouts.reduce((sum, w) => {
+          const ymd = w.scheduledDate?.toISOString().slice(0, 10);
+          if (!ymd || ymd < from || ymd > to) return sum;
+          if (ymd < todayYmd || w.status === 'DONE') return sum;
+          return (
+            sum +
+            (typeof w.estimatedLoad === 'number' && Number.isFinite(w.estimatedLoad)
+              ? w.estimatedLoad
+              : 0)
+          );
+        }, 0);
+
+      const weeklyLoads: CalendarDraftWeeklyLoadSummary[] = [];
+      const draftTotalByWeekStart = new Map<string, number>();
+
+      for (const week of sortedWeeks) {
+        const actualEnd = week.weekEnd < todayYmd ? week.weekEnd : todayYmd;
+        const actualLoad =
+          week.weekStart <= todayYmd
+            ? Math.round(sumPmcRange(week.weekStart, actualEnd))
+            : 0;
+        const plannedLoad = Math.round(
+          weekPlannedBaseline(week.weekStart, week.weekEnd),
+        );
+        const deltaLoad = Math.round(deltaByWeek.get(week.weekStart) ?? 0);
+        const draftTotalLoad = Math.max(0, actualLoad + plannedLoad + deltaLoad);
+        draftTotalByWeekStart.set(week.weekStart, draftTotalLoad);
+
+        const prevWeek = calendarWeekRange(week.weekStart, weekStartPref, -1);
+        const prevBaseline = draftTotalByWeekStart.has(prevWeek.from)
+          ? draftTotalByWeekStart.get(prevWeek.from)!
+          : Math.round(
+              sumPmcRange(
+                prevWeek.from,
+                prevWeek.to < todayYmd ? prevWeek.to : todayYmd,
+              ) + weekPlannedBaseline(prevWeek.from, prevWeek.to),
+            );
+        const rampPct =
+          prevBaseline >= 20
+            ? Math.round(((draftTotalLoad - prevBaseline) / prevBaseline) * 100)
+            : null;
+
+        weeklyLoads.push({
+          weekStart: week.weekStart,
+          weekEnd: week.weekEnd,
+          actualLoad,
+          plannedLoad,
+          draftTotalLoad,
+          deltaLoad,
+          rampPct,
+        });
+      }
+
+      // 3. Read-only PMC sandbox projection with draftOverlay
+      let projectedPmc: CalendarDraftProjectedPmcSummary | null = null;
+      if (this.pmcProjection) {
+        const projection = await this.pmcProjection.get(userId, {
+          scope: 'ALL',
+          scenario: 'AUTO',
+          forecastDays: 28,
+          draftOverlay: {
+            edits: overlayEdits,
+            sandboxMode: true,
+          },
+        });
+        const currentPoint =
+          projection.current?.ctl != null &&
+          projection.current?.atl != null &&
+          projection.current?.tsb != null
+            ? {
+                ctl: round1(projection.current.ctl),
+                atl: round1(projection.current.atl),
+                tsb: round1(projection.current.tsb),
+              }
+            : pmcSlice?.latest
+              ? {
+                  ctl: round1(pmcSlice.latest.CTL),
+                  atl: round1(pmcSlice.latest.ATL),
+                  tsb: round1(pmcSlice.latest.TSB),
+                }
+              : null;
+
+        const allPoints = [
+          ...(projection.todayProjection ? [projection.todayProjection] : []),
+          ...projection.forecast,
+        ];
+        const pickPoint = (date: string): CalendarDraftProjectedPmcPoint | null => {
+          const p = allPoints.find((item) => item.date === date);
+          if (!p || p.ctl == null || p.atl == null || p.tsb == null) return null;
+          const ctl = round1(p.ctl);
+          const atl = round1(p.atl);
+          const tsb = round1(p.tsb);
+          return {
+            date: p.date,
+            ctl,
+            atl,
+            tsb,
+            ctlDelta: currentPoint ? round1(ctl - currentPoint.ctl) : null,
+            tsbDelta: currentPoint ? round1(tsb - currentPoint.tsb) : null,
+          };
+        };
+
+        const day14Date = addCalendarDays(todayYmd, 14);
+        const horizonPoints = allPoints.filter(
+          (p) => p.date >= todayYmd && p.date <= day14Date && p.tsb != null && p.atl != null,
+        );
+        let minTsb: { date: string; tsb: number } | null = null;
+        let peakAtl: { date: string; atl: number } | null = null;
+        for (const p of horizonPoints) {
+          const tsb = round1(p.tsb!);
+          const atl = round1(p.atl!);
+          if (!minTsb || tsb < minTsb.tsb) minTsb = { date: p.date, tsb };
+          if (!peakAtl || atl > peakAtl.atl) peakAtl = { date: p.date, atl };
+        }
+
+        projectedPmc = {
+          current: currentPoint,
+          endOfThisWeek: pickPoint(calendarCtx.currentWeek.to),
+          endOfNextWeek: pickPoint(calendarCtx.nextWeek.to),
+          day14: pickPoint(day14Date),
+          minTsb,
+          peakAtl,
+        };
+      }
+
+      // 4. Soft guardrail warnings (never block confirmation)
+      const loadGuardrailWarnings: CalendarDraftLoadGuardrailWarning[] = [];
+      const currentCtl =
+        projectedPmc?.current?.ctl ??
+        (pmcSlice?.latest ? round1(pmcSlice.latest.CTL) : null);
+      const rampThreshold = (currentCtl ?? 0) < 20 ? 15 : 20;
+
+      for (const week of weeklyLoads) {
+        if (
+          week.rampPct != null &&
+          week.rampPct > rampThreshold &&
+          week.deltaLoad > 0
+        ) {
+          loadGuardrailWarnings.push({
+            code: 'WEEKLY_RAMP_HIGH',
+            severity: 'warning',
+            weekStart: week.weekStart,
+            rampPct: week.rampPct,
+            message: `Week of ${week.weekStart} increases projected load by +${week.rampPct}% (above ${rampThreshold}% soft guideline).`,
+          });
+        }
+      }
+
+      if (projectedPmc?.minTsb && projectedPmc.minTsb.tsb < -25) {
+        loadGuardrailWarnings.push({
+          code: 'PROJECTED_TSB_DEEP_FATIGUE',
+          severity: 'warning',
+          date: projectedPmc.minTsb.date,
+          projectedTsb: projectedPmc.minTsb.tsb,
+          message: `Projected TSB drops to ${projectedPmc.minTsb.tsb} on ${projectedPmc.minTsb.date} (below -25 fatigue guardrail).`,
+        });
+      }
+
+      // Consecutive high-load days check across published + draft edits
+      const deletedSet = new Set(
+        draft.edits.flatMap((e) =>
+          e.kind === 'DELETE' || e.kind === 'SKIP' ? [e.workoutId] : [],
+        ),
+      );
+      const updatedMap = new Map(
+        draft.edits.flatMap((e) =>
+          e.kind === 'UPDATE' ? [[e.workoutId, e] as const] : [],
+        ),
+      );
+      const dailyDraftLoad = new Map<string, number>();
+      const addDayLoad = (date: string | undefined, load: number) => {
+        if (!date || date < todayYmd || load <= 0) return;
+        dailyDraftLoad.set(date, (dailyDraftLoad.get(date) ?? 0) + load);
+      };
+      for (const w of publishedWorkouts) {
+        if (deletedSet.has(w.id) || w.status === 'DONE') continue;
+        const upd = updatedMap.get(w.id);
+        if (upd) {
+          addDayLoad(upd.targetDate, afterLoadOf(upd) ?? existingLoadOf(w.id));
+        } else {
+          addDayLoad(
+            w.scheduledDate?.toISOString().slice(0, 10),
+            typeof w.estimatedLoad === 'number' ? w.estimatedLoad : 0,
+          );
+        }
+      }
+      for (const edit of draft.edits) {
+        if (edit.kind === 'ADD') {
+          addDayLoad(edit.targetDate, afterLoadOf(edit) ?? 0);
+        }
+      }
+      const hardDayThreshold = Math.max(
+        65,
+        Math.round((currentCtl ?? 40) * 1.35),
+      );
+      const sortedDraftDates = [...dailyDraftLoad.keys()].sort();
+      if (sortedDraftDates.length >= 3) {
+        let streak = 0;
+        let streakTouchesEdit = false;
+        let prevDate: string | null = null;
+        let warnedStreakEnd: string | null = null;
+        for (const date of sortedDraftDates) {
+          const load = dailyDraftLoad.get(date) ?? 0;
+          const isConsecutive =
+            prevDate != null && addCalendarDays(prevDate, 1) === date;
+          if (load >= hardDayThreshold) {
+            streak = isConsecutive ? streak + 1 : 1;
+            streakTouchesEdit = isConsecutive
+              ? streakTouchesEdit || editTargetDates.has(date)
+              : editTargetDates.has(date);
+            if (streak >= 3 && streakTouchesEdit) {
+              warnedStreakEnd = date;
+            }
+          } else {
+            if (warnedStreakEnd && streak >= 3) {
+              loadGuardrailWarnings.push({
+                code: 'CONSECUTIVE_HARD_DAYS',
+                severity: 'warning',
+                date: warnedStreakEnd,
+                consecutiveDays: streak,
+                message: `${streak} consecutive high-load days ending ${warnedStreakEnd} (>= ${hardDayThreshold} TSS/day). Consider inserting an easy/recovery day.`,
+              });
+              warnedStreakEnd = null;
+            }
+            streak = 0;
+            streakTouchesEdit = false;
+          }
+          prevDate = date;
+        }
+        if (warnedStreakEnd && streak >= 3) {
+          loadGuardrailWarnings.push({
+            code: 'CONSECUTIVE_HARD_DAYS',
+            severity: 'warning',
+            date: warnedStreakEnd,
+            consecutiveDays: streak,
+            message: `${streak} consecutive high-load days ending ${warnedStreakEnd} (>= ${hardDayThreshold} TSS/day). Consider inserting an easy/recovery day.`,
+          });
+        }
+      }
+
+      return {
+        estimatedLoadDelta: Math.round(estimatedLoadDelta),
+        weeklyLoads,
+        projectedPmc,
+        loadGuardrailWarnings,
+      };
+    } catch {
+      return undefined;
+    }
   }
   async discard(userId: string, planId: string, id: string, revision: number) {
     await this.reconcile(userId, planId);

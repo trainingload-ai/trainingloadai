@@ -7415,7 +7415,12 @@
       "proposalNote": "Notiz",
       "proposalAction": "Aktion",
       "proposalLocation": "Ort",
-      "proposalImportance": "Priorität"
+      "proposalImportance": "Priorität",
+      "loadPreviewSummary": "Geschätzte Belastungsänderung {delta}",
+      "loadPreviewNextWeekTsb": "TSB Ende nächster Woche {tsb}",
+      "loadGuardrailWeeklyRamp": "Wochenbelastung steigt um +{pct}% (Woche ab {weekStart})",
+      "loadGuardrailDeepFatigue": "Geschätzter TSB sinkt auf {tsb} ({date})",
+      "loadGuardrailConsecutiveHard": "{days} aufeinanderfolgende Tage mit hoher Belastung (bis {date})"
     }
   },
   "RollingPlan": {

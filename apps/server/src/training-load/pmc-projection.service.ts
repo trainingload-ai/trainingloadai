@@ -30,11 +30,28 @@ import {
 } from './pmc-projection';
 import { PMC_ALGORITHM_VERSION } from './pmc-formula';
 
+export interface PmcProjectionDraftOverlayEdit {
+  kind: 'ADD' | 'UPDATE' | 'DELETE';
+  workoutId?: string;
+  targetDate?: string;
+  sportType?: string | null;
+  estimatedLoad?: number | null;
+  approximate?: boolean;
+}
+
+export interface PmcProjectionDraftOverlay {
+  edits: PmcProjectionDraftOverlayEdit[];
+  /** When true, unscheduled days are treated as rest (0 load) and <42d cold-start still simulates forward. */
+  sandboxMode?: boolean;
+}
+
 export interface PmcProjectionOptions {
   scope?: PmcProjectionScope;
   scenario?: PmcProjectionScenario;
   historyDays?: 60 | 90;
   forecastDays?: 28 | 30;
+  /** Optional read-only unconfirmed calendar draft overlay for what-if sandbox projection. */
+  draftOverlay?: PmcProjectionDraftOverlay;
 }
 
 @Injectable()
@@ -217,9 +234,76 @@ export class PmcProjectionService {
       string,
       { load: number | null; approximate: boolean }
     >();
-    for (const workout of workouts) {
-      const date = workout.scheduledDate!.toISOString().slice(0, 10);
+    const overlay = options.draftOverlay;
+    const sandboxMode = Boolean(overlay?.sandboxMode);
+    const deletedIds = new Set<string>();
+    const updatedById = new Map<string, PmcProjectionDraftOverlayEdit>();
+    const addedEdits: PmcProjectionDraftOverlayEdit[] = [];
+    if (overlay?.edits?.length) {
+      for (const edit of overlay.edits) {
+        if (edit.kind === 'DELETE' && edit.workoutId) {
+          deletedIds.add(edit.workoutId);
+        } else if (edit.kind === 'UPDATE' && edit.workoutId) {
+          updatedById.set(edit.workoutId, edit);
+        } else if (edit.kind === 'ADD') {
+          addedEdits.push(edit);
+        }
+      }
+    }
+    const matchesScope = (sportType?: string | null) =>
+      scope === 'ALL' ||
+      !sportType ||
+      String(sportType).toUpperCase() === scope;
+    const addDailyPlanLoad = (
+      date: string,
+      load: number | null,
+      approximate: boolean,
+    ) => {
       const priorPlan = dailyPlans.get(date);
+      dailyPlans.set(date, {
+        load:
+          priorPlan?.load === null || load === null
+            ? null
+            : (priorPlan?.load ?? 0) + load,
+        approximate: !!priorPlan?.approximate || approximate,
+      });
+    };
+    const seenUpdatedIds = new Set<string>();
+
+    for (const workout of workouts) {
+      if (deletedIds.has(workout.id)) continue;
+      const update = updatedById.get(workout.id);
+      if (update) {
+        seenUpdatedIds.add(workout.id);
+        const date =
+          update.targetDate ?? workout.scheduledDate!.toISOString().slice(0, 10);
+        if (date < today || date > targetDate) continue;
+        if (update.sportType && !matchesScope(update.sportType)) continue;
+        const linkedToday = [
+          ...new Set(workout.links.map((link) => link.activityId)),
+        ]
+          .filter((id) => activityDays.get(id) === date)
+          .reduce((total, id) => total + (readouts.get(id)?.actualLoad ?? 0), 0);
+        const stored =
+          update.estimatedLoad !== undefined
+            ? update.estimatedLoad
+            : workout.estimatedLoad;
+        const invalidLoad =
+          stored == null || !Number.isFinite(stored) || stored < 0;
+        const load = invalidLoad
+          ? sandboxMode
+            ? 0
+            : null
+          : Math.max(0, stored - linkedToday);
+        addDailyPlanLoad(
+          date,
+          load,
+          Boolean(update.approximate || invalidLoad),
+        );
+        continue;
+      }
+
+      const date = workout.scheduledDate!.toISOString().slice(0, 10);
       const inputs = workout.estimatedLoadInputs as {
         bySteps?: { partialEstimate?: boolean }[];
       } | null;
@@ -229,22 +313,64 @@ export class PmcProjectionService {
         .filter((id) => activityDays.get(id) === date)
         .reduce((total, id) => total + (readouts.get(id)?.actualLoad ?? 0), 0);
       const stored = workout.estimatedLoad;
-      const load =
-        stored == null || !Number.isFinite(stored) || stored < 0
-          ? null
-          : Math.max(0, stored - linkedToday);
-      dailyPlans.set(date, {
-        load:
-          priorPlan?.load === null || load === null
-            ? null
-            : (priorPlan?.load ?? 0) + load,
-        approximate:
-          !!priorPlan?.approximate ||
-          !workout.estimatedLoadComputedAt ||
+      const invalidLoad =
+        stored == null || !Number.isFinite(stored) || stored < 0;
+      const load = invalidLoad
+        ? sandboxMode
+          ? 0
+          : null
+        : Math.max(0, stored - linkedToday);
+      addDailyPlanLoad(
+        date,
+        load,
+        !workout.estimatedLoadComputedAt ||
           workout.estimatedLoadSource === 'RPE' ||
-          !!inputs?.bySteps?.some((step) => step.partialEstimate),
-      });
+          !!inputs?.bySteps?.some((step) => step.partialEstimate) ||
+          invalidLoad,
+      );
     }
+
+    for (const [workoutId, update] of updatedById.entries()) {
+      if (seenUpdatedIds.has(workoutId)) continue;
+      if (
+        !update.targetDate ||
+        update.targetDate < today ||
+        update.targetDate > targetDate ||
+        !matchesScope(update.sportType)
+      ) {
+        continue;
+      }
+      const stored = update.estimatedLoad;
+      const invalidLoad =
+        stored == null || !Number.isFinite(stored) || stored < 0;
+      const load = invalidLoad ? (sandboxMode ? 0 : null) : stored;
+      addDailyPlanLoad(
+        update.targetDate,
+        load,
+        Boolean(update.approximate || invalidLoad),
+      );
+    }
+
+    for (const add of addedEdits) {
+      if (
+        !add.targetDate ||
+        add.targetDate < today ||
+        add.targetDate > targetDate ||
+        !matchesScope(add.sportType)
+      ) {
+        continue;
+      }
+      const stored = add.estimatedLoad;
+      const invalidLoad =
+        stored == null || !Number.isFinite(stored) || stored < 0;
+      const load = invalidLoad ? (sandboxMode ? 0 : null) : stored;
+      addDailyPlanLoad(
+        add.targetDate,
+        load,
+        Boolean(add.approximate || invalidLoad),
+      );
+    }
+
     const result = {
       ...projectPmc({
         forecastDays,
@@ -256,6 +382,7 @@ export class PmcProjectionService {
         yesterday,
         baselineMissing,
         baselineVersionMismatch,
+        sandboxMode,
       }),
       asOf: now.toISOString(),
       timezone: timezoneName,

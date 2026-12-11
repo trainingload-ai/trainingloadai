@@ -36,6 +36,7 @@ export const scheduleManagementSkill: CoachSkillDef = {
     'training.baseline',
     'training.readiness',
     'pmc.range',
+    'pmc.projection',
     'profile.current',
     'profile.zones',
     'profile.zone_ranges',

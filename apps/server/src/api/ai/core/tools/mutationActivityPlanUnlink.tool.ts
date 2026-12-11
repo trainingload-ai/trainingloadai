@@ -1,15 +1,17 @@
 import { CoachActionType, type Prisma } from '@prisma/client';
 import { aiToolError, requireSignedInUser } from '../tool.types';
 import { mutationToolFactory } from '../mutation-tool.factory';
-import { PLAN_REVIEW_SKILLS } from '../tool-skill-scopes';
+import {
+  captureActivityPlanLinkSnapshot,
+  restoreActivityPlanLinkSnapshot,
+} from '@/api/plan/persistence/activity-plan-link-undo.store';
 
 type Input = { hashId: string };
 
 type UiPayload = { hashId: string };
 
 /**
- * 解除活动与计划课表的全部 PRIMARY 关联（与 App「解除关联」同路径）。
- * HIGH：不走教练侧 30s 撤销。
+ * Remove active plan-workout links for an activity (Tier-2: direct write + 30s reversible undo).
  */
 export const activityPlanUnlinkMutationBundle = mutationToolFactory<
   Input,
@@ -18,9 +20,8 @@ export const activityPlanUnlinkMutationBundle = mutationToolFactory<
   name: 'mutation_activity_plan_unlink',
   aliases: ['activity.unlink_plan'],
   description:
-    'Remove all active plan-workout links for this activity (hashId). Use when the user explicitly wants to detach the workout from the calendar plan.',
-  searchHint: 'unlink activity plan detach scheduled',
-  applicableSkills: [...PLAN_REVIEW_SKILLS],
+    'Remove all active plan-workout links for this activity (hashId) (reversible within 30s via the receipt card Undo button). Use when the user explicitly wants to detach the workout from the calendar plan.',
+  searchHint: 'unlink activity plan detach scheduled unbind',
   parameters: {
     type: 'object',
     additionalProperties: false,
@@ -31,7 +32,7 @@ export const activityPlanUnlinkMutationBundle = mutationToolFactory<
   },
   cost: 'medium',
   type: CoachActionType.ACTIVITY_UNLINK,
-  riskTier: 'high',
+  riskTier: 'low',
   validateInput: async (ctx, input) => {
     const hashId = String(input?.hashId ?? '').trim();
     if (!hashId) {
@@ -48,16 +49,23 @@ export const activityPlanUnlinkMutationBundle = mutationToolFactory<
     const userId = ctx.session!.user!.id;
     const hashId = String(input.hashId).trim();
 
+    const reverseSnapshot = await captureActivityPlanLinkSnapshot(tx, {
+      userId,
+      hashId,
+    });
+
     await ctx.planService.removeActivityPlanLinkByHash(userId, hashId, { tx });
 
     return {
       forwardData: { hashId } as Prisma.InputJsonValue,
-      reverseData: {} as Prisma.InputJsonValue,
+      reverseData: (reverseSnapshot ?? {}) as unknown as Prisma.InputJsonValue,
       summary: 'Removed plan links from this activity.',
       payloadForUi: { hashId },
     };
   },
-  undo: async () => {},
+  async undo({ prisma, userId, reverseData }) {
+    await restoreActivityPlanLinkSnapshot({ prisma, userId, reverseData });
+  },
 });
 
 export const activityPlanUnlinkMutationTool =

@@ -1,11 +1,14 @@
 import { CoachActionType, type Prisma } from '@prisma/client';
 import { aiToolError, requireSignedInUser } from '../tool.types';
 import { mutationToolFactory } from '../mutation-tool.factory';
-import { PLAN_REVIEW_SKILLS } from '../tool-skill-scopes';
+import {
+  captureActivityPlanLinkSnapshot,
+  restoreActivityPlanLinkSnapshot,
+} from '@/api/plan/persistence/activity-plan-link-undo.store';
 
 type Input = {
   hashId: string;
-  /** PlanWorkout.id（cuid） */
+  /** PlanWorkout.id (cuid) */
   workoutId: string;
 };
 
@@ -23,8 +26,7 @@ type UiPayload = {
 };
 
 /**
- * 将活动 PRIMARY 关联到指定计划课表（与 App「关联训练」同路径）。
- * HIGH 风险：结构化变更，不走 30s 撤销（可在计划中再调整）。
+ * Link an activity to a plan workout as the PRIMARY match (Tier-2: direct write + 30s reversible undo).
  */
 export const activityPlanLinkMutationBundle = mutationToolFactory<
   Input,
@@ -33,9 +35,8 @@ export const activityPlanLinkMutationBundle = mutationToolFactory<
   name: 'mutation_activity_plan_link',
   aliases: ['activity.link_plan_workout'],
   description:
-    'Link the athlete\'s activity (hashId) to one plan workout as the PRIMARY match. Replaces any prior link from that activity and any existing PRIMARY link on the target workout. Requires an ACTIVE plan owned by the user; COMPLETED/CANCELLED plans are rejected. Call only after the user clearly asks to attach this activity to a planned session; prefer plan.day_view / plan.by_id to resolve workoutId.',
-  searchHint: 'link activity plan workout attach scheduled session',
-  applicableSkills: [...PLAN_REVIEW_SKILLS],
+    'Link the athlete\'s activity (hashId) to one plan workout as the PRIMARY match (reversible within 30s via the receipt card Undo button). Replaces any prior link from that activity and any existing PRIMARY link on the target workout. Requires an ACTIVE plan owned by the user; COMPLETED/CANCELLED plans are rejected. Call only after the user clearly asks to attach this activity to a planned session; prefer plan.schedule_view / plan.day_view to resolve workoutId.',
+  searchHint: 'link activity plan workout attach scheduled session match bind',
   parameters: {
     type: 'object',
     additionalProperties: false,
@@ -53,7 +54,7 @@ export const activityPlanLinkMutationBundle = mutationToolFactory<
   },
   cost: 'medium',
   type: CoachActionType.ACTIVITY_LINK,
-  riskTier: 'high',
+  riskTier: 'low',
   validateInput: async (ctx, input) => {
     const hashId = String(input?.hashId ?? '').trim();
     const workoutId = String(input?.workoutId ?? '').trim();
@@ -74,6 +75,12 @@ export const activityPlanLinkMutationBundle = mutationToolFactory<
     const userId = ctx.session!.user!.id;
     const hashId = String(input.hashId).trim();
     const workoutId = String(input.workoutId).trim();
+
+    const reverseSnapshot = await captureActivityPlanLinkSnapshot(tx, {
+      userId,
+      hashId,
+      targetWorkoutId: workoutId,
+    });
 
     const result = await ctx.planService.replaceActivityPlanLinkByHash(
       userId,
@@ -97,7 +104,7 @@ export const activityPlanLinkMutationBundle = mutationToolFactory<
         workoutId,
         planId: lp.planId,
       } as Prisma.InputJsonValue,
-      reverseData: {} as Prisma.InputJsonValue,
+      reverseData: (reverseSnapshot ?? {}) as unknown as Prisma.InputJsonValue,
       summary: `Linked activity to plan workout "${title}".`,
       payloadForUi: {
         hashId,
@@ -107,8 +114,8 @@ export const activityPlanLinkMutationBundle = mutationToolFactory<
       },
     };
   },
-  undo: async () => {
-    /* HIGH：coach 侧不可撤销；reverseData 为空 */
+  async undo({ prisma, userId, reverseData }) {
+    await restoreActivityPlanLinkSnapshot({ prisma, userId, reverseData });
   },
 });
 

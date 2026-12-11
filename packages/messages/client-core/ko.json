@@ -7414,7 +7414,12 @@
       "proposalNote": "메모",
       "proposalAction": "작업",
       "proposalLocation": "장소",
-      "proposalImportance": "중요도"
+      "proposalImportance": "중요도",
+      "loadPreviewSummary": "예상 부하 변화 {delta}",
+      "loadPreviewNextWeekTsb": "다음 주말 예상 TSB {tsb}",
+      "loadGuardrailWeeklyRamp": "주간 부하 +{pct}% 급증 ({weekStart} 주)",
+      "loadGuardrailDeepFatigue": "예상 TSB {tsb}까지 하락 ({date})",
+      "loadGuardrailConsecutiveHard": "{days}일 연속 고부하 훈련 ({date}까지)"
     }
   },
   "RollingPlan": {

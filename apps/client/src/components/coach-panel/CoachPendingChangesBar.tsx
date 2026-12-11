@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Alert02Icon,
   AlertCircleIcon,
   ArrowUp01Icon,
   Loading03Icon,
@@ -38,6 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   CalendarDateContext,
+  CalendarDraftLoadGuardrailWarning,
   CalendarWorkingDraft,
 } from "@shared/plan-calendar-draft";
 import {
@@ -109,6 +111,48 @@ function groupConflictsByDate(
     (byDate[conflict.date] ??= []).push(conflict);
   }
   return byDate;
+}
+
+function formatSignedNumber(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return rounded > 0 ? `+${rounded}` : `${rounded}`;
+}
+
+function formatGuardrailWarning(
+  warning: CalendarDraftLoadGuardrailWarning,
+  t: ReturnType<typeof useTranslations<"CalendarMove.workingDraft">>,
+): string {
+  if (
+    warning.code === "WEEKLY_RAMP_HIGH" &&
+    typeof warning.rampPct === "number" &&
+    warning.weekStart
+  ) {
+    return t("loadGuardrailWeeklyRamp", {
+      pct: Math.round(warning.rampPct),
+      weekStart: warning.weekStart,
+    });
+  }
+  if (
+    warning.code === "PROJECTED_TSB_DEEP_FATIGUE" &&
+    typeof warning.projectedTsb === "number" &&
+    warning.date
+  ) {
+    return t("loadGuardrailDeepFatigue", {
+      tsb: formatSignedNumber(warning.projectedTsb),
+      date: warning.date,
+    });
+  }
+  if (
+    warning.code === "CONSECUTIVE_HARD_DAYS" &&
+    typeof warning.consecutiveDays === "number" &&
+    warning.date
+  ) {
+    return t("loadGuardrailConsecutiveHard", {
+      days: warning.consecutiveDays,
+      date: warning.date,
+    });
+  }
+  return warning.message;
 }
 
 export function CoachPendingChangesBar({
@@ -439,6 +483,10 @@ export function CoachPendingChangesBar({
     })),
   );
 
+  const loadPreviews = working.flatMap((draft) =>
+    draft.loadPreview ? [{ draftId: draft.id, preview: draft.loadPreview }] : [],
+  );
+
   const scheduleContent = (
     <div className="space-y-2">
       {blockingIssues.length > 0 ? (
@@ -456,6 +504,65 @@ export function CoachPendingChangesBar({
           ))}
         </div>
       ) : null}
+      {loadPreviews.map(({ draftId, preview }) => {
+        const nextTsbPoint =
+          preview.projectedPmc?.endOfNextWeek ??
+          preview.projectedPmc?.day14 ??
+          preview.projectedPmc?.endOfThisWeek ??
+          null;
+        const hasSummary =
+          preview.estimatedLoadDelta !== 0 ||
+          preview.weeklyLoads.length > 0 ||
+          nextTsbPoint != null;
+        if (!hasSummary && preview.loadGuardrailWarnings.length === 0) {
+          return null;
+        }
+        return (
+          <div
+            key={`load-preview:${draftId}`}
+            data-draft-load-preview
+            className="space-y-2"
+          >
+            {hasSummary ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-card/80 px-3 py-2 text-xs tabular-nums text-muted-foreground">
+                <span>
+                  {t("loadPreviewSummary", {
+                    delta: formatSignedNumber(preview.estimatedLoadDelta),
+                  })}
+                </span>
+                {nextTsbPoint ? (
+                  <span>
+                    {t("loadPreviewNextWeekTsb", {
+                      tsb: formatSignedNumber(nextTsbPoint.tsb),
+                    })}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            {preview.loadGuardrailWarnings.length > 0 ? (
+              <div
+                role="status"
+                data-draft-load-guardrails
+                className="space-y-1 rounded-control bg-warning-soft px-3 py-2 text-xs text-warning"
+              >
+                {preview.loadGuardrailWarnings.map((warning, idx) => (
+                  <p
+                    key={`${draftId}:guardrail:${warning.code}:${idx}`}
+                    className="flex items-start gap-2"
+                  >
+                    <HugeIcon
+                      icon={Alert02Icon}
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 text-warning"
+                    />
+                    <span>{formatGuardrailWarning(warning, t)}</span>
+                  </p>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
       {working.map((draft) => (
         <CoachPlanChangeComparison
           key={draft.id}
