@@ -11,6 +11,7 @@ describe('Current athlete.md persistence', () => {
   let store: PrismaAthleteMemoryDocumentStore;
   let service: AthleteMemoryDocumentService;
   let enabled = true;
+  const requestUpdate = jest.fn(async () => {});
   beforeAll(async () => {
     database = fork(
       resolve(
@@ -35,7 +36,7 @@ describe('Current athlete.md persistence', () => {
     store = new PrismaAthleteMemoryDocumentStore(
       prisma as never,
       { isEnabled: async () => enabled } as never,
-      { requestUpdate: async () => {} } as never,
+      { requestUpdate } as never,
     );
     service = new AthleteMemoryDocumentService(store);
     await prisma.$connect();
@@ -50,6 +51,7 @@ describe('Current athlete.md persistence', () => {
   });
   beforeEach(async () => {
     enabled = true;
+    requestUpdate.mockClear();
     await prisma.$disconnect();
     await prisma.$connect();
     await prisma.$executeRawUnsafe('DELETE FROM t_user');
@@ -224,6 +226,15 @@ describe('Current athlete.md persistence', () => {
     const current = await service.read('athlete');
     expect(current.markdown).not.toContain('Travel');
     expect(current.markdown).toContain('needs confirmation');
+    expect(current.version).toBe(1);
+    expect(requestUpdate).not.toHaveBeenCalled();
+    expect(
+      (
+        await prisma.athleteMemoryDocument.findUniqueOrThrow({
+          where: { userId: 'athlete' },
+        })
+      ).version,
+    ).toBe(1);
     await service.retractSources({
       userId: 'athlete',
       sourceMessageIds: ['source'],

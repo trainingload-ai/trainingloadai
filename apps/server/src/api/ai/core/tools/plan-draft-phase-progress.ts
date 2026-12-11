@@ -6,7 +6,6 @@ export function planPhaseProgress(ctx: AiToolContext) {
   if (
     (ctx.planScheduling && !weekTask) ||
     (!weekTask && ctx.activeSkillName !== 'plan-builder') ||
-    ctx.planQuestionReview ||
     (!weekTask && ctx.backgroundTask) ||
     (!weekTask && ctx.rollingPlanDraft) ||
     assessment?.status !== 'READY' ||

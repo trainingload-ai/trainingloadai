@@ -55,14 +55,13 @@
             "type": "array",
             "minItems": 2,
             "maxItems": 4,
-            "description": "Available answer choices. Use 2-4 options. Put the recommended option first and include the trade-off in description.",
+            "description": "Available answer choices. Use 2-4 options. Put the recommended option first and optionally add a brief trade-off in description.",
             "items": {
               "type": "object",
               "additionalProperties": false,
               "required": [
                 "value",
-                "label",
-                "description"
+                "label"
               ],
               "properties": {
                 "value": {
@@ -78,8 +77,7 @@
                 },
                 "description": {
                   "type": "string",
-                  "minLength": 1,
-                  "pattern": "\\S"
+                  "description": "Optional brief explanation or trade-off for this option."
                 },
                 "preview": {
                   "type": "string",

@@ -1493,7 +1493,6 @@ export async function* streamCoachAnswer(args: {
   const maxSteps = Math.min(
     configuredMaxSteps,
     args.maxSteps ?? configuredMaxSteps,
-    ctx.planQuestionReview ? 6 : configuredMaxSteps,
   );
 
   const runtimeState: CoachToolLoopRuntimeState = {
@@ -1669,12 +1668,6 @@ export async function* streamCoachAnswer(args: {
             return coachStepBudgetReached(steps, maxSteps + extraSteps);
           },
           ({ steps }) =>
-            Boolean(
-              ctx.planQuestionReview &&
-              !ctx.planQuestionReview.decisions &&
-              steps.length >= 2,
-            ),
-          ({ steps }) =>
             steps.length > 1 &&
             (needsCoachDeliverySummary(steps.slice(0, -1)) ||
               (steps.length > maxSteps &&
@@ -1718,9 +1711,6 @@ export async function* streamCoachAnswer(args: {
             runtimeState.currentActiveSkill,
             thinking && !deliveryOnly,
           );
-          const review = ctx.planQuestionReview;
-          const requireQuestionReview =
-            review && !review.decisions && !deliveryOnly;
           const progress =
             deliveryOnly || ctx.planWeekTask
               ? undefined
@@ -1730,22 +1720,19 @@ export async function* streamCoachAnswer(args: {
             : planScheduleProgress(ctx);
           const requirePlanReassessment =
             !deliveryOnly &&
-            !ctx.planQuestionReview &&
             activeSkillName === 'plan-builder' &&
             ctx.planScheduling?.needsReassessment;
-          const nextTool = requireQuestionReview
+          const nextTool = requirePlanReassessment
             ? 'plan_suitability_assess'
-            : requirePlanReassessment
-              ? 'plan_suitability_assess'
-              : scheduling && !scheduling.blocked
-                ? scheduling.complete
-                  ? 'present_coach_plan_draft'
-                  : 'plan_build_schedule'
-                : progress
-                  ? progress.next
-                    ? 'plan_stage_phase'
-                    : 'present_coach_plan_draft'
-                  : undefined;
+            : scheduling && !scheduling.blocked
+              ? scheduling.complete
+                ? 'present_coach_plan_draft'
+                : 'plan_build_schedule'
+              : progress
+                ? progress.next
+                  ? 'plan_stage_phase'
+                  : 'present_coach_plan_draft'
+                : undefined;
           const rejectedCurrentPhase = Boolean(
             progress?.next &&
             ctx.planSuitability?.rejectedPhase &&
@@ -1756,7 +1743,6 @@ export async function* streamCoachAnswer(args: {
             ctx.planSuitability.rejectedPhase.endWeek === progress.next.endWeek,
           );
           const allowReassessEscape = Boolean(
-            !requireQuestionReview &&
             ((progress &&
               (rejectedCurrentPhase ||
                 (!progress.next && runtimeState.uiSurfacePayloadError))) ||
@@ -1787,12 +1773,9 @@ export async function* streamCoachAnswer(args: {
             : null;
           const system = deliveryOnly
             ? systemPrompt + COACH_DELIVERY_SUMMARY_INSTRUCTION
-            : requireQuestionReview
+            : requirePlanReassessment
               ? systemPrompt +
-                `\nBefore replying, call plan_suitability_assess and complete its questionReview. Use these exact question IDs: ${review.questions.map(({ id }) => id).join(', ')}.`
-              : requirePlanReassessment
-                ? systemPrompt +
-                  '\nReview the refreshed evidence returned by the previous assessment and reassess the goal before scheduling or replying. Do not reuse the rejected strategy unchanged without judging those facts.'
+                '\nReview the refreshed evidence returned by the previous assessment and reassess the goal before scheduling or replying. Do not reuse the rejected strategy unchanged without judging those facts.'
                 : scheduling && !scheduling.blocked
                   ? systemPrompt +
                     (scheduling.complete

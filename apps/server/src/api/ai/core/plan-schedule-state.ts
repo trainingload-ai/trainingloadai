@@ -69,7 +69,6 @@ export function planScheduleProgress(ctx: AiToolContext) {
   if (
     !ctx.planScheduling ||
     ctx.planWeekTask ||
-    ctx.planQuestionReview ||
     ctx.activeSkillName !== 'plan-builder' ||
     assessment?.status !== 'READY' ||
     assessment.skillName !== 'plan-builder'

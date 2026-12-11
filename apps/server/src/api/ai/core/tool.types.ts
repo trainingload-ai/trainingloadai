@@ -55,7 +55,6 @@ export type AiToolContext = {
   planWeekTask?: { weekIndex: number };
   planGenerationFirst?: boolean;
   calendarScheduleOnly?: boolean;
-  planQuestionReview?: import('./coach-plan-question-review').PlanQuestionReview;
   healthData?: HealthDataQueryService;
   power?: powerService;
   fitnessCalculations?: FitnessCalculationService;
@@ -465,7 +464,7 @@ export function requireSignedInUser(
 ): AiToolPermissionResult {
   if (ctx.session?.user?.id) return aiToolOk();
   return aiToolError(
-    ctx.i18n.t('common.error.missing_user_id') || 'Missing user id',
+    ctx.i18n?.t('common.error.missing_user_id') || 'Missing user id',
     'UNAUTHORIZED',
   );
 }

@@ -263,6 +263,50 @@ describe('createAiSdkCoachTools', () => {
     });
   });
 
+  it('runs checkPermissions before validateInput so permission rejections do not waste a schema-repair round first', async () => {
+    const order: string[] = [];
+    const execute = jest.fn(async () => ({ kind: 'ask_user_question' }));
+    const tools = createAiSdkCoachTools({
+      tools: [
+        baseTool({
+          name: 'ask_user_question',
+          parameters: askUserQuestionToolParametersSchema,
+          checkPermissions: () => {
+            order.push('check_permissions');
+            return {
+              ok: false,
+              message: 'Activate plan-builder first',
+              code: 'ACTIVE_SKILL_REQUIRED',
+            };
+          },
+          validateInput: () => {
+            order.push('validate_input');
+            return {
+              ok: false,
+              message: 'bad input',
+              code: 'INVALID_INPUT',
+            };
+          },
+          execute,
+        }),
+      ],
+      ctx: createCtx(),
+    });
+
+    const output = await tools.ask_user_question.execute?.(
+      { questions: [], metadata: { skill: 'plan-builder' } },
+      { toolCallId: 'call_perm_first', messages: [] },
+    );
+
+    expect(order).toEqual(['check_permissions']);
+    expect(execute).not.toHaveBeenCalled();
+    expect(output).toEqual({
+      error: 'Activate plan-builder first',
+      code: 'ACTIVE_SKILL_REQUIRED',
+      stage: 'check_permissions',
+    });
+  });
+
   it('uses summarizeForModel for model-visible tool output', async () => {
     const tools = createAiSdkCoachTools({
       tools: [

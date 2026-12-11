@@ -89,16 +89,11 @@ export class CoachFactContextService {
         ? {
             disabled: memory.snapshot.disabled ?? false,
             unavailable: memory.snapshot.unavailable ?? false,
-            revision:
-              memory.snapshot.semanticRevision ??
-              stableJson(memory.snapshot.markdown),
-            extraction: memory.extraction.map((job) => ({
-              id: job.id,
-              status: job.status === 'DEAD' ? 'UNAVAILABLE' : 'PENDING',
-            })),
           }
         : null,
-      limitations,
+      limitations: limitations.filter(
+        (value) => value !== 'USER_REPORT_EXTRACTION_PENDING_OR_FAILED',
+      ),
     };
     return {
       date: input.date,

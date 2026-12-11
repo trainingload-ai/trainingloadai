@@ -156,20 +156,45 @@ export function coachPlanTimelineGroups(
     const rejected =
       lastTool?.status === "failed" ||
       (lastTool?.display === "hidden" && lastTool.status === "waiting");
+    const hasUnrecoveredFailure =
+      !verified &&
+      (rejected ||
+        (group.details.some((item) => item.status === "failed") &&
+          group.details.at(-1)?.status === "failed"));
     let status: CoachActivity["status"] = verified
       ? "completed"
-      : runStatus === "awaiting_input" ? "waiting" : group.activity.status;
+      : runStatus === "awaiting_input"
+        ? "waiting"
+        : group.activity.status;
     if (last && runStatus === "running") status = "running";
     else if (last && ["failed", "interrupted", "cancelled"].includes(runStatus))
       status = runStatus as CoachActivity["status"];
-    else if (!verified && rejected && runStatus === "completed")
-      status = "failed";
-    if (outcome && outcome !== "ready" && !scheduled && !previewed)
-      status = last && runStatus === "running"
-        ? "running"
-        : runStatus === "awaiting_input" ? "waiting" : "failed";
-    if (last && ["failed", "interrupted", "cancelled"].includes(runStatus))
+    else if (hasUnrecoveredFailure) status = "failed";
+    if (
+      !hasUnrecoveredFailure &&
+      (outcome === "needs_input" || outcome === "needs_adjustment") &&
+      !scheduled &&
+      !previewed
+    ) {
+      // needs_input / needs_adjustment are completed business outcomes, not
+      // execution failures; never turn them red on cancelled or completed runs.
+      status =
+        last && runStatus === "running"
+          ? "running"
+          : runStatus === "awaiting_input"
+            ? "waiting"
+            : last &&
+                ["failed", "interrupted", "cancelled"].includes(runStatus)
+              ? (runStatus as CoachActivity["status"])
+              : group.activity.status === "failed"
+                ? "failed"
+                : "completed";
+    } else if (
+      last &&
+      ["failed", "interrupted", "cancelled"].includes(runStatus)
+    ) {
       status = runStatus as CoachActivity["status"];
+    }
     return {
       ...group,
       activity: {

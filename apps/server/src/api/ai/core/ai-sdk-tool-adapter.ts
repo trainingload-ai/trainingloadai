@@ -412,6 +412,23 @@ async function executeCoachTool(args: {
   }
 
   const recordTool = asRecordTool(tool);
+  const permission = await checkAiToolPermissions(recordTool, ctx, input);
+  if (permission.ok === false) {
+    if (shouldLogToolDebug()) {
+      logger.warn(
+        `[AI][coach][tool-debug] permission_failed name=${providerToolName} code=${permission.code ?? 'none'} message=${permission.message} argsPreview=${previewToolInputForLog(providerToolName, input, 1600)}`,
+      );
+    }
+    logger.warn(
+      `[AI][coach][tool] permission denied name=${providerToolName} ${permission.message}`,
+    );
+    return {
+      error: permission.message,
+      code: permission.code,
+      stage: 'check_permissions',
+    };
+  }
+
   const validation = await validateAiToolInput(recordTool, ctx, input);
   if (validation.ok === false) {
     await recordPlanToolValidationRejection({
@@ -457,23 +474,6 @@ async function executeCoachTool(args: {
       ...(validation.feedback && !validation.modelRepair
         ? { feedback: validation.feedback }
         : {}),
-    };
-  }
-
-  const permission = await checkAiToolPermissions(recordTool, ctx, input);
-  if (permission.ok === false) {
-    if (shouldLogToolDebug()) {
-      logger.warn(
-        `[AI][教练][tool-debug] permission_failed name=${providerToolName} code=${permission.code ?? 'none'} message=${permission.message} argsPreview=${previewToolInputForLog(providerToolName, input, 1600)}`,
-      );
-    }
-    logger.warn(
-      `[AI][教练][工具] 无权限 name=${providerToolName} ${permission.message}`,
-    );
-    return {
-      error: permission.message,
-      code: permission.code,
-      stage: 'check_permissions',
     };
   }
 

@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { planScheduleEvidenceRevision } from '../plan-schedule-evidence';
 import { COACH_QUESTION_MAX_ITEMS } from '@shared/ai-coach-schema';
 import { planDailyMinuteLimit, planQualityContractSchema, planWeekTargetsSchema, validPlanPhaseTargets, validPlanWeekTargets, type PlanQualityContract, type PlanPhaseTarget, type PlanWeekTarget } from '@shared/plan-quality';
-import type { PlanQuestionReview, PlanQuestionReviewDecision } from '../coach-plan-question-review';
 import { planPhaseProgress } from './plan-draft-phase-progress';
 import { checkpointPlanSchedule } from '../plan-schedule-state';
 import {
@@ -18,13 +17,12 @@ type Status = 'READY' | 'NEEDS_INPUT' | 'NEEDS_ADJUSTMENT';
 type Sport = 'RUN' | 'CYCLING' | 'SWIM' | 'STRENGTH';
 
 function generationReassessmentError(ctx: AiToolContext) {
-  if ((ctx.planScheduling?.resuming || ctx.planScheduling?.generationFailedThisTurn || ctx.planScheduling?.failure?.status === 'NEEDS_DECISION') && !ctx.planScheduling?.needsReassessment && !ctx.planQuestionReview && (ctx.planSuitability?.stagedPhases || ctx.planScheduling.pendingWeek?.allocated)) return aiToolError('A weekly generation failure does not authorize resetting the accepted plan. Keep the current assessment/date/weeks, repair the failed courses, or explain the specific conflict and ask the athlete before changing overall direction.', 'PLAN_GENERATION_REASSESSMENT_BLOCKED');
+  if ((ctx.planScheduling?.resuming || ctx.planScheduling?.generationFailedThisTurn || ctx.planScheduling?.failure?.status === 'NEEDS_DECISION') && !ctx.planScheduling?.needsReassessment && (ctx.planSuitability?.stagedPhases || ctx.planScheduling.pendingWeek?.allocated)) return aiToolError('A weekly generation failure does not authorize resetting the accepted plan. Keep the current assessment/date/weeks, repair the failed courses, or explain the specific conflict and ask the athlete before changing overall direction.', 'PLAN_GENERATION_REASSESSMENT_BLOCKED');
 }
 
 type Input = {
   status: Status;
   goalSummary: string;
-  questionReview?: PlanQuestionReviewDecision[];
   constraints: {
     intent:
       | 'HEALTH_FAT_LOSS'
@@ -531,29 +529,6 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
   isEnabled: async (ctx) => hasSignedInUser(ctx),
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   validateInput: async (ctx, input) => {
-    if (ctx.planQuestionReview) {
-      const decisions = input.questionReview ?? [];
-      const original = ctx.planQuestionReview.questions;
-      if (
-        decisions.length !== original.length ||
-        original.some((question) => !decisions.some((item) => item.id === question.id)) ||
-        decisions.some((item) => !item.reason.trim())
-      ) {
-        return aiToolError(
-          `Provide one questionReview entry with an outcome and reason for each exact ID: ${original.map(({id}) => id).join(', ')}.`,
-          'PLAN_QUESTION_REVIEW_REQUIRED',
-        );
-      }
-      if (
-        input.status !== 'NEEDS_INPUT' &&
-        decisions.some((item) => item.outcome === 'KEEP' || item.outcome === 'REPLACE')
-      ) {
-        return aiToolError(
-          'Return NEEDS_INPUT while a retained or replaced question still needs an answer.',
-          'PLAN_QUESTION_REVIEW_REQUIRED',
-        );
-      }
-    }
     const resetError = generationReassessmentError(ctx);
     if (resetError) return resetError;
     if (ctx.rollingPlanDraft && input.constraints.periodWeeks !== 1) {
@@ -585,7 +560,7 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
         'PLAN_SUITABILITY_CONSTRAINT_CONFLICT',
       );
     }
-    if (input.status === 'READY') return validateReady(input, ctx.activeSkillName === 'plan-builder' && !ctx.planQuestionReview, ctx.planGenerationFirst);
+    if (input.status === 'READY') return validateReady(input, ctx.activeSkillName === 'plan-builder', ctx.planGenerationFirst);
     if (input.status === 'NEEDS_INPUT') {
       return input.missingFacts?.length
         ? { ok: true }
@@ -614,8 +589,7 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
     const fixedMinutesIndex = input.blueprint?.exactWeeklyMinutesEvidenceIndex ?? input.exactWeeklyMinutesEvidenceIndex;
     const fixedMinutesEvidence = fixedMinutesIndex === undefined ? undefined : input.evidence[fixedMinutesIndex];
     const fixedMinutes = fixedMinutesEvidence?.source === 'PLAN_BRIEF' && Boolean(fixedMinutesEvidence.summary.trim());
-    const scheduling = ctx.activeSkillName === 'plan-builder' && !ctx.planQuestionReview ? ctx.planScheduling : undefined;
-    if (ctx.planQuestionReview) ctx.planQuestionReview.decisions = input.questionReview;
+    const scheduling = ctx.activeSkillName === 'plan-builder' ? ctx.planScheduling : undefined;
     if (ctx.planSuitability) {
       if (ctx.planScheduling) {
         delete ctx.planScheduling.binding;
@@ -678,37 +652,3 @@ export const planSuitabilityAssessTool: AiToolDef<Input, Output> = buildAiTool({
     };
   },
 });
-
-/** Advertise the review as a required input only for the refresh attempt. */
-export function planSuitabilityQuestionReviewTool(review: PlanQuestionReview): AiToolDef {
-  const tool = planSuitabilityAssessTool;
-  const ids = review.questions.map((question) => question.id);
-  return {
-    ...tool,
-    // This server-owned review only revalidates an existing question card.
-    requiresActiveSkill: false,
-    description: `Recheck the previous questions and assess plan suitability. Required questionReview IDs: ${ids.join(', ')}. Include one entry per ID.`,
-    parameters: {
-      ...tool.parameters,
-      required: [...(tool.parameters.required ?? []), 'questionReview'],
-      properties: {
-        ...tool.parameters.properties,
-        questionReview: {
-          type: 'array',
-          minItems: ids.length,
-          maxItems: ids.length,
-          items: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['id', 'outcome', 'reason'],
-            properties: {
-              id: { type: 'string', enum: ids },
-              outcome: { type: 'string', enum: ['KEEP', 'ANSWERED', 'IRRELEVANT', 'REPLACE'] },
-              reason: { type: 'string', minLength: 1 },
-            },
-          },
-        },
-      },
-    },
-  } as AiToolDef;
-}

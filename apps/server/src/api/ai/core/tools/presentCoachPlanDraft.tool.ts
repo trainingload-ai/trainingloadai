@@ -491,15 +491,6 @@ function presentationInput(ctx: AiToolContext, input: Input) {
 }
 
 export async function validateCoachPlanCandidate(ctx: AiToolContext, input: Input, stage?: { startWeek: number; endWeek: number; canPatchTemplates?: boolean }): Promise<AiToolCheckResult> {
-  if (ctx.planQuestionReview && (
-    !ctx.planQuestionReview.decisions ||
-    ctx.planQuestionReview.decisions.some((item) => item.outcome === 'KEEP' || item.outcome === 'REPLACE')
-  )) {
-    return aiToolError(
-      'Finish reviewing the prior questions and resolve any remaining user input before drafting.',
-      'PLAN_QUESTION_REVIEW_REQUIRED',
-    );
-  }
   const suitability = ctx.planSuitability?.latest;
   const builder = ctx.activeSkillName === 'plan-builder';
   if (

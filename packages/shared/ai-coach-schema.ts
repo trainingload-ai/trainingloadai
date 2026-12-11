@@ -261,7 +261,7 @@ export type AskUserQuestionMetadata = {
 export type AskUserQuestionOption = {
   value: string;
   label: string;
-  description: string;
+  description?: string;
   preview?: string;
 };
 
@@ -564,16 +564,20 @@ export function parseAskUserQuestionData(
       );
       if (!label.ok) return err(label.error);
 
-      const description = readNonEmptyString(
-        optionObj.description,
-        `questions[${i}].options[${j}].description`,
-      );
-      if (!description.ok) return err(description.error);
+      let description: string | undefined;
+      if (optionObj.description !== undefined && optionObj.description !== null) {
+        if (typeof optionObj.description !== "string") {
+          return err(
+            `questions[${i}].options[${j}].description must be a string`,
+          );
+        }
+        description = readOptionalTrimmedString(optionObj.description);
+      }
 
       options.push({
         value: value.data,
         label: label.data,
-        description: description.data,
+        ...(description ? { description } : {}),
         ...(readOptionalTrimmedString(optionObj.preview)
           ? { preview: readOptionalTrimmedString(optionObj.preview) }
           : {}),
@@ -1185,11 +1189,11 @@ export const askUserQuestionToolParametersSchema = {
             minItems: 2,
             maxItems: 4,
             description:
-              "Available answer choices. Use 2-4 options. Put the recommended option first and include the trade-off in description.",
+              "Available answer choices. Use 2-4 options. Put the recommended option first and optionally add a brief trade-off in description.",
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["value", "label", "description"],
+              required: ["value", "label"],
               properties: {
                 value: {
                   type: "string",
@@ -1199,7 +1203,11 @@ export const askUserQuestionToolParametersSchema = {
                     "Stable, unique option identifier, e.g. restart_training. Required in addition to the visible label.",
                 },
                 label: { type: "string", minLength: 1, pattern: "\\S" },
-                description: { type: "string", minLength: 1, pattern: "\\S" },
+                description: {
+                  type: "string",
+                  description:
+                    "Optional brief explanation or trade-off for this option.",
+                },
                 preview: {
                   type: "string",
                   description:

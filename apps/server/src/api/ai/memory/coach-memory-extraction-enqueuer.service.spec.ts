@@ -57,4 +57,107 @@ describe('CoachMemoryExtractionEnqueuer', () => {
       }),
     );
   });
+
+  it('excludes system-prefilled today suggestion context prompts from memory extraction', async () => {
+    const { service, tx, isGranted, upsert } = setup({
+      consent: true,
+      preference: true,
+    });
+
+    await expect(
+      service.enqueueEligibleMessage({
+        ...input,
+        tx,
+        content: '围绕今天的建议聊聊：今天建议轻松跑 30 分钟',
+        message: {
+          content: [
+            { type: 'text', text: '围绕今天的建议聊聊：今天建议轻松跑 30 分钟' },
+            {
+              type: 'tool_result',
+              tool_use_id: 'client:today_suggestion_context',
+              content: {
+                kind: 'today_suggestion_context',
+                version: 2,
+                suggestionId: 'tok-1',
+              },
+            },
+          ],
+        },
+      }),
+    ).resolves.toBe(null);
+    expect(isGranted).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('excludes ai_plan_seed and coach_question_skip messages while keeping real question replies', async () => {
+    const { service, tx, upsert } = setup({
+      consent: true,
+      preference: true,
+    });
+
+    await expect(
+      service.enqueueEligibleMessage({
+        ...input,
+        tx,
+        message: {
+          content: [
+            { type: 'text', text: 'Plan seed' },
+            {
+              type: 'tool_result',
+              tool_use_id: 'client:ai_plan_seed',
+              content: { kind: 'ai_plan_seed', payload: {} },
+            },
+          ],
+        },
+      }),
+    ).resolves.toBe(null);
+
+    await expect(
+      service.enqueueEligibleMessage({
+        ...input,
+        tx,
+        content: '跳过',
+        message: {
+          content: [
+            { type: 'text', text: '跳过' },
+            {
+              type: 'tool_result',
+              tool_use_id: 'q-call-1',
+              content: {
+                kind: 'coach_question_skip',
+                repliesToAssistantMessageId: 'm-1',
+                questionToolUseId: 'q-call-1',
+              },
+            },
+          ],
+        },
+      }),
+    ).resolves.toBe(null);
+    expect(upsert).not.toHaveBeenCalled();
+
+    await expect(
+      service.enqueueEligibleMessage({
+        ...input,
+        tx,
+        content: '每周可以跑 4 天',
+        message: {
+          content: [
+            { type: 'text', text: '每周可以跑 4 天' },
+            {
+              type: 'tool_result',
+              tool_use_id: 'q-call-2',
+              content: {
+                kind: 'coach_question_reply',
+                repliesToAssistantMessageId: 'm-1',
+                questionToolUseId: 'q-call-2',
+                answers: { weekly_days: '4' },
+                notes: {},
+              },
+            },
+          ],
+        },
+      }),
+    ).resolves.toEqual({ id: 'job-1' });
+    expect(upsert).toHaveBeenCalledTimes(1);
+  });
 });

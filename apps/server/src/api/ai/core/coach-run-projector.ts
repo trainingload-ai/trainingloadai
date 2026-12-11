@@ -87,7 +87,7 @@ export class CoachRunProjector {
     [];
   private readonly deferredFailures = new Map<
     string,
-    { item: CoachActivity; required: boolean }
+    { item: CoachActivity; required: boolean; stage?: string }
   >();
   private terminalFailure: { code?: string; message?: string } | null = null;
 
@@ -204,8 +204,11 @@ export class CoachRunProjector {
     if (event.status === 'failed') {
       this.deferredFailures.set(id, {
         item,
-        // Permission failures and potentially applied writes must never be
-        // silently dismissed merely because the model produced final text.
+        stage: event.failure?.stage,
+        // Unrecovered permission denials and potentially applied writes must
+        // not be silently dismissed merely because the model produced text.
+        // Transient permission retries that subsequently succeed in the same
+        // turn are suppressed at finish().
         required:
           event.failure?.stage === 'check_permissions' ||
           Boolean(event.mutation && previous?.startedAt),
@@ -409,8 +412,21 @@ export class CoachRunProjector {
     // failed attempts into successes: those remain available in activityAudit
     // and providerHistory. A failed run exposes its last failing step, not a
     // stack of internal attempts. Safety-relevant failures remain visible.
+    const allActivities = [...this.activities.values()];
     const lastFailure = [...this.deferredFailures.keys()].at(-1);
-    for (const [id, { item, required }] of this.deferredFailures) {
+    for (const [id, { item, required, stage }] of this.deferredFailures) {
+      const recoveredTransientPermission =
+        stage === 'check_permissions' &&
+        allActivities.some(
+          (other) =>
+            other.seq > item.seq &&
+            ((Boolean(item.toolName) &&
+              other.toolName === item.toolName &&
+              other.status === 'completed') ||
+              (item.toolName === 'ask_user_question' &&
+                other.kind === 'question')),
+        );
+      if (recoveredTransientPermission) continue;
       if (required || (status === 'failed' && id === lastFailure))
         this.upsert('coach-activity', id, {
           ...item,

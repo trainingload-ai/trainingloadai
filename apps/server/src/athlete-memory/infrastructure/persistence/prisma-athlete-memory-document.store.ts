@@ -90,6 +90,38 @@ export async function retractMemoryDocumentSources(
   return removed.size;
 }
 
+function refreshedProvenance(
+  current: MemoryDocumentRecord,
+  markdown: string,
+): MemoryDocumentRecord['provenance'] {
+  return markdown
+    .split('\n')
+    .filter((line) => line.trim())
+    .map((text) => ({
+      text,
+      sourceMessageIds:
+        current.provenance.find(
+          (line) =>
+            line.text === text ||
+            text.startsWith(line.text + ' _(status needs confirmation'),
+        )?.sourceMessageIds ?? [],
+    }));
+}
+
+function applyReadRefresh(
+  current: MemoryDocumentRecord,
+  now = new Date(),
+): MemoryDocumentRecord {
+  const refreshed = refreshMemoryDocument(current, now);
+  if (refreshed.markdown === current.markdown) return current;
+  return {
+    ...current,
+    markdown: refreshed.markdown,
+    timing: refreshed.timing,
+    provenance: refreshedProvenance(current, refreshed.markdown),
+  };
+}
+
 @Injectable()
 export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentStore {
   constructor(
@@ -98,53 +130,32 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
     private readonly updates: AthleteStateUpdates,
   ) {}
 
-  private async ensure(tx: Tx, userId: string) {
+  private async ensureRow(tx: Tx, userId: string) {
     let row = await tx.athleteMemoryDocument.findUnique({ where: { userId } });
     if (!row)
       row = await tx.athleteMemoryDocument.create({
         data: { userId, markdown: '' },
       });
-    const current = record(row);
-    const refreshed = refreshMemoryDocument(current, new Date());
-    if (refreshed.markdown !== row.markdown) {
-      row = await tx.athleteMemoryDocument.update({
-        where: { userId },
-        data: {
-          markdown: refreshed.markdown,
-          timing: json(refreshed.timing),
-          provenance: json(
-            refreshed.markdown
-              .split('\n')
-              .filter((line) => line.trim())
-              .map((text) => ({
-                text,
-                sourceMessageIds:
-                  current.provenance.find(
-                    (line) =>
-                      line.text === text ||
-                      text.startsWith(
-                        line.text + ' _(status needs confirmation',
-                      ),
-                  )?.sourceMessageIds ?? [],
-              })),
-          ),
-          version: { increment: 1 },
-        },
-      });
-      await this.updates.requestUpdate(
-        { userId, triggerType: 'MEMORY_CHANGED' },
-        tx,
-      );
-    }
     return row;
   }
 
-  read(userId: string, transaction?: Tx) {
-    const run = async (tx: Tx) => {
-      await lock(tx, userId);
-      return record(await this.ensure(tx, userId));
-    };
-    return transaction ? run(transaction) : this.prisma.$transaction(run);
+  async read(userId: string, transaction?: Tx): Promise<MemoryDocumentRecord> {
+    const client = transaction ?? this.prisma;
+    const row = await client.athleteMemoryDocument.findUnique({
+      where: { userId },
+    });
+    if (!row) {
+      return {
+        userId,
+        markdown: '',
+        timing: [],
+        provenance: [],
+        version: 1,
+        updatedAt: new Date(0),
+        userEditedAt: null,
+      };
+    }
+    return applyReadRefresh(record(row));
   }
 
   async clear(userId: string) {
@@ -210,11 +221,12 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
   ) {
     const run = async (tx: Tx) => {
       await lock(tx, input.userId);
-      const current = await this.ensure(tx, input.userId);
-      if (current.version !== input.expectedVersion)
+      const currentRow = await this.ensureRow(tx, input.userId);
+      if (currentRow.version !== input.expectedVersion)
         throw new MemoryValidationError('Memory document version conflict');
+      const current = applyReadRefresh(record(currentRow));
       if (input.preserveProvenance) {
-        const currentProvenance = record(current).provenance;
+        const currentProvenance = current.provenance;
         const retainedLines = new Set(
           input.markdown
             .split('\n')
@@ -292,10 +304,11 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
         },
       });
       if (!source) throw new MemoryIsolationError('Memory source is missing');
-      const current = await this.ensure(tx, input.userId);
-      if (current.version !== input.expectedVersion)
+      const currentRow = await this.ensureRow(tx, input.userId);
+      if (currentRow.version !== input.expectedVersion)
         throw new MemoryValidationError('Memory document version conflict');
-      const content = validateMemoryDocumentUpdate(input, record(current));
+      const current = applyReadRefresh(record(currentRow));
+      const content = validateMemoryDocumentUpdate(input, current);
       const obsolete =
         current.userEditedAt && source.createdAt <= current.userEditedAt;
       const changed =
@@ -341,7 +354,7 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
               .map((text) => ({
                 text,
                 sourceMessageIds: current.markdown.split('\n').includes(text)
-                  ? (record(current).provenance.find(
+                  ? (current.provenance.find(
                       (line) => line.text === text,
                     )?.sourceMessageIds ?? [])
                   : [
@@ -351,7 +364,7 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                             ?.previousLines ?? []
                         ).flatMap(
                           (previousLine) =>
-                            record(current).provenance.find(
+                            current.provenance.find(
                               (line) => line.text === previousLine,
                             )?.sourceMessageIds ?? [],
                         ),

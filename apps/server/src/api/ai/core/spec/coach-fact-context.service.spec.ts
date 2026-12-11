@@ -92,7 +92,7 @@ describe('Shared current coaching facts', () => {
     f.training.independent.push({ id: 'new-course', revision: 1 });
     expect((await f.read()).revision).not.toBe(loadChanged.revision);
   });
-  it('includes user injury, correction and withdrawal with stable semantic versions', async () => {
+  it('returns latest user injury, correction and withdrawal memory without churning fact-scope revision', async () => {
     const f = fixture();
     const empty = await f.read();
     const fact = {
@@ -112,11 +112,15 @@ describe('Shared current coaching facts', () => {
     };
     f.setFacts([fact]);
     const injured = await f.read();
-    expect(injured.revision).not.toBe(empty.revision);
-    expect((await f.read()).revision).toBe(injured.revision);
+    expect(injured.memory?.markdown).toContain('今天脚踝扭伤');
+    expect(injured.memory?.semanticRevision).not.toBe(empty.memory?.semanticRevision);
+    expect(injured.revision).toBe(empty.revision);
     fact.version = 2;
     fact.claim = '医生确认已经恢复';
-    expect((await f.read()).revision).not.toBe(injured.revision);
+    const recovered = await f.read();
+    expect(recovered.memory?.markdown).toContain('医生确认已经恢复');
+    expect(recovered.memory?.semanticRevision).not.toBe(injured.memory?.semanticRevision);
+    expect(recovered.revision).toBe(empty.revision);
     f.setFacts([]);
     expect((await f.read()).memory?.markdown).toBe('');
   });
@@ -142,7 +146,7 @@ describe('Shared current coaching facts', () => {
     expect(result.status).toBe('LIMITED');
     expect(result.limitations).toContain('HEALTH_READ_UNAVAILABLE');
   });
-  it('reports delayed extraction without turning worker heartbeats into new facts', async () => {
+  it('reports delayed extraction in limitations without changing fact-scope revision when jobs settle', async () => {
     const f = fixture();
     f.setExtraction([{ id: 'job', status: 'PENDING' }]);
     const pending = await f.read();
@@ -152,7 +156,11 @@ describe('Shared current coaching facts', () => {
     f.setExtraction([{ id: 'job', status: 'RUNNING' }]);
     expect((await f.read()).revision).toBe(pending.revision);
     f.setExtraction([]);
-    expect((await f.read()).revision).not.toBe(pending.revision);
+    const settled = await f.read();
+    expect(settled.limitations).not.toContain(
+      'USER_REPORT_EXTRACTION_PENDING_OR_FAILED',
+    );
+    expect(settled.revision).toBe(pending.revision);
   });
   it.each([1, 13])(
     'preserves current constraints or declares limited coverage with %s constraints',

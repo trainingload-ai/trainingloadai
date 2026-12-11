@@ -162,7 +162,7 @@ describe('AiService continuation ownership', () => {
     ).toBe('schedule-management');
   });
 
-  it.each([{ intent: 'plan-builder' }, {}])('re-reads changed facts before publishing a plan question with entry %j', async (entry) => {
+  it.each([{ intent: 'plan-builder' }, {}])('delivers a plan clarification in a single agent run without re-running or reviving plan.suitability_assess for entry %j', async (entry) => {
     const f = fixture();
     const oldFacts = {
       date: '2026-11-20',
@@ -188,14 +188,15 @@ describe('AiService continuation ownership', () => {
       coachTools: { zoneRangesProfile: async () => ({}) },
       factContext: { build },
       coachRuns: { bindFactScope, loadPlanSchedule: jest.fn(async () => undefined) },
+      calendarDrafts: { current: jest.fn(async () => null) },
     });
     const question = {
       id: 'baseline',
       header: 'Running background',
       question: 'How many days do you run?',
       options: [
-        { value: 'one', label: 'One', description: 'One day a week' },
-        { value: 'two', label: 'Two', description: 'Two days a week' },
+        { value: 'one', label: 'One' },
+        { value: 'two', label: 'Two' },
       ],
     };
     const terminal = {
@@ -213,35 +214,12 @@ describe('AiService continuation ownership', () => {
             content: [
               {
                 type: 'tool_use',
-                id: 'old-question',
+                id: 'clarification-question',
                 name: 'AskUserQuestion',
                 input: {
                   questions: [question],
                   metadata: { skill: 'plan-builder' },
                 },
-              },
-            ],
-          },
-        };
-        yield terminal;
-      })
-      .mockImplementationOnce(async function* ({ ctx }) {
-        ctx.planQuestionReview!.decisions = [
-          {
-            id: 'baseline',
-            outcome: 'ANSWERED',
-            reason: 'Recently synced activities answer the baseline question.',
-          },
-        ];
-        yield {
-          type: 'assistant',
-          message: {
-            content: [
-              {
-                type: 'tool_use',
-                id: 'draft',
-                name: 'PresentCoachPlanDraft',
-                input: { title: 'Starter week' },
               },
             ],
           },
@@ -256,38 +234,15 @@ describe('AiService continuation ownership', () => {
       operationId: 'operation',
     });
     expect(events.map((event) => event.type)).toEqual(['assistant', 'result']);
-    expect(JSON.stringify(events)).toContain('PresentCoachPlanDraft');
-    expect(JSON.stringify(events)).not.toContain('old-question');
-    expect(streamCoachAnswer).toHaveBeenCalledTimes(2);
-    expect(jest.mocked(streamCoachAnswer).mock.calls[0][0].activeSkill?.name).toBe(
-      entry.intent,
-    );
-    const nextCall = jest.mocked(streamCoachAnswer).mock.calls[1][0];
-    expect(nextCall.ctx).toMatchObject({
-      sid: 'session',
-      aiOperationId: 'operation',
-      currentUserMessageId: 'input',
-      planQuestionReview: { questions: [question] },
-    });
-    expect(nextCall.coachFacts).toBe(latestFacts);
+    expect(JSON.stringify(events)).toContain('clarification-question');
+    expect(streamCoachAnswer).toHaveBeenCalledTimes(1);
+    const call = jest.mocked(streamCoachAnswer).mock.calls[0][0];
+    expect(call.activeSkill?.name).toBe(entry.intent);
     expect(
-      nextCall.tools.find(({ name }) => name === 'plan.suitability_assess')
-        ?.parameters,
-    ).toMatchObject({
-      required: expect.arrayContaining(['questionReview']),
-      properties: {
-        questionReview: {
-          items: { properties: { id: { enum: ['baseline'] } } },
-        },
-      },
-    });
-    expect(JSON.stringify(nextCall.messages)).toContain(prompt);
-    expect(JSON.stringify(nextCall.messages)).toContain(
-      'Changed evidence: training.',
-    );
+      call.tools.some(({ name }) => name === 'plan.suitability_assess'),
+    ).toBe(false);
     expect(bindFactScope.mock.calls).toEqual([
       ['athlete', 'run', expect.objectContaining({ revision: 'before' })],
-      ['athlete', 'run', expect.objectContaining({ revision: 'after' })],
     ]);
   });
 

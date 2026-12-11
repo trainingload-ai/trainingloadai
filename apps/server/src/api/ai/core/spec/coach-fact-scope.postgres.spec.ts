@@ -175,12 +175,12 @@ const url = process.env.COACH_FACT_TEST_DATABASE_URL;
       const result = await peer.begin(answer(handle!));
       expect(result.handle).toBeTruthy();
     });
-    it('still cancels a timezone-bound question when its own current facts change', async () => {
+    it('still cancels a timezone-bound workout-match question when its own current facts change', async () => {
       topics = [
-        { topic: 'today:2026-11-17', revision: 'utc', timezone: 'UTC' },
+        { topic: 'workout-match:activity-1', revision: 'utc', timezone: 'UTC' },
       ];
       const local = {
-        topic: 'today:2026-11-18',
+        topic: 'workout-match:activity-1',
         revision: 'local-v1',
         timezone: 'Asia/Shanghai',
       };
@@ -211,7 +211,7 @@ const url = process.env.COACH_FACT_TEST_DATABASE_URL;
         await db.aiCoachMessage.count({ where: { userId, role: 'USER' } }),
       ).toBe(2);
     });
-    it('cancels a fact-dependent question from an ordinary conversation before history restore and rejects its late answer', async () => {
+    it('keeps an ordinary conversation question answerable on non-consent fact drift and cancels on consent withdrawal', async () => {
       const args = { ...start(), guidance: undefined };
       const { handle } = await store.begin(args);
       const basis = {
@@ -221,7 +221,18 @@ const url = process.env.COACH_FACT_TEST_DATABASE_URL;
       topics.push(basis);
       await store.bindFactScope(userId, handle!.projector.run.runId, basis);
       await question(handle!);
-      topics = topics.filter((topic) => topic.topic !== basis.topic);
+      topics = topics
+        .filter((topic) => topic.topic !== basis.topic)
+        .concat({ ...basis, revision: 'shared-v2' });
+      await peer.reconcileCurrentFacts(userId);
+      expect(
+        (
+          await db.coachRun.findUniqueOrThrow({
+            where: { id: handle!.projector.run.runId },
+          })
+        ).status,
+      ).toBe('awaiting_input');
+      topics = [{ ...basis, revision: 'disabled' }];
       await peer.reconcileCurrentFacts(userId);
       expect(
         (
@@ -256,13 +267,14 @@ const url = process.env.COACH_FACT_TEST_DATABASE_URL;
         ).status,
       ).toBe('awaiting_input');
     });
-    it('retires an unverified legacy conversation question rather than accepting an answer after upgrade', async () => {
+    it('cancels a legacy conversation question when AI consent is withdrawn', async () => {
       const unverified = new CoachRunStore(db as never);
       const { handle } = await unverified.begin({
         ...start(),
         guidance: undefined,
       });
       await question(handle!, unverified);
+      topics = [{ topic: 'coach-context:2026-11-18', revision: 'disabled' }];
       await expect(peer.begin(answer(handle!))).rejects.toThrow();
       expect(
         (

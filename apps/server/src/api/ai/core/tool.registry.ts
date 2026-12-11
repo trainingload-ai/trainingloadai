@@ -254,7 +254,6 @@ export async function getCoachTools(args: {
   const currentPlanChat =
     Boolean(args.ctx.calendarDrafts) &&
     !args.ctx.calendarScheduleOnly &&
-    !args.ctx.planQuestionReview &&
     !args.ctx.planScheduling?.originalStartDate &&
     !args.ctx.planSuitability?.latest &&
     !args.ctx.backgroundTask &&

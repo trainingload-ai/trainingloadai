@@ -459,16 +459,12 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     { name: 'keeps ordinary clarification', answerable: true },
     { name: 'keeps an already visible clarification', alreadyVisible: true, answerable: true },
     { name: 'rejects a clarification after consent withdrawal', disabled: true, answerable: false },
-    { name: 'rejects a clarification after training data changes', trainingChanged: true, answerable: false },
-    { name: 'rejects a clarification when another chat publishes memory', otherChat: true, answerable: false },
-    {
-      name: 'rejects a stale case-bound question',
-      metadata: { source: 'athlete_state_assessment', assessmentCaseId: 'case', assessmentQuestionId: 'question' },
-      answerable: false,
-    },
+    { name: 'keeps a conversation clarification when training data changes', trainingChanged: true, answerable: true },
+    { name: 'keeps a conversation clarification when another chat publishes memory', otherChat: true, answerable: true },
   ])('$name when facts change during the turn', async ({
-    metadata = { branchId: null }, disabled, trainingChanged, otherChat, alreadyVisible, answerable,
+    disabled, trainingChanged, otherChat, alreadyVisible, answerable,
   }) => {
+    const metadata = { branchId: null };
     const memory = new CoachMemoryExtractionEnqueuer(
       { isEnabled: async () => true } as never,
       { isGranted: async () => true } as never,
@@ -499,9 +495,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     const { runId } = handle!.projector.run;
     await scopedStore.bindFactScope(args.userId, runId, {
       ...scope,
-      ...(!('assessmentCaseId' in metadata)
-        ? { excludeMemorySourceMessageId: handle!.inputMessageId }
-        : {}),
+      excludeMemorySourceMessageId: handle!.inputMessageId,
     });
     if (otherChat) {
       await scopedStore.begin({ ...startArgs(), sid: 'other-session' });
@@ -538,6 +532,69 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
         pendingInteraction: expect.objectContaining({ status: 'pending' }),
       });
     expect((await scopedStore.begin(answerArgs(handle!))).handle).toBeDefined();
+  });
+
+  it('keeps a FACT_GUIDANCE today-suggestion question answerable even when background memory updates land mid-turn', async () => {
+    const memory = new CoachMemoryExtractionEnqueuer(
+      { isEnabled: async () => true } as never,
+      { isGranted: async () => true } as never,
+    );
+    let currentTodayRevision = 'today-v1';
+    const scopedStore = new CoachRunStore(prisma as PrismaService, memory, undefined, {
+      current: async () => [
+        { topic: 'today:2026-12-11', revision: currentTodayRevision, timezone: 'Asia/Shanghai' },
+        { topic: 'coach-context:2026-12-11', revision: 'ctx-v1', timezone: 'Asia/Shanghai' },
+      ],
+    });
+    const args = startArgs();
+    const { handle } = await scopedStore.begin({
+      ...args,
+      sid: 'fact-guidance-today-1',
+      prompt: '围绕今天的建议聊聊',
+      message: {
+        content: [
+          { type: 'text', text: '围绕今天的建议聊聊' },
+          {
+            type: 'tool_result',
+            tool_use_id: 'client:today_suggestion_context',
+            content: { kind: 'today_suggestion_context', version: 2, suggestionId: 'tok-1' },
+          },
+        ],
+      },
+      guidance: {
+        topic: 'today:2026-12-11',
+        revision: 'today-v1',
+        timezone: 'Asia/Shanghai',
+        sessionId: 'fact-guidance-today-1',
+      },
+    });
+    expect(await prisma.aiCoachMemoryExtractionJob.count()).toBe(0);
+    handle!.projector.consume({
+      type: 'assistant',
+      message: {
+        content: [
+          {
+            type: 'tool_use',
+            id: 'question-call',
+            name: 'AskUserQuestion',
+            input: { ...question, metadata: { skill: 'plan-builder' } },
+          },
+        ],
+      },
+    });
+    // Simulate background revision drift before awaiting_input checkpoint.
+    currentTodayRevision = 'today-v2';
+    handle!.projector.finish('awaiting_input');
+    await scopedStore.checkpoint(handle!, 'awaiting_input');
+    expect(
+      await prisma.coachRun.findUniqueOrThrow({ where: { id: handle!.projector.run.runId } }),
+    ).toMatchObject({
+      status: 'awaiting_input',
+      pendingInteraction: expect.objectContaining({ status: 'pending' }),
+    });
+    expect(
+      (await scopedStore.begin({ ...answerArgs(handle!), sid: 'fact-guidance-today-1' })).handle,
+    ).toBeDefined();
   });
 
   it.each(['keep', 'withdraw consent'])(
@@ -583,8 +640,8 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     },
   );
 
-  it('atomically finalizes the run and attempt when bound question facts change', async () => {
-    const topic = 'coach-context:2026-11-20';
+  it('atomically finalizes the run and attempt when hard-invalidation workout-match facts change', async () => {
+    const topic = 'workout-match:activity-1';
     const scopedStore = new CoachRunStore(prisma as PrismaService, undefined, undefined, {
       current: async () => [{ topic, revision: 'new' }],
     });
@@ -602,6 +659,48 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     expect(await prisma.coachRunAttempt.findUniqueOrThrow({ where: { id: attemptId } })).toMatchObject({
       status: 'cancelled', cancelRequestedAt: null, endedAt: expect.any(Date),
     });
+  });
+
+  it('still cancels ATHLETE_STATE_UPDATE pending questions when objective state facts change', async () => {
+    let revision = 'state-v1';
+    const scopedStore = new CoachRunStore(prisma as PrismaService, undefined, undefined, {
+      current: async () => [{ topic: 'athlete-state:2026-12-11', revision }],
+    });
+    const { handle } = await scopedStore.beginBackground({
+      userId: 'athlete',
+      taskKind: 'ATHLETE_STATE_UPDATE',
+      lang: 'en',
+      instructions: 'Refresh state.',
+      dedupeKey: 'state-v1-check',
+      inputHash: 'v1',
+      operationId: randomUUID(),
+    });
+    const { runId } = handle!.projector.run;
+    await scopedStore.bindFactScope('athlete', runId, {
+      topic: 'athlete-state:2026-12-11',
+      revision: 'state-v1',
+    });
+    handle!.projector.consume({
+      type: 'assistant',
+      message: {
+        content: [
+          {
+            type: 'tool_use',
+            id: 'question-call',
+            name: 'AskUserQuestion',
+            input: question,
+          },
+        ],
+      },
+    });
+    handle!.projector.finish('awaiting_input');
+    await scopedStore.checkpoint(handle!, 'awaiting_input');
+
+    revision = 'state-v2';
+    await scopedStore.reconcileCurrentFacts('athlete');
+    expect(
+      await prisma.coachRun.findUniqueOrThrow({ where: { id: runId } }),
+    ).toMatchObject({ status: 'cancelled', pendingInteraction: null });
   });
 
   it('reuses one state session and resumes its owned pending question through the normal Coach runtime', async () => {

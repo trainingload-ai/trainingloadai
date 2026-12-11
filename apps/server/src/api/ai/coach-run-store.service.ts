@@ -42,7 +42,6 @@ import type { CoachUserMessageBody } from './core/coach-query-yield';
 import { CoachRunProjector } from './core/coach-run-projector';
 import { COACH_RUN_ATTEMPT_LEASE_MS as LEASE_MS } from './core/coach-turn-input';
 import { COACH_QUESTION_STALE_ERROR_CODE } from '@shared/coach-turn-error';
-import { isPlanClarification } from './core/coach-plan-question-review';
 import type { CoachUiChunk } from './core/coach-ui-message-stream';
 import { asRecord, stableJson } from './core/ai-common.util';
 import {
@@ -1360,7 +1359,16 @@ export class CoachRunStore {
     const projectedTimezone = topics[0]?.timezone ?? 'UTC';
     if (this.factScopes) {
       for (const run of runs) {
-        const scope = run.factScope as Partial<CoachFactScope> | null;
+        const scope =
+          run.factScope &&
+          typeof run.factScope === 'object' &&
+          !Array.isArray(run.factScope)
+            ? (run.factScope as Partial<CoachFactScope>)
+            : { topic: run.triggerRef ?? undefined };
+        const hardInvalidation =
+          run.taskKind === 'ATHLETE_STATE_UPDATE' ||
+          Boolean(scope?.topic?.startsWith('workout-match:'));
+        if (!hardInvalidation) continue;
         const zone = validCoachTimezone(scope?.timezone) ?? projectedTimezone;
         const sourceMessageId = scope?.excludeMemorySourceMessageId;
         if (!sourceMessageId && zone === projectedTimezone) continue;
@@ -1398,7 +1406,22 @@ export class CoachRunStore {
             : undefined;
         const expected =
           alternate.get(JSON.stringify([timezone, sourceMessageId])) ?? current;
+        // Only hard-invalidation tasks (athlete state updates and workout-match
+        // reviews) auto-cancel on fact drift. Conversation runs (ordinary chat,
+        // branches, and FACT_GUIDANCE) reload current facts on the next turn
+        // and only cancel here when AI consent is withdrawn.
+        const hardInvalidation =
+          run.taskKind === 'ATHLETE_STATE_UPDATE' ||
+          Boolean(scope.topic?.startsWith('workout-match:'));
+        const consentDisabled =
+          (scope.topic ? expected.get(scope.topic) === 'disabled' : false) ||
+          (expected.size > 0 &&
+            [...expected.values()].every(
+              (revision) => revision === 'disabled',
+            ));
+        if (!hardInvalidation && !consentDisabled) continue;
         if (
+          !consentDisabled &&
           scope.topic &&
           scope.revision &&
           expected.get(scope.topic) === scope.revision
@@ -1408,53 +1431,6 @@ export class CoachRunStore {
         const pending = isCoachInteraction(run.pendingInteraction)
           ? run.pendingInteraction
           : null;
-        const hasCurrentCoachFacts =
-          scope.topic?.startsWith('coach-context:') &&
-          [...expected].some(
-            ([topic, revision]) =>
-              topic.startsWith('coach-context:') &&
-              revision !== 'disabled' &&
-              revision !== 'unverified',
-          );
-        // Clarifications submit user input, and the next turn reads current facts.
-        // The streaming planner reviews provisional questions before they are shown.
-        if (
-          hasCurrentCoachFacts &&
-          !run.branchId &&
-          run.taskKind === 'CONVERSATION' &&
-          run.triggerType !== 'FACT_GUIDANCE'
-        ) {
-          if (finishingHere && finishing?.planClarification) continue;
-          if (pending) {
-            if ('planClarification' in pending && pending.planClarification === true)
-              continue;
-            // Older question receipts do not have the server-owned marker.
-            const source = await tx.coachRunAttempt.findUnique({
-              where: { messageId: pending.questionMessageId },
-              select: {
-                mutationStarted: true,
-                unresolvedTools: true,
-                message: { select: { message: true } },
-              },
-            });
-            const legacy = getStoredCoachLegacyMessage(source?.message.message) as {
-              content?: Array<{ type: string; id?: string; name?: string; input?: unknown }>;
-            } | null;
-            const question = legacy?.content?.find((block) =>
-              block.type === 'tool_use' &&
-              block.name === 'AskUserQuestion' &&
-              block.id === pending.questionToolCallId,
-            );
-            if (
-              source &&
-              !source.mutationStarted &&
-              Array.isArray(source.unresolvedTools) &&
-              source.unresolvedTools.length === 0 &&
-              isPlanClarification(question?.input)
-            )
-              continue;
-          }
-        }
         if (finishingHere) {
           // The producer must finalize the attempt and run together.
           finishingRunStale = true;
