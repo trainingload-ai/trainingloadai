@@ -9,6 +9,11 @@ import {
   isThirdPartyProviderBrand,
   thirdPartyProviderName,
 } from "@/components/third-party/provider-favicon";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ActivitySummaryCard } from "@/components/activities/activity-summary-card";
 import { apiFetch } from "@/lib/api";
 import { useLocale } from "next-intl";
@@ -59,15 +64,32 @@ function connectionActionKey(mirror: V2ExternalActivityMirror) {
 function ProviderMark({ provider }: { provider: string }) {
   const knownProvider = isThirdPartyProviderBrand(provider);
   const label = knownProvider ? thirdPartyProviderName(provider) : provider;
+  if (knownProvider) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            role="img"
+            tabIndex={0}
+            aria-label={label}
+            title={label}
+            className="inline-flex size-5 shrink-0 cursor-default items-center justify-center rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ProviderFavicon provider={provider} size="md" />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6}>
+          <span translate="no">{label}</span>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
   return (
     <span
       aria-label={label}
-      className="inline-flex h-7 max-w-full items-center gap-2 rounded-control bg-surface px-2 text-caption font-medium text-foreground"
+      className="inline-flex h-5 max-w-full items-center rounded-xs bg-surface px-2 text-caption font-medium text-foreground"
     >
-      {knownProvider ? <ProviderFavicon provider={provider} size="sm" /> : null}
-      <span translate={knownProvider ? "no" : undefined} className="truncate">
-        {label}
-      </span>
+      <span className="truncate">{label}</span>
     </span>
   );
 }

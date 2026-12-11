@@ -28,9 +28,36 @@ import { MOBILE_ME_FITNESS_DEFINITIONS } from "../models/mobile-me-dashboard-mod
 import { useMobileMeActivityController } from "../hooks/use-mobile-me-activity-controller";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import {
+  getThirdPartyProviderDisplayName,
   isThirdPartyProviderLogo,
   ThirdPartyProviderLogo,
 } from "@/components/icons/third-party-provider-logo";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+function ActivityProviderIcon({ provider }: { provider: string }) {
+  const label = getThirdPartyProviderDisplayName(provider) ?? provider;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          role="img"
+          aria-label={label}
+          title={label}
+          className="inline-flex shrink-0 items-center justify-center rounded-xs"
+        >
+          <ThirdPartyProviderLogo provider={provider} size="sm" />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        <span translate="no">{label}</span>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 function activityIcon(activity: V2ActivityListItem) {
   const definition = String(activity.subSportType ?? "").toUpperCase();
@@ -235,12 +262,7 @@ function ActivityMasonryTile({
       </span>
       {isThirdPartyProviderLogo(activity.primaryProvider) ? (
         <span className="mt-1 flex min-w-0 items-center">
-          <ThirdPartyProviderLogo
-            provider={activity.primaryProvider}
-            size="xs"
-            showName
-            labelClassName="text-mobile-caption text-muted-foreground"
-          />
+          <ActivityProviderIcon provider={activity.primaryProvider} />
         </span>
       ) : null}
     </Link>
@@ -382,12 +404,7 @@ function ActivityListRow({
                 </span>
               ) : null}
               {isThirdPartyProviderLogo(activity.primaryProvider) ? (
-                <ThirdPartyProviderLogo
-                  provider={activity.primaryProvider}
-                  size="xs"
-                  showName
-                  labelClassName="text-mobile-caption text-muted-foreground"
-                />
+                <ActivityProviderIcon provider={activity.primaryProvider} />
               ) : null}
             </span>
           ) : null}

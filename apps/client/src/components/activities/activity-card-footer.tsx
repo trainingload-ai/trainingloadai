@@ -13,6 +13,11 @@ import {
   thirdPartyProviderName,
   type ThirdPartyProviderBrand,
 } from "@/components/third-party/provider-favicon";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 function ProviderBadge({
@@ -28,28 +33,36 @@ function ProviderBadge({
   const label = isManual ? manualLabel : thirdPartyProviderName(provider);
 
   return (
-    <span
-      aria-label={label}
-      className={cn(
-        "inline-flex h-7 max-w-full items-center gap-2 rounded-control px-2 text-mobile-caption font-medium pc:text-caption",
-        variant === "inbound"
-          ? "bg-secondary text-secondary-foreground"
-          : "bg-surface text-muted-foreground",
-      )}
-    >
-      {isManual ? (
-        <HugeIcon
-          icon={Upload01Icon}
-          className="size-3.5 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
-      ) : (
-        <ProviderFavicon provider={provider} size="sm" />
-      )}
-      <span translate={isManual ? undefined : "no"} className="truncate">
-        {label}
-      </span>
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          role="img"
+          tabIndex={0}
+          aria-label={label}
+          title={label}
+          className={cn(
+            "inline-flex size-5 shrink-0 cursor-default items-center justify-center rounded-xs transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            isManual &&
+              "bg-secondary text-muted-foreground ring-1 ring-inset ring-foreground/10",
+            variant === "outbound" &&
+              "opacity-80 hover:opacity-100 focus-visible:opacity-100",
+          )}
+        >
+          {isManual ? (
+            <HugeIcon
+              icon={Upload01Icon}
+              className="size-3 shrink-0"
+              aria-hidden
+            />
+          ) : (
+            <ProviderFavicon provider={provider} size="md" />
+          )}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        <span translate={isManual ? undefined : "no"}>{label}</span>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -122,7 +135,7 @@ export function ActivityCardFooter({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
         {key ? (
           <span
             className={cn(
@@ -153,7 +166,7 @@ export function ActivityCardFooter({
           manualLabel={manualLabel}
         />
       </div>
-      <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+      <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
         <ThirdPartyMappingBadges
           mappings={activity.thirdPartyMappings}
           side="outbound"

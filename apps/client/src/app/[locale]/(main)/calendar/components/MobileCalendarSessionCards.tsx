@@ -49,9 +49,36 @@ import {
 } from "./calendar-workout-session";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import {
+  getThirdPartyProviderDisplayName,
   isThirdPartyProviderLogo,
   ThirdPartyProviderLogo,
 } from "@/components/icons/third-party-provider-logo";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+function CalendarActivityProviderIcon({ provider }: { provider: string }) {
+  const label = getThirdPartyProviderDisplayName(provider) ?? provider;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          role="img"
+          aria-label={label}
+          title={label}
+          className="inline-flex shrink-0 items-center justify-center rounded-xs"
+        >
+          <ThirdPartyProviderLogo provider={provider} size="sm" />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        <span translate="no">{label}</span>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 type Translate = (key: string) => string;
 
@@ -232,11 +259,8 @@ const SelectedActivityCard = React.memo(function SelectedActivityCard({
           </span>
           {isThirdPartyProviderLogo(activity.thirdPartyProvider) ? (
             <span className="flex min-w-0 items-center">
-              <ThirdPartyProviderLogo
+              <CalendarActivityProviderIcon
                 provider={activity.thirdPartyProvider!}
-                size="xs"
-                showName
-                labelClassName="text-caption text-muted-foreground"
               />
             </span>
           ) : null}
@@ -280,11 +304,8 @@ const SheetActivityCard = React.memo(function SheetActivityCard({
       </span>
       {isThirdPartyProviderLogo(activity.thirdPartyProvider) ? (
         <span className="mt-1 flex min-w-0 items-center">
-          <ThirdPartyProviderLogo
+          <CalendarActivityProviderIcon
             provider={activity.thirdPartyProvider!}
-            size="xs"
-            showName
-            labelClassName="text-caption text-muted-foreground"
           />
         </span>
       ) : null}

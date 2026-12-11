@@ -3690,7 +3690,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/components/ExternalActivityMirrorCard.tsx",
-          "line": 125
+          "line": 147
         }
       ],
       "capability": "product-internal",

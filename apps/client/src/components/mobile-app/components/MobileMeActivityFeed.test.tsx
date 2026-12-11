@@ -63,4 +63,26 @@ describe("MobileMeActivityFeed activity list", () => {
     fireEvent.click(deleteAction);
     expect(onDeleteRequest).toHaveBeenCalledWith(activity);
   });
+
+  it("renders activity sync source as icon-only with accessible platform label", () => {
+    const { container } = render(
+      <ActivityList
+        items={[{ ...activity, primaryProvider: "intervals_icu" }]}
+        date={new Intl.DateTimeFormat("zh")}
+        number={new Intl.NumberFormat("zh")}
+        loadLabel="负荷"
+        onDeleteRequest={vi.fn()}
+        sportLabel={() => "跑步"}
+      />,
+    );
+
+    expect(screen.queryByText("Intervals.icu")).toBeNull();
+    const providerIcon = screen.getByRole("img", { name: "Intervals.icu" });
+    expect(providerIcon).toHaveAttribute("title", "Intervals.icu");
+    expect(
+      container
+        .querySelector('[data-provider-logo="intervals_icu"] img')
+        ?.getAttribute("src"),
+    ).toBe("/logo/providers/intervals-icu.png");
+  });
 });
