@@ -17,4 +17,15 @@ describe("dialog-chrome.css cascade safety", () => {
     expect(withoutComments).not.toMatch(/\[data-dialog-actions\]/);
     expect(withoutComments).not.toMatch(/\.tl-dialog-footer\s*>/);
   });
+
+  it("keeps the dialog close button stacked above sticky z-10 headers", () => {
+    const css = fs.readFileSync(dialogChromeCssPath, "utf8");
+    expect(css).toMatch(/\.tl-dialog-close\s*\{[\s\S]*?z-index:\s*20;/);
+
+    const dialogTsx = fs.readFileSync(
+      path.resolve(__dirname, "dialog.tsx"),
+      "utf8",
+    );
+    expect(dialogTsx).toContain("absolute right-3 top-3 z-20");
+  });
 });

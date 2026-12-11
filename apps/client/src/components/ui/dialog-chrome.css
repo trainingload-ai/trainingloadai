@@ -40,6 +40,7 @@
     .tl-dialog-content .tl-dialog-close {
       position: absolute;
       inset: 0.75rem 0.75rem auto auto;
+      z-index: 20;
       display: grid;
       place-items: center;
       inline-size: 2rem;

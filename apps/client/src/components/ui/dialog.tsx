@@ -102,7 +102,7 @@ function DialogDismissButton({ className, children, ...props }: React.ComponentP
       type="button"
       data-slot="dialog-close"
       className={cn(
-        "absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-muted ring-offset-background transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none pc:right-3 pc:top-3 pc:size-8 pc:rounded-control pc:bg-transparent pc:text-muted-foreground pc:hover:bg-muted",
+        "absolute right-3 top-3 z-20 grid size-11 place-items-center rounded-full bg-muted ring-offset-background transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none pc:right-3 pc:top-3 pc:size-8 pc:rounded-control pc:bg-transparent pc:text-muted-foreground pc:hover:bg-muted",
         chrome.close,
         className,
       )}

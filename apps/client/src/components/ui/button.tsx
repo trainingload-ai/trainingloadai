@@ -29,7 +29,7 @@ const buttonVariants = cva(
         xs: "h-6 text-caption rounded-control gap-1 px-2 has-[>svg]:px-2",
         compact:
           "h-7 rounded-control gap-2 px-3 text-caption has-[>svg]:px-2",
-        sm: "h-8 rounded-md px-3 text-mobile-caption pc:text-xs",
+        sm: "h-8 rounded-control px-3 text-mobile-caption pc:text-xs",
         lg: "h-10 rounded-md px-8",
         xl: "h-11 rounded-md px-8",
         touch: "h-11 rounded-control-lg px-4 pc:h-9 pc:rounded-control",

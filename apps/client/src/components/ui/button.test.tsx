@@ -29,6 +29,13 @@ describe("button size contract", () => {
     expect(defaultClasses).toContain("rounded-control");
     expect(defaultClasses).not.toContain("h-9");
 
+    const smClasses = buttonVariants({ size: "sm" });
+    expect(smClasses).toContain("h-8");
+    expect(smClasses).toContain("px-3");
+    expect(smClasses).toContain("pc:text-xs");
+    expect(smClasses).toContain("rounded-control");
+    expect(smClasses).not.toContain("rounded-md");
+
     const controlClasses = buttonVariants({ size: "control" });
     expect(controlClasses).toContain("h-9");
     expect(controlClasses).toContain("px-4");
