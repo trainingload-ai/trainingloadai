@@ -137,4 +137,52 @@ describe("Coach Markdown external links", () => {
       rawHref: "https://app.example.com/zh/health?date=2026-12-10",
     });
   });
+
+  it("renders Markdown tables in a scrollable card surface with nowrap headers and tabular cells", () => {
+    mocks.desktop = false;
+    const { container } = render(
+      <CoachMarkdown>
+        {[
+          "| 日期 | 课表名称 | 状态 | 距离 (km) |",
+          "| --- | --- | --- | ---: |",
+          "| 2026-12-08 | 阈值巡航间歇 3×10min | 已完成 | 12.6 |",
+        ].join("\n")}
+      </CoachMarkdown>,
+    );
+
+    const wrapper = container.querySelector("[data-coach-markdown-table-wrapper]");
+    expect(wrapper).not.toBeNull();
+    expect(wrapper).toHaveAttribute("role", "region");
+    expect(wrapper).toHaveAttribute("tabindex", "0");
+    expect(wrapper?.className).toContain("overflow-x-auto");
+    expect(wrapper?.className).toContain("rounded-card");
+    expect(wrapper?.className).toContain("bg-card");
+    expect(wrapper?.className).toContain("shadow-card");
+    expect(wrapper?.className).toContain("not-prose");
+
+    const table = container.querySelector("[data-coach-markdown-table]");
+    expect(table?.className).toContain("border-collapse");
+
+    const thead = table?.querySelector("thead");
+    expect(thead?.className).toContain("bg-surface");
+    expect(thead?.className).toContain("border-b");
+    expect(thead?.className).toContain("border-divider");
+
+    const tbody = table?.querySelector("tbody");
+    expect(tbody?.className).toContain("divide-y");
+    expect(tbody?.className).toContain("divide-divider");
+
+    const headers = table?.querySelectorAll("th") ?? [];
+    expect(headers.length).toBe(4);
+    for (const th of headers) {
+      expect(th.className).toContain("whitespace-nowrap");
+    }
+
+    const cells = table?.querySelectorAll("td") ?? [];
+    expect(cells.length).toBe(4);
+    for (const td of cells) {
+      expect(td.className).toContain("whitespace-nowrap");
+      expect(td.className).toContain("tabular-nums");
+    }
+  });
 });

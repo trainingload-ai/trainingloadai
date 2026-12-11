@@ -93,7 +93,7 @@ function renderWithIntl(
 }
 
 describe("CoachMetricCard", () => {
-  it("renders full inline dual-panel chart with 4 KPIs in wide page mode and opens zero-fetch drawer", () => {
+  it("renders full inline dual-panel chart with 4 KPIs in wide page mode without click-to-navigate action", () => {
     const openLocal = vi.fn();
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     renderWithIntl(<CoachMetricCard payload={samplePmcCard} />, "page", openLocal);
@@ -108,15 +108,15 @@ describe("CoachMetricCard", () => {
     expect(screen.getByText("9420")).toBeTruthy();
     expect(screen.getAllByTestId("recharts-responsive-container").length).toBeGreaterThanOrEqual(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "Expand" }));
-    expect(openLocal).toHaveBeenCalledTimes(1);
-    expect(openLocal.mock.calls[0][1]).toBe("Fitness & Load (PMC)");
-    expect(openLocal.mock.calls[0][2]).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Expand" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Full analysis" })).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(openLocal).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
 
-  it("renders compact inline chart in 420px embedded side panel mode with <= 3 KPIs and deep-link navigation", () => {
+  it("renders compact inline chart in 420px embedded side panel mode with <= 3 KPIs and no Full analysis button", () => {
     const openLocal = vi.fn();
     renderWithIntl(<CoachMetricCard payload={samplePmcCard} />, "embedded", openLocal);
 
@@ -129,13 +129,9 @@ describe("CoachMetricCard", () => {
     expect(screen.getByText("-6.8")).toBeTruthy();
     expect(screen.queryByText("9420")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Full analysis" }));
-    expect(openLocal).toHaveBeenCalledWith(
-      expect.any(String),
-      "Fitness & Load (PMC)",
-      null,
-      { kind: "metric_card", deepLink: samplePmcCard.deepLink },
-    );
+    expect(screen.queryByRole("button", { name: "Full analysis" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Expand" })).toBeNull();
+    expect(openLocal).not.toHaveBeenCalled();
 
     expect(resolveSidePanelMetricCardHref(samplePmcCard.deepLink)).toEqual({
       href: "/metrics/pmc?from=2026-06-01&to=2026-11-30",

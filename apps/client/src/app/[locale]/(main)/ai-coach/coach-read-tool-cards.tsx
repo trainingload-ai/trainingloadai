@@ -761,7 +761,6 @@ function PmcRangeCard({ payload }: { payload: unknown }) {
 
 function ProfileZonesCard({ payload }: { payload: unknown }) {
   const t = useTranslations("AiCoachPage.readCards.profileZones");
-  const dismissSidePanel = useContext(CoachSidePanelDismissContext);
   const o = asRecord(payload);
   if (!o || o.kind !== "profile_zones") return null;
   const za = asRecord(o.zoneAvailability);
@@ -783,8 +782,6 @@ function ProfileZonesCard({ payload }: { payload: unknown }) {
       subtitle={[o.timezone, o.heartRateZoneModel]
         .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
         .join(" · ")}
-      href="/dashboard/fitness-metric"
-      onNavigate={() => dismissSidePanel?.()}
     >
       <CoachPreviewMetrics items={metricItems} />
       <ul className="flex flex-wrap gap-2">

@@ -314,6 +314,120 @@ export const CoachMarkdown = memo(function CoachMarkdown({
 
   const components = useMemo<ComponentProps<typeof Streamdown>["components"]>(
     () => ({
+      table: function CoachMarkdownTable({
+        children: tableChildren,
+        className: tableClassName,
+        node: _node,
+        ...rest
+      }) {
+        return (
+          <div
+            role="region"
+            tabIndex={0}
+            data-coach-markdown-table-wrapper=""
+            className="not-prose my-3 w-full max-w-full overflow-x-auto rounded-card bg-card shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <table
+              {...rest}
+              data-coach-markdown-table=""
+              className={cn(
+                "w-full border-collapse caption-bottom text-xs",
+                tableClassName,
+              )}
+            >
+              {tableChildren}
+            </table>
+          </div>
+        );
+      },
+      thead: function CoachMarkdownThead({
+        children: headChildren,
+        className: headClassName,
+        node: _node,
+        ...rest
+      }) {
+        return (
+          <thead
+            {...rest}
+            className={cn(
+              "border-b border-divider bg-surface [&_tr]:hover:bg-transparent",
+              headClassName,
+            )}
+          >
+            {headChildren}
+          </thead>
+        );
+      },
+      tbody: function CoachMarkdownTbody({
+        children: bodyChildren,
+        className: bodyClassName,
+        node: _node,
+        ...rest
+      }) {
+        return (
+          <tbody
+            {...rest}
+            className={cn("divide-y divide-divider", bodyClassName)}
+          >
+            {bodyChildren}
+          </tbody>
+        );
+      },
+      tr: function CoachMarkdownTr({
+        children: rowChildren,
+        className: rowClassName,
+        node: _node,
+        ...rest
+      }) {
+        return (
+          <tr
+            {...rest}
+            className={cn(
+              "transition-colors hover:bg-muted/60",
+              rowClassName,
+            )}
+          >
+            {rowChildren}
+          </tr>
+        );
+      },
+      th: function CoachMarkdownTh({
+        children: thChildren,
+        className: thClassName,
+        node: _node,
+        ...rest
+      }) {
+        return (
+          <th
+            {...rest}
+            scope="col"
+            className={cn(
+              "h-9 whitespace-nowrap px-3 py-2 text-left align-middle text-xs font-medium text-muted-foreground",
+              thClassName,
+            )}
+          >
+            {thChildren}
+          </th>
+        );
+      },
+      td: function CoachMarkdownTd({
+        children: tdChildren,
+        className: tdClassName,
+        node: _node,
+        ...rest
+      }) {
+        return (
+          <td
+            {...rest}
+            className={cn(
+              "whitespace-nowrap px-3 py-2 align-middle text-xs leading-5 tabular-nums text-foreground",
+              tdClassName,
+            )}
+          >
+            {tdChildren}
+          </td>
+        );
+      },
       a: function CoachMarkdownLink({
         children: linkChildren,
         className: linkClassName,

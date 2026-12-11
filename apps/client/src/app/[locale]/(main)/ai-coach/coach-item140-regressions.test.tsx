@@ -286,7 +286,7 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     ).toBeInTheDocument();
   });
 
-  it("Tier 2: opens ProfileZoneRangesCard in a compact Dialog in /ai-coach and routes directly in Side Panel", () => {
+  it("renders ProfileZoneRangesCard as static inline display in both /ai-coach and Side Panel without dialogs or navigation", () => {
     const openLocal = vi.fn();
     const payload = {
       kind: "profile_zone_ranges",
@@ -314,16 +314,12 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
       </NextIntlClientProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /配速/ }));
+    expect(screen.getByText("配速")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(openLocal).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveAttribute("data-coach-zone-ranges-dialog");
-    expect(screen.getByRole("link", { name: "区间设置" })).toHaveAttribute(
-      "href",
-      "/account?zoneTab=pace&sport=RUN#zones",
-    );
 
-    // Side Panel (embedded) routes via openLocal with training_zones target
     rerender(
       <NextIntlClientProvider locale="zh" messages={zh}>
         <CoachConversationVariantContext.Provider value="embedded">
@@ -333,13 +329,10 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
         </CoachConversationVariantContext.Provider>
       </NextIntlClientProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /配速/ }));
-    expect(openLocal).toHaveBeenCalledWith(
-      expect.any(String),
-      "配速",
-      expect.anything(),
-      { kind: "training_zones", tab: "pace", sport: "RUN" },
-    );
+    expect(screen.getByText("配速")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(openLocal).not.toHaveBeenCalled();
   });
 
   it("Tier 2 guard: CoachCourseChangeTarget without workoutId stays in /ai-coach by opening calendar preview instead of navigating away", () => {
@@ -374,7 +367,7 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     expect(openPublishedCalendar).toHaveBeenCalledWith("", "2026-12-14");
   });
 
-  it("Tier 3: ProfileZonesCard and CompetitionEventsCard link directly to business pages without opening empty shell tabs", () => {
+  it("disables click navigation on ProfileZonesCard and CoachHealthCard while keeping CompetitionEventsCard clickable", () => {
     const openLocal = vi.fn();
     render(
       <NextIntlClientProvider locale="zh" messages={zh}>
@@ -395,14 +388,34 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
               }}
             />
             <CoachReadToolCard
+              name="CoachHealthVisualization"
+              input={{
+                kind: "coach_health_visualization",
+                schemaVersion: 1,
+                scope: {
+                  metric: "hrv",
+                  from: "2026-12-05",
+                  to: "2026-12-11",
+                  mode: "TREND",
+                  provider: "GARMIN",
+                  hrvType: "HRV_RMSSD_MS",
+                },
+                observedAt: "2026-12-11T15:00:00.000Z",
+                fingerprint: "fp-hrv",
+                value: 69.2,
+                date: "2026-12-11",
+                knownDays: 7,
+              }}
+            />
+            <CoachReadToolCard
               name="CompetitionEvents"
               input={{
                 kind: "competition_events",
                 startDate: "2026-12-01",
-                endDate: "2027-06-01",
+                endDate: "2026-12-31",
                 total: 1,
                 events: [
-                  { title: "Spring Marathon", startDate: "2027-04-18" },
+                  { title: "2026 年终 10K 精英赛", startDate: "2026-12-20" },
                 ],
               }}
             />
@@ -411,9 +424,11 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
       </NextIntlClientProvider>,
     );
 
+    expect(screen.getByText("阈值与区间")).toBeVisible();
+    expect(screen.getByText("HRV")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
     const links = screen.getAllByRole("link");
     expect(links.map((el) => el.getAttribute("href"))).toEqual([
-      "/dashboard/fitness-metric",
       "/competitions",
     ]);
     for (const link of links) {

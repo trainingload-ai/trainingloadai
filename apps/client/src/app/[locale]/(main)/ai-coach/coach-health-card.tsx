@@ -3,7 +3,7 @@
 import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 
-import { useContext, useId, useState } from "react";
+import { useState } from "react";
 import { Activity01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -39,11 +39,7 @@ import { Button } from "@/components/ui/button";
 import { HealthMetricMiniChart } from "@/components/health/HealthMetricMiniChart";
 import { CoachCard } from "./cards/CoachCard";
 import { cn } from "@/lib/utils";
-import {
-  CoachChartPreviewContext,
-  CoachLocalPreviewContext,
-  type CoachChartView,
-} from "./coach-preview-panel";
+import type { CoachChartView } from "./coach-preview-panel";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 
 function HealthChart({
@@ -204,13 +200,11 @@ export function CoachHealthCard({
   chartRef?: Pick<CoachChartView, "messageId" | "deliveryId">;
   summary?: boolean;
 }) {
+  void chartRef;
   const t = useTranslations("AiCoachPage.trainingVisualization");
   const format = useFormatter();
-  const openChart = useContext(CoachChartPreviewContext);
-  const openLocal = useContext(CoachLocalPreviewContext);
-  const id = useId();
   if (!isCoachHealthVisualization(payload)) return null;
-  const { scope, date, value, recent, chart } = payload;
+  const { scope, date, value, chart } = payload;
   const title =
     scope.metric === "hrv"
       ? "HRV"
@@ -232,35 +226,10 @@ export function CoachHealthCard({
     if (!unit) return formatted;
     return unit === "%" ? `${formatted}%` : `${formatted} ${unit}`;
   };
-  const open = (selectedDate?: string) => {
-    if (chartRef && openChart)
-      openChart(
-        {
-          ...chartRef,
-          date: selectedDate ?? date ?? undefined,
-          fingerprint: payload.fingerprint,
-          source: "HEALTH",
-        },
-        title,
-      );
-  };
   const days = (Date.parse(scope.to) - Date.parse(scope.from)) / 86_400_000 + 1;
   const range = days === 1 ? scope.from : `${scope.from} – ${scope.to}`;
   const subtitle = [range, source].filter(Boolean).join(" · ");
-  const compact = summary && Boolean(openLocal);
-  const hasAction =
-    value !== null && Boolean(chart ? openLocal : chartRef && openChart);
-  const recentAction =
-    recent && !chart && chartRef && openChart ? (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-auto min-h-8 whitespace-normal text-start"
-        onClick={() => open(recent.date)}
-      >
-        {t("recentHealth", { date: recent.date })} · {formatValue(recent.value)}
-      </Button>
-    ) : null;
+  const compact = summary;
   const content = (
     <div className="space-y-2">
       {value !== null ? (
@@ -316,12 +285,6 @@ export function CoachHealthCard({
       {chart && !compact ? (
         <HealthChart result={{ ...payload, chart }} />
       ) : null}
-      {!compact && value !== null && !chart && chartRef && openChart ? (
-        <Button variant="secondary" size="sm" onClick={() => open()}>
-          {t("openChart")}
-        </Button>
-      ) : null}
-      {!compact ? recentAction : null}
     </div>
   );
   const compactTrailing =
@@ -348,20 +311,6 @@ export function CoachHealthCard({
       title={title}
       subtitle={range}
       trailingValue={compactTrailing}
-      actionLabel={t("openChart")}
-      onOpen={
-        hasAction
-          ? () => {
-              if (chart)
-                openLocal?.(id, title, <CoachHealthCard payload={payload} />, {
-                  kind: "health",
-                  date: date ?? undefined,
-                });
-              else open();
-            }
-          : undefined
-      }
-      actions={recentAction}
     />
   ) : (
     <CoachCard

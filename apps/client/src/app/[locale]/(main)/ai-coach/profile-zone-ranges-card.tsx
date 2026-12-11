@@ -5,29 +5,15 @@ import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 import { useLocale, useTranslations } from "next-intl";
 import {
   Activity01Icon,
-  ArrowUpRight01Icon,
   FavouriteIcon,
   FlashIcon,
   Layers01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { useContext, useId, useState } from "react";
-import { Link } from "@/i18n/navigation";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { resolveSidePanelLocalHref } from "@/components/coach-panel/CoachSidePanelRuntime";
+import { useContext, useState } from "react";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 import { CoachCard } from "./cards/CoachCard";
-import {
-  CoachConversationVariantContext,
-  CoachLocalPreviewContext,
-  type CoachLocalPreviewTarget,
-} from "./coach-preview-panel";
+import { CoachLocalPreviewContext } from "./coach-preview-panel";
 import { formatPaceSeconds } from "@/app/[locale]/(main)/account/component/user-profile-metric-model";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStore } from "@/lib/store";
@@ -366,11 +352,7 @@ function normalizeFocusMetric(raw: unknown): ZoneMetricKey | null {
 export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
   const locale = useLocale();
   const t = useTranslations("AiCoachPage");
-  const zoneSettingsT = useTranslations("ZoneSettings");
-  const variant = useContext(CoachConversationVariantContext);
   const openPreview = useContext(CoachLocalPreviewContext);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const id = useId();
   const imperial = useStore((state) => state.systemUnit) === "imperial";
   const o = asRecord(payload);
   if (!o || o.kind !== "profile_zone_ranges") return null;
@@ -389,14 +371,8 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
   const title = defaultTab ? metricLabel(t, defaultTab) : sportTitle;
   const detail = defaultTab ? <ZoneRangesBody sortedKeys={sortedKeys} payload={o}
     defaultTab={defaultTab} sportUpper={sportUpper} /> : null;
-  const zoneTarget: CoachLocalPreviewTarget = {
-    kind: "training_zones",
-    tab: defaultTab,
-    sport: ["RUN", "CYCLING", "SWIM"].includes(sportUpper) ? sportUpper : undefined,
-  };
-  const zoneSettingsHref = resolveSidePanelLocalHref(zoneTarget).href;
 
-  if (!openPreview && variant === "embedded") {
+  if (!openPreview) {
     const metricSummary = new Intl.ListFormat(locale, {
       style: "short",
       type: "conjunction",
@@ -419,68 +395,32 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
   const unit = defaultTab === "power" ? "W" : defaultTab === "heartRate" ? "bpm"
     : defaultTab === "pace" ? sportUpper === "SWIM" ? "min/100m" : imperial ? "min/mi" : "min/km" : undefined;
   const icon = defaultTab === "heartRate" ? FavouriteIcon : defaultTab === "power" ? FlashIcon : defaultTab === "pace" ? Activity01Icon : Layers01Icon;
-  const handleOpen = detail
-    ? variant === "page"
-      ? () => setDialogOpen(true)
-      : openPreview
-        ? () => openPreview(id, title, detail, zoneTarget)
-        : undefined
-    : undefined;
 
   return (
-    <>
-      <CoachPreviewCard icon={icon} title={title}
-        subtitle={[sportLabel, bundle?.benchmark, unit].filter(Boolean).join(" · ")}
-        actionLabel={t("readCards.zoneRanges.toggleDetails")}
-        onOpen={handleOpen}>
-        {defaultTab ? (
-          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.5rem),1fr))] gap-2">
-            {shown.map((zone, index) => {
-              const label = zone.name?.match(/^Z\d+/i)?.[0] ?? `Z${zone.order}`;
-              const min = formatNumericBoundary(defaultTab, zone.min, baseDistance, paceDistance);
-              const max = formatNumericBoundary(defaultTab, zone.max, baseDistance, paceDistance);
-              const color = zone.color && /^#[\da-f]{6}$/i.test(zone.color)
-                ? zone.color : ZONE_FALLBACK_COLORS[index % ZONE_FALLBACK_COLORS.length];
-              return (
-                <li key={zone.order} className="min-w-0 space-y-1">
-                  <span aria-hidden className="block h-1 rounded-full" style={{ backgroundColor: color }} />
-                  <span className="block text-xs font-semibold">{label}</span>
-                  <span className="block break-words text-caption tabular-nums text-muted-foreground">{min} – {max}</span>
-                </li>
-              );
-            })}
-            {shown.length < zones.length ? <li className="self-center text-center text-xs text-muted-foreground">+{zones.length - shown.length}</li> : null}
-          </ul>
-        ) : <p className="text-sm text-muted-foreground">{t("readCards.zoneRanges.empty")}</p>}
-      </CoachPreviewCard>
-      {variant === "page" && detail ? (
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent
-            desktopLayout="workspace"
-            showFallbackTitle={false}
-            aria-describedby={undefined}
-            data-coach-zone-ranges-dialog=""
-            className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 shadow-popover sm:max-w-lg"
-          >
-            <DialogHeader className="shrink-0 px-5 pb-3 pt-4 pr-12 text-left">
-              <DialogTitle className="text-base font-semibold">
-                {sportTitle}
-              </DialogTitle>
-            </DialogHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
-              {detail}
-            </div>
-            <div className="flex shrink-0 items-center justify-end bg-popover px-5 py-3 shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]">
-              <Button asChild type="button" variant="secondary" size="sm" className="gap-2">
-                <Link href={zoneSettingsHref} onClick={() => setDialogOpen(false)}>
-                  <span>{zoneSettingsT("title")}</span>
-                  <HugeIcon icon={ArrowUpRight01Icon} className="size-3.5 shrink-0" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      ) : null}
-    </>
+    <CoachPreviewCard
+      icon={icon}
+      title={title}
+      subtitle={[sportLabel, bundle?.benchmark, unit].filter(Boolean).join(" · ")}
+    >
+      {defaultTab ? (
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.5rem),1fr))] gap-2">
+          {shown.map((zone, index) => {
+            const label = zone.name?.match(/^Z\d+/i)?.[0] ?? `Z${zone.order}`;
+            const min = formatNumericBoundary(defaultTab, zone.min, baseDistance, paceDistance);
+            const max = formatNumericBoundary(defaultTab, zone.max, baseDistance, paceDistance);
+            const color = zone.color && /^#[\da-f]{6}$/i.test(zone.color)
+              ? zone.color : ZONE_FALLBACK_COLORS[index % ZONE_FALLBACK_COLORS.length];
+            return (
+              <li key={zone.order} className="min-w-0 space-y-1">
+                <span aria-hidden className="block h-1 rounded-full" style={{ backgroundColor: color }} />
+                <span className="block text-xs font-semibold">{label}</span>
+                <span className="block break-words text-caption tabular-nums text-muted-foreground">{min} – {max}</span>
+              </li>
+            );
+          })}
+          {shown.length < zones.length ? <li className="self-center text-center text-xs text-muted-foreground">+{zones.length - shown.length}</li> : null}
+        </ul>
+      ) : <p className="text-sm text-muted-foreground">{t("readCards.zoneRanges.empty")}</p>}
+    </CoachPreviewCard>
   );
 }

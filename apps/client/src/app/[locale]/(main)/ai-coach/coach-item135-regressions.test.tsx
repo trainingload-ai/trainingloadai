@@ -610,10 +610,9 @@ describe("Item 135 Web regressions (P0 + P1)", () => {
     expect(COACH_ASSISTANT_PROSE_CLASS).toContain("min-w-0");
     expect(COACH_ASSISTANT_PROSE_CLASS).toContain("break-words");
     expect(COACH_ASSISTANT_PROSE_CLASS).toContain("prose-pre:overflow-x-auto");
-    expect(COACH_ASSISTANT_PROSE_CLASS).toContain("[&_table]:block");
-    expect(COACH_ASSISTANT_PROSE_CLASS).toContain("[&_table]:w-full");
-    expect(COACH_ASSISTANT_PROSE_CLASS).toContain("[&_table]:overflow-x-auto");
+    expect(COACH_ASSISTANT_PROSE_CLASS).not.toContain("[&_table]:block");
     expect(COACH_ASSISTANT_PROSE_CLASS).toContain("[&_code]:break-words");
+    expect(COACH_ASSISTANT_PROSE_CLASS).toContain("[&_[data-streamdown=code-block]]:shadow-card");
   });
 
   it("P1-5: disables quick prompt buttons while running and deduplicates same-frame double clicks in CoachChatProvider.append", async () => {

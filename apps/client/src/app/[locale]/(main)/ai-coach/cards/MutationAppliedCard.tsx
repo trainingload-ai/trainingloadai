@@ -186,6 +186,7 @@ export function MutationAppliedCard({
       subtitle={subtitle ?? summary}
       headerRight={headerRight}
       dense={dense}
+      className="bg-card shadow-card"
       footer={
         canUndo || entityLink ? (
           <>
@@ -193,8 +194,7 @@ export function MutationAppliedCard({
               <Button
                 asChild
                 type="button"
-                variant="ghost"
-                className="bg-card"
+                variant="secondary"
                 size="sm"
               >
                 <Link
@@ -219,8 +219,7 @@ export function MutationAppliedCard({
             {canUndo ? (
               <Button
                 type="button"
-                variant="ghost"
-                className="bg-card"
+                variant="secondary"
                 size="sm"
                 disabled={isUndoing}
                 onClick={handleUndo}

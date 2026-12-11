@@ -178,6 +178,8 @@ export default defineConfig({
       "src/app/[locale]/(main)/ai-coach/coach-thread.test.tsx",
       "src/app/[locale]/(main)/ai-coach/cards/CoachMetricCard.test.tsx",
       "src/app/[locale]/(main)/ai-coach/cards/MutationAppliedCard.test.tsx",
+      "src/app/[locale]/(main)/ai-coach/fitness-assessment-card.test.tsx",
+      "src/app/[locale]/(main)/ai-coach/profile-zone-ranges-card.test.tsx",
       "src/app/[locale]/(main)/ai-coach/training-visualization-card.test.tsx",
       "src/app/[locale]/(main)/ai-coach/training-exploration-card.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-plan-save.test.tsx",

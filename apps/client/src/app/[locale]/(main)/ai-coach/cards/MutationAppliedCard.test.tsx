@@ -160,6 +160,18 @@ describe("localized lifecycle receipt", () => {
     expect(screen.queryByRole("link", { name: "查看详情" })).toBeNull();
   });
 
+  it("uses unified card background and elevation matching other Coach cards", () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="zh" messages={zh}>
+        <MutationAppliedCard result={result} dense />
+      </NextIntlClientProvider>,
+    );
+    const card = container.querySelector('[data-coach-card="result"]');
+    expect(card).not.toBeNull();
+    expect(card?.className).toContain("bg-card");
+    expect(card?.className).toContain("shadow-card");
+  });
+
   it("invalidates both activity and plan/calendar queries when undoing ACTIVITY_LINK or ACTIVITY_UNLINK", async () => {
     for (const actionType of ["ACTIVITY_LINK", "ACTIVITY_UNLINK"] as const) {
       const qc = new QueryClient();
