@@ -43,6 +43,34 @@ export class FitnessAssessmentApplyService {
     private readonly actions: CoachActionService,
     private readonly consent: AiDataConsentService,
   ) {}
+  async applyFromPendingProposal(
+    ctx: AssessmentContext,
+    args: {
+      calculationId: string;
+      applyOptionId: string;
+      proposalDigest: string;
+    },
+  ) {
+    return this.apply(
+      ctx,
+      {
+        calculationId: args.calculationId,
+        applyOptionId: args.applyOptionId,
+      },
+      {
+        text: '',
+        confirmation: {
+          kind: 'fitness_apply_confirmation',
+          calculationId: args.calculationId,
+          applyOptionId: args.applyOptionId,
+          proposalDigest: args.proposalDigest,
+        },
+        turnStartedAt: ctx.now,
+        confirmedFromPendingProposal: true,
+      },
+    );
+  }
+
   async apply(
     ctx: AssessmentContext,
     args: { calculationId: string; applyOptionId: string },
@@ -50,6 +78,7 @@ export class FitnessAssessmentApplyService {
       text: string;
       confirmation?: FitnessConfirmation;
       turnStartedAt: Date;
+      confirmedFromPendingProposal?: boolean;
     },
   ) {
     await this.consent.assertGranted(ctx.userId);
@@ -105,9 +134,11 @@ export class FitnessAssessmentApplyService {
           !fitnessApplicationEnabled(c.methodId)
         )
           throw new ConflictException('METHOD_UNAVAILABLE');
+        const requiresPresentedBeforeTurn =
+          !current.confirmedFromPendingProposal;
         if (
-          !c.presentedAt ||
-          c.presentedAt >= current.turnStartedAt ||
+          (requiresPresentedBeforeTurn &&
+            (!c.presentedAt || c.presentedAt >= current.turnStartedAt)) ||
           c.task.revision !== c.taskRevision ||
           !c.applyExpiresAt ||
           c.applyExpiresAt <= new Date() ||

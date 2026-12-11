@@ -51,7 +51,7 @@ flowchart TB
 | `plan-builder` | 为唯一主计划规划与生成新课程（默认本周余下 + 下个自然周空档 `ADD`）。 | `training-plan-builder`, `build-plan`, `plan-generator` | 优先读取 `athlete.md`、`plan.schedule_view`（含 Day Markers）与现有基线；默认 Append-Only，不建第二计划，不弹前置问卷。 |
 | `schedule-management` | 对主计划下任意单节或批量课程执行移动、修改处方、删除、顺延、草稿改期与撤回。 | `plan-followup`, `plan_followup`, `followup-plan`, `training-plan-followup`, `workout-management`, `workout-scheduling`, `workout-editor` | **合并原 `plan-followup` 与 `workout-management`**，消除单一主计划下的单课/整计划路由撕裂。 |
 | `plan-week-review` | 统一周/主计划复盘：结合主计划执行、实际周量/负荷/分布、PMC 负荷趋势、长期阶段锚点与恢复状态，给出 KEEP（保持不变）或小幅 ADJUST（草稿提案）的判断。 | `week-review`, `weekly-review`, `training-review`, `weekly-plan-review`, `plan-weekly-review` | **合并原 `week-review` 与 `plan-week-review`**（总聊天可见 Skill 收敛至 9 个），保留双旧名别名兼容，移除 `plan.by_id` 与 `SKIP` 状态。 |
-| `fitness-assessment` | 基于有界训练证据估算新的体能阈值并走 `FitnessAssessmentCard` 原地一键采纳（带 `proposalDigest` 强校验）。 | — | 与手动改指标（`metric.propose_mutation` 进底部确认框）明确分工，不混用；测试课预约走 `schedule-management`。 |
+| `fitness-assessment` | 基于有界训练证据估算新的体能阈值，流内渲染纯展示摘要卡 `FitnessAssessmentCard`（无流内确认按钮），同时自动写入底部确认条「体能指标」分组（保留 `proposalDigest` 强校验）。 | — | 与手动改指标（`metric.propose_mutation`）共享底部确认条入口但保持独立来源与强校验路径；测试课预约走 `schedule-management`。 |
 | `metric-explainer` | 解释指标定义、个人数值含义与方法学差异，并按 `dataMaturity` / 背景对新手提供 PMC 人话翻译层。 | — | 仅负责解释，不再独占指标写工具权限。 |
 | `readiness-check` | 评估当前疲劳、恢复与今日训练适宜性，显式结合 Day Markers（`SICK`/`INJURED`/`REST`）与 KEEP vs 小幅 ADJUST 克制原则。 | — | 单日微调走 `plan.calendar_edit` 草稿确认，不直接落库；移除已废弃 `plan.recent`。 |
 | `performance-review` | 评估阶段性与跨季/跨年体能与表现进步（结合 `pmc.range(>365d)` + `bests.summary`）及证据局限。 | — | 数值探索交 `training-analytics`。 |
@@ -87,8 +87,8 @@ flowchart TB
 
 ### 4.2 分级确认与 UI 唯一确认闭环
 1. **一级：提交前显式 UI 确认（统一聚合进紧贴操作区的分组确认框）**
-   - 覆盖范围：课表增删改移（`PlanCalendarDraft`）、核心体能阈值（FTP/LTHR/CP/CS/TP/VO2max 等）、赛事增删改、删除活动、Day Markers 打标/修改/清除、用户显式指示的 Memory 更新（均通过 `CoachPendingProposalService` 持久化）。
-   - **存储与接口机制**：`CoachPendingProposalService`（`apps/server/src/api/ai/coach-pending-proposal.service.ts`）与共享契约 `packages/shared/coach-pending-proposal.ts` 复用既有 Prisma 表（`CoachBranch` 中 `openReason = 'entity_proposals'` + `CoachDecision` 的 `ENTITY_*` 提案类型，`state = 'PROPOSED'`），无需新增数据库表或迁移，Public Self-host 与 Managed Cloud 完全同构；经 `CoachBranchingController` 暴露 `GET /ai/coach/pending-proposals`、`POST /ai/coach/pending-proposals/confirm`、`POST /ai/coach/pending-proposals/discard`、`DELETE /ai/coach/pending-proposals/:proposalId`。
+   - 覆盖范围：课表增删改移（`PlanCalendarDraft`）、核心体能阈值（手动编辑 `metric.propose_mutation` 与体能评估采纳 `fitness.calculate` + `proposalDigest` 强校验）、赛事增删改、活动关联/解绑（`mutation_activity_plan_link`/`mutation_activity_plan_unlink`）、删除活动、Day Markers 打标/修改/清除、用户显式指示的 Memory 更新（均通过 `CoachPendingProposalService` 持久化）。
+   - **存储与接口机制**：`CoachPendingProposalService`（`apps/server/src/api/ai/coach-pending-proposal.service.ts`）与共享契约 `packages/shared/coach-pending-proposal.ts` 复用既有 Prisma 表（`CoachBranch` 中 `openReason = 'entity_proposals'` + `CoachDecision` 的 `ENTITY_*` 提案类型，含 `ENTITY_ACTIVITY_PLAN_LINK` / `ENTITY_ACTIVITY_PLAN_UNLINK`，`state = 'PROPOSED'`），无需新增数据库表或迁移，Public Self-host 与 Managed Cloud 完全同构；经 `CoachBranchingController` 暴露 `GET /ai/coach/pending-proposals`、`POST /ai/coach/pending-proposals/confirm`、`POST /ai/coach/pending-proposals/discard`、`DELETE /ai/coach/pending-proposals/:proposalId`。
    - **彻底废除对话文本确认**：`plan.calendar_edit` 不再提供模型可调用的 `CONFIRM` 动作，删除 `calendar-draft-confirmation.ts` 正则确认逻辑。
    - AI 严禁替用户提交确认，也严禁要求用户回复特定确认暗语；当用户打字表示“好的确认吧”时，AI 温和引导点击下方确认框的「确认变更」按钮。
    - 存在休息日/受伤/生病/休假/赛事冲突时，AI 如实解释冲突事实并保留草稿，冲突确认统一由确认框点击「确认变更」后弹出的冲突 `<AlertDialog>` 完成。
@@ -108,14 +108,14 @@ flowchart TB
 | | `competition.events.list` / `competition.impact.resolve` | `competitionEventsList.tool.ts` / `competitionImpactResolve.tool.ts` | 只读 | 无 | 读取赛事与备赛影响。 |
 | | `competition.propose_mutation` | `mutationCompetitionEvent.tool.ts` | 提案 | 一级 UI 确认 | 废除 `userConfirmed: boolean`，进入确认框「赛事」分组。 |
 | 用户指标与体能 | `metric.current` / `metric.history` / `metric.compare` / `profile.*` | `metric*.tool.ts` / `profileCurrent.tool.ts` / `zone*Profile.tool.ts` | 只读 | 无 | 全局可读。 |
-| | `fitness.methods` / `evidence` / `calculate` / `apply` / `track` | `fitnessAssessment.tools.ts` | 估算+确认 | 一级 UI 确认 | 保持计算→确认→采用闭环。 |
+| | `fitness.methods` / `evidence` / `calculate` / `apply` / `track` | `fitnessAssessment.tools.ts` | 估算+提案 | 一级 UI 确认 | `fitness.calculate` 首次产出自动写入确认框「体能指标」分组（保留 `proposalDigest` 强校验），卡片内不重复渲染「确认采用」按钮。 |
 | | `metric.propose_mutation` | `mutationUserFitnessMetric.tool.ts` | 提案 | 一级 UI 确认 | 全局可达（`CORE_ALWAYS_ON_TOOL_NAMES`），支持核心阈值增/改/删，进入确认框「体能指标」分组。 |
 | | `mutation_user_body_weight` | `mutationUserBodyWeight.tool.ts` | 轻量直写 | 二级回执+撤销 | 全局可达；单位必须出自用户当前原话。 |
 | Athlete Memory | *(L1 单份注入)* | `tool-loop-agent.runtime.ts` | 只读 | 无 | 单轮仅注入一次。 |
-| | `memory.propose_update` | `memoryProposeUpdate.tool.ts` | 提案 | 一级 UI 确认 | 显式记忆更新 Diff 提案，进入确认框「Memory」分组。 |
+| | `memory.propose_update` | `memoryProposeUpdate.tool.ts` | 提案 | 一级 UI 确认 | 显式记忆更新 Diff 提案，进入确认框「记忆」分组（10 语言本地化）。 |
 | 活动与分析 | `activity.day_view` / `search` / `byHashId` / `series` / `present_training_visualization` / `present_coach_health` | `activity*.tool.ts` / `present*.tool.ts` | 只读 | 无 | 只读证据与可视化卡片。 |
-| | `activity.propose_delete` | `mutationDeleteActivity.tool.ts` | 提案 | 一级 UI 确认 | 进入确认框「活动」分组，杜绝无确认硬删除。 |
-| | `mutation_activity_description` / `session_rpe` / `plan_link` / `plan_unlink` | `mutationActivity*.tool.ts` | 轻量直写 | 二级回执+撤销 | 经 `CoachActionService` 写审计与撤销快照。 |
+| | `activity.propose_delete` / `mutation_activity_plan_link` / `mutation_activity_plan_unlink` | `mutationDeleteActivity.tool.ts` / `mutationActivityPlanLink.tool.ts` / `mutationActivityPlanUnlink.tool.ts` | 提案 | 一级 UI 确认 | 进入确认框「活动」分组，校验归属与锁定后暂存提案，统一点击确认落库；历史 `ACTIVITY_LINK`/`UNLINK` 回执仍兼容只读渲染与撤销。 |
+| | `mutation_activity_description` / `session_rpe` | `mutationActivity*.tool.ts` | 轻量直写 | 二级回执+撤销 | 经 `CoachActionService` 写审计与撤销快照。 |
 
 ### 4.4 「今日建议（Today Suggestion）」后台投影与纯建议约束
 - **纯建议定位**：`apps/server/src/api/ai/today-suggestion/` 仅输出精炼的今日训练/恢复文字建议，**不再调用 `TodaySuggestionWorkoutGeneratorService` 自动生成加练课，也不再创建 `planId: null` 独立课**（`TodaySuggestionWorkoutService.create` 返回 `422 TODAY_SUGGESTION_WORKOUT_NOT_OFFERED`，仅保留历史撤销处理）。如需把建议落入课表，统一引导用户点击「问 Trainingload AI」通过侧栏/对话流走 `plan.calendar_edit` → 确认框确认 → 写入唯一主计划。

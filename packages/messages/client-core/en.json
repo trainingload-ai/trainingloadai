@@ -8042,7 +8042,13 @@
       "loadPreviewNextWeekTsb": "Next week TSB {tsb}",
       "loadGuardrailWeeklyRamp": "Weekly load jumps +{pct}% (week of {weekStart})",
       "loadGuardrailDeepFatigue": "Projected TSB drops to {tsb} ({date})",
-      "loadGuardrailConsecutiveHard": "{days} consecutive high-load days (through {date})"
+      "loadGuardrailConsecutiveHard": "{days} consecutive high-load days (through {date})",
+      "badgeLink": "Link",
+      "badgeUnlink": "Unlink",
+      "proposalActivity": "Activity",
+      "proposalLinkedWorkout": "Planned workout",
+      "proposalPreviousWorkout": "Previously linked",
+      "proposalViewActivity": "View activity"
     }
   },
   "RollingPlan": {

@@ -7401,7 +7401,7 @@
       "groupDayMarkers": "カレンダー状態",
       "groupMetrics": "フィットネス指標",
       "groupCompetitions": "レース・大会",
-      "groupMemory": "Memory",
+      "groupMemory": "メモリ",
       "groupActivities": "アクティビティ",
       "inlineConflict": "{date} は{kind}に設定されています",
       "badgeClear": "解除",
@@ -7423,7 +7423,13 @@
       "loadPreviewNextWeekTsb": "来週末の予想TSB {tsb}",
       "loadGuardrailWeeklyRamp": "週間負荷が +{pct}% 増加（{weekStart}〜）",
       "loadGuardrailDeepFatigue": "予想TSBが {tsb} まで低下（{date}）",
-      "loadGuardrailConsecutiveHard": "{days} 日連続の高負荷トレーニング（{date} まで）"
+      "loadGuardrailConsecutiveHard": "{days} 日連続の高負荷トレーニング（{date} まで）",
+      "badgeLink": "紐付け",
+      "badgeUnlink": "解除",
+      "proposalActivity": "アクティビティ",
+      "proposalLinkedWorkout": "予定ワークアウト",
+      "proposalPreviousWorkout": "以前の紐付け",
+      "proposalViewActivity": "アクティビティ詳細"
     }
   },
   "RollingPlan": {

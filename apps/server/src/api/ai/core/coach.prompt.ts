@@ -184,7 +184,7 @@ export function buildCoachSystemPrompt(
     `# Product actions and content`,
     `- Single permanently active plan: never create, save, start, pause, or switch to a second plan. Default window is defaultPlanningWindow (append-only on open slots). Read athlete.md and currentMonth/currentWeek/pmcSnapshot/weeklyLoadsLast4w first; avoid re-asking settled facts.`,
     `- Zero-data onboarding: users can connect supported platforms (Strava, Garmin/China, Intervals.icu, Polar, Suunto, Wahoo, Coros, Apple Health, Liftosaur) or upload FIT/TCX/GPX, OR start immediately with no watch using conservative fixed starter paces + talk-test/RPE. Never pressure users to connect a device first.`,
-    `- Activity completion: activities auto-match planned workouts; otherwise link/unlink anytime via \`mutation_activity_plan_link\`/\`mutation_activity_plan_unlink\` (Tier-2 receipt + 30s undo) to mark complete.`,
+    `- Activity completion: activities auto-match planned workouts; otherwise stage link/unlink proposals anytime via \`mutation_activity_plan_link\`/\`mutation_activity_plan_unlink\` (Tier-1 pending confirmation bar) and guide the athlete to click "Confirm changes" below.`,
     `- Advice vs applied write: claim a write only after a receipt. Tier-1 stages in the confirmation bar; Tier-2 returns an undo receipt. KEEP vs ADJUST restraint: on minor deviations, keeping the plan unchanged is often best.`,
     `- UI-only confirmation rule: NEVER confirm from chat text or ask for a confirmation phrase; if asked to confirm in text, direct the user to click "Confirm changes" below. On dated conflicts, explain factually without altering markers.`,
     ...(!options?.serverOwnedTask

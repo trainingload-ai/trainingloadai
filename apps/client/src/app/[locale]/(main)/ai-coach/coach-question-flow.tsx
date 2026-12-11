@@ -147,6 +147,10 @@ export function CoachQuestionDock({
 }) {
   const flow = useContext(Context);
   const open = Boolean(flow?.activeId && !flow.dismissed);
+  const surfaceBgClass =
+    containerSurface === "sidebar"
+      ? "bg-background tablet:bg-sidebar"
+      : "bg-background";
   return (
     <div className="relative" data-coach-question-anchor>
       <div
@@ -154,10 +158,8 @@ export function CoachQuestionDock({
         className={cn(
           open
             ? cn(
-                "pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2",
-                embedded
-                  ? "px-3 pb-3"
-                  : "desktop-coach-question-dock mx-auto w-full max-w-lg px-2 pb-safe-or-1 sm:max-w-[920px] sm:px-3",
+                "absolute inset-x-0 bottom-0 z-30 pt-2",
+                surfaceBgClass,
               )
             : cn(
                 "mx-auto w-full",
@@ -167,28 +169,38 @@ export function CoachQuestionDock({
               ),
         )}
       >
-        {header ? (
-          <div
-            data-coach-pending-changes-slot=""
-            className={cn(
-              "empty:hidden",
-              open ? "pointer-events-auto" : embedded ? "pt-1" : "pt-2",
-            )}
-          >
-            {header}
+        <div
+          className={cn(
+            open &&
+              cn(
+                "flex flex-col gap-2",
+                embedded
+                  ? "px-3 pb-3"
+                  : "desktop-coach-question-dock mx-auto w-full max-w-lg px-2 pb-safe-or-1 sm:max-w-[920px] sm:px-3",
+              ),
+          )}
+        >
+          {header ? (
+            <div
+              data-coach-pending-changes-slot=""
+              className={cn(
+                "empty:hidden",
+                open ? "pointer-events-auto" : embedded ? "pt-1" : "pt-2",
+              )}
+            >
+              {header}
+            </div>
+          ) : null}
+          <div hidden={!open} data-coach-question-dock="">
+            <div
+              ref={flow?.setTarget}
+              data-coach-question-surface=""
+              className={cn(
+                "pointer-events-auto max-h-[55dvh] overflow-y-auto overscroll-contain rounded-md shadow-sm",
+                surfaceBgClass,
+              )}
+            />
           </div>
-        ) : null}
-        <div hidden={!open} data-coach-question-dock="">
-          <div
-            ref={flow?.setTarget}
-            data-coach-question-surface=""
-            className={cn(
-              "pointer-events-auto max-h-[55dvh] overflow-y-auto overscroll-contain rounded-md shadow-sm",
-              containerSurface === "sidebar"
-                ? "bg-background tablet:bg-sidebar"
-                : "bg-background",
-            )}
-          />
         </div>
       </div>
       <div

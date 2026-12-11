@@ -7402,7 +7402,7 @@
       "groupDayMarkers": "Statuts du calendrier",
       "groupMetrics": "Seuils de forme",
       "groupCompetitions": "Compétitions",
-      "groupMemory": "Memory",
+      "groupMemory": "Mémoire",
       "groupActivities": "Activités",
       "inlineConflict": "{date} marqué comme {kind}",
       "badgeClear": "Effacer",
@@ -7424,7 +7424,13 @@
       "loadPreviewNextWeekTsb": "TSB fin semaine proch. {tsb}",
       "loadGuardrailWeeklyRamp": "Charge hebdo en hausse de +{pct}% (semaine du {weekStart})",
       "loadGuardrailDeepFatigue": "TSB projeté à {tsb} ({date})",
-      "loadGuardrailConsecutiveHard": "{days} jours consécutifs de forte charge (jusqu'au {date})"
+      "loadGuardrailConsecutiveHard": "{days} jours consécutifs de forte charge (jusqu'au {date})",
+      "badgeLink": "Associer",
+      "badgeUnlink": "Dissocier",
+      "proposalActivity": "Activité",
+      "proposalLinkedWorkout": "Séance planifiée",
+      "proposalPreviousWorkout": "Lien précédent",
+      "proposalViewActivity": "Voir l’activité"
     }
   },
   "RollingPlan": {

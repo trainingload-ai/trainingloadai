@@ -21,7 +21,11 @@ import { Link } from "@/i18n/navigation";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
-import { CoachSidePanelDismissContext } from "../coach-preview-panel";
+import {
+  CoachActivityPreviewContext,
+  CoachConversationVariantContext,
+  CoachSidePanelDismissContext,
+} from "../coach-preview-panel";
 import { CoachCard } from "./CoachCard";
 
 /**
@@ -123,6 +127,8 @@ export function MutationAppliedCard({
   dense,
 }: MutationAppliedCardProps) {
   const t = useTranslations("AiCoachPage.mutationApplied");
+  const variant = React.useContext(CoachConversationVariantContext);
+  const openActivity = React.useContext(CoachActivityPreviewContext);
   const dismissSidePanel = React.useContext(CoachSidePanelDismissContext);
   const remaining = useUndoCountdown(result.undoUntil);
   const [localUndone, setLocalUndone] = React.useState(false);
@@ -191,21 +197,24 @@ export function MutationAppliedCard({
         canUndo || entityLink ? (
           <>
             {entityLink ? (
-              <Button
-                asChild
-                type="button"
-                variant="secondary"
-                size="sm"
-              >
-                <Link
-                  href={entityLink.href}
+              entityLink.activityHashId &&
+              variant === "page" &&
+              openActivity ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
                   data-mutation-entity-link=""
-                  onClick={() => {
-                    if (entityLink.focusDate) {
-                      coachWorkspaceBridge.setFocusDate(entityLink.focusDate);
-                    }
-                    dismissSidePanel?.();
-                  }}
+                  onClick={() =>
+                    openActivity(
+                      {
+                        kind: "activity_detail",
+                        hashId: entityLink.activityHashId!,
+                        section: "overview",
+                      },
+                      summary || entityLink.activityHashId!,
+                    )
+                  }
                 >
                   {t("viewEntity")}
                   <HugeIcon
@@ -213,8 +222,33 @@ export function MutationAppliedCard({
                     className="ml-2 size-3.5"
                     aria-hidden="true"
                   />
-                </Link>
-              </Button>
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                >
+                  <Link
+                    href={entityLink.href}
+                    data-mutation-entity-link=""
+                    onClick={() => {
+                      if (entityLink.focusDate) {
+                        coachWorkspaceBridge.setFocusDate(entityLink.focusDate);
+                      }
+                      dismissSidePanel?.();
+                    }}
+                  >
+                    {t("viewEntity")}
+                    <HugeIcon
+                      icon={ArrowUpRight01Icon}
+                      className="ml-2 size-3.5"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </Button>
+              )
             ) : null}
             {canUndo ? (
               <Button
@@ -306,7 +340,7 @@ function readStringField(
 
 export function resolveMutationEntityLink(
   result: Pick<MutationAppliedToolResult, "type" | "payload">,
-): { href: string; focusDate?: string } | null {
+): { href: string; focusDate?: string; activityHashId?: string } | null {
   const payload = asPayloadRecord(result.payload);
   const hashId = readStringField(payload, "hashId", "activityHashId");
 
@@ -317,7 +351,10 @@ export function resolveMutationEntityLink(
       result.type === "ACTIVITY_LINK" ||
       result.type === "ACTIVITY_UNLINK")
   ) {
-    return { href: `/activities/${encodeURIComponent(hashId)}` };
+    return {
+      href: `/activities/${encodeURIComponent(hashId)}`,
+      activityHashId: hashId,
+    };
   }
 
   if (result.type === "USER_BODY_METRIC_UPDATE") {

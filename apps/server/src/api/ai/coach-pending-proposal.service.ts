@@ -14,9 +14,12 @@ import {
 } from '@prisma/client';
 import {
   ALL_ENTITY_PROPOSAL_DECISION_TYPES,
-  COACH_ENTITY_PROPOSAL_DECISION_TYPES,
   categoryForEntityProposalDecisionType,
+  decisionTypeForProposalPayload,
+  decisionTypesForCategory,
   type ActivityDeleteProposalPayload,
+  type ActivityPlanLinkProposalPayload,
+  type ActivityPlanUnlinkProposalPayload,
   type AthleteMemoryProposalPayload,
   type CoachPendingEntityProposal,
   type CoachPendingEntityProposalPayload,
@@ -36,6 +39,7 @@ import { ActivityService } from '@/api/activity/activity.service';
 import { CompetitionEventService } from '@/api/competition/competition-event.service';
 import type { UpdateCompetitionEventDto } from '@/api/competition/dto/update-competition-event.dto';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
+import { FitnessAssessmentApplyService } from './fitness-assessment-apply.service';
 import { asRecord } from './core/ai-common.util';
 
 const ENTITY_PROPOSAL_BRANCH_REASON = 'entity_proposals';
@@ -75,6 +79,8 @@ export class CoachPendingProposalService {
     private readonly competitionEventService: CompetitionEventService,
     @Optional()
     private readonly memoryDocuments?: AthleteMemoryDocumentService,
+    @Optional()
+    private readonly fitnessApply?: FitnessAssessmentApplyService,
   ) {}
 
   private async ensureProposalBranch(tx: PrismaTx, userId: string) {
@@ -158,7 +164,11 @@ export class CoachPendingProposalService {
     dedupeKey?: string;
     payload: CoachPendingEntityProposalPayload;
   }): Promise<CoachPendingEntityProposal> {
-    const decisionType = COACH_ENTITY_PROPOSAL_DECISION_TYPES[args.category];
+    const decisionType = decisionTypeForProposalPayload(
+      args.category,
+      args.payload,
+    );
+    const categoryDecisionTypes = decisionTypesForCategory(args.category);
     const envelope: StoredProposalEnvelope = {
       summary: args.summary.trim(),
       ...(args.dedupeKey ? { dedupeKey: args.dedupeKey } : {}),
@@ -189,7 +199,7 @@ export class CoachPendingProposalService {
         const siblings = await tx.coachDecision.findMany({
           where: {
             contextId,
-            decisionType,
+            decisionType: { in: categoryDecisionTypes },
             state: CoachDecisionState.PROPOSED,
             id: { not: created.id },
           },
@@ -226,7 +236,7 @@ export class CoachPendingProposalService {
     const rows = await this.prisma.coachDecision.findMany({
       where: {
         state: CoachDecisionState.PROPOSED,
-        decisionType: { in: ALL_ENTITY_PROPOSAL_DECISION_TYPES },
+        decisionType: { in: [...ALL_ENTITY_PROPOSAL_DECISION_TYPES] },
         context: { userId },
       },
       orderBy: { createdAt: 'asc' },
@@ -273,7 +283,7 @@ export class CoachPendingProposalService {
       const updated = await tx.coachDecision.updateMany({
         where: {
           state: CoachDecisionState.PROPOSED,
-          decisionType: { in: ALL_ENTITY_PROPOSAL_DECISION_TYPES },
+          decisionType: { in: [...ALL_ENTITY_PROPOSAL_DECISION_TYPES] },
           context: { userId },
           ...(ids?.length ? { id: { in: ids } } : {}),
         },
@@ -296,7 +306,7 @@ export class CoachPendingProposalService {
     const candidates = await this.prisma.coachDecision.findMany({
       where: {
         state: CoachDecisionState.PROPOSED,
-        decisionType: { in: ALL_ENTITY_PROPOSAL_DECISION_TYPES },
+        decisionType: { in: [...ALL_ENTITY_PROPOSAL_DECISION_TYPES] },
         context: { userId },
         ...(ids?.length ? { id: { in: ids } } : {}),
       },
@@ -339,6 +349,18 @@ export class CoachPendingProposalService {
     userId: string,
     proposal: CoachPendingEntityProposal,
   ): Promise<void> {
+    if (
+      proposal.payload.kind === 'fitness_metric_mutation' &&
+      proposal.payload.assessment
+    ) {
+      await this.applyAssessmentFitnessProposal(
+        userId,
+        proposal.id,
+        proposal.payload,
+      );
+      return;
+    }
+
     const postCommitCallbacks: Array<() => Promise<void>> = [];
 
     await this.prisma.$transaction(async (tx) => {
@@ -418,6 +440,25 @@ export class CoachPendingProposalService {
           break;
         case 'activity_delete': {
           const cb = await this.applyActivityDeleteProposal(
+            tx,
+            userId,
+            proposal.payload,
+          );
+          if (cb) postCommitCallbacks.push(cb);
+          break;
+        }
+        case 'activity_plan_link': {
+          const cb = await this.applyActivityPlanLinkProposal(
+            tx,
+            userId,
+            proposal.id,
+            proposal.payload,
+          );
+          if (cb) postCommitCallbacks.push(cb);
+          break;
+        }
+        case 'activity_plan_unlink': {
+          const cb = await this.applyActivityPlanUnlinkProposal(
             tx,
             userId,
             proposal.payload,
@@ -617,6 +658,61 @@ export class CoachPendingProposalService {
     });
   }
 
+  private async applyAssessmentFitnessProposal(
+    userId: string,
+    proposalId: string,
+    payload: FitnessMetricProposalPayload,
+  ): Promise<void> {
+    const assessment = payload.assessment;
+    if (!assessment) return;
+    if (!this.fitnessApply) {
+      throw new Error('Fitness assessment apply service is unavailable');
+    }
+
+    const stillPending = await this.prisma.coachDecision.findFirst({
+      where: {
+        id: proposalId,
+        state: CoachDecisionState.PROPOSED,
+        context: { userId },
+      },
+      select: { id: true },
+    });
+    if (!stillPending) return;
+
+    // Run full strong verification (proposalDigest, hashes, baseline, expiry)
+    // before marking the proposal APPLIED.
+    await this.fitnessApply.applyFromPendingProposal(
+      {
+        userId,
+        sessionId: assessment.sessionId?.trim() || 'default',
+        branchId: assessment.branchId ?? null,
+        now: new Date(),
+      },
+      {
+        calculationId: assessment.calculationId,
+        applyOptionId: assessment.applyOptionId,
+        proposalDigest: assessment.proposalDigest,
+      },
+    );
+
+    await this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      await tx.coachDecision.updateMany({
+        where: {
+          id: proposalId,
+          state: CoachDecisionState.PROPOSED,
+          context: { userId },
+        },
+        data: {
+          state: CoachDecisionState.APPLIED,
+          approvedBy: userId,
+          approvedAt: new Date(),
+          appliedAt: new Date(),
+        },
+      });
+    });
+  }
+
   private async applyActivityDeleteProposal(
     tx: PrismaTx,
     userId: string,
@@ -629,6 +725,54 @@ export class CoachPendingProposalService {
         tx,
       );
     return afterCommit;
+  }
+
+  private async applyActivityPlanLinkProposal(
+    tx: PrismaTx,
+    userId: string,
+    proposalId: string,
+    payload: ActivityPlanLinkProposalPayload,
+  ): Promise<(() => Promise<void>) | undefined> {
+    const linked = await this.planService.replaceActivityPlanLinkByHash(
+      userId,
+      payload.hashId,
+      { workoutId: payload.workoutId },
+      {
+        source: 'ai',
+        action: 'activity_plan_link',
+        decisionId: proposalId,
+      },
+      undefined,
+      { tx },
+    );
+    const linkedPlanId = linked?.linkedPlanWorkout?.planId ?? payload.planId ?? null;
+    if (typeof this.planService.notifyActivityLinkChanged === 'function') {
+      return () =>
+        this.planService.notifyActivityLinkChanged(
+          userId,
+          'activity_link',
+          [payload.workoutId],
+          linkedPlanId,
+        );
+    }
+    return undefined;
+  }
+
+  private async applyActivityPlanUnlinkProposal(
+    tx: PrismaTx,
+    userId: string,
+    payload: ActivityPlanUnlinkProposalPayload,
+  ): Promise<(() => Promise<void>) | undefined> {
+    await this.planService.removeActivityPlanLinkByHash(
+      userId,
+      payload.hashId,
+      { tx },
+    );
+    if (typeof this.planService.notifyActivityLinkChanged === 'function') {
+      return () =>
+        this.planService.notifyActivityLinkChanged(userId, 'activity_unlink');
+    }
+    return undefined;
   }
 
   private async applyMemoryProposalInTransaction(

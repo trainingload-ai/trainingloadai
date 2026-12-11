@@ -130,6 +130,74 @@ describe('fitness calculation delivery', () => {
     ).not.toBeNull();
   });
 
+  it('stages adoptable assessment applyOptions into pendingProposals on first delivery only', async () => {
+    const withOption = {
+      ...assessment,
+      sport: 'RUN',
+      method: { id: 'lthr-30-minute', version: '1', policyVersion: '2026-11' },
+      applyOptions: [
+        {
+          id: 'opt-1',
+          sport: 'RUN',
+          effectiveDate: '2026-12-11',
+          changes: [
+            {
+              metric: 'LTHR',
+              value: 172,
+              unit: 'bpm',
+              currentValue: 168,
+              delta: 4,
+            },
+          ],
+          proposalDigest: 'digest-lthr-172',
+          expiresAt: '2026-12-18T00:00:00.000Z',
+        },
+      ],
+    } as unknown as FitnessAssessmentResult;
+    const createProposal = jest.fn(async () => ({ id: 'prop-fit-1' }));
+    const { ctx } = context(null, withOption);
+    (ctx as unknown as { pendingProposals: unknown }).pendingProposals = {
+      createProposal,
+    };
+
+    const output = await fitnessCalculateTool.execute(ctx, {
+      calculationId: withOption.calculationId,
+    });
+    expect(output).toEqual(withOption);
+    expect(createProposal).toHaveBeenCalledTimes(1);
+    expect(createProposal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'athlete',
+        category: 'metrics',
+        payload: expect.objectContaining({
+          kind: 'fitness_metric_mutation',
+          metricType: 'LTHR',
+          sportType: 'RUN',
+          value: 172,
+          previousValue: 168,
+          assessment: expect.objectContaining({
+            calculationId: withOption.calculationId,
+            applyOptionId: 'opt-1',
+            proposalDigest: 'digest-lthr-172',
+          }),
+        }),
+      }),
+    );
+
+    // Re-reading an already presented calculation must NOT duplicate pending proposals
+    const { ctx: presentedCtx } = context(
+      new Date('2026-12-11T05:00:00Z'),
+      withOption,
+    );
+    const createProposal2 = jest.fn(async () => ({ id: 'prop-fit-2' }));
+    (presentedCtx as unknown as { pendingProposals: unknown }).pendingProposals =
+      { createProposal: createProposal2 };
+    await fitnessCalculateTool.execute(presentedCtx, {
+      calculationId: withOption.calculationId,
+    });
+    expect(createProposal2).not.toHaveBeenCalled();
+  });
+
   it('does not bypass calculation validity checks when retrieving a displayed result', async () => {
     const { ctx, calculations } = context(new Date('2026-09-27T05:19:23Z'));
     calculations.calculate.mockRejectedValue(new Error('METHOD_UNAVAILABLE'));

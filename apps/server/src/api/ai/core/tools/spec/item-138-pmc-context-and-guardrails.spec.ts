@@ -830,9 +830,9 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
       expect(tools.some((t) => t.name === 'coach_decision_apply')).toBe(false);
     });
 
-    it('makes mutation_activity_plan_link and unlink globally reachable (CORE_ALWAYS_ON) with riskTier low and registered undo handlers', async () => {
-      expect(activityPlanLinkMutationTool.riskTier).toBe('low');
-      expect(activityPlanUnlinkMutationTool.riskTier).toBe('low');
+    it('makes mutation_activity_plan_link and unlink globally reachable (CORE_ALWAYS_ON) as Tier-1 pending proposals while preserving legacy undo handlers', async () => {
+      expect(activityPlanLinkMutationTool.kind).toBe('draft');
+      expect(activityPlanUnlinkMutationTool.kind).toBe('draft');
       expect(activityPlanLinkMutationTool.applicableSkills).toBeUndefined();
       expect(activityPlanUnlinkMutationTool.applicableSkills).toBeUndefined();
 
@@ -858,7 +858,7 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
       ]);
     });
 
-    it('mutation_activity_plan_link exec -> undo faithfully restores prior links, workout statuses and match states', async () => {
+    it('stages activity_plan_link and activity_plan_unlink into pendingProposals without mutating DB directly, and preserves legacy undo snapshot restoration', async () => {
       type LinkRow = {
         id: string;
         planId: string | null;
@@ -885,15 +885,30 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
       ];
       const workouts = new Map<
         string,
-        { id: string; userId: string; status: string; completedAt: Date | null }
+        {
+          id: string;
+          userId: string;
+          planId: string;
+          name: string;
+          sportType: string;
+          scheduledDate: Date;
+          status: string;
+          completedAt: Date | null;
+          plan: { status: string };
+        }
       >([
         [
           'w-old',
           {
             id: 'w-old',
             userId: 'athlete-1',
+            planId: 'plan-1',
+            name: 'Old Easy Run',
+            sportType: 'RUN',
+            scheduledDate: new Date('2026-12-10T00:00:00Z'),
             status: 'DONE',
             completedAt: new Date('2026-12-10T08:00:00Z'),
+            plan: { status: 'ACTIVE' },
           },
         ],
         [
@@ -901,8 +916,13 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
           {
             id: 'w-new',
             userId: 'athlete-1',
+            planId: 'plan-1',
+            name: 'New Threshold',
+            sportType: 'RUN',
+            scheduledDate: new Date('2026-12-11T00:00:00Z'),
             status: 'PLANNED',
             completedAt: null,
+            plan: { status: 'ACTIVE' },
           },
         ],
       ]);
@@ -920,21 +940,31 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
 
       const tx = {
         activity: {
-          findFirst: jest.fn(async () => ({ id: 501 })),
+          findFirst: jest.fn(async () => ({
+            id: 501,
+            activityName: 'Threshold Run',
+            sportType: 'RUN',
+            startTime: new Date('2026-12-11T07:00:00Z'),
+          })),
         },
         planWorkoutActivityLink: {
           findMany: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
-            links.filter((l) => {
-              if (where.unlinkedAt === null && l.unlinkedAt !== null) return false;
-              if (where.activityId != null && l.activityId !== where.activityId)
-                return false;
-              if (
-                where.planWorkoutId != null &&
-                l.planWorkoutId !== where.planWorkoutId
-              )
-                return false;
-              return true;
-            }),
+            links
+              .filter((l) => {
+                if (where.unlinkedAt === null && l.unlinkedAt !== null) return false;
+                if (where.activityId != null && l.activityId !== where.activityId)
+                  return false;
+                if (
+                  where.planWorkoutId != null &&
+                  l.planWorkoutId !== where.planWorkoutId
+                )
+                  return false;
+                return true;
+              })
+              .map((l) => ({
+                ...l,
+                planWorkout: workouts.get(l.planWorkoutId) ?? null,
+              })),
           ),
           updateMany: jest.fn(
             async ({
@@ -976,6 +1006,9 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
           }),
         },
         planWorkout: {
+          findUnique: jest.fn(async ({ where }: { where: { id: string } }) =>
+            workouts.get(where.id) ?? null,
+          ),
           findMany: jest.fn(
             async ({ where }: { where: { id: { in: string[] } } }) =>
               where.id.in
@@ -1033,114 +1066,112 @@ describe('Item 138: PMC closed loop, month/week panorama & write-confirmation ha
         },
       };
 
-      let capturedReverseData: unknown;
+      const createProposal = jest.fn(
+        async (args: {
+          userId: string;
+          category: string;
+          summary: string;
+          payload: unknown;
+        }) => ({
+          id: `prop-${createProposal.mock.calls.length}`,
+          category: args.category,
+          decisionType:
+            (args.payload as { kind?: string }).kind === 'activity_plan_link'
+              ? 'ENTITY_ACTIVITY_PLAN_LINK'
+              : 'ENTITY_ACTIVITY_PLAN_UNLINK',
+          state: 'PROPOSED',
+          summary: args.summary,
+          payload: args.payload,
+          createdAt: new Date().toISOString(),
+        }),
+      );
+      const replaceActivityPlanLinkByHash = jest.fn();
+      const removeActivityPlanLinkByHash = jest.fn();
+
       const ctx = {
         session: { user: { id: 'athlete-1' } },
         i18n: { t: () => '' },
+        prisma: tx,
         planService: {
-          replaceActivityPlanLinkByHash: jest.fn(async () => {
-            // Simulate forward DB mutation: detach old link, revert w-old, link w-new and mark DONE
-            links[0].unlinkedAt = new Date('2026-12-11T10:00:00Z');
-            workouts.get('w-old')!.status = 'PLANNED';
-            workouts.get('w-old')!.completedAt = null;
-            links.push({
-              id: 'link-new-2',
-              planId: 'plan-1',
-              planWorkoutId: 'w-new',
-              activityId: 501,
-              source: 'MANUAL',
-              role: 'PRIMARY',
-              autoMarkedWorkoutDone: true,
-              linkedAt: new Date('2026-12-11T10:00:00Z'),
-              unlinkedAt: null,
-            });
-            workouts.get('w-new')!.status = 'DONE';
-            workouts.get('w-new')!.completedAt = new Date('2026-12-11T10:00:00Z');
-            matchStates.set(501, {
-              activityId: 501,
-              userId: 'athlete-1',
-              outcome: 'MANUAL',
-              reason: 'USER_LINKED',
-              candidateWorkoutIds: ['w-new'],
-              suppressedAt: null,
-            });
-            return {
-              linkedPlanWorkout: {
-                planId: 'plan-1',
-                workoutId: 'w-new',
-                name: 'New Threshold',
-                sportType: 'RUN',
-                source: 'MANUAL',
-              },
-            };
-          }),
-          removeActivityPlanLinkByHash: jest.fn(async () => {
-            for (const l of links) {
-              if (l.activityId === 501 && l.unlinkedAt === null) {
-                l.unlinkedAt = new Date('2026-12-11T11:00:00Z');
-                workouts.get(l.planWorkoutId)!.status = 'PLANNED';
-                workouts.get(l.planWorkoutId)!.completedAt = null;
-              }
-            }
-            return { success: true };
-          }),
+          replaceActivityPlanLinkByHash,
+          removeActivityPlanLinkByHash,
         },
-        coachActions: {
-          run: jest.fn(async (input: { exec: (client: typeof tx) => Promise<{ reverseData: unknown; summary: string; payloadForUi: unknown }> }) => {
-            const execRes = await input.exec(tx);
-            capturedReverseData = execRes.reverseData;
-            return {
-              actionId: 'action-1',
-              type: CoachActionType.ACTIVITY_LINK,
-              riskTier: 'LOW',
-              summary: execRes.summary,
-              undoUntil: new Date(Date.now() + 30_000),
-              payloadForUi: execRes.payloadForUi,
-              createdAt: new Date(),
-            };
-          }),
-        },
+        pendingProposals: { createProposal },
       } as unknown as AiToolContext;
 
-      // 1) Exec link: w-old -> PLANNED, w-new -> DONE
+      // 1) Propose link: validates ownership & stages proposal without mutating DB
       const linkResult = await activityPlanLinkMutationTool.execute(ctx, {
         hashId: 'act-501',
         workoutId: 'w-new',
       });
-      expect(linkResult.undoUntil).not.toBeNull();
-      expect(workouts.get('w-old')?.status).toBe('PLANNED');
-      expect(workouts.get('w-new')?.status).toBe('DONE');
-      expect(links.filter((l) => l.unlinkedAt === null).map((l) => l.id)).toEqual([
-        'link-new-2',
-      ]);
+      expect(linkResult).toMatchObject({
+        kind: 'pending_entity_proposal',
+        status: 'PENDING_UI_CONFIRMATION',
+        category: 'activities',
+        proposal: {
+          decisionType: 'ENTITY_ACTIVITY_PLAN_LINK',
+          payload: {
+            kind: 'activity_plan_link',
+            hashId: 'act-501',
+            workoutId: 'w-new',
+            previousWorkoutId: 'w-old',
+          },
+        },
+      });
+      expect(replaceActivityPlanLinkByHash).not.toHaveBeenCalled();
 
-      // 2) Undo link: restores link-old-1, w-old -> DONE, w-new -> PLANNED, removes matchState
+      // 2) Propose unlink: validates active links & stages proposal without mutating DB
+      const unlinkResult = await activityPlanUnlinkMutationTool.execute(ctx, {
+        hashId: 'act-501',
+      });
+      expect(unlinkResult).toMatchObject({
+        kind: 'pending_entity_proposal',
+        status: 'PENDING_UI_CONFIRMATION',
+        category: 'activities',
+        proposal: {
+          decisionType: 'ENTITY_ACTIVITY_PLAN_UNLINK',
+          payload: {
+            kind: 'activity_plan_unlink',
+            hashId: 'act-501',
+          },
+        },
+      });
+      expect(removeActivityPlanLinkByHash).not.toHaveBeenCalled();
+
+      // 3) Legacy undo handler remains registered & functional for historical receipts
+      links[0].unlinkedAt = new Date('2026-12-11T10:00:00Z');
+      workouts.get('w-old')!.status = 'PLANNED';
+      workouts.get('w-old')!.completedAt = null;
       await activityPlanLinkMutationBundle.undoHandler({
         prisma: tx as never,
         users: {} as never,
         userId: 'athlete-1',
-        reverseData: capturedReverseData,
-      });
-      expect(links.filter((l) => l.unlinkedAt === null).map((l) => l.id)).toEqual([
-        'link-old-1',
-      ]);
-      expect(workouts.get('w-old')?.status).toBe('DONE');
-      expect(workouts.get('w-new')?.status).toBe('PLANNED');
-      expect(matchStates.has(501)).toBe(false);
-
-      // 3) Exec unlink -> undo restores link-old-1 and w-old -> DONE
-      const unlinkResult = await activityPlanUnlinkMutationTool.execute(ctx, {
-        hashId: 'act-501',
-      });
-      expect(unlinkResult.undoUntil).not.toBeNull();
-      expect(links.filter((l) => l.unlinkedAt === null)).toHaveLength(0);
-      expect(workouts.get('w-old')?.status).toBe('PLANNED');
-
-      await activityPlanUnlinkMutationBundle.undoHandler({
-        prisma: tx as never,
-        users: {} as never,
-        userId: 'athlete-1',
-        reverseData: capturedReverseData,
+        reverseData: {
+          activityId: 501,
+          hashId: 'act-501',
+          targetWorkoutId: 'w-new',
+          previousLinkedPlanWorkoutId: 'w-old',
+          priorLinks: [
+            {
+              id: 'link-old-1',
+              planId: 'plan-1',
+              planWorkoutId: 'w-old',
+              activityId: 501,
+              source: 'MANUAL',
+              role: 'PRIMARY',
+              autoMarkedWorkoutDone: true,
+              linkedAt: '2026-12-10T08:00:00.000Z',
+            },
+          ],
+          priorWorkouts: [
+            {
+              workoutId: 'w-old',
+              status: 'DONE',
+              completedAt: '2026-12-10T08:00:00.000Z',
+            },
+          ],
+          priorMatchStates: [],
+        },
       });
       expect(links.filter((l) => l.unlinkedAt === null).map((l) => l.id)).toEqual([
         'link-old-1',

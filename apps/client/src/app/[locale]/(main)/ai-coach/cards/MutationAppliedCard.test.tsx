@@ -11,7 +11,11 @@ import {
   resolveMutationEntityLink,
   type MutationAppliedToolResult,
 } from "./MutationAppliedCard";
-import { CoachSidePanelDismissContext } from "../coach-preview-panel";
+import {
+  CoachActivityPreviewContext,
+  CoachConversationVariantContext,
+  CoachSidePanelDismissContext,
+} from "../coach-preview-panel";
 
 afterEach(cleanup);
 
@@ -170,6 +174,53 @@ describe("localized lifecycle receipt", () => {
     expect(card).not.toBeNull();
     expect(card?.className).toContain("bg-card");
     expect(card?.className).toContain("shadow-card");
+  });
+
+  it("opens activity receipts in the /ai-coach split preview panel instead of navigating away, while embedded side panel links directly", () => {
+    const openActivity = vi.fn();
+    const dismiss = vi.fn();
+    const activityReceipt: MutationAppliedToolResult = {
+      ...result,
+      type: "ACTIVITY_LINK",
+      riskTier: "LOW",
+      summary: "已将阈值巡航间歇关联至 2026-12-08 计划课表",
+      undoUntil: new Date(Date.now() + 30_000).toISOString(),
+      payload: { hashId: "act-split-1", workoutId: "wk-1" },
+    };
+
+    const { rerender } = render(
+      <NextIntlClientProvider locale="zh" messages={zh}>
+        <CoachConversationVariantContext.Provider value="page">
+          <CoachActivityPreviewContext.Provider value={openActivity}>
+            <MutationAppliedCard result={activityReceipt} />
+          </CoachActivityPreviewContext.Provider>
+        </CoachConversationVariantContext.Provider>
+      </NextIntlClientProvider>,
+    );
+
+    const viewBtn = screen.getByRole("button", { name: "查看详情" });
+    expect(screen.queryByRole("link", { name: "查看详情" })).toBeNull();
+    fireEvent.click(viewBtn);
+    expect(openActivity).toHaveBeenCalledWith(
+      { kind: "activity_detail", hashId: "act-split-1", section: "overview" },
+      "已将阈值巡航间歇关联至 2026-12-08 计划课表",
+    );
+
+    rerender(
+      <NextIntlClientProvider locale="zh" messages={zh}>
+        <CoachConversationVariantContext.Provider value="embedded">
+          <CoachSidePanelDismissContext.Provider value={dismiss}>
+            <CoachActivityPreviewContext.Provider value={openActivity}>
+              <MutationAppliedCard result={activityReceipt} />
+            </CoachActivityPreviewContext.Provider>
+          </CoachSidePanelDismissContext.Provider>
+        </CoachConversationVariantContext.Provider>
+      </NextIntlClientProvider>,
+    );
+    const link = screen.getByRole("link", { name: "查看详情" });
+    expect(link).toHaveAttribute("href", "/zh/activities/act-split-1");
+    fireEvent.click(link);
+    expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
   it("invalidates both activity and plan/calendar queries when undoing ACTIVITY_LINK or ACTIVITY_UNLINK", async () => {

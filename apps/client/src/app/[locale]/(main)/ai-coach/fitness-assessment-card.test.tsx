@@ -76,31 +76,25 @@ const fixture = (): FitnessAssessmentResult => ({
   noMetricWrite: true,
 });
 describe("fitness assessment user actions", () => {
-  it("submits only the displayed option and digest, then prevents duplicate clicks", async () => {
+  it("renders a read-only summary card without an in-card confirm button since adoption lives in the bottom pending bar", () => {
     const action = vi.fn(async () => {});
     render(<FitnessAssessmentCard input={fixture()} onAction={action} />);
-    fireEvent.click(screen.getByRole("button", { name: "确认采用" }));
-    await waitFor(() =>
-      expect(action).toHaveBeenCalledWith("确认采用", {
-        kind: "fitness_apply_confirmation",
-        calculationId: "calc",
-        applyOptionId: "target",
-        proposalDigest: "digest",
-      }),
-    );
-    expect(screen.getByRole("button", { name: "确认采用" })).toBeDisabled();
+    expect(screen.getByText("LTHR 177 → 176 bpm")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
   });
-  it("disables expired adoption while keeping reassessment available", () => {
+  it("keeps reassessment available when an assessment expires without rendering an inline confirm button", () => {
     const r = fixture();
     r.preparationStatus = "READY";
     r.applyOptions[0].expiresAt = "2020-01-01T00:00:00Z";
     render(<FitnessAssessmentCard input={r} onAction={() => {}} />);
-    const applyButton = screen.getByRole("button", { name: "确认采用" });
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
     const recomputeButton = screen.getByRole("button", { name: "重新评估" });
-    expect(applyButton).toBeDisabled();
     expect(recomputeButton).not.toBeDisabled();
-    expect(applyButton.parentElement).toBe(recomputeButton.parentElement);
-    expect(applyButton.parentElement).toHaveClass("flex", "flex-wrap");
+    expect(recomputeButton.parentElement).toHaveClass("flex", "flex-wrap");
   });
   it("does not expose incomplete evidence as an assessment form", () => {
     const r = fixture();
@@ -182,7 +176,9 @@ describe("generic fitness result presentation", () => {
     expect(card?.className).toContain("bg-card");
     expect(card?.className).toContain("shadow-card");
     expect(screen.getByText("LTHR 177 → 176 bpm")).toBeVisible();
-    expect(screen.getByRole("button", { name: "确认采用" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("体能评估")).toBeNull();
     expect(screen.queryByText("本次估计")).toBeNull();
     expect(screen.queryByText(/分析片段/)).toBeNull();
@@ -215,7 +211,7 @@ describe("generic fitness result presentation", () => {
 });
 
 describe("user-selected observed MaxHR", () => {
-  it("shows reference-setting uncertainty and allows explicit adoption with the bound digest", async () => {
+  it("shows reference-setting uncertainty in the read-only summary card without an inline confirm button", () => {
     const r = fixture();
     r.status = "OBSERVATION_ONLY";
     r.method.id = "observed-max-hr";
@@ -234,15 +230,9 @@ describe("user-selected observed MaxHR", () => {
     render(<FitnessAssessmentCard input={r} onAction={action} />);
     expect(screen.getByText(/可能低于真实最大心率/)).toBeVisible();
     expect(screen.getByText(/MAX_HR 185 → 190 bpm/)).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "确认采用" }));
-    await waitFor(() =>
-      expect(action).toHaveBeenCalledWith("确认采用", {
-        kind: "fitness_apply_confirmation",
-        calculationId: "calc",
-        applyOptionId: "target",
-        proposalDigest: "digest",
-      }),
-    );
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -273,7 +263,9 @@ describe("fitness translations and legacy VDOT", () => {
     r.applyOptions[0].changes = r.candidates;
     render(<FitnessAssessmentCard input={r} onAction={() => {}} />);
     expect(screen.getByText("最大摄氧量 48 → 50 index")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "确认采用" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "重新评估" })).toBeEnabled();
   });
 });

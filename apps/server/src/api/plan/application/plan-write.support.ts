@@ -1409,6 +1409,15 @@ export class PlanWriteSupport {
   }
 
   /** Fire after committed create/update/delete/move of planned workouts. */
+  notifyActivityLinkChanged(
+    userId: string,
+    reason: 'activity_link' | 'activity_unlink',
+    workoutIds: string[] = [],
+    planId: string | null = null,
+  ) {
+    return this.emitWorkoutsChanged(userId, reason, workoutIds, planId);
+  }
+
   private async emitWorkoutsChanged(
     userId: string,
     reason: string,

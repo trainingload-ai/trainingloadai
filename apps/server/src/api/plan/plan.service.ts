@@ -309,4 +309,18 @@ export class PlanService {
       options,
     );
   }
+
+  notifyActivityLinkChanged(
+    userId: string,
+    reason: 'activity_link' | 'activity_unlink',
+    workoutIds: string[] = [],
+    planId: string | null = null,
+  ) {
+    return this.activityLinks.notifyActivityLinkChanged(
+      userId,
+      reason,
+      workoutIds,
+      planId,
+    );
+  }
 }

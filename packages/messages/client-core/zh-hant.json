@@ -7499,7 +7499,7 @@
       "groupDayMarkers": "行事曆狀態",
       "groupMetrics": "體能指標",
       "groupCompetitions": "賽事",
-      "groupMemory": "Memory",
+      "groupMemory": "記憶",
       "groupActivities": "活動",
       "inlineConflict": "{date} 標記為{kind}",
       "badgeClear": "清除",
@@ -7521,7 +7521,13 @@
       "loadPreviewNextWeekTsb": "下週末預計 TSB {tsb}",
       "loadGuardrailWeeklyRamp": "週負荷增幅 +{pct}%（{weekStart} 起）",
       "loadGuardrailDeepFatigue": "預計 TSB 降至 {tsb}（{date}），注意恢復",
-      "loadGuardrailConsecutiveHard": "連續 {days} 天高負荷訓練（至 {date}）"
+      "loadGuardrailConsecutiveHard": "連續 {days} 天高負荷訓練（至 {date}）",
+      "badgeLink": "關聯",
+      "badgeUnlink": "解除關聯",
+      "proposalActivity": "活動",
+      "proposalLinkedWorkout": "關聯課表",
+      "proposalPreviousWorkout": "原關聯課表",
+      "proposalViewActivity": "查看活動詳情"
     }
   },
   "RollingPlan": {

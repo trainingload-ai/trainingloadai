@@ -7401,7 +7401,7 @@
       "groupDayMarkers": "캘린더 상태",
       "groupMetrics": "피트니스 지표",
       "groupCompetitions": "대회",
-      "groupMemory": "Memory",
+      "groupMemory": "기억",
       "groupActivities": "활동",
       "inlineConflict": "{date} {kind}로 표시됨",
       "badgeClear": "해제",
@@ -7423,7 +7423,13 @@
       "loadPreviewNextWeekTsb": "다음 주말 예상 TSB {tsb}",
       "loadGuardrailWeeklyRamp": "주간 부하 +{pct}% 급증 ({weekStart} 주)",
       "loadGuardrailDeepFatigue": "예상 TSB {tsb}까지 하락 ({date})",
-      "loadGuardrailConsecutiveHard": "{days}일 연속 고부하 훈련 ({date}까지)"
+      "loadGuardrailConsecutiveHard": "{days}일 연속 고부하 훈련 ({date}까지)",
+      "badgeLink": "연결",
+      "badgeUnlink": "연결 해제",
+      "proposalActivity": "활동",
+      "proposalLinkedWorkout": "계획 워크아웃",
+      "proposalPreviousWorkout": "이전 연결",
+      "proposalViewActivity": "활동 상세 보기"
     }
   },
   "RollingPlan": {

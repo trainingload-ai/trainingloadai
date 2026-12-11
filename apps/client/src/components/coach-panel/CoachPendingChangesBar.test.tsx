@@ -3,8 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../packages/messages/client-core/en.json";
+import zhMessages from "../../../../../packages/messages/client-core/zh.json";
 import type { CoachPendingEntityProposal } from "@shared/coach-pending-proposal";
 import {
+  CoachActivityPreviewContext,
   CoachConversationVariantContext,
   CoachLocalPreviewContext,
   type CoachLocalPreviewTarget,
@@ -390,5 +392,97 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+  });
+
+  it("renders localized Chinese group headers (no English Memory) and supports activity_plan_link / unlink preview opening split activity panel in /ai-coach", async () => {
+    const proposals: CoachPendingEntityProposal[] = [
+      ...SAMPLE_PROPOSALS,
+      {
+        id: "prop-act-link-1",
+        category: "activities",
+        decisionType: "ENTITY_ACTIVITY_PLAN_LINK",
+        state: "PROPOSED",
+        summary: "关联 阈值巡航间歇 3×10min → 2026-12-08 计划课表",
+        payload: {
+          kind: "activity_plan_link",
+          hashId: "act-tempo-1",
+          workoutId: "wk-1",
+          planId: "plan-1",
+          activityName: "阈值巡航间歇 3×10min",
+          activityDate: "2026-12-08",
+          sportType: "RUN",
+          workoutName: "计划课表",
+          workoutDate: "2026-12-08",
+        },
+        createdAt: "2026-12-09T10:03:00.000Z",
+      },
+      {
+        id: "prop-act-unlink-1",
+        category: "activities",
+        decisionType: "ENTITY_ACTIVITY_PLAN_UNLINK",
+        state: "PROPOSED",
+        summary: "解绑 滨江有氧轻松跑",
+        payload: {
+          kind: "activity_plan_unlink",
+          hashId: "act-easy-2",
+          activityName: "滨江有氧轻松跑",
+          activityDate: "2026-12-09",
+          sportType: "RUN",
+          linkedWorkouts: [
+            {
+              planId: "plan-1",
+              workoutId: "wk-2",
+              workoutName: "有氧轻松跑 50min",
+              workoutDate: "2026-12-09",
+            },
+          ],
+        },
+        createdAt: "2026-12-09T10:04:00.000Z",
+      },
+    ];
+    mocks.fetchPendingEntityProposals.mockResolvedValue(proposals);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+
+    const openActivity = vi.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachConversationVariantContext.Provider value="page">
+            <CoachActivityPreviewContext.Provider value={openActivity}>
+              <CoachPendingChangesBar enabled placementVariant="footer" />
+            </CoachActivityPreviewContext.Provider>
+          </CoachConversationVariantContext.Provider>
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /待确认变更 \(5\)/,
+    });
+    fireEvent.click(summaryBtn);
+
+    // Chinese Memory group title — zero English "Memory" leak
+    expect(screen.getByText("记忆 (1)")).toBeTruthy();
+    expect(screen.queryByText(/Memory/i)).toBeNull();
+    expect(screen.getByText("活动 (2)")).toBeTruthy();
+
+    // Open activity_plan_link proposal dialog and click "查看活动详情" -> opens split preview
+    fireEvent.click(
+      screen.getByRole("button", { name: /^关联 阈值巡航间歇 3×10min/ }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeTruthy();
+    const viewActivityBtn = screen.getByRole("button", {
+      name: /查看活动详情/,
+    });
+    fireEvent.click(viewActivityBtn);
+    expect(openActivity).toHaveBeenCalledWith(
+      { kind: "activity_detail", hashId: "act-tempo-1", section: "overview" },
+      "阈值巡航间歇 3×10min",
+    );
   });
 });

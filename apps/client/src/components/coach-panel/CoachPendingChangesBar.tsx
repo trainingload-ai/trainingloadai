@@ -457,6 +457,28 @@ export function CoachPendingChangesBar({
     }
     if (categories.has("activities")) {
       tasks.push(invalidateActivityDerivedCaches(queryClient));
+      const linkedPlanIds = new Set<string>();
+      let touchesPlanLink = false;
+      for (const item of applied) {
+        if (item.payload.kind === "activity_plan_link") {
+          touchesPlanLink = true;
+          if (item.payload.planId) linkedPlanIds.add(item.payload.planId);
+        } else if (item.payload.kind === "activity_plan_unlink") {
+          touchesPlanLink = true;
+          for (const wk of item.payload.linkedWorkouts ?? []) {
+            if (wk.planId) linkedPlanIds.add(wk.planId);
+          }
+        }
+      }
+      if (touchesPlanLink) {
+        if (linkedPlanIds.size > 0) {
+          for (const planId of linkedPlanIds) {
+            tasks.push(invalidateAfterPlanMutation(queryClient, { planId }));
+          }
+        } else {
+          tasks.push(invalidateAfterPlanMutation(queryClient));
+        }
+      }
     }
     if (tasks.length) {
       await Promise.all(tasks);

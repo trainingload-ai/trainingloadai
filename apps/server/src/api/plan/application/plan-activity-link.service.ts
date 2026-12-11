@@ -186,4 +186,18 @@ export class PlanActivityLinkService implements OnModuleInit {
   ) {
     return this.write.removeActivityPlanLinkByHash(userId, hashId, options);
   }
+
+  notifyActivityLinkChanged(
+    userId: string,
+    reason: 'activity_link' | 'activity_unlink',
+    workoutIds: string[] = [],
+    planId: string | null = null,
+  ) {
+    return this.write.notifyActivityLinkChanged(
+      userId,
+      reason,
+      workoutIds,
+      planId,
+    );
+  }
 }

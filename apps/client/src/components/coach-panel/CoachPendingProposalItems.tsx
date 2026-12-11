@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dialog";
 import type {
   ActivityDeleteProposalPayload,
+  ActivityPlanLinkProposalPayload,
+  ActivityPlanUnlinkProposalPayload,
   AthleteMemoryProposalPayload,
   CoachPendingEntityProposal,
   CompetitionProposalPayload,
@@ -23,6 +25,7 @@ import type {
 } from "@shared/coach-pending-proposal";
 import { Button } from "@/components/ui/button";
 import {
+  CoachActivityPreviewContext,
   CoachConversationVariantContext,
   CoachLocalPreviewContext,
   type CoachLocalPreviewTarget,
@@ -294,6 +297,110 @@ function AthleteMemoryProposalDrawer({
   );
 }
 
+function ActivityPlanLinkProposalDrawer({
+  payload,
+  summary,
+}: {
+  payload: ActivityPlanLinkProposalPayload;
+  summary: string;
+}) {
+  const t = useTranslations("CalendarMove.workingDraft");
+  return (
+    <div className="space-y-4 text-sm">
+      <div className="space-y-1">
+        <p className="font-medium text-foreground">{summary}</p>
+        <p className="text-xs text-muted-foreground">
+          {[payload.activityDate, payload.sportType]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="rounded-control bg-surface p-3">
+          <dt className="text-caption text-muted-foreground">
+            {t("proposalActivity")}
+          </dt>
+          <dd className="mt-1 font-semibold text-foreground">
+            {payload.activityName || payload.hashId}
+          </dd>
+          {payload.activityDate ? (
+            <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+              {payload.activityDate}
+            </p>
+          ) : null}
+        </div>
+        <div className="rounded-control bg-surface p-3">
+          <dt className="text-caption text-muted-foreground">
+            {t("proposalLinkedWorkout")}
+          </dt>
+          <dd className="mt-1 font-semibold text-foreground">
+            {payload.workoutName || payload.workoutId}
+          </dd>
+          {payload.workoutDate ? (
+            <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+              {payload.workoutDate}
+            </p>
+          ) : null}
+        </div>
+      </dl>
+      {payload.previousWorkoutName || payload.previousWorkoutId ? (
+        <div className="rounded-control bg-surface p-3 text-caption text-muted-foreground">
+          {t("proposalPreviousWorkout")}:{" "}
+          {payload.previousWorkoutName || payload.previousWorkoutId}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ActivityPlanUnlinkProposalDrawer({
+  payload,
+  summary,
+}: {
+  payload: ActivityPlanUnlinkProposalPayload;
+  summary: string;
+}) {
+  const t = useTranslations("CalendarMove.workingDraft");
+  return (
+    <div className="space-y-4 text-sm">
+      <div className="space-y-1">
+        <p className="font-medium text-foreground">
+          {payload.activityName || summary}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {[payload.activityDate, payload.sportType]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      {payload.linkedWorkouts?.length ? (
+        <div className="space-y-2">
+          <h4 className="text-caption font-semibold text-muted-foreground">
+            {t("proposalLinkedWorkout")}
+          </h4>
+          <ul className="space-y-2 text-caption">
+            {payload.linkedWorkouts.map((wk) => (
+              <li
+                key={wk.workoutId}
+                className="rounded-control bg-surface px-3 py-2 text-foreground"
+              >
+                <span className="font-medium">
+                  {wk.workoutName || wk.workoutId}
+                </span>
+                {wk.workoutDate ? (
+                  <span className="ml-2 tabular-nums text-muted-foreground">
+                    {wk.workoutDate}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function ActivityDeleteProposalDrawer({
   payload,
   summary,
@@ -463,6 +570,51 @@ function summarizeProposal(
         },
       };
     }
+    case "activity_plan_link": {
+      const actTitle = payload.activityName?.trim() || payload.hashId;
+      const workoutLabel = [payload.workoutDate, payload.workoutName?.trim()]
+        .filter(Boolean)
+        .join(" ");
+      return {
+        badge: t("badgeLink"),
+        tone: payload.previousWorkoutId ? "update" : "add",
+        title: workoutLabel
+          ? `${actTitle} → ${workoutLabel}`
+          : proposal.summary || actTitle,
+        detail: [payload.activityDate, payload.sportType]
+          .filter(Boolean)
+          .join(" · "),
+        drawerTitle: t("groupActivities"),
+        target: {
+          kind: "activities",
+          hashId: payload.hashId?.trim() || undefined,
+        },
+      };
+    }
+    case "activity_plan_unlink": {
+      const actTitle = payload.activityName?.trim() || payload.hashId;
+      const firstLinked = payload.linkedWorkouts?.[0];
+      const workoutLabel = firstLinked
+        ? [firstLinked.workoutDate, firstLinked.workoutName?.trim()]
+            .filter(Boolean)
+            .join(" ")
+        : "";
+      return {
+        badge: t("badgeUnlink"),
+        tone: "update",
+        title: workoutLabel
+          ? `${actTitle} ↔ ${workoutLabel}`
+          : proposal.summary || actTitle,
+        detail: [payload.activityDate, payload.sportType]
+          .filter(Boolean)
+          .join(" · "),
+        drawerTitle: t("groupActivities"),
+        target: {
+          kind: "activities",
+          hashId: payload.hashId?.trim() || undefined,
+        },
+      };
+    }
   }
 }
 
@@ -480,6 +632,7 @@ export function CoachPendingProposalList({
   const schedule = useTranslations("CalendarSchedule.types");
   const variant = useContext(CoachConversationVariantContext);
   const openLocal = useContext(CoachLocalPreviewContext);
+  const openActivity = useContext(CoachActivityPreviewContext);
   const [dialogProposalId, setDialogProposalId] = useState<string | null>(null);
   const activeDialogProposal = dialogProposalId
     ? proposals.find((proposal) => proposal.id === dialogProposalId) ?? null
@@ -519,6 +672,20 @@ export function CoachPendingProposalList({
       case "activity_delete":
         return (
           <ActivityDeleteProposalDrawer
+            payload={proposal.payload}
+            summary={proposal.summary}
+          />
+        );
+      case "activity_plan_link":
+        return (
+          <ActivityPlanLinkProposalDrawer
+            payload={proposal.payload}
+            summary={proposal.summary}
+          />
+        );
+      case "activity_plan_unlink":
+        return (
+          <ActivityPlanUnlinkProposalDrawer
             payload={proposal.payload}
             summary={proposal.summary}
           />
@@ -631,7 +798,6 @@ export function CoachPendingProposalList({
       >
         <DialogContent
           desktopLayout="workspace"
-          showFallbackTitle={false}
           aria-describedby={undefined}
           data-coach-proposal-dialog=""
           className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-overlay bg-popover p-0 shadow-popover sm:max-w-lg"
@@ -659,7 +825,41 @@ export function CoachPendingProposalList({
                 >
                   {t("undo")}
                 </Button>
-                {activeDialogLink ? (
+                {activeDialogInfo.target?.kind === "activities" &&
+                activeDialogInfo.target.hashId &&
+                openActivity ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="gap-2"
+                    data-coach-proposal-open-activity-split=""
+                    onClick={() => {
+                      const hashId = activeDialogInfo.target?.kind === "activities"
+                        ? activeDialogInfo.target.hashId
+                        : undefined;
+                      if (!hashId) return;
+                      const tabTitle =
+                        (activeDialogProposal.payload.kind === "activity_plan_link" ||
+                          activeDialogProposal.payload.kind === "activity_plan_unlink" ||
+                          activeDialogProposal.payload.kind === "activity_delete")
+                          ? activeDialogProposal.payload.activityName?.trim() || hashId
+                          : hashId;
+                      setDialogProposalId(null);
+                      openActivity(
+                        { kind: "activity_detail", hashId, section: "overview" },
+                        tabTitle,
+                      );
+                    }}
+                  >
+                    <span>{t("proposalViewActivity")}</span>
+                    <HugeIcon
+                      icon={ArrowUpRight01Icon}
+                      className="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </Button>
+                ) : activeDialogLink ? (
                   <Button
                     asChild
                     type="button"

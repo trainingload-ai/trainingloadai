@@ -18,7 +18,7 @@
 
 ### 2.1 锚定位置与唯一确认契约
 - **垂直锚定位置**：统一挂载在对话流下方、输入框正上方（`CoachComposer` 内输入区域顶部，类似 Cursor/IDE diff bar），侧栏与 `/ai-coach` 保持一致。
-- **UI 唯一确认入口**：所有需提交前确认的变更（课表、日历状态标记、核心体能指标、赛事、显式 Memory 更新、活动删除）均只能通过点击确认框的「确认变更」按钮提交，不提供纯文本确认提交路径。
+- **UI 唯一确认入口**：所有需提交前确认的变更（课表、日历状态标记、核心体能指标与体能评估采纳、赛事、显式记忆更新、活动关联/解绑与活动删除）均只能通过点击确认框的「确认变更」按钮提交，不提供纯文本确认提交路径；流内 `FitnessAssessmentCard` 为纯粹紧凑摘要展示卡，不再渲染重复的「确认采用」按钮。
 - **数据源收敛**：`CoachPendingChangesBar.tsx` 已彻底收敛为仅消费 **`PlanCalendarDraft`（课表变更）+ `CoachPendingEntityProposal`（非日历实体提案，`CoachPendingProposalItems.tsx`）** 两大标准数据源，已移除 `IndependentWorkoutDraft` 与历史 `CoachDecision` 的写路径拼装（历史消息只读展示分别保留于 `coach-independent-workout-draft.tsx` 与 `cards/CoachDecisionCard.tsx`）。
 
 ### 2.2 单一状态头（消除文案重复与按钮死锁）
@@ -40,8 +40,8 @@
   2. `日历状态`
   3. `体能指标`
   4. `赛事`
-  5. `Memory`
-  6. `活动`
+  5. `记忆`（10 语言完整本地化，零英文泄漏）
+  6. `活动`（含 `关联` / `解绑` / `删除`）
 
 ### 2.4 全宽单列紧凑行布局（彻底废除窄宽双列 `—` 空框）
 
@@ -56,8 +56,8 @@
 | **日历状态** | 打标 / 修改 / 清除 | 对应状态色 | `[打标] 12/10 – 12/12 · 受伤 · 左膝拉伤` |
 | **体能指标** | 新增 / 更新 / 删除 | 琥珀/主色 | `[更新] 骑行 FTP · 240W → 260W（将重算功率区间）` |
 | **赛事** | 新增 / 更新 / 取消 / 删除 | 蓝/主色 | `[新增] 上海半程马拉松 · 2027-04-18 · A 级目标赛` |
-| **Memory** | 更新 / 遗忘 | 中性/品牌色 | `[更新] 长期约束 · 新增：周二/四/六可练，单次 50 分钟` |
-| **活动** | 删除 | 玫瑰红「删除」 | `[删除] 2026-12-08 晨跑 8.2 km（不可恢复）` |
+| **记忆** | 更新 / 遗忘 | 中性/品牌色 | `[更新] 长期约束 · 新增：周二/四/六可练，单次 50 分钟` |
+| **活动** | 关联 / 解绑 / 删除 | 绿/蓝/玫瑰红 | `[关联] 阈值巡航间歇 3×10min → 2026-12-08 计划课表` ｜ `[解绑] 滨江轻松跑 ↔ 有氧轻松跑` ｜ `[删除] 2026-12-08 晨跑 8.2 km（不可恢复）` |
 
 - **冲突提示与二次确认弹窗**：命中 `REST`/`SICK`/`INJURED`/`VACATION`/`COMPETITION` 的课表行在行内底部显示琥珀色冲突提示（例：`⚠ 12/12 标记为休息日`）；点击底部「确认变更」时弹出 `<AlertDialog>` 列明全部冲突日期与原因，用户点击「确认并仍要应用」后携带 `conflictAcknowledgement` 一次提交。
 - **宽屏双列对比的适用边界**：左右双列 `调整前 | 调整后` 仅用于 `/ai-coach` 宽屏审查弹窗（`>= 640px`）中同时拥有前后版本的 `UPDATE` 项；对 `ADD`/`DELETE` 项始终只渲染有效一侧。
@@ -74,8 +74,8 @@
 | **体能区间与核心指标** | `ProfileZonesCard`、`ProfileZoneRangesCard`、`FitnessAssessmentCard`、`FitnessMetricProposalDrawer`（确认框「体能指标」行） | `ProfileZonesCard` / 体能指标提案跳转 `/dashboard/fitness-metric`；`ProfileZoneRangesCard` 携带 `?zoneTab=&sport=#zones` 跳转 `/account#zones` 精准定位对应区间 Tab。 | `ProfileZonesCard` 直接客户端路由跳 `/dashboard/fitness-metric`；`ProfileZoneRangesCard` 与 `FitnessMetricProposalDrawer` 打开紧凑居中 `<Dialog>`（带 Tab 切换/撤回与外链），不再开半屏空壳 Tab。 |
 | **日历状态标记** | `DayMarkerProposalDrawer`（确认框「日历状态」行） | 通过 `coachWorkspaceBridge.setFocusDate(target.date)` 跳转/定位 `/calendar` 对应日期并高亮。 | 紧凑居中 `<Dialog>` 展示日期上下文、直接撤回按钮与「在完整页面打开」。 |
 | **赛事列表与变更** | `CompetitionEventsCard`、`CompetitionProposalDrawer`（确认框「赛事」行） | 跳转 `/competitions`（提案携带 `?eventId=&year=` 高亮滚动定位目标赛事）。 | `CompetitionEventsCard` 直接客户端路由跳 `/competitions`；`CompetitionProposalDrawer` 打开紧凑居中 `<Dialog>`（带撤回与「在完整页面打开」）。 |
-| **Athlete Memory** | `AthleteMemoryProposalDrawer`（确认框「Memory」行，位于 `CoachPendingProposalItems.tsx`） | 跳转 `/account/athlete-memory`。 | 紧凑居中 `<Dialog>` 展示 `athlete.md` Diff 预览、直接撤回按钮与「在完整页面打开」。 |
-| **二级轻量回执卡** | `MutationAppliedCard`（体重 / 备注 / RPE / 活动绑定 / 异步 Memory 沉淀） | 展示已应用摘要 + 一键撤销；提供实体直达链接跳转 `/activities/:hashId`、`/health?date=`、`/competitions` 等对应页。 | 同左，直接客户端路由跳对应实体业务页（不开空壳 Tab），保留 30s 一键撤销。 |
+| **Athlete Memory** | `AthleteMemoryProposalDrawer`（确认框「记忆」行，位于 `CoachPendingProposalItems.tsx`） | 跳转 `/account/athlete-memory`。 | 紧凑居中 `<Dialog>` 展示 `athlete.md` Diff 预览、直接撤回按钮与「在完整页面打开」。 |
+| **活动关联/解绑与二级轻量回执卡** | `ActivityPlanLinkProposalDrawer` / `ActivityPlanUnlinkProposalDrawer`、`MutationAppliedCard`（体重 / 备注 / RPE / 历史活动绑定回执 / 异步 Memory 沉淀） | 活动关联/解绑提案与回执提供实体直达链接跳转 `/activities/:hashId`、`/health?date=`、`/competitions` 等对应页（窄屏自动收起侧栏）。 | `/ai-coach` 中指向 `/activities/:hashId` 的任何入口（`MutationAppliedCard`「查看详情」、活动关联/解绑弹窗「查看活动详情」、Markdown 活动链接）均通过右侧分屏 `CoachPreviewPanel` 打开活动详情 Tab，不跳离 `/ai-coach`；非活动回执继续走客户端路由。 |
 | **仪表盘与主计划概览** | `CoachDetailLink(athlete_overview)` / `CoachDetailLink(plan_detail)` | `athlete_overview` 跳 `/dashboard`；`plan_detail` 透传 `startDate` 走 `openCalendarPage(startDate)`（同页 `/calendar` 也可滚动定位，无日期时定位今日）。 | `CoachPreviewPanel` 打开 `AthleteOverview` 或 `MobilePlanDetailSheet` 标签页，顶栏提供「在完整页面打开」。 |
 
 > **出卡克制契约（Card Restraint）**：双用途读工具（`plan.day_view`、`activity.recent`、`activity.day_view`、`pmc.range`、`profile.zones`、`profile.zone_ranges`、`competition.events.list`）后台查数时默认静默不推卡片；仅当用户明确要求查看并由模型显式传入 `presentCard: true`（或 `activity.day_view` 显式指定 `section`）时才渲染前端读卡片，彻底避免排课/调课过程中刷屏。

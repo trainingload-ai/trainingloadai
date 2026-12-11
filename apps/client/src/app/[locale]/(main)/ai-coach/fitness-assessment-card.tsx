@@ -9,7 +9,6 @@ import {
   fitnessAdoptionMessageKey,
   fitnessMetricLabel,
   canRecomputeFitnessResult,
-  isFitnessApplyOptionExpired,
 } from "@shared/fitness-assessment";
 
 export function FitnessAssessmentCard({
@@ -28,7 +27,7 @@ export function FitnessAssessmentCard({
   const [busy, setBusy] = useState(false),
     [sent, setSent] = useState(false),
     [error, setError] = useState(false),
-    [checkedAt, setCheckedAt] = useState(Date.now);
+    [checkedAt] = useState(Date.now);
   if (!isFitnessResult(input)) return null;
   const r = input;
   if (
@@ -53,8 +52,7 @@ export function FitnessAssessmentCard({
   const locked = !!disabled || busy || sent || !onAction;
   const canRecompute = canRecomputeFitnessResult(r, checkedAt);
   const canOfferWorkout = r.nextActions.includes("OFFER_WORKOUT");
-  const hasActions =
-    r.applyOptions.length > 0 || canRecompute || canOfferWorkout;
+  const hasActions = canRecompute || canOfferWorkout;
   const sportLabel = t(`sports.${r.sport}`);
 
   return (
@@ -125,33 +123,6 @@ export function FitnessAssessmentCard({
 
       {hasActions ? (
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {r.applyOptions.map((o) => (
-            <Button
-              key={o.id}
-              size="sm"
-              disabled={
-                locked ||
-                !!r.application ||
-                o.changes.some((c) => c.metric === "VDOT") ||
-                isFitnessApplyOptionExpired(o, checkedAt)
-              }
-              onClick={() => {
-                const now = Date.now();
-                if (isFitnessApplyOptionExpired(o, now)) {
-                  setCheckedAt(now);
-                  return;
-                }
-                void send(t("apply"), {
-                  kind: "fitness_apply_confirmation",
-                  calculationId: r.calculationId,
-                  applyOptionId: o.id,
-                  proposalDigest: o.proposalDigest,
-                });
-              }}
-            >
-              {r.application ? t("adopted") : t("apply")}
-            </Button>
-          ))}
           {canRecompute ? (
             <Button
               size="sm"

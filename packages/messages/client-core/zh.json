@@ -8019,7 +8019,7 @@
       "groupDayMarkers": "日历状态",
       "groupMetrics": "体能指标",
       "groupCompetitions": "赛事",
-      "groupMemory": "Memory",
+      "groupMemory": "记忆",
       "groupActivities": "活动",
       "inlineConflict": "{date} 标记为{kind}",
       "badgeClear": "清除",
@@ -8041,7 +8041,13 @@
       "loadPreviewNextWeekTsb": "下周末预计 TSB {tsb}",
       "loadGuardrailWeeklyRamp": "周负荷增幅 +{pct}%（{weekStart} 起）",
       "loadGuardrailDeepFatigue": "预计 TSB 降至 {tsb}（{date}），注意恢复",
-      "loadGuardrailConsecutiveHard": "连续 {days} 天高负荷训练（至 {date}）"
+      "loadGuardrailConsecutiveHard": "连续 {days} 天高负荷训练（至 {date}）",
+      "badgeLink": "关联",
+      "badgeUnlink": "解绑",
+      "proposalActivity": "活动",
+      "proposalLinkedWorkout": "关联课表",
+      "proposalPreviousWorkout": "原关联课表",
+      "proposalViewActivity": "查看活动详情"
     }
   },
   "RollingPlan": {

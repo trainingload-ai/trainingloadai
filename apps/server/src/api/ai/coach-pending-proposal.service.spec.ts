@@ -111,6 +111,18 @@ function makeServiceFixture() {
 
   const planService: any = {
     getOrCreatePrimaryPlan: jest.fn(async () => ({ plan: { id: 'plan-1' } })),
+    replaceActivityPlanLinkByHash: jest.fn(async () => ({
+      linkedPlanWorkout: {
+        planId: 'plan-1',
+        workoutId: 'wk-1',
+        name: 'Threshold Run',
+        sportType: 'RUN',
+        status: 'DONE',
+        source: 'MANUAL',
+      },
+    })),
+    removeActivityPlanLinkByHash: jest.fn(async () => ({ success: true })),
+    notifyActivityLinkChanged: jest.fn(async () => undefined),
   };
   const coachContext: any = {
     ensureContext: jest.fn(async () => ({ id: 'ctx-1', headEventSeq: 1 })),
@@ -138,6 +150,12 @@ function makeServiceFixture() {
   const memoryDocuments: any = {
     save: jest.fn(async () => ({ version: 2 })),
   };
+  const fitnessApply: any = {
+    applyFromPendingProposal: jest.fn(async () => ({
+      kind: 'mutation_applied',
+      ok: true,
+    })),
+  };
 
   const service = new CoachPendingProposalService(
     prisma,
@@ -147,16 +165,19 @@ function makeServiceFixture() {
     activityService,
     competitionEventService,
     memoryDocuments,
+    fitnessApply,
   );
 
   return {
     service,
     stored,
     calendarDayMarker,
+    planService,
     userService,
     activityService,
     competitionEventService,
     memoryDocuments,
+    fitnessApply,
   };
 }
 
@@ -319,5 +340,152 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
     expect((await f.service.listPending('u-1')).map((p) => p.id)).toEqual([
       mem.id,
     ]);
+  });
+
+  it('applies assessment-backed fitness proposals via FitnessAssessmentApplyService with proposalDigest verification', async () => {
+    const f = makeServiceFixture();
+    const proposal = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'metrics',
+      summary: 'RUN LTHR: 168 bpm → 172 bpm (2026-12-11)',
+      dedupeKey: 'fitness-assessment:RUN:LTHR',
+      payload: {
+        kind: 'fitness_metric_mutation',
+        action: 'UPSERT',
+        metricType: 'LTHR',
+        sportType: 'RUN',
+        effectiveDate: '2026-12-11',
+        value: 172,
+        previousValue: 168,
+        unit: 'bpm',
+        assessment: {
+          calculationId: 'calc-1',
+          applyOptionId: 'opt-1',
+          proposalDigest: 'digest-123',
+          sessionId: 'sid-1',
+          branchId: null,
+        },
+      },
+    });
+
+    const res = await f.service.confirmProposals('u-1', [proposal.id]);
+    expect(res.failed).toEqual([]);
+    expect(res.appliedIds).toEqual([proposal.id]);
+    expect(f.fitnessApply.applyFromPendingProposal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'u-1',
+        sessionId: 'sid-1',
+        branchId: null,
+      }),
+      {
+        calculationId: 'calc-1',
+        applyOptionId: 'opt-1',
+        proposalDigest: 'digest-123',
+      },
+    );
+    expect(
+      f.userService.replaceManualFitnessMetricsForDialog,
+    ).not.toHaveBeenCalled();
+    expect(await f.service.listPending('u-1')).toEqual([]);
+  });
+
+  it('stages, deduplicates across link/unlink, and commits activity_plan_link and activity_plan_unlink proposals with cache notifications', async () => {
+    const f = makeServiceFixture();
+
+    const link = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'activities',
+      summary: 'Link Threshold Run → 2026-12-08 workout',
+      dedupeKey: 'activity-plan-link:act-1',
+      payload: {
+        kind: 'activity_plan_link',
+        hashId: 'act-1',
+        workoutId: 'wk-1',
+        planId: 'plan-1',
+        activityName: 'Threshold Run',
+        workoutName: 'Threshold Cruise',
+        workoutDate: '2026-12-08',
+      },
+    });
+    expect(link.decisionType).toBe('ENTITY_ACTIVITY_PLAN_LINK');
+    expect(link.category).toBe('activities');
+
+    // Separate activity unlink proposal
+    const unlink = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'activities',
+      summary: 'Unlink Easy Run',
+      dedupeKey: 'activity-plan-link:act-2',
+      payload: {
+        kind: 'activity_plan_unlink',
+        hashId: 'act-2',
+        activityName: 'Easy Run',
+        linkedWorkouts: [
+          { planId: 'plan-1', workoutId: 'wk-2', workoutName: 'Easy 45m' },
+        ],
+      },
+    });
+    expect(unlink.decisionType).toBe('ENTITY_ACTIVITY_PLAN_UNLINK');
+    expect(unlink.category).toBe('activities');
+
+    // Superseding act-1 link with unlink under same dedupeKey works across decisionTypes
+    const supersedingUnlink = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'activities',
+      summary: 'Unlink Threshold Run',
+      dedupeKey: 'activity-plan-link:act-1',
+      payload: {
+        kind: 'activity_plan_unlink',
+        hashId: 'act-1',
+        activityName: 'Threshold Run',
+      },
+    });
+
+    const pending = await f.service.listPending('u-1');
+    expect(pending.map((p) => p.id)).toEqual([unlink.id, supersedingUnlink.id]);
+
+    // Now stage a fresh link for act-3 and confirm both link & unlink
+    const link3 = await f.service.createProposal({
+      userId: 'u-1',
+      category: 'activities',
+      summary: 'Link Tempo → wk-1',
+      dedupeKey: 'activity-plan-link:act-3',
+      payload: {
+        kind: 'activity_plan_link',
+        hashId: 'act-3',
+        workoutId: 'wk-1',
+        planId: 'plan-1',
+      },
+    });
+
+    const confirmed = await f.service.confirmProposals('u-1', [
+      unlink.id,
+      link3.id,
+    ]);
+    expect(confirmed.failed).toEqual([]);
+    expect(confirmed.appliedIds).toEqual([unlink.id, link3.id]);
+    expect(f.planService.removeActivityPlanLinkByHash).toHaveBeenCalledWith(
+      'u-1',
+      'act-2',
+      { tx: expect.anything() },
+    );
+    expect(f.planService.replaceActivityPlanLinkByHash).toHaveBeenCalledWith(
+      'u-1',
+      'act-3',
+      { workoutId: 'wk-1' },
+      expect.objectContaining({ source: 'ai', action: 'activity_plan_link' }),
+      undefined,
+      { tx: expect.anything() },
+    );
+    expect(f.planService.notifyActivityLinkChanged).toHaveBeenCalledWith(
+      'u-1',
+      'activity_unlink',
+    );
+    expect(f.planService.notifyActivityLinkChanged).toHaveBeenCalledWith(
+      'u-1',
+      'activity_link',
+      ['wk-1'],
+      'plan-1',
+    );
   });
 });
