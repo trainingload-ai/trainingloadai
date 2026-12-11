@@ -51,7 +51,7 @@ import {
   type CoachBranchRequestContext,
 } from "@/lib/ai-coach-stream";
 import { queryKeys } from "@/lib/query-keys";
-import { fetchAiOperation } from "@/api/ai-operations";
+import { fetchAiOperation, type AiOperationResult } from "@/api/ai-operations";
 import {
   aiOperationRequestFingerprint,
   operationIdForRequest,
@@ -74,7 +74,7 @@ import {
   CoachInlineAskContext,
   CoachPendingChangesEnabledContext,
 } from "./coach-preview-panel";
-import { readAiOperationFromSse } from "./coach-operation-event";
+import { readAiOperationFromPartData } from "./coach-operation-event";
 import {
   readStoredThinkingEnabled,
   writeStoredThinkingEnabled,
@@ -144,9 +144,6 @@ export function CoachRuntimeProvider({
   );
   useEffect(() => () => courseChangeRefresh.cancel(), [courseChangeRefresh]);
   const { data: session } = useViewerSession();
-  useEffect(() => {
-    if (session?.user?.id) courseChangeRefresh.finish(false);
-  }, [sid, courseChangeRefresh, session?.user?.id]);
   const [creatingSession, setCreatingSession] = useState(false);
   const [thinkingEnabled, setThinkingEnabled] = useState(false);
   const [turnError, setTurnError] = useState<string | null>(null);
@@ -160,6 +157,11 @@ export function CoachRuntimeProvider({
   const intentOverrideRef = useRef<string | null>(null);
   const branchContextRef = useRef<CoachBranchRequestContext | null>(null);
   const operationPollAbortRef = useRef<AbortController | null>(null);
+  const activeTurnOperationRef = useRef<{
+    operationId: string;
+    sessionSid: string;
+  } | null>(null);
+  const lastStreamOperationRef = useRef<AiOperationResult | null>(null);
   // The server streamed an inline failure part for the current turn; the card
   // in the transcript is the error state, so skip the banner and toast.
   const inlineTurnErrorRef = useRef(false);
@@ -272,6 +274,88 @@ export function CoachRuntimeProvider({
     },
     [cancelHistorySync, queryClient],
   );
+
+  const settleAiOperation = useCallback(
+    (
+      operation: AiOperationResult,
+      fallbackOperationId: string,
+      targetSid: string,
+    ) => {
+      if (
+        operation.status !== "COMPLETED" &&
+        operation.status !== "FAILED" &&
+        operation.status !== "ABANDONED"
+      ) {
+        return false;
+      }
+      operationPollAbortRef.current?.abort();
+      operationPollAbortRef.current = null;
+      const currentOperationId = operation.operationId || fallbackOperationId;
+      if (targetSid) {
+        clearPendingAiOperation(
+          "COACH_SESSION",
+          targetSid,
+          currentOperationId,
+        );
+        void markCoachMessagesStale(queryClient, targetSid);
+      }
+      return true;
+    },
+    [queryClient],
+  );
+
+  const pollPendingStreamOperation = useCallback(() => {
+    const pending = lastStreamOperationRef.current;
+    const turnOp = activeTurnOperationRef.current;
+    lastStreamOperationRef.current = null;
+    if (
+      !pending ||
+      (pending.status !== "STARTED" && pending.status !== "RUNNING")
+    ) {
+      return;
+    }
+    const currentOperationId =
+      pending.operationId || turnOp?.operationId || "";
+    const targetSid = turnOp?.sessionSid || sidRef.current;
+    if (!currentOperationId) return;
+
+    operationPollAbortRef.current?.abort();
+    const pollController = new AbortController();
+    operationPollAbortRef.current = pollController;
+    void (async () => {
+      let operation: AiOperationResult = pending;
+      while (!pollController.signal.aborted) {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 1_500);
+          const onAbort = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          pollController.signal.addEventListener("abort", onAbort, {
+            once: true,
+          });
+        });
+        if (pollController.signal.aborted) return;
+        try {
+          operation = await fetchAiOperation(
+            currentOperationId,
+            pollController.signal,
+          );
+        } catch {
+          continue;
+        }
+        if (
+          operation.status === "STARTED" ||
+          operation.status === "RUNNING"
+        ) {
+          continue;
+        }
+        break;
+      }
+      if (pollController.signal.aborted) return;
+      settleAiOperation(operation, currentOperationId, targetSid);
+    })();
+  }, [settleAiOperation]);
 
   useEffect(
     () => () => {
@@ -497,6 +581,10 @@ export function CoachRuntimeProvider({
           headers,
           ...(requestBody ? { body: JSON.stringify(requestBody) } : {}),
         };
+        operationPollAbortRef.current?.abort();
+        operationPollAbortRef.current = null;
+        activeTurnOperationRef.current = { operationId, sessionSid };
+        lastStreamOperationRef.current = null;
         try {
           const response = await fetch(url, init);
           if (!response.ok) {
@@ -516,54 +604,6 @@ export function CoachRuntimeProvider({
             } catch {
               // Let the assistant runtime handle the original response.
             }
-          } else {
-            void response
-              .clone()
-              .text()
-              .then(async (raw) => {
-                let operation = readAiOperationFromSse(raw);
-                if (!operation) return;
-                const currentOperationId = operation.operationId || operationId;
-                if (
-                  operation.status === "STARTED" ||
-                  operation.status === "RUNNING"
-                ) {
-                  operationPollAbortRef.current?.abort();
-                  const pollController = new AbortController();
-                  operationPollAbortRef.current = pollController;
-                  while (!pollController.signal.aborted) {
-                    await new Promise((resolve) => setTimeout(resolve, 1_500));
-                    try {
-                      operation = await fetchAiOperation(
-                        currentOperationId,
-                        pollController.signal,
-                      );
-                    } catch {
-                      continue;
-                    }
-                    if (
-                      operation.status === "STARTED" ||
-                      operation.status === "RUNNING"
-                    ) {
-                      continue;
-                    }
-                    break;
-                  }
-                }
-                if (
-                  operation.status === "COMPLETED" ||
-                  operation.status === "FAILED" ||
-                  operation.status === "ABANDONED"
-                ) {
-                  clearPendingAiOperation(
-                    "COACH_SESSION",
-                    sessionSid,
-                    currentOperationId,
-                  );
-                  void markCoachMessagesStale(queryClient, sessionSid);
-                }
-              })
-              .catch(() => undefined);
           }
           return response;
         } finally {
@@ -606,6 +646,18 @@ export function CoachRuntimeProvider({
     },
     onData: (part) => {
       if (mountedRef.current) courseChangeRefresh.receive(part);
+      if (part.type === "data-coach-operation") {
+        const operation = readAiOperationFromPartData(part.data);
+        if (!operation) return;
+        lastStreamOperationRef.current = operation;
+        const turnOp = activeTurnOperationRef.current;
+        settleAiOperation(
+          operation,
+          turnOp?.operationId ?? "",
+          turnOp?.sessionSid || sidRef.current,
+        );
+        return;
+      }
       if (part.type !== COACH_TURN_ERROR_PART_TYPE) return;
       inlineTurnErrorRef.current = true;
       if (part.data.code === COACH_QUESTION_STALE_ERROR_CODE) {
@@ -617,6 +669,7 @@ export function CoachRuntimeProvider({
     },
     onError: (err) => {
       if (!mountedRef.current) return;
+      pollPendingStreamOperation();
       const pendingSid = pendingApplySidRef.current;
       pendingApplySidRef.current = null;
       if (pendingSid) {
@@ -651,6 +704,7 @@ export function CoachRuntimeProvider({
         pendingApplySidRef.current = null;
         return;
       }
+      pollPendingStreamOperation();
       if (!staleQuestion && (isAbort || isDisconnect || isError)) {
         // This is a local presentation of a lost connection, not a fabricated
         // completion. Reopening obtains the producer's authoritative snapshot.

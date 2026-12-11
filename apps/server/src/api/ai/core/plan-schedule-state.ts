@@ -44,7 +44,6 @@ export type PlanScheduleState = {
   evidenceRevision?: string;
   currentFacts?: unknown;
   initialEvidence?: Awaited<ReturnType<typeof import('./plan-schedule-evidence').readPlanScheduleEvidence>>['facts'];
-  prepareEvidence?: () => Promise<void>;
   needsReassessment?: boolean;
   generationFailedThisTurn?: boolean;
   resuming?: boolean;

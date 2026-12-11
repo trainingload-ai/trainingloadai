@@ -62,7 +62,6 @@ export const skillActivateTool: AiToolDef<Input, Output> = buildAiTool({
       : aiToolError('Missing skill name', 'INVALID_INPUT'),
   execute: async (ctx, input) => {
     const skill = getCoachCatalogSkillByName(input.name);
-    if (skill?.name === 'plan-builder') await ctx.planScheduling?.prepareEvidence?.();
     const reason = input.reason?.trim() || undefined;
     if (!skill) {
       return {

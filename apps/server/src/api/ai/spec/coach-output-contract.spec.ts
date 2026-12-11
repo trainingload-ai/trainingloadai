@@ -1698,4 +1698,154 @@ describe('v2 idempotent replay operation serialization', () => {
       }),
     );
   });
+
+  it('writes CoachBranchMessage assistant/internal rows only after finishRun succeeds and skips them on facts_changed or ownership_lost', async () => {
+    const order: string[] = [];
+    const okFixture = setup([
+      {
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              id: 'tool-1',
+              name: 'plan.schedule_view',
+              input: {},
+            },
+          ],
+        },
+      },
+      {
+        type: 'user',
+        message: {
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'tool-1',
+              content: { ok: true },
+            },
+          ],
+        },
+      },
+      {
+        type: 'stream_event',
+        event: { type: 'text_delta', text: 'Branch final answer' },
+      },
+      success,
+    ]);
+    okFixture.coachRuns.checkpointStreamTerminal.mockImplementation(async () => {
+      order.push('finishRun');
+    });
+    okFixture.coachBranching.appendBranchMessage.mockImplementation(
+      async (input: { role: string }) => {
+        order.push(`appendBranchMessage:${input.role}`);
+      },
+    );
+
+    await okFixture.run({
+      sid: 'branch-order-ok',
+      branchId: 'branch-1',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-branch-order-ok' },
+    });
+
+    // User turn is persisted at run start; internal tool events and final assistant
+    // reply must be appended only after finishRun commits the terminal state.
+    expect(order).toEqual([
+      'appendBranchMessage:user',
+      'finishRun',
+      'appendBranchMessage:assistant',
+      'appendBranchMessage:user',
+      'appendBranchMessage:assistant',
+    ]);
+
+    const factsFailed = setup([
+      {
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              id: 'tool-2',
+              name: 'plan.schedule_view',
+              input: {},
+            },
+          ],
+        },
+      },
+      {
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              id: 'ask-2',
+              name: 'AskUserQuestion',
+              input: {
+                questions: [
+                  {
+                    id: 'q1',
+                    header: 'Goal',
+                    question: 'What is your goal?',
+                    multiSelect: false,
+                    options: [{ value: '5k', label: '5K' }],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      success,
+    ]);
+    factsFailed.coachRuns.checkpointStreamTerminal.mockImplementationOnce(
+      async (handle, terminal) => {
+        if (terminal === 'awaiting_input') {
+          throw new CoachRunCancelledError(
+            'facts_changed',
+            handle.projector.finish('cancelled', undefined, {
+              cancelReason: 'facts_changed',
+            }),
+          );
+        }
+      },
+    );
+
+    await factsFailed.run({
+      sid: 'branch-order-facts-changed',
+      branchId: 'branch-1',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-branch-facts-changed' },
+    });
+
+    // Only the initial user prompt was written at run start; no internal or
+    // assistant CoachBranchMessage may be left behind after facts_changed.
+    expect(factsFailed.coachBranching.appendBranchMessage).toHaveBeenCalledTimes(1);
+    expect(factsFailed.coachBranching.appendBranchMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'user' }),
+    );
+
+    const ownershipLost = setup([
+      {
+        type: 'stream_event',
+        event: { type: 'text_delta', text: 'Lost ownership reply' },
+      },
+      success,
+    ]);
+    ownershipLost.coachRuns.checkpointStreamTerminal.mockRejectedValueOnce(
+      new ConflictException('ownership_lost'),
+    );
+
+    await ownershipLost.run({
+      sid: 'branch-order-ownership-lost',
+      branchId: 'branch-1',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-branch-ownership-lost' },
+    });
+
+    expect(ownershipLost.coachBranching.appendBranchMessage).toHaveBeenCalledTimes(1);
+    expect(ownershipLost.coachBranching.appendBranchMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'user' }),
+    );
+  });
 });

@@ -11,14 +11,20 @@ const courseTools = new Set([
   "present_independent_workout_draft",
   "PresentIndependentWorkoutDraft",
   "calendar.day_markers.propose_update",
+  "calendar_day_markers_propose_update",
   "metric.propose_mutation",
+  "metric_propose_mutation",
   "mutation_user_fitness_metric",
   "competition.propose_mutation",
+  "competition_propose_mutation",
   "mutation_competition_event",
   "activity.propose_delete",
+  "activity_propose_delete",
   "activity.propose_mutation",
+  "activity_propose_mutation",
   "mutation_activity_delete",
   "memory.propose_update",
+  "memory_propose_update",
 ]);
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -27,6 +33,7 @@ const record = (value: unknown): Record<string, unknown> =>
 export function createCoachCourseChangeRefresh(client: QueryClient) {
   const plans = new Set<string>();
   let dirty = false;
+  let pendingRunning = false;
   let hadChangesInTurn = false;
   let allPlans = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -61,18 +68,25 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
     receive(part: { type: string; data: unknown }) {
       const data = record(part.data);
       const calendar = record(data.calendarEdit);
+      const isTerminalStatus = [
+        "completed",
+        "failed",
+        "cancelled",
+        "interrupted",
+      ].includes(String(data.status));
       const activity =
         part.type === "data-coach-activity" &&
         (typeof calendar.planId === "string" ||
-          (courseTools.has(String(data.toolName)) &&
-            ["completed", "failed", "cancelled", "interrupted"].includes(
-              String(data.status),
-            )));
+          (courseTools.has(String(data.toolName)) && isTerminalStatus));
       const result =
         part.type === "data-coach-tool" && courseTools.has(String(data.name));
       if (!activity && !result) return;
       const planId = calendar.planId ?? record(data.input).planId;
       if (typeof planId === "string") plans.add(planId);
+      pendingRunning =
+        part.type === "data-coach-activity" &&
+        typeof calendar.planId === "string" &&
+        !isTerminalStatus;
       dirty = true;
       hadChangesInTurn = true;
       timer ??= setTimeout(() => flush(), 1000);
@@ -80,13 +94,19 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
     finish(notify = true) {
       dirty = true;
       allPlans = true;
+      pendingRunning = false;
       hadChangesInTurn = false;
       flush(notify);
     },
     finishIfDirty(notify = true) {
-      if (!dirty && !hadChangesInTurn) return false;
+      if (!dirty && !pendingRunning) {
+        if (!hadChangesInTurn) return false;
+        hadChangesInTurn = false;
+        return true;
+      }
       dirty = true;
       allPlans = true;
+      pendingRunning = false;
       hadChangesInTurn = false;
       flush(notify);
       return true;
@@ -94,6 +114,7 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
     cancel() {
       clearTimer();
       dirty = false;
+      pendingRunning = false;
       hadChangesInTurn = false;
       allPlans = false;
       plans.clear();

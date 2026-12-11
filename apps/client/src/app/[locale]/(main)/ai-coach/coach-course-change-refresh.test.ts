@@ -106,6 +106,44 @@ describe("course draft query lifecycle", () => {
     refresh.cancel();
     client.clear();
   });
+  it("does not trigger a duplicate invalidation on finishIfDirty when terminal mutation already flushed", async () => {
+    vi.useFakeTimers();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const refresh = createCoachCourseChangeRefresh(client);
+    refresh.receive({
+      type: "data-coach-activity",
+      data: { toolName: "memory_propose_update", status: "completed" },
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(invalidate).toHaveBeenCalledTimes(3);
+    invalidate.mockClear();
+
+    expect(refresh.finishIfDirty()).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(invalidate).not.toHaveBeenCalled();
+    refresh.cancel();
+    client.clear();
+  });
+  it("still flushes on finishIfDirty if an in-flight calendar edit never sent a terminal event", async () => {
+    vi.useFakeTimers();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const refresh = createCoachCourseChangeRefresh(client);
+    refresh.receive({
+      type: "data-coach-activity",
+      data: { calendarEdit: { planId: "plan" }, status: "running" },
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(invalidate).toHaveBeenCalledTimes(4);
+    invalidate.mockClear();
+
+    expect(refresh.finishIfDirty()).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(invalidate).toHaveBeenCalledTimes(4);
+    refresh.cancel();
+    client.clear();
+  });
   it("refreshes the active query after progress and completion, then stops", async () => {
     vi.useFakeTimers();
     api.read.mockResolvedValue(null);

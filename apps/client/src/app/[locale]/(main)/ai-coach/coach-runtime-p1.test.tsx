@@ -21,10 +21,12 @@ import {
   hasServerTranscriptChanged,
 } from "./coach-runtime-recovery";
 import { readStoredSessionIntent } from "./coach-runtime-storage";
+import { readPendingAiOperation } from "@/lib/ai-operation-recovery";
 import zhMessages from "../../../../../../../packages/messages/client-core/zh.json";
 
 const mocks = vi.hoisted(() => ({
   fetchCoachSessionMessages: vi.fn(),
+  fetchAiOperation: vi.fn(),
   useViewerSession: vi.fn(() => ({ data: { user: { id: "user-1" } } })),
   loadSettings: vi.fn(async () => undefined),
 }));
@@ -51,6 +53,14 @@ vi.mock("@/api/ai-coach", async (importOriginal) => {
     ...actual,
     fetchCoachSessionMessages: (...args: unknown[]) =>
       mocks.fetchCoachSessionMessages(...args),
+  };
+});
+
+vi.mock("@/api/ai-operations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/ai-operations")>();
+  return {
+    ...actual,
+    fetchAiOperation: (...args: unknown[]) => mocks.fetchAiOperation(...args),
   };
 });
 
@@ -324,6 +334,7 @@ describe("P1-4 non-sticky intent and P1-9 reconnect / focus recovery", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     mocks.fetchCoachSessionMessages.mockReset();
+    mocks.fetchAiOperation.mockReset();
   });
 
   afterEach(() => {
@@ -636,5 +647,159 @@ describe("P1-4 non-sticky intent and P1-9 reconnect / focus recovery", () => {
     expect(screen.getByTestId("markdown-sid").textContent).toBe(
       "review-digest-2026-12-11",
     );
+  });
+
+  it("P2-2: does not unconditionally invalidate pending proposals or working drafts on mount or sid switch", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    const cancelSpy = vi.spyOn(queryClient, "cancelQueries");
+
+    const view = render(
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <CoachRuntimeProvider
+            sid="sid-mount-1"
+            initialMessages={[]}
+            enableUrlSeed={false}
+          >
+            <RuntimeProbe />
+          </CoachRuntimeProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    view.rerender(
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <CoachRuntimeProvider
+            sid="sid-mount-2"
+            initialMessages={[]}
+            enableUrlSeed={false}
+          >
+            <RuntimeProbe />
+          </CoachRuntimeProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    await Promise.resolve();
+    expect(cancelSpy).not.toHaveBeenCalled();
+    expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+
+  it("P2-3: consumes data-coach-operation via onData without calling response.clone() and polls RUNNING operations to completion", async () => {
+    const cloneSpy = vi.fn();
+    let activeOperationId = "";
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+      const parsedBody =
+        typeof init?.body === "string"
+          ? (JSON.parse(init.body) as { operationId?: string })
+          : {};
+      activeOperationId = parsedBody.operationId ?? "op-fallback";
+      const response = sseResponse([
+        { type: "start" },
+        { type: "start-step" },
+        { type: "text-start", id: "t1" },
+        { type: "text-delta", id: "t1", delta: "完成" },
+        { type: "text-end", id: "t1" },
+        {
+          type: "data-coach-operation",
+          data: {
+            operation: {
+              operationId: activeOperationId,
+              status: "COMPLETED",
+            },
+          },
+          transient: true,
+        },
+        { type: "finish-step" },
+        { type: "finish", finishReason: "stop" },
+      ]);
+      const originalClone = response.clone.bind(response);
+      response.clone = () => {
+        cloneSpy();
+        return originalClone();
+      };
+      return response;
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <CoachRuntimeProvider
+            sid="sid-op-complete"
+            initialMessages={[]}
+            enableUrlSeed={false}
+          >
+            <RuntimeProbe />
+          </CoachRuntimeProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByText("send-followup"));
+    await waitFor(() =>
+      expect(screen.getByTestId("msg-texts").textContent).toContain("完成"),
+    );
+
+    expect(cloneSpy).not.toHaveBeenCalled();
+    expect(
+      readPendingAiOperation("COACH_SESSION", "sid-op-complete"),
+    ).toBeNull();
+    expect(mocks.fetchAiOperation).not.toHaveBeenCalled();
+
+    // Now verify RUNNING operation triggers polling until COMPLETED without cloning SSE stream.
+    let runningOpId = "";
+    mocks.fetchAiOperation.mockImplementation(async (opId: string) => ({
+      operationId: opId,
+      status: "COMPLETED",
+    }));
+    vi.spyOn(globalThis, "fetch").mockImplementationOnce(async (_input, init) => {
+      const parsedBody =
+        typeof init?.body === "string"
+          ? (JSON.parse(init.body) as { operationId?: string })
+          : {};
+      runningOpId = parsedBody.operationId ?? "op-running";
+      const response = sseResponse([
+        { type: "start" },
+        { type: "start-step" },
+        {
+          type: "data-coach-operation",
+          data: {
+            operation: {
+              operationId: runningOpId,
+              status: "RUNNING",
+            },
+          },
+          transient: true,
+        },
+        { type: "finish-step" },
+        { type: "finish", finishReason: "stop" },
+      ]);
+      const originalClone = response.clone.bind(response);
+      response.clone = () => {
+        cloneSpy();
+        return originalClone();
+      };
+      return response;
+    });
+
+    fireEvent.click(screen.getByText("send-followup"));
+    await waitFor(
+      () => expect(mocks.fetchAiOperation).toHaveBeenCalledWith(runningOpId, expect.any(AbortSignal)),
+      { timeout: 3_000 },
+    );
+    await waitFor(() =>
+      expect(
+        readPendingAiOperation("COACH_SESSION", "sid-op-complete"),
+      ).toBeNull(),
+    );
+    expect(cloneSpy).not.toHaveBeenCalled();
   });
 });

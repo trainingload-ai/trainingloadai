@@ -30,7 +30,6 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { $Enums, AiUsageStatus } from '@prisma/client';
 import type { AiModelPurpose } from '@shared/ai-model';
-import { PrismaService } from '@/prisma/prisma.service';
 import { createHash, randomUUID } from 'crypto';
 import { aiOperationError, isAiOperationErrorCode } from './ai-operation.error';
 import type {
@@ -158,7 +157,6 @@ export class CoachTurnOrchestrator {
     private readonly aiUsage: AiUsageService,
     @Inject(AI_OPERATION_LEDGER)
     private readonly operations: AiOperationLedger,
-    private readonly prisma: PrismaService,
     private readonly i18n: I18nService,
     private readonly coachBranching: CoachBranchingService,
     private readonly aiDataConsent: AiDataConsentService,
@@ -815,46 +813,6 @@ export class CoachTurnOrchestrator {
         coachBranchId = existingCalendarBranch ?? calendarEdit.branchId ?? null;
         intent = 'schedule-management';
       }
-      const startConversation = await this.prisma.aiCoachSession.findUnique({
-        where: { userId_id: { userId, id: coachSessionKey } },
-        select: {
-          planStartPlanId: true,
-          planStartBranchId: true,
-          planStartRevision: true,
-        },
-      });
-      if (startConversation?.planStartPlanId && !v2)
-        throw new ConflictException('START_REQUIRES_DURABLE_RUNTIME');
-      if (intent === 'plan-start' && !startConversation?.planStartPlanId)
-        throw new ConflictException('START_SESSION_REQUIRED');
-      if (startConversation?.planStartPlanId) {
-        if (body?.planId && body.planId !== startConversation.planStartPlanId)
-          throw new ConflictException('START_SESSION_MISMATCH');
-        const branch = await this.coachBranching.bindStartConversationBranch({
-          userId,
-          sid: coachSessionKey,
-          branchId: coachBranchId,
-          revision: startConversation.planStartRevision,
-          preserveClosedBranch:
-            !!currentDecisionConfirmation(coachUserMessage) ||
-            command?.kind === 'retry',
-        });
-        coachBranchId = branch.id;
-        body = { ...body, planId: startConversation.planStartPlanId };
-        const appliedStart = await this.prisma.planProposalPreview.findFirst({
-          where: {
-            userId,
-            sourcePlanId: startConversation.planStartPlanId,
-            mode: 'START',
-            appliedAt: { not: null },
-            proposal: { path: ['binding', 'sid'], equals: coachSessionKey },
-          },
-          select: { id: true },
-        });
-        if (appliedStart) intent = 'plan-followup';
-        if (branch.id !== startConversation.planStartBranchId)
-          await sink.emit({ type: 'branch', subtype: 'opened', branch });
-      }
 
       const cardConfirmation = currentDecisionConfirmation(coachUserMessage);
       if (!coachBranchId && cardConfirmation)
@@ -1415,9 +1373,9 @@ export class CoachTurnOrchestrator {
           ),
       );
       const internalPersistStartedAt = Date.now();
-      for (const event of internalStructuredEvents) {
-        if (event.type === 'assistant') {
-          if (!runHandle)
+      if (!runHandle) {
+        for (const event of internalStructuredEvents) {
+          if (event.type === 'assistant') {
             await this.aiService.coachAppendAssistantTurn({
               branchId: coachBranchId,
               session,
@@ -1426,17 +1384,16 @@ export class CoachTurnOrchestrator {
               content: textFromAssistantMessageBody(event.message),
               message: event.message,
             });
-          if (coachBranchId) {
-            await this.coachBranching.appendBranchMessage({
-              userId,
-              branchId: coachBranchId,
-              role: 'assistant',
-              message: event.message,
-              allowTerminalWrite: true,
-            });
-          }
-        } else {
-          if (!runHandle)
+            if (coachBranchId) {
+              await this.coachBranching.appendBranchMessage({
+                userId,
+                branchId: coachBranchId,
+                role: 'assistant',
+                message: event.message,
+                allowTerminalWrite: true,
+              });
+            }
+          } else {
             await this.aiService.coachAppendUserTurn({
               session,
               sid: coachSessionKey,
@@ -1444,14 +1401,15 @@ export class CoachTurnOrchestrator {
               content: textFromCoachUserMessage(event.message),
               message: event.message,
             });
-          if (coachBranchId) {
-            await this.coachBranching.appendBranchMessage({
-              userId,
-              branchId: coachBranchId,
-              role: 'user',
-              message: event.message,
-              allowTerminalWrite: true,
-            });
+            if (coachBranchId) {
+              await this.coachBranching.appendBranchMessage({
+                userId,
+                branchId: coachBranchId,
+                role: 'user',
+                message: event.message,
+                allowTerminalWrite: true,
+              });
+            }
           }
         }
       }
@@ -1484,6 +1442,15 @@ export class CoachTurnOrchestrator {
       ) {
         const assistantPersistStartedAt = Date.now();
         if (runHandle) {
+          // Finalize durable run ownership and fact checks before writing
+          // branch messages so facts_changed/ownership_lost never leaves
+          // orphaned assistant rows in CoachBranchMessage.
+          await finishRun(
+            runHandle.projector.pendingInteraction
+              ? 'awaiting_input'
+              : 'completed',
+            assistantPersist.message,
+          );
           assistantResultMessageId = runHandle.projector.message.id;
           await this.aiService.coachAssistantDelivered({
             userId,
@@ -1493,7 +1460,25 @@ export class CoachTurnOrchestrator {
             messageId: assistantResultMessageId,
             skipCompression: true,
           });
-        } else
+          if (coachBranchId) {
+            for (const event of internalStructuredEvents) {
+              await this.coachBranching.appendBranchMessage({
+                userId,
+                branchId: coachBranchId,
+                role: event.type === 'assistant' ? 'assistant' : 'user',
+                message: event.message,
+                allowTerminalWrite: true,
+              });
+            }
+            await this.coachBranching.appendBranchMessage({
+              userId,
+              branchId: coachBranchId,
+              role: 'assistant',
+              message: assistantPersist.message,
+              allowTerminalWrite: true,
+            });
+          }
+        } else {
           assistantResultMessageId =
             await this.aiService.coachAppendAssistantTurn({
               branchId: coachBranchId,
@@ -1503,22 +1488,16 @@ export class CoachTurnOrchestrator {
               content: assistantPersist.content,
               message: assistantPersist.message,
             });
-        if (coachBranchId) {
-          await this.coachBranching.appendBranchMessage({
-            userId,
-            branchId: coachBranchId,
-            role: 'assistant',
-            message: assistantPersist.message,
-            allowTerminalWrite: true,
-          });
+          if (coachBranchId) {
+            await this.coachBranching.appendBranchMessage({
+              userId,
+              branchId: coachBranchId,
+              role: 'assistant',
+              message: assistantPersist.message,
+              allowTerminalWrite: true,
+            });
+          }
         }
-        if (runHandle)
-          await finishRun(
-            runHandle.projector.pendingInteraction
-              ? 'awaiting_input'
-              : 'completed',
-            assistantPersist.message,
-          );
         assistantResultPersisted = Boolean(assistantResultMessageId);
         const assistantPersistMs = Date.now() - assistantPersistStartedAt;
         this.logger.debug(

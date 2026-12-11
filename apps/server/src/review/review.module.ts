@@ -22,6 +22,7 @@ import { AthleteStateDecisionService } from './athlete-state-decision.service';
 import { AthleteStateMemoryDecisionInvalidationService } from './athlete-state-memory-decision-invalidation.service';
 import { ActivityAiReviewModule } from '@/api/activity/activity-ai-review.module';
 import { HealthDataModule } from '@/health-data/health-data.module';
+import { AthleteStateModule } from '@/athlete-state/athlete-state.module';
 
 /**
  * 复盘模块：活动摘要 Digest + Coach Runtime（计划执行思考）。
@@ -55,6 +56,7 @@ import { HealthDataModule } from '@/health-data/health-data.module';
     AiDataConsentModule,
     ActivityAiReviewModule,
     HealthDataModule,
+    AthleteStateModule,
     // ScheduleModule.forRoot() 只由 Managed/Self-host 组合入口初始化。
     ScheduleModule,
   ],

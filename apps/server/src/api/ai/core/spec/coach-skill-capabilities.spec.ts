@@ -186,6 +186,22 @@ describe('coach skill capability composition', () => {
     );
   });
 
+  it('activates plan-builder without invoking legacy plan-schedule evidence preloading', async () => {
+    const readEvidence = jest.fn(async () => ({ revision: 'rev-1', facts: {} }));
+    const activated = await skillActivateTool.execute(
+      {
+        planScheduling: { readEvidence },
+      } as never,
+      { name: 'plan-builder' },
+    );
+
+    expect(activated).toMatchObject({
+      activated: true,
+      skill: { name: 'plan-builder' },
+    });
+    expect(readEvidence).not.toHaveBeenCalled();
+  });
+
   it('converges chat-visible skills to 9 with dual alias compatibility and cleans up stale skill/tool wiring', () => {
     const catalog = listCoachSkillsForPrompt();
     expect(catalog).toHaveLength(9);

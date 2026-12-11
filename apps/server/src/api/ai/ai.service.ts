@@ -1660,15 +1660,6 @@ export class AiService {
       lang,
       signal,
     };
-    if (toolCtx.planScheduling?.readEvidence && coachFacts) {
-      const scheduling = toolCtx.planScheduling;
-      scheduling.prepareEvidence = async () => {
-        if (scheduling.initialEvidence) return;
-        const initial = await readPlanScheduleEvidence(toolCtx, async () => coachFacts!, ['RUN', 'CYCLING', 'SWIM']);
-        scheduling.initialEvidence = initial.facts;
-      };
-      if (activeSkill?.name === 'plan-builder') await scheduling.prepareEvidence();
-    }
     if (scheduleResume && toolCtx.planScheduling) {
       const current = await toolCtx.planScheduling.readEvidence?.(scheduleResume.assessment.constraints.requiredSports);
       reuseSchedule = Boolean(current && (current.revision === scheduleResume.evidenceRevision || (toolCtx.planGenerationFirst && scheduleResume.assessment.status === 'READY' && asRecord(asRecord(current.facts)?.athlete)?.status !== 'DISABLED')));
