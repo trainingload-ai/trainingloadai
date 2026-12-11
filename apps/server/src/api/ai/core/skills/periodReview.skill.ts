@@ -6,7 +6,7 @@ export const periodReviewSkill: CoachSkillDef = {
   aliases: ['daily-review', 'monthly-review', 'review-digest'],
   description: 'Produce a narrative digest of a completed day, week or month.',
   whenToUse:
-    'Server-owned period digest with a supplied window and scale contract; chat weekly questions use week-review.',
+    'Server-owned period digest with a supplied window and scale contract; chat weekly questions use plan-week-review.',
   suggestedTools: [
     'coach_task_submit_result',
     'training.data_coverage',

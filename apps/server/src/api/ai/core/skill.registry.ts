@@ -7,7 +7,6 @@ import { planBuilderSkill } from './skills/planBuilder.skill';
 import { planWeekReviewSkill } from './skills/planWeekReview.skill';
 import { performanceReviewSkill } from './skills/performanceReview.skill';
 import { readinessCheckSkill } from './skills/readinessCheck.skill';
-import { weekReviewSkill } from './skills/weekReview.skill';
 import { integrationSupportSkill } from './skills/integrationSupport.skill';
 import { workoutGeneratorSkill } from './skills/workoutGenerator.skill';
 import { trainingAnalyticsSkill } from './skills/trainingAnalytics.skill';
@@ -29,7 +28,6 @@ export function getCoachSkills(): CoachSkillDef[] {
     planWeekReviewSkill,
     planBuilderSkill,
     readinessCheckSkill,
-    weekReviewSkill,
     performanceReviewSkill,
     metricExplainerSkill,
   ];

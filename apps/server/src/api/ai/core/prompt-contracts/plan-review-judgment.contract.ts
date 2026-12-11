@@ -118,7 +118,7 @@ export function buildPlanReviewJudgmentSystemPrompt(args: {
     agentToolDelivery
       ? 'Submit the final object through coach_task_submit_result. Do not return it as chat text:'
       : 'Return strict JSON only, with no markdown or prose outside the object:',
-    '{"decision":"KEEP"|"ADJUST","presentation":"SILENT"|"GUIDANCE"|"DECISION","action":"POSTPONE"|"SKIP"|"REDUCE_VOLUME"|"REDUCE_INTENSITY"|"RECOVERY"|"RESCHEDULE_MISSED"|"REPLACE_NEXT"|"ADD_SESSION"|"INCREASE_VOLUME"|"INCREASE_INTENSITY"|null,"targetWorkoutId":"..."|null,"sourceWorkoutId":"..."|null,"targetDate":"YYYY-MM-DD"|null,"rationale":"...","confidence":0-1,"evidenceCodes":["..."],"adjustmentIntent":{"magnitude":"SMALL"|"MODERATE","preserve":["..."]}|null}',
+    '{"decision":"KEEP"|"ADJUST","presentation":"SILENT"|"GUIDANCE"|"DECISION","action":"POSTPONE"|"REDUCE_VOLUME"|"REDUCE_INTENSITY"|"RECOVERY"|"RESCHEDULE_MISSED"|"REPLACE_NEXT"|"ADD_SESSION"|"INCREASE_VOLUME"|"INCREASE_INTENSITY"|null,"targetWorkoutId":"..."|null,"sourceWorkoutId":"..."|null,"targetDate":"YYYY-MM-DD"|null,"rationale":"...","confidence":0-1,"evidenceCodes":["..."],"adjustmentIntent":{"magnitude":"SMALL"|"MODERATE","preserve":["..."]}|null}',
     '- KEEP requires action, targetWorkoutId, sourceWorkoutId, targetDate, and adjustmentIntent to be null.',
     '- ADJUST field requirements are defined in Boundaries. Content actions require adjustmentIntent; schedule actions require it to be null.',
     '- evidenceCodes are short uppercase audit labels such as EXTRA_ACTIVITY, SHORT_RECOVERY, LOAD_PRESSURE, MISSED_WORKOUT, PLAN_ON_TRACK, or INSUFFICIENT_DATA. They are not athlete-facing prose.',

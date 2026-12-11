@@ -10,7 +10,7 @@ import {
 import { fork, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { PrismaClient } from '@prisma/client';
+import { CoachActionType, type PlanWorkoutStatus, type Prisma, PrismaClient } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { PrismaService } from '@/prisma/prisma.service';
 import {
@@ -25,8 +25,8 @@ import { coachSnapshotChunks } from '../coach-run-projector';
 import { uiSurfaceAssistantForToolResult } from '../tool-loop-agent.runtime';
 import { COACH_RUN_ATTEMPT_LEASE_MS } from '../coach-turn-input';
 import { presentCoachPlanDraftTool } from '../tools/presentCoachPlanDraft.tool';
-import { planWorkoutAddMutationTool } from '../tools/mutationPlanWorkoutAdd.tool';
-import { planWorkoutStatusMutationTool } from '../tools/mutationPlanWorkoutStatus.tool';
+import { mutationToolFactory } from '../mutation-tool.factory';
+import { requireSignedInUser } from '../tool.types';
 import { CoachActionService } from '../coach-action.service';
 import { planStartFixture } from '@/api/plan/spec/plan-start.fixture';
 import { PLAN_DRAFT_CHANGED_EVENT } from '@/api/plan/events/plan.events';
@@ -46,6 +46,90 @@ import {
 
 const nativePostgres = Boolean(process.env.PLAN_SYNC_TEST_NATIVE_POSTGRES_BIN);
 const concurrent = nativePostgres ? it : it.skip;
+
+// Test-only mutation fixtures exercising CoachRunStore transactional durability &
+// idempotency without keeping retired plan-workout mutation tools in production code.
+const testPlanWorkoutAddTool = mutationToolFactory<
+  { planId: string; weekIndex: number; dayIndex: number; sportType: string; text: string },
+  { planId: string; weekIndex: number; dayIndex: number }
+>({
+  name: 'mutation_plan_workout_add',
+  description: 'Test fixture mutation adding a workout to a plan.',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['planId', 'weekIndex', 'dayIndex', 'sportType', 'text'],
+    properties: {
+      planId: { type: 'string' },
+      weekIndex: { type: 'integer', minimum: 1 },
+      dayIndex: { type: 'integer', minimum: 1 },
+      sportType: { type: 'string' },
+      text: { type: 'string' },
+    },
+  },
+  cost: 'high',
+  type: CoachActionType.PLAN_WORKOUT_ADD,
+  riskTier: 'high',
+  checkPermissions: async (ctx) => requireSignedInUser(ctx),
+  async exec(ctx, input, runtime, tx) {
+    const { afterCommit } = await ctx.planService.updatePlan(
+      ctx.session!.user!.id,
+      input.planId,
+      { workouts: [{ weekIndex: input.weekIndex, dayIndex: input.dayIndex, sportType: input.sportType as never, text: input.text }] },
+      { source: 'ai', action: 'plan_workout_add', toolCallId: runtime.messageId ?? null },
+      { tx },
+    );
+    const payload = { planId: input.planId, weekIndex: input.weekIndex, dayIndex: input.dayIndex };
+    return {
+      forwardData: payload as Prisma.InputJsonValue,
+      reverseData: {} as Prisma.InputJsonValue,
+      summary: `Added workout at week ${input.weekIndex} day ${input.dayIndex}.`,
+      payloadForUi: payload,
+      afterCommit,
+    };
+  },
+  undo: async () => {},
+}).tool;
+
+const testPlanWorkoutStatusTool = mutationToolFactory<
+  { planId: string; workoutId: string; status: string },
+  { planId: string; workoutId: string; status: string }
+>({
+  name: 'mutation_plan_workout_status',
+  description: 'Test fixture mutation updating a workout status.',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['planId', 'workoutId', 'status'],
+    properties: {
+      planId: { type: 'string' },
+      workoutId: { type: 'string' },
+      status: { type: 'string' },
+    },
+  },
+  cost: 'medium',
+  type: CoachActionType.PLAN_WORKOUT_STATUS,
+  riskTier: 'high',
+  checkPermissions: async (ctx) => requireSignedInUser(ctx),
+  async exec(ctx, input, runtime, tx) {
+    await ctx.planService.updateWorkoutStatus(
+      ctx.session!.user!.id,
+      input.planId,
+      input.workoutId,
+      input.status as PlanWorkoutStatus,
+      { source: 'ai', action: 'plan_workout_status_update', toolCallId: runtime.messageId ?? null },
+      { tx },
+    );
+    const payload = { planId: input.planId, workoutId: input.workoutId, status: input.status };
+    return {
+      forwardData: payload as Prisma.InputJsonValue,
+      reverseData: {} as Prisma.InputJsonValue,
+      summary: `Updated workout status to ${input.status}.`,
+      payloadForUi: payload,
+    };
+  },
+  undo: async () => {},
+}).tool;
 
 /** A disposable real PostgreSQL engine. NEVER loads .env or connects to application databases. */
 describe('Coach run transactions / PostgreSQL constraints', () => {
@@ -156,7 +240,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
       activityQueue = next.catch(() => undefined);
       return next;
     };
-    const tool = () => createAiSdkCoachTools({ tools: [planWorkoutAddMutationTool], ctx }).mutation_plan_workout_add;
+    const tool = () => createAiSdkCoachTools({ tools: [testPlanWorkoutAddTool], ctx }).mutation_plan_workout_add;
     return {
       request, handle, plan, ctx, tool, changed, fixture, abort,
       input: { planId: plan.id, weekIndex: 1, dayIndex: 1, sportType: 'RUN', text: 'work 25m' },
@@ -235,7 +319,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
 
     const workout = await prisma.planWorkout.findFirstOrThrow({ where: { planId: first.plan.id } });
     const statusTool = createAiSdkCoachTools({
-      tools: [planWorkoutStatusMutationTool], ctx: first.ctx,
+      tools: [testPlanWorkoutStatusTool], ctx: first.ctx,
     }).mutation_plan_workout_status;
     const statusReceipt = await statusTool.execute!({
       planId: first.plan.id, workoutId: workout.id, status: 'SKIPPED',
@@ -268,7 +352,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     await expect(other.tool().execute!(other.input, call)).resolves.toMatchObject({ ok: true });
 
     const legacy = createAiSdkCoachTools({
-      tools: [planWorkoutAddMutationTool], ctx: { ...first.ctx, mutationRun: undefined, onActivity: undefined },
+      tools: [testPlanWorkoutAddTool], ctx: { ...first.ctx, mutationRun: undefined, onActivity: undefined },
     }).mutation_plan_workout_add;
     await expect(legacy.execute!({ ...first.input, dayIndex: 2 }, call)).resolves.toMatchObject({ ok: true });
     const actions = await prisma.coachAction.findMany();
@@ -308,7 +392,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     });
     await locked;
     try {
-      await expect(planWorkoutAddMutationTool.execute({ ...ctx, currentToolCallId: 'waiting' }, input as never))
+      await expect(testPlanWorkoutAddTool.execute({ ...ctx, currentToolCallId: 'waiting' }, input as never))
         .rejects.toMatchObject({
           response: expect.objectContaining({ code: 'COACH_MUTATION_INACTIVE_ATTEMPT' }),
         });

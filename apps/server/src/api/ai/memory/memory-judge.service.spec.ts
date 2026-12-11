@@ -82,6 +82,13 @@ describe('athlete.md merge contract', () => {
     expect(request.messages[0].content).toContain(
       'One-time scheduling commands',
     );
+    expect(request.messages[0].content).toContain(
+      'long-term periodization phase anchors',
+    );
+    expect(request.messages[0].content).toContain('base/build/peak/taper');
+    expect(request.messages[0].content).toContain(
+      'high-risk load redlines',
+    );
   });
   it('accepts ignoring a turn with no future value', async () => {
     respond({ operation: 'IGNORE' });

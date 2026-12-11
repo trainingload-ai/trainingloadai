@@ -160,13 +160,13 @@ function summarizeInstruction(
     return 'The selected pending changes were cancelled and no pending edits remain. The published schedule is unchanged.';
   }
   if (output.stage === 'READY' && output.calendarContext?.conflicts.length) {
-    return 'The draft is ready with dated calendar conflicts. Explain the exact conflict dates, reasons, and coaching trade-offs factually. Keep the athlete’s markers untouched and guide the athlete to click "Confirm changes" in the confirmation bar below (which will present a conflict confirmation dialog) or tell you a different date. Never ask the athlete to reply with a text confirmation phrase.';
+    return 'Draft READY with dated calendar conflicts. State conflict dates/reasons/trade-offs factually, keep markers untouched, and direct the user to "Confirm changes" below (opens conflict dialog) or pick another date. Never ask the athlete to reply with a text confirmation phrase.';
   }
   if (output.stage === 'READY' && output.loadPreview?.loadGuardrailWarnings?.length) {
-    return 'The draft is ready, with soft load guardrail warnings in loadPreview.loadGuardrailWarnings. Transparently explain the projected weekly load/TSB impact and recovery trade-off, offer an easier alternative if desired, and guide the athlete to click "Confirm changes" in the confirmation bar below if they wish to proceed. Never claim changes are applied yet and never ask for a text confirmation phrase.';
+    return 'Draft READY with soft load guardrail warnings in loadPreview.loadGuardrailWarnings. Explain projected weekly load/TSB risk, offer a gentler option, and direct the user to "Confirm changes" below if proceeding. Never ask the athlete to reply with a text confirmation phrase.';
   }
   if (output.stage === 'READY') {
-    return 'The draft is ready. Briefly explain what changed, why, and any material load/recovery impact, then guide the athlete to click "Confirm changes" in the confirmation bar below. Never claim changes are applied yet and never ask for a text confirmation phrase.';
+    return 'Draft READY (not yet applied). Summarize what changed, rationale, and load/recovery impact, then direct the user to click "Confirm changes" below. Never ask the athlete to reply with a text confirmation phrase.';
   }
   return 'Continue this current draft; never recreate already completed operations.';
 }
@@ -272,7 +272,7 @@ export const planCalendarEditTool: AiToolDef<
   isConcurrencySafe: false,
   cost: 'low',
   description:
-    'One durable calendar working draft for the athlete’s single active primary plan across conversations. planId is optional (auto-resolves the active primary plan). For EDIT, if no draft exists yet (or draftId/revision are omitted), the server automatically loads or initializes the draft and auto-validates into READY or NEEDS_ATTENTION — or pass draftId/revision directly from CURRENT_COURSE_CHANGES or plan.schedule_view without an extra READ call. Use edits[] (ADD/MOVE/UPDATE/DELETE/CANCEL_DRAFT_ITEM) with workoutId (published) or draftItemId (pending ADD); use operation only for bulk range MOVE/DELETE/POSTPONE. There is NO CONFIRM action: pending changes are committed ONLY when the athlete clicks the confirmation button in the UI.',
+    'Stage, inspect, or withdraw edits on the shared calendar draft (`planId` auto-resolves; `EDIT` auto-initializes when `draftId`/`revision` are omitted and auto-validates to `READY` or `NEEDS_ATTENTION`, returning `loadPreview` and `loadGuardrailWarnings`). Use `edits[]` (`ADD`/`MOVE`/`UPDATE`/`DELETE`/`CANCEL_DRAFT_ITEM`) with `workoutId` (published) or `draftItemId` (pending ADD); use `operation` only for bulk range `MOVE`/`DELETE`/`POSTPONE`. No `CONFIRM` action (commits only via UI confirmation button).',
   isEnabled: async (ctx) => hasSignedInUser(ctx) && Boolean(ctx.calendarDrafts),
   checkPermissions: requireSignedInUser,
   parameters: {

@@ -20,6 +20,7 @@ export const ATHLETE_STATE_TOOLS = [
   'profile.current',
   'plan.active',
   'plan.execution_context',
+  'calendar.day_markers.list',
   'competition.impact.resolve',
   'ask_user_question',
   ATHLETE_STATE_ANSWER_TOOL,

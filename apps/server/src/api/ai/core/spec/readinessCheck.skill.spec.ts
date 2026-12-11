@@ -7,10 +7,12 @@ describe('readinessCheckSkill', () => {
       expect.arrayContaining([
         'training.readiness',
         'plan.execution_context',
-        'plan.recent',
+        'plan.schedule_view',
+        'plan.calendar_edit',
         'training.data_coverage',
       ]),
     );
+    expect(readinessCheckSkill.suggestedTools).not.toContain('plan.recent');
     expect(readinessCheckSkill.prompt).toContain(
       'Examples describe possible evidence relationships, not special-case branches.',
     );

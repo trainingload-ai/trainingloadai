@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { buildCoachSystemPrompt } from '../coach.prompt';
+import { COACH_DELIVERY_SUMMARY_INSTRUCTION } from '../coach-delivery';
+import { WORKOUT_INTENSITY_ANCHOR_RULE_LINES } from '../prompt-contracts/workout-generation.contract';
 import {
   getCoachSkillByName,
   getCoachSkills,
@@ -153,13 +155,21 @@ describe('coach skill capability composition', () => {
     });
     expect(activated).toMatchObject({
       activated: true,
-      skill: { name: 'week-review' },
+      skill: { name: 'plan-week-review' },
     });
     expect(activated.next).toContain('Continue the athlete');
     expect(activated).not.toHaveProperty('availableSkills');
 
+    const activatedCanonical = await skillActivateTool.execute({} as never, {
+      name: 'plan-week-review',
+    });
+    expect(activatedCanonical).toMatchObject({
+      activated: true,
+      skill: { name: 'plan-week-review' },
+    });
+
     const repeated = await skillActivateTool.execute(
-      { activeSkillName: 'week-review' } as never,
+      { activeSkillName: 'plan-week-review' } as never,
       { name: 'week-review' },
     );
     expect(repeated).toMatchObject({ activated: true });
@@ -173,6 +183,120 @@ describe('coach skill capability composition', () => {
     expect(rejected.next).toContain('No skill was activated');
     expect(rejected.availableSkills?.map((entry) => entry.name)).toEqual(
       listCoachSkillsForPrompt().map((entry) => entry.name),
+    );
+  });
+
+  it('converges chat-visible skills to 9 with dual alias compatibility and cleans up stale skill/tool wiring', () => {
+    const catalog = listCoachSkillsForPrompt();
+    expect(catalog).toHaveLength(9);
+    expect(catalog.map((s) => s.name).sort()).toEqual([
+      'fitness-assessment',
+      'integration-support',
+      'metric-explainer',
+      'performance-review',
+      'plan-builder',
+      'plan-week-review',
+      'readiness-check',
+      'schedule-management',
+      'training-analytics',
+    ]);
+
+    // Unified week-review + plan-week-review skill
+    const fromWeekReview = getCoachSkillByName('week-review');
+    const fromPlanWeekReview = getCoachSkillByName('plan-week-review');
+    expect(fromWeekReview?.name).toBe('plan-week-review');
+    expect(fromPlanWeekReview?.name).toBe('plan-week-review');
+    expect(fromPlanWeekReview?.suggestedTools).toEqual(
+      expect.arrayContaining([
+        'training.data_coverage',
+        'pmc.range',
+        'pmc.projection',
+        'plan.schedule_view',
+        'plan.calendar_edit',
+      ]),
+    );
+    expect(fromPlanWeekReview?.suggestedTools).not.toContain('plan.by_id');
+
+    // 134-P1-11 cleanups
+    expect(getCoachSkillByName('athlete-state')?.suggestedTools).toContain(
+      'calendar.day_markers.list',
+    );
+    expect(getCoachSkillByName('readiness-check')?.suggestedTools).not.toContain(
+      'plan.recent',
+    );
+    const fitnessPrompt = getCoachSkillByName('fitness-assessment')!.prompt;
+    expect(fitnessPrompt).not.toContain('workout-management');
+    expect(fitnessPrompt).toContain('schedule-management');
+    expect(fitnessPrompt).toContain('proposalDigest');
+    expect(fitnessPrompt).toContain('metric.propose_mutation');
+
+    // Performance review multi-year PMC + bests
+    expect(getCoachSkillByName('performance-review')?.suggestedTools).toContain(
+      'pmc.range',
+    );
+    expect(getCoachSkillByName('performance-review')?.prompt).toContain('>365d');
+  });
+
+  it('enforces level-adaptive PMC plain language, #4 B conservative beginner pacing, 6-step journey, KEEP vs ADJUST, and long-term periodization anchors', () => {
+    const basePrompt = buildCoachSystemPrompt('zh');
+    // Level-adaptive PMC plain language + unscored activity guidance
+    expect(basePrompt).toContain('dataMaturity');
+    expect(basePrompt).toContain('unscoredDurationMinutes');
+    expect(basePrompt).toContain('sessionRpe');
+    // Step 1: Zero-data dual-track onboarding
+    expect(basePrompt).toContain('FIT/TCX/GPX');
+    expect(basePrompt).toContain('Never pressure users to connect a device first');
+    // Step 5: Activity auto-matching / manual linking completion semantics
+    expect(basePrompt).toContain('mutation_activity_plan_link');
+    expect(basePrompt).toContain('mutation_activity_plan_unlink');
+    // #5 A: FitnessAssessmentCard vs metric.propose_mutation separation
+    expect(basePrompt).toContain('FitnessAssessmentCard');
+    expect(basePrompt).toContain('proposalDigest');
+
+    // #4 B: Conservative fixed starter pace + talk-test/RPE cues (never aggressive 6:30-7:00 for beginners)
+    const intensityText = WORKOUT_INTENSITY_ANCHOR_RULE_LINES.join('\n');
+    expect(intensityText).toContain('pace 7:30-8:30');
+    expect(intensityText).toContain('pace 12:00-13:30 mi');
+    expect(intensityText).toContain('talk-test');
+    expect(intensityText).toContain('RPE 3–4');
+
+    // Step 2 + #7 A: Panorama, PMC guardrails, deload weeks, and ## Current goals anchors
+    const planBuilderPrompt = buildCoachSystemPrompt(
+      'zh',
+      getCoachSkillByName('plan-builder'),
+    );
+    expect(planBuilderPrompt).toContain('currentMonth');
+    expect(planBuilderPrompt).toContain('currentWeek');
+    expect(planBuilderPrompt).toContain('weeklyLoadsLast4w');
+    expect(planBuilderPrompt).toContain('preset: "current_month"');
+    expect(planBuilderPrompt).toContain('loadGuardrailWarnings');
+    expect(planBuilderPrompt).toContain('## Current goals');
+    expect(planBuilderPrompt).toContain('3:1 or 2:1');
+    expect(planBuilderPrompt).toContain('deload week');
+    expect(planBuilderPrompt).toContain('pace 7:30-8:30');
+
+    // Step 4: Post-confirmation in-app calendar vs one-way watch sync handoff
+    expect(COACH_DELIVERY_SUMMARY_INSTRUCTION).toContain('in-app calendar');
+    expect(COACH_DELIVERY_SUMMARY_INSTRUCTION).toContain('one-way');
+    expect(planBuilderPrompt).toContain('one-way');
+
+    // Step 6: Chat-mode KEEP vs small ADJUST restraint across review/schedule/readiness skills
+    for (const skillName of [
+      'plan-week-review',
+      'schedule-management',
+      'readiness-check',
+    ]) {
+      const prompt = getCoachSkillByName(skillName)!.prompt;
+      expect(prompt).toContain('KEEP');
+      expect(prompt).toContain('ADJUST');
+    }
+
+    // Integration support zero-device onboarding + metric-explainer beginner PMC translation
+    expect(getCoachSkillByName('integration-support')!.prompt).toContain(
+      'FIT/TCX/GPX',
+    );
+    expect(getCoachSkillByName('metric-explainer')!.prompt).toContain(
+      '体能积累',
     );
   });
 

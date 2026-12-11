@@ -50,12 +50,11 @@ flowchart TB
 | --- | --- | --- | --- |
 | `plan-builder` | 为唯一主计划规划与生成新课程（默认本周余下 + 下个自然周空档 `ADD`）。 | `training-plan-builder`, `build-plan`, `plan-generator` | 优先读取 `athlete.md`、`plan.schedule_view`（含 Day Markers）与现有基线；默认 Append-Only，不建第二计划，不弹前置问卷。 |
 | `schedule-management` | 对主计划下任意单节或批量课程执行移动、修改处方、删除、顺延、草稿改期与撤回。 | `plan-followup`, `plan_followup`, `followup-plan`, `training-plan-followup`, `workout-management`, `workout-scheduling`, `workout-editor` | **合并原 `plan-followup` 与 `workout-management`**，消除单一主计划下的单课/整计划路由撕裂。 |
-| `plan-week-review` | 结合主计划执行情况、实际负荷与恢复状态复盘自然周，并给出下周是否调整的判断与草稿提案。 | `weekly-plan-review`, `plan-weekly-review` | 始终围绕唯一主计划复盘，移除多计划对象区分假设与 `SKIP` 状态。 |
-| `fitness-assessment` | 基于有界训练证据估算新的体能阈值并走确认卡片采用/追踪。 | — | 与统一指标确认体验对齐。 |
-| `metric-explainer` | 解释指标定义、个人数值含义与方法学差异（可委派只读解释 Agent）。 | — | 仅负责解释，不再独占指标写工具权限。 |
-| `readiness-check` | 评估当前疲劳、恢复与今日训练适宜性，显式结合 Day Markers（`SICK`/`INJURED`/`REST`）。 | — | 不直接落库课表。 |
-| `week-review` | 非计划维度的自然周训练量、强度分布与下一优先项复盘。 | — | 计划执行复盘交 `plan-week-review`。 |
-| `performance-review` | 评估阶段性体能与表现进步及证据局限。 | — | 数值探索交 `training-analytics`。 |
+| `plan-week-review` | 统一周/主计划复盘：结合主计划执行、实际周量/负荷/分布、PMC 负荷趋势、长期阶段锚点与恢复状态，给出 KEEP（保持不变）或小幅 ADJUST（草稿提案）的判断。 | `week-review`, `weekly-review`, `training-review`, `weekly-plan-review`, `plan-weekly-review` | **合并原 `week-review` 与 `plan-week-review`**（总聊天可见 Skill 收敛至 9 个），保留双旧名别名兼容，移除 `plan.by_id` 与 `SKIP` 状态。 |
+| `fitness-assessment` | 基于有界训练证据估算新的体能阈值并走 `FitnessAssessmentCard` 原地一键采纳（带 `proposalDigest` 强校验）。 | — | 与手动改指标（`metric.propose_mutation` 进底部确认框）明确分工，不混用；测试课预约走 `schedule-management`。 |
+| `metric-explainer` | 解释指标定义、个人数值含义与方法学差异，并按 `dataMaturity` / 背景对新手提供 PMC 人话翻译层。 | — | 仅负责解释，不再独占指标写工具权限。 |
+| `readiness-check` | 评估当前疲劳、恢复与今日训练适宜性，显式结合 Day Markers（`SICK`/`INJURED`/`REST`）与 KEEP vs 小幅 ADJUST 克制原则。 | — | 单日微调走 `plan.calendar_edit` 草稿确认，不直接落库；移除已废弃 `plan.recent`。 |
+| `performance-review` | 评估阶段性与跨季/跨年体能与表现进步（结合 `pmc.range(>365d)` + `bests.summary`）及证据局限。 | — | 数值探索交 `training-analytics`。 |
 | `training-analytics` | 量化聚合、趋势图、分布与活动探索可视化。 | — | 遵循可视化卡片展示规范。 |
 | `integration-support` | 解释设备与第三方同步状态及支持的下一步。 | — | 本地提交与设备同步分别陈述。 |
 
@@ -64,7 +63,7 @@ flowchart TB
 
 ### 3.3 已废弃并退场的旧技能与合同
 - 彻底退场技能：`plan-week-planner`、`plan-start`、`plan-day-review`、`plan-cycle-review`、`rolling-plan`（`RollingPlanRuntimeModule` 已移除）；
-- 废弃并删除的文件：`plan-draft.contract.ts`、`plan-week-planner.contract.ts`、`workout-operation.contract.ts`（并入 `schedule-mutation.contract.ts`）、`calendar-draft-confirmation.ts`、`agents/plan-builder-agent.ts`、`agents/plan-week-planner.ts`、`tools/mutationPlanLifecycle.tool.ts`、`tools/mutationPlanWorkoutPostpone.tool.ts`、`tools/mutationPlanWorkoutUpdate.tool.ts`。
+- 废弃并删除的文件：`plan-draft.contract.ts`、`plan-week-planner.contract.ts`、`workout-operation.contract.ts`（并入 `schedule-mutation.contract.ts`）、`calendar-draft-confirmation.ts`、`skills/weekReview.skill.ts`（并入 `planWeekReview.skill.ts`）、`agents/plan-builder-agent.ts`、`agents/plan-week-planner.ts`、`tools/mutationPlanLifecycle.tool.ts`、`tools/mutationPlanWorkoutPostpone.tool.ts`、`tools/mutationPlanWorkoutUpdate.tool.ts`、`tools/mutationPlanWorkoutAdd.tool.ts`、`tools/mutationPlanWorkoutStatus.tool.ts`。
 
 ## 4. 对话驱动变更协议与工具矩阵
 

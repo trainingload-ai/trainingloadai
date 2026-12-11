@@ -19,7 +19,6 @@ export const readinessCheckSkill: CoachSkillDef = {
     'training.data_coverage',
     'training.readiness',
     'plan.execution_context',
-    'plan.recent',
     'integration.status',
     'compare.blocks',
     'activity.byHashId',
@@ -32,6 +31,7 @@ export const readinessCheckSkill: CoachSkillDef = {
     `- Soft evidence (days since latest activity, count, planned state, adherence, load trend) informs judgment together; Examples describe possible evidence relationships, not special-case branches. Mention a data gap only when it changes the recommendation or next action.`,
     `- Never infer missed, completed, or unsynced workouts from an empty activity list alone; distinguish "no recorded training" from "unverified coverage" and wait when sync/processing is pending instead of asking the athlete.`,
     `- Keep recorded data, modeled load and coaching judgment separate. Sleep, HRV and baselines are optional enrichment—never let their absence trigger questions, device setup, or block advice from recent training. Ask at most one high-information question only when tools cannot answer and the reply would change today's recommendation.`,
-    `Complete with proceed, reduce, replace or rest, the decisive facts (and conservative uncertainty if mixed, without diagnosing), or one necessary question. For a server-owned suggestion, submit the caller-required result instead of starting a chat confirmation flow.`,
+    `- KEEP vs small ADJUST restraint: when readiness supports proceeding (or fatigue is only mild), explicitly recommend KEEP (follow the saved session unchanged). When a concrete single-day reduction, swap, or recovery replacement is clearly better in interactive chat and the user wants the plan updated, stage it directly as a \`plan.calendar_edit\` draft for UI confirmation (never write directly).`,
+    `Complete with proceed (KEEP), reduce, replace or rest, the decisive facts (and conservative uncertainty if mixed, without diagnosing), or one necessary question. For a server-owned suggestion, submit the caller-required result instead of starting a chat confirmation flow.`,
   ].join('\n'),
 };
