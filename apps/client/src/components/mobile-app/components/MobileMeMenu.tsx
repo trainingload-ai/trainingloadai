@@ -12,7 +12,6 @@ import {
   Dumbbell01Icon,
   FlashIcon,
   Link02Icon,
-  Message02Icon,
   Notification01Icon,
   PreferenceHorizontalIcon,
   RefreshIcon,
@@ -45,10 +44,7 @@ import {
   MobileNavigationRow,
 } from "./MobileGroupedList";
 import { MobileMeActivitiesPanel } from "./MobileMeActivityFeed";
-import {
-  MobileAutoUpdatePanel,
-  MobileReviewAutomationPanel,
-} from "./MobileMeAutomationPanels";
+import { MobileAutoUpdatePanel } from "./MobileMeAutomationPanels";
 import { MobileNotificationsPanel } from "./MobileMeNotificationsPanel";
 import { MobileBestDistancePanel } from "./MobileMeBestDistancePanel";
 import { MobileProfilePanel } from "./MobileMeProfilePanel";
@@ -73,7 +69,6 @@ type Panel =
   | "notifications"
   | "connections"
   | "auto-update"
-  | "review-automation"
   | "activities"
   | "best-distance";
 type Preference =
@@ -156,7 +151,6 @@ export function MobileMeMenu({
     notifications: t("mobile.account.notifications"),
     connections: t("mobile.account.connections"),
     "auto-update": t("mobile.account.autoUpdate"),
-    "review-automation": t("mobile.account.reviewAutomation"),
     activities: t("mobile.account.activities"),
     "best-distance": t("mobile.account.bestDistance"),
   };
@@ -243,7 +237,6 @@ export function MobileMeMenu({
     notifications: <MobileNotificationsPanel />,
     connections: <MobileConnectionsPanel />,
     "auto-update": <MobileAutoUpdatePanel />,
-    "review-automation": <MobileReviewAutomationPanel />,
     "best-distance": <MobileBestDistancePanel />,
   };
 
@@ -282,11 +275,6 @@ export function MobileMeMenu({
               icon={<HugeIcon icon={RefreshIcon} />}
               label={t("mobile.account.autoUpdate")}
               onClick={() => setPanel("auto-update")}
-            />
-            <MobileButtonRow
-              icon={<HugeIcon icon={Message02Icon} />}
-              label={t("mobile.account.reviewAutomation")}
-              onClick={() => setPanel("review-automation")}
             />
             <MobileButtonRow
               icon={<HugeIcon icon={Activity01Icon} />}

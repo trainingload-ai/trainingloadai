@@ -6,7 +6,6 @@ import { AccountPageTitle } from "./AccountPageTitle";
 import { AccountInner } from "./component/AccountInner";
 import { AccountDeploymentSettings } from "@deployment/managed-ui";
 import { AutoUpdateSettings } from "./component/AutoUpdateSettings";
-import { ReviewAutomationSettings } from "./component/ReviewAutomationSettings";
 import { AccountPrivacyDataLinks } from "./component/AccountPrivacyDataLinks";
 import { UserProfileComponent } from "./component/UserProfile";
 import {
@@ -30,7 +29,6 @@ export default async function AccountPage() {
         </section>
 
         <AutoUpdateSettings />
-        <ReviewAutomationSettings />
 
         <section id="zones" className="scroll-mt-16">
           <DeferredZoneSettings />
