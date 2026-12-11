@@ -478,7 +478,7 @@ function Navigation({
   return (
     <div
       className={cn(
-        "mt-auto grid gap-2 pt-4 tablet:mt-4 tablet:flex tablet:pt-0",
+        "grid gap-2 tablet:flex",
         showBack
           ? "grid-cols-[minmax(0,1fr)_minmax(0,2fr)] tablet:justify-between"
           : "grid-cols-1 tablet:justify-end",
@@ -513,15 +513,7 @@ function Navigation({
   );
 }
 
-function IntroStep({
-  isSaving,
-  onContinue,
-  t,
-}: {
-  isSaving: boolean;
-  onContinue: () => void;
-  t: TranslateFn;
-}) {
+function IntroStep({ t }: { t: TranslateFn }) {
   const features = [
     { icon: DashboardSpeed01Icon, key: "load" },
     { icon: HealthIcon, key: "zones" },
@@ -532,7 +524,7 @@ function IntroStep({
   ];
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col text-foreground tablet:block tablet:flex-initial">
+    <section className="mx-auto flex w-full max-w-5xl flex-col text-foreground">
       <div className="flex max-w-3xl flex-col gap-3">
         <p className="text-sm font-medium text-muted-foreground">
           {t("intro.badge")}
@@ -564,22 +556,6 @@ function IntroStep({
             );
           })}
         </div>
-      </div>
-
-      <div className="mt-auto flex pt-5 tablet:mt-5 tablet:justify-end tablet:pt-0">
-        <Button
-          size="touch"
-          className="w-full sm:w-auto sm:min-w-32"
-          disabled={isSaving}
-          onClick={onContinue}
-        >
-          {t("buttons.getStarted")}
-          {isSaving ? (
-            <HugeIcon icon={Loading03Icon} data-icon="inline-end" className="animate-spin" />
-          ) : (
-            <HugeIcon icon={ArrowRight01Icon} data-icon="inline-end" />
-          )}
-        </Button>
       </div>
     </section>
   );
@@ -1036,135 +1012,99 @@ function HeartRateStep({
 
 function ThresholdStep({
   cyclingFtp,
-  preferredSports,
   runFtp,
   setCyclingFtp,
   setRunFtp,
   t,
 }: {
   cyclingFtp: string;
-  preferredSports: PreferredSport[];
   runFtp: string;
   setCyclingFtp: (value: string) => void;
   setRunFtp: (value: string) => void;
   t: TranslateFn;
 }) {
   const isMobile = useIsMobile();
-  const showRun = preferredSports.includes("RUN");
-  const showCycling = preferredSports.includes("CYCLING");
-  const showNoPowerThresholds = !showRun && !showCycling;
 
   return (
     <StepShell title={t("step4.title")}>
       <div className="grid gap-4 sm:grid-cols-2">
-        {showRun ? (
-          <Field
-            label={t("fields.runFtp.label")}
-            description={t("fields.runFtp.help")}
-          >
-            {isMobile ? (
-              <OnboardingNumberPicker
-                label={t("fields.runFtp.label")}
-                description={t("fields.runFtp.help")}
-                unit="W"
-                min={50}
-                max={600}
-                initial={255}
-                value={runFtp}
-                onChange={setRunFtp}
-              />
-            ) : (
-              <Input
-                inputMode="numeric"
-                min={50}
-                max={600}
-                type="number"
-                value={runFtp}
-                onChange={(event) => setRunFtp(event.target.value)}
-                placeholder={t("fields.runFtp.placeholder")}
-              />
-            )}
-          </Field>
-        ) : null}
-        {showCycling ? (
-          <Field
-            label={t("fields.cyclingFtp.label")}
-            description={t("fields.cyclingFtp.help")}
-          >
-            {isMobile ? (
-              <OnboardingNumberPicker
-                label={t("fields.cyclingFtp.label")}
-                description={t("fields.cyclingFtp.help")}
-                unit="W"
-                min={50}
-                max={600}
-                initial={255}
-                value={cyclingFtp}
-                onChange={setCyclingFtp}
-              />
-            ) : (
-              <Input
-                inputMode="numeric"
-                min={50}
-                max={600}
-                type="number"
-                value={cyclingFtp}
-                onChange={(event) => setCyclingFtp(event.target.value)}
-                placeholder={t("fields.cyclingFtp.placeholder")}
-              />
-            )}
-          </Field>
-        ) : null}
-        {showNoPowerThresholds ? (
-          <div className="rounded-lg bg-background/75 p-4 text-sm text-muted-foreground sm:col-span-2">
-            {t("step4.swimOnly")}
-          </div>
-        ) : null}
+        <Field
+          label={t("fields.runFtp.label")}
+          description={t("fields.runFtp.help")}
+        >
+          {isMobile ? (
+            <OnboardingNumberPicker
+              label={t("fields.runFtp.label")}
+              description={t("fields.runFtp.help")}
+              unit="W"
+              min={50}
+              max={600}
+              initial={255}
+              value={runFtp}
+              onChange={setRunFtp}
+            />
+          ) : (
+            <Input
+              inputMode="numeric"
+              min={50}
+              max={600}
+              type="number"
+              value={runFtp}
+              onChange={(event) => setRunFtp(event.target.value)}
+              placeholder={t("fields.runFtp.placeholder")}
+            />
+          )}
+        </Field>
+        <Field
+          label={t("fields.cyclingFtp.label")}
+          description={t("fields.cyclingFtp.help")}
+        >
+          {isMobile ? (
+            <OnboardingNumberPicker
+              label={t("fields.cyclingFtp.label")}
+              description={t("fields.cyclingFtp.help")}
+              unit="W"
+              min={50}
+              max={600}
+              initial={255}
+              value={cyclingFtp}
+              onChange={setCyclingFtp}
+            />
+          ) : (
+            <Input
+              inputMode="numeric"
+              min={50}
+              max={600}
+              type="number"
+              value={cyclingFtp}
+              onChange={(event) => setCyclingFtp(event.target.value)}
+              placeholder={t("fields.cyclingFtp.placeholder")}
+            />
+          )}
+        </Field>
       </div>
     </StepShell>
   );
 }
 
 function AiConsentStep({
-  acceptDisabled,
-  backLabel,
-  busy,
   error,
   recipient,
   t,
-  onAccept,
-  onBack,
-  onDecline,
 }: {
-  acceptDisabled: boolean;
-  backLabel: string;
-  busy: boolean;
   error: string | null;
   recipient: string;
   t: TranslateFn;
-  onAccept: () => void;
-  onBack: () => void;
-  onDecline: () => void;
 }) {
   return (
-    <div className="flex flex-1 flex-col">
-      <StepShell title={t("title")}>
-        <AiDataConsentDisclosure recipient={recipient} />
-        {error ? (
-          <p role="alert" className="mt-4 text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-      </StepShell>
-      <OnboardingAiConsentActions
-        acceptDisabled={acceptDisabled}
-        backLabel={backLabel}
-        busy={busy}
-        onAccept={onAccept}
-        onBack={onBack}
-        onDecline={onDecline}
-      />
-    </div>
+    <StepShell title={t("title")}>
+      <AiDataConsentDisclosure recipient={recipient} />
+      {error ? (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </StepShell>
   );
 }
 
@@ -1205,7 +1145,7 @@ function SelfHostAiStep({
                 {error}
               </p>
             ) : null}
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="sticky bottom-0 z-10 -mx-4 mt-5 flex flex-col-reverse gap-2 border-t border-divider bg-background px-4 pb-safe-or-3 pt-3 sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:border-t-0 sm:bg-transparent sm:p-0">
               <Button
                 type="button"
                 variant="outline"
@@ -1312,8 +1252,13 @@ export function OnboardingPageClient() {
   const hasHydratedCyclingProfileRef = useRef(false);
   const aiConsentDecisionInFlightRef = useRef(false);
   const hasContinuedRef = useRef(false);
+  const scrollRegionRef = useRef<HTMLElement | null>(null);
 
   useSetPageTitle(t("intro.title"));
+
+  useEffect(() => {
+    scrollRegionRef.current?.scrollTo({ top: 0 });
+  }, [step]);
 
   useEffect(() => {
     if (hasTrackedStartedRef.current) return;
@@ -1727,189 +1672,220 @@ export function OnboardingPageClient() {
     setHasUploadedImport(true);
   };
 
-  return (
-    <div className="min-h-dvh-safe bg-background text-foreground">
-      <TopBar />
-      <main className="overflow-y-auto">
-        <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-7xl flex-col gap-3 px-safe-or-4 pb-safe-or-4 pt-3 sm:px-safe-or-6 sm:py-6">
-          <div className="mx-auto grid w-full max-w-5xl shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[1fr_2fr_1fr] sm:gap-4">
-            <span aria-hidden="true" className="hidden sm:block" />
-            <TopProgress currentStep={step} totalSteps={totalSteps} t={t} />
-            <div className="flex justify-end">
-              {step < CLOUD_TOTAL_STEPS ? (
-                <Button
-                  variant="ghost"
-                  size="touch-sm"
-                  disabled={isSaving}
-                  onClick={skipToAiConsent}
-                >
-                  {t("buttons.skipSetup")}
-                </Button>
-              ) : null}
-            </div>
-          </div>
+  const footerActions =
+    step === 1 ? (
+      <div className="flex tablet:justify-end">
+        <Button
+          size="touch"
+          className="w-full sm:w-auto sm:min-w-32"
+          disabled={isSaving}
+          onClick={() => void handleNext()}
+        >
+          {t("buttons.getStarted")}
+          {isSaving ? (
+            <HugeIcon icon={Loading03Icon} data-icon="inline-end" className="animate-spin" />
+          ) : (
+            <HugeIcon icon={ArrowRight01Icon} data-icon="inline-end" />
+          )}
+        </Button>
+      </div>
+    ) : step < CLOUD_TOTAL_STEPS ? (
+      <Navigation
+        backLabel={t("buttons.back")}
+        canNext={step === 7 ? true : canNext}
+        isSaving={isSaving}
+        nextLabel={
+          step === 7
+            ? t("buttons.toAiConsent")
+            : step === 6
+              ? t("buttons.toImport")
+              : t("buttons.next")
+        }
+        onBack={() => goToStep(Math.max(1, step - 1) as OnboardingStep)}
+        onNext={() => {
+          if (step === 7) {
+            const method = hasUploadedImport
+              ? "uploaded"
+              : hasConnectedImportProvider
+                ? "connected_provider"
+                : "upload_later";
+            setCompletionMethod(method);
+            track(
+              "onboarding_step_completed",
+              getOnboardingStepProperties(7, totalSteps),
+            );
+            goToStep(8);
+            return;
+          }
+          void handleNext();
+        }}
+        showBack={step > 2}
+      />
+    ) : !isSelfHost ? (
+      <OnboardingAiConsentActions
+        acceptDisabled={
+          aiConsent.isLoading ||
+          !aiConsent.data ||
+          aiConsent.data.state === "UNAVAILABLE"
+        }
+        backLabel={t("buttons.back")}
+        busy={isSaving || updateAiConsent.isPending}
+        onAccept={() => void decideAiConsent(true)}
+        onBack={() => goToStep(7)}
+        onDecline={() => void decideAiConsent(false)}
+      />
+    ) : null;
 
+  return (
+    <div className="flex h-dvh-safe flex-col overflow-hidden bg-background text-foreground tablet:block tablet:h-auto tablet:min-h-dvh-safe tablet:overflow-visible">
+      <TopBar hideAccountControls />
+      <div className="mx-auto w-full max-w-7xl shrink-0 px-safe-or-4 pb-2 pt-3 sm:px-safe-or-6 tablet:pb-0 tablet:pt-6">
+        <div className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[1fr_2fr_1fr] sm:gap-4">
+          <span aria-hidden="true" className="hidden sm:block" />
+          <TopProgress currentStep={step} totalSteps={totalSteps} t={t} />
+          <div className="flex justify-end">
+            {step < CLOUD_TOTAL_STEPS ? (
+              <Button
+                variant="ghost"
+                size="touch-sm"
+                disabled={isSaving}
+                onClick={skipToAiConsent}
+              >
+                {t("buttons.skipSetup")}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+      <main
+        ref={scrollRegionRef}
+        data-onboarding-scroll-region
+        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain tablet:overflow-visible"
+      >
+        <div className="mx-auto flex w-full max-w-7xl flex-col px-safe-or-4 pb-4 pt-2 sm:px-safe-or-6 tablet:pb-4 tablet:pt-3">
           <div
             className={cn(
-              "flex flex-1 flex-col",
+              "flex flex-col",
               step === 1 ? "pt-1 sm:pt-3" : "sm:pt-8",
             )}
           >
             {step === 1 ? (
-              <IntroStep
-                isSaving={isSaving}
-                onContinue={() => void handleNext()}
-                t={t}
-              />
+              <IntroStep t={t} />
             ) : (
-              <>
-                <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col tablet:block tablet:flex-initial">
-                  {step <= 7 ? (
-                    <p className="mb-3 text-sm text-muted-foreground sm:mb-4">
-                      {t("setupHint")}
-                    </p>
-                  ) : null}
-                  {step === 2 ? (
-                    <SportStep
-                      preferredSports={preferredSports}
-                      setPreferredSports={setPreferredSports}
-                      t={t}
-                    />
-                  ) : null}
-                  {step === 3 ? (
-                    <DisplayUnitsStep
-                      disabled={!settingsHydrated}
-                      powerUnit={powerUnit}
-                      settingsT={settingsT}
-                      setPowerUnit={setPowerUnit}
-                      setTimeFormat={setTimeFormat}
-                      setUnitSystem={handleUnitSystemChange}
-                      t={t}
-                      timeFormat={timeFormat}
-                      timezone={timezone}
-                      unitSystem={unitSystem}
-                    />
-                  ) : null}
-                  {step === 4 ? (
-                    <BasicsStep
-                      birthMonth={birthMonth}
-                      height={height}
-                      setBirthMonth={setBirthMonth}
-                      setHeight={setHeight}
-                      setWeight={setWeight}
-                      t={t}
-                      unitSystem={unitSystem}
-                      weight={weight}
-                    />
-                  ) : null}
-                  {step === 5 ? (
-                    <HeartRateStep
-                      birthMonth={birthMonth}
-                      maxHR={maxHR}
-                      restHR={restHR}
-                      setMaxHR={setMaxHR}
-                      setRestHR={setRestHR}
-                      t={t}
-                    />
-                  ) : null}
-                  {step === 6 ? (
-                    <ThresholdStep
-                      cyclingFtp={cyclingFtp}
-                      preferredSports={preferredSports}
-                      runFtp={runFtp}
-                      setCyclingFtp={setCyclingFtp}
-                      setRunFtp={setRunFtp}
-                      t={t}
-                    />
-                  ) : null}
-                  {step === 7 ? (
-                    <OnboardingImportStep
-                      onConnectionStatusChange={setHasConnectedImportProvider}
-                      onUploaded={onUploaded}
-                    />
-                  ) : null}
-                  {step === 8 ? (
-                    isSelfHost ? (
-                      <SelfHostAiStep
-                        backLabel={t("buttons.back")}
-                        busy={
-                          isSaving ||
-                          isSelfHostAiSaving ||
-                          updateAiConsent.isPending
-                        }
-                        error={aiConsentError}
-                        onBack={() => goToStep(7)}
-                        onConfigured={(result) =>
-                          void finishSelfHostAiSetup(result)
-                        }
-                        onPendingChange={setIsSelfHostAiSaving}
-                        onSkip={() => void skipSelfHostAiSetup()}
-                        t={selfHostAiT}
-                      />
-                    ) : (
-                      <AiConsentStep
-                        acceptDisabled={
-                          aiConsent.isLoading ||
-                          !aiConsent.data ||
-                          aiConsent.data.state === "UNAVAILABLE"
-                        }
-                        backLabel={t("buttons.back")}
-                        busy={isSaving || updateAiConsent.isPending}
-                        error={aiConsentError}
-                        recipient={
-                          aiConsent.data?.provider
-                            ? aiConsent.data.recipient
-                            : aiConsentT("recipientUnknown")
-                        }
-                        t={aiConsentT}
-                        onAccept={() => void decideAiConsent(true)}
-                        onBack={() => goToStep(7)}
-                        onDecline={() => void decideAiConsent(false)}
-                      />
-                    )
-                  ) : null}
-
-                  {step < CLOUD_TOTAL_STEPS ? (
-                    <Navigation
+              <div className="mx-auto flex w-full max-w-4xl flex-col">
+                {step <= 7 ? (
+                  <p className="mb-3 text-sm text-muted-foreground sm:mb-4">
+                    {t("setupHint")}
+                  </p>
+                ) : null}
+                {step === 2 ? (
+                  <SportStep
+                    preferredSports={preferredSports}
+                    setPreferredSports={setPreferredSports}
+                    t={t}
+                  />
+                ) : null}
+                {step === 3 ? (
+                  <DisplayUnitsStep
+                    disabled={!settingsHydrated}
+                    powerUnit={powerUnit}
+                    settingsT={settingsT}
+                    setPowerUnit={setPowerUnit}
+                    setTimeFormat={setTimeFormat}
+                    setUnitSystem={handleUnitSystemChange}
+                    t={t}
+                    timeFormat={timeFormat}
+                    timezone={timezone}
+                    unitSystem={unitSystem}
+                  />
+                ) : null}
+                {step === 4 ? (
+                  <BasicsStep
+                    birthMonth={birthMonth}
+                    height={height}
+                    setBirthMonth={setBirthMonth}
+                    setHeight={setHeight}
+                    setWeight={setWeight}
+                    t={t}
+                    unitSystem={unitSystem}
+                    weight={weight}
+                  />
+                ) : null}
+                {step === 5 ? (
+                  <HeartRateStep
+                    birthMonth={birthMonth}
+                    maxHR={maxHR}
+                    restHR={restHR}
+                    setMaxHR={setMaxHR}
+                    setRestHR={setRestHR}
+                    t={t}
+                  />
+                ) : null}
+                {step === 6 ? (
+                  <ThresholdStep
+                    cyclingFtp={cyclingFtp}
+                    runFtp={runFtp}
+                    setCyclingFtp={setCyclingFtp}
+                    setRunFtp={setRunFtp}
+                    t={t}
+                  />
+                ) : null}
+                {step === 7 ? (
+                  <OnboardingImportStep
+                    onConnectionStatusChange={setHasConnectedImportProvider}
+                    onUploaded={onUploaded}
+                  />
+                ) : null}
+                {step === 8 ? (
+                  isSelfHost ? (
+                    <SelfHostAiStep
                       backLabel={t("buttons.back")}
-                      canNext={step === 7 ? true : canNext}
-                      isSaving={isSaving}
-                      nextLabel={
-                        step === 7
-                          ? t("buttons.toAiConsent")
-                          : step === 6
-                            ? t("buttons.toImport")
-                            : t("buttons.next")
+                      busy={
+                        isSaving ||
+                        isSelfHostAiSaving ||
+                        updateAiConsent.isPending
                       }
-                      onBack={() =>
-                        goToStep(Math.max(1, step - 1) as OnboardingStep)
+                      error={aiConsentError}
+                      onBack={() => goToStep(7)}
+                      onConfigured={(result) =>
+                        void finishSelfHostAiSetup(result)
                       }
-                      onNext={() => {
-                        if (step === 7) {
-                          const method = hasUploadedImport
-                            ? "uploaded"
-                            : hasConnectedImportProvider
-                              ? "connected_provider"
-                              : "upload_later";
-                          setCompletionMethod(method);
-                          track(
-                            "onboarding_step_completed",
-                            getOnboardingStepProperties(7, totalSteps),
-                          );
-                          goToStep(8);
-                          return;
-                        }
-                        void handleNext();
-                      }}
-                      showBack={step > 2}
+                      onPendingChange={setIsSelfHostAiSaving}
+                      onSkip={() => void skipSelfHostAiSetup()}
+                      t={selfHostAiT}
                     />
-                  ) : null}
-                </div>
-              </>
+                  ) : (
+                    <AiConsentStep
+                      error={aiConsentError}
+                      recipient={
+                        aiConsent.data?.provider
+                          ? aiConsent.data.recipient
+                          : aiConsentT("recipientUnknown")
+                      }
+                      t={aiConsentT}
+                    />
+                  )
+                ) : null}
+              </div>
             )}
           </div>
         </div>
       </main>
+      {footerActions ? (
+        <div
+          data-onboarding-footer
+          className="shrink-0 border-t border-divider bg-background px-safe-or-4 pb-safe-or-4 pt-3 tablet:border-t-0 tablet:bg-transparent tablet:px-safe-or-6 tablet:pb-6 tablet:pt-0"
+        >
+          <div
+            className={cn(
+              "mx-auto w-full",
+              step === 1 ? "max-w-5xl" : "max-w-4xl",
+            )}
+          >
+            {footerActions}
+          </div>
+        </div>
+      ) : null}
       {completionPayload !== undefined ? (
         <OnboardingCompletionExtension
           payload={completionPayload}

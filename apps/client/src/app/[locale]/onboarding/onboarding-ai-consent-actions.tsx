@@ -69,7 +69,7 @@ export function OnboardingAiConsentActions({
   );
 
   return isMobile ? (
-    <div className="mt-auto flex flex-col gap-2 pt-4">
+    <div className="flex flex-col gap-2">
       {declineButton}
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
         {backButton}
@@ -77,7 +77,7 @@ export function OnboardingAiConsentActions({
       </div>
     </div>
   ) : (
-    <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+    <div className="flex items-center justify-between gap-2">
       {backButton}
       <div className="flex items-center gap-2">
         {declineButton}

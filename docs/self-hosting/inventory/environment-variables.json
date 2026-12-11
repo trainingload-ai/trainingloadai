@@ -4375,7 +4375,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/onboarding/OnboardingPageClient.tsx",
-          "line": 1255
+          "line": 1195
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",

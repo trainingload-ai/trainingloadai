@@ -182,6 +182,7 @@ export default defineConfig({
       "src/api/personal-integrations.test.tsx",
       "src/app/[locale]/(main)/account/component/ThirdPartyConnections.test.tsx",
       "src/app/[locale]/onboarding/OnboardingImportStep.test.tsx",
+      "src/app/[locale]/onboarding/OnboardingPageClient.test.tsx",
       "src/app/[locale]/onboarding/onboarding-picker-model.test.ts",
       "src/app/[locale]/onboarding/onboarding-basics-pickers.test.tsx",
       "src/app/[locale]/onboarding/onboarding-ai-consent-actions.test.tsx",

@@ -90,4 +90,17 @@ describe("MobileNavigationHeader", () => {
     expect(screen.getByText("Training metrics")).toBeVisible();
     expect(screen.queryByTestId("theme-logo")).not.toBeInTheDocument();
   });
+
+  it("keeps the logo on home and trailing notifications link on Me unaffected by onboarding header rules", () => {
+    navigationState.pathname = "/";
+    const { rerender } = render(<MobileNavigationHeader />);
+    expect(screen.getByTestId("theme-logo")).toBeVisible();
+
+    navigationState.pathname = "/me";
+    rerender(<MobileNavigationHeader />);
+    expect(screen.getByTestId("theme-logo")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "actions.openNotifications" }),
+    ).toHaveAttribute("href", "/notifications");
+  });
 });

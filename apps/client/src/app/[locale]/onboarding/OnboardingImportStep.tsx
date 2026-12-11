@@ -12,8 +12,6 @@ import {
   runtimeCapabilityAvailable,
   useRuntimeCapabilities,
 } from "@/api/runtime-capabilities";
-import type { PersonalProvider } from "@shared/personal-integrations";
-import { CorosBrandIcon } from "@/components/icons/coros";
 import { GarminBrandIcon } from "@/components/icons/garmin";
 import { IntervalsIcuBrandIcon } from "@/components/icons/intervals-icu";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -124,45 +122,21 @@ export function OnboardingImportStep({
     selfHost &&
     runtimeCapabilities.data?.capabilities["garmin-personal-api-key"]?.state ===
       "enabled";
-  const corosAvailable =
-    selfHost &&
-    runtimeCapabilities.data?.capabilities["coros-mcp"]?.state === "enabled";
-  const platformsAvailable =
-    intervalsIcuAvailable || garminAvailable || corosAvailable;
+  const platformsAvailable = intervalsIcuAvailable || garminAvailable;
 
   const { data: status = { connected: false } } = useIntervalsIcuStatus(
     intervalsIcuAvailable,
   );
   const garmin = usePersonalConnection("garmin", garminAvailable);
-  const coros = usePersonalConnection("coros", corosAvailable);
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [personalOpen, setPersonalOpen] = useState<PersonalProvider | null>(
-    null,
-  );
-
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (
-      corosAvailable &&
-      url.searchParams.get("personalProvider") === "coros"
-    ) {
-      setPersonalOpen("coros");
-    }
-  }, [corosAvailable]);
+  const [garminOpen, setGarminOpen] = useState(false);
 
   useEffect(() => {
     onConnectionStatusChange(
-      Boolean(status.connected) ||
-        Boolean(garmin.data?.connected) ||
-        Boolean(coros.data?.connected),
+      Boolean(status.connected) || Boolean(garmin.data?.connected),
     );
-  }, [
-    coros.data?.connected,
-    garmin.data?.connected,
-    onConnectionStatusChange,
-    status.connected,
-  ]);
+  }, [garmin.data?.connected, onConnectionStatusChange, status.connected]);
 
   const intervalsItem: ThirdPartyConnectionItem | null = intervalsIcuAvailable
     ? {
@@ -183,33 +157,30 @@ export function OnboardingImportStep({
       }
     : null;
 
-  const personalItems: ThirdPartyConnectionItem[] = (
-    ["garmin", "coros"] as const
-  )
-    .filter((provider) =>
-      provider === "garmin" ? garminAvailable : corosAvailable,
-    )
-    .map((provider) => {
-      const connected = Boolean(
-        (provider === "garmin" ? garmin : coros).data?.connected,
-      );
-      return {
-        provider,
-        name: provider === "garmin" ? "Garmin" : "COROS",
-        description: personalT(`${provider}.description`),
-        icon: provider === "garmin" ? GarminBrandIcon : CorosBrandIcon,
-        connected,
+  const garminConnected = Boolean(garmin.data?.connected);
+  const garminItem: ThirdPartyConnectionItem | null = garminAvailable
+    ? {
+        provider: "garmin",
+        name: "Garmin",
+        description: personalT("garmin.description"),
+        icon: GarminBrandIcon,
+        connected: garminConnected,
         connectedLabel: t("step5.connected"),
         showName: true,
-        actionIcon: connected ? undefined : <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />,
-        actionLabel: connected ? t("step5.connected") : t("step5.connect"),
-        actionVariant: connected ? "outline" : "default",
-        disabled: connected,
-        onAction: () => setPersonalOpen(provider),
-      };
-    });
+        actionIcon: garminConnected ? undefined : (
+          <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />
+        ),
+        actionLabel: garminConnected ? t("step5.connected") : t("step5.connect"),
+        actionVariant: garminConnected ? "outline" : "default",
+        disabled: garminConnected,
+        onAction: () => setGarminOpen(true),
+      }
+    : null;
 
-  const items = [...(intervalsItem ? [intervalsItem] : []), ...personalItems];
+  const items = [
+    ...(intervalsItem ? [intervalsItem] : []),
+    ...(garminItem ? [garminItem] : []),
+  ];
 
   return (
     <StepShell>
@@ -264,16 +235,12 @@ export function OnboardingImportStep({
           oauthEnabled={false}
         />
       ) : null}
-      {personalOpen &&
-      (personalOpen === "garmin" ? garminAvailable : corosAvailable) ? (
+      {garminOpen && garminAvailable ? (
         <PersonalConnectionDialog
-          key={personalOpen}
-          provider={personalOpen}
+          provider="garmin"
           open
           returnUrl={getImportStepUrl()}
-          onOpenChange={(open) => {
-            if (!open) setPersonalOpen(null);
-          }}
+          onOpenChange={setGarminOpen}
         />
       ) : null}
     </StepShell>

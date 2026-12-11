@@ -65,6 +65,7 @@ type TopBarProps = {
   settingsControl?: React.ReactNode;
   unauthenticatedHref?: string;
   reloadOnLocaleChange?: boolean;
+  hideAccountControls?: boolean;
 };
 
 function TopBarComponent({
@@ -73,6 +74,7 @@ function TopBarComponent({
   settingsControl,
   unauthenticatedHref,
   reloadOnLocaleChange = false,
+  hideAccountControls = false,
 }: TopBarProps) {
   const { data: session, isPending } = useViewerSession();
   const publicDemo = usePublicDemo();
@@ -236,7 +238,8 @@ function TopBarComponent({
     </DropdownMenuContent>
   );
 
-  const signOutConfirmDialog = canSignOut ? (
+  const signOutConfirmDialog =
+    !hideAccountControls && canSignOut ? (
     <AlertDialog open={signOutConfirmOpen} onOpenChange={setSignOutConfirmOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -282,9 +285,10 @@ function TopBarComponent({
       />
     </>
   );
-  const notifications = !showSessionPending && session && !signingOut ? (
-    <NotificationDrawer placement={placement === "rail" ? "rail" : "header"} />
-  ) : null;
+  const notifications =
+    !hideAccountControls && !showSessionPending && session && !signingOut ? (
+      <NotificationDrawer placement={placement === "rail" ? "rail" : "header"} />
+    ) : null;
 
   if (isSidebar) {
     return (
@@ -380,32 +384,34 @@ function TopBarComponent({
         >
           <ThemeLogo width={104} height={19} />
         </Link>
-        <div className="relative z-10 ml-auto flex h-9 min-w-20 items-center justify-end">
-          {showSessionPending ? (
-            <Skeleton className="h-8 w-8 rounded-full" />
-          ) : session ? (
-            <DropdownMenu
-              open={mobileAccountMenuOpen}
-              onOpenChange={setMobileAccountMenuOpen}
-            >
-              <DropdownMenuTrigger
-                className="flex h-9 w-auto items-center justify-center gap-1 rounded-full px-2"
-                variant="ghost"
-                size="icon"
-                aria-label={t("account")}
+        {hideAccountControls ? null : (
+          <div className="relative z-10 ml-auto flex h-9 min-w-20 items-center justify-end">
+            {showSessionPending ? (
+              <Skeleton className="h-8 w-8 rounded-full" />
+            ) : session ? (
+              <DropdownMenu
+                open={mobileAccountMenuOpen}
+                onOpenChange={setMobileAccountMenuOpen}
               >
-                <DeploymentAccountBadge compact />
-                <HugeIcon icon={User02Icon} className="size-5" aria-hidden="true" />
-              </DropdownMenuTrigger>
-              {renderAccountMenuContent()}
-            </DropdownMenu>
-          ) : isAuthRoute ? null : (
-            <DeploymentUnauthenticatedAccountAction
-              href={unauthenticatedHref}
-              mobile
-            />
-          )}
-        </div>
+                <DropdownMenuTrigger
+                  className="flex h-9 w-auto items-center justify-center gap-1 rounded-full px-2"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("account")}
+                >
+                  <DeploymentAccountBadge compact />
+                  <HugeIcon icon={User02Icon} className="size-5" aria-hidden="true" />
+                </DropdownMenuTrigger>
+                {renderAccountMenuContent()}
+              </DropdownMenu>
+            ) : isAuthRoute ? null : (
+              <DeploymentUnauthenticatedAccountAction
+                href={unauthenticatedHref}
+                mobile
+              />
+            )}
+          </div>
+        )}
       </div>
 
       <div className="hidden w-full items-center justify-center bg-background py-2 pl-safe-or-6 pr-safe-or-3 pt-safe-or-2 pc:flex">
@@ -420,7 +426,7 @@ function TopBarComponent({
               {preferences}
             </div>
             {notifications}
-            {showSessionPending ? (
+            {hideAccountControls ? null : showSessionPending ? (
               <Skeleton className="w-20 h-4 mr-2" />
             ) : session ? (
               <div className="flex items-center gap-2">
