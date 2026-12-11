@@ -531,4 +531,22 @@ describe("workspace sidebar", () => {
       expect(svg?.getAttribute("class") ?? "").not.toContain("lucide");
     }
   });
+
+  it.each([false, true])(
+    "keeps a compact vertical group gap between primary navigation and Coach (collapsed: %s)",
+    (collapsed) => {
+      mocks.collapsed = collapsed;
+      render(<Sidebar />);
+
+      const navigation = screen.getByRole("navigation", {
+        name: "Primary navigation",
+      });
+      const coachSection = navigation.nextElementSibling;
+
+      expect(navigation.className).toContain("pb-1");
+      expect(navigation.className).not.toContain("pb-3");
+      expect(coachSection?.className).toContain("pt-2");
+      expect(coachSection?.className).not.toContain("pt-3");
+    },
+  );
 });

@@ -60,7 +60,7 @@ const COMPACT_LAYOUT_WIDTH = 128;
 
 function CoachHistoryListSkeleton() {
   return (
-    <div className="min-h-0 flex-1 space-y-1 px-2 py-2" aria-hidden="true">
+    <div className="min-h-0 flex-1 space-y-1 px-2 pb-2" aria-hidden="true">
       <div className="h-7 animate-pulse rounded-md bg-muted/55" />
       <div className="h-3 w-14 animate-pulse rounded-xs bg-muted/55" />
       {Array.from({ length: 4 }, (_, index) => (
@@ -277,7 +277,7 @@ function DesktopSidebar() {
           </div>
           <nav
             aria-label={t("navigationLabel")}
-            className="grid shrink-0 gap-1 px-2 pb-3"
+            className="grid shrink-0 gap-1 px-2 pb-1"
           >
             {TRAINING_LINKS.map(({ key, href, icon }) => (
               <SidebarLink
@@ -291,7 +291,7 @@ function DesktopSidebar() {
             ))}
           </nav>
           {aiAvailable || isDesktopSelfHost ? (
-            <div className="flex min-h-0 flex-1 flex-col pt-3">
+            <div className="flex min-h-0 flex-1 flex-col pt-2">
               {compactLayout ? (
                 <div className="w-12 px-2">
                   {aiAvailable && vipGate.canAccess ? (
