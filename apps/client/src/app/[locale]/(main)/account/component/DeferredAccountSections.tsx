@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { DeferredMount } from "@/components/deferred-mount";
@@ -48,11 +48,22 @@ const AccountDeleteSection = dynamic(
 
 export function DeferredZoneSettings() {
   const searchParams = useSearchParams();
-  const hasZoneDeepLink = Boolean(
-    searchParams?.get("zoneTab") ||
-      searchParams?.get("tab") ||
-      (typeof window !== "undefined" && window.location.hash === "#zones"),
+  const hasZoneQuery = Boolean(
+    searchParams?.get("zoneTab") || searchParams?.get("tab"),
   );
+  const [hasZoneHash, setHasZoneHash] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncHash = () => {
+      setHasZoneHash(window.location.hash === "#zones");
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+
+  const hasZoneDeepLink = hasZoneQuery || hasZoneHash;
 
   useEffect(() => {
     if (!hasZoneDeepLink || typeof document === "undefined") return;

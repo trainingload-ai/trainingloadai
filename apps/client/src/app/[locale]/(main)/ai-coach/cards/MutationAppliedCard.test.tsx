@@ -1,8 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import zh from "../../../../../../../../packages/messages/client-core/zh.json";
 import en from "../../../../../../../../packages/messages/client-core/en.json";
+import { invalidateAfterCoachActionUndo } from "@/lib/query-invalidation";
+import { queryKeys } from "@/lib/query-keys";
 import {
   MutationAppliedCard,
   resolveMutationEntityLink,
@@ -155,5 +158,18 @@ describe("localized lifecycle receipt", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.queryByRole("link", { name: "查看详情" })).toBeNull();
+  });
+
+  it("invalidates both activity and plan/calendar queries when undoing ACTIVITY_LINK or ACTIVITY_UNLINK", async () => {
+    for (const actionType of ["ACTIVITY_LINK", "ACTIVITY_UNLINK"] as const) {
+      const qc = new QueryClient();
+      const spy = vi.spyOn(qc, "invalidateQueries");
+      await invalidateAfterCoachActionUndo(qc, actionType);
+      const keys = spy.mock.calls.map(([arg]) => arg?.queryKey);
+      expect(keys).toContainEqual(["scheduled-workouts"]);
+      expect(keys).toContainEqual(queryKeys.plans.active());
+      expect(keys).toContainEqual(queryKeys.activity.planLink());
+      expect(keys).toContainEqual(queryKeys.root.activity);
+    }
   });
 });

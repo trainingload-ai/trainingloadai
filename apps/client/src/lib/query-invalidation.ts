@@ -240,6 +240,9 @@ export async function invalidateAfterCoachActionUndo(
       qc.invalidateQueries({ queryKey: queryKeys.activity.cards() }),
       qc.invalidateQueries({ queryKey: queryKeys.activity.planLink() }),
     );
+    if (actionType === "ACTIVITY_LINK" || actionType === "ACTIVITY_UNLINK") {
+      tasks.push(invalidateAfterPlanMutation(qc));
+    }
   } else if (actionType === "USER_BODY_METRIC_UPDATE") {
     tasks.push(
       qc.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
