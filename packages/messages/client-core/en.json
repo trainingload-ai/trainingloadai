@@ -456,7 +456,8 @@
       "thinking": "Thinking",
       "standardMode": "Standard",
       "deepMode": "Deep reasoning",
-      "modelPurposeHint": "Choose the default model or the provider's reasoning model for this request."
+      "modelPurposeHint": "Choose the default model or the provider's reasoning model for this request.",
+      "deepThinking": "Deep thinking"
     },
     "chatPlaceholder": "Ask a follow-up about load, recovery, or progress...",
     "examplesTitle": "Try asking",
@@ -946,7 +947,8 @@
       "filterAll": "All",
       "filterWeekly": "Weekly",
       "filterMonthly": "Monthly",
-      "emptyReviews": "No reviews yet"
+      "emptyReviews": "No reviews yet",
+      "clearSearch": "Clear search"
     },
     "reviews": {
       "title": "AI Reviews",

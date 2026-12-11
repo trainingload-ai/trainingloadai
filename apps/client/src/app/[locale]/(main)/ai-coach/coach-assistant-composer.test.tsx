@@ -9,6 +9,7 @@ vi.mock("@/components/coach-panel/CoachPendingChangesBar", () => ({
 
 const runtime = vi.hoisted(() => ({
   isRunning: false,
+  demoActive: false,
   messages: [
     {
       role: "assistant",
@@ -30,7 +31,12 @@ vi.mock("./coach-chat-provider", () => ({
     select(runtime),
   useCoachActions: () => runtime,
 }));
+vi.mock("@/public-demo/public-demo-provider", () => ({
+  usePublicDemo: () => ({ active: runtime.demoActive }),
+}));
 beforeEach(() => {
+  runtime.demoActive = false;
+  runtime.isRunning = false;
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -90,5 +96,65 @@ describe.each(["start", "footer", "embedded"] as const)(
         }
       },
     );
+
+    it("toggles deep thinking mode and disables while running or in demo mode", () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachComposer
+            variant={variant}
+            thinkingEnabled={false}
+            onThinkingEnabledChange={onChange}
+          />
+        </NextIntlClientProvider>,
+      );
+
+      const toggle = screen.getByRole("button", {
+        name: messages.AiCoachPage.composer.deepThinking,
+      });
+      expect(toggle).toHaveAttribute("aria-pressed", "false");
+      expect(toggle).toBeEnabled();
+      fireEvent.click(toggle);
+      expect(onChange).toHaveBeenCalledWith(true);
+
+      rerender(
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachComposer
+            variant={variant}
+            thinkingEnabled
+            onThinkingEnabledChange={onChange}
+          />
+        </NextIntlClientProvider>,
+      );
+      expect(toggle).toHaveAttribute("aria-pressed", "true");
+      expect(toggle.className).toContain("bg-brand-soft");
+      fireEvent.click(toggle);
+      expect(onChange).toHaveBeenLastCalledWith(false);
+
+      runtime.isRunning = true;
+      rerender(
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachComposer
+            variant={variant}
+            thinkingEnabled
+            onThinkingEnabledChange={onChange}
+          />
+        </NextIntlClientProvider>,
+      );
+      expect(toggle).toBeDisabled();
+
+      runtime.isRunning = false;
+      runtime.demoActive = true;
+      rerender(
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachComposer
+            variant={variant}
+            thinkingEnabled={false}
+            onThinkingEnabledChange={onChange}
+          />
+        </NextIntlClientProvider>,
+      );
+      expect(toggle).toBeDisabled();
+    });
   },
 );

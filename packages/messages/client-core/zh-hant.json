@@ -353,7 +353,8 @@
       "thinking": "思考",
       "standardMode": "標準模式",
       "deepMode": "深度推理",
-      "modelPurposeHint": "為本次請求選擇預設模型或服務商提供的推理模型。"
+      "modelPurposeHint": "為本次請求選擇預設模型或服務商提供的推理模型。",
+      "deepThinking": "深度思考"
     },
     "chatPlaceholder": "可以繼續追問訓練負荷、恢復或進步狀況…",
     "examplesTitle": "可以試下問",
@@ -835,7 +836,8 @@
       "filterAll": "全部",
       "filterWeekly": "週報",
       "filterMonthly": "月報",
-      "emptyReviews": "暫無復盤記錄"
+      "emptyReviews": "暫無復盤記錄",
+      "clearSearch": "清除搜尋"
     },
     "reviews": {
       "title": "AI復盤",

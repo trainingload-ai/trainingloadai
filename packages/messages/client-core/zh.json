@@ -414,7 +414,8 @@
       "thinking": "思考",
       "standardMode": "标准模式",
       "deepMode": "深度推理",
-      "modelPurposeHint": "为本次请求选择默认模型或服务商提供的推理模型。"
+      "modelPurposeHint": "为本次请求选择默认模型或服务商提供的推理模型。",
+      "deepThinking": "深度思考"
     },
     "chatPlaceholder": "继续追问训练负荷、恢复状态或进步情况...",
     "examplesTitle": "可以直接这样问",
@@ -904,7 +905,8 @@
       "filterAll": "全部",
       "filterWeekly": "周报",
       "filterMonthly": "月报",
-      "emptyReviews": "暂无复盘记录"
+      "emptyReviews": "暂无复盘记录",
+      "clearSearch": "清空搜索"
     },
     "reviews": {
       "title": "AI复盘",

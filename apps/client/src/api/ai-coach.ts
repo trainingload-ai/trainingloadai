@@ -111,7 +111,7 @@ export type CoachSessionsPage = {
 export async function fetchCoachSessionsPage(
   offset = 0,
   take = 20,
-  kind: "chat" | "review" = "chat",
+  kind: "chat" | "review" | "all" = "chat",
   reviewScope?: "daily" | "weekly" | "monthly",
   options?: { query?: string; signal?: AbortSignal },
 ): Promise<CoachSessionsPage | undefined> {

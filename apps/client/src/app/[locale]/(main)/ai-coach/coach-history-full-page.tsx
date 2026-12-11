@@ -7,7 +7,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowLeft02Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowLeft02Icon,
+  Cancel01Icon,
+  Loading03Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -76,6 +81,7 @@ export function CoachHistoryFullPage({
   activeSid,
 }: CoachHistoryFullPageProps = {}) {
   const t = useTranslations("AiCoachPage.history");
+  const sidebarT = useTranslations("sidebar");
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: authSession } = useViewerSession();
@@ -91,11 +97,24 @@ export function CoachHistoryFullPage({
   }, [embedded, t]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [filter, setFilter] = useState<"all" | "weekly" | "monthly">("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const trimmedQuery = searchInput.trim();
   const [editSession, setEditSession] = useState<CoachSessionListItem | null>(
     null,
   );
   const [editTitleValue, setEditTitleValue] = useState("");
+
+  useEffect(() => {
+    if (!trimmedQuery) {
+      setDebouncedQuery("");
+      return;
+    }
+    const timer = window.setTimeout(() => setDebouncedQuery(trimmedQuery), 200);
+    return () => window.clearTimeout(timer);
+  }, [trimmedQuery]);
 
   useEffect(() => {
     if (editSession) {
@@ -105,15 +124,29 @@ export function CoachHistoryFullPage({
 
   const infinite = useInfiniteQuery({
     queryKey:
-      filter === "all"
+      filter === "all" && !debouncedQuery
         ? AI_COACH_SESSIONS_HISTORY_QUERY_KEY
-        : [...AI_COACH_SESSIONS_HISTORY_QUERY_KEY, "review", filter],
-    queryFn: async ({ pageParam }: { pageParam: number }) => {
+        : debouncedQuery
+          ? [
+              ...AI_COACH_SESSIONS_HISTORY_QUERY_KEY,
+              filter,
+              "search",
+              debouncedQuery,
+            ]
+          : [...AI_COACH_SESSIONS_HISTORY_QUERY_KEY, "review", filter],
+    queryFn: async ({
+      pageParam,
+      signal,
+    }: {
+      pageParam: number;
+      signal: AbortSignal;
+    }) => {
       const page = await fetchCoachSessionsPage(
         pageParam,
         PAGE_TAKE,
-        filter === "all" ? undefined : "review",
+        filter === "all" ? "all" : "review",
         filter === "all" ? undefined : filter,
+        debouncedQuery ? { query: debouncedQuery, signal } : { signal },
       );
       return page ?? { items: [], nextOffset: null };
     },
@@ -123,13 +156,28 @@ export function CoachHistoryFullPage({
     enabled: Boolean(authSession?.user?.id),
   });
 
-  const sessions = useMemo(
+  const rawSessions = useMemo(
     () =>
       excludeEmptyCoachHistorySessions(
         infinite.data?.pages.flatMap((p) => p.items) ?? [],
       ),
     [infinite.data?.pages],
   );
+
+  const sessions = useMemo(() => {
+    if (!trimmedQuery || trimmedQuery === debouncedQuery) {
+      return rawSessions;
+    }
+    const needle = trimmedQuery.toLowerCase();
+    return rawSessions.filter((session) =>
+      [
+        getCoachHistoryLineText(session, ""),
+        session.title ?? "",
+        session.lastMessagePreview ?? "",
+        session.lastReplyPreview ?? "",
+      ].some((field) => field.toLowerCase().includes(needle)),
+    );
+  }, [debouncedQuery, rawSessions, trimmedQuery]);
 
   const virtualizer = useVirtualizer({
     count: sessions.length,
@@ -270,7 +318,47 @@ export function CoachHistoryFullPage({
             : "bg-background",
         )}
       >
-        <div className={cn(historyColumnClass, "pb-1 pt-2")}>
+        <div className={cn(historyColumnClass, "space-y-2 pb-1 pt-2")}>
+          <div
+            data-coach-history-search=""
+            className="flex h-9 items-center gap-2 rounded-control bg-input-surface px-3 transition-shadow focus-within:ring-2 focus-within:ring-ring/40"
+          >
+            <HugeIcon
+              icon={Search01Icon}
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder={sidebarT("searchChatsPlaceholder")}
+              aria-label={sidebarT("searchChats")}
+              maxLength={120}
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+            />
+            {searchInput ? (
+              <button
+                type="button"
+                data-coach-history-search-clear=""
+                aria-label={t("clearSearch")}
+                title={t("clearSearch")}
+                onClick={() => {
+                  setSearchInput("");
+                  setDebouncedQuery("");
+                  searchInputRef.current?.focus();
+                }}
+                className="inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <HugeIcon
+                  icon={Cancel01Icon}
+                  className="size-3.5"
+                  aria-hidden="true"
+                />
+              </button>
+            ) : null}
+          </div>
           <div
             role="group"
             aria-label={t("filterAria")}
@@ -319,7 +407,11 @@ export function CoachHistoryFullPage({
             </div>
           ) : sessions.length === 0 ? (
             <p className="py-20 text-center text-sm text-muted-foreground">
-              {filter === "all" ? t("empty") : t("emptyReviews")}
+              {trimmedQuery
+                ? sidebarT("searchChatsEmpty")
+                : filter === "all"
+                  ? t("empty")
+                  : t("emptyReviews")}
             </p>
           ) : (
             <div

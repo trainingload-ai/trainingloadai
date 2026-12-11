@@ -72,7 +72,24 @@ vi.mock("@deployment/managed-ui", () => ({
 }));
 
 vi.mock("./coach-thread", () => ({
-  CoachThread: () => <div data-testid="mock-coach-thread" />,
+  CoachThread: ({
+    thinkingEnabled,
+    onThinkingEnabledChange,
+  }: {
+    thinkingEnabled?: boolean;
+    onThinkingEnabledChange?: (enabled: boolean) => void;
+  }) => (
+    <div data-testid="mock-coach-thread">
+      <button
+        type="button"
+        data-testid="mock-thinking-toggle"
+        aria-pressed={Boolean(thinkingEnabled)}
+        onClick={() => onThinkingEnabledChange?.(!thinkingEnabled)}
+      >
+        toggle-thinking
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock("./coach-conversation-workspace", () => ({
@@ -801,5 +818,63 @@ describe("P1-4 non-sticky intent and P1-9 reconnect / focus recovery", () => {
       ).toBeNull(),
     );
     expect(cloneSpy).not.toHaveBeenCalled();
+  });
+
+  it("P2-1: passes purpose=REASONING when thinkingEnabled is toggled on and purpose=DEFAULT when toggled off", async () => {
+    window.localStorage.removeItem("ai-coach-v2-thinking-enabled");
+    const requestPurposes: Array<string | null> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url,
+        "http://localhost",
+      );
+      requestPurposes.push(url.searchParams.get("purpose"));
+      return sseResponse([
+        { type: "start" },
+        { type: "start-step" },
+        { type: "text-start", id: "t-p" },
+        { type: "text-delta", id: "t-p", delta: "OK" },
+        { type: "text-end", id: "t-p" },
+        { type: "finish-step" },
+        { type: "finish", finishReason: "stop" },
+      ]);
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <CoachRuntimeProvider
+            sid="sid-purpose-toggle"
+            initialMessages={[]}
+            enableUrlSeed={false}
+          >
+            <RuntimeProbe />
+          </CoachRuntimeProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const toggle = screen.getByTestId("mock-thinking-toggle");
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByText("send-followup"));
+    await waitFor(() => expect(requestPurposes).toEqual(["REASONING"]));
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByText("send-followup"));
+    await waitFor(() =>
+      expect(requestPurposes).toEqual(["REASONING", "DEFAULT"]),
+    );
   });
 });

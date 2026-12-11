@@ -129,15 +129,19 @@ export function CoachQuestionFlowProvider({
   );
 }
 
-/** The question overlays the composer; neither its height nor visibility changes
- * the footer's layout. Keep the covered composer mounted to preserve its draft.
+/** The question overlays the composer; keep the covered composer mounted to
+ * preserve its draft, while keeping any header slot (e.g. pending changes bar)
+ * mounted above both the composer and the open question dock so it stays visible
+ * and interactive.
  */
 export function CoachQuestionDock({
   children,
+  header,
   embedded,
   containerSurface = "background",
 }: {
   children: ReactNode;
+  header?: ReactNode;
   embedded?: boolean;
   containerSurface?: "background" | "sidebar";
 }) {
@@ -146,24 +150,46 @@ export function CoachQuestionDock({
   return (
     <div className="relative" data-coach-question-anchor>
       <div
-        hidden={!open}
-        data-coach-question-dock
-        className={
-          embedded
-            ? "pointer-events-none absolute inset-x-0 bottom-0 z-30 px-3 pb-3"
-            : "desktop-coach-question-dock pointer-events-none absolute inset-x-0 bottom-0 z-30 mx-auto w-full max-w-lg px-2 pb-safe-or-1 sm:max-w-[920px] sm:px-3"
-        }
+        data-coach-dock-stack=""
+        className={cn(
+          open
+            ? cn(
+                "pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2",
+                embedded
+                  ? "px-3 pb-3"
+                  : "desktop-coach-question-dock mx-auto w-full max-w-lg px-2 pb-safe-or-1 sm:max-w-[920px] sm:px-3",
+              )
+            : cn(
+                "mx-auto w-full",
+                embedded
+                  ? "max-w-none px-3"
+                  : "max-w-lg px-2 sm:max-w-[920px] sm:px-3",
+              ),
+        )}
       >
-        <div
-          ref={flow?.setTarget}
-          data-coach-question-surface=""
-          className={cn(
-            "pointer-events-auto max-h-[65dvh] overflow-y-auto overscroll-contain rounded-md shadow-sm",
-            containerSurface === "sidebar"
-              ? "bg-background tablet:bg-sidebar"
-              : "bg-background",
-          )}
-        />
+        {header ? (
+          <div
+            data-coach-pending-changes-slot=""
+            className={cn(
+              "empty:hidden",
+              open ? "pointer-events-auto" : embedded ? "pt-1" : "pt-2",
+            )}
+          >
+            {header}
+          </div>
+        ) : null}
+        <div hidden={!open} data-coach-question-dock="">
+          <div
+            ref={flow?.setTarget}
+            data-coach-question-surface=""
+            className={cn(
+              "pointer-events-auto max-h-[55dvh] overflow-y-auto overscroll-contain rounded-md shadow-sm",
+              containerSurface === "sidebar"
+                ? "bg-background tablet:bg-sidebar"
+                : "bg-background",
+            )}
+          />
+        </div>
       </div>
       <div
         data-coach-composer-layer

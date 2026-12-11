@@ -353,7 +353,8 @@
       "thinking": "Pensiero",
       "standardMode": "Modalità standard · 1×",
       "deepMode": "Modalità approfondita · 3×",
-      "modelPurposeHint": "Scegli il modello predefinito o il modello di ragionamento del provider per questa richiesta."
+      "modelPurposeHint": "Scegli il modello predefinito o il modello di ragionamento del provider per questa richiesta.",
+      "deepThinking": "Pensiero profondo"
     },
     "chatPlaceholder": "Chiedi un follow-up sul caricamento, sul ripristino o sull'avanzamento...",
     "examplesTitle": "Prova a chiedere",
@@ -835,7 +836,8 @@
       "filterAll": "Tutti",
       "filterWeekly": "Settimanale",
       "filterMonthly": "Mensile",
-      "emptyReviews": "Nessun riepilogo"
+      "emptyReviews": "Nessun riepilogo",
+      "clearSearch": "Cancella ricerca"
     },
     "reviews": {
       "title": "Recensioni sull'intelligenza artificiale",

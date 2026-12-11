@@ -1,12 +1,23 @@
 "use client";
 
-import { useContext, useMemo } from "react";
-import { useCoachMessage, useCoachThread } from "./coach-chat-provider";
-import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCoachActions,
+  useCoachMessage,
+  useCoachThread,
+} from "./coach-chat-provider";
+import {
+  Copy01Icon,
+  Loading03Icon,
+  RefreshIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { CoachAssistantToolData } from "@/lib/ai-coach-ui-parts";
+import { isCoachRunMetadata } from "@shared/ai-coach-run-contract";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import {
   CoachConversationVariantContext,
   CoachSchedulePreviewContext,
@@ -28,7 +39,8 @@ import {
   readCoachTurnError,
 } from "./coach-turn-error-model";
 import { CoachTurnErrorCard } from "./coach-turn-error-card";
-import { coachActivityResults } from "./coach-run-view-model";
+import { coachActivityResults, runSnapshot } from "./coach-run-view-model";
+import { useCoachTurnRetry } from "./coach-turn-retry-context";
 import {
   calendarSaveFromMessage,
   CoachCalendarSaveMessage,
@@ -209,6 +221,149 @@ function CoachUserMessage() {
   );
 }
 
+const COPY_FEEDBACK_DURATION_MS = 2_000;
+
+function legacyCopyText(text: string): boolean {
+  if (typeof document === "undefined") return false;
+  const previousFocus =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+  document.body.append(field);
+  field.select();
+  try {
+    return typeof document.execCommand === "function"
+      ? document.execCommand("copy")
+      : false;
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    previousFocus?.focus({ preventScroll: true });
+  }
+}
+
+async function copyAssistantText(text: string): Promise<boolean> {
+  if (!text) return false;
+  if (
+    typeof navigator !== "undefined" &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.writeText === "function"
+  ) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return legacyCopyText(text);
+    }
+  }
+  return legacyCopyText(text);
+}
+
+function CoachAssistantMessageActions({
+  copyText,
+  canRegenerate,
+  regenerateDisabled,
+  onRegenerate,
+}: {
+  copyText: string;
+  canRegenerate: boolean;
+  regenerateDisabled: boolean;
+  onRegenerate: () => void;
+}) {
+  const t = useTranslations("AiCoachPage");
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  const [announcement, setAnnouncement] = useState("");
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAnnouncementRef = useRef("");
+
+  useEffect(
+    () => () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const handleCopy = useCallback(async () => {
+    const ok = await copyAssistantText(copyText);
+    if (resetTimerRef.current) {
+      clearTimeout(resetTimerRef.current);
+    }
+    setCopyState(ok ? "copied" : "failed");
+    let nextMessage = ok ? t("actions.copied") : t("actions.copyFailed");
+    if (nextMessage === lastAnnouncementRef.current) {
+      nextMessage += "\u00A0";
+    }
+    lastAnnouncementRef.current = nextMessage;
+    setAnnouncement(nextMessage);
+    resetTimerRef.current = setTimeout(() => {
+      resetTimerRef.current = null;
+      setCopyState("idle");
+      setAnnouncement("");
+    }, COPY_FEEDBACK_DURATION_MS);
+  }, [copyText, t]);
+
+  const copyLabel =
+    copyState === "copied"
+      ? t("actions.copied")
+      : copyState === "failed"
+        ? t("actions.copyFailed")
+        : t("actions.copy");
+  const regenerateLabel = t("timeline.regenerate");
+
+  return (
+    <div
+      data-coach-assistant-actions=""
+      className="flex items-center gap-1 pt-1 text-muted-foreground/75 transition-opacity group-hover:text-muted-foreground group-focus-within:text-muted-foreground"
+    >
+      <button
+        type="button"
+        data-coach-message-copy=""
+        data-copied={copyState === "copied" ? "" : undefined}
+        data-failed={copyState === "failed" ? "" : undefined}
+        aria-label={copyLabel}
+        title={copyLabel}
+        onClick={() => void handleCopy()}
+        className={cn(
+          "inline-flex min-h-7 min-w-7 items-center justify-center rounded-control px-2 text-caption transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          copyState === "copied" && "text-success hover:text-success",
+          copyState === "failed" && "text-destructive hover:text-destructive",
+        )}
+      >
+        <HugeIcon
+          icon={copyState === "copied" ? Tick02Icon : Copy01Icon}
+          className="size-3.5"
+          aria-hidden="true"
+        />
+      </button>
+      <span role="status" className="sr-only">
+        {announcement}
+      </span>
+      {canRegenerate ? (
+        <button
+          type="button"
+          data-coach-message-regenerate=""
+          aria-label={regenerateLabel}
+          title={regenerateLabel}
+          disabled={regenerateDisabled}
+          onClick={onRegenerate}
+          className="inline-flex min-h-7 min-w-7 items-center justify-center rounded-control px-2 text-caption transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <HugeIcon icon={RefreshIcon} className="size-3.5" aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function CoachAssistantMessage({
   showTurnError = true,
 }: {
@@ -217,8 +372,13 @@ function CoachAssistantMessage({
   const variant = useContext(CoachConversationVariantContext);
   const schedulePreview = useContext(CoachSchedulePreviewContext);
   const isEmbedded = variant === "embedded";
-  const hasRun = useCoachMessage((message) =>
-    message.ui.parts.some((part) => part.type === "data-coach-run"),
+  const publicDemo = usePublicDemo();
+  const actions = useCoachActions();
+  const retryControls = useCoachTurnRetry();
+  const run = useCoachMessage((message) => runSnapshot(message.ui));
+  const hasRun = Boolean(run);
+  const hasRunMeta = useCoachMessage((message) =>
+    isCoachRunMetadata(message.ui.metadata),
   );
   const calendars = useCoachMessage(readCoachPublishedCalendars);
   const publishedCalendars = useMemo(
@@ -231,10 +391,27 @@ function CoachAssistantMessage({
     (state) =>
       state.messages[state.messages.length - 1]?.id === ordered.messageId,
   );
+  const hasPrecedingUserMessage = useCoachThread((state) => {
+    const index = state.messages.findIndex(
+      (message) => message.id === ordered.messageId,
+    );
+    if (index <= 0) return false;
+    return state.messages
+      .slice(0, index)
+      .some((message) => message.role === "user" && message.ui.parts.length > 0);
+  });
   const isStreaming =
     ordered.status?.type === "running" || (isThreadRunning && isLastMessage);
   const textBlocks = ordered.content.filter((part) => part.kind === "text");
   const cardGroups = ordered.content.filter((part) => part.kind === "tools");
+  const copyText = useMemo(
+    () =>
+      textBlocks
+        .map((part) => part.text.trim())
+        .filter(Boolean)
+        .join("\n\n"),
+    [textBlocks],
+  );
   const combinedProseLength = textBlocks.reduce(
     (sum, part) => sum + part.text.trim().length,
     0,
@@ -250,6 +427,20 @@ function CoachAssistantMessage({
     shouldShowTrailingCoachWaiting(ordered.content, isStreaming);
   const showCards =
     !isStreaming && (cardGroups.length > 0 || publishedCalendars.length > 0);
+  const showMessageActions = !isStreaming && copyText.length > 0;
+  const canRegenerate =
+    showMessageActions &&
+    isLastMessage &&
+    !publicDemo.active &&
+    !turnError &&
+    (run
+      ? hasRunMeta && run.status === "completed" && !run.retryBlocked
+      : hasPrecedingUserMessage);
+  const handleRegenerate = useCallback(() => {
+    if (isThreadRunning || publicDemo.active) return;
+    retryControls?.prepareRetry();
+    void actions.retry(ordered.messageId);
+  }, [actions, isThreadRunning, ordered.messageId, publicDemo.active, retryControls]);
   if (!textBlocks.length && !showTrailingWaiting && !turnError && !showCards)
     return null;
 
@@ -303,6 +494,14 @@ function CoachAssistantMessage({
               ))}
             </div>
           </div>
+        ) : null}
+        {showMessageActions ? (
+          <CoachAssistantMessageActions
+            copyText={copyText}
+            canRegenerate={canRegenerate}
+            regenerateDisabled={isThreadRunning}
+            onRegenerate={handleRegenerate}
+          />
         ) : null}
       </div>
     </div>

@@ -585,9 +585,13 @@ export class CoachRunStore {
             });
             if (
               !source ||
-              !['failed', 'interrupted', 'cancelled'].includes(run.status) ||
-              !['failed', 'interrupted', 'cancelled'].includes(source.status) ||
-              (run.status === 'cancelled' &&
+              !['failed', 'interrupted', 'cancelled', 'completed'].includes(
+                run.status,
+              ) ||
+              !['failed', 'interrupted', 'cancelled', 'completed'].includes(
+                source.status,
+              ) ||
+              ((run.status === 'cancelled' || run.status === 'completed') &&
                 run.taskKind === 'ATHLETE_STATE_UPDATE') ||
               latest?.id !== source.id ||
               source.mutationStarted ||

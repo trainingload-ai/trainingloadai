@@ -353,7 +353,8 @@
       "thinking": "Denken",
       "standardMode": "Standardmodus · 1×",
       "deepMode": "Tiefenmodus · 3×",
-      "modelPurposeHint": "Wähle für diese Anfrage das Standardmodell oder das Reasoning-Modell des Anbieters."
+      "modelPurposeHint": "Wähle für diese Anfrage das Standardmodell oder das Reasoning-Modell des Anbieters.",
+      "deepThinking": "Tiefes Denken"
     },
     "chatPlaceholder": "Bitten Sie um weitere Informationen zu Auslastung, Wiederherstellung oder Fortschritt ...",
     "examplesTitle": "Versuchen Sie zu fragen",
@@ -835,7 +836,8 @@
       "filterAll": "Alle",
       "filterWeekly": "Wöchentlich",
       "filterMonthly": "Monatlich",
-      "emptyReviews": "Noch keine Rückblicke"
+      "emptyReviews": "Noch keine Rückblicke",
+      "clearSearch": "Suche leeren"
     },
     "reviews": {
       "title": "KI-Bewertungen",

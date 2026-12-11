@@ -2,7 +2,7 @@
 
 import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { useCoachActions, useCoachThread } from "./coach-chat-provider";
 import {
   CalendarAdd01Icon,
@@ -28,6 +28,8 @@ import {
   getCoachHeroTitle,
 } from "./coach-chat-view-model";
 import { CoachComposer, CoachPromptExamples } from "./coach-assistant-composer";
+import { CoachPendingChangesBar } from "@/components/coach-panel/CoachPendingChangesBar";
+import { CoachPendingChangesEnabledContext } from "./coach-preview-panel";
 import { CoachMessageList } from "./coach-run-timeline";
 import {
   Conversation,
@@ -373,6 +375,8 @@ export function CoachThread({
       calendarMove?.requiresCoachConfirmation);
   const isMobile = useIsMobile();
   const embedded = variant === "embedded";
+  const publicDemo = usePublicDemo();
+  const pendingChangesEnabled = useContext(CoachPendingChangesEnabledContext);
 
   return (
     <CoachThinkingEnabledContext.Provider value={thinkingEnabled}>
@@ -486,11 +490,18 @@ export function CoachThread({
                 <CoachQuestionDock
                   embedded={embedded}
                   containerSurface={containerSurface}
+                  header={
+                    <CoachPendingChangesBar
+                      enabled={pendingChangesEnabled && !publicDemo.active}
+                      running={running}
+                    />
+                  }
                 >
                   <CoachComposer
                     variant={embedded ? "embedded" : "footer"}
                     thinkingEnabled={thinkingEnabled}
                     onThinkingEnabledChange={onThinkingEnabledChange}
+                    showPendingChanges={false}
                   />
                 </CoachQuestionDock>
               </footer>

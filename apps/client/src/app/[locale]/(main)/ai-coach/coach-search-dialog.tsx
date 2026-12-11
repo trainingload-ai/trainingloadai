@@ -71,7 +71,7 @@ export function CoachSearchDialog({
     ],
     enabled: open && Boolean(query) && query === debouncedQuery,
     queryFn: async ({ signal }) => {
-      const page = await fetchCoachSessionsPage(0, 20, "chat", undefined, {
+      const page = await fetchCoachSessionsPage(0, 20, "all", undefined, {
         query: debouncedQuery,
         signal,
       });

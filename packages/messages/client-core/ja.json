@@ -353,7 +353,8 @@
       "thinking": "思考",
       "standardMode": "標準モード · 1×",
       "deepMode": "詳細モード · 3×",
-      "modelPurposeHint": "このリクエストで既定モデルまたはプロバイダーの推論モデルを選択します。"
+      "modelPurposeHint": "このリクエストで既定モデルまたはプロバイダーの推論モデルを選択します。",
+      "deepThinking": "深く考える"
     },
     "chatPlaceholder": "負荷、回復、進捗について追加で質問してください…",
     "examplesTitle": "質問例",
@@ -835,7 +836,8 @@
       "filterAll": "すべて",
       "filterWeekly": "週報",
       "filterMonthly": "月報",
-      "emptyReviews": "振り返りはまだありません"
+      "emptyReviews": "振り返りはまだありません",
+      "clearSearch": "検索をクリア"
     },
     "reviews": {
       "title": "AIレビュー",

@@ -416,7 +416,8 @@ export class AiController {
       query,
       offset: Number.isFinite(offset) ? offset : undefined,
       take: Number.isFinite(take) ? take : undefined,
-      kind: kindRaw === 'review' ? 'review' : 'chat',
+      kind:
+        kindRaw === 'review' ? 'review' : kindRaw === 'all' ? 'all' : 'chat',
       reviewScope:
         reviewScopeRaw === 'daily' ||
         reviewScopeRaw === 'weekly' ||

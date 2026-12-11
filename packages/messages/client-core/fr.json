@@ -353,7 +353,8 @@
       "thinking": "Pensée",
       "standardMode": "Mode standard · 1×",
       "deepMode": "Mode approfondi · 3×",
-      "modelPurposeHint": "Choisissez le modèle par défaut ou le modèle de raisonnement du fournisseur pour cette requête."
+      "modelPurposeHint": "Choisissez le modèle par défaut ou le modèle de raisonnement du fournisseur pour cette requête.",
+      "deepThinking": "Réflexion approfondie"
     },
     "chatPlaceholder": "Demandez un suivi sur le chargement, la récupération ou la progression...",
     "examplesTitle": "Essayez de demander",
@@ -835,7 +836,8 @@
       "filterAll": "Tous",
       "filterWeekly": "Hebdo",
       "filterMonthly": "Mensuel",
-      "emptyReviews": "Aucun bilan pour le moment"
+      "emptyReviews": "Aucun bilan pour le moment",
+      "clearSearch": "Effacer la recherche"
     },
     "reviews": {
       "title": "Avis sur l'IA",

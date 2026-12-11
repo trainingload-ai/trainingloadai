@@ -532,7 +532,21 @@ const RunTimeline = memo(function RunTimeline({
       ) : null}
       {(() => {
         const seenMessageIds = new Map<string, number>();
-        return group.messages.map((message) => {
+        const lastIndex = group.messages.length - 1;
+        return group.messages.map((message, index) => {
+          const messageRun = runSnapshot(message);
+          const hasQuestion = message.parts.some(
+            (part) =>
+              part.type === "data-coach-tool" &&
+              part.data.name === "AskUserQuestion",
+          );
+          if (
+            index < lastIndex &&
+            messageRun?.status !== "awaiting_input" &&
+            !hasQuestion
+          ) {
+            return null;
+          }
           const count = seenMessageIds.get(message.id) ?? 0;
           seenMessageIds.set(message.id, count + 1);
           const key = count === 0 ? message.id : `${message.id}#${count}`;

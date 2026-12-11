@@ -273,6 +273,89 @@ describe('P1-3 cancelled retry and P1-7 session-scoped fact reconciliation', () 
     ).rejects.toThrow(ConflictException);
   });
 
+  it('allows regenerating a completed conversation run without mutations and rejects completed runs with started mutations', async () => {
+    const h = createRetryAndReconcileHarness();
+    h.runs.set('run-completed-safe', {
+      id: 'run-completed-safe',
+      userId: 'user-1',
+      sessionId: 'sid-c1',
+      branchId: null,
+      status: 'completed',
+      taskKind: 'CONVERSATION',
+      revision: 3,
+      activeAttemptId: null,
+      executionMs: 900,
+    });
+    h.attempts.set('attempt-c1', {
+      id: 'attempt-c1',
+      runId: 'run-completed-safe',
+      userId: 'user-1',
+      status: 'completed',
+      inputMessageId: 'user-msg-c1',
+      mutationStarted: false,
+      unresolvedTools: [],
+      startedAt: new Date('2026-12-11T10:00:00Z'),
+    });
+
+    const regenerated = await h.store.begin({
+      userId: 'user-1',
+      sid: 'sid-c1',
+      branchId: null,
+      lang: 'zh',
+      prompt: '重新分析上周训练',
+      message: { content: [{ type: 'text', text: '重新分析上周训练' }] },
+      operationId: 'op-regen-1',
+      command: {
+        kind: 'retry',
+        requestId: 'req-regen-1',
+        runId: 'run-completed-safe',
+        attemptId: 'attempt-c1',
+      },
+    });
+    expect(regenerated.handle).toBeDefined();
+    expect(h.runs.get('run-completed-safe')?.status).toBe('running');
+
+    h.runs.set('run-completed-mutated', {
+      id: 'run-completed-mutated',
+      userId: 'user-1',
+      sessionId: 'sid-c2',
+      branchId: null,
+      status: 'completed',
+      taskKind: 'CONVERSATION',
+      revision: 3,
+      activeAttemptId: null,
+      executionMs: 900,
+    });
+    h.attempts.set('attempt-c2', {
+      id: 'attempt-c2',
+      runId: 'run-completed-mutated',
+      userId: 'user-1',
+      status: 'completed',
+      inputMessageId: 'user-msg-c2',
+      mutationStarted: true,
+      unresolvedTools: [],
+      startedAt: new Date('2026-12-11T10:00:00Z'),
+    });
+
+    await expect(
+      h.store.begin({
+        userId: 'user-1',
+        sid: 'sid-c2',
+        branchId: null,
+        lang: 'zh',
+        prompt: '记录体重',
+        message: { content: [{ type: 'text', text: '记录体重' }] },
+        operationId: 'op-regen-2',
+        command: {
+          kind: 'retry',
+          requestId: 'req-regen-2',
+          runId: 'run-completed-mutated',
+          attemptId: 'attempt-c2',
+        },
+      }),
+    ).rejects.toThrow(ConflictException);
+  });
+
   it('skips fact projection completely for ordinary sessions and isolates hard-invalidation checks to the requested sessionId', async () => {
     const h = createRetryAndReconcileHarness();
     // Session A has an ordinary conversation awaiting_input run (not hard-invalidation).

@@ -353,7 +353,8 @@
       "thinking": "분석 중",
       "standardMode": "표준 모드 · 1×",
       "deepMode": "심층 모드 · 3×",
-      "modelPurposeHint": "이번 요청에 기본 모델 또는 제공업체의 추론 모델을 선택합니다."
+      "modelPurposeHint": "이번 요청에 기본 모델 또는 제공업체의 추론 모델을 선택합니다.",
+      "deepThinking": "심층 사고"
     },
     "chatPlaceholder": "훈련 부하, 회복 상태, 성장 흐름에 대해 이어서 물어보세요...",
     "examplesTitle": "물어보세요",
@@ -835,7 +836,8 @@
       "filterAll": "전체",
       "filterWeekly": "주간",
       "filterMonthly": "월간",
-      "emptyReviews": "리뷰 기록이 없습니다"
+      "emptyReviews": "리뷰 기록이 없습니다",
+      "clearSearch": "검색 지우기"
     },
     "reviews": {
       "title": "AI 리뷰",

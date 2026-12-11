@@ -15,10 +15,15 @@ import {
   PromptInput,
   PromptInputTextarea,
 } from "@/components/ai-elements/prompt-input";
-import { ArrowUp02Icon, SquareIcon } from "@hugeicons/core-free-icons";
+import { ArrowUp02Icon, Brain02Icon, SquareIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { CoachPendingChangesBar } from "@/components/coach-panel/CoachPendingChangesBar";
 import { CoachPendingChangesEnabledContext } from "./coach-preview-panel";
 import { cn } from "@/lib/utils";
@@ -40,10 +45,14 @@ function CoachComposerContext() {
 
 export function CoachComposer({
   variant = "footer",
+  thinkingEnabled = false,
+  onThinkingEnabledChange,
+  showPendingChanges = true,
 }: {
   variant?: "footer" | "start" | "embedded";
   thinkingEnabled?: boolean;
   onThinkingEnabledChange?: (enabled: boolean) => void;
+  showPendingChanges?: boolean;
 }) {
   const t = useTranslations("AiCoachPage");
   const demoText = useGuestAccessText();
@@ -100,6 +109,45 @@ export function CoachComposer({
   }, [draft, isEmbedded, pmcText, searchParams]);
 
   const pendingChangesEnabled = useContext(CoachPendingChangesEnabledContext);
+  const thinkingToggleDisabled = demoReadOnly || isRunning;
+  const thinkingToggleLabel = t("composer.deepThinking");
+  const thinkingToggleHint = demoReadOnly
+    ? demoText("readOnlyAction")
+    : t("composer.modelPurposeHint");
+  const thinkingToggle = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          data-coach-thinking-toggle=""
+          aria-pressed={thinkingEnabled}
+          disabled={thinkingToggleDisabled}
+          title={thinkingToggleHint}
+          onClick={() => {
+            if (!thinkingToggleDisabled) {
+              onThinkingEnabledChange?.(!thinkingEnabled);
+            }
+          }}
+          className={cn(
+            "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-control px-2 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+            thinkingEnabled
+              ? "bg-brand-soft text-brand-text hover:bg-brand-soft/80"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          <HugeIcon
+            icon={Brain02Icon}
+            className="size-3.5 shrink-0"
+            aria-hidden="true"
+          />
+          <span>{thinkingToggleLabel}</span>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-60">
+        {thinkingToggleHint}
+      </TooltipContent>
+    </Tooltip>
+  );
   const composerAction = isRunning ? (
     <Button
       type="button"
@@ -136,10 +184,12 @@ export function CoachComposer({
         !isStart && !isEmbedded && "desktop-coach-composer",
       )}
     >
-      <CoachPendingChangesBar
-        enabled={pendingChangesEnabled && !demoReadOnly}
-        running={isRunning}
-      />
+      {showPendingChanges ? (
+        <CoachPendingChangesBar
+          enabled={pendingChangesEnabled && !demoReadOnly}
+          running={isRunning}
+        />
+      ) : null}
       <div
         data-coach-composer-surface
         className="overflow-hidden rounded-card bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-ring/40 dark:bg-input-surface"
@@ -175,7 +225,7 @@ export function CoachComposer({
           )}
         >
           {isStart ? (
-            <div className="flex items-end gap-2 sm:block">
+            <div className="flex flex-col gap-2 sm:block">
               <PromptInputTextarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
@@ -189,11 +239,14 @@ export function CoachComposer({
                 }
                 className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:min-h-[72px] sm:w-full sm:p-0 sm:text-sm"
               />
-              <div className="flex shrink-0 items-end justify-end gap-2 sm:items-center sm:justify-between sm:pt-2">
-                <div className="hidden flex-1 text-mobile-caption pc:text-xs text-muted-foreground sm:block">
-                  {t("composer.hint")}
+              <div className="flex min-w-0 items-center justify-between gap-2 sm:pt-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  {thinkingToggle}
+                  <div className="hidden truncate text-mobile-caption pc:text-xs text-muted-foreground sm:block">
+                    {t("composer.hint")}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <div className="hidden sm:block">
                     <CoachComposerContext />
                   </div>
@@ -202,7 +255,7 @@ export function CoachComposer({
               </div>
             </div>
           ) : (
-            <div className="flex items-end gap-2 sm:flex-col sm:gap-3">
+            <div className="flex flex-col gap-2 sm:gap-3">
               <PromptInputTextarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
@@ -212,11 +265,16 @@ export function CoachComposer({
                 placeholder={
                   demoReadOnly ? demoText("aiReadOnly") : t("chatPlaceholder")
                 }
-                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:max-h-[200px] sm:w-full sm:p-1 sm:text-sm"
+                className="max-h-28 min-h-6 min-w-0 w-full resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:max-h-[200px] sm:p-1 sm:text-sm"
               />
-              <div className="flex min-w-0 shrink-0 items-center gap-2 sm:w-full sm:flex-row sm:justify-end">
-                <CoachComposerContext />
-                {composerAction}
+              <div className="flex min-w-0 w-full items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1">
+                  {thinkingToggle}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <CoachComposerContext />
+                  {composerAction}
+                </div>
               </div>
             </div>
           )}

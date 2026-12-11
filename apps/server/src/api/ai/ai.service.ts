@@ -2273,7 +2273,7 @@ export class AiService {
     query?: string;
     offset?: number;
     take?: number;
-    kind?: 'chat' | 'review';
+    kind?: 'chat' | 'review' | 'all';
     reviewScope?: 'daily' | 'weekly' | 'monthly';
     publicDemoLocale?: string;
   }): Promise<{
@@ -2300,9 +2300,11 @@ export class AiService {
     const offset = Math.max(0, Number(params.offset) || 0);
 
     const sessionType =
-      params.kind === 'review'
-        ? AiCoachSessionType.REVIEW
-        : AiCoachSessionType.CHAT;
+      params.kind === 'all'
+        ? undefined
+        : params.kind === 'review'
+          ? AiCoachSessionType.REVIEW
+          : AiCoachSessionType.CHAT;
     const reviewScope =
       params.reviewScope === 'daily'
         ? AiCoachReviewScope.DAILY
@@ -2322,7 +2324,7 @@ export class AiService {
     const rows = await this.prisma.aiCoachSession.findMany({
       where: {
         userId,
-        type: sessionType,
+        ...(sessionType ? { type: sessionType } : {}),
         ...(sessionType === AiCoachSessionType.REVIEW && reviewScope
           ? { reviewScope }
           : {}),
@@ -2439,7 +2441,7 @@ export class AiService {
   async createCoachSession(params: {
     session: UserSession;
     lang?: string;
-    kind?: 'chat' | 'review';
+    kind?: 'chat' | 'review' | 'all';
     reviewScope?: 'daily' | 'weekly' | 'monthly';
   }): Promise<{
     id: string;

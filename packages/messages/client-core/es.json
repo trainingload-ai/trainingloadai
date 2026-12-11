@@ -353,7 +353,8 @@
       "thinking": "Pensamiento",
       "standardMode": "Modo estándar · 1×",
       "deepMode": "Modo profundo · 3×",
-      "modelPurposeHint": "Elige el modelo predeterminado o el modelo de razonamiento del proveedor para esta solicitud."
+      "modelPurposeHint": "Elige el modelo predeterminado o el modelo de razonamiento del proveedor para esta solicitud.",
+      "deepThinking": "Pensamiento profundo"
     },
     "chatPlaceholder": "Solicitar un seguimiento sobre carga, recuperación o progreso...",
     "examplesTitle": "Intenta preguntar",
@@ -835,7 +836,8 @@
       "filterAll": "Todo",
       "filterWeekly": "Semanal",
       "filterMonthly": "Mensual",
-      "emptyReviews": "Aún no hay resúmenes"
+      "emptyReviews": "Aún no hay resúmenes",
+      "clearSearch": "Borrar búsqueda"
     },
     "reviews": {
       "title": "Reseñas de IA",

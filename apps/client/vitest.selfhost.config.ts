@@ -118,6 +118,7 @@ export default defineConfig({
       "src/app/[locale]/(main)/ai-coach/coach-calendar-save-message.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-calendar-artifact.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-item135-regressions.test.tsx",
+      "src/app/[locale]/(main)/ai-coach/coach-item137-p2-polish.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-item140-regressions.test.tsx",
       "src/app/[locale]/(main)/ai-coach/coach-run-view-model.test.ts",
       "src/app/[locale]/(main)/calendar/components/MobileCalendarWorkoutList.test.tsx",
