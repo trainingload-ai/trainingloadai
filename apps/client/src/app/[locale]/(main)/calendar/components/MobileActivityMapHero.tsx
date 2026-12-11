@@ -13,6 +13,10 @@ import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { Activity } from "@/api/activities";
 import { useActivityLayer } from "@/api/useActivityLayer";
 import { MapThumbnail } from "@/components/activities/map-thumbnail";
+import {
+  isThirdPartyProviderLogo,
+  ThirdPartyProviderLogo,
+} from "@/components/icons/third-party-provider-logo";
 import { cn } from "@/lib/utils";
 
 const MapBoxMap = dynamic(() => import("@/components/MapBoxMap/MapBoxMap"), { ssr: false });
@@ -24,11 +28,20 @@ export type ActivityHeroMetadata = {
   location?: string;
   workout?: string;
   source: string;
+  sourceProvider?: string;
 };
 
-function MetadataRow({ icon, text }: { icon: HugeIconData; text: string }) {
+function MetadataRow({
+  icon,
+  leading,
+  text,
+}: {
+  icon?: HugeIconData;
+  leading?: React.ReactNode;
+  text: string;
+}) {
   return <div className="flex min-h-[19px] items-center gap-3 text-caption text-muted-foreground">
-    <HugeIcon icon={icon} aria-hidden className="size-3.5 shrink-0" />
+    {leading ?? (icon ? <HugeIcon icon={icon} aria-hidden className="size-3.5 shrink-0" /> : null)}
     <span className="min-w-0 truncate">{text}</span>
   </div>;
 }
@@ -78,7 +91,19 @@ export function MobileActivityMapHero({
         <MetadataRow icon={Calendar03Icon} text={metadata.date} />
         <MetadataRow icon={Location01Icon} text={metadata.location || "—"} />
         {metadata.workout ? <MetadataRow icon={Task01Icon} text={metadata.workout} /> : null}
-        <MetadataRow icon={RefreshIcon} text={metadata.source} />
+        <MetadataRow
+          icon={RefreshIcon}
+          leading={
+            metadata.sourceProvider &&
+            isThirdPartyProviderLogo(metadata.sourceProvider) ? (
+              <ThirdPartyProviderLogo
+                provider={metadata.sourceProvider}
+                size="xs"
+              />
+            ) : undefined
+          }
+          text={metadata.source}
+        />
       </div>
       <div className="w-[42%] shrink-0 text-right">
         <h2 className="line-clamp-2 break-words text-display text-foreground">{title}</h2>

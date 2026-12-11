@@ -636,7 +636,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/personal-connection-dialog.tsx",
-          "line": 325
+          "line": 329
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -650,7 +650,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/personal-connection-dialog.tsx",
-          "line": 326
+          "line": 330
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1412,7 +1412,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/intervals-icu-connection-dialog.tsx",
-          "line": 44
+          "line": 45
         }
       ],
       "capability": "third-party-sync",
@@ -3690,7 +3690,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/components/ExternalActivityMirrorCard.tsx",
-          "line": 128
+          "line": 125
         }
       ],
       "capability": "product-internal",

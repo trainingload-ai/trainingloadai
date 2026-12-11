@@ -39,6 +39,7 @@ import {
   clearThirdPartyOAuthResult,
 } from "@/lib/third-party-oauth-result";
 import { thirdPartySettingsFromStatus } from "@/api/third-party-connection";
+import { ThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
 import { ThirdPartySyncOptions } from "./third-party-connection-dialog-ui";
 const intervalsIcuPlannedWorkoutSyncEnabled = true;
 const intervalsIcuSettingsUrl = "https://intervals.icu/settings";
@@ -384,8 +385,9 @@ export function IntervalsIcuConnectionDialog({
           mobileClassName="overflow-x-hidden"
         >
           <AdaptiveDialogHeader>
-            <AdaptiveDialogTitle>
-              {t("intervalsIcu.settingsTitle")}
+            <AdaptiveDialogTitle className="flex items-center gap-2">
+              <ThirdPartyProviderLogo provider="intervals_icu" size="md" />
+              <span>{t("intervalsIcu.settingsTitle")}</span>
             </AdaptiveDialogTitle>
             <AdaptiveDialogDescription>
               {t(

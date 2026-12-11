@@ -265,6 +265,12 @@ export default defineConfig({
       "src/app/[locale]/(main)/dashboard/components/FitnessStatus/components/FitnessStatusCardSubContent.test.tsx",
       "src/components/ui/today-highlight.test.tsx",
       "src/components/ui/huge-icon.test.tsx",
+      "src/components/icons/third-party-provider-logo.test.tsx",
+      "src/components/activities/activity-card-footer.test.tsx",
+      "src/components/third-party/third-party-connection-card.test.tsx",
+      "src/app/[locale]/(main)/activities/[activityId]/components/ActivityHeader.test.tsx",
+      "src/components/mobile-app/components/MobileMeActivityFeed.test.tsx",
+      "src/app/[locale]/(main)/activities/dev-activity-feed-fixture.test.ts",
     ],
   },
 });

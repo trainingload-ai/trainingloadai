@@ -106,4 +106,18 @@ describe("ActivityHeader sport type chip", () => {
       screen.getByRole("combobox", { name: "编辑运动类型" }),
     ).toBeVisible();
   });
+
+  it("renders the official rounded app icon beside the provider name for third-party activities", () => {
+    const { container } = render(
+      <ActivityHeader
+        activity={{ ...runActivity, thirdPartyProvider: "apple_health" }}
+      />,
+    );
+
+    expect(screen.getByText("Apple Health")).toBeVisible();
+    const logo = container.querySelector(
+      '[data-provider-logo="apple_health"] img',
+    );
+    expect(logo?.getAttribute("src")).toBe("/logo/providers/apple-health.svg");
+  });
 });

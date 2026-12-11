@@ -62,15 +62,12 @@ function ProviderMark({ provider }: { provider: string }) {
   return (
     <span
       aria-label={label}
-      className="inline-flex size-7 items-center justify-center rounded-control bg-surface text-caption font-semibold uppercase text-muted-foreground"
+      className="inline-flex h-7 max-w-full items-center gap-2 rounded-control bg-surface px-2 text-caption font-medium text-foreground"
     >
-      {knownProvider ? (
-        <span className="inline-flex size-4 items-center justify-center overflow-hidden rounded-xs bg-white">
-          <ProviderFavicon provider={provider} className="size-4" />
-        </span>
-      ) : (
-        provider.slice(0, 2)
-      )}
+      {knownProvider ? <ProviderFavicon provider={provider} size="sm" /> : null}
+      <span translate={knownProvider ? "no" : undefined} className="truncate">
+        {label}
+      </span>
     </span>
   );
 }

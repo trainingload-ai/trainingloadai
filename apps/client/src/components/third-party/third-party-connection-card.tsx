@@ -138,7 +138,7 @@ export function ThirdPartyConnectionCard({
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div
             className={cn(
-              "flex h-10 shrink-0 items-center justify-center rounded-control bg-surface",
+              "relative flex h-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface",
               thirdPartyProviderLogoFrameClassName(provider, connected, layout),
             )}
           >
@@ -195,7 +195,7 @@ export function ThirdPartyConnectionCard({
         <ConnectionStatusMark label={connectedLabel} pending={isLoading} />
       ) : null}
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
           <div
             className={cn(
               "relative flex h-9 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface",
@@ -211,7 +211,7 @@ export function ThirdPartyConnectionCard({
           </div>
           <div
             className={cn(
-              "truncate text-sm font-medium",
+              "truncate text-sm font-semibold",
               !showName && "sr-only",
             )}
           >

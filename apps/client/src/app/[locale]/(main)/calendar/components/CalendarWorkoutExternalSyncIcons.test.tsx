@@ -159,6 +159,13 @@ describe("CalendarWorkoutExternalSyncIcons", () => {
     expect(garminBtn.dataset.syncTone).toBe("normal");
     expect(wahooBtn.dataset.syncTone).toBe("muted");
     expect(intervalsBtn.dataset.syncTone).toBe("error");
+    expect(
+      garminBtn.querySelector('[data-sync-badge="synced"]'),
+    ).not.toBeNull();
+    expect(
+      intervalsBtn.querySelector('[data-sync-badge="error"]'),
+    ).not.toBeNull();
+    expect(wahooBtn.querySelector("[data-sync-badge]")).toBeNull();
 
     expect(wahooBtn).toBeDisabled();
     fireEvent.click(wahooBtn);

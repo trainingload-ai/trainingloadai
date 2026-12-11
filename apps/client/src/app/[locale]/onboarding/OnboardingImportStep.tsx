@@ -200,8 +200,7 @@ export function OnboardingImportStep({
         icon: provider === "garmin" ? GarminBrandIcon : CorosBrandIcon,
         connected,
         connectedLabel: t("step5.connected"),
-        // Wordmark badges already include the brand name.
-        showName: false,
+        showName: true,
         actionIcon: connected ? undefined : <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />,
         actionLabel: connected ? t("step5.connected") : t("step5.connect"),
         actionVariant: connected ? "outline" : "default",

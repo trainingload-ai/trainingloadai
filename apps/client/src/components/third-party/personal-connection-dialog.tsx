@@ -25,6 +25,7 @@ import {
   adaptiveDialogFooterActionsClassName,
   adaptiveDialogFooterActionButtonClassName,
 } from "@/components/ui/adaptive-dialog";
+import { ThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
 import { Button } from "@/components/ui/button";
 import { DatePickerWithRange } from "@/components/ui/date-range-picker";
 import { Input } from "@/components/ui/input";
@@ -217,7 +218,10 @@ export function PersonalConnectionDialog({
     >
       <AdaptiveDialogContent desktopLayout="workspace" className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg pc:p-0">
         <AdaptiveDialogHeader className="shrink-0 space-y-0 gap-2 px-5 py-5 text-left pc:px-6">
-          <AdaptiveDialogTitle>{t(`${provider}.title`)}</AdaptiveDialogTitle>
+          <AdaptiveDialogTitle className="flex items-center gap-2">
+            <ThirdPartyProviderLogo provider={provider} size="md" />
+            <span>{t(`${provider}.title`)}</span>
+          </AdaptiveDialogTitle>
           <AdaptiveDialogDescription>
             {t(`${provider}.description`)}
           </AdaptiveDialogDescription>

@@ -3,8 +3,9 @@
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 
-import { ArrowRight01Icon, Link02Icon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon, Link02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { ThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -64,9 +65,7 @@ export function MobileConnectionsPanel() {
                 onClick={() => setDialogOpen(true)}
                 className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left active:bg-muted/65"
               >
-                <span className="grid size-8 shrink-0 place-items-center rounded-compact bg-visual-providers-intervals text-white">
-                  <HugeIcon icon={RefreshIcon} className="size-[18px]" />
-                </span>
+                <ThirdPartyProviderLogo provider="intervals_icu" size="lg" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-mobile-body font-semibold">
                     Intervals.icu

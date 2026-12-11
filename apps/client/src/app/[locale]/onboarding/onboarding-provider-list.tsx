@@ -5,6 +5,7 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { MobileGroupedList } from "@/components/mobile-app/components/MobileGroupedList";
 import {
   thirdPartyProviderLogoFrameClassName,
+  thirdPartyProviderLogoSizeClassName,
   thirdPartyProviderIconClassName,
   type ThirdPartyConnectionItem,
 } from "@/components/third-party/third-party-connection-card";
@@ -28,7 +29,7 @@ export function OnboardingProviderList({
         >
           <span
             className={cn(
-              "flex h-9 shrink-0 items-center justify-center rounded-control bg-muted",
+              "relative flex h-9 shrink-0 items-center justify-center overflow-hidden rounded-control bg-muted",
               thirdPartyProviderLogoFrameClassName(
                 item.provider,
                 Boolean(item.connected),
@@ -38,7 +39,7 @@ export function OnboardingProviderList({
           >
             <item.icon
               className={cn(
-                "max-h-5 w-full",
+                thirdPartyProviderLogoSizeClassName(item.provider, "grid"),
                 thirdPartyProviderIconClassName(
                   item.provider,
                   Boolean(item.connected),

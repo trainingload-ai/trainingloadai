@@ -27,6 +27,10 @@ import {
 import { MOBILE_ME_FITNESS_DEFINITIONS } from "../models/mobile-me-dashboard-model";
 import { useMobileMeActivityController } from "../hooks/use-mobile-me-activity-controller";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import {
+  isThirdPartyProviderLogo,
+  ThirdPartyProviderLogo,
+} from "@/components/icons/third-party-provider-logo";
 
 function activityIcon(activity: V2ActivityListItem) {
   const definition = String(activity.subSportType ?? "").toUpperCase();
@@ -229,6 +233,16 @@ function ActivityMasonryTile({
       <span className="mt-1 line-clamp-2 block text-mobile-caption text-muted-foreground">
         <ActivityMeta activity={activity} date={date} sportLabel={sportLabel} />
       </span>
+      {isThirdPartyProviderLogo(activity.primaryProvider) ? (
+        <span className="mt-1 flex min-w-0 items-center">
+          <ThirdPartyProviderLogo
+            provider={activity.primaryProvider}
+            size="xs"
+            showName
+            labelClassName="text-mobile-caption text-muted-foreground"
+          />
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -359,9 +373,22 @@ function ActivityListRow({
               sportLabel={sportLabel}
             />
           </span>
-          {activity.distance != null ? (
-            <span className="mt-1 block truncate text-mobile-caption text-muted-foreground/75">
-              {number.format(activity.distance / 1000)} km
+          {activity.distance != null ||
+          isThirdPartyProviderLogo(activity.primaryProvider) ? (
+            <span className="mt-1 flex min-w-0 items-center gap-2 text-mobile-caption text-muted-foreground/75">
+              {activity.distance != null ? (
+                <span className="shrink-0 truncate">
+                  {number.format(activity.distance / 1000)} km
+                </span>
+              ) : null}
+              {isThirdPartyProviderLogo(activity.primaryProvider) ? (
+                <ThirdPartyProviderLogo
+                  provider={activity.primaryProvider}
+                  size="xs"
+                  showName
+                  labelClassName="text-mobile-caption text-muted-foreground"
+                />
+              ) : null}
             </span>
           ) : null}
         </span>

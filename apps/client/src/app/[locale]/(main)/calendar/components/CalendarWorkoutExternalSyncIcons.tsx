@@ -256,8 +256,10 @@ function ProviderGlyph({
     return (
       <ProviderFavicon
         provider={provider}
+        size="sm"
+        muted={muted}
         className={cn(
-          "size-4 rounded-micro transition-opacity",
+          "transition-opacity",
           muted && "grayscale opacity-50",
         )}
       />
@@ -388,12 +390,20 @@ export function CalendarWorkoutExternalSyncIcons({
             tone === "error" && !isSyncing ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-0 size-2 rounded-full bg-destructive"
+                data-sync-badge="error"
+                className="pointer-events-none absolute right-0 top-0 size-2 rounded-full bg-destructive ring-2 ring-popover"
               />
             ) : effectiveStatus === "DEGRADED" && !isSyncing ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-0 size-2 rounded-full bg-warning-soft ring-1 ring-foreground/25"
+                data-sync-badge="degraded"
+                className="pointer-events-none absolute right-0 top-0 size-2 rounded-full bg-warning ring-2 ring-popover"
+              />
+            ) : effectiveStatus === "SYNCED" && !isSyncing ? (
+              <span
+                aria-hidden="true"
+                data-sync-badge="synced"
+                className="pointer-events-none absolute right-0 top-0 size-2 rounded-full bg-success ring-2 ring-popover"
               />
             ) : null;
 

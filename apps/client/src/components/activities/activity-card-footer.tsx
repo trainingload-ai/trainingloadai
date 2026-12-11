@@ -13,11 +13,6 @@ import {
   thirdPartyProviderName,
   type ThirdPartyProviderBrand,
 } from "@/components/third-party/provider-favicon";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 function ProviderBadge({
@@ -33,31 +28,28 @@ function ProviderBadge({
   const label = isManual ? manualLabel : thirdPartyProviderName(provider);
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          tabIndex={0}
-          aria-label={label}
-          className={cn(
-            "inline-flex size-7 items-center justify-center rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            variant === "inbound"
-              ? "bg-secondary text-secondary-foreground"
-              : "bg-surface text-muted-foreground",
-          )}
-        >
-          <span className="inline-flex size-4 items-center justify-center overflow-hidden rounded-xs bg-white">
-            {isManual ? (
-              <HugeIcon icon={Upload01Icon} className="size-3 text-neutral-600" aria-hidden />
-            ) : (
-              <ProviderFavicon provider={provider} className="size-4" />
-            )}
-          </span>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="top">
-        <span translate={isManual ? undefined : "no"}>{label}</span>
-      </TooltipContent>
-    </Tooltip>
+    <span
+      aria-label={label}
+      className={cn(
+        "inline-flex h-7 max-w-full items-center gap-2 rounded-control px-2 text-mobile-caption font-medium pc:text-caption",
+        variant === "inbound"
+          ? "bg-secondary text-secondary-foreground"
+          : "bg-surface text-muted-foreground",
+      )}
+    >
+      {isManual ? (
+        <HugeIcon
+          icon={Upload01Icon}
+          className="size-3.5 shrink-0 text-muted-foreground"
+          aria-hidden
+        />
+      ) : (
+        <ProviderFavicon provider={provider} size="sm" />
+      )}
+      <span translate={isManual ? undefined : "no"} className="truncate">
+        {label}
+      </span>
+    </span>
   );
 }
 

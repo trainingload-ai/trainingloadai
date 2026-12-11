@@ -48,6 +48,10 @@ import {
   primaryWorkoutActivity,
 } from "./calendar-workout-session";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
+import {
+  isThirdPartyProviderLogo,
+  ThirdPartyProviderLogo,
+} from "@/components/icons/third-party-provider-logo";
 
 type Translate = (key: string) => string;
 
@@ -226,6 +230,16 @@ const SelectedActivityCard = React.memo(function SelectedActivityCard({
           <span className="block line-clamp-2 text-sm leading-5 text-muted-foreground">
             {activityDetail(activity, t)}
           </span>
+          {isThirdPartyProviderLogo(activity.thirdPartyProvider) ? (
+            <span className="flex min-w-0 items-center">
+              <ThirdPartyProviderLogo
+                provider={activity.thirdPartyProvider!}
+                size="xs"
+                showName
+                labelClassName="text-caption text-muted-foreground"
+              />
+            </span>
+          ) : null}
         </div>
       </div>
     </button>
@@ -264,6 +278,16 @@ const SheetActivityCard = React.memo(function SheetActivityCard({
       <span className="mt-1 block truncate text-xs text-muted-foreground">
         {activityDetail(activity, t)}
       </span>
+      {isThirdPartyProviderLogo(activity.thirdPartyProvider) ? (
+        <span className="mt-1 flex min-w-0 items-center">
+          <ThirdPartyProviderLogo
+            provider={activity.thirdPartyProvider!}
+            size="xs"
+            showName
+            labelClassName="text-caption text-muted-foreground"
+          />
+        </span>
+      ) : null}
     </button>
   );
 });

@@ -29,6 +29,8 @@ import { resolveActivityDisplayTimezone } from "@/lib/user-timezone";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { MobileActivityMapHero } from "./MobileActivityMapHero";
 import { getActivityDetailState } from "@shared/activity-detail";
+import { getThirdPartyProviderName } from "@deployment/provider-presentation";
+import { isThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
 
 const ActivityDetailAnalysis = dynamic(() =>
   import("../../activities/[activityId]/components/common-activity").then(
@@ -357,12 +359,18 @@ export function MobileActivityDetailSheetContent({
   }
   const sportLabel = getSportDisplayName(sportCatalog, activity, tSports);
   const provider = activity.thirdPartyProvider?.trim();
-  const source = !provider || provider === "upload" || provider === "manual"
+  const formattedProvider =
+    !provider || provider === "upload" || provider === "manual"
+      ? null
+      : (getThirdPartyProviderName(provider) ?? provider);
+  const source = !formattedProvider
     ? activity.deviceName || tDetail("sourceUpload")
-    : [provider, activity.deviceName].filter(Boolean).join(" · ");
+    : [formattedProvider, activity.deviceName].filter(Boolean).join(" · ");
   const heroMetadata = {
     date: startLabel ?? "—",
     source: `${tDetail("source")} · ${source}`,
+    sourceProvider:
+      provider && isThirdPartyProviderLogo(provider) ? provider : undefined,
   };
   const distanceLabel = typeof activity.distance === "number" && activity.distance > 0
     ? `${valueOrDash(activity.distance, "distance", systemUnit)} ${getUnit("distance", systemUnit)}`
